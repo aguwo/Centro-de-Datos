@@ -17,7 +17,7 @@ import { db, el } from "./base.js";
 import { icono } from "./dibujos.js";
 
 const EQUIPO = "servidor";
-const S = { estado: null, muestras: [], vivo: [], error: "", conectado: false, enLinea: null };
+const S = { estado: null, muestras: [], vivo: [], error: "", conectado: false, enLinea: null, recibido: 0 };
 const oyentes = new Set();
 let canal = null;
 
@@ -25,15 +25,29 @@ let canal = null;
 export async function conectarServidor() {
   if (S.conectado) return;
   S.conectado = true;
-  canal = db.channel("servidor")
+  abrirCanal();
+  await traer();
+}
+// El aviso en tiempo real. Si se cae (pestaña dormida, wifi que se corta) supabase-js no siempre se recupera solo:
+// por eso, si da error o se cierra, se rehace a los pocos segundos; y el vigilante de más abajo lo rehace si lo ve mudo.
+let rehaciendo = null, vez = 0;
+function abrirCanal() {
+  const viejo = canal;
+  canal = null; // antes de cerrarlo: su «CLOSED» no debe pedir otro canal
+  if (viejo) db.removeChannel(viejo);
+  const este = db.channel(`servidor-${++vez}`) // nombre nuevo cada vez: supabase-js reutiliza un canal con el mismo nombre
     .on("postgres_changes", { event: "*", schema: "public", table: "servidor_estado" }, ({ new: fila }) => fila?.equipo === EQUIPO && recibir(fila))
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "servidor_muestras" }, ({ new: m }) => {
       if (m?.equipo !== EQUIPO) return;
       S.muestras.push(m);
       avisar("muestras");
     })
-    .subscribe();
-  await traer();
+    .subscribe((estado) => {
+      if (este !== canal || !["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(estado) || !S.conectado) return;
+      clearTimeout(rehaciendo);
+      rehaciendo = setTimeout(() => S.conectado && este === canal && abrirCanal(), 5000);
+    });
+  canal = este;
 }
 // Lo último y las muestras del día. Se llama al empezar y al volver a la pestaña (por si se perdió algún aviso).
 async function traer() {
@@ -54,6 +68,9 @@ async function traer() {
 }
 function recibir(fila, sinPunto) {
   if (S.estado && Date.parse(fila.fecha) <= Date.parse(S.estado.fecha)) return; // uno viejo que llegó tarde
+  // La edad se cuenta con el reloj de este equipo desde que llegó (así un reloj del PC adelantado no lo da por caído);
+  // solo la primera vez, sin nada con qué comparar, se usa la hora que trae.
+  S.recibido = S.estado ? Date.now() : Math.min(Date.now(), Date.parse(fila.fecha));
   S.estado = fila;
   const d = fila.datos ?? {}, t = Date.parse(fila.fecha);
   if (!sinPunto || !S.vivo.length) {
@@ -79,18 +96,29 @@ function escuchar(v, dibujar) {
 }
 
 // ¿Responde? Si el último aviso es más viejo que 4 vueltas (mín. 25 s), se da por caído. Se revisa cada segundo.
-const edad = () => (S.estado ? Date.now() - Date.parse(S.estado.fecha) : Infinity);
+const edad = () => (S.estado ? Date.now() - S.recibido : Infinity);
 export const enLinea = () => !!S.estado && edad() < Math.max(25_000, 4 * 1000 * (S.estado.datos?.intervalo ?? 5));
 function revisarLinea() {
   const ahora = S.estado ? enLinea() : null;
   if (ahora !== S.enLinea) { S.enLinea = ahora; document.dispatchEvent(new CustomEvent("insignias")); }
 }
-setInterval(() => { if (S.conectado) { revisarLinea(); for (const f of oyentes) f("tic"); } }, 1000);
+setInterval(() => { if (S.conectado) { vigilar(); revisarLinea(); for (const f of oyentes) f("tic"); } }, 1000);
+// El vigilante: si pasan 12 s sin nada, se pregunta directo a la base (cada 10 s). Si allá hay algo más nuevo, el
+// servidor estaba bien y lo que se cayó fue el aviso en tiempo real: se rehace. Así «Sin señal» solo sale si la
+// base confirma que el servidor dejó de mandar.
+let ultimaConsulta = 0;
+async function vigilar() {
+  if (document.hidden || !S.estado || edad() < 12_000 || Date.now() - ultimaConsulta < 10_000) return;
+  ultimaConsulta = Date.now();
+  const { data } = await db.from("servidor_estado").select("equipo, fecha, datos").eq("equipo", EQUIPO).maybeSingle();
+  if (data && S.estado && Date.parse(data.fecha) > Date.parse(S.estado.fecha)) { recibir(data); abrirCanal(); }
+}
 document.addEventListener("visibilitychange", () => { if (S.conectado && !document.hidden) traer(); });
 db.auth.onAuthStateChange((evento) => {
   if (evento !== "SIGNED_OUT") return;
+  clearTimeout(rehaciendo);
   if (canal) db.removeChannel(canal);
-  Object.assign(S, { estado: null, muestras: [], vivo: [], error: "", conectado: false, enLinea: null });
+  Object.assign(S, { estado: null, muestras: [], vivo: [], error: "", conectado: false, enLinea: null, recibido: 0 });
   canal = null;
 });
 
