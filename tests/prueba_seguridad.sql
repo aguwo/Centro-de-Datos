@@ -5,13 +5,17 @@ insert into auth.users values ('11111111-1111-1111-1111-111111111111'), ('222222
 
 set role authenticated;
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
-insert into nodos (tipo_id, titulo, estado) select id, 'Centro de datos', 'En curso' from tipos where clave = 'proyecto';
-insert into nodos (tipo_id, titulo, estado) select id, 'Escribir migración', 'Por hacer' from tipos where clave = 'tarea';
+-- El árbol va en padre_id (pasos 130 y 133); las conexiones son las otras relaciones.
 insert into nodos (tipo_id, titulo) select id, 'Personal' from tipos where clave = 'area';
+insert into nodos (tipo_id, titulo, estado, padre_id)
+  select t.id, 'Centro de datos', 'En curso', a.id from tipos t, nodos a where t.clave = 'proyecto' and a.titulo = 'Personal';
+insert into nodos (tipo_id, titulo, estado, padre_id)
+  select t.id, 'Escribir migración', 'Por hacer', p.id from tipos t, nodos p where t.clave = 'tarea' and p.titulo = 'Centro de datos';
+insert into nodos (tipo_id, titulo, estado) select id, 'Leer apuntes', 'Por hacer' from tipos where clave = 'tarea';
 insert into conexiones (origen_id, relacion, destino_id)
-  select t.id, 'pertenece_a', p.id from nodos t, nodos p where t.titulo = 'Escribir migración' and p.titulo = 'Centro de datos';
+  select t.id, 'bloqueado_por', l.id from nodos t, nodos l where t.titulo = 'Escribir migración' and l.titulo = 'Leer apuntes';
 insert into conexiones (origen_id, relacion, destino_id)
-  select p.id, 'pertenece_a', a.id from nodos p, nodos a where p.titulo = 'Centro de datos' and a.titulo = 'Personal';
+  select l.id, 'trata_sobre', a.id from nodos l, nodos a where l.titulo = 'Leer apuntes' and a.titulo = 'Personal';
 insert into nodos (tipo_id, titulo) select id, 'Meditar' from tipos where clave = 'habito';
 insert into registros (clase, valor, nodo_id) select 'habito', 1, id from nodos where titulo = 'Meditar';
 -- Paso 46a: la asistencia a un ramo (1 = fui) es una clase de registro más.
@@ -53,19 +57,12 @@ do $$ declare r text; begin
   assert (select propiedades @> '[{"clave":"claude","tipo":"enlace"}]'::jsonb from tipos where clave = 'proyecto'), 'proyecto debería tener su enlace a Claude (paso 38c)';
   assert (select propiedades @> '[{"clave":"peso"},{"clave":"nota"}]'::jsonb from tipos where clave = 'evento'), 'evento debería tener ponderación y nota (paso 46a)';
 end $$;
--- Paso 130: el árbol se guarda en padre_id. El puente lo llena desde las conexiones de siempre,
--- y la base rechaza lo que no cabe, los ciclos y las carpetas ajenas.
-insert into nodos (tipo_id, titulo) select id, 'Subproyecto' from tipos where clave = 'proyecto';
-insert into nodos (tipo_id, titulo) select id, 'Base de Datos' from tipos where clave = 'ramo';
-insert into conexiones (origen_id, relacion, destino_id)
-  select s.id, 'pertenece_a', p.id from nodos s, nodos p where s.titulo = 'Subproyecto' and p.titulo = 'Centro de datos';
-insert into conexiones (origen_id, relacion, destino_id)
-  select t.id, 'trata_sobre', r.id from nodos t, nodos r where t.titulo = 'Escribir migración' and r.titulo = 'Base de Datos';
+-- Paso 130: la base rechaza lo que no cabe, los ciclos y las carpetas ajenas.
+insert into nodos (tipo_id, titulo, padre_id)
+  select t.id, 'Subproyecto', p.id from tipos t, nodos p where t.clave = 'proyecto' and p.titulo = 'Centro de datos';
 do $$ declare r text; begin
   select ruta into r from arbol where titulo = 'Subproyecto';
   assert r = 'Personal / Centro de datos / Subproyecto', 'un proyecto debería poder ir dentro de otro: ' || coalesce(r, '(nada)');
-  select p.titulo into r from nodos n join nodos p on p.id = n.padre_id where n.titulo = 'Escribir migración';
-  assert r = 'Centro de datos', 'trata_sobre no debería sacar de su carpeta a algo que ya tiene una, quedó en ' || coalesce(r, '(nada)');
   begin
     update nodos set padre_id = (select id from nodos where titulo = 'Escribir migración') where titulo = 'Meditar';
     raise exception 'debería rechazar meter algo dentro de una tarea';
@@ -79,12 +76,18 @@ do $$ declare r text; begin
     if sqlerrm not like 'No se puede meter algo dentro de sí mismo%' then raise; end if;
   end;
 end $$;
--- Cerrar la conexión de su carpeta lo deja en la siguiente que le queda (el ramo).
-update conexiones set valido_hasta = now()
-  where relacion = 'pertenece_a' and origen_id = (select id from nodos where titulo = 'Escribir migración');
-do $$ declare r text; begin
-  select ruta into r from arbol where titulo = 'Escribir migración';
-  assert r = 'Base de Datos / Escribir migración', 'al cerrar su caja debería pasar al ramo: ' || coalesce(r, '(nada)');
+-- Paso 133: pertenece_a ya no existe (ni como conexión ni en las reglas de los tipos) y nivel se fue.
+do $$ begin
+  begin
+    insert into conexiones (origen_id, relacion, destino_id)
+      select t.id, 'pertenece_a', p.id from nodos t, nodos p where t.titulo = 'Leer apuntes' and p.titulo = 'Centro de datos';
+    raise exception 'debería rechazar una conexión pertenece_a';
+  exception when raise_exception then
+    if sqlerrm not like 'pertenece_a ya no existe%' then raise; end if;
+  end;
+  assert not exists (select 1 from tipos where conexiones @> '[{"relacion":"pertenece_a"}]'::jsonb), 'ningún tipo debería permitir pertenece_a';
+  assert not exists (select 1 from information_schema.columns where table_name = 'tipos' and column_name = 'nivel'), 'tipos.nivel debería haberse ido';
+  assert (select contiene = array['*'] from tipos where clave = 'area'), 'un área acepta cualquier cosa';
 end $$;
 
 -- Paso 53: una preferencia propia; guardarla de nuevo la reemplaza (upsert, como la web).

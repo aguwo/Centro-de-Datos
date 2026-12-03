@@ -1,6 +1,6 @@
 // Paso 101: Archivos, un explorador donde todo tu árbol es una carpeta.
 // Sirve para llegar a cualquier rama (Botánica, Conocimiento Personal, Por leer...), aunque no tenga apartado propio.
-//   carpeta  lo que puede contener cosas (su tipo tiene "nivel" en la base: área, tópico, proyecto, objetivo...)
+//   carpeta  lo que puede contener cosas (su tipo tiene "contiene" en la base: área, tópico, proyecto, objetivo...)
 //            o cualquier nodo al que ya le metiste algo. No hay una lista por rama: sale del árbol de la base.
 //   archivo  todo lo demás. Abrirlo muestra su ficha (el panel de siempre, panel.js).
 // Paso 105: el árbol crece desde aquí: arrastrar para mover (a una carpeta, al árbol o a la ruta), cortar y pegar,

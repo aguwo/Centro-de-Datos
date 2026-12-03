@@ -175,7 +175,7 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
     if (carpeta.selectedIndex < 0) carpeta.value = ""; // este tipo no cabe en esa carpeta
   }
   // Una conexión nueva (al crear, la primera): relación + nodo de destino, según lo que permite el tipo.
-  // «pertenece_a» ya no va aquí: estar dentro de algo es «Dentro de».
+  // Estar dentro de algo no es una conexión: es «Dentro de».
   const relacion = el("select", { onchange: () => ajustarDestinos() });
   const destino = el("select");
   function ajustarCampos() {
@@ -188,7 +188,7 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
     mas.replaceChildren(...campos.filter((x, i) => !aLaVista(x, i)).flatMap(({ p, c }) => campo(p.nombre, c)));
     detalles.open = !!n?.contenido;
     relacion.replaceChildren(el("option", { value: "", textContent: "(sin conexión)" }),
-      ...(tipoElegido()?.conexiones ?? []).filter((c) => c.relacion !== "pertenece_a")
+      ...(tipoElegido()?.conexiones ?? [])
         .map((c) => el("option", { value: c.relacion, textContent: c.relacion.replaceAll("_", " ") })));
     if (inicial()) relacion.value = inicial().relacion;
     if (relacion.selectedIndex < 0) relacion.value = ""; // este tipo no permite esa conexión
