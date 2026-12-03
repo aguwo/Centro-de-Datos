@@ -30,7 +30,7 @@ do $$ begin
 end $$;
 
 do $$ declare n int; begin
-  select count(*) into n from tipos; assert n = 16, 'usuario 1 debería ver 16 plantillas, ve ' || n;
+  select count(*) into n from tipos; assert n = 19, 'usuario 1 debería ver 19 plantillas (+ ramo, ejercicio y radar), ve ' || n;
   select count(*) into n from vecinos((select id from nodos where titulo = 'Escribir migración'), 2);
   assert n = 2, 'vecinos a profundidad 2 debería dar 2, dio ' || n;
   select count(*) into n from nodos where busqueda @@ plainto_tsquery('spanish', 'migraciones');
@@ -53,6 +53,40 @@ do $$ declare r text; begin
   assert (select propiedades @> '[{"clave":"claude","tipo":"enlace"}]'::jsonb from tipos where clave = 'proyecto'), 'proyecto debería tener su enlace a Claude (paso 38c)';
   assert (select propiedades @> '[{"clave":"peso"},{"clave":"nota"}]'::jsonb from tipos where clave = 'evento'), 'evento debería tener ponderación y nota (paso 46a)';
 end $$;
+-- Paso 130: el árbol se guarda en padre_id. El puente lo llena desde las conexiones de siempre,
+-- y la base rechaza lo que no cabe, los ciclos y las carpetas ajenas.
+insert into nodos (tipo_id, titulo) select id, 'Subproyecto' from tipos where clave = 'proyecto';
+insert into nodos (tipo_id, titulo) select id, 'Base de Datos' from tipos where clave = 'ramo';
+insert into conexiones (origen_id, relacion, destino_id)
+  select s.id, 'pertenece_a', p.id from nodos s, nodos p where s.titulo = 'Subproyecto' and p.titulo = 'Centro de datos';
+insert into conexiones (origen_id, relacion, destino_id)
+  select t.id, 'trata_sobre', r.id from nodos t, nodos r where t.titulo = 'Escribir migración' and r.titulo = 'Base de Datos';
+do $$ declare r text; begin
+  select ruta into r from arbol where titulo = 'Subproyecto';
+  assert r = 'Personal / Centro de datos / Subproyecto', 'un proyecto debería poder ir dentro de otro: ' || coalesce(r, '(nada)');
+  select p.titulo into r from nodos n join nodos p on p.id = n.padre_id where n.titulo = 'Escribir migración';
+  assert r = 'Centro de datos', 'trata_sobre no debería sacar de su carpeta a algo que ya tiene una, quedó en ' || coalesce(r, '(nada)');
+  begin
+    update nodos set padre_id = (select id from nodos where titulo = 'Escribir migración') where titulo = 'Meditar';
+    raise exception 'debería rechazar meter algo dentro de una tarea';
+  exception when raise_exception then
+    if sqlerrm not like 'Ahí no va%' then raise; end if;
+  end;
+  begin
+    update nodos set padre_id = (select id from nodos where titulo = 'Subproyecto') where titulo = 'Centro de datos';
+    raise exception 'debería rechazar un ciclo';
+  exception when raise_exception then
+    if sqlerrm not like 'No se puede meter algo dentro de sí mismo%' then raise; end if;
+  end;
+end $$;
+-- Cerrar la conexión de su carpeta lo deja en la siguiente que le queda (el ramo).
+update conexiones set valido_hasta = now()
+  where relacion = 'pertenece_a' and origen_id = (select id from nodos where titulo = 'Escribir migración');
+do $$ declare r text; begin
+  select ruta into r from arbol where titulo = 'Escribir migración';
+  assert r = 'Base de Datos / Escribir migración', 'al cerrar su caja debería pasar al ramo: ' || coalesce(r, '(nada)');
+end $$;
+
 -- Paso 53: una preferencia propia; guardarla de nuevo la reemplaza (upsert, como la web).
 insert into preferencias (clave, valor) values ('visual', '{"tema": "claro"}');
 insert into preferencias (clave, valor) values ('visual', '{"tema": "oscuro"}')
@@ -65,7 +99,7 @@ set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 do $$ declare n int; begin
   select count(*) into n from nodos; assert n = 0, 'usuario 2 no debería ver nodos ajenos, ve ' || n;
   select count(*) into n from conexiones; assert n = 0, 'usuario 2 no debería ver conexiones ajenas';
-  select count(*) into n from tipos; assert n = 16, 'usuario 2 debería ver las 16 plantillas (paso 37a: sin hito)';
+  select count(*) into n from tipos; assert n = 19, 'usuario 2 debería ver las 19 plantillas';
   select count(*) into n from registros; assert n = 0, 'usuario 2 no debería ver registros ajenos';
   select count(*) into n from disposiciones; assert n = 0, 'usuario 2 no debería ver disposiciones ajenas';
   select count(*) into n from preferencias; assert n = 0, 'usuario 2 no debería ver preferencias ajenas';
