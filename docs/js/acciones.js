@@ -33,6 +33,8 @@ export function cabe(clave, destino_id) {
 // Es cambiar su padre_id: la base revisa que quepa (revisar_padre). Se ve movido al tiro.
 export const mover = (n, destino_id = null) => escribir(nodos().update({ padre_id: destino_id }).eq("id", n.id),
   () => { if (destino_id) datos.padre.set(n.id, destino_id); else datos.padre.delete(n.id); });
+// Paso 134: deja «lista» en ese orden: cada una guarda su lugar (nodos.orden), solo las que cambiaron.
+export const ordenar = (lista) => lista.forEach((n, i) => n.orden !== i && cambiar(n, { orden: i }));
 // ¿Puede n ir dentro de destino_id? Devuelve por qué no (un texto) o nada si puede. Es la misma regla de la base,
 // dicha antes de intentarlo para avisar claro: nada va dentro de sí mismo ni de lo suyo, y la carpeta dice qué acepta.
 export function porQueNoVa(n, destino_id) {

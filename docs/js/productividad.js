@@ -5,7 +5,7 @@
 //              y muestra debajo solo sus proyectos, tópicos y ramos, cada uno con su color, su avance, cuántas
 //              tareas van atrasadas y la próxima. Tocar uno lo filtra (tocarlo de nuevo vuelve al área).
 //              Soltar una tarea encima de un chip o un proyecto la mueve ahí. Un proyecto sin nada pendiente se puede cerrar.
-//              Las áreas se ordenan arrastrando un chip sobre otro; el orden queda en cada área (props.orden).
+//              Las áreas se ordenan arrastrando un chip sobre otro; el orden queda en cada área (nodos.orden).
 //              Paso 37c: los objetivos del área van primero y agrupan lo que les aporta (sus proyectos y ramos);
 //              lo que no aporta a ninguno queda abajo. Tocar un objetivo filtra las tareas de todo lo suyo.
 //   tareas     las del filtro, por grupo (atrasadas, hoy, próximas, sin fecha; las hechas, plegadas).
@@ -13,7 +13,7 @@
 // Lo del Inbox no aparece aquí: son los post-its (postits.js).
 import { el, datos, dia, cajasDe, areaDe, areasEnOrden, proyectoDe, colorDe, colorDeProyecto, irA } from "./base.js";
 import { hoyTexto, corto } from "./fechas.js";
-import { cambiar, cambiarProps, mover } from "./acciones.js";
+import { cambiar, mover, ordenar } from "./acciones.js";
 import { listaDeTareas, seccion, porFecha, agregarTarea } from "./tareas.js";
 import { esObjetivo, aportesDe, comoVa } from "./objetivos.js";
 
@@ -155,7 +155,7 @@ export function areasYProyectos(v, ctx) {
 function reordenar(a, antesDe) {
   const lista = areasEnOrden().filter((n) => n !== a);
   lista.splice(lista.indexOf(antesDe), 0, a);
-  lista.forEach((n, i) => n.props?.orden !== i && cambiarProps(n, { orden: i }));
+  ordenar(lista);
 }
 
 // Soltar una tarea encima de un área o proyecto la mueve ahí; soltar un área sobre otra las reordena.
