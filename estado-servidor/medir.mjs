@@ -1,0 +1,186 @@
+// Lo que se mide del servidor (paso 137). Corre en el servidor (Linux): lee /proc, /sys y algunos comandos.
+//
+// Las funciones leerX(texto) solo traducen texto a números: no tocan el sistema, así se prueban solas.
+// medir(antes) junta todo y devuelve { datos, marca }: datos es lo que va a la base (servidor_estado.datos) y
+// marca lo que hace falta para calcular el uso de CPU y la velocidad de la red en la próxima vuelta.
+//
+// Lo lento (servicios, contenedores, Tailscale, actualizaciones) se pide cada LENTO ms; entre medio se repite lo último.
+// Si algo no se puede leer (no hay batería, no hay Docker), queda en null y la web simplemente no lo muestra.
+import { readFileSync, readdirSync, existsSync, statfsSync } from "node:fs";
+import { execFile } from "node:child_process";
+import os from "node:os";
+
+export const LENTO = 30_000;
+
+// Los servicios que se vigilan: [nombre que se ve, unidades de systemd]. Con varias («ssh.socket|ssh») basta que una esté activa.
+// Se cambian sin tocar el código con la variable SERVICIOS="Tailscale=tailscaled,SSH=ssh.socket|ssh,...".
+export const SERVICIOS = [
+  ["Tailscale", "tailscaled"], ["SSH", "ssh.socket|ssh"], ["Docker", "docker"], ["Claude", "claude-remote"],
+  ["Firewall", "ufw"], ["Actualizaciones", "unattended-upgrades"], ["Este panel", "estado-servidor"],
+];
+export const leerServiciosDeTexto = (t) => t.split(",").map((x) => x.split("=").map((s) => s.trim())).filter(([n, u]) => n && u);
+
+// Las redes que no cuentan para la velocidad: la propia (lo), las de Docker y la de Tailscale (su tráfico ya pasa por el wifi o el cable).
+const VIRTUALES = /^(lo|docker\d*|br-|veth|tailscale|virbr|tun)/;
+
+// ---------- traducir texto a números (sin tocar el sistema) ----------
+
+// /proc/stat: la línea «cpu» suma el tiempo de todos los núcleos. idle + iowait = tiempo sin hacer nada.
+export function leerStat(texto) {
+  const c = texto.split("\n").find((l) => l.startsWith("cpu "))?.trim().split(/\s+/).slice(1).map(Number);
+  if (!c) return null;
+  const total = c.slice(0, 8).reduce((a, b) => a + b, 0);
+  return { total, libre: c[3] + (c[4] ?? 0) };
+}
+// El % de CPU entre dos lecturas de /proc/stat.
+export function usoCpu(a, b) {
+  if (!a || !b || b.total <= a.total) return null;
+  return redondo(100 * (1 - (b.libre - a.libre) / (b.total - a.total)), 1);
+}
+
+// /proc/meminfo, en kB. «Disponible» es lo que de verdad se puede usar (cuenta el caché que se puede soltar).
+export function leerMeminfo(texto) {
+  const m = Object.fromEntries(texto.split("\n").map((l) => /^(\w+):\s+(\d+)/.exec(l)).filter(Boolean).map(([, k, v]) => [k, +v * 1024]));
+  if (!m.MemTotal) return null;
+  const disponible = m.MemAvailable ?? m.MemFree + (m.Cached ?? 0);
+  return { ram: { usada: m.MemTotal - disponible, total: m.MemTotal },
+    swap: m.SwapTotal ? { usada: m.SwapTotal - (m.SwapFree ?? 0), total: m.SwapTotal } : null };
+}
+
+// /proc/net/dev: bytes recibidos y enviados, sumando las redes de verdad.
+export function leerRed(texto) {
+  let baja = 0, sube = 0;
+  for (const l of texto.split("\n").slice(2)) {
+    const [nombre, resto] = l.split(":");
+    if (!resto || VIRTUALES.test(nombre.trim())) continue;
+    const c = resto.trim().split(/\s+/).map(Number);
+    baja += c[0]; sube += c[8];
+  }
+  return { baja, sube };
+}
+// Bytes por segundo entre dos lecturas de la red.
+export function velocidad(a, b, ms) {
+  if (!a || !b || ms <= 0) return null;
+  const v = (x, y) => Math.max(0, Math.round(((y - x) * 1000) / ms));
+  return { baja: v(a.baja, b.baja), sube: v(a.sube, b.sube) };
+}
+
+// /etc/os-release: el nombre bonito del sistema («Ubuntu 26.04 LTS»).
+export const leerSistema = (texto) => /^PRETTY_NAME="?([^"\n]+)"?/m.exec(texto)?.[1] ?? null;
+
+// Las temperaturas de /sys/class/thermal, en milésimas de grado. Se queda con la del procesador si está; si no, la más alta.
+export function elegirTemperatura(zonas) {
+  const validas = zonas.map(([tipo, t]) => [tipo, +t / 1000]).filter(([, t]) => t > 0 && t < 125);
+  if (!validas.length) return null;
+  const cpu = validas.find(([tipo]) => /x86_pkg|cpu|soc|coretemp|k10temp/i.test(tipo));
+  return redondo(cpu ? cpu[1] : Math.max(...validas.map(([, t]) => t)), 1);
+}
+
+// systemctl is-active a b c: una línea por unidad, en el mismo orden.
+export function leerServicios(lista, salida) {
+  const unidades = lista.flatMap(([, u]) => u.split("|"));
+  const estado = new Map(unidades.map((u, i) => [u, salida.split("\n")[i]?.trim() || "unknown"]));
+  return lista.map(([nombre, u]) => {
+    const suyas = u.split("|").map((x) => [x, estado.get(x)]);
+    const activa = suyas.find(([, e]) => e === "active");
+    const [unidad, e] = activa ?? suyas.find(([, e]) => e !== "inactive" && e !== "unknown") ?? suyas[0];
+    return { nombre, unidad, activo: e === "active", estado: e };
+  });
+}
+
+// docker ps -a --format '{{json .}}': un JSON por línea.
+export function leerContenedores(salida) {
+  return salida.split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean)
+    .map((c) => ({ nombre: c.Names, imagen: c.Image, estado: c.State, detalle: c.Status }))
+    .sort((a, b) => a.nombre.localeCompare(b.nombre));
+}
+
+// tailscale status --json: si está conectado, su IP y los otros equipos de tu red.
+export function leerTailscale(json) {
+  const s = JSON.parse(json);
+  return {
+    estado: s.BackendState, ip: s.Self?.TailscaleIPs?.find((x) => x.includes(".")) ?? null,
+    pares: Object.values(s.Peer ?? {}).map((p) => ({ nombre: p.HostName, en_linea: !!p.Online, so: p.OS }))
+      .sort((a, b) => b.en_linea - a.en_linea || a.nombre.localeCompare(b.nombre)),
+  };
+}
+
+// /var/lib/update-notifier/updates-available: «12 updates can be applied immediately. 5 of these updates are standard security updates.»
+// (en español también, si el sistema está en español).
+export function leerActualizaciones(texto) {
+  const numeros = [...texto.matchAll(/(\d+)\s+(?:of these|de estas|updates?|actualizaci)/gi)].map((m) => +m[1]);
+  const seguridad = /(\d+)[^.\n]*(?:security|seguridad)/i.exec(texto);
+  return { pendientes: numeros[0] ?? 0, seguridad: seguridad ? +seguridad[1] : 0 };
+}
+
+// ps -eo comm,pcpu,pmem --sort=-pcpu: los que más gastan.
+export function leerProcesos(salida, n = 5) {
+  return salida.split("\n").slice(1).map((l) => l.trim().split(/\s+/)).filter((c) => c.length >= 3)
+    .map((c) => ({ nombre: c.slice(0, -2).join(" "), cpu: +c.at(-2), ram: +c.at(-1) }))
+    .filter((p) => p.nombre !== "ps").slice(0, n);
+}
+
+const redondo = (x, d = 0) => Math.round(x * 10 ** d) / 10 ** d;
+
+// ---------- leer el sistema ----------
+const leer = (ruta) => { try { return readFileSync(ruta, "utf8"); } catch { return null; } };
+const correr = (cmd, args) => new Promise((ok) =>
+  execFile(cmd, args, { timeout: 8000, maxBuffer: 1 << 20 }, (error, stdout) => ok(error && !stdout ? null : stdout)));
+const intentar = async (f) => { try { return await f(); } catch { return null; } };
+
+function temperatura() {
+  const base = "/sys/class/thermal";
+  const zonas = (readdirSync(base, { withFileTypes: true })).filter((d) => d.name.startsWith("thermal_zone"))
+    .map((d) => [leer(`${base}/${d.name}/type`)?.trim() ?? "", leer(`${base}/${d.name}/temp`)]).filter(([, t]) => t);
+  return elegirTemperatura(zonas);
+}
+
+function bateria() {
+  const base = "/sys/class/power_supply";
+  const todas = readdirSync(base);
+  const bat = todas.find((n) => n.startsWith("BAT"));
+  if (!bat) return null;
+  const ac = todas.find((n) => /^(AC|ADP|ACAD)/.test(n));
+  return { nivel: +leer(`${base}/${bat}/capacity`), estado: leer(`${base}/${bat}/status`)?.trim() ?? null,
+    enchufado: ac ? leer(`${base}/${ac}/online`)?.trim() === "1" : null };
+}
+
+function disco(punto) {
+  const s = statfsSync(punto);
+  return { punto, usado: (s.blocks - s.bfree) * s.bsize, total: s.blocks * s.bsize };
+}
+
+async function lento(lista) {
+  const [servicios, contenedores, tailscale, actualizaciones] = await Promise.all([
+    intentar(async () => leerServicios(lista, (await correr("systemctl", ["is-active", ...lista.flatMap(([, u]) => u.split("|"))])) ?? "")),
+    intentar(async () => { const s = await correr("docker", ["ps", "-a", "--format", "{{json .}}"]); return s === null ? null : leerContenedores(s); }),
+    intentar(async () => leerTailscale(await correr("tailscale", ["status", "--json"]))),
+    intentar(async () => ({ ...leerActualizaciones(leer("/var/lib/update-notifier/updates-available") ?? ""), reiniciar: existsSync("/run/reboot-required") })),
+  ]);
+  const discos = ["/", ...(process.env.DISCOS ?? "").split(",").map((d) => d.trim()).filter(Boolean)].map((p) => intentar(() => disco(p)));
+  return { servicios, contenedores, tailscale, actualizaciones, discos: (await Promise.all(discos)).filter(Boolean) };
+}
+
+// Una medición. antes = la marca de la vuelta anterior (o nada, la primera vez).
+export async function medir(antes = {}) {
+  const ahora = Date.now();
+  const stat = leerStat(leer("/proc/stat") ?? ""), red = leerRed(leer("/proc/net/dev") ?? "");
+  const lista = process.env.SERVICIOS ? leerServiciosDeTexto(process.env.SERVICIOS) : SERVICIOS;
+  const toca = !antes.lento || ahora - antes.lento.en >= LENTO;
+  const l = toca ? { ...(await lento(lista)), en: ahora } : antes.lento;
+  const cpus = os.cpus();
+  const memoria = leerMeminfo(leer("/proc/meminfo") ?? "");
+  const red_total = red;
+  const datos = {
+    equipo: os.hostname(), sistema: leerSistema(leer("/etc/os-release") ?? ""), kernel: os.release(),
+    modelo: cpus[0]?.model?.replace(/\s+/g, " ").trim() ?? null, nucleos: cpus.length,
+    arranque: new Date(ahora - os.uptime() * 1000).toISOString(),
+    cpu: usoCpu(antes.stat, stat), carga: os.loadavg().map((x) => redondo(x, 2)),
+    ram: memoria?.ram ?? null, swap: memoria?.swap ?? null,
+    temp: await intentar(temperatura), bateria: await intentar(bateria),
+    red: { ...(velocidad(antes.red, red_total, ahora - (antes.en ?? ahora)) ?? { baja: null, sube: null }), total_baja: red_total.baja, total_sube: red_total.sube },
+    procesos: await intentar(async () => leerProcesos((await correr("ps", ["-eo", "comm,pcpu,pmem", "--sort=-pcpu"])) ?? "")),
+    discos: l.discos, servicios: l.servicios, contenedores: l.contenedores, tailscale: l.tailscale, actualizaciones: l.actualizaciones,
+  };
+  return { datos, marca: { stat, red: red_total, en: ahora, lento: l } };
+}
