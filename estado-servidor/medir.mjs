@@ -16,7 +16,7 @@ export const LENTO = 30_000;
 // Se cambian sin tocar el código con la variable SERVICIOS="Tailscale=tailscaled,SSH=ssh.socket|ssh,...".
 export const SERVICIOS = [
   ["Tailscale", "tailscaled"], ["SSH", "ssh.socket|ssh"], ["Docker", "docker"], ["Claude", "claude-remote"],
-  ["Firewall", "ufw"], ["Actualizaciones", "unattended-upgrades"], ["Este panel", "estado-servidor"],
+  ["Firewall", "ufw"], ["Spotify", "tele-spotify"], ["Actualizaciones", "unattended-upgrades"], ["Este panel", "estado-servidor"],
 ];
 export const leerServiciosDeTexto = (t) => t.split(",").map((x) => x.split("=").map((s) => s.trim())).filter(([n, u]) => n && u);
 
