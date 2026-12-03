@@ -49,6 +49,11 @@ function repoFalso(): Repositorio & { nodos: Nodo[]; conexiones: string[]; anota
         ],
       }];
     },
+    async idsConRuta(ruta) {
+      const fin = ruta.toLowerCase();
+      return nodos.filter((n) => n.ruta && (n.ruta.toLowerCase() === fin || n.ruta.toLowerCase().endsWith(" / " + fin)))
+        .map((n) => ({ id: n.id, ruta: n.ruta! }));
+    },
     async idsQueEmpiezanCon(prefijo) {
       return nodos.map((n) => n.id).filter((id) => id.startsWith(prefijo)).slice(0, 2);
     },
@@ -115,15 +120,30 @@ test("tools/list incluye las 17 herramientas", async () => {
   );
 });
 
-test("crear_nodo crea y conecta", async () => {
+test("crear_nodo lo deja dentro de su carpeta (por ruta) y conecta lo demás", async () => {
   const repo = repoFalso();
+  repo.nodos.push({ id: "p1", tipo: "proyecto", titulo: "Proyecto Martita", ruta: "Proyectos / Proyecto Martita" });
   const { json } = await llamar(repo, {
     jsonrpc: "2.0", id: 3, method: "tools/call",
-    params: { name: "crear_nodo", arguments: { tipo: "tarea", titulo: "Probar MCP", conectar_a: [{ relacion: "pertenece_a", destino_id: "p1" }] } },
+    params: { name: "crear_nodo", arguments: {
+      tipo: "tarea", titulo: "Probar MCP", dentro: "proyectos/proyecto martita", conectar_a: [{ relacion: "trata_sobre", destino_id: "r1" }],
+    } },
   });
   assert.equal(json.result.isError, undefined);
-  assert.equal(repo.nodos[0].titulo, "Probar MCP");
-  assert.deepEqual(repo.conexiones, ["n1-pertenece_a->p1"]);
+  assert.equal(repo.nodos[1].padre_id, "p1");
+  assert.equal(json.result.structuredContent.resultado.aviso, undefined);
+  assert.deepEqual(repo.conexiones, ["n2-trata_sobre->r1"]);
+});
+
+test("crear_nodo sin 'dentro' lo deja en la Bandeja y avisa", async () => {
+  const repo = repoFalso();
+  repo.nodos.push({ id: "b1", tipo: "area", titulo: "Bandeja", ruta: "Bandeja" },
+                  { id: "b2", tipo: "topico", titulo: "Bandeja", ruta: "Correo / Bandeja" });
+  const { json } = await llamar(repo, {
+    jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "crear_nodo", arguments: { tipo: "tarea", titulo: "Suelta" } },
+  });
+  assert.equal(repo.nodos[2].padre_id, "b1"); // la ruta completa gana sobre «termina en»
+  assert.match(json.result.structuredContent.resultado.aviso, /Bandeja/);
 });
 
 test("un error de herramienta vuelve como isError, no como error de protocolo", async () => {
@@ -211,6 +231,12 @@ test("completarIds cambia ids cortos por completos, también dentro de listas, y
   assert.equal(r.desde, "2026-11-01"); // una fecha no parece id
   assert.equal(r.conectar_a[0].destino_id, "bbbb2299-0000-4000-8000-000000000003");
   await assert.rejects(completarIds({ id: "#bbbb22" }, repo), /varios nodos/);
+  // en «dentro» también vale la ruta; si calza con varias carpetas o ninguna, lo dice
+  repo.nodos[1].ruta = "Proyectos / B";
+  repo.nodos[2].ruta = "Universidad / B";
+  assert.equal(((await completarIds({ dentro: "universidad › b" }, repo)) as any).dentro, "bbbb2299-0000-4000-8000-000000000003");
+  await assert.rejects(completarIds({ dentro: "B" }, repo), /varias carpetas: Proyectos \/ B \| Universidad \/ B/);
+  await assert.rejects(completarIds({ dentro: "Nada" }, repo), /No encontré la carpeta/);
   await assert.rejects(completarIds({ id: "#cccccc" }, repo), /No existe/);
 });
 
@@ -250,15 +276,18 @@ test("borrar_nodo solo borra lo archivado", async () => {
   assert.deepEqual(repo.nodos.map((n) => n.id), ["a"]);
 });
 
-test("mover_nodos quita la caja anterior y pone la nueva", async () => {
+test("mover_nodos cambia la carpeta y no toca las conexiones", async () => {
   const repo = repoFalso();
-  repo.conexiones.push("t1-pertenece_a->viejo", "t2-pertenece_a->viejo", "t1-trata_sobre->ramo");
+  repo.nodos.push({ id: "t1", tipo: "tarea", titulo: "A", padre_id: "viejo" }, { id: "t2", tipo: "tarea", titulo: "B", padre_id: "viejo" },
+                  { id: "nuevo", tipo: "proyecto", titulo: "Nuevo", ruta: "Proyectos / Nuevo" });
+  repo.conexiones.push("t1-trata_sobre->ramo");
   const { json } = await llamar(repo, {
     jsonrpc: "2.0", id: 11, method: "tools/call",
-    params: { name: "mover_nodos", arguments: { ids: ["t1", "t2"], destino_id: "nuevo" } },
+    params: { name: "mover_nodos", arguments: { ids: ["t1", "t2"], dentro: "Nuevo" } },
   });
   assert.equal(json.result.structuredContent.resultado.movidos, 2);
-  assert.deepEqual(repo.conexiones.sort(), ["t1-pertenece_a->nuevo", "t1-trata_sobre->ramo", "t2-pertenece_a->nuevo"]);
+  assert.deepEqual(repo.nodos.slice(0, 2).map((n) => n.padre_id), ["nuevo", "nuevo"]);
+  assert.deepEqual(repo.conexiones, ["t1-trata_sobre->ramo"]);
 });
 
 test("revisarProps acepta lo del tipo y explica lo que no calza", () => {

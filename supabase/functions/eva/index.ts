@@ -64,8 +64,8 @@ Deno.serve(async (req) => {
     // El tipo "tarea" de esa persona (si tiene su copia) o la plantilla.
     const [tipo] = revisar(await db.from("tipos").select("id").eq("clave", "tarea")
       .or(`owner_id.eq.${t.owner_id},owner_id.is.null`).order("owner_id", { nullsFirst: false }).limit(1)) as any[];
-    const nodo = revisar(await db.from("nodos").insert({ ...t, tipo_id: tipo.id }).select("id").single()) as any;
-    revisar(await db.from("conexiones").insert({ owner_id: t.owner_id, origen_id: nodo.id, relacion: "trata_sobre", destino_id: ramo_id }));
+    // La tarea queda dentro de su ramo (paso 132: el árbol se guarda en padre_id).
+    revisar(await db.from("nodos").insert({ ...t, tipo_id: tipo.id, padre_id: ramo_id }));
   }
   for (const { id, ...cambio } of p.cambiar) revisar(await db.from("nodos").update(cambio).eq("id", id));
 

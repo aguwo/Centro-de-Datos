@@ -78,32 +78,25 @@ function preguntarAClaude(texto) {
 export async function revisar(conexion, hoy = hoyEnChile()) {
   const tipos = await pedir(conexion, "tipos?select=id,clave,owner_id&clave=in.(radar,nota,tarea)");
   const tipo = (clave) => (tipos.find((t) => t.clave === clave && t.owner_id) ?? tipos.find((t) => t.clave === clave)).id;
-  const nodos = (clave, extra = "") => pedir(conexion, `nodos?select=id,titulo,contenido,props&tipo_id=eq.${tipo(clave)}&archivado=eq.false${extra}`);
-  const conectar = (origen_id, destino_id) => pedir(conexion, "conexiones", { method: "POST", body: { origen_id, relacion: "pertenece_a", destino_id } });
+  const nodos = (clave, extra = "") => pedir(conexion, `nodos?select=id,titulo,contenido,props,padre_id&tipo_id=eq.${tipo(clave)}&archivado=eq.false${extra}`);
 
   const radares = (await nodos("radar")).filter((r) => tocaBuscar(r, hoy));
   if (!radares.length) return console.log("Ningún radar toca hoy.");
-  const arbol = await pedir(conexion, `arbol?select=id,padre_id&or=(id.in.(${radares.map((r) => r.id)}),padre_id.in.(${radares.map((r) => r.id)}))`);
   const notas = await nodos("nota", "&props->>tipo=eq.Hallazgo");
 
   for (const radar of radares) {
-    const suyas = new Set(arbol.filter((a) => a.padre_id === radar.id).map((a) => a.id));
-    const previos = notas.filter((n) => suyas.has(n.id)).map((n) => ({ titulo: n.titulo, enlace: n.props?.enlace }));
+    const previos = notas.filter((n) => n.padre_id === radar.id).map((n) => ({ titulo: n.titulo, enlace: n.props?.enlace }));
     let hallazgos;
     try { hallazgos = leerHallazgos(preguntarAClaude(pregunta(radar, previos, hoy)), previos); }
     catch (e) { console.warn(`«${radar.titulo}»: ${e.message}`); continue; } // sin marcar la fecha: se reintenta la próxima vez
 
-    const padre = arbol.find((a) => a.id === radar.id)?.padre_id; // el área o proyecto del radar, para las tareas con plazo
+    const padre = radar.padre_id; // el área o proyecto del radar, para las tareas con plazo
     for (const h of hallazgos) {
-      const [nota] = await pedir(conexion, "nodos", { method: "POST", body: {
-        tipo_id: tipo("nota"), titulo: h.titulo, contenido: contenidoDe(h),
+      await pedir(conexion, "nodos", { method: "POST", body: {
+        tipo_id: tipo("nota"), titulo: h.titulo, contenido: contenidoDe(h), padre_id: radar.id,
         props: { tipo: "Hallazgo", enlace: h.enlace, conversada: false } } });
-      await conectar(nota.id, radar.id);
-      if (h.cierre && padre) {
-        const [tarea] = await pedir(conexion, "nodos", { method: "POST", body: {
-          tipo_id: tipo("tarea"), titulo: `Revisar antes del cierre: ${h.titulo}`, contenido: h.enlace, estado: "Por hacer", fecha: h.cierre } });
-        await conectar(tarea.id, padre);
-      }
+      if (h.cierre && padre) await pedir(conexion, "nodos", { method: "POST", body: {
+        tipo_id: tipo("tarea"), titulo: `Revisar antes del cierre: ${h.titulo}`, contenido: h.enlace, estado: "Por hacer", fecha: h.cierre, padre_id: padre } });
     }
     await pedir(conexion, `nodos?id=eq.${radar.id}`, { method: "PATCH", body: { props: { ...radar.props, ultima_busqueda: hoy } } });
     console.log(`«${radar.titulo}»: ${hallazgos.length} hallazgo(s) nuevo(s).`);

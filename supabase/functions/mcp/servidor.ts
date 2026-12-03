@@ -12,6 +12,7 @@ export type Nodo = {
   fecha?: string | null;
   props?: Record<string, unknown>;
   archivado?: boolean;
+  padre_id?: string | null; // la carpeta donde está (paso 130)
   ruta?: string; // dónde está, ej. "Universidad / Base de Datos / Proyecto BD"
   caja?: { id: string; titulo: string; tipo: string }; // la caja donde está directamente (paso 47), ej. el ramo de una clase
 };
@@ -49,15 +50,14 @@ export type FiltroRegistros = { clase?: string; nodo_id?: string; desde?: string
 /** Una propiedad de un tipo (paso 23). Si la clave es "estado" o "fecha" vive en esa columna; si no, en props. */
 export type Propiedad = { clave: string; nombre: string; tipo: string; opciones?: string[] };
 
-/** Un tipo (molde de nodo) con su lugar en la jerarquía (paso 19). */
+/** Un tipo (molde de nodo). contiene = qué tipos acepta adentro, '*' = cualquiera; vacío = no es carpeta (paso 130). */
 export type Tipo = {
   clave: string;
   nombre?: string;
   modulo?: string;
   orden?: number;
   color?: string;
-  nivel?: number | null;
-  subcaja?: Record<string, string>;
+  contiene?: string[] | null;
   propiedades?: Propiedad[];
   conexiones?: unknown[];
 };
@@ -68,8 +68,10 @@ export interface Repositorio {
   tipoDeNodo(id: string): Promise<string | null>;
   /** Los ids de tus nodos que empiezan con ese pedazo (paso 129: ids cortos). Con dos basta para saber que es ambiguo. */
   idsQueEmpiezanCon(prefijo: string): Promise<string[]>;
+  /** Carpetas cuya ruta es esa o termina en ella, ej. "Proyecto Martita" o "Proyectos / Proyecto Martita". */
+  idsConRuta(ruta: string): Promise<{ id: string; ruta: string }[]>;
   arbol(desde?: string): Promise<FilaArbol[]>;
-  buscarNodos(f: { texto?: string; tipo?: string; estado?: string; archivados?: boolean; limite: number }): Promise<Nodo[]>;
+  buscarNodos(f: { texto?: string; tipo?: string; estado?: string; archivados?: boolean; dentro?: string; limite: number }): Promise<Nodo[]>;
   verNodo(id: string, profundidad: number): Promise<{ nodo: Nodo; vecinos: Vecino[] } | null>;
   crearNodo(n: Omit<Nodo, "id">): Promise<Nodo>;
   /** Las props que vengan se mezclan con las que ya tiene; una prop en null se borra. */
@@ -179,6 +181,7 @@ type Herramienta = {
 };
 
 const texto = { type: "string" };
+const dentro = { ...texto, description: "La carpeta: su id (o id corto) o su ruta, ej. 'Proyectos / Proyecto Martita' o solo 'Proyecto Martita'" };
 
 const EN_COLUMNA = ["estado", "fecha"]; // estas propiedades se guardan en su columna, no en props
 const INTERNAS = ["notion_id", "postit", "orden", "portal", "eva", "material", "eva_al_dia"]; // props que pone el sistema, no el usuario (postit: dónde está pegado en el escritorio; orden: el de tus áreas; portal: el nombre de la evaluación en el portal de la U; eva: la entrega o cuestionario de EV@ de una tarea; material y eva_al_dia: lo que deja la copia de EV@ en un ramo, paso 115)
@@ -265,11 +268,29 @@ export function dibujarArbol(
 // tus nodos, y si alguna vez dos empiezan igual, la herramienta responde con las opciones.
 export const LARGO_CORTO = 8;
 const ES_CORTO = /^#?[0-9a-f]{6,31}$/i; // un pedazo del comienzo de un id; una fecha (AAAA-MM-DD) o un id completo no calzan
-const ES_CLAVE_DE_ID = (k: string) => k === "id" || k === "ids" || k === "desde" || k.endsWith("_id");
+const ES_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ES_CLAVE_DE_ID = (k: string) => k === "id" || k === "ids" || k === "desde" || k === "dentro" || k.endsWith("_id");
 
 /**
- * Recorre los argumentos de una herramienta y cambia cada id corto por el completo (en id, ids, desde y
- * cualquier *_id, también dentro de listas como conectar_a). Así ninguna herramienta tiene que saberlo.
+ * Paso 132: una carpeta se puede nombrar por su ruta, como se ve en el árbol: "Proyecto Martita" o
+ * "Proyectos / Proyecto Martita" (también con "/" o "›" sin espacios). Si la ruta completa calza con una
+ * carpeta, es esa; si no, el final de la ruta tiene que calzar con una sola.
+ */
+export async function carpetaPorRuta(texto: string, repo: Repositorio): Promise<string> {
+  const ruta = texto.trim().split(/\s*[/›]\s*/).join(" / ");
+  const calzan = await repo.idsConRuta(ruta);
+  const exacta = calzan.filter((c) => c.ruta.toLowerCase() === ruta.toLowerCase());
+  if (exacta.length === 1) return exacta[0].id;
+  if (calzan.length === 1) return calzan[0].id;
+  throw new ErrorHerramienta(calzan.length
+    ? `«${texto}» calza con varias carpetas: ${calzan.map((c) => c.ruta).join(" | ")}. Escribe más de la ruta.`
+    : `No encontré la carpeta «${texto}». Mira ver_arbol, o usa su id.`);
+}
+
+/**
+ * Recorre los argumentos de una herramienta y cambia cada id corto por el completo (en id, ids, desde, dentro y
+ * cualquier *_id, también dentro de listas como conectar_a). En «dentro» también vale la ruta de la carpeta.
+ * Así ninguna herramienta tiene que saberlo.
  */
 export async function completarIds(args: unknown, repo: Repositorio): Promise<unknown> {
   if (Array.isArray(args)) return Promise.all(args.map((a) => completarIds(a, repo)));
@@ -277,6 +298,7 @@ export async function completarIds(args: unknown, repo: Repositorio): Promise<un
   const salida: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(args)) {
     const completar = async (x: unknown) => {
+      if (k === "dentro" && typeof x === "string" && !ES_ID.test(x) && !ES_CORTO.test(x)) return carpetaPorRuta(x, repo);
       if (typeof x !== "string" || !ES_CORTO.test(x)) return x;
       const prefijo = x.replace("#", "").toLowerCase();
       const encontrados = await repo.idsQueEmpiezanCon(prefijo);
@@ -349,17 +371,20 @@ export const HERRAMIENTAS: Herramienta[] = [
         conHechos: a.con_hechos ?? false,
         profundidad: a.profundidad ?? (a.desde ? 3 : 2),
         soloCarpetas: !a.desde,
-        carpetas: new Set(tipos.filter((t) => t.nivel != null).map((t) => t.clave)),
+        carpetas: new Set(tipos.filter((t) => t.contiene?.length).map((t) => t.clave)),
       });
     },
   },
   {
     name: "buscar_nodos",
-    description: "Busca nodos por texto (en español), tipo o estado. Úsala antes de crear algo para no duplicarlo.",
+    description:
+      "Busca nodos por texto (en español), tipo o estado, y si quieres solo dentro de una carpeta. " +
+      "Úsala antes de crear algo para no duplicarlo.",
     inputSchema: {
       type: "object",
       properties: {
         texto,
+        dentro,
         tipo: { ...texto, description: "Clave del tipo, ej. 'tarea'" },
         estado: texto,
         archivados: { type: "boolean", default: false, description: "Buscar en el archivo en vez de en lo activo" },
@@ -367,7 +392,10 @@ export const HERRAMIENTAS: Herramienta[] = [
       },
     },
     ejecutar: (repo, a) =>
-      repo.buscarNodos({ texto: a.texto, tipo: a.tipo, estado: a.estado, archivados: a.archivados ?? false, limite: Math.min(a.limite ?? 20, 50) }),
+      repo.buscarNodos({
+        texto: a.texto, tipo: a.tipo, estado: a.estado, archivados: a.archivados ?? false, dentro: a.dentro,
+        limite: Math.min(a.limite ?? 20, 50),
+      }),
   },
   {
     name: "ver_nodo",
@@ -390,7 +418,8 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "crear_nodo",
     description:
-      "Crea un nodo nuevo (tarea, nota, proyecto...) y opcionalmente lo conecta con otros. " +
+      "Crea un nodo nuevo (tarea, nota, proyecto...) dentro de una carpeta ('dentro'). Sin 'dentro' queda en la " +
+      "Bandeja: avísale al usuario. conectar_a es para otras relaciones (ej. trata_sobre un ramo, bloqueado_por otra tarea). " +
       "En props usa solo las claves de las propiedades de su tipo (listar_tipos); estado y fecha van aparte.",
     inputSchema: {
       type: "object",
@@ -401,6 +430,7 @@ export const HERRAMIENTAS: Herramienta[] = [
         estado: texto,
         fecha: { ...texto, description: "Fecha ISO 8601" },
         props: { type: "object" },
+        dentro,
         conectar_a: {
           type: "array",
           items: {
@@ -414,11 +444,12 @@ export const HERRAMIENTAS: Herramienta[] = [
     },
     ejecutar: async (repo, a) => {
       await validar(repo, a.tipo, a.props);
+      const padre_id = a.dentro ?? (await carpetaPorRuta("Bandeja", repo).catch(() => null));
       const nodo = await repo.crearNodo({
-        tipo: a.tipo, titulo: a.titulo, contenido: a.contenido, estado: a.estado, fecha: a.fecha, props: a.props ?? {},
+        tipo: a.tipo, titulo: a.titulo, contenido: a.contenido, estado: a.estado, fecha: a.fecha, props: a.props ?? {}, padre_id,
       });
       for (const c of a.conectar_a ?? []) await repo.conectar(nodo.id, c.relacion, c.destino_id);
-      return nodo;
+      return a.dentro ? nodo : { ...nodo, aviso: "Quedó en la Bandeja porque no dijiste 'dentro'. Muévelo con mover_nodos." };
     },
   },
   {
@@ -459,7 +490,8 @@ export const HERRAMIENTAS: Herramienta[] = [
   },
   {
     name: "conectar_nodos",
-    description: "Crea una conexión dirigida entre dos nodos, ej. tarea --pertenece_a--> proyecto.",
+    description: "Crea una conexión dirigida entre dos nodos, ej. tarea --bloqueado_por--> tarea, o nota --trata_sobre--> ramo. " +
+      "Para poner algo dentro de una carpeta no se conecta: usa mover_nodos.",
     inputSchema: {
       type: "object",
       properties: { origen_id: texto, relacion: texto, destino_id: texto },
@@ -474,7 +506,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     name: "desconectar_nodos",
     description:
       "Quita una conexión. No se pierde: queda con fecha de término, como historia. " +
-      "Sin destino_id quita todas las de esa relación (ej. sacar una tarea de cualquier proyecto).",
+      "Sin destino_id quita todas las de esa relación (ej. una tarea ya no está bloqueada por nada).",
     inputSchema: {
       type: "object",
       properties: { origen_id: texto, relacion: texto, destino_id: texto },
@@ -485,23 +517,15 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "mover_nodos",
     description:
-      "Mueve uno o varios nodos a otra caja de una vez: les quita su conexión anterior de esa relación " +
-      "y los conecta al destino. Ej. mover 5 tareas a otro proyecto.",
+      "Mueve uno o varios nodos a otra carpeta de una vez ('dentro'), ej. 5 tareas a otro proyecto o un " +
+      "proyecto dentro de otro. Si la carpeta no acepta ese tipo, avisa y no lo mueve.",
     inputSchema: {
       type: "object",
-      properties: {
-        ids: { type: "array", items: texto },
-        destino_id: texto,
-        relacion: { ...texto, default: "pertenece_a" },
-      },
-      required: ["ids", "destino_id"],
+      properties: { ids: { type: "array", items: texto }, dentro },
+      required: ["ids", "dentro"],
     },
     ejecutar: async (repo, a) => {
-      const relacion = a.relacion ?? "pertenece_a";
-      for (const id of a.ids) {
-        await repo.desconectar(id, relacion);
-        await repo.conectar(id, relacion, a.destino_id);
-      }
+      for (const id of a.ids) await repo.actualizarNodo(id, { padre_id: a.dentro });
       return { movidos: a.ids.length };
     },
   },
@@ -603,14 +627,14 @@ export const HERRAMIENTAS: Herramienta[] = [
     name: "guardar_tipo",
     description:
       "Crea un tipo nuevo o personaliza uno existente: nombre, módulo (General, Finanzas...), orden en la leyenda, " +
-      "color, nivel (0 = caja más general; vacío = no contiene a otros), subcaja ({clave_caja: nombre}), " +
+      "color, contiene (qué tipos acepta adentro, ['*'] = cualquiera; vacío = no es carpeta), " +
       "propiedades y conexiones. Solo cambia lo que mandes. Mira listar_tipos para ver cómo están hoy.",
     inputSchema: {
       type: "object",
       properties: {
         clave: { ...texto, description: "Sin tildes ni espacios, ej. 'viaje'" },
         nombre: texto, modulo: texto, orden: { type: "integer" }, color: { ...texto, description: "Ej. '#2563eb'" },
-        nivel: { type: ["integer", "null"] }, subcaja: { type: "object" },
+        contiene: { type: ["array", "null"], items: texto },
         propiedades: { type: "array", items: { type: "object" } },
         conexiones: { type: "array", items: { type: "object" } },
       },
@@ -649,8 +673,8 @@ export async function procesar(msg: Peticion, repo: Repositorio): Promise<object
           "Centro de datos personal en forma de grafo, y memoria compartida entre todos los chats y agentes. " +
           "Al empezar, busca y lee la nota «Capacidades de Martita (guía para agentes)»: dice qué leer según la tarea. " +
           "Usa ver_arbol para orientarte (solo carpetas; entra con 'desde'). Busca antes de crear para no duplicar, " +
-          "y guarda todo dentro de algo: conecta cada cosa a su proyecto, ramo o área (si no sabes dónde va, al área " +
-          "Bandeja, y dilo). Los ids se pueden dar cortos (#8 caracteres). " +
+          "y guarda todo dentro de algo: crear_nodo con 'dentro' (id o ruta, ej. 'Proyectos / Proyecto Martita'); " +
+          "si no sabes dónde va, queda en la Bandeja, y dilo. Los ids se pueden dar cortos (#8 caracteres). " +
           "Cuando se decida algo, guárdalo en el momento como nota nueva «Decisión AAAA-MM-DD: tema». " +
           "Si pide el cierre del día, usa cierre_del_dia.",
       });
