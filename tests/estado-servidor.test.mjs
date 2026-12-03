@@ -96,6 +96,8 @@ test("disco, tareas programadas, unidades con falla, sesiones, redes y contenedo
     { unit: "c.timer", next: 1.5e15, last: 0, activates: "c.service" }]));
   assert.deepEqual(t.map((x) => x.unidad), ["c", "b", "a"]); // la próxima primero; sin fecha al final
   assert.equal(t[1].proxima, new Date(2e12).toISOString());
+  assert.equal(leerTimers(JSON.stringify([{ unit: "fstrim.timer", next: 1, last: 1 }]))[0].nombre, "Optimizar el SSD (TRIM)"); // nombre claro
+  assert.equal(t[0].nombre, "c"); // sin nombre conocido, queda el técnico
   assert.deepEqual(leerFallidas("spotify-prueba.service loaded failed failed [systemd-run] /usr/bin/cage\n\n"), ["spotify-prueba.service"]);
   assert.deepEqual(leerSesiones("agustin  pts/0  2026-12-03 10:12 (100.64.1.2)\ntele  tty1  2026-12-02 22:57\n"),
     [{ usuario: "agustin", terminal: "pts/0", desde: "2026-12-03 10:12", origen: "100.64.1.2" }, { usuario: "tele", terminal: "tty1", desde: "2026-12-02 22:57", origen: null }]);

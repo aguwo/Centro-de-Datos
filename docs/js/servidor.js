@@ -454,7 +454,7 @@ export function tareasServidor(v) {
     v.replaceChildren(v.firstChild, !ts ? el("p", { className: "vacio", textContent: "Sin datos todavía." })
       : el("ul", { className: "srv-lista srv-tareas" }, ...ts.map((x) => el("li", { className: "srv-fila" },
         el("span", { className: "srv-luz " + (x.proxima ? "bien" : "apagado") }),
-        el("span", { className: "srv-que" }, el("b", { textContent: x.unidad }), el("small", { textContent: `última: ${x.ultima ? cuando(x.ultima) : "nunca"}` })),
+        el("span", { className: "srv-que", title: x.unidad }, el("b", { textContent: x.nombre ?? x.unidad }), el("small", { textContent: `${x.nombre && x.nombre !== x.unidad ? x.unidad + " · " : ""}última: ${x.ultima ? cuando(x.ultima) : "nunca"}` })),
         el("span", { className: "srv-chapa", textContent: x.proxima ? cuando(x.proxima) : "sin fecha", title: x.proxima ? new Date(x.proxima).toLocaleString("es-CL") : "" })))));
   });
 }
