@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { leerStat, usoCpu, leerMeminfo, leerRed, velocidad, leerSistema, elegirTemperatura, leerServicios,
-  leerServiciosDeTexto, leerContenedores, leerTailscale, leerActualizaciones, leerProcesos, nombrarProceso } from "../estado-servidor/medir.mjs";
+  leerServiciosDeTexto, leerContenedores, leerTailscale, leerActualizaciones, leerProcesos, nombrarProceso, agruparProcesos } from "../estado-servidor/medir.mjs";
 import { promedio, paraGrafico } from "../estado-servidor/enviar.mjs";
 
 test("el uso de CPU sale de dos lecturas de /proc/stat", () => {
@@ -72,4 +72,14 @@ test("cada proceso de Spotify y del servidor tiene un nombre claro", () => {
   assert.equal(nombrarProceso("node", "node /home/claude/centro-de-datos/estado-servidor/enviar.mjs"), "Este panel");
   assert.equal(nombrarProceso("kworker/u88:2-i915", ""), "Kernel (kworker)");
   assert.equal(nombrarProceso("sshd", "sshd: agustin [priv]"), "sshd"); // lo desconocido queda tal cual, sin la línea de comando
+});
+
+test("los procesos de una misma app se juntan en una fila, sumando CPU y RAM", () => {
+  const g = agruparProcesos([
+    { nombre: "Spotify · pantalla", cpu: 10.9, ram: 2.8 }, { nombre: "Spotify · gráficos", cpu: 4.9, ram: 1.4 },
+    { nombre: "Claude Code", cpu: 1.7, ram: 2.2 }, { nombre: "Spotify (principal)", cpu: 2.2, ram: 3.4 },
+    { nombre: "Claude Code", cpu: 0.4, ram: 0.7 }, { nombre: "sshd", cpu: 0, ram: 0.1 },
+  ], 2);
+  assert.deepEqual(g, [{ nombre: "Spotify (3)", cpu: 18, ram: 7.6 }, { nombre: "Claude Code (2)", cpu: 2.1, ram: 2.9 }]);
+  assert.deepEqual(agruparProcesos([{ nombre: "Spotify (principal)", cpu: 1, ram: 1 }]), [{ nombre: "Spotify (principal)", cpu: 1, ram: 1 }]);
 });

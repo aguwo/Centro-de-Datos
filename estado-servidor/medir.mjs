@@ -16,7 +16,7 @@ export const LENTO = 30_000;
 // Se cambian sin tocar el código con la variable SERVICIOS="Tailscale=tailscaled,SSH=ssh.socket|ssh,...".
 export const SERVICIOS = [
   ["Tailscale", "tailscaled"], ["SSH", "ssh.socket|ssh"], ["Docker", "docker"], ["Claude", "claude-remote"],
-  ["Firewall", "ufw"], ["Spotify (tele)", "tele-spotify"], ["Actualizaciones", "unattended-upgrades"], ["Este panel", "estado-servidor"],
+  ["Firewall", "ufw"], ["Actualizaciones", "unattended-upgrades"], ["Este panel", "estado-servidor"],
 ];
 export const leerServiciosDeTexto = (t) => t.split(",").map((x) => x.split("=").map((s) => s.trim())).filter(([n, u]) => n && u);
 
@@ -135,6 +135,21 @@ const CONOCIDOS = [
   [/^wireplumber$/, () => "WirePlumber (audio)"], [/^tailscaled$/, () => "Tailscale"], [/^dockerd$/, () => "Docker"],
   [/^containerd/, () => "Docker (containerd)"], [/^tmux/, () => "tmux (sesión de Claude)"],
 ];
+// Junta los procesos de una misma app («Spotify · pantalla», «Spotify · red»… → «Spotify (10)») sumando CPU y RAM,
+// y devuelve los n que más gastan. Un proceso solo queda con su nombre tal cual.
+export function agruparProcesos(lista, n = 5) {
+  const grupos = new Map();
+  for (const p of lista) {
+    const clave = p.nombre.replace(/ · .*$| \(.*\)$/, ""); // «Kernel (kworker)» ×171 → «Kernel (171)»
+    const g = grupos.get(clave) ?? { nombres: [], cpu: 0, ram: 0 };
+    g.nombres.push(p.nombre); g.cpu += p.cpu; g.ram += p.ram;
+    grupos.set(clave, g);
+  }
+  return [...grupos].map(([clave, g]) => ({ nombre: g.nombres.length > 1 ? `${clave} (${g.nombres.length})` : g.nombres[0],
+    cpu: redondo(g.cpu, 1), ram: redondo(g.ram, 1) }))
+    .sort((a, b) => b.cpu - a.cpu || b.ram - a.ram).slice(0, n);
+}
+
 // comm = nombre corto del proceso; args = línea de comando completa. Solo se usa para elegir el nombre:
 // la línea de comando NO se manda a la base (puede traer direcciones de sesión o claves).
 export function nombrarProceso(comm, args = "") {
@@ -149,8 +164,8 @@ const redondo = (x, d = 0) => Math.round(x * 10 ** d) / 10 ** d;
 
 // Los 5 que más gastan, con nombre claro. /proc/PID/cmdline separa los argumentos con \0; si el proceso ya terminó, queda vacío.
 async function procesos() {
-  return leerProcesos((await correr("ps", ["-eo", "pid,pcpu,pmem,comm", "--sort=-pcpu"])) ?? "").map(({ pid, nombre, cpu, ram }) =>
-    ({ nombre: nombrarProceso(nombre, (leer(`/proc/${pid}/cmdline`) ?? "").replaceAll("\0", " ").trim()), cpu, ram }));
+  return agruparProcesos(leerProcesos((await correr("ps", ["-eo", "pid,pcpu,pmem,comm", "--sort=-pcpu"])) ?? "", Infinity).map(({ pid, nombre, cpu, ram }) =>
+    ({ nombre: nombrarProceso(nombre, (leer(`/proc/${pid}/cmdline`) ?? "").replaceAll("\0", " ").trim()), cpu, ram })));
 }
 
 // ---------- leer el sistema ----------
