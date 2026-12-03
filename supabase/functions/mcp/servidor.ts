@@ -313,7 +313,9 @@ export const HERRAMIENTAS: Herramienta[] = [
   },
   {
     name: "ver_nodo",
-    description: "Muestra un nodo y sus vecinos en el grafo (hasta 3 saltos).",
+    description:
+      "Muestra un nodo completo y sus vecinos en el grafo (hasta 3 saltos). Los vecinos vienen sin contenido, " +
+      "solo id, título, tipo y estado: para leer uno, ver_nodo con su id.",
     inputSchema: {
       type: "object",
       properties: { id: texto, profundidad: { type: "integer", minimum: 1, maximum: 3, default: 1 } },
@@ -322,7 +324,9 @@ export const HERRAMIENTAS: Herramienta[] = [
     ejecutar: async (repo, a) => {
       const r = await repo.verNodo(a.id, Math.min(Math.max(a.profundidad ?? 1, 1), 3));
       if (!r) throw new ErrorHerramienta(`No existe el nodo ${a.id}`);
-      return r;
+      // Sin el contenido de cada vecino: un proyecto con 80 notas pasaba los 60.000 caracteres.
+      const vecinos = r.vecinos.map(({ nodo: { id, titulo, tipo, estado }, ...v }) => ({ id, titulo, tipo, estado, ...v }));
+      return { nodo: r.nodo, vecinos };
     },
   },
   {
@@ -584,8 +588,11 @@ export async function procesar(msg: Peticion, repo: Repositorio): Promise<object
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "centro-de-datos", version: "0.1.0" },
         instructions:
-          "Centro de datos personal en forma de grafo. Usa ver_arbol para orientarte, busca antes de crear " +
-          "para no duplicar, y conecta cada tarea a su proyecto o área. Si pide el cierre del día, usa cierre_del_dia.",
+          "Centro de datos personal en forma de grafo, y memoria compartida entre todos los chats y agentes. " +
+          "Al empezar, busca y lee la nota «Capacidades de Martita (guía para agentes)»: dice qué leer según la tarea. " +
+          "Busca antes de crear para no duplicar, y conecta cada cosa a su proyecto o área. " +
+          "Cuando se decida algo, guárdalo en el momento como nota nueva «Decisión AAAA-MM-DD: tema». " +
+          "Si pide el cierre del día, usa cierre_del_dia.",
       });
     }
     case "ping":
