@@ -64,7 +64,7 @@ export const datos = {
   nodos: [],
   nodo: new Map(),        // id -> nodo
   conexiones: [],
-  padre: new Map(),       // id -> id de la caja donde está (lo calcula la vista "arbol" de la base, paso 19)
+  padre: new Map(),       // id -> id de la carpeta donde está (nodos.padre_id, paso 130)
   registros: [],          // lo que pasó en los últimos DIAS_REGISTROS días (hábitos, comida, riegos...), más toda la asistencia y la plata, del más viejo al más nuevo
   disposiciones: new Map(), // id del apartado -> sus columnas de widgets, si las cambiaste (paso 34b)
 };
@@ -165,15 +165,14 @@ export async function recargar(enfocarId) {
   if (!datos.nodos.length) avisar("Cargando tu grafo…"); // solo la primera vez; después se actualiza sin parpadear
   const desde = new Date(Date.now() - DIAS_REGISTROS * 864e5).toISOString();
   const vuelta = escrituras;
-  const [nodos, conexiones, tipos, arbol, registros, disposiciones] = await Promise.all([
-    db.from("nodos").select("id, titulo, contenido, estado, fecha, props, creado_en, tipos!inner(clave, nombre)").eq("archivado", false),
+  const [nodos, conexiones, tipos, registros, disposiciones] = await Promise.all([
+    db.from("nodos").select("id, titulo, contenido, estado, fecha, props, creado_en, padre_id, tipos!inner(clave, nombre)").eq("archivado", false),
     db.from("conexiones").select("id, origen_id, relacion, destino_id").is("valido_hasta", null),
     db.from("tipos").select("*").order("orden"), // todas sus columnas: así una nueva (ej. apariencia, paso 102) llega sola
-    db.from("arbol").select("id, padre_id"),
     db.from("registros").select("id, fecha, clase, titulo, valor, unidad, nodo_id, otro_id, props").or(`fecha.gte.${desde},clase.in.(${DE_SIEMPRE})`).order("fecha"),
     db.from("disposiciones").select("apartado, columnas"),
   ]);
-  const error = nodos.error || conexiones.error || tipos.error || arbol.error || registros.error;
+  const error = nodos.error || conexiones.error || tipos.error || registros.error;
   if (error) return avisar(error.message);
   // Si mientras se leía escribiste algo (otro clic), esto ya viene viejo: se bota, y la recarga de esa escritura trae lo nuevo.
   // Así un hábito recién marcado no se desmarca un instante.
@@ -185,7 +184,8 @@ export async function recargar(enfocarId) {
   datos.nodos = nodos.data;
   datos.nodo = new Map(nodos.data.map((n) => [n.id, n]));
   datos.conexiones = conexiones.data.filter((c) => datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id)); // por si alguna apunta a un archivado
-  datos.padre = new Map(arbol.data.filter((f) => f.padre_id).map((f) => [f.id, f.padre_id]));
+  // Paso 130: cada nodo guarda su carpeta. Si la carpeta está archivada, queda en la raíz (igual que la vista arbol).
+  datos.padre = new Map(nodos.data.filter((n) => datos.nodo.has(n.padre_id)).map((n) => [n.id, n.padre_id]));
   datos.registros = registros.data;
   // Si la tabla todavía no existe (falta pegar el SQL 8), no pasa nada: se usa la disposición de siempre.
   datos.disposiciones = new Map((disposiciones.data ?? []).map((d) => [d.apartado, d.columnas]));

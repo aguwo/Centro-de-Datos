@@ -20,7 +20,7 @@
 //   propiedades-carpeta   (a la derecha) las propiedades de lo elegido, o de la carpeta abierta, para cambiarlas ahí
 import { el, datos, colorDe, colorDeProyecto, cajasDe, sinTildes, irA, dia, avisar, escribible, escribiendoEn, flotante } from "./base.js";
 import { mostrarPanel, formulario, editorDePropiedades, tienePropiedad } from "./panel.js";
-import { cambiar, completar, crear, mover, porQueNoVa, dentroDeCaja } from "./acciones.js";
+import { cambiar, completar, crear, mover, porQueNoVa, cabe } from "./acciones.js";
 import { corto } from "./fechas.js";
 import { icono, insignia } from "./dibujos.js";
 import { formaDe, iconoDe } from "./formas.js";
@@ -45,7 +45,7 @@ function hijosDe(id = null) {
   return cache.hijos.get(id) ?? [];
 }
 const tipoDe = (n) => datos.tipo.get(n.tipos.clave);
-const esCarpeta = (n) => tipoDe(n)?.nivel != null || hijosDe(n.id).length > 0;
+const esCarpeta = (n) => !!tipoDe(n)?.contiene || hijosDe(n.id).length > 0;
 // Primero lo más general (áreas, luego tópicos...), después el orden que elegiste (props.orden) y al final por nombre.
 const enOrden = (a, b) => (tipoDe(a)?.orden ?? 999) - (tipoDe(b)?.orden ?? 999)
   || (a.props?.orden ?? Infinity) - (b.props?.orden ?? Infinity) || a.titulo.localeCompare(b.titulo, "es");
@@ -134,7 +134,7 @@ function moverA(ids, destino_id) {
 // «Mover a…»: una ventana con todas las carpetas (con su camino) y un buscador. Sirve también en el celular.
 function moverAEleccion(ids) {
   const camino = (n) => [...cajasDe(n.id).reverse().map((id) => datos.nodo.get(id).titulo), n.titulo].join(" › ");
-  const carpetas = datos.nodos.filter((n) => tipoDe(n)?.nivel != null).map((n) => ({ n, camino: camino(n) })).sort((a, b) => a.camino.localeCompare(b.camino, "es"));
+  const carpetas = datos.nodos.filter((n) => tipoDe(n)?.contiene).map((n) => ({ n, camino: camino(n) })).sort((a, b) => a.camino.localeCompare(b.camino, "es"));
   const buscar = el("input", { type: "search", placeholder: "Buscar carpeta…", ariaLabel: "Buscar carpeta" }), lista = el("ul", { className: "candidatos" });
   const opcion = (id, titulo, dibujo) => el("li", {}, el("button", { onclick: () => { d.close(); moverA(ids, id); } }, dibujo, el("span", { textContent: titulo })));
   const llenar = () => {
@@ -147,9 +147,8 @@ function moverAEleccion(ids) {
   const d = flotante(ids.length > 1 ? `Mover ${ids.length} cosas a…` : `Mover «${datos.nodo.get(ids[0])?.titulo}» a…`, el("div", { className: "mover-a" }, buscar, lista));
   buscar.focus();
 }
-// Las clases de carpeta que se pueden crear dentro de n (null = la raíz, donde van las áreas): las más específicas que
-// ella que su tipo deja ir ahí (dentro de un área: tópico, objetivo, proyecto...).
-const carpetasPosibles = (n) => datos.tipos.filter((t) => t.nivel != null && (n ? t.nivel > (tipoDe(n)?.nivel ?? Infinity) && dentroDeCaja(t.clave, n.id) : t.nivel === 0));
+// Las clases de carpeta que se pueden crear dentro de n: las que n acepta adentro (tipo.contiene). En la raíz, áreas.
+const carpetasPosibles = (n) => datos.tipos.filter((t) => t.contiene && (n ? cabe(t.clave, n.id) : t.clave === "area"));
 
 // Arrastrar: lo elegido (o lo que tomaste) se lleva encima de algo con data-destino (una carpeta, una fila del árbol
 // o un paso de la ruta; "" = Todo). Se marca dónde caería. En el celular no se arrastra: está «Mover a…».
@@ -377,7 +376,7 @@ export function carpetaAbierta(v, ctx) {
   // Nueva carpeta en la abierta: se crea con nombre «Nueva carpeta», queda elegida y se escribe su nombre encima (como F2).
   async function nuevaCarpeta(clave) {
     const n = abierta(ctx);
-    const id = await crear(clave, { titulo: "Nueva carpeta" }, { conexion: n ? dentroDeCaja(clave, n.id) : undefined, enfocar: false });
+    const id = await crear(clave, { titulo: "Nueva carpeta" }, { dentro: n?.id, enfocar: false });
     if (!id) return;
     elegir([id], id);
     ctx.renombrar?.(() => cuerpo.focus());
@@ -586,6 +585,6 @@ export function propiedadesCarpeta(v, ctx) {
 // En la raíz, cualquier tipo, suelto.
 function nuevoEn(n) {
   if (!n) return formulario(null);
-  const tipos = datos.tipos.filter((t) => t.conexiones?.some((c) => c.hacia.includes(n.tipos.clave))).map((t) => t.clave);
+  const tipos = datos.tipos.filter((t) => cabe(t.clave, n.id)).map((t) => t.clave);
   formulario(null, { tipos: tipos.length ? tipos : undefined, dentro: n.id });
 }

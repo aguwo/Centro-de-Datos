@@ -1,8 +1,8 @@
 // El panel lateral: el formulario para crear o editar (ver un nodo es su ficha, ficha.js), y las propiedades de los tipos.
 // Lee de los datos cargados (no del mapa), así funciona igual desde el Inicio.
-import { db, $, el, avisar, datos, colorDe, recargar, dia, hora, sinHora, fijas, FIJA } from "./base.js";
+import { db, $, el, avisar, datos, colorDe, recargar, dia, hora, sinHora, fijas, FIJA, cajasDe } from "./base.js";
 import { enfocar, desenfocar, ajustarMapa } from "./mapa.js";
-import { crear, conectar, dentroDeCaja, cambiar, cambiarProps } from "./acciones.js";
+import { crear, conectar, cabe, cambiar, cambiarProps } from "./acciones.js";
 import { abrirFicha, refrescarFicha } from "./ficha.js";
 import { conHoraISO, aHora, hhmm, horaDecimal } from "./fechas.js";
 
@@ -120,15 +120,16 @@ export const refrescarPanel = refrescarFicha;
 // y tipo = cuál viene elegido. Lo arma "+ Nuevo" (nuevo.js) según el apartado donde estás.
 // Al editar con tipos, también se puede cambiar el tipo (un post-it que pasa a proyecto).
 // valores = con qué empiezan algunos campos, ej. { estado: "Por hacer" } al ordenar un post-it.
-// conexion = con qué conexión empieza "Conectar a", ej. { relacion: "pertenece_a", destino_id } al crear dentro de un proyecto.
-// dentro = el id de una caja: "Conectar a" empieza metido en ella, con la relación que pida cada tipo (paso 101, Archivos).
+// dentro = el id de la carpeta donde empieza «Dentro de» (paso 131; al editar, donde ya está).
+// conexion = con qué conexión empieza «Conectar a», ej. { relacion: "aporta_a", destino_id } (las que no son «estar dentro»).
 const PRINCIPALES = 3; // cuántas propiedades se ven de entrada; el resto va en "Más detalles"
 export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, dentro } = {}) {
   const editando = !!n;
   const campo = (etiqueta, control) => [el("label", { textContent: etiqueta }), control];
   let tipo = n?.tipos.clave ?? elegido ?? tipos?.[0] ?? "tarea";
   const tipoElegido = () => datos.tipo.get(tipo);
-  const inicial = () => (dentro ? dentroDeCaja(tipo, dentro) : conexion);
+  const inicial = () => conexion;
+  const dondeEmpieza = dentro ?? (n && datos.padre.get(n.id)) ?? "";
 
   // Qué crear: con pocos tipos, botones a la vista; con todos, una lista agrupada por módulo (como la leyenda).
   let selector;
@@ -161,7 +162,20 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
   const principales = el("div"), mas = el("div");
   const detalles = el("details", {}, el("summary", { textContent: "Más detalles" }), mas, ...campo("Notas", contenido));
   let campos = []; // [{ p, c }]: la propiedad y su control
+  // Dónde está (paso 131): las carpetas que aceptan el tipo elegido, con su camino. Vacío = suelto.
+  const carpeta = el("select");
+  const camino = (id) => [...cajasDe(id).reverse(), id].map((c) => datos.nodo.get(c)?.titulo).join(" › ");
+  function ajustarCarpetas() {
+    const elegida = carpeta.value || dondeEmpieza;
+    const opciones = datos.nodos.filter((x) => x.id !== n?.id && cabe(tipo, x.id)).map((x) => ({ id: x.id, texto: camino(x.id) }))
+      .sort((a, b) => a.texto.localeCompare(b.texto, "es"));
+    carpeta.replaceChildren(el("option", { value: "", textContent: "(suelto)" }),
+      ...opciones.map((o) => el("option", { value: o.id, textContent: o.texto })));
+    carpeta.value = elegida;
+    if (carpeta.selectedIndex < 0) carpeta.value = ""; // este tipo no cabe en esa carpeta
+  }
   // Una conexión nueva (al crear, la primera): relación + nodo de destino, según lo que permite el tipo.
+  // «pertenece_a» ya no va aquí: estar dentro de algo es «Dentro de».
   const relacion = el("select", { onchange: () => ajustarDestinos() });
   const destino = el("select");
   function ajustarCampos() {
@@ -174,10 +188,12 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
     mas.replaceChildren(...campos.filter((x, i) => !aLaVista(x, i)).flatMap(({ p, c }) => campo(p.nombre, c)));
     detalles.open = !!n?.contenido;
     relacion.replaceChildren(el("option", { value: "", textContent: "(sin conexión)" }),
-      ...(tipoElegido()?.conexiones ?? []).map((c) => el("option", { value: c.relacion, textContent: c.relacion.replaceAll("_", " ") })));
+      ...(tipoElegido()?.conexiones ?? []).filter((c) => c.relacion !== "pertenece_a")
+        .map((c) => el("option", { value: c.relacion, textContent: c.relacion.replaceAll("_", " ") })));
     if (inicial()) relacion.value = inicial().relacion;
     if (relacion.selectedIndex < 0) relacion.value = ""; // este tipo no permite esa conexión
     ajustarDestinos();
+    ajustarCarpetas();
   }
   function ajustarDestinos() {
     const regla = (tipoElegido()?.conexiones ?? []).find((c) => c.relacion === relacion.value);
@@ -193,6 +209,7 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
   const form = el("form", { className: "nodo" },
     el("h2", { textContent: editando ? "Editar " + n.tipos.nombre.toLowerCase() : "Nuevo" }),
     selector, ...campo("Título", titulo), principales,
+    ...campo("Dentro de", carpeta),
     el("div", { className: "conexion" }, ...campo("Conectar a", relacion), destino),
     detalles,
     el("div", { className: "acciones" }, guardar, cancelar));
@@ -209,6 +226,7 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
       else props[p.clave] = v;
     }
     cambios.props = props;
+    cambios.padre_id = carpeta.value || null;
     const conexion = relacion.value && { relacion: relacion.value, destino_id: destino.value };
     if (!editando) return crear(tipo, cambios, { conexion });
     if (tipo !== n.tipos.clave) cambios.tipo_id = tipoElegido().id;
