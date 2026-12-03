@@ -2389,3 +2389,9 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
   .srv-cifra b { font-size: 26px; }
 }
 @media (prefers-reduced-motion: reduce) { [data-linea="si"] .srv-pulso::after { animation: none; } .srv-arco .valor, .srv-barra i { transition: none; } }
+
+/* Paso 138: subproyectos dentro de su proyecto, con las mismas tarjetas de la galería. */
+.subproyectos { display: grid; gap: 10px; }
+.subproyectos header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.subproyectos .tarjeta-proyecto .portada { height: 84px; }
+.subproyectos.vacio { display: flex; justify-content: flex-end; }

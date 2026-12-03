@@ -6,8 +6,11 @@
 //   tablero  sus tareas por estado (arrastrar una a otra columna le cambia el estado) o en lista
 //   dentro   sus notas y próximos eventos
 // Solo muestra proyectos (paso 35b): los ramos y los objetivos tendrán su propia vista, con su propio diseño.
+// Paso 138: subproyectos. Un proyecto dentro de otro (padre_id, paso 130) no sale suelto en la galería: sale dentro de
+// su proyecto, en «Subproyectos», con su misma tarjeta. Las tareas de un subproyecto cuentan también en el de arriba
+// (el tablero dice de cuál es cada una); las notas, solo en el proyecto donde están.
 // Los widgets no saben de proyectos más allá de MUESTRA: otra vista puede reusarlos con otro tipo.
-import { el, datos, dia, hora, colorDe, colorDeProyecto, cajasDe, areaDe, dentroDe, escribible, escribiendoEn, sinTildes, conNodo } from "./base.js";
+import { el, datos, dia, hora, colorDe, colorDeProyecto, cajasDe, areaDe, proyectoDe, dentroDe, escribible, escribiendoEn, sinTildes, conNodo } from "./base.js";
 import { hoyTexto, diasEntre, corto } from "./fechas.js";
 import { cambiar, cambiarProps, completar } from "./acciones.js";
 import { mostrarPanel, formulario, camposDe, tienePropiedad } from "./panel.js";
@@ -32,6 +35,9 @@ const punto = (n) => {
   return i;
 };
 const elegir = (ctx, caja) => ctx.cambiar({ caja });
+// Los subproyectos de un proyecto (o los de arriba de todo, con nada): los que lo tienen como proyecto más cercano.
+const subproyectosDe = (id = null) => datos.nodos.filter((n) => esCaja(n) && (proyectoDe(n.id) ?? null) === id);
+const cuantosSub = (id) => { const k = subproyectosDe(id).length; return k ? `${k} ${k === 1 ? "subproyecto" : "subproyectos"}` : ""; };
 
 // El proyecto abierto, o nada (entonces se ve la galería).
 const cajaDe = (ctx) => (esCaja(datos.nodo.get(ctx.caja)) ? datos.nodo.get(ctx.caja) : null);
@@ -96,33 +102,37 @@ export function galeria(v, ctx) {
     filtros.replaceChildren(...FILTROS.map(([id, texto, pasa]) => el("button", { type: "button", textContent: `${texto} ${todas.filter(pasa).length}`,
       ariaPressed: String(id === filtro), onclick: () => ctx.cambiar({ ver: id }) })));
     const texto = sinTildes(buscar.value.trim()), pasa = FILTROS.find(([id]) => id === filtro)[2];
-    const lista = todas.filter((n) => pasa(n) && sinTildes(n.titulo).includes(texto)).sort((a, b) => orden(a) - orden(b) || porNombre(a, b));
-    grilla.replaceChildren(...(lista.length ? lista.map((n, i) => tarjeta(n, ritmos.get(n.id), i))
+    // Sin buscar, solo los de arriba (los subproyectos van dentro de su proyecto); buscando, todos.
+    const lista = (texto ? todas : subproyectosDe()).filter((n) => pasa(n) && sinTildes(n.titulo).includes(texto))
+      .sort((a, b) => orden(a) - orden(b) || porNombre(a, b));
+    grilla.replaceChildren(...(lista.length ? lista.map((n, i) => tarjeta(n, ritmos.get(n.id), i, () => elegir(ctx, n.id)))
       : [el("p", { className: "vacio vidrio ventana", textContent: todas.length ? "Ningún proyecto con ese nombre." : "Todavía no tienes proyectos. Crea el primero con «+ Nuevo proyecto»." })]));
   }
 
-  // Una tarjeta: portada con su veredicto, nombre y anillo de avance, su siguiente tarea y la barra de lo hecho
-  // con una rayita donde debería ir según el plazo.
-  function tarjeta(n, r, i) {
-    const color = colorDeProyecto(n.id), sig = r.pendientes[0], area = datos.nodo.get(areaDe(n.id))?.titulo;
-    const tapa = portada(temaDe(n), color, "", n.props?.portada);
-    tapa.append(el("span", { className: "como " + r.salud.clase, textContent: r.salud.texto }));
-    const t = el("button", { className: "tarjeta-proyecto", onclick: () => elegir(ctx, n.id) }, tapa,
-      el("span", { className: "cuerpo" },
-        el("span", { className: "nombre" },
-          el("span", {}, el("small", { textContent: [area, n.estado].filter(Boolean).join(" · ") }), el("b", { textContent: n.titulo })),
-          anillo(r.hecho)),
-        el("span", { className: "sigue" }, icono("flecha"),
-          el("span", { textContent: sig?.titulo ?? (r.ts.length ? "Todo hecho" : "Sin tareas todavía") }),
-          sig && dia(sig.fecha) ? el("span", { className: "cuenta" + (cuandoToca(sig) === "atrasada" ? " atrasada" : ""), textContent: cuandoToca(sig) }) : ""),
-        el("span", { className: "ritmo" },
-          el("span", {}, el("span", { textContent: `${r.hechas} de ${r.ts.length} hechas` }),
-            el("span", { textContent: r.tiempo !== null ? `plazo ${Math.round(r.tiempo * 100)}%` : r.quedan !== null ? `vence ${corto(r.fin)}` : "sin plazo" })),
-          progreso(r.hecho, r.tiempo, "Dónde deberías ir según el plazo"))));
-    t.style.setProperty("--c", color);
-    t.style.setProperty("--i", i);
-    return t;
-  }
+}
+
+// Una tarjeta: portada con su veredicto, nombre y anillo de avance, su siguiente tarea y la barra de lo hecho
+// con una rayita donde debería ir según el plazo. Arriba del nombre, dónde está (su proyecto o su área) y cuántos
+// subproyectos tiene (dentro de su proyecto no se repite dónde está). La usan la galería y «Subproyectos».
+function tarjeta(n, r, i, abrir, conDonde = true) {
+  const color = colorDeProyecto(n.id), sig = r.pendientes[0], donde = conDonde && datos.nodo.get(proyectoDe(n.id) ?? areaDe(n.id))?.titulo;
+  const tapa = portada(temaDe(n), color, "", n.props?.portada);
+  tapa.append(el("span", { className: "como " + r.salud.clase, textContent: r.salud.texto }));
+  const t = el("button", { className: "tarjeta-proyecto", onclick: abrir }, tapa,
+    el("span", { className: "cuerpo" },
+      el("span", { className: "nombre" },
+        el("span", {}, el("small", { textContent: [donde, n.estado, cuantosSub(n.id)].filter(Boolean).join(" · ") }), el("b", { textContent: n.titulo })),
+        anillo(r.hecho)),
+      el("span", { className: "sigue" }, icono("flecha"),
+        el("span", { textContent: sig?.titulo ?? (r.ts.length ? "Todo hecho" : "Sin tareas todavía") }),
+        sig && dia(sig.fecha) ? el("span", { className: "cuenta" + (cuandoToca(sig) === "atrasada" ? " atrasada" : ""), textContent: cuandoToca(sig) }) : ""),
+      el("span", { className: "ritmo" },
+        el("span", {}, el("span", { textContent: `${r.hechas} de ${r.ts.length} hechas` }),
+          el("span", { textContent: r.tiempo !== null ? `plazo ${Math.round(r.tiempo * 100)}%` : r.quedan !== null ? `vence ${corto(r.fin)}` : "sin plazo" })),
+        progreso(r.hecho, r.tiempo, "Dónde deberías ir según el plazo"))));
+  t.style.setProperty("--c", color);
+  t.style.setProperty("--i", i);
+  return t;
 }
 
 // ---------- cabecera ----------
@@ -166,12 +176,25 @@ export function cabecera(v, ctx) {
 
     // Arriba, la portada (paso 58) a todo el ancho: su foto o el dibujo de su tema. Encima, volver y las acciones;
     // abajo, dónde está, el título y sus datos.
-    const volver = el("button", { className: "volver", textContent: "‹ Proyectos", onclick: () => ctx.cambiar({ caja: null }) });
+    // Volver sube un nivel: de un subproyecto a su proyecto; de uno de arriba, a la galería.
+    const arriba = datos.nodo.get(proyectoDe(n.id));
+    const volver = el("button", { className: "volver", textContent: "‹ " + (arriba?.titulo ?? "Proyectos"), onclick: () => ctx.cambiar({ caja: arriba?.id ?? null }) });
     const heroe = portada(temaDe(n), colorDeProyecto(n.id), "heroe" + (animar ? " animar" : ""), n.props?.portada);
     heroe.append(el("div", { className: "arriba" }, volver, acciones),
       el("div", { className: "pie" }, el("span", { className: "ruta", textContent: ruta ? "en " + ruta : "Sin área" }), titulo, fichas));
-    v.replaceChildren(heroe, foto, descripcion, avance(n, animar));
+    v.replaceChildren(heroe, foto, descripcion, avance(n, animar), subproyectos(n, ctx));
   };
+}
+
+// Paso 138: sus subproyectos, con la misma tarjeta de la galería (tocar una entra), y para crear uno nuevo adentro.
+// Si no tiene, solo queda el botón, chico.
+function subproyectos(n, ctx) {
+  const subs = subproyectosDe(n.id).sort((a, b) => orden(a) - orden(b) || porNombre(a, b));
+  const nuevo = el("button", { textContent: "+ Subproyecto", onclick: () => formulario(null, { tipos: [MUESTRA], dentro: n.id }) });
+  if (!subs.length) return el("div", { className: "subproyectos vacio" }, nuevo);
+  return el("section", { className: "subproyectos" },
+    el("header", {}, el("span", { className: "rotulo", textContent: `Subproyectos · ${subs.length}` }), nuevo),
+    el("div", { className: "tarjetas-proyectos" }, ...subs.map((s, i) => tarjeta(s, ritmo(s), i, () => elegir(ctx, s.id), false))));
 }
 
 // El cuadro para cambiar la portada: pegar el enlace de una foto, o quitarla (vuelve el dibujo). Parte escondido.
@@ -332,7 +355,7 @@ export function dentro(v, ctx) {
     v.hidden = !n;
     if (!n) return;
     const hoy = hoyTexto();
-    const notas = de("nota", n.id).sort(porNombre);
+    const notas = de("nota", n.id).filter((x) => proyectoDe(x.id) === n.id).sort(porNombre); // las de un subproyecto, en él
     const eventos = de("evento", n.id).map((e) => ({ e, d: proximaVez(e, hoy) })).filter((x) => x.d).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 5);
     const nuevo = (clave) => el("button", { className: "redondo", textContent: "+", title: `Nueva ${datos.tipo.get(clave)?.nombre.toLowerCase()} aquí`,
       onclick: () => formulario(null, { tipos: [clave], dentro: n.id }) });

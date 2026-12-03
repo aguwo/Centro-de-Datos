@@ -220,6 +220,7 @@ Agrupado por módulo. «SQL N» es el archivo que se pegó en el editor SQL de S
 | Paso | Qué agrega | PR | SQL | Archivo |
 | --- | --- | --- | --- | --- |
 | 137 | Panel del servidor en vivo: el apartado «Servidor» muestra si responde, CPU, memoria, disco y temperatura en medidores, gráficos de los últimos 10 minutos, la hora y el día (con la línea cortada cuando estuvo apagado), los servicios de systemd, los contenedores de Docker, lo que más gasta y los equipos de tu Tailscale. El servidor no se abre a internet: `estado-servidor/` corre en él, mide cada 5 s y lo deja en Supabase con tu sesión, y la web lo recibe por tiempo real. Su insignia avisa si deja de responder, si un servicio se cae o si el disco se llena | — | SQL 0028 | `supabase/migrations/0028_servidor.sql`, `estado-servidor/`, `docs/js/servidor.js` |
+| 138 | **Subproyectos en Proyectos.** Un proyecto dentro de otro (los «Martita · …») ya no sale suelto en la galería: sale dentro de su proyecto, en una sección **«Subproyectos»** con las mismas tarjetas (avance, siguiente tarea, plazo), y con **«+ Subproyecto»** para crear uno ahí. La tarjeta del proyecto de arriba dice cuántos subproyectos tiene. «‹ Volver» sube un nivel (de un subproyecto a su proyecto). Las tareas de un subproyecto también cuentan en el de arriba (el tablero dice de cuál es cada una); las notas se ven solo en el proyecto donde están. Buscando en la galería salen todos. Sin SQL. v=138. |
 
 ## Hoja de ruta
 
