@@ -154,18 +154,24 @@ test("un error de herramienta vuelve como isError, no como error de protocolo", 
   assert.match(json.result.content[0].text, /No existe/);
 });
 
-test("ver_nodo trae los vecinos sin su contenido", async () => {
+test("ver_nodo trae lo de adentro (un nivel) y los vecinos, sin su contenido", async () => {
   const repo = repoFalso();
   const largo = { id: "v1", tipo: "nota", titulo: "Nota larga", contenido: "x".repeat(50_000), estado: null };
   repo.verNodo = async () => ({
     nodo: { id: "p1", tipo: "proyecto", titulo: "Proyecto", contenido: "detalle" },
     vecinos: [{ nodo: largo, relacion: "pertenece_a", direccion: "entra", profundidad: 1 }],
   });
+  repo.arbol = async () => [
+    { id: "p1", titulo: "Proyecto", tipo: "proyecto", modulo: "General", orden: 1, padre_id: null },
+    { id: "h1", titulo: "Tarea", tipo: "tarea", modulo: "General", orden: 2, estado: "Por hacer", padre_id: "p1" },
+    { id: "h2", titulo: "Nieta", tipo: "tarea", modulo: "General", orden: 2, padre_id: "h1" },
+  ];
   const { json } = await llamar(repo, {
     jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "ver_nodo", arguments: { id: "p1" } },
   });
   const r = JSON.parse(json.result.content[0].text);
   assert.equal(r.nodo.contenido, "detalle");
+  assert.deepEqual(r.adentro, [{ id: "h1", titulo: "Tarea", tipo: "tarea", estado: "Por hacer" }]); // solo un nivel
   assert.deepEqual(r.vecinos, [
     { id: "v1", titulo: "Nota larga", tipo: "nota", estado: null, relacion: "pertenece_a", direccion: "entra", profundidad: 1 },
   ]);

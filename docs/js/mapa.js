@@ -57,7 +57,7 @@ function medir(hermanos) {
 
 // Una caja mide lo que miden sus hijos, más su borde interior y el lugar para su nombre.
 function medirCaja(caja) {
-  const relleno = caja.data("nivel") === 0 ? 28 : 18;
+  const relleno = caja.data("area") ? 28 : 18;
   const adentro = medir(caja.children().not(".escondido"));
   return {
     nodo: caja, w: adentro.w + 2 * relleno, h: adentro.h + 2 * relleno + CABECERA,
@@ -66,11 +66,12 @@ function medirCaja(caja) {
 }
 
 // ---------- Cajas ----------
-// La caja de cada nodo la calcula la base (vista "arbol"). Aquí se agregan dos cajas que no existen
+// La caja de cada nodo es su padre_id (paso 130). Aquí se agregan dos cajas que no existen
 // en la base, solo para dibujar:
 //   * subcajas: un tipo puede pedir juntarse dentro de ciertas cajas (ej. eventos de un ramo -> "Evaluaciones").
 //   * módulos: lo que no está dentro de nada va a la caja de su módulo ("Dieta", "Biblioteca"...).
-//     Lo de nivel 0 (las áreas) queda suelto: ellas son las cajas grandes.
+//     Las áreas (aceptan cualquier cosa: contiene '*') quedan sueltas: ellas son las cajas grandes.
+const esArea = (t) => !!t?.contiene?.includes("*");
 function cajasVirtuales() {
   const padres = new Map(datos.padre);
   const virtuales = new Map();   // id -> { label, color, padre, modulo }
@@ -82,7 +83,7 @@ function cajasVirtuales() {
     if (nombre) {
       id = `_sub:${caja}:${t.clave}`;
       virtuales.set(id, { label: nombre, color: t.color, padre: caja });
-    } else if (!caja && t?.nivel !== 0) {
+    } else if (!caja && !esArea(t)) {
       id = `_mod:${t?.modulo ?? "Otros"}`;
       virtuales.set(id, { label: t?.modulo ?? "Otros", color: "#78716c", modulo: true });
     }
@@ -97,7 +98,8 @@ export function dibujar() {
     ...[...virtuales].map(([id, v]) => ({ data: { id, ...v, virtual: true } })),
     ...datos.nodos.map((n) => {
       const t = datos.tipo.get(n.tipos.clave);
-      return { data: { id: n.id, label: n.titulo, tipo: n.tipos.clave, nivel: t?.nivel, color: colorDe(n.tipos.clave),
+      return { data: { id: n.id, label: n.titulo, tipo: n.tipos.clave, area: esArea(t), carpeta: !!t?.contiene?.length,
+                       color: colorDe(n.tipos.clave),
                        hecho: n.estado === "Hecho", padre: padres.get(n.id) } }; // aplicarFiltros() lo mete en su "padre"
     }),
     ...datos.conexiones.map((c) => ({ data: { id: c.id, source: c.origen_id, target: c.destino_id, label: c.relacion.replaceAll("_", " ") } })),
@@ -121,9 +123,9 @@ export function dibujar() {
           "min-zoomed-font-size": 10, // el nombre se esconde si, con el zoom actual, la letra quedaría bajo 10 px
           "text-wrap": "ellipsis", "text-max-width": 160,
       } },
-      // Lo más general (nivel 0, las áreas) es más grande; lo que contiene a otros, un poco más.
-      { selector: "node[nivel = 0]", style: { width: 40, height: 40, "font-size": 18, "font-weight": "bold" } },
-      { selector: "node[nivel > 0]", style: { width: 30, height: 30, "font-size": 14 } },
+      // Lo más general (las áreas) es más grande; lo que contiene a otros, un poco más.
+      { selector: "node[?carpeta]", style: { width: 30, height: 30, "font-size": 14 } },
+      { selector: "node[?area]", style: { width: 40, height: 40, "font-size": 18, "font-weight": "bold" } },
       { selector: "node[?hecho]", style: { opacity: 0.45 } },
       // Un nodo con hijos se dibuja como caja del color de su tipo, con el nombre arriba.
       { selector: "node:parent", style: {
@@ -131,7 +133,7 @@ export function dibujar() {
           "border-width": 1.5, "border-color": "data(color)", "border-opacity": 0.6, padding: 18,
           "text-valign": "top", "text-margin-y": -4, "font-size": 18, "font-weight": "bold", "min-zoomed-font-size": 0,
       } },
-      { selector: "node[nivel = 0]:parent", style: { "font-size": 26, padding: 28, "background-opacity": 0.04 } },
+      { selector: "node[?area]:parent", style: { "font-size": 26, padding: 28, "background-opacity": 0.04 } },
       // Cajas de módulo: grises y con borde punteado.
       { selector: "node[?modulo]", style: {
           "background-color": suave, "background-opacity": 0.08, "border-width": 1, "border-color": suave,

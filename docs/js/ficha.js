@@ -243,7 +243,7 @@ function trazo(tag, atributos) {
 function ubicar(x, px, py) { x.style.left = `${px / ANCHO * 100}%`; x.style.top = `${py / ALTO * 100}%`; }
 
 // ---------- «+ Conectar» ----------
-// Las conexiones que permite su categoría (ej. una tarea pertenece_a un proyecto o trata_sobre un tópico):
+// Las conexiones que permite su categoría (ej. una tarea trata_sobre un tópico o está bloqueado_por otra):
 // eliges la relación y buscas con qué. Lo que ya está conectado así no sale.
 function formularioConectar(n) {
   const reglas = datos.tipo.get(n.tipos.clave)?.conexiones ?? [];

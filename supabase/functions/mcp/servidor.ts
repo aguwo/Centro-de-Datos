@@ -400,19 +400,21 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "ver_nodo",
     description:
-      "Muestra un nodo completo y sus vecinos en el grafo (hasta 3 saltos). Los vecinos vienen sin contenido, " +
-      "solo id, título, tipo y estado: para leer uno, ver_nodo con su id.",
+      "Muestra un nodo completo, dónde está (ruta), lo que tiene adentro (adentro, un nivel) y sus vecinos en el " +
+      "grafo (hasta 3 saltos). Adentro y vecinos vienen sin contenido, solo id, título, tipo y estado: para leer uno, " +
+      "ver_nodo con su id. Para ver más niveles hacia adentro, ver_arbol con 'desde'.",
     inputSchema: {
       type: "object",
       properties: { id: texto, profundidad: { type: "integer", minimum: 1, maximum: 3, default: 1 } },
       required: ["id"],
     },
     ejecutar: async (repo, a) => {
-      const r = await repo.verNodo(a.id, Math.min(Math.max(a.profundidad ?? 1, 1), 3));
+      const [r, filas] = await Promise.all([repo.verNodo(a.id, Math.min(Math.max(a.profundidad ?? 1, 1), 3)), repo.arbol(a.id)]);
       if (!r) throw new ErrorHerramienta(`No existe el nodo ${a.id}`);
-      // Sin el contenido de cada vecino: un proyecto con 80 notas pasaba los 60.000 caracteres.
+      // Sin el contenido de cada uno: un proyecto con 80 notas pasaba los 60.000 caracteres.
+      const adentro = filas.filter((f) => f.padre_id === a.id).map(({ id, titulo, tipo, estado }) => ({ id, titulo, tipo, estado }));
       const vecinos = r.vecinos.map(({ nodo: { id, titulo, tipo, estado }, ...v }) => ({ id, titulo, tipo, estado, ...v }));
-      return { nodo: r.nodo, vecinos };
+      return { nodo: r.nodo, adentro, vecinos };
     },
   },
   {
