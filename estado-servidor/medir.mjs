@@ -171,10 +171,24 @@ export function leerDiscoIO(texto) {
   return { baja: lee, sube: escribe }; // con los mismos nombres que la red, para reutilizar velocidad()
 }
 
+// Nombres claros para las tareas programadas (timers de systemd). Las que no estén aquí quedan con su nombre técnico.
+// Al agregar un timer propio en el servidor, súmalo aquí.
+export const TAREAS = {
+  "revision-semanal": "Revisión semanal del centro de datos (Martita)",
+  "apt-daily": "Buscar actualizaciones", "apt-daily-upgrade": "Instalar actualizaciones de seguridad",
+  "update-notifier-download": "Bajar datos de actualizaciones", "update-notifier-motd": "Avisar si hay versión nueva de Ubuntu",
+  "snapd.snap-repair": "Reparaciones de snap", "ua-timer": "Ubuntu Pro (estado)", "motd-news": "Noticias de Ubuntu al entrar",
+  "fwupd-refresh": "Buscar firmware nuevo", "dpkg-db-backup": "Copia de la lista de paquetes",
+  "logrotate": "Rotar registros (logs)", "systemd-tmpfiles-clean": "Limpiar archivos temporales", "man-db": "Índice de manuales",
+  "fstrim": "Optimizar el SSD (TRIM)", "e2scrub_all": "Revisar el sistema de archivos ext4", "xfs_scrub_all": "Revisar discos XFS",
+  "sysstat-collect": "Medir uso del sistema (sysstat)", "sysstat-summary": "Resumen diario de uso (sysstat)", "sysstat-rotate": "Rotar datos de sysstat",
+  "apport-autoreport": "Enviar informes de fallos",
+};
 // systemctl list-timers --all -o json: las tareas programadas, la próxima primero. Los tiempos vienen en microsegundos.
 export function leerTimers(json) {
   const us = (x) => (x ? new Date(x / 1000).toISOString() : null);
-  return JSON.parse(json).map((t) => ({ unidad: t.unit.replace(/\.timer$/, ""), proxima: us(t.next), ultima: us(t.last), activa: t.activates }))
+  return JSON.parse(json).map((t) => { const unidad = t.unit.replace(/\.timer$/, "");
+    return { unidad, nombre: TAREAS[unidad] ?? unidad, proxima: us(t.next), ultima: us(t.last), activa: t.activates }; })
     .sort((a, b) => (a.proxima ?? "9") .localeCompare(b.proxima ?? "9"));
 }
 
