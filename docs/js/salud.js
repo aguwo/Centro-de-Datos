@@ -26,7 +26,7 @@
 // (se cumplen solos al anotar comida) y el resto en Hábitos.
 import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, lunes, sinHoraISO } from "./fechas.js";
-import { alternarRegistro, cambiarProps, crear, dentroDeCaja } from "./acciones.js";
+import { alternarRegistro, cambiarProps, crear } from "./acciones.js";
 import { icono, elegir } from "./dibujos.js";
 import { formulario, mostrarPanel } from "./panel.js";
 
@@ -200,12 +200,12 @@ export function peso(v, ctx) {
 const editar = (n, texto) => el("button", { className: "enlace", textContent: texto, onclick: () => formulario(n) });
 const nuevoObjetivo = () => el("button", { className: "principal", textContent: "+ Objetivo de peso", onclick: () => {
   const area = areaDeSalud();
-  formulario(null, { tipo: "objetivo", valores: { unidad: "kg" }, conexion: area && dentroDeCaja("objetivo", area) });
+  formulario(null, { tipo: "objetivo", valores: { unidad: "kg" }, dentro: area });
 } });
 // Paso 75: crear un hábito desde Salud (queda en el área de Salud; en el formulario se elige su rutina y sus días).
 const nuevoHabito = () => el("button", { className: "enlace", textContent: "+ Hábito", onclick: () => {
   const area = areaDeSalud();
-  formulario(null, { tipo: "habito", conexion: area && dentroDeCaja("habito", area) });
+  formulario(null, { tipo: "habito", dentro: area });
 } });
 const largo = (d) => new Date(d + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "long", year: d.slice(0, 4) === hoyTexto().slice(0, 4) ? undefined : "numeric" });
 // Paso 77: tus pesadas, de la más nueva a la más vieja, para corregir el peso (se guarda al salir del campo) o borrar
@@ -394,7 +394,7 @@ export function rutina(v, ctx) {
   return () => {
     if (!datos.tipo.has("ejercicio")) return v.replaceChildren(v.firstChild, el("p", { className: "vacio", textContent: "Para armar tus rutinas falta pegar en Supabase el SQL del paso 68 (17-paso68-ejercicios.sql)." }));
     const rutinas = rutinasDeEntreno(), area = areaDeSalud();
-    const nuevaRutina = el("button", { textContent: "+ Rutina", onclick: () => formulario(null, { tipo: "rutina", conexion: area && dentroDeCaja("rutina", area) }) });
+    const nuevaRutina = el("button", { textContent: "+ Rutina", onclick: () => formulario(null, { tipo: "rutina", dentro: area }) });
     if (!rutinas.length) return v.replaceChildren(v.firstChild,
       el("p", { className: "vacio", textContent: "Arma una rutina por día de entreno (ej. «Día A», Días «Lunes y jueves») y agrégale sus ejercicios con series, repeticiones y kilos. Durante el entreno marcas cada uno y anotas el peso." }), nuevaRutina);
     // La rutina que se muestra: la elegida, o la del próximo día de entreno, o la primera.
@@ -427,7 +427,7 @@ export function rutina(v, ctx) {
       el("div", { className: "datos-rutina" }, ...[["Ejercicios", ejercicios.length], ["Series", series], ["Hechos hoy", `${hechos.size} de ${ejercicios.length}`]]
         .map(([t, n]) => el("div", {}, el("small", { textContent: t }), el("b", { textContent: String(n) })))),
       el("div", { className: "botones-rutina" },
-        el("button", { textContent: "+ Ejercicio", onclick: () => formulario(null, { tipo: "ejercicio", conexion: dentroDeCaja("ejercicio", r.id) }) }), nuevaRutina,
+        el("button", { textContent: "+ Ejercicio", onclick: () => formulario(null, { tipo: "ejercicio", dentro: r.id }) }), nuevaRutina,
         el("button", { className: "principal", disabled: !hechos.size, textContent: hechos.size ? `Terminar entreno (${hechos.size})` : "Marca lo que hiciste", onclick: terminar })),
       progresoDe(ejercicios, ctx));
   };
@@ -637,7 +637,7 @@ function buscarAfuera(q) {
 async function guardarDeAfuera(x) {
   const otro = datos.nodos.find((n) => n.tipos.clave === "alimento"), area = otro ? areaDe(otro.id) : areaDeSalud();
   const props = { kcal_100g: x.kcal_100g, prot_100g: x.prot_100g, carb_100g: x.carb_100g, grasa_100g: x.grasa_100g, off: x.codigo, ...(x.porcion_g ? { porcion_g: x.porcion_g } : {}) };
-  const id = await crear("alimento", { titulo: x.marca ? `${x.nombre} (${x.marca})` : x.nombre, props }, { enfocar: false, conexion: area && dentroDeCaja("alimento", area) });
+  const id = await crear("alimento", { titulo: x.marca ? `${x.nombre} (${x.marca})` : x.nombre, props }, { enfocar: false, dentro: area });
   return id && datos.nodo.get(id);
 }
 

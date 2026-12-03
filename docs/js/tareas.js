@@ -5,7 +5,7 @@
 // Cada fila se puede arrastrar a una agenda ("Tu día") para reservarle una hora.
 import { el, avisar, datos, dia, hora, dentroDe, proyectoDe, colorDeProyecto, conNodo } from "./base.js";
 import { hoyTexto, sumarDias, corto, sinHoraISO, hhmm, leerFecha, fechaLeida } from "./fechas.js";
-import { cambiar, cambiarProps, completar, reabrir, archivar, crear, dentroDeCaja } from "./acciones.js";
+import { cambiar, cambiarProps, completar, reabrir, archivar, crear } from "./acciones.js";
 import { mostrarPanel } from "./panel.js";
 
 export const MAX_PRIORIDADES = 3;
@@ -63,7 +63,7 @@ export function agregarTarea(destino) {
     e.preventDefault();
     const l = leerFecha(campo.value.trim()), titulo = l.titulo || campo.value.trim();
     if (!titulo) return;
-    if (await crear("tarea", { titulo, estado: "Por hacer", fecha: fechaLeida(l) }, { conexion: dentroDeCaja("tarea", destino()), enfocar: false })) {
+    if (await crear("tarea", { titulo, estado: "Por hacer", fecha: fechaLeida(l) }, { dentro: destino(), enfocar: false })) {
       campo.value = "";
       campo.oninput();
     }

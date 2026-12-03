@@ -9,7 +9,7 @@
 // Paso 52: cada ramo tiene su tema (ícono y portada, de dibujos.js; sin dibujo, solo su color: clase "lisa") y cada evaluación su ícono según el tipo.
 import { el, db, datos, dia, hora, cajasDe, colorDeProyecto, escribir, escribiendoEn, avisar, fijas, FIJA, conNodo } from "./base.js";
 import { hoyTexto, diasEntre, corto, sumarDias } from "./fechas.js";
-import { cambiarProps, dentroDeCaja } from "./acciones.js";
+import { cambiarProps } from "./acciones.js";
 import { mostrarPanel, formulario } from "./panel.js";
 import { listaDeTareas, agregarTarea, porFecha } from "./tareas.js";
 import { aportesDe, comoVa, esObjetivo } from "./objetivos.js";
@@ -174,7 +174,7 @@ export function paginaDeRamo(v, ctx) {
         el("td", { className: "meta", textContent: e.fecha ? corto(dia(e.fecha)) : "" }),
         el("td", {}, numero(e, "peso", "Ponderación", 0, 100), el("span", { className: "meta", textContent: " %" })),
         el("td", {}, numero(e, "nota", "Nota", MINIMA, MAXIMA))), e))));
-    const nueva = el("button", { textContent: "+ Evaluación", onclick: () => formulario(null, { tipos: ["evento"], conexion: dentroDeCaja("evento", ramo.id) }) });
+    const nueva = el("button", { textContent: "+ Evaluación", onclick: () => formulario(null, { tipos: ["evento"], dentro: ramo.id }) });
 
     // ¿Y si me saco…? Prueba una nota en la próxima evaluación que cuenta, sin guardarla.
     const proxima = evals.find((e) => typeof e.props?.nota !== "number" && !formativa(e.props ?? {}));

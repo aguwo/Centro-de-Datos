@@ -16,7 +16,7 @@ let dialogo, actual = null, antes = []; // la ventana, el id que muestra y las f
 let conectando = null; // con «+ Conectar» abierto: { relacion, texto }
 
 // Lo que contiene cosas usa el color de su proyecto o ramo; lo demás, el de su categoría.
-const colorDeNodo = (n) => (datos.tipo.get(n.tipos.clave)?.nivel != null ? colorDeProyecto(n.id) : colorDe(n.tipos.clave));
+const colorDeNodo = (n) => (datos.tipo.get(n.tipos.clave)?.contiene ? colorDeProyecto(n.id) : colorDe(n.tipos.clave));
 const relacion = (r) => r.replaceAll("_", " ");
 
 // Abre la ficha de un nodo. adentro = se llegó desde otra ficha (tocando su grafo): queda para volver con «‹».

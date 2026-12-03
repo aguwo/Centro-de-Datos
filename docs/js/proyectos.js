@@ -9,7 +9,7 @@
 // Los widgets no saben de proyectos más allá de MUESTRA: otra vista puede reusarlos con otro tipo.
 import { el, datos, dia, hora, colorDe, colorDeProyecto, cajasDe, areaDe, dentroDe, escribible, escribiendoEn, sinTildes, conNodo } from "./base.js";
 import { hoyTexto, diasEntre, corto } from "./fechas.js";
-import { cambiar, cambiarProps, completar, dentroDeCaja } from "./acciones.js";
+import { cambiar, cambiarProps, completar } from "./acciones.js";
 import { mostrarPanel, formulario, camposDe, tienePropiedad } from "./panel.js";
 import { listaDeTareas, seccion, porFecha, agregarTarea } from "./tareas.js";
 import { proximaVez } from "./agenda.js";
@@ -335,7 +335,7 @@ export function dentro(v, ctx) {
     const notas = de("nota", n.id).sort(porNombre);
     const eventos = de("evento", n.id).map((e) => ({ e, d: proximaVez(e, hoy) })).filter((x) => x.d).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 5);
     const nuevo = (clave) => el("button", { className: "redondo", textContent: "+", title: `Nueva ${datos.tipo.get(clave)?.nombre.toLowerCase()} aquí`,
-      onclick: () => formulario(null, { tipos: [clave], conexion: dentroDeCaja(clave, n.id) }) });
+      onclick: () => formulario(null, { tipos: [clave], dentro: n.id }) });
     const pieza = (titulo, boton, cosas, vacio) => el("div", { className: "pieza" },
       el("h4", {}, el("span", { textContent: titulo }), boton),
       cosas.length ? el("ul", {}, ...cosas) : el("p", { className: "vacio", textContent: vacio }));

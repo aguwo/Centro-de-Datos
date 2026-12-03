@@ -24,7 +24,7 @@
 import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, lunes } from "./fechas.js";
 import { icono, elegir } from "./dibujos.js";
-import { cambiar, cambiarProps, dentroDeCaja } from "./acciones.js";
+import { cambiar, cambiarProps } from "./acciones.js";
 import { formulario } from "./panel.js";
 import { dona } from "./dona.js";
 
@@ -254,7 +254,7 @@ const vaEn = (o) => Number(o.props?.actual ?? o.props?.inicio) || 0;
 const enPesos = (n) => n.tipos.clave === "objetivo" && /^(clp|\$|pesos)$/i.test(n.props?.unidad ?? "");
 const nuevoObjetivo = (texto) => el("button", { className: "enlace", textContent: texto, onclick: () => {
   const area = areaDeFinanzas();
-  formulario(null, { tipo: "objetivo", valores: { unidad: "CLP" }, conexion: area && dentroDeCaja("objetivo", area) });
+  formulario(null, { tipo: "objetivo", valores: { unidad: "CLP" }, dentro: area });
 } });
 // Cuánto llevas de un objetivo, cuánto falta y cuántas semanas quedan hasta su fecha (null si no tiene).
 function paraLlegar(o) {
@@ -423,7 +423,7 @@ export function suscripciones(v) {
   v.classList.add("w-finanzas");
   return () => {
     const lista = activas().sort((a, b) => alMes(b) - alMes(a));
-    v.sub.replaceChildren(el("button", { className: "enlace", textContent: "+ Suscripción", onclick: () => formulario(null, { tipo: "suscripcion", valores: { activa: true, periodo: "Mensual" }, conexion: categoriaDeSuscripciones() }) }));
+    v.sub.replaceChildren(el("button", { className: "enlace", textContent: "+ Suscripción", onclick: () => formulario(null, { tipo: "suscripcion", valores: { activa: true, periodo: "Mensual" }, dentro: categoriaDeSuscripciones() }) }));
     v.replaceChildren(v.firstChild, lista.length ? el("ul", { className: "movimientos" }, ...lista.map((s) => {
       const u = ultimoCobro(s), precio = Number(s.props?.precio) || 0;
       const detalle = [u ? `el ${Number(dia(u.fecha).slice(8))} de cada ${s.props?.periodo === "Anual" ? "año" : "mes"}` : s.props?.periodo ?? "Mensual",
@@ -435,7 +435,7 @@ export function suscripciones(v) {
     })) : el("p", { className: "vacio", textContent: "No tienes suscripciones activas." }));
   };
 }
-const categoriaDeSuscripciones = () => { const c = categorias().find((x) => /suscrip/i.test(x.titulo)); return c && dentroDeCaja("suscripcion", c.id); };
+const categoriaDeSuscripciones = () => categorias().find((x) => /suscrip/i.test(x.titulo))?.id;
 
 // Cobros de tus gastos que parecen suscripción y no están en tu lista: los que dicen SUB (suscripción, en el aviso del banco)
 // o los que se repiten con el mismo nombre en dos meses distintos. «Agregar» la crea; «No es» la olvida (en este navegador).
@@ -465,7 +465,7 @@ export function suscripcionesDetectadas(v, ctx) {
       el("span", {}, el("b", { textContent: `${nombreDe(r)} · ${plata(valor(r))}` }), el("small", { textContent: `cobrado el ${diaCorto(dia(r.fecha))}. ¿Es una suscripción?` })),
       el("span", { className: "botones" },
         el("button", { className: "principal", textContent: "Agregar", onclick: () => formulario(null, { tipo: "suscripcion",
-          valores: { titulo: nombreDe(r).replace(/\s+sub$/i, ""), precio: Math.round(valor(r)), periodo: "Mensual", activa: true }, conexion: categoriaDeSuscripciones() }) }),
+          valores: { titulo: nombreDe(r).replace(/\s+sub$/i, ""), precio: Math.round(valor(r)), periodo: "Mensual", activa: true }, dentro: categoriaDeSuscripciones() }) }),
         el("button", { textContent: "No es", onclick: () => { try { localStorage.setItem(OLVIDADAS, JSON.stringify([...olvidadas(), k])); } catch {} ctx.cambiar({}); } })))))
       : el("p", { className: "vacio", textContent: "Nada nuevo: todos los cobros que se repiten ya están en tu lista." }));
   };
