@@ -131,6 +131,23 @@ test("un error de herramienta vuelve como isError, no como error de protocolo", 
   assert.match(json.result.content[0].text, /No existe/);
 });
 
+test("ver_nodo trae los vecinos sin su contenido", async () => {
+  const repo = repoFalso();
+  const largo = { id: "v1", tipo: "nota", titulo: "Nota larga", contenido: "x".repeat(50_000), estado: null };
+  repo.verNodo = async () => ({
+    nodo: { id: "p1", tipo: "proyecto", titulo: "Proyecto", contenido: "detalle" },
+    vecinos: [{ nodo: largo, relacion: "pertenece_a", direccion: "entra", profundidad: 1 }],
+  });
+  const { json } = await llamar(repo, {
+    jsonrpc: "2.0", id: 7, method: "tools/call", params: { name: "ver_nodo", arguments: { id: "p1" } },
+  });
+  const r = JSON.parse(json.result.content[0].text);
+  assert.equal(r.nodo.contenido, "detalle");
+  assert.deepEqual(r.vecinos, [
+    { id: "v1", titulo: "Nota larga", tipo: "nota", estado: null, relacion: "pertenece_a", direccion: "entra", profundidad: 1 },
+  ]);
+});
+
 test("método y herramienta desconocidos dan error JSON-RPC", async () => {
   const a = await llamar(repoFalso(), { jsonrpc: "2.0", id: 5, method: "otra/cosa" });
   assert.equal(a.json.error.code, -32601);
