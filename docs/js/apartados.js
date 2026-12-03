@@ -141,9 +141,13 @@ export const APARTADOS = [
   // historia y lo que más gasta; a la derecha qué corre en él. Su insignia avisa si no responde o si algo se cayó.
   {
     id: "servidor", nombre: "Servidor", nuevo: ["tarea", "nota"],
-    columnas: [
-      { ancho: 2.6, widgets: ["servidor-cabecera", "servidor-medidores", "servidor-historia", ["servidor-procesos", "servidor-red"]] },
-      { ancho: 1.2, widgets: ["servidor-servicios", "servidor-sistema"] },
+    // Paso 137b: dos vistas, arriba: el estado (lo de siempre, ahora con sus tareas programadas) y sus archivos.
+    vistas: [
+      { nombre: "Estado", icono: "chip", columnas: [
+        { ancho: 2.6, widgets: ["servidor-cabecera", "servidor-medidores", "servidor-historia", ["servidor-procesos", "servidor-red"]] },
+        { ancho: 1.2, widgets: ["servidor-servicios", "servidor-sistema", "servidor-tareas"] },
+      ] },
+      { nombre: "Archivos", icono: "carpeta", columnas: [{ widgets: ["servidor-cabecera", "servidor-archivos"] }] },
     ],
     icono: "chip",
     pendiente: pendienteDelServidor,
