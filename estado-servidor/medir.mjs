@@ -16,7 +16,7 @@ export const LENTO = 30_000;
 // Se cambian sin tocar el código con la variable SERVICIOS="Tailscale=tailscaled,SSH=ssh.socket|ssh,...".
 export const SERVICIOS = [
   ["Tailscale", "tailscaled"], ["SSH", "ssh.socket|ssh"], ["Docker", "docker"], ["Claude", "claude-remote"],
-  ["Firewall", "ufw"], ["Actualizaciones", "unattended-upgrades"], ["Este panel", "estado-servidor"],
+  ["Firewall", "ufw"], ["Spotify (tele)", "tele-spotify"], ["Actualizaciones", "unattended-upgrades"], ["Este panel", "estado-servidor"],
 ];
 export const leerServiciosDeTexto = (t) => t.split(",").map((x) => x.split("=").map((s) => s.trim())).filter(([n, u]) => n && u);
 
@@ -113,14 +113,45 @@ export function leerActualizaciones(texto) {
   return { pendientes: numeros[0] ?? 0, seguridad: seguridad ? +seguridad[1] : 0 };
 }
 
-// ps -eo comm,pcpu,pmem --sort=-pcpu: los que más gastan.
+// ps -eo pid,pcpu,pmem,comm --sort=-pcpu: los que más gastan. El comando va al final porque puede tener espacios («tmux: server»).
 export function leerProcesos(salida, n = 5) {
-  return salida.split("\n").slice(1).map((l) => l.trim().split(/\s+/)).filter((c) => c.length >= 3)
-    .map((c) => ({ nombre: c.slice(0, -2).join(" "), cpu: +c.at(-2), ram: +c.at(-1) }))
+  return salida.split("\n").slice(1).map((l) => l.trim().split(/\s+/)).filter((c) => c.length >= 4)
+    .map((c) => ({ pid: +c[0], nombre: c.slice(3).join(" "), cpu: +c[1], ram: +c[2] }))
     .filter((p) => p.nombre !== "ps").slice(0, n);
 }
 
+// Las partes de una app tipo Chrome (Spotify, Chromium, Electron) se llaman todas igual; --type dice cuál es cuál.
+const PARTES = [
+  [/--type=renderer/, "pantalla"], [/--type=gpu-process/, "gráficos"], [/--type=zygote/, "lanzador"],
+  [/--type=crashpad-handler/, "informe de fallas"], [/NetworkService/, "red"], [/StorageService/, "almacenamiento"],
+  [/AudioService/, "audio"], [/CdmService/, "protección de contenido (DRM)"], [/OnDeviceModel/, "modelo local"],
+  [/--type=utility/, "utilidad"], [/--type=/, "auxiliar"],
+];
+// Nombres claros para lo que corre en el servidor. Si no se reconoce, queda el nombre del proceso tal cual.
+const CONOCIDOS = [
+  [/\/claude\/versions\/|^claude$/, () => "Claude Code"], [/estado-servidor\/enviar\.mjs/, () => "Este panel"],
+  [/^kworker\//, () => "Kernel (kworker)"], [/^Xwayland$/, () => "Xwayland (pantalla de la tele)"],
+  [/^cage$/, () => "cage (kiosco de la tele)"], [/^pipewire(-pulse)?$/, () => "PipeWire (audio)"],
+  [/^wireplumber$/, () => "WirePlumber (audio)"], [/^tailscaled$/, () => "Tailscale"], [/^dockerd$/, () => "Docker"],
+  [/^containerd/, () => "Docker (containerd)"], [/^tmux/, () => "tmux (sesión de Claude)"],
+];
+// comm = nombre corto del proceso; args = línea de comando completa. Solo se usa para elegir el nombre:
+// la línea de comando NO se manda a la base (puede traer direcciones de sesión o claves).
+export function nombrarProceso(comm, args = "") {
+  const app = /\/spotify\/|^spotify$/.test(args.split(" ")[0] ?? "") || comm === "spotify" ? "Spotify"
+    : /chrom/i.test(comm) ? "Chromium" : null;
+  if (app) return /--type=/.test(args) ? `${app} · ${PARTES.find(([r]) => r.test(args))[1]}` : `${app} (principal)`;
+  const c = CONOCIDOS.find(([r]) => r.test(comm) || r.test(args.split(" ").slice(0, 2).join(" ")));
+  return c ? c[1]() : comm;
+}
+
 const redondo = (x, d = 0) => Math.round(x * 10 ** d) / 10 ** d;
+
+// Los 5 que más gastan, con nombre claro. /proc/PID/cmdline separa los argumentos con \0; si el proceso ya terminó, queda vacío.
+async function procesos() {
+  return leerProcesos((await correr("ps", ["-eo", "pid,pcpu,pmem,comm", "--sort=-pcpu"])) ?? "").map(({ pid, nombre, cpu, ram }) =>
+    ({ nombre: nombrarProceso(nombre, (leer(`/proc/${pid}/cmdline`) ?? "").replaceAll("\0", " ").trim()), cpu, ram }));
+}
 
 // ---------- leer el sistema ----------
 const leer = (ruta) => { try { return readFileSync(ruta, "utf8"); } catch { return null; } };
@@ -179,7 +210,7 @@ export async function medir(antes = {}) {
     ram: memoria?.ram ?? null, swap: memoria?.swap ?? null,
     temp: await intentar(temperatura), bateria: await intentar(bateria),
     red: { ...(velocidad(antes.red, red_total, ahora - (antes.en ?? ahora)) ?? { baja: null, sube: null }), total_baja: red_total.baja, total_sube: red_total.sube },
-    procesos: await intentar(async () => leerProcesos((await correr("ps", ["-eo", "comm,pcpu,pmem", "--sort=-pcpu"])) ?? "")),
+    procesos: await intentar(procesos),
     discos: l.discos, servicios: l.servicios, contenedores: l.contenedores, tailscale: l.tailscale, actualizaciones: l.actualizaciones,
   };
   return { datos, marca: { stat, red: red_total, en: ahora, lento: l } };

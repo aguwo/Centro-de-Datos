@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { leerStat, usoCpu, leerMeminfo, leerRed, velocidad, leerSistema, elegirTemperatura, leerServicios,
-  leerServiciosDeTexto, leerContenedores, leerTailscale, leerActualizaciones, leerProcesos } from "../estado-servidor/medir.mjs";
+  leerServiciosDeTexto, leerContenedores, leerTailscale, leerActualizaciones, leerProcesos, nombrarProceso } from "../estado-servidor/medir.mjs";
 import { promedio, paraGrafico } from "../estado-servidor/enviar.mjs";
 
 test("el uso de CPU sale de dos lecturas de /proc/stat", () => {
@@ -50,12 +50,26 @@ test("contenedores, Tailscale y procesos", () => {
     Peer: { a: { HostName: "pc", Online: false, OS: "windows" }, b: { HostName: "iphone", Online: true, OS: "iOS" } } }));
   assert.equal(t.ip, "100.67.69.54");
   assert.deepEqual(t.pares.map((p) => p.nombre), ["iphone", "pc"]); // los conectados primero
-  const p = leerProcesos("COMMAND         %CPU %MEM\nnode            12.5  3.1\nps               1.0  0.0\nnpm exec @playw  0.4  0.8\n");
-  assert.deepEqual(p, [{ nombre: "node", cpu: 12.5, ram: 3.1 }, { nombre: "npm exec @playw", cpu: 0.4, ram: 0.8 }]);
+  const p = leerProcesos("    PID %CPU %MEM COMMAND\n   10 12.5  3.1 node\n   11  1.0  0.0 ps\n   12  0.4  0.8 tmux: server\n");
+  assert.deepEqual(p, [{ pid: 10, nombre: "node", cpu: 12.5, ram: 3.1 }, { pid: 12, nombre: "tmux: server", cpu: 0.4, ram: 0.8 }]);
 });
 
 test("la muestra de cada minuto promedia lo medido, sin contar lo que faltó", () => {
   const d = { cpu: 10, ram: { usada: 1, total: 4 }, temp: null, red: { baja: 100, sube: 20 } };
   assert.deepEqual(paraGrafico(d), { cpu: 10, ram: 25, temp: null, baja: 100, sube: 20 });
   assert.deepEqual(promedio([paraGrafico(d), { ...paraGrafico(d), cpu: 20, temp: 50 }]), { cpu: 15, ram: 25, temp: 50, baja: 100, sube: 20 });
+});
+
+test("cada proceso de Spotify y del servidor tiene un nombre claro", () => {
+  const sp = "/snap/spotify/99/usr/share/spotify/spotify";
+  assert.equal(nombrarProceso("spotify", sp), "Spotify (principal)");
+  assert.equal(nombrarProceso("spotify", `${sp} --type=renderer --lang=es`), "Spotify · pantalla");
+  assert.equal(nombrarProceso("spotify", `${sp} --type=gpu-process`), "Spotify · gráficos");
+  assert.equal(nombrarProceso("spotify", `${sp} --type=utility --utility-sub-type=network.mojom.NetworkService`), "Spotify · red");
+  assert.equal(nombrarProceso("spotify", `${sp} --type=utility --utility-sub-type=media.mojom.CdmServiceBroker`), "Spotify · protección de contenido (DRM)");
+  assert.equal(nombrarProceso("spotify", `${sp} --type=zygote --no-sandbox`), "Spotify · lanzador");
+  assert.equal(nombrarProceso("2.1.335", "/home/claude/.local/share/claude/versions/2.1.335 --print --sdk-url https://x/secreto"), "Claude Code");
+  assert.equal(nombrarProceso("node", "node /home/claude/centro-de-datos/estado-servidor/enviar.mjs"), "Este panel");
+  assert.equal(nombrarProceso("kworker/u88:2-i915", ""), "Kernel (kworker)");
+  assert.equal(nombrarProceso("sshd", "sshd: agustin [priv]"), "sshd"); // lo desconocido queda tal cual, sin la línea de comando
 });
