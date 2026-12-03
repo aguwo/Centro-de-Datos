@@ -4,8 +4,8 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
 
-const COLUMNAS = "id, titulo, contenido, estado, fecha, props, archivado, tipos!inner(clave)";
-const COLUMNAS_TIPO = "clave, nombre, modulo, orden, color, nivel, subcaja, propiedades, conexiones";
+const COLUMNAS = "id, titulo, contenido, estado, fecha, props, archivado, padre_id, tipos!inner(clave)";
+const COLUMNAS_TIPO = "clave, nombre, modulo, orden, color, contiene, propiedades, conexiones";
 
 function aNodo(fila: any): Nodo {
   const { tipos, ...resto } = fila;
@@ -43,6 +43,12 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
     });
   }
 
+  async function arbol(desde?: string): Promise<FilaArbol[]> {
+    let q = db.from("arbol").select("id, titulo, tipo, modulo, orden, estado, padre_id");
+    if (desde) q = q.contains("camino", [desde]); // el nodo y todo lo que tiene adentro
+    return (revisar(await q) ?? []) as FilaArbol[];
+  }
+
   return {
     async listarTipos() {
       const filas = revisar(await db.from("tipos").select("owner_id, " + COLUMNAS_TIPO).order("orden")) ?? [];
@@ -66,14 +72,19 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
       return filas.map((f: any) => f.id);
     },
 
-    async arbol(desde) {
-      let q = db.from("arbol").select("id, titulo, tipo, modulo, orden, estado, padre_id");
-      if (desde) q = q.contains("camino", [desde]); // el nodo y todo lo que tiene adentro
-      return (revisar(await q) ?? []) as FilaArbol[];
+    // ilike con % al comienzo trae "termina en"; luego se exige que calce un título entero (después de " / ").
+    async idsConRuta(ruta) {
+      const patron = "%" + ruta.replace(/[\\%_]/g, (c) => "\\" + c);
+      const filas = revisar(await db.from("arbol").select("id, ruta").ilike("ruta", patron).limit(20)) ?? [];
+      const fin = ruta.toLowerCase();
+      return (filas as any[]).filter((f) => { const r = f.ruta.toLowerCase(); return r === fin || r.endsWith(" / " + fin); });
     },
 
-    async buscarNodos({ texto, tipo, estado, archivados = false, limite }) {
+    arbol,
+
+    async buscarNodos({ texto, tipo, estado, archivados = false, dentro, limite }) {
       let q = db.from("nodos").select(COLUMNAS).eq("archivado", archivados);
+      if (dentro) q = q.in("id", (await arbol(dentro)).map((f) => f.id).filter((id) => id !== dentro));
       if (texto) q = q.textSearch("busqueda", texto, { type: "websearch", config: "spanish" });
       if (tipo) q = q.eq("tipos.clave", tipo);
       if (estado) q = q.eq("estado", estado);
