@@ -7,6 +7,9 @@
 // «Mover a…» (sirve en el celular), nueva carpeta ahí mismo, y los bordes de las columnas se arrastran.
 // Paso 103: se maneja como el Explorador de Windows. Un clic elige (Ctrl suma, Shift elige un rango), doble clic abre,
 // el teclado recorre, hay atrás y adelante, tres maneras de ver (Íconos, Lista, Detalles), clic derecho y Supr.
+// Paso 134: con el árbol nuevo (padre_id). La Bandeja va primero y se nota cuando tiene algo por ordenar; lo Hecho
+// se junta al final en «Terminado (n)», cerrado; y arrastrando a la orilla de algo de la misma categoría se reordena
+// (queda en nodos.orden). Soltar en el centro de una carpeta sigue siendo meterlo adentro.
 // Paso 116: cada carpeta (o todas las de una categoría) puede tener su propia vista, armada por secciones
 // (secciones.js). Aquí está qué puede mostrar cada sección (MUESTRA).
 // Sus tres widgets comparten el ctx del apartado (widgets.js):
@@ -18,9 +21,9 @@
 //   arbol-carpetas        (costado) las carpetas como árbol, que se abren y cierran
 //   carpeta               la carpeta abierta: dónde está y lo que tiene
 //   propiedades-carpeta   (a la derecha) las propiedades de lo elegido, o de la carpeta abierta, para cambiarlas ahí
-import { el, datos, colorDe, colorDeProyecto, cajasDe, sinTildes, irA, dia, avisar, escribible, escribiendoEn, flotante } from "./base.js";
+import { el, datos, colorDe, colorDeProyecto, cajasDe, porOrden, sinTildes, irA, dia, avisar, escribible, escribiendoEn, flotante } from "./base.js";
 import { mostrarPanel, formulario, editorDePropiedades, tienePropiedad } from "./panel.js";
-import { cambiar, completar, crear, mover, porQueNoVa, cabe } from "./acciones.js";
+import { cambiar, completar, crear, mover, ordenar as guardarOrden, porQueNoVa, cabe } from "./acciones.js";
 import { corto } from "./fechas.js";
 import { icono, insignia } from "./dibujos.js";
 import { formaDe, iconoDe } from "./formas.js";
@@ -46,9 +49,10 @@ function hijosDe(id = null) {
 }
 const tipoDe = (n) => datos.tipo.get(n.tipos.clave);
 const esCarpeta = (n) => !!tipoDe(n)?.contiene || hijosDe(n.id).length > 0;
-// Primero lo más general (áreas, luego tópicos...), después el orden que elegiste (props.orden) y al final por nombre.
-const enOrden = (a, b) => (tipoDe(a)?.orden ?? 999) - (tipoDe(b)?.orden ?? 999)
-  || (a.props?.orden ?? Infinity) - (b.props?.orden ?? Infinity) || a.titulo.localeCompare(b.titulo, "es");
+// La Bandeja (el área donde cae lo que no tiene lugar, paso 130) va primero: es lo que hay que ordenar.
+const esBandeja = (n) => n.tipos.clave === "area" && n.titulo === "Bandeja" && !datos.padre.has(n.id);
+// Primero la Bandeja, después lo más general (áreas, luego tópicos...), el orden que elegiste (nodos.orden) y el nombre.
+const enOrden = (a, b) => esBandeja(b) - esBandeja(a) || (tipoDe(a)?.orden ?? 999) - (tipoDe(b)?.orden ?? 999) || porOrden(a, b);
 const carpetasDe = (id) => hijosDe(id).filter(esCarpeta);
 const archivosDe = (id) => hijosDe(id).filter((n) => !esCarpeta(n));
 // Todo lo que hay dentro, a cualquier profundidad (para buscar).
@@ -183,6 +187,32 @@ function soltable(raiz) {
 }
 function marcarSobre(d) { if (sobre !== d) { sobre?.classList.remove("soltar"); d?.classList.add("soltar"); sobre = d; } }
 
+// Paso 134: reordenar arrastrando. Lo que llevas se puede dejar antes o después de algo de su misma carpeta y
+// categoría (el orden va por categoría). En una carpeta, solo en sus orillas: el centro es para meterlo adentro.
+// Devuelve dónde quedaría ({ x, despues }) o nada si ahí no se reordena.
+function lugarAlSoltar(e, horizontal) {
+  const item = e.target.closest?.("[data-id]"), x = item && datos.nodo.get(item.dataset.id);
+  if (!x || llevando.includes(x.id)) return null;
+  const padre = datos.padre.get(x.id) ?? null;
+  if (!llevando.every((id) => { const n = datos.nodo.get(id); return n && (datos.padre.get(id) ?? null) === padre && n.tipos.clave === x.tipos.clave; })) return null;
+  const r = item.getBoundingClientRect(), f = horizontal ? (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
+  const orilla = esCarpeta(x) ? 0.25 : 0.5;
+  if (f > orilla && f < 1 - orilla) return null;
+  return { item, x, despues: f >= 0.5 };
+}
+function reordenar({ x, despues }) {
+  const van = llevando.map((id) => datos.nodo.get(id));
+  const lista = hijosDe(datos.padre.get(x.id) ?? null).filter((n) => n.tipos.clave === x.tipos.clave && !llevando.includes(n.id));
+  lista.splice(lista.indexOf(x) + (despues ? 1 : 0), 0, ...van);
+  guardarOrden(lista);
+}
+let linea = null; // dónde se marca que caería al reordenar
+function marcarLinea(lugar) {
+  linea?.classList.remove("antes", "despues");
+  linea = lugar?.item ?? null;
+  linea?.classList.add(lugar.despues ? "despues" : "antes");
+}
+
 // ---------- Cómo se ve (se recuerda en este navegador) ----------
 // Detalles muestra estas columnas; cualquiera sirve para ordenar.
 const COLUMNAS = {
@@ -196,6 +226,7 @@ const AGRUPAR = {
   estado: { nombre: "Estado", de: (n) => n.estado ?? "Sin estado" },
   nada: { nombre: "Nada", de: () => "" },
 };
+const TERMINADO = "Terminado";
 const VISTAS = { iconos: { nombre: "Íconos", icono: "cuadricula" }, lista: { nombre: "Lista", icono: "filas" }, detalles: { nombre: "Detalles", icono: "tabla" } };
 const GUARDADO = "archivos:vista";
 function leerVista() { try { return JSON.parse(localStorage.getItem(GUARDADO)) ?? {}; } catch { return {}; } }
@@ -279,6 +310,24 @@ export function carpetaAbierta(v, ctx) {
     elegir([id], id);
   };
   arrastrable(cuerpo, ctx);
+  // Reordenar (paso 134) gana sobre mover cuando cae en una orilla; solo en el orden «Normal» y sin buscar.
+  const puedeReordenar = () => !ctx.orden && !ctx.buscar?.trim() && cuerpo.dataset.vista !== "secciones";
+  cuerpo.addEventListener("dragover", (e) => {
+    const lugar = llevando.length && puedeReordenar() ? lugarAlSoltar(e, cuerpo.dataset.vista === "iconos") : null;
+    marcarLinea(lugar);
+    if (!lugar) return;
+    e.preventDefault(); e.stopPropagation(); marcarSobre(null);
+    e.dataTransfer.dropEffect = "move";
+  });
+  cuerpo.addEventListener("drop", (e) => {
+    const lugar = llevando.length && puedeReordenar() && lugarAlSoltar(e, cuerpo.dataset.vista === "iconos");
+    marcarLinea(null);
+    if (!lugar) return;
+    e.preventDefault(); e.stopPropagation();
+    reordenar(lugar);
+    llevando = [];
+  });
+  cuerpo.addEventListener("dragend", () => marcarLinea(null));
   soltable(v);
   cuerpo.ondblclick = (e) => { const item = itemDe(e); if (item && !botonPropio(e, item)) abrir(ctx, datos.nodo.get(item.dataset.id)); };
   cuerpo.oncontextmenu = (e) => {
@@ -445,8 +494,10 @@ export function carpetaAbierta(v, ctx) {
     if (porSecciones) return porVista(n, id, suya);
     // Lo que se muestra: lo de esta carpeta o, buscando, lo que calza de aquí y de todo lo de adentro (con dónde está).
     const cosas = ordenar(texto ? todoDentro(id).filter((x) => sinTildes(x.titulo).includes(texto)) : hijosDe(id), ctx.orden);
-    const grupo = (x) => (ctx.agrupar === "nada" ? "" : esCarpeta(x) ? "Carpetas" : AGRUPAR[ctx.agrupar].de(x));
-    const grupos = [...Map.groupBy(cosas, grupo)];
+    // Paso 134: lo Hecho (que no es carpeta) se junta al final en «Terminado», salvo buscando o agrupando por estado.
+    const terminado = (x) => !texto && ctx.agrupar !== "estado" && x.estado === "Hecho" && !esCarpeta(x);
+    const grupo = (x) => (terminado(x) ? TERMINADO : ctx.agrupar === "nada" ? "" : esCarpeta(x) ? "Carpetas" : AGRUPAR[ctx.agrupar].de(x));
+    const grupos = [...Map.groupBy(cosas.filter((x) => !terminado(x)), grupo), ...Map.groupBy(cosas.filter(terminado), grupo)];
     cuerpo.dataset.vista = ctx.vista;
     cuerpo.replaceChildren(...(ctx.vista === "detalles" ? [detalles(grupos, texto)] : grupos.map(([g, xs]) => seccion(g, xs, texto))),
       cosas.length ? "" : el("p", { className: "vacio", textContent: texto ? "Nada con ese nombre aquí adentro." : "Esta carpeta está vacía. Crea lo primero con «+ Nuevo aquí»." }));
@@ -492,12 +543,17 @@ export function carpetaAbierta(v, ctx) {
   }
 
   // Íconos (las formas) o Lista (ícono y nombre): una sección por grupo, con su título.
+  // «Terminado» se pliega (cerrado al empezar): se abre o cierra tocando su título y se recuerda mientras navegas.
   function seccion(titulo, xs, buscando) {
     const carpetas = xs.filter(esCarpeta), archivos = xs.filter((x) => !esCarpeta(x));
     const cosa = (x) => (ctx.vista === "lista" ? filaLista(x, buscando) : esCarpeta(x) ? tarjetaCarpeta(x, buscando) : tarjetaArchivo(x, buscando));
-    return el("section", { className: "grupo-carpeta" }, titulo ? el("h4", {}, titulo, el("small", { textContent: xs.length })) : "",
-      ...(ctx.vista === "lista" ? [el("div", { className: "lista-archivos" }, ...xs.map(cosa))]
-        : [carpetas.length && el("div", { className: "carpetas" }, ...carpetas.map(cosa)), archivos.length && el("div", { className: "archivos" }, ...archivos.map(cosa))].filter(Boolean)));
+    const contenido = ctx.vista === "lista" ? [el("div", { className: "lista-archivos" }, ...xs.map(cosa))]
+      : [carpetas.length && el("div", { className: "carpetas" }, ...carpetas.map(cosa)), archivos.length && el("div", { className: "archivos" }, ...archivos.map(cosa))].filter(Boolean);
+    const cabeza = titulo ? el("h4", {}, titulo, el("small", { textContent: xs.length })) : "";
+    if (titulo !== TERMINADO) return el("section", { className: "grupo-carpeta" }, cabeza, ...contenido);
+    const plegable = el("details", { className: "grupo-carpeta terminado", open: !!ctx.verTerminado,
+      ontoggle: () => { ctx.verTerminado = plegable.open; } }, el("summary", {}, cabeza), ...contenido);
+    return plegable;
   }
   // Detalles: una tabla con una columna por dato. Tocar una columna ordena por ella (otra vez, al revés).
   function detalles(grupos, buscando) {
@@ -528,6 +584,7 @@ export function carpetaAbierta(v, ctx) {
       el("small", { textContent: [donde(x, buscando) ?? x.tipos.nombre, resumen(x.id)].join(" · ") }));
     t.dataset.id = x.id;
     t.style.setProperty("--c", colorDeCarpeta(x));
+    t.classList.toggle("bandeja", esBandeja(x) && hijosDe(x.id).length > 0); // tiene cosas por ordenar: se nota
     return t;
   }
   // La forma de su categoría; tocarla elige (abrir es con doble clic). Buscando, va con dónde está arriba.

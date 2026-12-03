@@ -109,9 +109,10 @@ export function cajasDe(id) {
   return cajas;
 }
 // El área donde está algo (o él mismo, si es un área), o nada.
-// Tus áreas en el orden que elegiste (props.orden, se arrastra en Productividad); las que no tienen, al final y por nombre.
-export const areasEnOrden = () => datos.nodos.filter((n) => n.tipos.clave === "area")
-  .sort((a, b) => (a.props?.orden ?? Infinity) - (b.props?.orden ?? Infinity) || a.titulo.localeCompare(b.titulo, "es"));
+// El orden que elegiste arrastrando (nodos.orden, paso 134); lo que no tiene, al final y por nombre.
+export const porOrden = (a, b) => (a.orden ?? Infinity) - (b.orden ?? Infinity) || a.titulo.localeCompare(b.titulo, "es");
+// Tus áreas en ese orden (se arrastran en Productividad y en Archivos).
+export const areasEnOrden = () => datos.nodos.filter((n) => n.tipos.clave === "area").sort(porOrden);
 export const areaDe = (id) => [id, ...cajasDe(id)].find((c) => datos.nodo.get(c)?.tipos.clave === "area");
 // El proyecto donde está algo (el más cercano), o nada.
 export const proyectoDe = (id) => cajasDe(id).find((c) => datos.nodo.get(c)?.tipos.clave === "proyecto");
@@ -166,7 +167,7 @@ export async function recargar(enfocarId) {
   const desde = new Date(Date.now() - DIAS_REGISTROS * 864e5).toISOString();
   const vuelta = escrituras;
   const [nodos, conexiones, tipos, registros, disposiciones] = await Promise.all([
-    db.from("nodos").select("id, titulo, contenido, estado, fecha, props, creado_en, padre_id, tipos!inner(clave, nombre)").eq("archivado", false),
+    db.from("nodos").select("id, titulo, contenido, estado, fecha, props, creado_en, padre_id, orden, tipos!inner(clave, nombre)").eq("archivado", false),
     db.from("conexiones").select("id, origen_id, relacion, destino_id").is("valido_hasta", null),
     db.from("tipos").select("*").order("orden"), // todas sus columnas: así una nueva (ej. apariencia, paso 102) llega sola
     db.from("registros").select("id, fecha, clase, titulo, valor, unidad, nodo_id, otro_id, props").or(`fecha.gte.${desde},clase.in.(${DE_SIEMPRE})`).order("fecha"),

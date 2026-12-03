@@ -2251,3 +2251,17 @@ body:has(.con-widgets.editando:not(.oculto)) :is(#nuevo, #revisar, #cajones) { v
 .con-escritorio .botones-cajon { right: 24px; bottom: 84px; }
 .con-escritorio .boton-cajon { width: 48px; height: 48px; }
 .con-escritorio .boton-cajon svg { width: 21px; height: 21px; }
+
+/* Paso 134: Archivos con el árbol nuevo. Dónde caería al reordenar (antes / después), la Bandeja con cosas por
+   ordenar y «Terminado» plegable. */
+.cuerpo-carpeta .antes { box-shadow: -3px 0 0 var(--acento); }
+.cuerpo-carpeta .despues { box-shadow: 3px 0 0 var(--acento); }
+.cuerpo-carpeta:not([data-vista="iconos"]) .antes { box-shadow: 0 -2px 0 var(--acento); }
+.cuerpo-carpeta:not([data-vista="iconos"]) .despues { box-shadow: 0 2px 0 var(--acento); }
+.tarjeta-carpeta.bandeja { outline: 2px dashed var(--c); outline-offset: -2px; }
+.tarjeta-carpeta.bandeja small::after { content: " · por ordenar"; color: var(--c); font-weight: 600; }
+.grupo-carpeta.terminado summary { cursor: pointer; list-style: none; }
+.grupo-carpeta.terminado summary::-webkit-details-marker { display: none; }
+.grupo-carpeta.terminado summary h4::before { content: "▸"; transition: transform .15s; }
+.grupo-carpeta.terminado[open] summary h4::before { transform: rotate(90deg); }
+.grupo-carpeta.terminado:not([open]) { gap: 0; }
