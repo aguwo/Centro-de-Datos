@@ -215,6 +215,12 @@ Agrupado por módulo. «SQL N» es el archivo que se pegó en el editor SQL de S
 | 135 | **El radar de Martita: busca novedades y oportunidades de los temas que tú eliges.** Cada tema es un nodo nuevo «Radar» (qué buscar, dónde, cada cuánto, activo) dentro de su área o proyecto; en su contenido escribes para qué te sirve. Todos los días a las 21:00 (o apenas prendes el PC) `radar-pc/` revisa qué radares tocan según su frecuencia, le pide a `claude -p` (tu plan Pro, solo búsqueda web) lo nuevo, y lo guarda como notas «Hallazgo» dentro del radar, con enlace, por qué te sirve y cómo aplicarlo, marcadas «Conversada: no» para que Martita te las cuente. Si algo tiene fecha de cierre, también crea la tarea. No repite enlaces ya guardados. Genérico: el programa no sabe de ningún tema. SQL 0024; una vez en el PC: `radar-pc\instalar.ps1`. |
 | 136 | **Todos los chats leen la misma guía.** Las instrucciones del conector (las que cualquier chat lee al conectarse) ahora dicen que, al empezar, lea la nota «Capacidades de Martita (guía para agentes)» y que guarde cada decisión en el momento como nota «Decisión AAAA-MM-DD: tema». Y `ver_nodo` trae los vecinos sin su contenido (solo id, título, tipo y estado): Proyecto Martita pasaba los 60.000 caracteres y los chats no alcanzaban a leerlo. Para leer un vecino, `ver_nodo` con su id. Sin SQL; publicar `mcp`. |
 
+### Servidor
+
+| Paso | Qué agrega | PR | SQL | Archivo |
+| --- | --- | --- | --- | --- |
+| 137 | Panel del servidor en vivo: el apartado «Servidor» muestra si responde, CPU, memoria, disco y temperatura en medidores, gráficos de los últimos 10 minutos, la hora y el día (con la línea cortada cuando estuvo apagado), los servicios de systemd, los contenedores de Docker, lo que más gasta y los equipos de tu Tailscale. El servidor no se abre a internet: `estado-servidor/` corre en él, mide cada 5 s y lo deja en Supabase con tu sesión, y la web lo recibe por tiempo real. Su insignia avisa si deja de responder, si un servicio se cae o si el disco se llena | — | SQL 0028 | `supabase/migrations/0028_servidor.sql`, `estado-servidor/`, `docs/js/servidor.js` |
+
 ## Hoja de ruta
 
 Lo que viene va con nombre, sin número: el número se pone recién al empezar el paso (el siguiente es el 128, sin letras; un paso = un PR). Los pendientes viven como tareas del proyecto «Proyecto Martita» en el centro de datos.
@@ -273,6 +279,8 @@ docs/js/universidad.js  el apartado Universidad: tarjetas de ramos, la página d
 docs/js/notas.js     las cuentas de un ramo: nota hasta ahora, cuánto necesitas, cómo va, asistencia
 docs/js/dibujos.js   íconos y portadas ilustradas (trazos SVG propios, se tiñen con el color del ramo o proyecto)
 universidad-pc/      corre en tu PC: lee notas y asistencia del portal de la U y las sube (una vez: guardar-clave.ps1, conectar.ps1 e instalar.ps1)
+estado-servidor/     corre en el servidor: mide cómo está cada 5 s y lo sube (una vez: conectar.mjs e instalar.sh)
+docs/js/servidor.js  el apartado Servidor: medidores, gráficos y servicios, en vivo por tiempo real
 radar-pc/            corre en tu PC: el radar de Martita busca lo nuevo de cada nodo «Radar» y lo deja como notas «Hallazgo» (una vez: instalar.ps1)
 docs/js/revision.js  la revisión de la noche: la ventana que te guía paso a paso (agregar un paso = agregar un objeto a PASOS)
 docs/js/plantas.js   las plantas con sed (en Esta semana del escritorio)

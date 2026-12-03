@@ -1,0 +1,22 @@
+# El panel del servidor (paso 137): mide el servidor y lo manda al centro de datos cada 5 segundos.
+# Lo instala instalar.sh (cambia RUTA por la carpeta del repo). Ver lo que hace: journalctl -u estado-servidor -f
+[Unit]
+Description=Centro de datos - estado del servidor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=claude
+Group=claude
+WorkingDirectory=RUTA
+ExecStart=/usr/bin/env node RUTA/estado-servidor/enviar.mjs
+Restart=always
+RestartSec=60
+# Solo lee: no necesita escribir nada fuera de su sesión (~/.config/centro-de-datos).
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/home/claude/.config/centro-de-datos
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

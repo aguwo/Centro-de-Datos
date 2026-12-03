@@ -35,6 +35,7 @@ import { semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito,
 import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas } from "./finanzas.js";
 import { plantasConSed } from "./plantas.js";
 import { arbolDeCarpetas, carpetaAbierta, propiedadesCarpeta } from "./archivos.js";
+import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServidor, sistemaServidor, procesosServidor, redServidor } from "./servidor.js";
 import { icono } from "./dibujos.js";
 import { selectorDeBloques } from "./bloques.js";
 import { modo, fondo, barra, vistas, ventanas, cuenta } from "./ajustes.js";
@@ -97,6 +98,14 @@ export const WIDGETS = {
   "propiedades-carpeta": { nombre: "Propiedades", crear: propiedadesCarpeta },
   "proximo-cobro": { titulo: "Próximo cobro", crear: proximoCobro },
   "meta-ahorro":   { titulo: "Ahorro", crear: metaAhorro },
+  // Paso 137: el servidor de la casa, en vivo (servidor.js)
+  "servidor-cabecera": { nombre: "Estado del servidor", crear: cabeceraServidor },
+  "servidor-medidores": { nombre: "Medidores del servidor", crear: medidoresServidor },
+  "servidor-historia": { titulo: "Historia", crear: historiaServidor },
+  "servidor-servicios": { titulo: "Servicios", crear: serviciosServidor },
+  "servidor-sistema": { titulo: "Sistema", crear: sistemaServidor },
+  "servidor-procesos": { titulo: "Lo que más gasta", crear: procesosServidor },
+  "servidor-red":  { titulo: "Tu red (Tailscale)", crear: redServidor },
   "modo":          { titulo: "Modo y color", crear: modo },
   "fondo":         { titulo: "Fondo de pantalla", crear: fondo },
   "barra":         { titulo: "Barra lateral", crear: barra },

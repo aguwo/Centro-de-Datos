@@ -311,6 +311,7 @@ export function iniciarCarcasa() {
   deslizar();
   document.addEventListener("barra", armarDock); // cambiaste la barra en Ajustes (apariencia.js avisa)
   document.addEventListener("datos", insignias);
+  document.addEventListener("insignias", insignias); // paso 137: lo que cambia sin recargar datos (el servidor dejó de responder)
   setInterval(insignias, 10 * 60e3);
   iman($("dock")); // paso 107: el ícono bajo el mouse se estira hacia él y se infla al apretarlo
   moverMarca = marcaQueViaja($("dock"));

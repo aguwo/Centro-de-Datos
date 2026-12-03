@@ -2265,3 +2265,127 @@ body:has(.con-widgets.editando:not(.oculto)) :is(#nuevo, #revisar, #cajones) { v
 .grupo-carpeta.terminado summary h4::before { content: "▸"; transition: transform .15s; }
 .grupo-carpeta.terminado[open] summary h4::before { transform: rotate(90deg); }
 .grupo-carpeta.terminado:not([open]) { gap: 0; }
+
+/* Paso 137: el apartado Servidor (servidor.js). Todo con los colores de arriba: --bien es «en línea», --aviso y --alerta
+   lo alto y lo muy alto (siempre con su palabra al lado, no solo el color). --serie-2 es la segunda línea de un gráfico. */
+:root { --serie-1: var(--acento); --serie-2: #3b82f6; }
+:root[data-tema="oscuro"] { --serie-2: #7cb4ff; }
+/* La cabecera: el nombre, si responde (con un punto que late) y tres datos a la derecha */
+.ventana.srv-cabecera { display: flex; flex-direction: row; align-items: center; gap: 20px 32px; flex-wrap: wrap; padding: 20px 24px; }
+.srv-titulo { flex: 1 1 320px; display: flex; align-items: center; gap: 16px; min-width: 0; }
+.srv-titulo > div:last-child { min-width: 0; }
+.srv-insignia { flex: none; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: var(--sobre-acento);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--tono) 80%, #fff), var(--tono)); box-shadow: 0 8px 22px color-mix(in srgb, var(--tono) 40%, transparent); }
+.srv-insignia .icono { width: 30px; height: 30px; }
+.srv-nombre { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.srv-nombre h3 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+.srv-estado { display: inline-flex; align-items: center; gap: 8px; padding: 3px 11px 3px 9px; border-radius: 99px; font-size: 12.5px; background: var(--linea); color: var(--suave); }
+.srv-pulso { position: relative; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+[data-linea="si"] .srv-estado { color: var(--bien); background: color-mix(in srgb, var(--bien) 14%, transparent); }
+[data-linea="no"] .srv-estado { color: var(--alerta); background: var(--alerta-suave); }
+[data-linea="si"] .srv-pulso::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: latido 2s ease-out infinite; }
+@keyframes latido { from { transform: scale(1); opacity: .7; } to { transform: scale(3.2); opacity: 0; } }
+.srv-detalle { margin: 4px 0 0; color: var(--suave); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srv-datos { display: flex; gap: 28px; margin: 0; }
+.srv-datos dt { color: var(--suave); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
+.srv-datos dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.srv-pasos { flex-basis: 100%; padding: 12px 16px; border-radius: 12px; background: var(--aviso-suave); font-size: 13.5px; }
+.srv-pasos p { margin: 0 0 6px; }
+.srv-pasos ol { margin: 0; padding-left: 20px; }
+.srv-pasos code { font-size: 12.5px; padding: 1px 6px; border-radius: 6px; background: var(--linea); }
+
+/* Los medidores: cuatro velocímetros. El arco se mueve suave hasta el número nuevo */
+.ventana.srv-medidores { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 16px; }
+.srv-medidor { --c: var(--acento); display: grid; justify-items: center; gap: 4px; padding: 10px 6px 12px; border-radius: 14px; text-align: center; transition: background .3s; }
+.srv-medidor[data-tono="aviso"] { --c: var(--aviso); background: var(--aviso-suave); }
+.srv-medidor[data-tono="alerta"] { --c: var(--alerta); background: var(--alerta-suave); }
+.srv-arco { position: relative; width: min(132px, 100%); aspect-ratio: 1; }
+.srv-arco .arco { position: absolute; inset: 0; transform: rotate(150deg); }
+.srv-arco circle { fill: none; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 66.667 100; }
+.srv-arco .pista { stroke: var(--linea); }
+.srv-arco .valor { stroke: var(--c); stroke-dashoffset: 66.667; transition: stroke-dashoffset .9s var(--suave-curva), stroke .3s; }
+.srv-cifra { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 2px; padding-top: 4px; }
+.srv-cifra b { font-size: 30px; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.srv-cifra span { color: var(--suave); font-size: 13px; font-weight: 600; margin-top: 8px; }
+.srv-pie { display: grid; gap: 1px; margin-top: -14px; }
+.srv-nombre-medidor { display: inline-flex; align-items: center; justify-content: center; gap: 5px; font-weight: 600; font-size: 13.5px; }
+.srv-nombre-medidor .icono { width: 15px; height: 15px; color: var(--c); }
+.srv-pie small { color: var(--suave); font-size: 12px; font-variant-numeric: tabular-nums; }
+.srv-marca { display: inline-flex; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--c); }
+.srv-marca:empty { display: none; }
+.srv-marca .icono { width: 13px; height: 13px; }
+.srv-medidores.apagado .srv-medidor { opacity: .45; filter: saturate(.3); }
+
+/* La historia: cuatro gráficos chicos con el mismo tiempo abajo; al pasar el mouse, una línea y el valor de ese momento */
+.w-servidor-historia > h3 { align-items: center; }
+.w-servidor-historia .segmento { font-weight: 500; }
+.w-servidor-historia .segmento button { font-size: 12.5px; padding: 3px 10px; }
+.srv-graficos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; margin-top: 6px; }
+.srv-grafico { margin: 0; min-width: 0; }
+.srv-grafico figcaption { display: flex; align-items: baseline; gap: 10px; margin-bottom: 6px; font-size: 13px; font-weight: 600; }
+.srv-grafico figcaption > b { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; white-space: pre; }
+.srv-leyenda { display: flex; gap: 10px; color: var(--suave); font-size: 11.5px; font-weight: 500; }
+.srv-leyenda span, .srv-globo span { display: inline-flex; align-items: center; gap: 5px; }
+.srv-leyenda i, .srv-globo span i { width: 10px; height: 3px; border-radius: 2px; }
+i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
+.srv-lienzo { position: relative; height: 120px; touch-action: pan-y; cursor: crosshair; }
+.srv-plano { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.srv-plano .rejilla line { stroke: var(--linea); stroke-width: 1; }
+.srv-plano .linea { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.srv-plano .s0 .linea { stroke: var(--serie-1); } .srv-plano .s1 .linea { stroke: var(--serie-2); }
+.srv-plano .s0 .area { fill: color-mix(in srgb, var(--serie-1) 14%, transparent); }
+.srv-ejes span { position: absolute; left: 0; transform: translateY(-50%); padding: 0 4px; border-radius: 4px; font-size: 10.5px; color: var(--suave);
+  background: var(--vidrio-fuerte); font-variant-numeric: tabular-nums; pointer-events: none; }
+.srv-ejes span:first-child { transform: none; } .srv-ejes span:last-child { transform: translateY(-100%); }
+.srv-eje-x { display: flex; justify-content: space-between; margin-top: 4px; color: var(--suave); font-size: 10.5px; }
+.srv-cruz { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb, var(--texto) 35%, transparent); pointer-events: none; }
+.srv-punto { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; box-shadow: 0 0 0 2px var(--vidrio-fuerte); pointer-events: none; }
+.srv-punto.s0 { background: var(--serie-1); } .srv-punto.s1 { background: var(--serie-2); }
+.srv-globo { position: absolute; top: 4px; z-index: 2; display: grid; gap: 2px; margin-left: 10px; padding: 6px 10px; border-radius: 10px; background: var(--globo); color: #fff;
+  font-size: 12px; white-space: nowrap; box-shadow: 0 8px 24px rgba(0,0,0,.25); pointer-events: none; }
+.srv-globo.izquierda { transform: translateX(calc(-100% - 20px)); }
+.srv-globo small { color: rgba(255,255,255,.6); font-size: 11px; }
+.srv-globo b { font-variant-numeric: tabular-nums; }
+.vacio-grafico .srv-lienzo { opacity: .5; }
+
+/* Servicios, contenedores y equipos de tu red: una luz, el nombre y su estado en palabras */
+.srv-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.srv-fila { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-radius: 10px; }
+.srv-fila + .srv-fila { border-top: 1px solid var(--linea); border-radius: 0; }
+.srv-luz { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--suave); opacity: .5; }
+.srv-luz.bien { background: var(--bien); opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--bien) 20%, transparent); }
+.srv-luz.alerta { background: var(--alerta); opacity: 1; box-shadow: 0 0 0 3px var(--alerta-suave); }
+.srv-que { flex: 1; min-width: 0; display: grid; }
+.srv-que b { font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srv-que small { color: var(--suave); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srv-chapa { flex: none; padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 600; background: var(--linea); color: var(--suave); }
+.srv-chapa.bien { color: var(--bien); background: color-mix(in srgb, var(--bien) 13%, transparent); }
+.srv-chapa.alerta { color: var(--alerta); background: var(--alerta-suave); }
+.srv-sub { margin: 14px 0 4px; font-size: 12px; font-weight: 600; color: var(--suave); letter-spacing: .04em; text-transform: uppercase; }
+
+/* Sistema: una tabla de dos columnas */
+.srv-tabla { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+.srv-tabla > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 13px; }
+.srv-tabla > div + div { border-top: 1px solid var(--linea); }
+.srv-tabla dt { color: var(--suave); }
+.srv-tabla dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.srv-tabla .tono-aviso dd { color: var(--aviso); } .srv-tabla .tono-alerta dd { color: var(--alerta); }
+
+/* Lo que más gasta: el nombre, una barra fina con su CPU y los números */
+.srv-procesos { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.srv-procesos li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "n c" "b m"; gap: 3px 10px; font-size: 13px; }
+.srv-proceso { grid-area: n; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; }
+.srv-procesos b { grid-area: c; text-align: right; font-variant-numeric: tabular-nums; }
+.srv-barra { grid-area: b; align-self: center; height: 4px; border-radius: 99px; background: var(--linea); overflow: hidden; }
+.srv-barra i { display: block; height: 100%; border-radius: 99px; background: var(--acento); transition: width .6s var(--suave-curva); }
+.srv-procesos small { grid-area: m; color: var(--suave); font-size: 11.5px; text-align: right; }
+
+@media (max-width: 900px) { .ventana.srv-medidores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 700px) {
+  .ventana.srv-cabecera { padding: 16px; }
+  .srv-datos { width: 100%; justify-content: space-between; gap: 12px; }
+  .srv-datos dd { font-size: 14px; }
+  .srv-graficos { grid-template-columns: minmax(0, 1fr); }
+  .srv-cifra b { font-size: 26px; }
+}
+@media (prefers-reduced-motion: reduce) { [data-linea="si"] .srv-pulso::after { animation: none; } .srv-arco .valor, .srv-barra i { transition: none; } }

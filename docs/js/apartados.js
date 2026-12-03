@@ -33,6 +33,7 @@ import { semestreActual, pendienteDeLaU } from "./universidad.js";
 import { BLOQUES, pendienteDeSalud } from "./salud.js";
 import { pendienteDeHoy } from "./hoy.js";
 import { BLOQUES as FINANZAS } from "./finanzas.js";
+import { pendienteDelServidor } from "./servidor.js";
 
 export const APARTADOS = [
   {
@@ -135,6 +136,17 @@ export const APARTADOS = [
     editable: false, // paso 117: es la herramienta para llegar a todo, no una plantilla
     columnas: [{ ancho: 0.95, widgets: ["arbol-carpetas"] }, { ancho: 2.6, widgets: ["carpeta"] }, { ancho: 1.05, widgets: ["propiedades-carpeta"] }],
     icono: "carpeta",
+  },
+  // Paso 137: el servidor de la casa, en vivo (servidor.js). Va a pantalla completa. A la izquierda cómo está ahora, su
+  // historia y lo que más gasta; a la derecha qué corre en él. Su insignia avisa si no responde o si algo se cayó.
+  {
+    id: "servidor", nombre: "Servidor", nuevo: ["tarea", "nota"],
+    columnas: [
+      { ancho: 2.6, widgets: ["servidor-cabecera", "servidor-medidores", "servidor-historia", ["servidor-procesos", "servidor-red"]] },
+      { ancho: 1.2, widgets: ["servidor-servicios", "servidor-sistema"] },
+    ],
+    icono: "chip",
+    pendiente: pendienteDelServidor,
   },
   {
     id: "mapa", nombre: "Mapa", dibujar: dibujarMapa, alMostrar: () => ajustarMapa(true),
