@@ -43,7 +43,7 @@ export function leerMeminfo(texto) {
   const m = Object.fromEntries(texto.split("\n").map((l) => /^(\w+):\s+(\d+)/.exec(l)).filter(Boolean).map(([, k, v]) => [k, +v * 1024]));
   if (!m.MemTotal) return null;
   const disponible = m.MemAvailable ?? m.MemFree + (m.Cached ?? 0);
-  return { ram: { usada: m.MemTotal - disponible, total: m.MemTotal },
+  return { ram: { usada: m.MemTotal - disponible, total: m.MemTotal, cache: (m.Cached ?? 0) + (m.Buffers ?? 0) },
     swap: m.SwapTotal ? { usada: m.SwapTotal - (m.SwapFree ?? 0), total: m.SwapTotal } : null };
 }
 
@@ -160,6 +160,52 @@ export function nombrarProceso(comm, args = "") {
   return c ? c[1]() : comm;
 }
 
+// /proc/diskstats: sectores (de 512 bytes) leídos y escritos, sumando solo los discos enteros (no particiones, ni loop, ni dm).
+export function leerDiscoIO(texto) {
+  let lee = 0, escribe = 0;
+  for (const l of texto.split("\n")) {
+    const c = l.trim().split(/\s+/);
+    if (c.length < 10 || !/^(nvme\d+n\d+|sd[a-z]+|vd[a-z]+|mmcblk\d+)$/.test(c[2])) continue;
+    lee += +c[5] * 512; escribe += +c[9] * 512;
+  }
+  return { baja: lee, sube: escribe }; // con los mismos nombres que la red, para reutilizar velocidad()
+}
+
+// systemctl list-timers --all -o json: las tareas programadas, la próxima primero. Los tiempos vienen en microsegundos.
+export function leerTimers(json) {
+  const us = (x) => (x ? new Date(x / 1000).toISOString() : null);
+  return JSON.parse(json).map((t) => ({ unidad: t.unit.replace(/\.timer$/, ""), proxima: us(t.next), ultima: us(t.last), activa: t.activates }))
+    .sort((a, b) => (a.proxima ?? "9") .localeCompare(b.proxima ?? "9"));
+}
+
+// systemctl --failed --plain --no-legend: «spotify-prueba.service loaded failed failed descripción...».
+export const leerFallidas = (salida) => salida.split("\n").map((l) => l.trim().split(/\s+/)[0]).filter((u) => u && u.includes("."));
+
+// who: «agustin  pts/0  2026-12-03 10:12 (100.64.1.2)». Quién está conectado y desde dónde.
+export function leerSesiones(salida) {
+  return salida.split("\n").filter(Boolean).map((l) => {
+    const m = /^(\S+)\s+(\S+)\s+(\d{4}-\d\d-\d\d \d\d:\d\d)(?:\s+\((.*)\))?/.exec(l);
+    return m && { usuario: m[1], terminal: m[2], desde: m[3], origen: m[4] ?? null };
+  }).filter(Boolean);
+}
+
+// ip -j addr: las conexiones de verdad (sin lo, docker ni veth) con su IPv4 y si están arriba.
+export function leerInterfaces(json, wireless = "") {
+  const senal = Object.fromEntries(wireless.split("\n").slice(2).map((l) => /^\s*(\S+):\s+\S+\s+\S+\s+(-?\d+)/.exec(l)).filter(Boolean).map(([, n, dbm]) => [n, +dbm]));
+  return JSON.parse(json).filter((i) => !/^(lo|docker\d*|br-|veth|virbr)/.test(i.ifname)).map((i) => ({
+    nombre: i.ifname, arriba: i.operstate === "UP" || (i.operstate === "UNKNOWN" && i.flags?.includes("UP")),
+    ip: i.addr_info?.find((a) => a.family === "inet")?.local ?? null,
+    tipo: /^wl/.test(i.ifname) ? "wifi" : /^tailscale/.test(i.ifname) ? "tailscale" : /^(en|eth)/.test(i.ifname) ? "cable" : "otra",
+    senal: senal[i.ifname] ?? null,
+  }));
+}
+
+// docker stats --no-stream: CPU y memoria de cada contenedor, para agregarlos a su fila.
+export function leerDockerStats(salida) {
+  return Object.fromEntries(salida.split("\n").filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean)
+    .map((s) => [s.Name, { cpu: parseFloat(s.CPUPerc) || 0, memoria: s.MemUsage?.split("/")[0]?.trim() ?? null }]));
+}
+
 const redondo = (x, d = 0) => Math.round(x * 10 ** d) / 10 ** d;
 
 // Los 5 que más gastan, con nombre claro. /proc/PID/cmdline separa los argumentos con \0; si el proceso ya terminó, queda vacío.
@@ -197,20 +243,29 @@ function disco(punto) {
 }
 
 async function lento(lista) {
-  const [servicios, contenedores, tailscale, actualizaciones] = await Promise.all([
+  const [servicios, contenedores, tailscale, actualizaciones, timers, fallidas, sesiones, interfaces, stats] = await Promise.all([
     intentar(async () => leerServicios(lista, (await correr("systemctl", ["is-active", ...lista.flatMap(([, u]) => u.split("|"))])) ?? "")),
     intentar(async () => { const s = await correr("docker", ["ps", "-a", "--format", "{{json .}}"]); return s === null ? null : leerContenedores(s); }),
     intentar(async () => leerTailscale(await correr("tailscale", ["status", "--json"]))),
     intentar(async () => ({ ...leerActualizaciones(leer("/var/lib/update-notifier/updates-available") ?? ""), reiniciar: existsSync("/run/reboot-required") })),
+    intentar(async () => leerTimers(await correr("systemctl", ["list-timers", "--all", "-o", "json"]))),
+    intentar(async () => leerFallidas((await correr("systemctl", ["--failed", "--plain", "--no-legend"])) ?? "")),
+    intentar(async () => {
+      const usuarios = new Map((leer("/etc/passwd") ?? "").split("\n").map((l) => l.split(":")).filter((c) => c.length > 2).map((c) => [c[2], c[0]]));
+      return leerSesiones((await correr("who", [])) ?? "").map((x) => ({ ...x, usuario: usuarios.get(x.usuario) ?? x.usuario }));
+    }),
+    intentar(async () => leerInterfaces(await correr("ip", ["-j", "addr"]), leer("/proc/net/wireless") ?? "")),
+    intentar(async () => leerDockerStats((await correr("docker", ["stats", "--no-stream", "--format", "{{json .}}"])) ?? "")),
   ]);
+  if (contenedores && stats) for (const c of contenedores) Object.assign(c, stats[c.nombre] ?? {});
   const discos = ["/", ...(process.env.DISCOS ?? "").split(",").map((d) => d.trim()).filter(Boolean)].map((p) => intentar(() => disco(p)));
-  return { servicios, contenedores, tailscale, actualizaciones, discos: (await Promise.all(discos)).filter(Boolean) };
+  return { servicios, contenedores, tailscale, actualizaciones, timers, fallidas, sesiones, interfaces, discos: (await Promise.all(discos)).filter(Boolean) };
 }
 
 // Una medición. antes = la marca de la vuelta anterior (o nada, la primera vez).
 export async function medir(antes = {}) {
   const ahora = Date.now();
-  const stat = leerStat(leer("/proc/stat") ?? ""), red = leerRed(leer("/proc/net/dev") ?? "");
+  const stat = leerStat(leer("/proc/stat") ?? ""), red = leerRed(leer("/proc/net/dev") ?? ""), io = leerDiscoIO(leer("/proc/diskstats") ?? "");
   const lista = process.env.SERVICIOS ? leerServiciosDeTexto(process.env.SERVICIOS) : SERVICIOS;
   const toca = !antes.lento || ahora - antes.lento.en >= LENTO;
   const l = toca ? { ...(await lento(lista)), en: ahora } : antes.lento;
@@ -225,8 +280,10 @@ export async function medir(antes = {}) {
     ram: memoria?.ram ?? null, swap: memoria?.swap ?? null,
     temp: await intentar(temperatura), bateria: await intentar(bateria),
     red: { ...(velocidad(antes.red, red_total, ahora - (antes.en ?? ahora)) ?? { baja: null, sube: null }), total_baja: red_total.baja, total_sube: red_total.sube },
-    procesos: await intentar(procesos),
+    disco_io: velocidad(antes.io, io, ahora - (antes.en ?? ahora)),
+    procesos: await intentar(procesos), n_procesos: await intentar(() => readdirSync("/proc").filter((x) => /^\d+$/.test(x)).length),
     discos: l.discos, servicios: l.servicios, contenedores: l.contenedores, tailscale: l.tailscale, actualizaciones: l.actualizaciones,
+    timers: l.timers, fallidas: l.fallidas, sesiones: l.sesiones, interfaces: l.interfaces,
   };
-  return { datos, marca: { stat, red: red_total, en: ahora, lento: l } };
+  return { datos, marca: { stat, red: red_total, io, en: ahora, lento: l } };
 }

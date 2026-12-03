@@ -2,7 +2,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { leerStat, usoCpu, leerMeminfo, leerRed, velocidad, leerSistema, elegirTemperatura, leerServicios,
-  leerServiciosDeTexto, leerContenedores, leerTailscale, leerActualizaciones, leerProcesos, nombrarProceso, agruparProcesos } from "../estado-servidor/medir.mjs";
+  leerServiciosDeTexto, leerContenedores, leerTailscale, leerActualizaciones, leerProcesos, nombrarProceso, agruparProcesos,
+  leerDiscoIO, leerTimers, leerFallidas, leerSesiones, leerInterfaces, leerDockerStats } from "../estado-servidor/medir.mjs";
+import { contestar, permisos, esBinario, leerRaices, MAX_TEXTO } from "../estado-servidor/archivos.mjs";
+import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { promedio, paraGrafico } from "../estado-servidor/enviar.mjs";
 
 test("el uso de CPU sale de dos lecturas de /proc/stat", () => {
@@ -14,8 +19,8 @@ test("el uso de CPU sale de dos lecturas de /proc/stat", () => {
 });
 
 test("la memoria usada es la total menos la disponible (el caché no cuenta)", () => {
-  const m = leerMeminfo("MemTotal:  8000 kB\nMemFree:  1000 kB\nMemAvailable:  6000 kB\nSwapTotal: 0 kB\nSwapFree: 0 kB\n");
-  assert.deepEqual(m.ram, { usada: 2000 * 1024, total: 8000 * 1024 });
+  const m = leerMeminfo("MemTotal:  8000 kB\nMemFree:  1000 kB\nMemAvailable:  6000 kB\nBuffers:  100 kB\nCached:  3000 kB\nSwapTotal: 0 kB\nSwapFree: 0 kB\n");
+  assert.deepEqual(m.ram, { usada: 2000 * 1024, total: 8000 * 1024, cache: 3100 * 1024 });
   assert.equal(m.swap, null);
 });
 
@@ -82,4 +87,69 @@ test("los procesos de una misma app se juntan en una fila, sumando CPU y RAM", (
   ], 2);
   assert.deepEqual(g, [{ nombre: "Spotify (3)", cpu: 18, ram: 7.6 }, { nombre: "Claude Code (2)", cpu: 2.1, ram: 2.9 }]);
   assert.deepEqual(agruparProcesos([{ nombre: "Spotify (principal)", cpu: 1, ram: 1 }]), [{ nombre: "Spotify (principal)", cpu: 1, ram: 1 }]);
+});
+
+test("disco, tareas programadas, unidades con falla, sesiones, redes y contenedores", () => {
+  const ds = "259 0 nvme0n1 1 0 10 0 2 0 20 0 0 0 0\n259 1 nvme0n1p1 1 0 999 0 2 0 999 0 0 0 0\n7 0 loop0 1 0 999 0 1 0 999 0 0 0 0\n";
+  assert.deepEqual(leerDiscoIO(ds), { baja: 5120, sube: 10240 }); // solo el disco entero, en bytes
+  const t = leerTimers(JSON.stringify([{ unit: "b.timer", next: 2e15, last: 1e15, activates: "b.service" }, { unit: "a.timer", next: null, last: null, activates: "a.service" },
+    { unit: "c.timer", next: 1.5e15, last: 0, activates: "c.service" }]));
+  assert.deepEqual(t.map((x) => x.unidad), ["c", "b", "a"]); // la próxima primero; sin fecha al final
+  assert.equal(t[1].proxima, new Date(2e12).toISOString());
+  assert.deepEqual(leerFallidas("spotify-prueba.service loaded failed failed [systemd-run] /usr/bin/cage\n\n"), ["spotify-prueba.service"]);
+  assert.deepEqual(leerSesiones("agustin  pts/0  2026-12-03 10:12 (100.64.1.2)\ntele  tty1  2026-12-02 22:57\n"),
+    [{ usuario: "agustin", terminal: "pts/0", desde: "2026-12-03 10:12", origen: "100.64.1.2" }, { usuario: "tele", terminal: "tty1", desde: "2026-12-02 22:57", origen: null }]);
+  const i = leerInterfaces(JSON.stringify([{ ifname: "lo", operstate: "UNKNOWN" }, { ifname: "wlo1", operstate: "UP", addr_info: [{ family: "inet", local: "192.168.1.9" }] },
+    { ifname: "tailscale0", operstate: "UNKNOWN", flags: ["UP"], addr_info: [{ family: "inet6", local: "fd7a::1" }, { family: "inet", local: "100.67.69.54" }] }, { ifname: "docker0", operstate: "DOWN" }]),
+    "Inter-| sta-|\n face | tus |\n  wlo1: 0000   55.  -55.  -256        0\n");
+  assert.deepEqual(i, [{ nombre: "wlo1", arriba: true, ip: "192.168.1.9", tipo: "wifi", senal: -55 }, { nombre: "tailscale0", arriba: true, ip: "100.67.69.54", tipo: "tailscale", senal: null }]);
+  assert.deepEqual(leerDockerStats('{"Name":"kuma","CPUPerc":"1.25%","MemUsage":"80MiB / 14GiB"}\n'), { kuma: { cpu: 1.25, memoria: "80MiB" } });
+});
+
+test("los archivos: solo se ve dentro de las carpetas permitidas y nunca lo secreto", (t) => {
+  const tmp = mkdtempSync(join(tmpdir(), "srv-archivos-"));
+  t.after(() => rmSync(tmp, { recursive: true, force: true }));
+  const raiz = join(tmp, "servidor"), afuera = join(tmp, "afuera");
+  mkdirSync(join(raiz, "docker", "kuma"), { recursive: true }); mkdirSync(join(raiz, "secretos")); mkdirSync(afuera); mkdirSync(join(raiz, ".git"));
+  writeFileSync(join(raiz, "README.md"), "hola\nmundo\n");
+  writeFileSync(join(raiz, "docker", "kuma", ".env"), "CLAVE=123");
+  writeFileSync(join(raiz, "secretos", "b2.txt"), "llave");
+  writeFileSync(join(raiz, ".git", "config"), "url = https://token@github.com");
+  writeFileSync(join(raiz, "foto.bin"), Buffer.from([1, 2, 0, 3]));
+  writeFileSync(join(raiz, "largo.log"), "x".repeat(MAX_TEXTO + 10));
+  writeFileSync(join(afuera, "privado.txt"), "no");
+  symlinkSync(join(afuera, "privado.txt"), join(raiz, "atajo.txt"));
+  symlinkSync(join(raiz, "secretos"), join(raiz, "sin-nombre-raro"));
+  const raices = [raiz];
+  const pide = (tipo, ruta) => contestar({ tipo, ruta }, raices);
+
+  assert.deepEqual(pide("raices").respuesta.entradas.map((e) => e.nombre), [raiz]);
+  const lista = pide("carpeta", raiz).respuesta.entradas;
+  assert.deepEqual(lista.filter((e) => e.tipo === "carpeta").map((e) => e.nombre), [".git", "docker", "secretos", "sin-nombre-raro"]); // carpetas primero
+  assert.ok(lista.find((e) => e.nombre === "secretos").protegido && lista.find((e) => e.nombre === ".git").protegido);
+  assert.equal(pide("archivo", join(raiz, "README.md")).respuesta.texto, "hola\nmundo\n");
+  // Lo secreto, por nombre o escondido detrás de un enlace, no se abre.
+  for (const r of [join(raiz, "docker", "kuma", ".env"), join(raiz, "secretos", "b2.txt"), join(raiz, ".git", "config"), join(raiz, "sin-nombre-raro", "b2.txt")])
+    assert.match(pide("archivo", r).error, /protegido/, r);
+  assert.match(pide("carpeta", join(raiz, "secretos")).error, /protegido/);
+  // Fuera de las permitidas: ni con «..» ni con un enlace que apunta afuera.
+  assert.match(pide("archivo", join(raiz, "..", "afuera", "privado.txt")).error, /no está entre/);
+  assert.match(pide("archivo", join(raiz, "atajo.txt")).error, /no está entre/);
+  assert.match(pide("carpeta", "/etc").error, /no está entre/);
+  assert.match(pide("archivo", "/no/existe/afuera").error, /no está entre/); // de afuera no se dice si existe
+  assert.match(pide("carpeta", "relativa").error, /no válida/);
+  assert.match(pide("archivo", join(raiz, "no-existe")).error, /No existe/);
+  assert.equal(pide("archivo", join(raiz, "foto.bin")).respuesta.clase, "binario");
+  const largo = pide("archivo", join(raiz, "largo.log")).respuesta;
+  assert.equal(largo.texto.length, MAX_TEXTO); assert.equal(largo.cortado, true);
+  assert.equal(pide("borrar", raiz).error, "Pedido desconocido.");
+});
+
+test("permisos, binarios y carpetas permitidas", () => {
+  assert.equal(permisos(0o100644), "rw-r--r--");
+  assert.equal(permisos(0o40750), "rwxr-x---");
+  assert.equal(esBinario(Buffer.from("hola\tmundo\n")), false);
+  assert.equal(esBinario(Buffer.from([104, 0, 105])), true);
+  assert.deepEqual(leerRaices(" /srv/servidor, relativa ,/srv/datos"), ["/srv/servidor", "/srv/datos"]);
+  assert.deepEqual(leerRaices(undefined), ["/srv/servidor", "/srv/datos"]);
 });

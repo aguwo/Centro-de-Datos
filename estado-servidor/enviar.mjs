@@ -3,10 +3,13 @@
 //
 //   cada INTERVALO   reemplaza la fila de servidor_estado (la web la recibe al instante por tiempo real)
 //   cada minuto      agrega una fila a servidor_muestras con el promedio del minuto (para los gráficos)
-//   cada hora        borra las muestras de hace más de 2 días
+//   cada hora        borra las muestras de hace más de 2 días y los pedidos de archivos de hace más de 1 hora
+//   aparte           contesta los pedidos de archivos de la web (servidor_pedidos, archivos.mjs): mira cada 3 s, y
+//                    cada 1 s durante 2 minutos después de un pedido (mientras alguien está navegando)
 // Solo SALE hacia Supabase: no abre ningún puerto, así que no cambia nada de la seguridad del servidor.
 import { medir } from "./medir.mjs";
 import { URL, LLAVE, renovar } from "./sesion.mjs";
+import { contestar, leerRaices } from "./archivos.mjs";
 
 export const INTERVALO = Number(process.env.INTERVALO ?? 5) * 1000;
 const MINUTO = 60_000, HORA = 3_600_000, GUARDAR_DIAS = 2;
@@ -21,13 +24,46 @@ export const paraGrafico = (d) => ({ cpu: d.cpu, ram: d.ram ? Math.round(1000 * 
 
 let sesion = null;
 async function pedir(ruta, { method = "GET", body, prefer } = {}) {
-  if (!sesion || Date.now() > sesion.vence - 120_000) sesion = await renovar();
+  if (sesion && Date.now() > sesion.vence - 120_000) sesion = null;
+  await conSesion();
   const r = await fetch(`${URL}/rest/v1/${ruta}`, {
     method, body: body && JSON.stringify(body),
     headers: { apikey: LLAVE, Authorization: `Bearer ${sesion.token}`, "Content-Type": "application/json", ...(prefer && { Prefer: prefer }) },
   });
   if (r.status === 401) sesion = null; // el token se venció antes de tiempo: la próxima vuelta pide otro
-  if (!r.ok) throw new Error(`${method} ${ruta.split("?")[0]}: ${r.status} ${await r.text()}`);
+  if (!r.ok) throw Object.assign(new Error(`${method} ${ruta.split("?")[0]}: ${r.status} ${await r.text()}`), { status: r.status });
+  return method === "GET" ? r.json() : null;
+}
+// Para que dos vueltas no pidan sesión al mismo tiempo (Supabase cambia la llave en cada renovación: la segunda fallaría).
+let renovando = null;
+const conSesion = async () => { if (!sesion) sesion = await (renovando ??= renovar().finally(() => (renovando = null))); };
+
+// Los pedidos de archivos: se leen los sin contestar del último minuto (uno más viejo ya nadie lo espera) y se contestan.
+async function atenderPedidos() {
+  const raices = leerRaices(process.env.ARCHIVOS);
+  let rapido = 0, fallas = 0;
+  for (;;) {
+    let hubo = false;
+    try {
+      await conSesion();
+      const equipo = process.env.EQUIPO ?? "servidor";
+      const desde = new Date(Date.now() - MINUTO).toISOString();
+      const pedidos = await pedir(`servidor_pedidos?select=id,tipo,ruta&equipo=eq.${equipo}&respondido=is.null&creado=gt.${desde}&order=creado&limit=5`);
+      for (const p of pedidos) {
+        const { respuesta = null, error = null } = contestar(p, raices);
+        await pedir(`servidor_pedidos?id=eq.${p.id}`, { method: "PATCH", body: { respuesta, error, respondido: new Date().toISOString() } });
+        hubo = true;
+      }
+      fallas = 0;
+    } catch (e) {
+      // Si la tabla no existe todavía (falta pegar la migración 0029), se revisa cada 5 minutos sin llenar el registro.
+      if (fallas++ === 0) console.error(`Pedidos de archivos: ${e.status === 404 ? "falta la tabla servidor_pedidos (pega supabase/migrations/0029_servidor_archivos.sql)" : e.message}`);
+      await new Promise((ok) => setTimeout(ok, e.status === 404 ? 5 * MINUTO : Math.min(MINUTO, 3000 * fallas)));
+      continue;
+    }
+    if (hubo) rapido = Date.now() + 2 * MINUTO;
+    await new Promise((ok) => setTimeout(ok, Date.now() < rapido ? 1000 : 3000));
+  }
 }
 
 async function correr() {
@@ -39,7 +75,7 @@ async function correr() {
       const m = await medir(marca);
       marca = m.marca;
       const equipo = process.env.EQUIPO ?? "servidor";
-      if (!sesion) sesion = await renovar();
+      await conSesion();
       await pedir("servidor_estado?on_conflict=owner_id,equipo", { method: "POST", prefer: "resolution=merge-duplicates",
         body: { owner_id: sesion.usuario, equipo, fecha: new Date(inicio).toISOString(), datos: { ...m.datos, intervalo: INTERVALO / 1000 } } });
       minuto.push(paraGrafico(m.datos));
@@ -49,6 +85,7 @@ async function correr() {
       }
       if (inicio - ultimaLimpieza >= HORA) {
         await pedir(`servidor_muestras?fecha=lt.${new Date(inicio - GUARDAR_DIAS * 864e5).toISOString()}`, { method: "DELETE" });
+        await pedir(`servidor_pedidos?creado=lt.${new Date(inicio - HORA).toISOString()}`, { method: "DELETE" }).catch(() => {});
         ultimaLimpieza = inicio;
       }
       if (fallas) console.log("Volvió a funcionar.");
@@ -64,4 +101,4 @@ async function correr() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) correr();
+if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); }

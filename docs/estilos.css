@@ -2380,6 +2380,63 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
 .srv-barra i { display: block; height: 100%; border-radius: 99px; background: var(--acento); transition: width .6s var(--suave-curva); }
 .srv-procesos small { grid-area: m; color: var(--suave); font-size: 11.5px; text-align: right; }
 
+/* Paso 137b: unidades con falla, tareas programadas */
+.srv-fallidas { margin-bottom: 8px; padding: 2px 10px 8px; border-radius: 12px; background: var(--alerta-suave); }
+.srv-fallidas .srv-sub { margin-top: 8px; color: var(--alerta); }
+.srv-fallidas .vacio { font-size: 11.5px; }
+.srv-tareas .srv-chapa { font-variant-numeric: tabular-nums; }
+
+/* Paso 137b: los archivos. Una barra con atrás, subir y la ruta; abajo la lista y, al abrir un archivo, su contenido al lado */
+.ventana.srv-archivos { display: flex; flex-direction: column; gap: 10px; min-height: 460px; }
+.srv-barra-archivos { display: flex; align-items: center; gap: 6px; }
+.srv-boton-icono { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 9px; background: var(--linea); color: inherit; cursor: pointer; }
+.srv-boton-icono:hover:not(:disabled) { background: color-mix(in srgb, var(--acento) 18%, var(--linea)); }
+.srv-boton-icono:disabled { opacity: .35; cursor: default; }
+.srv-boton-icono .icono { width: 17px; height: 17px; }
+.srv-boton-icono.izq .icono { transform: rotate(180deg); } .srv-boton-icono.arriba .icono { transform: rotate(-90deg); }
+.srv-migas { flex: 1; min-width: 0; display: flex; align-items: center; gap: 2px; overflow-x: auto; white-space: nowrap; font-size: 13.5px; scrollbar-width: none; }
+.srv-migas button { border: 0; background: none; color: var(--suave); padding: 4px 6px; border-radius: 7px; cursor: pointer; font: inherit; }
+.srv-migas button:hover { background: var(--linea); color: inherit; }
+.srv-migas b { padding: 4px 6px; font-weight: 600; }
+.srv-sep { color: var(--suave); opacity: .6; }
+.srv-aviso-archivos { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--linea); color: var(--suave); font-size: 13px; }
+.srv-aviso-archivos.malo { background: var(--alerta-suave); color: var(--alerta); }
+.srv-explorador { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; min-height: 0; }
+.con-vista .srv-explorador { grid-template-columns: minmax(260px, 0.9fr) minmax(0, 1.4fr); }
+.srv-lista-archivos { display: grid; align-content: start; min-width: 0; transition: opacity .2s; }
+.srv-lista-archivos[aria-busy="true"] { opacity: .5; }
+.srv-archivo { display: grid; grid-template-columns: 24px minmax(0, 1fr) 90px 80px; align-items: center; gap: 10px; width: 100%; padding: 7px 8px;
+  border: 0; border-radius: 9px; background: none; color: inherit; font: inherit; font-size: 13.5px; text-align: left; cursor: pointer; }
+.srv-archivo:hover:not(:disabled):not(.cabeza) { background: var(--linea); }
+.srv-archivo.elegido { background: color-mix(in srgb, var(--acento) 16%, transparent); }
+.srv-archivo:disabled { cursor: default; }
+.srv-archivo.protegido { color: var(--suave); }
+.srv-archivo.cabeza { cursor: default; padding-block: 2px 6px; color: var(--suave); font-size: 11.5px; letter-spacing: .04em; text-transform: uppercase; }
+.con-vista .srv-archivo { grid-template-columns: 24px minmax(0, 1fr) 80px; } .con-vista .srv-mod { display: none; }
+.srv-ic { display: grid; place-items: center; color: var(--suave); } .srv-ic .icono { width: 19px; height: 19px; }
+.srv-ic.carpeta { color: var(--acento); }
+.srv-nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.srv-tam, .srv-mod { color: var(--suave); font-size: 12px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.srv-vista { min-width: 0; display: flex; flex-direction: column; gap: 8px; padding-left: 14px; border-left: 1px solid var(--linea); }
+.srv-vista-cabeza { display: flex; align-items: center; gap: 8px; }
+.srv-vista-cabeza > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.srv-boton-texto { flex: none; border: 0; padding: 6px 11px; border-radius: 9px; background: var(--linea); color: inherit; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.srv-boton-texto:hover { background: color-mix(in srgb, var(--acento) 18%, var(--linea)); }
+.srv-vista-datos { margin: 0; color: var(--suave); font-size: 12px; font-variant-numeric: tabular-nums; }
+.srv-codigo { flex: 1; display: flex; max-height: 70vh; overflow: auto; border-radius: 10px; background: color-mix(in srgb, var(--texto) 5%, transparent); }
+.srv-codigo pre { margin: 0; padding: 10px 0; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; line-height: 1.55; tab-size: 4; }
+.srv-numeros { flex: none; position: sticky; left: 0; padding-inline: 10px 8px !important; text-align: right; color: var(--suave); opacity: .7; user-select: none;
+  background: color-mix(in srgb, var(--texto) 4%, var(--vidrio-fuerte)); }
+.srv-texto { flex: 1; padding-inline: 12px !important; }
+.srv-imagen { display: grid; place-items: center; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--texto) 5%, transparent); }
+.srv-imagen img { max-width: 100%; max-height: 65vh; object-fit: contain; }
+@media (max-width: 700px) {
+  .srv-archivo { grid-template-columns: 22px minmax(0, 1fr) 72px; } .srv-mod { display: none; }
+  .con-vista .srv-explorador { grid-template-columns: minmax(0, 1fr); }
+  .con-vista .srv-lista-archivos { display: none; }
+  .srv-vista { padding-left: 0; border-left: 0; }
+}
+
 @media (max-width: 900px) { .ventana.srv-medidores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .ventana.srv-cabecera { padding: 16px; }

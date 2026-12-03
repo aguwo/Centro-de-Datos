@@ -9,7 +9,10 @@
 //
 //   conectarServidor()      trae lo último y se queda escuchando (una vez; la llaman las ventanas y la insignia)
 //   pendienteDelServidor()  la insignia de la barra: si no responde, si un servicio se cayó, si el disco se llena...
-//   las ventanas            cabecera, medidores, historia, servicios, sistema, procesos y red (se anotan en widgets.js)
+//   las ventanas            cabecera, medidores, historia, servicios, sistema, procesos, red y tareas programadas
+//                           (se anotan en widgets.js)
+//   archivosServidor        paso 137b: un explorador de las carpetas del servidor. Pide cada carpeta o archivo con
+//                           una fila en servidor_pedidos y el servidor la contesta (estado-servidor/archivos.mjs).
 import { db, el } from "./base.js";
 import { icono } from "./dibujos.js";
 
@@ -105,6 +108,7 @@ function problemas() {
   for (const x of d.discos ?? []) if (x.usado / x.total >= UMBRAL.disco[0] / 100) p.push({ grave: x.usado / x.total >= UMBRAL.disco[1] / 100, texto: `El disco ${x.punto} está al ${Math.round(100 * x.usado / x.total)}%` });
   if (d.temp >= UMBRAL.temp[0]) p.push({ grave: d.temp >= UMBRAL.temp[1], texto: `Está a ${Math.round(d.temp)} °C` });
   if (d.actualizaciones?.reiniciar) p.push({ texto: "Pide reiniciar" });
+  if (d.fallidas?.length) p.push({ texto: d.fallidas.length === 1 ? `La unidad ${d.fallidas[0]} falló` : `${d.fallidas.length} unidades fallaron` });
   return p;
 }
 
@@ -127,6 +131,8 @@ export function duracion(ms) {
   const m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
   return d ? `${d} d ${h % 24} h` : h ? `${h} h ${m % 60} min` : `${m} min`;
 }
+// «hace 3 h» o «en 12 min», según si ya pasó.
+const cuando = (iso) => { if (!iso) return "—"; const ms = Date.parse(iso) - Date.now(); return ms >= 0 ? `en ${duracion(ms)}` : `hace ${duracion(-ms)}`; };
 const horaDe = (t, conSegundos) => new Date(t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", ...(conSegundos && { second: "2-digit" }) });
 const svg = (tag, attrs = {}) => { const x = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) x.setAttribute(k, v); return x; };
 // Un número que va subiendo o bajando hasta el nuevo (en vez de saltar). Respeta «reducir movimiento».
@@ -365,11 +371,15 @@ export function serviciosServidor(v) {
     if (que === "tic" || que === "muestras" || sinDatos(v)) return;
     const d = S.estado?.datos ?? {}, sv = d.servicios ?? [], cs = d.contenedores;
     v.sub.textContent = sv.length ? `${sv.filter((s) => s.activo).length} de ${sv.length} activos` : "";
+    const fallidas = d.fallidas ?? [];
     v.replaceChildren(v.firstChild,
+      fallidas.length ? el("div", { className: "srv-fallidas" }, el("h4", { className: "srv-sub", textContent: "Con falla" }),
+        el("ul", { className: "srv-lista" }, ...fallidas.map((u) => filaEstado(u.replace(/\.service$/, ""), u, "Falló", "alerta"))),
+        el("p", { className: "vacio", textContent: "Si ya no sirve, se limpia con: sudo systemctl reset-failed" + (fallidas.length === 1 ? " " + fallidas[0] : "") })) : "",
       sv.length ? el("ul", { className: "srv-lista" }, ...sv.map((s) => filaEstado(s.nombre, s.unidad, ESTADOS[s.estado] ?? s.estado, tonoDe(s.activo, s.estado))))
         : el("p", { className: "vacio", textContent: "Sin datos todavía." }),
       cs ? el("h4", { className: "srv-sub", textContent: `Contenedores${cs.length ? ` · ${cs.filter((c) => c.estado === "running").length} corriendo` : ""}` }) : "",
-      cs ? (cs.length ? el("ul", { className: "srv-lista" }, ...cs.map((c) => filaEstado(c.nombre, c.imagen, CONTENEDOR[c.estado] ?? c.estado, tonoDe(c.estado === "running", c.estado))))
+      cs ? (cs.length ? el("ul", { className: "srv-lista" }, ...cs.map((c) => filaEstado(c.nombre, c.cpu != null && c.estado === "running" ? `${c.imagen} · ${num(c.cpu, 1)} % · ${c.memoria ?? ""}` : c.imagen, CONTENEDOR[c.estado] ?? c.estado, tonoDe(c.estado === "running", c.estado))))
         : el("p", { className: "vacio", textContent: "Ningún contenedor todavía. Aquí aparecerán Uptime Kuma, Forgejo y los demás." })) : "");
   });
 }
@@ -385,7 +395,11 @@ export function sistemaServidor(v) {
       ["Carga", d.carga && `${d.carga.map((x) => num(x, 2)).join(" · ")}`, "1, 5 y 15 minutos"],
       ["Red ahora", d.red && `↓ ${bytes(d.red.baja)}/s · ↑ ${bytes(d.red.sube)}/s`],
       ["Desde que prendió", d.red && `↓ ${bytes(d.red.total_baja)} · ↑ ${bytes(d.red.total_sube)}`],
+      ["Disco ahora", d.disco_io && `lee ${bytes(d.disco_io.baja)}/s · escribe ${bytes(d.disco_io.sube)}/s`],
+      ["Memoria en caché", d.ram?.cache != null && bytes(d.ram.cache), "Lo que Linux guarda por si lo vuelve a necesitar; se suelta solo si falta memoria"],
       ["Swap", d.swap && `${bytes(d.swap.usada)} de ${bytes(d.swap.total)}`],
+      ["Procesos", d.n_procesos && num(d.n_procesos)],
+      ["Conectados", d.sesiones && (d.sesiones.length ? d.sesiones.map((x) => `${x.usuario} (${x.origen ?? x.terminal})`).join(", ") : "Nadie"), "Sesiones abiertas (who): SSH, la tele..."],
       ...(d.discos ?? []).slice(1).map((x) => [`Disco ${x.punto}`, `${bytes(x.usado)} de ${bytes(x.total)}`]),
       ["Batería", b && `${b.nivel}% · ${({ Charging: "cargando", Discharging: "¡usando batería!", Full: "llena", "Not charging": "enchufado, sin cargar" })[b.estado] ?? (b.enchufado ? "enchufado" : b.estado ?? "")}`,
         b?.estado === "Discharging" ? "alerta" : ""],
@@ -413,12 +427,207 @@ export function procesosServidor(v) {
 }
 
 // ---------- tu red (Tailscale) ----------
+// Primero cómo se conecta el servidor (cable, wifi, Tailscale) y después los otros equipos de tu Tailscale.
+const TIPO_RED = { cable: "Cable", wifi: "Wifi", tailscale: "Tailscale", otra: "Red" };
 export function redServidor(v) {
   return escuchar(v, (que) => {
     if (que === "tic" || que === "muestras" || sinDatos(v)) return;
-    const t = S.estado?.datos?.tailscale;
-    v.sub.textContent = t ? (t.estado === "Running" ? "Conectado" : t.estado) : "";
-    v.replaceChildren(v.firstChild, !t ? el("p", { className: "vacio", textContent: "Sin datos de Tailscale." })
-      : el("ul", { className: "srv-lista" }, ...t.pares.map((p) => filaEstado(p.nombre, p.so ?? "", p.en_linea ? "En línea" : "Apagado", p.en_linea ? "bien" : "apagado"))));
+    const t = S.estado?.datos?.tailscale, ifs = S.estado?.datos?.interfaces;
+    v.sub.textContent = t ? (t.estado === "Running" ? "Tailscale conectado" : t.estado) : "";
+    v.replaceChildren(v.firstChild,
+      ifs?.length ? el("ul", { className: "srv-lista" }, ...ifs.map((i) => filaEstado(`${TIPO_RED[i.tipo]}${i.ip ? " · " + i.ip : ""}`,
+        i.nombre + (i.senal != null ? ` · señal ${i.senal} dBm` : ""), i.arriba ? "Conectado" : "Sin conexión", i.arriba ? "bien" : "apagado"))) : "",
+      el("h4", { className: "srv-sub", textContent: "Tus equipos (Tailscale)" }),
+      !t ? el("p", { className: "vacio", textContent: "Sin datos de Tailscale." })
+        : el("ul", { className: "srv-lista" }, ...t.pares.map((p) => filaEstado(p.nombre, p.so ?? "", p.en_linea ? "En línea" : "Apagado", p.en_linea ? "bien" : "apagado"))));
+  });
+}
+
+// ---------- tareas programadas (timers de systemd) ----------
+// Lo que el servidor hace solo y cuándo: los respaldos, las actualizaciones, la limpieza... La próxima primero.
+export function tareasServidor(v) {
+  return escuchar(v, (que) => {
+    if (que === "muestras" || sinDatos(v)) return;
+    if (que === "tic" && Date.now() % 30_000 > 1000) return; // los «en 12 min» se ponen al día cada 30 s
+    const ts = S.estado?.datos?.timers;
+    v.sub.textContent = ts?.length ? `${ts.length}` : "";
+    v.replaceChildren(v.firstChild, !ts ? el("p", { className: "vacio", textContent: "Sin datos todavía." })
+      : el("ul", { className: "srv-lista srv-tareas" }, ...ts.map((x) => el("li", { className: "srv-fila" },
+        el("span", { className: "srv-luz " + (x.proxima ? "bien" : "apagado") }),
+        el("span", { className: "srv-que" }, el("b", { textContent: x.unidad }), el("small", { textContent: `última: ${x.ultima ? cuando(x.ultima) : "nunca"}` })),
+        el("span", { className: "srv-chapa", textContent: x.proxima ? cuando(x.proxima) : "sin fecha", title: x.proxima ? new Date(x.proxima).toLocaleString("es-CL") : "" })))));
+  });
+}
+
+// ---------- los archivos (paso 137b) ----------
+// La web no puede entrar al servidor: deja un pedido en servidor_pedidos y el servidor lo contesta en la misma fila
+// (mira cada 3 s; cada 1 s mientras estás navegando). Aquí se pregunta seguido hasta que llega la respuesta.
+// El servidor solo muestra sus carpetas permitidas y nunca abre lo que parece secreto (estado-servidor/archivos.mjs).
+const FALTA_TABLA = "Falta pegar supabase/migrations/0029_servidor_archivos.sql en el SQL Editor de Supabase.";
+async function pedirAlServidor(tipo, ruta = null) {
+  if (S.estado && !enLinea()) throw new Error("El servidor no está respondiendo: no se pueden ver sus archivos ahora.");
+  const { data, error } = await db.from("servidor_pedidos").insert({ equipo: EQUIPO, tipo, ruta }).select("id").single();
+  if (error) throw new Error(/servidor_pedidos/.test(error.message) && /exist|find|schema/i.test(error.message) ? FALTA_TABLA : error.message);
+  const limite = Date.now() + 20_000;
+  for (let espera = 300; Date.now() < limite; espera = Math.min(1000, espera + 150)) {
+    await new Promise((ok) => setTimeout(ok, espera));
+    const r = await db.from("servidor_pedidos").select("respondido, respuesta, error").eq("id", data.id).maybeSingle();
+    if (r.error) throw new Error(r.error.message);
+    if (r.data?.respondido) {
+      db.from("servidor_pedidos").delete().eq("id", data.id).then(() => {}); // ya se leyó: no se deja el contenido en la base
+      if (r.data.error) throw new Error(r.data.error);
+      return r.data.respuesta;
+    }
+  }
+  throw new Error(enLinea() ? "El servidor no contestó. ¿Está corriendo la versión nueva del panel (estado-servidor)?" : "El servidor no está respondiendo.");
+}
+
+const fechaCorta = (iso) => {
+  const d = new Date(iso), hoy = new Date();
+  return d.toDateString() === hoy.toDateString() ? d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" })
+    : d.toLocaleDateString("es-CL", { day: "numeric", month: "short", ...(d.getFullYear() !== hoy.getFullYear() && { year: "numeric" }) });
+};
+const iconoDe = (e) => (e.protegido ? "candado" : e.tipo === "carpeta" ? "carpeta" : /\.(png|jpe?g|gif|webp|svg)$/i.test(e.nombre) ? "imagen" : "trabajo");
+const padreDe = (ruta) => ruta.replace(/\/[^/]+\/?$/, "") || "/";
+
+export function archivosServidor(v) {
+  v.classList.add("srv-archivos");
+  let ruta = "";             // "" = las carpetas de arriba (las permitidas)
+  try { ruta = localStorage.getItem("servidor-ruta") ?? ""; } catch {}
+  let raices = [], abierto = null, pidiendoLista = 0, pidiendoArchivo = 0; // el último pedido de cada clase gana
+  const cache = new Map(), atras = [];
+
+  const boton = (ic, titulo, accion) => el("button", { type: "button", className: "srv-boton-icono", title: titulo, ariaLabel: titulo, onclick: accion }, icono(ic));
+  const bAtras = boton("flecha", "Atrás", () => atras.length && ir(atras.pop(), true));
+  const bSubir = boton("flecha", "Subir una carpeta", () => ir(subir(ruta)));
+  const bRecargar = boton("repetir", "Volver a pedir", () => ir(ruta, true, true));
+  bAtras.classList.add("izq"); bSubir.classList.add("arriba");
+  const migas = el("nav", { className: "srv-migas", ariaLabel: "Ruta" });
+  const lista = el("div", { className: "srv-lista-archivos" });
+  const vista = el("section", { className: "srv-vista", hidden: true });
+  const aviso = el("p", { className: "srv-aviso-archivos", hidden: true, role: "status" });
+  v.append(el("div", { className: "srv-barra-archivos" }, bAtras, bSubir, migas, bRecargar), aviso,
+    el("div", { className: "srv-explorador" }, lista, vista));
+  avisar("Esperando al servidor…");
+
+  // Subir desde una carpeta permitida vuelve a la lista de permitidas.
+  const subir = (r) => (!r || raices.includes(r) ? "" : padreDe(r));
+
+  async function ir(nueva, sinHistoria, forzar) {
+    if (!sinHistoria && nueva !== ruta) atras.push(ruta);
+    ruta = nueva;
+    try { localStorage.setItem("servidor-ruta", ruta); } catch {}
+    cerrarVista();
+    dibujarMigas();
+    const clave = ruta || "/";
+    if (!forzar && cache.has(clave)) return dibujarLista(cache.get(clave));
+    const yo = ++pidiendoLista;
+    lista.setAttribute("aria-busy", "true");
+    avisar(enLinea() ? "Pidiéndole la carpeta al servidor…" : "El servidor no está respondiendo: no se pueden ver sus archivos ahora.", !enLinea());
+    try {
+      const r = await pedirAlServidor(ruta ? "carpeta" : "raices", ruta || null);
+      if (!ruta) raices = r.entradas.map((e) => e.nombre);
+      cache.set(clave, r);
+      if (yo === pidiendoLista) { avisar(""); dibujarLista(r); }
+    } catch (e) {
+      if (yo !== pidiendoLista) return;
+      avisar(e.message, true);
+      // Una carpeta que ya no existe (o que dejó de estar permitida) vuelve a las de arriba la próxima vez.
+      if (ruta) try { localStorage.removeItem("servidor-ruta"); } catch {}
+      if (!cache.has(clave)) lista.replaceChildren();
+    } finally { if (yo === pidiendoLista) lista.removeAttribute("aria-busy"); }
+  }
+  function avisar(texto, malo) { aviso.hidden = !texto; aviso.textContent = texto; aviso.classList.toggle("malo", !!malo); }
+
+  function dibujarMigas() {
+    bAtras.disabled = !atras.length; bSubir.disabled = !ruta;
+    const raiz = raices.find((r) => ruta === r || ruta.startsWith(r + "/"));
+    const partes = [["Servidor", ""]];
+    if (ruta) {
+      const base = raiz ?? ruta;
+      partes.push([base, base]);
+      let acum = base;
+      for (const p of ruta.slice(base.length).split("/").filter(Boolean)) { acum += "/" + p; partes.push([p, acum]); }
+    }
+    migas.replaceChildren(...partes.flatMap(([nombre, r], i) => [i ? el("span", { className: "srv-sep", textContent: "/", ariaHidden: "true" }) : "",
+      i === partes.length - 1 ? el("b", { textContent: nombre, ariaCurrent: "page" }) : el("button", { type: "button", textContent: nombre, onclick: () => ir(r) })]));
+  }
+
+  function dibujarLista(r) {
+    const entradas = r.entradas ?? [];
+    if (!entradas.length) return lista.replaceChildren(el("p", { className: "vacio", textContent: "Esta carpeta está vacía." }));
+    lista.replaceChildren(
+      el("div", { className: "srv-archivo cabeza", ariaHidden: "true" }, el("span"), el("span", { textContent: "Nombre" }), el("span", { textContent: "Tamaño" }), el("span", { textContent: "Modificado" })),
+      ...entradas.map((e) => {
+        const destino = ruta ? `${ruta}/${e.nombre}` : e.nombre;
+        const fila = el("button", { type: "button", className: "srv-archivo" + (e.protegido ? " protegido" : ""), disabled: !!(e.protegido || e.error || e.tipo === "otro"),
+          title: e.protegido ? "Protegido: puede tener claves, no se muestra" : e.enlace ? `Enlace${e.enlace === "roto" ? " roto" : ""} · ${e.permisos ?? ""} · ${e.dueno ?? ""}` : `${e.permisos ?? ""} · ${e.dueno ?? ""}`,
+          onclick: () => (e.tipo === "carpeta" ? ir(destino) : abrir(destino, fila)) },
+        el("span", { className: "srv-ic " + e.tipo }, icono(iconoDe(e))),
+        el("span", { className: "srv-nom", textContent: e.nombre + (e.enlace ? " ↗" : "") }),
+        el("span", { className: "srv-tam", textContent: e.protegido ? "protegido" : e.tipo === "carpeta" ? (e.dentro == null ? "" : `${e.dentro} ${e.dentro === 1 ? "cosa" : "cosas"}`) : bytes(e.tamano) }),
+        el("span", { className: "srv-mod", textContent: e.modificado ? fechaCorta(e.modificado) : "" }));
+        fila.dataset.ruta = destino;
+        return fila;
+      }),
+      r.cortado ? el("p", { className: "vacio", textContent: `Se muestran ${entradas.length} de ${r.total}.` }) : "");
+    if (abierto) lista.querySelector(`[data-ruta="${CSS.escape(abierto)}"]`)?.classList.add("elegido");
+  }
+
+  async function abrir(destino, fila) {
+    lista.querySelectorAll(".elegido").forEach((x) => x.classList.remove("elegido"));
+    fila?.classList.add("elegido");
+    abierto = destino;
+    vista.hidden = false;
+    v.classList.add("con-vista");
+    vista.replaceChildren(el("p", { className: "vacio", textContent: "Abriendo…" }));
+    const yo = ++pidiendoArchivo;
+    try {
+      const a = await pedirAlServidor("archivo", destino);
+      if (yo === pidiendoArchivo && abierto === destino) dibujarVista(a);
+    } catch (e) { if (yo === pidiendoArchivo && abierto === destino) vista.replaceChildren(cabezaVista(destino.split("/").pop()), el("p", { className: "srv-aviso-archivos malo", textContent: e.message })); }
+  }
+  function cerrarVista() { abierto = null; vista.hidden = true; v.classList.remove("con-vista"); }
+  const cabezaVista = (nombre, ...extra) => el("header", { className: "srv-vista-cabeza" },
+    el("b", { textContent: nombre, title: nombre }), ...extra, boton("no", "Cerrar", () => { cerrarVista(); lista.querySelectorAll(".elegido").forEach((x) => x.classList.remove("elegido")); }));
+
+  function dibujarVista(a) {
+    const blob = () => a.clase === "texto" ? new Blob([a.texto], { type: "text/plain;charset=utf-8" })
+      : new Blob([Uint8Array.from(atob(a.base64), (c) => c.charCodeAt(0))], { type: a.mime });
+    const descargar = a.clase === "texto" || a.clase === "imagen" ? el("button", { type: "button", className: "srv-boton-texto", textContent: "Descargar", onclick: () => {
+      const enlace = el("a", { href: URL.createObjectURL(blob()), download: a.nombre });
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(enlace.href), 5000);
+    } }) : "";
+    const copiar = el("button", { type: "button", className: "srv-boton-texto", textContent: "Copiar ruta", onclick: async () => {
+      try { await navigator.clipboard.writeText(a.ruta); copiar.textContent = "Copiada"; setTimeout(() => (copiar.textContent = "Copiar ruta"), 1500); } catch {}
+    } });
+    const datosArchivo = el("p", { className: "srv-vista-datos", textContent: [bytes(a.tamano), `modificado ${new Date(a.modificado).toLocaleString("es-CL")}`, a.permisos, a.dueno].join(" · ") });
+    let cuerpo;
+    if (a.clase === "texto") {
+      const lineas = a.texto.split("\n");
+      if (lineas.at(-1) === "") lineas.pop();
+      cuerpo = el("div", { className: "srv-codigo", tabIndex: 0, ariaLabel: `Contenido de ${a.nombre}` },
+        el("pre", { className: "srv-numeros", ariaHidden: "true", textContent: lineas.map((_, i) => i + 1).join("\n") }),
+        el("pre", { className: "srv-texto", textContent: lineas.join("\n") }));
+    } else if (a.clase === "imagen") {
+      cuerpo = el("div", { className: "srv-imagen" }, el("img", { src: `data:${a.mime};base64,${a.base64}`, alt: a.nombre }));
+    } else {
+      cuerpo = el("p", { className: "vacio", textContent: a.clase === "grande" ? "Es una imagen demasiado grande para mostrarla aquí." : "No es un archivo de texto: no se puede mostrar aquí." });
+    }
+    vista.replaceChildren(cabezaVista(a.nombre, copiar, descargar), datosArchivo,
+      a.cortado ? el("p", { className: "srv-aviso-archivos", textContent: `Es largo: se muestran los primeros ${bytes(a.texto.length)} de ${bytes(a.tamano)}.` }) : "", cuerpo);
+  }
+
+  let empezo = false;
+  return escuchar(v, (que) => {
+    // Se pide la primera carpeta cuando ya se sabe si el servidor está en línea (así el aviso dice lo correcto).
+    if (empezo || (!S.estado && !S.error)) return;
+    empezo = true;
+    if (S.error) return avisar(S.error, true);
+    // Si se partió dentro de una carpeta, primero se piden las de arriba (para saber dónde termina la ruta).
+    const inicio = ruta;
+    pedirAlServidor("raices").then((r) => { raices = r.entradas.map((e) => e.nombre); cache.set("/", r); }).catch(() => {})
+      .finally(() => ir(inicio && raices.some((x) => inicio === x || inicio.startsWith(x + "/")) ? inicio : "", true));
   });
 }

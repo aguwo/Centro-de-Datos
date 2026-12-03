@@ -35,7 +35,7 @@ import { semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito,
 import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas } from "./finanzas.js";
 import { plantasConSed } from "./plantas.js";
 import { arbolDeCarpetas, carpetaAbierta, propiedadesCarpeta } from "./archivos.js";
-import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServidor, sistemaServidor, procesosServidor, redServidor } from "./servidor.js";
+import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServidor, sistemaServidor, procesosServidor, redServidor, tareasServidor, archivosServidor } from "./servidor.js";
 import { icono } from "./dibujos.js";
 import { selectorDeBloques } from "./bloques.js";
 import { modo, fondo, barra, vistas, ventanas, cuenta } from "./ajustes.js";
@@ -105,7 +105,9 @@ export const WIDGETS = {
   "servidor-servicios": { titulo: "Servicios", crear: serviciosServidor },
   "servidor-sistema": { titulo: "Sistema", crear: sistemaServidor },
   "servidor-procesos": { titulo: "Lo que más gasta", crear: procesosServidor },
-  "servidor-red":  { titulo: "Tu red (Tailscale)", crear: redServidor },
+  "servidor-red":  { titulo: "Red", crear: redServidor },
+  "servidor-tareas": { titulo: "Tareas programadas", crear: tareasServidor }, // paso 137b
+  "servidor-archivos": { nombre: "Archivos del servidor", crece: true, crear: archivosServidor }, // paso 137b
   "modo":          { titulo: "Modo y color", crear: modo },
   "fondo":         { titulo: "Fondo de pantalla", crear: fondo },
   "barra":         { titulo: "Barra lateral", crear: barra },
