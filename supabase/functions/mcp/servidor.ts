@@ -586,7 +586,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     name: "consultar_registros",
     description:
       "Responde preguntas sobre lo que pasó: '¿cuánto gasté en comida este mes?', '¿cuántos días medité?'. " +
-      "Devuelve cantidad, suma, grupos (si pides agrupar) y los últimos 20 registros.",
+      "Devuelve cantidad, suma, grupos (si pides agrupar) y los últimos 20 registros, cada uno con su id (para editar_registro o borrar_registro).",
     inputSchema: {
       type: "object",
       properties: {
@@ -618,7 +618,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   },
   {
     name: "borrar_registro",
-    description: "Borra un registro anotado por error. Confirma con el usuario antes.",
+    description: "Borra un registro anotado por error (usa el id que devuelve consultar_registros). Confirma con el usuario antes.",
     inputSchema: { type: "object", properties: { id: texto }, required: ["id"] },
     ejecutar: async (repo, a) => {
       if (!(await repo.borrarRegistro(a.id))) throw new ErrorHerramienta(`No existe el registro ${a.id}`);

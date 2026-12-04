@@ -168,7 +168,7 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
     },
 
     async registros({ clase, nodo_id, desde, hasta }) {
-      let q = db.from("registros_legibles").select("fecha, clase, titulo, valor, unidad, nodo, otro, nodo_id, otro_id, props");
+      let q = db.from("registros_legibles").select("id, fecha, clase, titulo, valor, unidad, nodo, otro, nodo_id, otro_id, props");
       if (clase) q = q.eq("clase", clase);
       if (nodo_id) q = q.or(`nodo_id.eq.${nodo_id},otro_id.eq.${nodo_id}`); // ej. una categoría está en "otro"
       if (desde) q = q.gte("fecha", desde);
