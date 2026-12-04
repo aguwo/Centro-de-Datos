@@ -11,6 +11,7 @@
     Paso 27: Hoy (qué hacer a la izquierda; el tiempo y tu día a la derecha).
     Paso 31: lo del Inbox como post-its pegados alrededor de las secciones (postits.js).
     Paso 30: el calendario, un cajón que sale desde el dock (calendario.js).
+    Paso 140: Martita (avisos y chat), otro cajón; se abre con su botón en la barra (martita.js).
     Paso 29: "+ Nuevo" crea según el apartado; el formulario sale de las propiedades de cada tipo (nuevo.js).
     Paso 53: Ajustes (apariencia.js y ajustes.js): modo, color, fondo, vidrio, letra y la cuenta. Sin barra arriba.
     Paso 28: el escritorio movible. Los apartados con "lugar" se mudan solos a #mundo (escritorio.js).
@@ -20,7 +21,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <!-- ?v= cambia cuando cambian los estilos: así el navegador no usa los de antes que tenía guardados -->
-  <link rel="stylesheet" href="estilos.css?v=138">
+  <link rel="stylesheet" href="estilos.css?v=140">
 </head>
 <body>
   <div class="fondo" aria-hidden="true"></div>
@@ -82,6 +83,22 @@
       </div>
       <div id="cal-cuerpo" class="agenda"></div>
     </div>
+  </aside>
+
+  <!-- Paso 140: Martita, un cajón que sale desde la derecha al tocar su botón en la barra (martita.js): sus avisos y el chat -->
+  <aside id="martita" class="cajon chat" aria-label="Martita">
+    <header class="chat-cabeza">
+      <span class="chat-cara" aria-hidden="true"></span>
+      <div><h2>Martita</h2><small id="chat-estado" aria-live="polite"></small></div>
+      <button class="redondo" data-cerrar aria-label="Cerrar a Martita">×</button>
+    </header>
+    <div id="chat-avisos" class="chat-avisos" hidden></div>
+    <div id="chat-mensajes" class="chat-mensajes" role="log" aria-label="Conversación con Martita"></div>
+    <button id="chat-bajar" class="chat-bajar" type="button" hidden>Mensajes nuevos ↓</button>
+    <form id="chat-form" class="chat-escribir">
+      <textarea id="chat-texto" rows="1" maxlength="20000" placeholder="Escríbele a Martita…" aria-label="Mensaje para Martita" enterkeyhint="send"></textarea>
+      <button class="principal enviar" aria-label="Enviar" disabled></button>
+    </form>
   </aside>
 
   <!-- Editor de un evento (como el de Google Calendar) -->

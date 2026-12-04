@@ -34,6 +34,7 @@ import { BLOQUES, pendienteDeSalud } from "./salud.js";
 import { pendienteDeHoy } from "./hoy.js";
 import { BLOQUES as FINANZAS } from "./finanzas.js";
 import { pendienteDelServidor } from "./servidor.js";
+import { iniciarMartita, dibujarMartita, alAbrirMartita } from "./martita.js";
 
 export const APARTADOS = [
   {
@@ -164,11 +165,18 @@ export const APARTADOS = [
   },
 ];
 
-// Los cajones: paneles que salen desde la derecha sin dejar el apartado donde estás (el calendario,
-// más adelante el chat). No van en la barra: su botón redondo está abajo a la derecha (paso 124). Cada uno es un <aside id="..." class="cajon">.
+// Los cajones: paneles que salen desde la derecha sin dejar el apartado donde estás (el calendario, Martita).
+// Su botón redondo está abajo a la derecha (paso 124), no en la barra. Cada uno es un <aside id="..." class="cajon">.
 //   iniciar   se llama una vez, al empezar
 //   dibujar   se llama al abrirlo y cada vez que llegan datos nuevos (si está cerrado, no hace nada)
+//   alAbrir   (opcional) se llama solo al abrirlo (ej. poner el cursor en el chat)
+//   propio    (opcional) true: ya tiene su botón en la barra (Martita): no lleva botón redondo
 export const CAJONES = [
+  // Paso 140: Martita, sus avisos y el chat (martita.js). Se abre con su botón, arriba en la barra.
+  {
+    id: "martita", nombre: "Martita", iniciar: iniciarMartita, dibujar: dibujarMartita, alAbrir: alAbrirMartita, propio: true,
+    icono: "martita",
+  },
   {
     id: "calendario", nombre: "Calendario", iniciar: iniciarCalendario, dibujar: dibujarCalendario,
     icono: "calendario",
