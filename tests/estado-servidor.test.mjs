@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { leerStat, usoCpu, leerMeminfo, leerRed, velocidad, leerSistema, elegirTemperatura, leerServicios,
-  leerServiciosDeTexto, leerContenedores, leerTailscale, leerActualizaciones, leerProcesos, nombrarProceso, agruparProcesos,
+  leerServiciosDeTexto, leerContenedores, leerTailscale, leerActualizaciones, leerProcesos, nombrarProceso, agruparProcesos, leerTicks, cpuEnIntervalo,
   leerDiscoIO, leerTimers, leerFallidas, leerSesiones, leerInterfaces, leerDockerStats } from "../estado-servidor/medir.mjs";
 import { contestar, permisos, esBinario, leerRaices, MAX_TEXTO } from "../estado-servidor/archivos.mjs";
 import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from "node:fs";
@@ -77,6 +77,17 @@ test("cada proceso de Spotify y del servidor tiene un nombre claro", () => {
   assert.equal(nombrarProceso("node", "node /home/claude/centro-de-datos/estado-servidor/enviar.mjs"), "Este panel");
   assert.equal(nombrarProceso("kworker/u88:2-i915", ""), "Kernel (kworker)");
   assert.equal(nombrarProceso("sshd", "sshd: agustin [priv]"), "sshd"); // lo desconocido queda tal cual, sin la línea de comando
+});
+
+test("el %CPU de cada proceso es el del último intervalo, no el promedio desde que arrancó", () => {
+  // nombre con espacios y paréntesis: se cuenta desde el último «)»; utime 300 + stime 41
+  assert.equal(leerTicks("446488 (python (voz) x) S 1 446488 446488 0 -1 4194560 9000 0 0 0 300 41 0 0 20 0 20 0"), 341);
+  assert.equal(leerTicks(""), null);
+  assert.equal(cpuEnIntervalo(341, 341, 5000), 0); // la voz esperando: 0%, aunque ps diga 17%
+  assert.equal(cpuEnIntervalo(341, 741, 5000), 80); // 4 s de CPU en 5 s
+  assert.equal(cpuEnIntervalo(null, 50, 5000), 10); // nació entre vueltas: cuenta todo lo que gastó
+  assert.equal(cpuEnIntervalo(undefined, 50, 5000), null); // primera medición: no hay con qué comparar
+  assert.equal(cpuEnIntervalo(500, 100, 5000), 0); // pid reusado por otro proceso: nunca negativo
 });
 
 test("los procesos de una misma app se juntan en una fila, sumando CPU y RAM", () => {

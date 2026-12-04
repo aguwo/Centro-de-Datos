@@ -222,10 +222,34 @@ export function leerDockerStats(salida) {
 
 const redondo = (x, d = 0) => Math.round(x * 10 ** d) / 10 ** d;
 
+// /proc/PID/stat: tiempo de CPU gastado desde que arrancó (usuario + sistema), en ticks. El nombre va entre paréntesis
+// y puede traer espacios o paréntesis, así que se cuenta desde el último «)»: ahí utime y stime son los campos 12 y 13.
+export function leerTicks(texto) {
+  const c = texto.slice(texto.lastIndexOf(")") + 2).split(" ");
+  const t = +c[11] + +c[12];
+  return texto.includes(")") && Number.isFinite(t) ? t : null;
+}
+const TICKS = 100; // CLK_TCK de Linux (getconf CLK_TCK): ticks por segundo
+
+// %CPU de un proceso en el último intervalo, como lo cuenta top (100% = un núcleo entero). ps -o pcpu, en cambio, es el
+// promedio desde que arrancó el proceso: uno que trabaja a ratos (la voz de Martita) parecía gastar siempre.
+// Sin vuelta anterior (la primera medición) devuelve null; uno que nació entre vueltas cuenta todo lo que gastó.
+export function cpuEnIntervalo(antes, ahora, ms) {
+  if (antes === undefined || ahora == null || !(ms > 0)) return null;
+  return redondo(Math.max(0, ahora - (antes ?? 0)) / TICKS / (ms / 1000) * 100, 1);
+}
+
 // Los 5 que más gastan, con nombre claro. /proc/PID/cmdline separa los argumentos con \0; si el proceso ya terminó, queda vacío.
-async function procesos() {
-  return agruparProcesos(leerProcesos((await correr("ps", ["-eo", "pid,pcpu,pmem,comm", "--sort=-pcpu"])) ?? "", Infinity).map(({ pid, nombre, cpu, ram }) =>
-    ({ nombre: nombrarProceso(nombre, (leer(`/proc/${pid}/cmdline`) ?? "").replaceAll("\0", " ").trim()), cpu, ram })));
+// ticksAntes = Map pid → ticks de la vuelta anterior; devuelve también los de esta, para la próxima.
+async function procesos(ticksAntes, ms) {
+  const ticks = new Map();
+  const lista = leerProcesos((await correr("ps", ["-eo", "pid,pcpu,pmem,comm", "--sort=-pcpu"])) ?? "", Infinity).map(({ pid, nombre, cpu, ram }) => {
+    const t = leerTicks(leer(`/proc/${pid}/stat`) ?? "");
+    if (t != null) ticks.set(pid, t);
+    const real = ticksAntes ? cpuEnIntervalo(ticksAntes.has(pid) ? ticksAntes.get(pid) : null, t, ms) : null;
+    return { nombre: nombrarProceso(nombre, (leer(`/proc/${pid}/cmdline`) ?? "").replaceAll("\0", " ").trim()), cpu: real ?? cpu, ram };
+  });
+  return { lista: agruparProcesos(lista), ticks };
 }
 
 // ---------- leer el sistema ----------
@@ -286,6 +310,7 @@ export async function medir(antes = {}) {
   const cpus = os.cpus();
   const memoria = leerMeminfo(leer("/proc/meminfo") ?? "");
   const red_total = red;
+  const procs = await intentar(() => procesos(antes.ticks, ahora - (antes.en ?? ahora)));
   const datos = {
     equipo: os.hostname(), sistema: leerSistema(leer("/etc/os-release") ?? ""), kernel: os.release(),
     modelo: cpus[0]?.model?.replace(/\s+/g, " ").trim() ?? null, nucleos: cpus.length,
@@ -295,9 +320,9 @@ export async function medir(antes = {}) {
     temp: await intentar(temperatura), bateria: await intentar(bateria),
     red: { ...(velocidad(antes.red, red_total, ahora - (antes.en ?? ahora)) ?? { baja: null, sube: null }), total_baja: red_total.baja, total_sube: red_total.sube },
     disco_io: velocidad(antes.io, io, ahora - (antes.en ?? ahora)),
-    procesos: await intentar(procesos), n_procesos: await intentar(() => readdirSync("/proc").filter((x) => /^\d+$/.test(x)).length),
+    procesos: procs?.lista ?? null, n_procesos: await intentar(() => readdirSync("/proc").filter((x) => /^\d+$/.test(x)).length),
     discos: l.discos, servicios: l.servicios, contenedores: l.contenedores, tailscale: l.tailscale, actualizaciones: l.actualizaciones,
     timers: l.timers, fallidas: l.fallidas, sesiones: l.sesiones, interfaces: l.interfaces,
   };
-  return { datos, marca: { stat, red: red_total, io, en: ahora, lento: l } };
+  return { datos, marca: { stat, red: red_total, io, en: ahora, lento: l, ticks: procs?.ticks } };
 }
