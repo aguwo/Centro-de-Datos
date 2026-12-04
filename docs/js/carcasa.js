@@ -15,7 +15,7 @@ import { preferencia, cambiar } from "./apariencia.js";
 import { curvaDeResorte } from "./dibujos.js";
 import { iman, marcaQueViaja } from "./movimiento.js";
 import { iniciarBuscador } from "./buscador.js";
-import { abrirMartita, botonDeMartita } from "./martita.js";
+import { botonDeMartita } from "./martita.js";
 
 let actual = APARTADOS[0];
 let enElEscritorio = APARTADOS.find((a) => a.lugar); // la última sección del escritorio que viste: "Escritorio" vuelve ahí
@@ -161,7 +161,8 @@ function armarDock() {
     b.abajo = x.abajo;
     return b;
   });
-  const martita = botonDeMartita(boton("Martita", "martita", abrirMartita)); // paso 123: brilla si tiene algo que decirte
+  // Paso 123: brilla si tiene algo que decirte. Paso 140: abre su cajón (avisos y chat).
+  const martita = botonDeMartita(boton("Martita", "martita", () => cajon("martita")));
   martita.setAttribute("aria-expanded", "false");
   const retraer = el("button", { className: "retraer", textContent: "‹", title: "Retraer la barra", ariaLabel: "Retraer la barra", onclick: () => cambiar({ retraida: true }) });
   const separador = () => el("span", { className: "separador", ariaHidden: "true" });
@@ -169,7 +170,7 @@ function armarDock() {
   const escritorio = botones.filter((b) => b.dataset.escritorio), medio = botones.filter((b) => !b.abajo && !b.dataset.escritorio);
   $("dock").replaceChildren(el("div", { className: "marca", ariaHidden: "true" }), martita, ...escritorio, separador(),
     ...medio, el("div", { className: "pie" }, separador(), ...botones.filter((b) => b.abajo), retraer));
-  $("cajones").replaceChildren(...entradas.filter(({ clase }) => clase === "cajon").map(({ x, accion }) => {
+  $("cajones").replaceChildren(...entradas.filter(({ x, clase }) => clase === "cajon" && !x.propio).map(({ x, accion }) => {
     const b = el("button", { className: "boton-cajon", title: x.nombre, ariaLabel: x.nombre, onclick: accion }, icono(x.icono));
     b.dataset.cajon = x.id;
     b.setAttribute("aria-expanded", "false");
@@ -244,7 +245,7 @@ export function cajon(id, si) {
     const abrir = c.id === id && (si ?? !$(c.id).classList.contains("abierto"));
     $(c.id).classList.toggle("abierto", abrir);
     document.querySelector(`[data-cajon="${c.id}"]`)?.setAttribute("aria-expanded", abrir);
-    if (abrir) c.dibujar?.();
+    if (abrir) { c.dibujar?.(); c.alAbrir?.(); }
   }
 }
 function cajones() {

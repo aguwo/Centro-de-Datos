@@ -279,26 +279,106 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .dock button.martita.con-avisos::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; animation: martita-onda 2.6s ease-out infinite; }
 @keyframes martita-luz { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
 @keyframes martita-onda { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acento) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
-.martita-globo { position: fixed; left: var(--x); top: var(--y); z-index: 40; width: min(340px, calc(100vw - 24px)); padding: 14px 14px 10px; border-radius: 18px;
-  background: var(--vidrio-fuerte); color: var(--texto); border: 1px solid var(--borde); box-shadow: var(--sombra);
-  backdrop-filter: blur(var(--desenfoque)) saturate(170%); -webkit-backdrop-filter: blur(var(--desenfoque)) saturate(170%);
-  transform-origin: left center; animation: martita-abre .32s cubic-bezier(.34,1.4,.5,1); }
-.martita-globo.arriba { transform-origin: left bottom; }
-.martita-globo header { display: flex; align-items: center; gap: 10px; margin: 0 2px 10px; }
-.martita-globo header > .icono { width: 30px; height: 30px; color: var(--acento); }
-.martita-globo header .luz { animation: martita-luz 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * .2s); }
-.martita-globo header div { display: grid; }
-.martita-globo header b { font-size: 15px; }
-.martita-globo header small { color: var(--suave); font-size: 12.5px; }
-.martita-globo ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 50vh; overflow-y: auto; }
-.martita-globo li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--c) 10%, transparent);
-  animation: buscador-fila .3s ease both; animation-delay: calc(var(--i, 0) * 45ms + 60ms); }
-.martita-globo li > .icono { width: 18px; height: 18px; flex: none; color: var(--c); }
-.martita-globo li p { margin: 0; flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; }
-.martita-globo li .pildora { flex: none; padding: 4px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--texto); }
-.martita-globo .pista { margin: 10px 4px 0; font-size: 12px; color: var(--suave); }
-@keyframes martita-abre { from { opacity: 0; transform: scale(.92) translateX(-6px); } }
-@media (prefers-reduced-motion: reduce) { .dock button.martita .luz, .dock button.martita::after, .martita-globo, .martita-globo li, .martita-globo header .luz { animation: none !important; } }
+/* Paso 140: el cajón de Martita (martita.js): arriba quién es y si está en línea, sus avisos plegables, la conversación
+   y abajo dónde escribirle. Mismo vidrio que el calendario. Sus burbujas: las tuyas del color de acento a la derecha;
+   las de ella, de vidrio a la izquierda. */
+#martita { width: min(440px, calc(100vw - 24px - var(--barra, 0px))); display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid var(--borde); box-shadow: var(--sombra); backdrop-filter: blur(var(--desenfoque)) saturate(170%); -webkit-backdrop-filter: blur(var(--desenfoque)) saturate(170%); }
+.chat-cabeza { display: flex; align-items: center; gap: 12px; padding: 14px 14px 12px 18px; border-bottom: 1px solid var(--linea); flex: none; }
+.chat-cara { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none; color: var(--acento);
+  background: color-mix(in srgb, var(--acento) 13%, transparent); }
+.chat-cara .icono { width: 28px; height: 28px; }
+.chat-cara .luz { opacity: .45; transition: opacity .3s; }
+#martita.pensando .chat-cara .luz { animation: martita-luz 1.2s ease-in-out infinite; animation-delay: calc(var(--i) * .15s); }
+.chat-cabeza > div { flex: 1; min-width: 0; display: grid; }
+.chat-cabeza h2 { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.01em; }
+.chat-cabeza small { color: var(--suave); font-size: 12.5px; min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-cabeza small:not(:empty)::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; background: var(--aviso); }
+.chat-cabeza small[data-vivo="true"]::before { background: var(--bien); }
+
+.chat-avisos { flex: none; padding: 10px 14px 0; }
+.chat-avisos summary { cursor: pointer; width: fit-content; padding: 2px 4px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: var(--suave); list-style-position: inside; }
+.chat-avisos summary:hover { color: var(--texto); }
+.chat-avisos ul { list-style: none; margin: 8px 0 0; padding: 0 0 10px; display: grid; gap: 6px; max-height: 30vh; overflow-y: auto; border-bottom: 1px solid var(--linea); }
+.chat-avisos li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--c) 10%, transparent);
+  animation: buscador-fila .3s ease both; animation-delay: calc(var(--i, 0) * 45ms); }
+.chat-avisos li > .icono { width: 18px; height: 18px; flex: none; color: var(--c); }
+.chat-avisos li p { margin: 0; flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; }
+.chat-avisos .pildora { flex: none; padding: 4px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; border: 0; background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--texto); }
+
+.chat-mensajes { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 10px; scrollbar-width: thin; }
+.chat-mensajes > :first-child { margin-top: auto; } /* pocos mensajes: quedan abajo, junto a donde escribes */
+.chat-dia { align-self: center; margin: 12px 0 6px; padding: 2px 10px; border-radius: 99px; font-size: 11.5px; font-weight: 600; color: var(--suave);
+  background: color-mix(in srgb, var(--texto) 6%, transparent); }
+.chat-dia::first-letter { text-transform: uppercase; }
+.chat-mas { align-self: center; margin-bottom: 6px; font-size: 12.5px; color: var(--suave); }
+.chat-cargando, .chat-error { margin: auto; padding: 20px; text-align: center; font-size: 13px; color: var(--suave); }
+.chat-error { color: var(--alerta); }
+
+.chat-msg { display: flex; flex-direction: column; max-width: 86%; margin-top: 6px; animation: chat-llega .28s cubic-bezier(.2,.7,.2,1) both; }
+.chat-msg.sin-entrada { animation: none; }
+.chat-msg.mio { align-self: flex-end; align-items: flex-end; }
+.chat-msg.de-martita { align-self: flex-start; }
+.burbuja { padding: 9px 13px; border-radius: 18px; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.mio .burbuja { white-space: pre-wrap; border-bottom-right-radius: 6px; background: var(--acento-fondo); color: var(--sobre-acento); }
+.de-martita .burbuja { border-bottom-left-radius: 6px; background: color-mix(in srgb, var(--texto) 6.5%, transparent); border: 1px solid var(--linea); }
+.mio[data-estado="error"] .burbuja { background: color-mix(in srgb, var(--acento-fondo) 55%, transparent); }
+.burbuja p, .burbuja ul, .burbuja ol, .burbuja pre { margin: 0; }
+.burbuja > :not(:first-child) { margin-top: 8px; } /* gana a los margin: 0 de arriba */
+.burbuja p { white-space: pre-wrap; }
+.burbuja ul, .burbuja ol { padding-left: 20px; }
+.burbuja li + li { margin-top: 2px; }
+.burbuja strong { font-weight: 600; }
+.burbuja a { color: var(--acento); text-decoration: underline; text-underline-offset: 2px; }
+.burbuja code { padding: 1px 5px; border-radius: 5px; font: 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in srgb, var(--texto) 8%, transparent); }
+.burbuja pre { padding: 10px 12px; border-radius: 10px; overflow-x: auto; background: color-mix(in srgb, var(--texto) 8%, transparent); }
+.burbuja pre code { padding: 0; background: none; }
+.chat-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 3px 6px 0; font-size: 11.5px; color: var(--suave); font-variant-numeric: tabular-nums; }
+.chat-pie .hizo { display: inline-flex; align-items: center; gap: 4px; cursor: help; }
+.chat-pie .hizo::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--acento); }
+.chat-pie button { padding: 0 4px; border: 0; border-radius: 5px; font-size: 11.5px; font-weight: 600; color: var(--suave); }
+.chat-pie button:hover { color: var(--texto); background: var(--linea); }
+.chat-pie .copiar { opacity: 0; transition: opacity .15s; }
+.chat-msg:hover .copiar, .chat-pie .copiar:focus-visible { opacity: 1; }
+@media (hover: none) { .chat-pie .copiar { opacity: 1; } }
+.chat-pie .fallo { color: var(--alerta); }
+.chat-pie .reintentar { color: var(--alerta); background: var(--alerta-suave); padding: 1px 8px; }
+
+.chat-espera { display: flex; align-items: center; gap: 8px; align-self: flex-start; margin-top: 8px; font-size: 12.5px; color: var(--suave); animation: chat-llega .28s ease both; }
+.chat-espera .puntos { display: inline-flex; gap: 4px; padding: 11px 13px; border-radius: 18px; border-bottom-left-radius: 6px; background: color-mix(in srgb, var(--texto) 6.5%, transparent); }
+.chat-espera .puntos i { width: 6px; height: 6px; border-radius: 50%; background: var(--suave); animation: chat-punto 1.2s ease-in-out infinite; }
+.chat-espera .puntos i:nth-child(2) { animation-delay: .15s; }
+.chat-espera .puntos i:nth-child(3) { animation-delay: .3s; }
+
+.chat-hola { margin: auto; padding: 24px 12px; display: grid; justify-items: center; gap: 6px; text-align: center; }
+.chat-hola > .icono { width: 48px; height: 48px; color: var(--acento); margin-bottom: 6px; }
+.chat-hola .luz { animation: martita-luz 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * .2s); }
+.chat-hola b { font-size: 17px; }
+.chat-hola p { margin: 0 0 10px; max-width: 32ch; font-size: 13px; color: var(--suave); }
+.chat-hola .ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.chat-hola .pildora { padding: 6px 12px; border-radius: 99px; font-size: 13px; background: color-mix(in srgb, var(--acento) 10%, transparent); border-color: color-mix(in srgb, var(--acento) 30%, transparent); }
+.chat-hola .pildora:hover { background: color-mix(in srgb, var(--acento) 18%, transparent); }
+
+.chat-bajar { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); z-index: 1; padding: 5px 12px; border-radius: 99px; font-size: 12.5px; font-weight: 600;
+  background: var(--vidrio-fuerte); box-shadow: var(--sombra); }
+.chat-escribir { flex: none; display: flex; align-items: flex-end; gap: 8px; margin: 0 12px 12px; padding: 6px 6px 6px 14px; border-radius: 22px;
+  border: 1px solid var(--linea); background: color-mix(in srgb, var(--texto) 4%, transparent); transition: border-color .15s, box-shadow .15s; }
+.chat-escribir:focus-within { border-color: color-mix(in srgb, var(--acento) 55%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 16%, transparent); }
+.chat-escribir textarea { flex: 1; min-width: 0; max-height: 168px; padding: 7px 0; border: 0; outline: 0; resize: none; background: none; color: inherit; font: 14px/1.45 var(--sans); }
+.chat-escribir textarea::placeholder { color: var(--suave); }
+.chat-escribir .enviar { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; transition: opacity .15s, transform .15s; }
+.chat-escribir .enviar .icono { width: 18px; height: 18px; transform: rotate(-90deg); }
+.chat-escribir .enviar:disabled { opacity: .35; cursor: default; }
+.chat-escribir .enviar:not(:disabled):active { transform: scale(.92); }
+@keyframes chat-llega { from { opacity: 0; transform: translateY(6px); } }
+@keyframes chat-punto { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
+@media (max-width: 700px) {
+  #martita { top: 6px; right: 6px; left: 6px; bottom: 6px; width: auto; }
+  .chat-escribir textarea { font-size: 16px; } /* menos de 16 px y el iPhone acerca la página al escribir */
+}
+@media (prefers-reduced-motion: reduce) {
+  .dock button.martita .luz, .dock button.martita::after, .chat-msg, .chat-espera, .chat-espera .puntos i, .chat-avisos li, .chat-hola .luz, #martita.pensando .chat-cara .luz { animation: none !important; }
+}
 
 /* Paso 122: cómo se porta la barra (Ajustes → Barra lateral; :root[data-comportamiento]). carcasa.js (barraViva) le
    pone .cerca y .asoma según dónde está el mouse. Con el teclado (un botón elegido con Tab) se ve siempre.
