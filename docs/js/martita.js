@@ -9,6 +9,11 @@
 // (o «error»). Aquí se escucha esa misma tabla por tiempo real; mientras esperas una respuesta, además se pregunta cada
 // pocos segundos, por si el tiempo real se cortó.
 //
+// Paso 141: cada mensaje de Martita trae «Escuchar»: lo lee con su voz (GLaDOS en español, martita-voz.service en el
+// servidor). Tampoco aquí se le habla al servidor: se deja un pedido en martita_voz (SQL 0031), Martita genera el MP3,
+// lo sube a Storage (cajón privado «martita-voz», en tu carpeta) y marca el pedido «listo»; aquí se descarga y suena.
+// Cada mensaje se convierte en audio una vez (se guarda 7 días); la segunda vez suena al tiro.
+//
 // Seguridad: lo que dice Martita puede traer texto de afuera (una nota, un correo). Nunca se pone como HTML: texto.js
 // lo parte en piezas y aquí se dibujan con textContent; solo se enlazan direcciones http(s).
 //
@@ -138,6 +143,7 @@ function desconectar() {
   if (canal) db.removeChannel(canal);
   C.filas.clear();
   elementos.clear();
+  olvidarVoz();
   $("chat-mensajes")?.replaceChildren();
   vigilarEspera();
 }
@@ -327,6 +333,7 @@ function mensaje(f) {
   if (suyo) {
     const hizo = herramientas(f.datos);
     if (hizo) pie.append(el("span", { className: "hizo", textContent: hizo, title: detalle(f.datos) }));
+    if (!f.local) pie.append(botonDeVoz(f));
     pie.append(el("button", { type: "button", className: "copiar", textContent: "Copiar", ariaLabel: "Copiar la respuesta", onclick: () => copiar(f.texto) }));
   }
   if (f.estado === "error") {
@@ -335,6 +342,7 @@ function mensaje(f) {
   }
   const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}` }, burbuja, pie);
   x.dataset.estado = f.estado;
+  x.dataset.id = f.id;
   x.setAttribute("aria-label", suyo ? "Martita dice" : "Tú dices");
   return x;
 }
@@ -355,6 +363,123 @@ function detalle(d) {
 async function copiar(texto) {
   try { await navigator.clipboard.writeText(texto); avisar("Copiado"); }
   catch { avisar("No pude copiar"); }
+}
+
+// ---------- La voz (paso 141) ----------
+// Un solo reproductor para toda la página: suena un mensaje a la vez; tocar otro corta el anterior.
+// En el teléfono (Safari) el audio solo puede empezar dentro del toque, y el MP3 llega después: por eso, al tocar, el
+// reproductor se «desbloquea» tocando un instante de silencio y luego el mismo reproductor toca el mensaje.
+const V = { sonando: null, cargando: null, urls: new Map(), reproductor: null };
+const CAJON_VOZ = "martita-voz";
+const ESPERA_VOZ = 30_000; // si Martita no lo tiene listo en 30 s, se avisa (servidor apagado, voz caída)
+
+function botonDeVoz(f) {
+  const b = el("button", { type: "button", className: "escuchar", onclick: () => escuchar(f) });
+  pintarBoton(b, f.id);
+  return b;
+}
+function pintarBoton(b, id) {
+  const estado = V.cargando === id ? "cargando" : V.sonando === id ? "sonando" : "";
+  b.dataset.estado = estado;
+  b.replaceChildren(icono(estado === "sonando" ? "detener" : "altavoz"), el("span", { textContent: estado === "cargando" ? "Preparando…" : estado === "sonando" ? "Detener" : "Escuchar" }));
+  b.ariaLabel = estado === "sonando" ? "Detener la voz de Martita" : "Escuchar este mensaje con la voz de Martita";
+  b.setAttribute("aria-pressed", String(estado === "sonando"));
+  b.setAttribute("aria-busy", String(estado === "cargando"));
+}
+function pintarVoz(...ids) {
+  for (const id of ids) if (id) document.querySelectorAll(`.chat-msg[data-id="${CSS.escape(id)}"] .escuchar`).forEach((b) => pintarBoton(b, id));
+}
+
+function reproductor() {
+  if (!V.reproductor) {
+    V.reproductor = new Audio();
+    V.reproductor.addEventListener("ended", () => { if (V.sonando) parar(); }); // el silencio de desbloquear también termina
+    V.reproductor.addEventListener("error", () => { if (V.sonando) { parar(); avisar("No pude tocar el audio"); } });
+  }
+  return V.reproductor;
+}
+let silencio = "";
+function desbloquear(a) {
+  // 0,05 s de silencio (WAV armado aquí mismo): basta para que el navegador deje sonar a este reproductor después.
+  if (!silencio) {
+    const n = 1100, b = new DataView(new ArrayBuffer(44 + n * 2));
+    [..."RIFF"].forEach((c, i) => b.setUint8(i, c.charCodeAt(0))); b.setUint32(4, 36 + n * 2, true);
+    [..."WAVEfmt "].forEach((c, i) => b.setUint8(8 + i, c.charCodeAt(0)));
+    b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, 22050, true);
+    b.setUint32(28, 44100, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
+    [..."data"].forEach((c, i) => b.setUint8(36 + i, c.charCodeAt(0))); b.setUint32(40, n * 2, true);
+    silencio = URL.createObjectURL(new Blob([b], { type: "audio/wav" }));
+  }
+  a.src = silencio;
+  a.play().catch(() => {});
+}
+
+function parar() {
+  const antes = [V.sonando, V.cargando];
+  V.sonando = V.cargando = null;
+  if (V.reproductor) { V.reproductor.pause(); V.reproductor.removeAttribute("src"); }
+  pintarVoz(...antes);
+}
+
+async function escuchar(f) {
+  if (V.sonando === f.id || V.cargando === f.id) return parar(); // tocar de nuevo = detener
+  parar();
+  const a = reproductor();
+  const listo = V.urls.get(f.id);
+  if (!listo) desbloquear(a);
+  V.cargando = f.id;
+  pintarVoz(f.id);
+  try {
+    const url = listo ?? await audioDe(f.id);
+    V.urls.set(f.id, url);
+    if (V.cargando !== f.id) return; // lo detuviste (o tocaste otro) mientras se preparaba
+    V.cargando = null;
+    V.sonando = f.id;
+    a.src = url;
+    pintarVoz(f.id);
+    await a.play();
+  } catch (e) {
+    if (V.cargando !== f.id && V.sonando !== f.id) return;
+    parar();
+    avisar(e.name === "NotAllowedError" ? "El navegador no dejó sonar el audio: tócalo de nuevo" : e.message);
+  }
+}
+
+// El MP3 de un mensaje: si ya está, se descarga; si no, se pide a Martita y se espera a que lo deje listo.
+async function audioDe(id) {
+  const leer = () => db.from("martita_voz").select("estado, ruta, error").eq("mensaje_id", id).maybeSingle();
+  let { data: p, error } = await leer();
+  if (error) throw new Error(/martita_voz/.test(error.message) ? "Falta la voz de Martita en la base (SQL 0031)." : `No pude pedir el audio: ${error.message}`);
+  if (p?.estado === "listo") {
+    const url = await descargar(p.ruta).catch(() => null);
+    if (url) return url;
+  }
+  // Nuevo, o falló antes, o el archivo ya no está: se pide (otra vez).
+  const pedido = p
+    ? db.from("martita_voz").update({ estado: "pendiente", error: null, ruta: null, respondido: null }).eq("mensaje_id", id)
+    : db.from("martita_voz").upsert({ mensaje_id: id }, { onConflict: "owner_id,mensaje_id", ignoreDuplicates: true });
+  ({ error } = await pedido);
+  if (error) throw new Error(`No pude pedir el audio: ${error.message}`);
+  // Martita suele tenerlo en 2-3 s (lo que tarda en enterarse por tiempo real + ~0,1 s por frase).
+  const hasta = Date.now() + ESPERA_VOZ;
+  while (Date.now() < hasta) {
+    await new Promise((r) => setTimeout(r, 800));
+    if (V.cargando !== id) throw new Error("detenido");
+    ({ data: p } = await leer());
+    if (p?.estado === "listo") return descargar(p.ruta);
+    if (p?.estado === "error") throw new Error(p.error || "Martita no pudo leerlo en voz alta");
+  }
+  throw new Error(C.servidor && !enLinea() ? "El servidor no responde: Martita no puede hablar ahora" : "Martita tardó demasiado en preparar el audio");
+}
+async function descargar(ruta) {
+  const { data, error } = await db.storage.from(CAJON_VOZ).download(ruta);
+  if (error) throw new Error(`No pude bajar el audio: ${error.message}`);
+  return URL.createObjectURL(data);
+}
+function olvidarVoz() {
+  parar();
+  for (const url of V.urls.values()) URL.revokeObjectURL(url);
+  V.urls.clear();
 }
 
 // El texto de Martita: párrafos, listas y código, con negritas, cursivas y enlaces (texto.js). Todo con textContent.
