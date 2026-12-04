@@ -341,6 +341,14 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .chat-pie .copiar { opacity: 0; transition: opacity .15s; }
 .chat-msg:hover .copiar, .chat-pie .copiar:focus-visible { opacity: 1; }
 @media (hover: none) { .chat-pie .copiar { opacity: 1; } }
+/* Paso 141: Escuchar a Martita. Siempre a la vista; mientras suena, en color de acento y con el ícono latiendo. */
+.chat-pie .escuchar { display: inline-flex; align-items: center; gap: 3px; }
+.chat-pie .escuchar svg { width: 14px; height: 14px; }
+.chat-pie .escuchar[data-estado="cargando"] { cursor: progress; }
+.chat-pie .escuchar[data-estado="cargando"] svg { animation: martita-luz 1s ease-in-out infinite; }
+.chat-pie .escuchar[data-estado="sonando"] { color: var(--acento); background: color-mix(in srgb, var(--acento) 14%, transparent); }
+.chat-pie .escuchar[data-estado="sonando"] svg { width: 12px; height: 12px; margin: 1px; }
+@media (prefers-reduced-motion: reduce) { .chat-pie .escuchar svg { animation: none !important; } }
 .chat-pie .fallo { color: var(--alerta); }
 .chat-pie .reintentar { color: var(--alerta); background: var(--alerta-suave); padding: 1px 8px; }
 
