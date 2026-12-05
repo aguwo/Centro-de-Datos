@@ -17,6 +17,7 @@
 //   alMostrar (opcional) se llama al entrar al apartado
 //   iniciar   (opcional) se llama una vez, al empezar (para conectar sus botones y formularios)
 //   nuevo     (opcional) qué tipos se crean desde aquí con "+ Nuevo" (claves, ej. ["tarea", "evento"]). Sin lista: todos
+//   soloDueno (opcional) true: solo lo ve la cuenta dueña del servidor (paso 143)
 //   abajo     (opcional) true: su botón va pegado al fondo de la barra lateral y no se puede esconder (Archivos, Ajustes)
 //   lugar     (opcional) [columna, fila] en el escritorio movible (escritorio.js). Los que tienen lugar se ven
 //             juntos en el lienzo (en el teléfono, uno a la vez, deslizando de lado); los demás, a pantalla completa.
@@ -142,6 +143,7 @@ export const APARTADOS = [
   // historia y lo que más gasta; a la derecha qué corre en él. Su insignia avisa si no responde o si algo se cayó.
   {
     id: "servidor", nombre: "Servidor", nuevo: ["tarea", "nota"],
+    soloDueno: true, // paso 143: solo para la cuenta dueña del servidor (base.js, sesion.dueno)
     // Paso 137b: dos vistas, arriba: el estado (lo de siempre, ahora con sus tareas programadas) y sus archivos.
     vistas: [
       { nombre: "Estado", icono: "chip", columnas: [
@@ -157,10 +159,10 @@ export const APARTADOS = [
     id: "mapa", nombre: "Mapa", dibujar: dibujarMapa, alMostrar: () => ajustarMapa(true),
     icono: "red",
   },
-  // Paso 53: cómo se ve la web (modo, color, fondo, vidrio, letra) y tu cuenta (ajustes.js y apariencia.js).
+  // Paso 53: cómo se ve la web (modo, color, fondo, vidrio, letra) y tu cuenta (ajustes.js y apariencia.js). Paso 143: tu IA.
   {
     id: "ajustes", nombre: "Ajustes", abajo: true,
-    columnas: [{ ancho: 3, widgets: ["modo", "fondo"] }, { ancho: 2, widgets: ["barra", "vistas", "ventanas", "cuenta"] }],
+    columnas: [{ ancho: 3, widgets: ["modo", "fondo", "tu-ia"] }, { ancho: 2, widgets: ["barra", "vistas", "ventanas", "cuenta"] }],
     icono: "ajustes",
   },
 ];

@@ -1214,6 +1214,19 @@ button.chico { padding: 1px 8px; font-size: 11.5px; border-radius: 99px; }
 .botones-barra li.arrastrando { opacity: .9; box-shadow: var(--sombra); background: var(--vidrio-fuerte); outline: 2px solid var(--acento-fondo); }
 .botones-barra.moviendo, .botones-barra.moviendo * { cursor: grabbing; user-select: none; }
 .botones-barra .fija small { color: var(--suave); font-size: 11.5px; padding-right: 6px; }
+/* Paso 143: Tu IA. La dirección del conector con su botón, los pasos plegables por app y las IA conectadas */
+.explica-ia { margin: 0 0 6px; }
+.fila-direccion { display: flex; gap: 8px; align-items: center; }
+.direccion-mcp { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--linea); border-radius: 8px; background: var(--vidrio-fuerte);
+  color: inherit; font: 12.5px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.pasos-ia { border-top: 1px solid var(--linea); padding: 8px 0; }
+.pasos-ia summary { cursor: pointer; font-weight: 600; }
+.pasos-ia .pista { margin: 6px 0 4px; }
+.pasos-ia ol { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.ias-conectadas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ias-conectadas li { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.ias-conectadas li > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
+.ias-conectadas small { color: var(--suave); font-size: 11.5px; }
 .w-cuenta .correo { margin: 0 0 12px; color: var(--suave); overflow-wrap: anywhere; }
 .w-cuenta .peligro { align-self: flex-start; }
 @media (max-width: 700px) { .con-widgets { padding-bottom: 96px; } } /* que «+ Nuevo» no tape lo último */
