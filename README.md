@@ -28,6 +28,7 @@ Agrupado por módulo. «SQL N» es el archivo que se pegó en el editor SQL de S
 | 23 | Cada propiedad de un tipo tiene su clave exacta: el agente solo puede usar las del tipo (con valores válidos) y la web las muestra con su nombre y deja editarlas | — | SQL 4 | `supabase/migrations/0008_propiedades.sql` |
 | 24 | Publicación automática: al subir cambios del agente a GitHub, se corren las pruebas y se publica en Supabase | — | — | `.github/workflows/publicar-agente.yml` |
 | 47 | Cierre del día con Martita: `cierre_del_dia` le da al agente las clases de hoy (y si marcaste asistencia), tus tareas de hoy y atrasadas, las evaluaciones sin nota y lo de mañana, con los pasos de la conversación. `agenda_de_hoy` ahora ve las clases que se repiten, cuenta los días en hora de Chile, ya no trae eventos pasados y puede mostrar varios días. La regla de repetición queda en un solo lugar de la web (`fechas.js`) y una prueba revisa que el conector diga lo mismo | #30 | — | `supabase/functions/mcp/dias.ts`, `supabase/functions/mcp/servidor.ts`, `tests/dias.test.ts` |
+| 143 | **Tu IA** (decisión 2026-12-05: varios usuarios). En Ajustes, la ventana «Tu IA»: la dirección del conector MCP con «Copiar», los pasos en simple para conectarla en Claude, ChatGPT u otra IA que acepte conectores MCP, y la lista de IA conectadas (los permisos OAuth que aprobaste, con su fecha) con «Desconectar». Cada IA entra con la sesión de su dueño, así que ve y cambia solo su centro de datos. **El servidor y Martita quedan solo para el dueño del servidor**: tabla `servidor_duenos` (nadie la ve por la API) y `es_dueno_del_servidor()`; las tablas del panel, los archivos, el buzón y la voz de Martita (y sus audios en Storage) exigen ser dueño además de ser dueño de la fila. El conector no tiene herramientas del servidor ni de Martita y no usa la llave de administrador (una prueba lo vigila). En Supabase: pegar el SQL y revisar que el correo que sale al final sea el de Agustín | — | 0033 | `supabase/migrations/0033_dueno_del_servidor.sql` (nuevo), `docs/js/ajustes.js`, `docs/js/widgets.js`, `docs/js/apartados.js`, `docs/estilos.css`, `supabase/functions/mcp/servidor.ts`, `tests/prueba_dueno_servidor.sql` (nuevo), `tests/servidor.test.ts`, `tests/probar_bd.sh`, `tests/stub_supabase.sql` |
 
 ### Mapa
 
@@ -247,7 +248,7 @@ Lo que viene va con nombre, sin número: el número se pone recién al empezar e
 | Hecho | Barra lateral: Martita en la barra, con avisos (paso 123) |
 | Hecho | Barra lateral más limpia: sin lupa ni foto, calendario fuera, grupos separados (paso 124) |
 | Después | Martita en la barra: chat y voz |
-| Después | Varios usuarios |
+| En curso | Varios usuarios: cada cuenta con su IA por MCP y el servidor solo para Agustín (paso 143); falta decidir el chat de la web para las otras cuentas |
 
 ## Cómo está ordenada la web
 
@@ -278,7 +279,7 @@ docs/js/clima.js     el tiempo de Open-Meteo y el consejo del día
 docs/js/acciones.js  lo que la web le cambia a tus datos (completar, posponer, soltar, agendar...)
 docs/js/fechas.js    ayudas de fechas (hoy, sumar días, horas)
 docs/js/apariencia.js cómo se ve la web (modo, color, fondo, vidrio, letra): se aplica y se guarda
-docs/js/ajustes.js   el apartado Ajustes: los controles que la cambian y tu cuenta
+docs/js/ajustes.js   el apartado Ajustes: los controles que la cambian, tu cuenta y tu IA (el conector MCP)
 docs/js/finanzas.js   el apartado Finanzas: gastos de la semana, categorías, cuentas y suscripciones
 docs/js/universidad.js  el apartado Universidad: tarjetas de ramos, la página de un ramo y lo que viene
 docs/js/notas.js     las cuentas de un ramo: nota hasta ahora, cuánto necesitas, cómo va, asistencia
@@ -297,5 +298,7 @@ docs/js/plantas.js   las plantas con sed (en Esta semana del escritorio)
 npm test                                            # servidor MCP con datos falsos
 DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # base de datos y seguridad
 ```
+
+Las pruebas `.ts` necesitan un Node que entienda TypeScript (22.18 o más, compilado con él). El Node de Ubuntu no lo trae; en el servidor se corren con la imagen oficial: `docker run --rm -v "$PWD":/app:ro -w /app node:22.22-alpine npm test`. Para la base basta un Postgres de Docker: `docker run -d --rm --name cdtest -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=cdtest -p 127.0.0.1:54329:5432 postgres:18.7-alpine` y `DB=postgres://postgres@127.0.0.1:54329/cdtest`.
 
 Crea todo en un Postgres local que imita a Supabase y revisa que cada usuario vea solo lo suyo.

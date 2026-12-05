@@ -367,3 +367,16 @@ test("cierre_del_dia junta clases con su asistencia, notas pendientes y mañana"
   r = await herramienta(repo, "cierre_del_dia", { fecha: "2026-11-04" });
   assert.equal(r.clases[0].asistencia, 1);
 });
+
+// Paso 143: la IA de cualquier cuenta entra por este conector, así que no puede traer nada del servidor ni de Martita
+// (panel, archivos, buzón, voz, acciones). Si algún día se agrega, tiene que ser con una revisión de dueño aparte.
+test("el conector no toca el servidor ni a Martita", async () => {
+  const lista: any = await (await atenderPost(new Request("http://x", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), repoFalso())).json();
+  for (const h of lista.result.tools) assert.doesNotMatch(h.name, /servidor|martita|archivo|accion|voz|comando/i, h.name);
+  const { readFileSync } = await import("node:fs");
+  const fuente = readFileSync(new URL("../supabase/functions/mcp/repositorio.ts", import.meta.url), "utf8");
+  const tablas = [...fuente.matchAll(/\.(?:from|rpc)\("([a-z_]+)"/g)].map((m) => m[1]);
+  assert.ok(tablas.length > 0);
+  for (const t of tablas) assert.doesNotMatch(t, /^(servidor|martita)/, `repositorio.ts usa ${t}`);
+  assert.doesNotMatch(fuente, /service_role|SERVICE_ROLE/, "el conector no debe usar la llave de administrador");
+});

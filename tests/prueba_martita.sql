@@ -1,5 +1,7 @@
 -- Paso 139: el buzón de Martita. Se corre con tests/probar_bd.sh (después de prueba_seguridad.sql).
 grant select, insert, update, delete on public.martita_mensajes to authenticated;
+-- Paso 143: el usuario 1 es el dueño del servidor (el 2 no; ver prueba_dueno_servidor.sql).
+insert into public.servidor_duenos (usuario) values ('11111111-1111-1111-1111-111111111111') on conflict do nothing;
 set role authenticated;
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 insert into martita_mensajes (canal, autor, texto) values ('consola', 'agustin', 'hola Martita');

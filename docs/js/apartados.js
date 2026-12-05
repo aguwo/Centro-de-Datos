@@ -157,10 +157,10 @@ export const APARTADOS = [
     id: "mapa", nombre: "Mapa", dibujar: dibujarMapa, alMostrar: () => ajustarMapa(true),
     icono: "red",
   },
-  // Paso 53: cómo se ve la web (modo, color, fondo, vidrio, letra) y tu cuenta (ajustes.js y apariencia.js).
+  // Paso 53: cómo se ve la web (modo, color, fondo, vidrio, letra) y tu cuenta (ajustes.js y apariencia.js). Paso 143: tu IA.
   {
     id: "ajustes", nombre: "Ajustes", abajo: true,
-    columnas: [{ ancho: 3, widgets: ["modo", "fondo"] }, { ancho: 2, widgets: ["barra", "vistas", "ventanas", "cuenta"] }],
+    columnas: [{ ancho: 3, widgets: ["modo", "fondo", "tu-ia"] }, { ancho: 2, widgets: ["barra", "vistas", "ventanas", "cuenta"] }],
     icono: "ajustes",
   },
 ];

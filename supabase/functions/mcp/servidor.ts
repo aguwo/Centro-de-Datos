@@ -673,7 +673,7 @@ export async function procesar(msg: Peticion, repo: Repositorio): Promise<object
         serverInfo: { name: "centro-de-datos", version: "0.1.0" },
         instructions:
           "Centro de datos personal en forma de grafo, y memoria compartida entre todos los chats y agentes. " +
-          "Al empezar, busca y lee la nota «Capacidades de Martita (guía para agentes)»: dice qué leer según la tarea. " +
+          "Al empezar, busca la nota «Capacidades de Martita (guía para agentes)» y, si existe, léela: dice qué leer según la tarea. " +
           "Usa ver_arbol para orientarte (solo carpetas; entra con 'desde'). Busca antes de crear para no duplicar, " +
           "y guarda todo dentro de algo: crear_nodo con 'dentro' (id o ruta, ej. 'Proyectos / Proyecto Martita'); " +
           "si no sabes dónde va, queda en la Bandeja, y dilo. Los ids se pueden dar cortos (#8 caracteres). " +
