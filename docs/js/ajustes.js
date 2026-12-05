@@ -214,81 +214,103 @@ export function cuenta(v) {
   };
 }
 
-// Paso 143: Tu IA. Cada cuenta conecta la IA que quiera (Claude, ChatGPT u otra que acepte conectores MCP) a SU centro
-// de datos: la IA entra con tu sesión (OAuth de Supabase, la página de permiso de docs/oauth/consent) y la seguridad
-// por fila la deja ver solo lo tuyo. El servidor y Martita no pasan por el conector (SQL 0033).
-// Cuáles tienes conectadas lo dice Supabase (los permisos que aprobaste, listGrants); «Desconectar» retira el permiso.
-// El nombre de cada IA lo pone la propia app al registrarse, así que es texto de afuera: va con textContent, y su logo
-// no se carga (sería pedirle una imagen a un sitio cualquiera).
+// Paso 143: Tu IA. Cada cuenta conecta la IA que quiera (Claude, ChatGPT, Gemini u otra con conectores MCP) a SU centro
+// de datos: la IA entra con tu sesión (OAuth de Supabase con registro automático de apps, y la página de permiso de
+// docs/oauth/consent) y la seguridad por fila la deja ver solo lo tuyo. El servidor y Martita no pasan por aquí (SQL 0033).
+// Ninguna de estas apps tiene un enlace que agregue un conector de un toque: cada tarjeta copia la dirección y abre su
+// página de conectores, y abajo quedan los 3 pasos que faltan (pegar y aprobar). La explicación va escondida en «?».
+// Cuáles tienes conectadas lo dice Supabase (listGrants); «×» retira el permiso. El nombre de cada IA lo pone la propia
+// app al registrarse: es texto de afuera, va con textContent, y su logo no se carga (sería pedir una imagen a cualquiera).
 const DIRECCION_MCP = SUPABASE_URL + "/functions/v1/mcp";
-const PASOS_IA = [
-  ["Claude", "En claude.ai o en su app (Claude te deja agregar conectores propios; si tu plan no lo permite, te lo dice ahí).", [
-    "Abre Configuración → Conectores.",
-    "Aprieta «Agregar conector personalizado». Ponle de nombre «Centro de datos» y pega la dirección de arriba.",
-    "Aprieta «Conectar». Se abre la página del centro de datos: entra con tu correo (te llega un enlace) y aprieta «Aprobar».",
-    "En un chat, revisa que el conector esté encendido en el botón de herramientas. Prueba: «¿qué tengo hoy?».",
-  ]],
-  ["ChatGPT", "En chatgpt.com, con un plan que permita conectores propios (el modo desarrollador).", [
-    "Abre Configuración → Aplicaciones y conectores → Configuración avanzada, y enciende «Modo desarrollador».",
-    "Aprieta «Crear». Ponle de nombre «Centro de datos», pega la dirección de arriba y elige el inicio de sesión «OAuth».",
-    "Aprieta «Conectar»: entra con tu correo en la página del centro de datos y aprieta «Aprobar».",
-    "En un chat, aprieta «+», elige el modo desarrollador y enciende «Centro de datos».",
-  ]],
-  ["Otra IA", "Sirve cualquiera que acepte un «conector MCP», «servidor MCP remoto» o «custom connector».", [
-    "Busca en sus ajustes dónde se agregan conectores o servidores MCP.",
-    "Pega la dirección de arriba. Si pregunta cómo iniciar sesión, elige «OAuth». No pegues claves ni contraseñas: no hacen falta.",
-    "Cuando se abra la página del centro de datos, entra con tu correo y aprieta «Aprobar».",
-  ]],
+const APROBAR = "«Conectar» → entra con Google → «Aprobar»";
+const IAS = [
+  { id: "claude", nombre: "Claude", marca: "C", abrir: "https://claude.ai/settings/connectors",
+    pasos: ["«Agregar conector personalizado»", "Pega la dirección y agrega", APROBAR] },
+  { id: "chatgpt", nombre: "ChatGPT", marca: "G", abrir: "https://chatgpt.com/#settings/Connectors",
+    pasos: ["Avanzado → enciende «Modo desarrollador»", "«Crear app»: pega la dirección, inicio con OAuth", APROBAR],
+    nota: "Necesita un plan con modo desarrollador." },
+  { id: "gemini", nombre: "Gemini", marca: "✦", abrir: "https://gemini.google.com/customize/connectors",
+    pasos: ["«+ Personalizado» (o «Agregar app»)", "Pega la dirección", APROBAR],
+    nota: "Si no ves la opción, tu cuenta aún no la tiene." },
+  { id: "otra", nombre: "Otra", marca: "+",
+    pasos: ["Busca «conectores» o «MCP» en sus ajustes", "Pega la dirección (inicio con OAuth)", APROBAR] },
 ];
 
+async function copiarDireccion() {
+  try { await navigator.clipboard.writeText(DIRECCION_MCP); return true; } catch { return false; }
+}
+
 export function tuIA(v) {
-  const direccion = el("input", { type: "text", readOnly: true, value: DIRECCION_MCP, className: "direccion-mcp",
-    ariaLabel: "Dirección del conector", onfocus: () => direccion.select() });
-  const copiar = el("button", { type: "button", className: "chico", textContent: "Copiar", onclick: async () => {
-    try { await navigator.clipboard.writeText(DIRECCION_MCP); copiar.textContent = "¡Copiada!"; }
-    catch { direccion.focus(); copiar.textContent = "Cópiala con Ctrl+C"; } // sin permiso del navegador: queda seleccionada
-    setTimeout(() => { copiar.textContent = "Copiar"; }, 2500);
-  } });
+  v.classList.add("tu-ia");
+  // La explicación, plegada en un «?» al lado del título de la ventana.
+  const explica = el("div", { className: "ia-explica", hidden: true },
+    ...[["persona", "Entra con tu cuenta y ve solo lo tuyo."], ["dialogo", "Le hablas desde su app: lee, anota y ordena por ti."],
+      ["candado", "No toca el servidor ni lo de otras personas."], ["no", "La desconectas cuando quieras, aquí abajo."]]
+      .map(([ic, t]) => el("p", {}, icono(ic), el("span", { textContent: t }))));
+  const ayuda = el("button", { type: "button", className: "ia-ayuda", textContent: "?", title: "¿Cómo funciona?", ariaExpanded: "false",
+    onclick: () => { explica.hidden = !explica.hidden; ayuda.ariaExpanded = String(!explica.hidden); } });
+
+  const guia = el("div", { className: "ia-guia", hidden: true, ariaLive: "polite" });
+  const tarjetas = el("div", { className: "ia-tarjetas", role: "group", ariaLabel: "Elige tu IA" }, ...IAS.map((ia) => {
+    const b = el("button", { type: "button", className: "ia-tarjeta", ariaPressed: "false",
+      onclick: async () => {
+        const copiada = await copiarDireccion(); // antes de abrir la pestaña: el permiso del portapapeles pide el clic
+        if (ia.abrir) open(ia.abrir, "_blank", "noopener");
+        for (const x of tarjetas.children) x.ariaPressed = String(x === b);
+        mostrarGuia(ia, copiada);
+      } },
+      el("i", { className: "ia-marca", textContent: ia.marca }), el("span", { textContent: ia.nombre }));
+    b.dataset.ia = ia.id;
+    return b;
+  }));
+
+  function mostrarGuia(ia, copiada) {
+    const estado = el("span", { className: "ia-copiada" + (copiada ? "" : " no"), textContent: copiada ? "✓ Dirección copiada" : "Copia la dirección" });
+    const direccion = el("input", { type: "text", readOnly: true, value: DIRECCION_MCP, className: "direccion-mcp", ariaLabel: "Dirección del conector", onfocus: () => direccion.select() });
+    const copiar = el("button", { type: "button", className: "chico", textContent: "Copiar", onclick: async () => {
+      const ok = await copiarDireccion();
+      if (!ok) direccion.focus();
+      estado.className = "ia-copiada" + (ok ? "" : " no");
+      estado.textContent = ok ? "✓ Dirección copiada" : "Cópiala con Ctrl+C";
+    } });
+    guia.replaceChildren(
+      el("div", { className: "ia-guia-cabeza" }, estado,
+        ia.abrir ? el("a", { href: ia.abrir, target: "_blank", rel: "noopener", className: "ia-abrir", textContent: `Abrir ${ia.nombre} ↗` }) : ""),
+      el("ol", { className: "ia-pasos" }, ...ia.pasos.map((t) => el("li", { textContent: t }))),
+      ia.nota ? el("p", { className: "pista", textContent: ia.nota }) : "",
+      el("div", { className: "fila-direccion" }, direccion, copiar));
+    guia.hidden = false;
+  }
+
   const conectadas = el("ul", { className: "ias-conectadas" });
-  const estado = el("p", { className: "pista" });
-  const pasos = PASOS_IA.map(([nombre, nota, lista]) => el("details", { className: "pasos-ia" },
-    el("summary", { textContent: nombre }),
-    el("p", { className: "pista", textContent: nota }),
-    el("ol", {}, ...lista.map((t) => el("li", { textContent: t })))));
-  v.append(
-    el("p", { className: "explica-ia", textContent: "Conecta tu IA a tu centro de datos para que lo lea y lo ordene contigo desde su propia app. " +
-      "Entra con tu cuenta y ve solo lo tuyo: no ve lo de otras personas ni puede manejar el servidor." }),
-    titulo("Dirección del conector"), el("div", { className: "fila-direccion" }, direccion, copiar),
-    titulo("Cómo conectarla"), ...pasos,
-    titulo("Conectadas"), conectadas, estado);
+  const vacias = el("p", { className: "ia-ninguna" });
+  v.append(el("div", { className: "ia-cabeza" }, el("p", { className: "ia-lema", textContent: "Conecta tu IA a tu centro de datos." }), ayuda),
+    explica, tarjetas, guia, titulo("Conectadas"), conectadas, vacias);
 
   let ultima = 0;
   async function traer(siempre) {
     if (!siempre && Date.now() - ultima < 30_000) return; // se redibuja con cada dato que llega: no hace falta preguntar tanto
     ultima = Date.now();
     const { data, error } = await db.auth.oauth.listGrants();
-    if (error) {
-      conectadas.replaceChildren();
-      estado.textContent = "No se pudo saber qué IA tienes conectada (" + error.message + "). Puedes conectarla igual.";
-      return;
-    }
+    if (error) { conectadas.replaceChildren(); vacias.textContent = "No se pudo revisar. Puedes conectarla igual."; return; }
     const lista = (data ?? []).slice().sort((a, b) => String(b.granted_at).localeCompare(String(a.granted_at)));
     conectadas.replaceChildren(...lista.map((g) => {
-      const nombre = g.client?.name || "Una aplicación sin nombre";
-      const desde = g.granted_at ? new Date(g.granted_at).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" }) : "";
-      const quitar = el("button", { type: "button", className: "peligro chico", textContent: "Desconectar", onclick: async () => {
-        if (!confirm(`¿Desconectar «${nombre}»? Dejará de poder entrar a tu centro de datos. Para volver a usarla, conéctala de nuevo desde su app.`)) return;
-        quitar.disabled = true;
-        const r = await db.auth.oauth.revokeGrant({ clientId: g.client.id });
-        if (r.error) { quitar.disabled = false; estado.textContent = "No se pudo desconectar: " + r.error.message; return; }
-        traer(true);
-      } });
-      return el("li", {}, el("span", {}, el("b", { textContent: nombre }), el("small", { textContent: desde ? "conectada el " + desde : "" })), quitar);
+      const nombre = g.client?.name || "Sin nombre";
+      const desde = g.granted_at ? new Date(g.granted_at).toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : "";
+      const quitar = el("button", { type: "button", className: "ia-quitar", textContent: "×", title: `Desconectar ${nombre}`, ariaLabel: `Desconectar ${nombre}`,
+        onclick: async () => {
+          if (!confirm(`¿Desconectar «${nombre}»?\n\nDeja de entrar a tu centro de datos (lo que tenga abierto se corta en máximo una hora). Bórrala también de los conectores de esa app.`)) return;
+          quitar.disabled = true;
+          const r = await db.auth.oauth.revokeGrant({ clientId: g.client.id });
+          if (r.error) { quitar.disabled = false; vacias.textContent = "No se pudo desconectar: " + r.error.message; return; }
+          traer(true);
+        } });
+      return el("li", { title: desde ? "Conectada el " + desde : "" }, el("i", { className: "ia-punto" }),
+        el("b", { textContent: nombre }), el("small", { textContent: desde }), quitar);
     }));
-    estado.textContent = lista.length
-      ? "«Desconectar» le quita el permiso al tiro (lo que ya tenía abierto se corta a más tardar en una hora). Bórrala también de los conectores de esa app."
-      : "Todavía no tienes ninguna IA conectada. Cuando apruebes una, aparece aquí.";
+    vacias.textContent = lista.length ? "" : "Ninguna todavía.";
+    vacias.hidden = !!lista.length;
   }
-  addEventListener("focus", () => { if (v.isConnected) traer(true); }); // volviste de conectarla en otra pestaña
+  addEventListener("focus", () => { if (v.isConnected) traer(true); }); // volviste de conectarla en la otra pestaña
   return () => traer(false);
 }

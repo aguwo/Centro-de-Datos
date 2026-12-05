@@ -18,6 +18,8 @@ function metadatosRecurso(req: Request): Response {
     resource: urlPublica(req),
     authorization_servers: [`${SUPABASE_URL}/auth/v1`],
     bearer_methods_supported: ["header"],
+    scopes_supported: ["openid", "email", "profile"],
+    resource_name: "Centro de datos",
   });
 }
 
@@ -33,19 +35,21 @@ Deno.serve(async (req) => {
   const { pathname } = new URL(req.url);
   if (pathname.includes("/.well-known/oauth-protected-resource")) return metadatosRecurso(req);
 
-  if (req.method === "GET") return new Response("Usa POST (MCP Streamable HTTP)", { status: 405 });
-  if (req.method === "DELETE") return new Response(null, { status: 204 });
-  if (req.method !== "POST") return new Response(null, { status: 405 });
-
+  // Sin sesión válida, CUALQUIER pedido (también GET o HEAD) responde 401 con la dirección de los metadatos OAuth.
+  // Algunos clientes (Gemini) revisan la dirección con GET antes de conectar: un 405 sin WWW-Authenticate les hacía
+  // creer que el servidor no usa OAuth estándar.
   const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   if (!token) return noAutorizado(req);
-
   const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { headers: { Authorization: `Bearer ${token}` } },
     auth: { persistSession: false },
   });
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return noAutorizado(req);
+
+  if (req.method === "GET") return new Response("Usa POST (MCP Streamable HTTP)", { status: 405, headers: { Allow: "POST, DELETE" } });
+  if (req.method === "DELETE") return new Response(null, { status: 204 });
+  if (req.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE" } });
 
   return atenderPost(req, crearRepositorio(db, data.user.id));
 });
