@@ -40,6 +40,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['servidor_estado', 'servidor_muestras', 'servidor_pedidos', 'martita_mensajes', 'martita_voz'] loop
+    if to_regclass('public.' || t) is null then raise notice 'Falta la tabla % (se salta; pega su SQL y vuelve a pegar este)', t; continue; end if;
     execute format('drop policy if exists %I on public.%I', t || '_dueno', t);
     execute format('create policy %I on public.%I for all to authenticated
       using (owner_id = (select auth.uid()) and (select public.es_dueno_del_servidor()))
