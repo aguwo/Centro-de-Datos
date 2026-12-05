@@ -131,7 +131,7 @@ const entrenos = () => habitos("ejercicio");
 const tocaEntrenar = (d) => entrenos().some((h) => tocaEl(h, d));
 const entrenoDel = (d) => { const ids = new Set(entrenos().map((h) => h.id)); return datos.registros.find((r) => r.clase === "habito" && ids.has(r.nodo_id) && dia(r.fecha) === d); };
 // La hora del hábito, "08:00": la de su campo «Hora» (paso 146) o, en los de antes, la que venga escrita en «Días».
-const horaDe = (h) => h?.props?.hora || (h?.props?.dias?.match(/(\d{1,2}):(\d{2})/)?.slice(1).map((x) => x.padStart(2, "0")).join(":") ?? "");
+const horaDe = (h) => h?.props?.hora || (h?.props?.dias?.match(/\b(\d{1,2}):(\d{2})/)?.slice(1).map((x) => x.padStart(2, "0")).join(":") ?? "");
 // Los que tienen hora primero y en orden de hora; los sin hora, después, como estaban.
 const porHora = (a, b) => (horaDe(a) || "99").localeCompare(horaDe(b) || "99");
 // El próximo día que toca entrenar: hoy, si aún no entrenas; si no, el siguiente.

@@ -2,8 +2,9 @@
 // La usan "Tu día" en Hoy (un día, desde ahora) y el calendario (un día o siete).
 // Solo sabe dibujar: qué pasa al tocar un bloque, un hueco o al soltar una tarea encima lo decide quien la usa.
 import { el, datos, dia, sinHora, colorDe, colorDeSuCaja, sinLoQueYaSeVe, conNodo } from "./base.js";
-import { hoyTexto, hhmm, horaDecimal, ocurreEl, esDia } from "./fechas.js";
+import { hoyTexto, hhmm, horaDecimal, ocurreEl, esDia, aHora } from "./fechas.js";
 import { arrastrable } from "./movimiento.js";
+import { habitosDelDia } from "./salud.js";
 
 const DURACION = 0.75; // si algo no dice cuándo termina, se dibuja de 45 minutos
 
@@ -33,6 +34,17 @@ export function delDia(d) {
     .sort((a, b) => (a.ini ?? -1) - (b.ini ?? -1));
 }
 
+// Paso 149: los hábitos con hora del día d, como los de delDia (más habito y hecho), para verlos en el calendario.
+// Duran hasta la hora de término si «Días» la dice (ej. Entrenar «08:00 a 09:00»); si no, lo de siempre (45 minutos).
+// No están en delDia: Hoy y la Semana ya muestran los hábitos a su manera.
+const TERMINA = /\d{1,2}:\d{2}\s*(?:a|-|–|hasta)\s*(\d{1,2}:\d{2})/i;
+export const habitosConHora = (d) => habitosDelDia(d).filter((x) => x.hora).map(({ h, marca, hora }) => {
+  const ini = aHora(hora), termina = h.props?.dias?.match(TERMINA)?.[1], fin = termina && aHora(termina) > ini ? aHora(termina) : ini + DURACION;
+  return { n: h, d, ini, fin, habito: true, hecho: !!marca };
+});
+// Lo de un día para dibujarlo: lo de delDia y, si se piden, los hábitos con hora, todo en orden de hora.
+export const delDiaCon = (d, habitos) => (habitos ? [...delDia(d), ...habitosConHora(d)].sort((a, b) => (a.ini ?? -1) - (b.ini ?? -1)) : delDia(d));
+
 // Si dos bloques se pisan, se escalonan (como Google Calendar): cada uno parte un poco más a la derecha y llega
 // hasta el borde, encima del anterior. Abajo va lo que se repite (las clases) y encima lo de una vez (una evaluación),
 // así lo puntual se lee entero y de lo de siempre queda a la vista su orilla con su color.
@@ -55,6 +67,7 @@ const LINEA = 15.6; // alto de una línea de texto en un bloque (12px × 1.3, co
 //   desde, hasta  qué horas se ven (por defecto de 7 a 24)
 //   alto          píxeles por hora
 //   todoElDia     si se muestra la fila de lo que no tiene hora (por defecto sí)
+//   habitos       si se muestran también los hábitos con hora (paso 149; por defecto no). No se arrastran.
 //   filtro(x)     qué se muestra (x es un elemento de delDia); por defecto, todo
 //   color(n)      el color de cada bloque; por defecto, el de su tipo
 //   alTocar(n, d) al hacer clic en un bloque (d: el día, para saber cuál de las repeticiones)
@@ -63,17 +76,18 @@ const LINEA = 15.6; // alto de una línea de texto en un bloque (12px × 1.3, co
 //   (las horas de alTocarHueco y alSoltar vienen redondeadas a media hora)
 //   alMover(x, d, hora)      con esto los bloques se pueden arrastrar a otro día u hora (paso 126): al soltar dice
 //                            adónde (hora redondeada a 15 minutos, o null si cayó en «todo el día»)
-export function dibujarAgenda(cont, dias, { desde = 7, hasta = 24, alto = 48, todoElDia: conTodoElDia = true,
+export function dibujarAgenda(cont, dias, { desde = 7, hasta = 24, alto = 48, todoElDia: conTodoElDia = true, habitos = false,
   filtro = () => true, color = (n) => colorDeSuCaja(n.id) ?? colorDe(n.tipos.clave), alTocar, alTocarHueco, alSoltar, alMover } = {}) {
   const hoy = hoyTexto(), ahora = new Date().getHours() + new Date().getMinutes() / 60;
   const plantilla = `52px repeat(${dias.length}, minmax(0, 1fr))`;
   const fila = (clase, ...hijos) => { const f = el("div", { className: clase }, ...hijos); f.style.gridTemplateColumns = plantilla; return f; };
   const bloque = (x, todoElDia) => {
-    const b = el("button", { className: "bloque" + (x.tarea ? " tarea" : "") + (todoElDia ? " todo-el-dia" : ""), title: x.n.titulo, onclick: () => alTocar?.(x.n, x.d) },
+    const b = el("button", { className: "bloque" + (x.tarea ? " tarea" : "") + (x.habito ? " habito" + (x.hecho ? " hecho" : "") : "") + (todoElDia ? " todo-el-dia" : ""),
+      title: x.habito ? `${x.n.titulo} (hábito${x.hecho ? ", hecho" : ""})` : x.n.titulo, onclick: () => alTocar?.(x.n, x.d) },
       el("b", { textContent: sinLoQueYaSeVe(x.n.titulo, esDia) }), todoElDia ? "" : el("small", { textContent: hhmm(x.ini) + (x.fin - x.ini !== DURACION ? "–" + hhmm(x.fin) : "") }));
     b.style.setProperty("--c", color(x.n));
     conNodo(b, x.n, x.d);
-    if (alMover) moverBloque(b, x);
+    if (alMover && !x.habito) moverBloque(b, x); // un hábito no tiene fecha que mover: su hora se cambia al editarlo
     return b;
   };
 
@@ -117,7 +131,7 @@ export function dibujarAgenda(cont, dias, { desde = 7, hasta = 24, alto = 48, to
     const f = new Date(d + "T12:00");
     return el("span", { className: d === hoy ? "hoy" : "" }, f.toLocaleDateString("es-CL", { weekday: "short" }) + " ", el("b", { textContent: f.getDate() }));
   }));
-  const items = dias.map((d) => delDia(d).filter(filtro));
+  const items = dias.map((d) => delDiaCon(d, habitos).filter(filtro));
   const todoElDia = conTodoElDia && items.some((l) => l.some((x) => x.ini === null)) && fila("agenda-todo", el("span", { className: "hora", textContent: "todo el día" }),
     ...items.map((l, i) => conDia(el("div", {}, ...l.filter((x) => x.ini === null).map((x) => bloque(x, true))), dias[i])));
 
