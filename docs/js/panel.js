@@ -44,6 +44,7 @@ function control(p, v) {
     case "numero": return el("input", { type: "number", step: "any", value: v ?? "" });
     case "fecha": return diaYHora(v);
     case "fecha_hora": return el("input", { type: "datetime-local", value: v ? `${dia(v)}T${horaDeControl(v) || "00:00"}` : "" });
+    case "hora": return el("input", { type: "time", step: 300, value: v ?? "", title: "Hora (opcional)" }); // solo la hora del día, ej. "08:00"
     case "enlace": return el("input", { type: "url", value: v ?? "", placeholder: "https://…" });
     case "imagen": return el("input", { type: "url", value: v ?? "", placeholder: "https://… (el enlace a una foto)" });
     default: return el("input", { value: v ?? "" });

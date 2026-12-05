@@ -200,9 +200,10 @@ export function revisarProps(tipo: Tipo, props: Record<string, unknown> = {}): s
       : p.tipo === "numero" ? typeof valor === "number"
       : p.tipo === "booleano" ? typeof valor === "boolean"
       : p.tipo === "seleccion" ? (p.opciones ?? []).includes(valor as string)
+      : p.tipo === "hora" ? typeof valor === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(valor)
       : typeof valor === "string";
     if (!p) problemas.push(`'${clave}' no es una propiedad de ${tipo.clave}`);
-    else if (!esperado) problemas.push(`'${clave}' debe ser ${p.tipo === "seleccion" ? "una de: " + p.opciones?.join(", ") : p.tipo}`);
+    else if (!esperado) problemas.push(`'${clave}' debe ser ${p.tipo === "seleccion" ? "una de: " + p.opciones?.join(", ") : p.tipo === "hora" ? "una hora HH:MM (ej. 08:00)" : p.tipo}`);
   }
   if (problemas.length) {
     const lista = propias.map((p) => `${p.clave} (${p.tipo}${p.opciones ? ": " + p.opciones.join("/") : ""})`).join(", ");

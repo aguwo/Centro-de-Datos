@@ -1673,7 +1673,10 @@ button.tarjeta-semana:hover { transform: translateY(-2px); }
 .habito-rapido .check .icono { width: 13px; height: 13px; }
 .habito-rapido:hover .check { transform: scale(1.1); }
 .habito-rapido.hecho .check { background: var(--bloque); border-color: var(--bloque); }
-.habito-rapido.hecho > span:last-child { color: var(--suave); text-decoration: line-through; }
+.habito-rapido.hecho > span:nth-child(2) { color: var(--suave); text-decoration: line-through; }
+/* Paso 146: la hora del hábito, al lado de su nombre */
+.hora-habito { flex: none; color: var(--suave); font-size: 12px; font-variant-numeric: tabular-nums; }
+.habito-rapido .hora-habito { margin-left: auto; }
 /* Peso: el de ahora en grande y una barra del inicio a la meta */
 .w-medidor-peso { justify-content: space-between; gap: 14px; }
 .peso-ahora { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
