@@ -22,6 +22,16 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <!-- Paso 152: sin ?v=N. La versión nueva llega sola: sw.js bota lo guardado cuando se publica algo -->
   <link rel="stylesheet" href="estilos.css">
+  <!-- Paso 154: el actualizador (sw.js) se instala desde aquí y no desde js/main.js. Al recargar, el navegador siempre
+       pide de nuevo esta página, pero los js los puede sacar de su copia de hasta 10 minutos: si la instalación
+       dependiera de un js viejo, nunca llegaría. La primera vez que se instala, recarga la página una sola vez,
+       ya con él a cargo, para que todo salga de la última versión. -->
+  <script>
+    if ("serviceWorker" in navigator) {
+      if (!navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange", () => location.reload(), { once: true });
+      navigator.serviceWorker.register("sw.js");
+    }
+  </script>
 </head>
 <body>
   <div class="fondo" aria-hidden="true"></div>
