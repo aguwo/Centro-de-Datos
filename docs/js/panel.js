@@ -90,19 +90,14 @@ function elegirHora(v) {
 }
 
 // Paso 148: los días de la semana (los de un hábito) como botones L M M J V S D: se tocan para marcarlos.
-// Debajo dice cómo queda ("Lunes a viernes" se lee "Lunes, martes, miércoles, jueves y viernes"). Se guarda como
-// texto (fechas.js), el mismo que se escribía antes. Sin ninguno marcado no se guarda nada: toca todos los días.
+// Se guarda como texto (fechas.js), el mismo que se escribía antes. Sin ninguno marcado no se guarda nada: toca todos los días.
 function elegirDias(v) {
   const marcados = new Set(v ? diasQueNombra(v) : []);
-  const resumen = el("small");
-  const contar = () => (resumen.textContent = textoDeDias(leerDias(c)) ?? "Todos los días (no marcaste ninguno)");
-  const boton = (d, i) => el("button", { type: "button", textContent: d[0], title: d, ariaLabel: d, ariaPressed: String(marcados.has(i)), onclick: (e) => {
-    e.currentTarget.setAttribute("aria-pressed", String(e.currentTarget.getAttribute("aria-pressed") !== "true"));
-    contar();
-    c.dispatchEvent(new Event("change", { bubbles: true }));
-  } });
-  const c = el("fieldset", { className: "elegir-dias" }, el("div", {}, ...SEMANA.map(boton)), resumen);
-  contar();
+  const c = el("fieldset", { className: "elegir-dias", title: "Sin ninguno marcado: todos los días" }, ...SEMANA.map((d, i) =>
+    el("button", { type: "button", textContent: d[0], title: d, ariaLabel: d, ariaPressed: String(marcados.has(i)), onclick: (e) => {
+      e.currentTarget.setAttribute("aria-pressed", String(e.currentTarget.getAttribute("aria-pressed") !== "true"));
+      c.dispatchEvent(new Event("change", { bubbles: true }));
+    } })));
   return c;
 }
 const leerDias = (c) => [...c.querySelectorAll("button")].flatMap((b, i) => (b.getAttribute("aria-pressed") === "true" ? [i] : []));
