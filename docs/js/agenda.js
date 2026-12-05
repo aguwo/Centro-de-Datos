@@ -35,12 +35,11 @@ export function delDia(d) {
 }
 
 // Paso 149: los hábitos con hora del día d, como los de delDia (más habito y hecho), para verlos en el calendario.
-// Duran hasta la hora de término si «Días» la dice (ej. Entrenar «08:00 a 09:00»); si no, lo de siempre (45 minutos).
+// Duran hasta su «Hasta» (paso 150, ej. Entrenar de 08:00 a 09:00); si no tiene, lo de siempre (45 minutos).
 // No están en delDia: Hoy y la Semana ya muestran los hábitos a su manera.
-const TERMINA = /\d{1,2}:\d{2}\s*(?:a|-|–|hasta)\s*(\d{1,2}:\d{2})/i;
 export const habitosConHora = (d) => habitosDelDia(d).filter((x) => x.hora).map(({ h, marca, hora }) => {
-  const ini = aHora(hora), termina = h.props?.dias?.match(TERMINA)?.[1], fin = termina && aHora(termina) > ini ? aHora(termina) : ini + DURACION;
-  return { n: h, d, ini, fin, habito: true, hecho: !!marca };
+  const ini = aHora(hora), hasta = h.props?.hasta && aHora(h.props.hasta);
+  return { n: h, d, ini, fin: hasta > ini ? hasta : ini + DURACION, habito: true, hecho: !!marca };
 });
 // Lo de un día para dibujarlo: lo de delDia y, si se piden, los hábitos con hora, todo en orden de hora.
 export const delDiaCon = (d, habitos) => (habitos ? [...delDia(d), ...habitosConHora(d)].sort((a, b) => (a.ini ?? -1) - (b.ini ?? -1)) : delDia(d));

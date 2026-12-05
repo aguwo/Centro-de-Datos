@@ -16,6 +16,25 @@ export const aHora = (t) => { const [h, m] = t.split(":"); return +h + m / 60; }
 // La hora local de una fecha completa como número (14:30 -> 14.5)
 export const horaDecimal = (fecha) => { const d = new Date(fecha); return d.getHours() + d.getMinutes() / 60; };
 
+// ---------- Los días de la semana de un hábito (paso 150) ----------
+// «Días» se guarda como texto ("Lunes, miércoles y viernes", "Todos los días"; vacío = todos), así el agente lo lee igual.
+export const SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+const plano = (t) => (t ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+// 0 = lunes ... 6 = domingo
+export const diaDeSemana = (d) => (new Date(d + "T12:00:00").getDay() + 6) % 7;
+// Los días que nombra el texto, como números; si no nombra ninguno, los siete.
+export function diasQueNombra(texto) {
+  const si = SEMANA.flatMap((d, i) => (plano(texto).includes(plano(d)) ? [i] : []));
+  return si.length ? si : [0, 1, 2, 3, 4, 5, 6];
+}
+// Al revés: [0, 2, 4] -> "Lunes, miércoles y viernes"; los siete -> "Todos los días"; ninguno -> null.
+export function textoDeDias(dias) {
+  if (!dias.length) return null;
+  if (dias.length === 7) return "Todos los días";
+  const n = dias.map((i, k) => (k ? SEMANA[i].toLowerCase() : SEMANA[i]));
+  return n.length > 1 ? `${n.slice(0, -1).join(", ")} y ${n.at(-1)}` : n[0];
+}
+
 // ---------- Eventos que se repiten (migración 0011) ----------
 // ¿Un evento que ocurre por primera vez el día "primero" ocurre también el día d?
 // p son sus props: repite (una de las REGLAS), repite_hasta (último día) y excepto ("día,día" que se saltan).

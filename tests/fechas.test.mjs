@@ -1,7 +1,7 @@
 // Paso 32: leer fechas escritas en "Agregar tarea". Hoy es lunes 2 de noviembre de 2026.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leerFecha, esDia } from "../docs/js/fechas.js";
+import { leerFecha, esDia, diasQueNombra, textoDeDias, diaDeSemana } from "../docs/js/fechas.js";
 
 const HOY = "2026-11-02";
 const lee = (texto) => leerFecha(texto, HOY);
@@ -45,4 +45,18 @@ test("sin fecha, el texto queda igual", () => {
 test("esDia reconoce los días de la semana, con o sin tilde", () => {
   for (const d of ["lunes", "Miércoles", "miercoles", "SÁBADO", "sabado"]) assert.equal(esDia(d), true, d);
   for (const d of ["cátedra", "lunes 3", "", "ayudantía"]) assert.equal(esDia(d), false, d);
+});
+
+// Paso 150: los días de un hábito, de texto a números (0 = lunes) y de vuelta.
+test("días de un hábito", () => {
+  assert.deepEqual(diasQueNombra("Lunes, miércoles y viernes"), [0, 2, 4]);
+  assert.deepEqual(diasQueNombra("lunes, MIERCOLES"), [0, 2]); // sin tilde y en mayúsculas también
+  assert.deepEqual(diasQueNombra("Todos los días"), [0, 1, 2, 3, 4, 5, 6]);
+  assert.deepEqual(diasQueNombra(null), [0, 1, 2, 3, 4, 5, 6]);
+  assert.equal(textoDeDias([0, 2, 4]), "Lunes, miércoles y viernes");
+  assert.equal(textoDeDias([6]), "Domingo");
+  assert.equal(textoDeDias([0, 1, 2, 3, 4, 5, 6]), "Todos los días");
+  assert.equal(textoDeDias([]), null);
+  assert.equal(diaDeSemana(HOY), 0); // el 2-nov-2026 es lunes
+  assert.equal(diaDeSemana("2026-11-08"), 6);
 });

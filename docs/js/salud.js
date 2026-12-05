@@ -25,7 +25,7 @@
 // Cada hábito cae en un bloque: los de entrenar en Ejercicio, los de registrar calorías en Dieta
 // (se cumplen solos al anotar comida) y el resto en Hábitos.
 import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo } from "./base.js";
-import { hoyTexto, sumarDias, diasEntre, lunes, sinHoraISO } from "./fechas.js";
+import { hoyTexto, sumarDias, diasEntre, lunes, sinHoraISO, diasQueNombra, diaDeSemana } from "./fechas.js";
 import { alternarRegistro, cambiarProps, crear } from "./acciones.js";
 import { icono, elegir } from "./dibujos.js";
 import { formulario, mostrarPanel } from "./panel.js";
@@ -94,13 +94,8 @@ export function metas() {
 const guardarMetas = (m) => { metasGuardadas = m; return escribir(db.from("preferencias").upsert({ clave: "salud", valor: m })); };
 
 // ---------- los hábitos ----------
-// ¿Toca hoy? Si su "Días" nombra días de la semana (ej. "Lunes, martes y viernes"), solo esos; si no, todos.
-const NOMBRES = ["domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"];
-function tocaEl(h, d) {
-  const dias = sinTildes(h.props?.dias ?? "");
-  const nombra = NOMBRES.filter((n) => dias.includes(n));
-  return !nombra.length || nombra.includes(NOMBRES[new Date(d + "T12:00").getDay()]);
-}
+// ¿Toca el día d? Solo los días que nombra su «Días» (ej. "Lunes, martes y viernes"); si no nombra ninguno, todos.
+const tocaEl = (h, d) => diasQueNombra(h.props?.dias).includes(diaDeSemana(d));
 // Paso 65: en qué vista va cada hábito, según su nombre. Los que no son de Ejercicio ni de Dieta van en Hábitos.
 const SECCIONES = [[/entren|gimnasio|ejercicio|correr|deporte/i, "ejercicio"], [/calor[ií]as|kcal|comida|dieta/i, "dieta"]];
 const habitos = (seccion = "habitos") => datos.nodos.filter((n) => n.tipos.clave === "habito" && elegir(n.titulo, SECCIONES, "habitos") === seccion);
@@ -122,16 +117,16 @@ const TEMAS = [[/creatina|vitamina|pastilla|remedio/i, ["pildora", "#7c3aed"]], 
   [/le(er|ctura)|libro/i, ["libro", "#a16207"]], [/estudi/i, ["examen", "#0f766e"]], [/calor|comida|kcal/i, ["fuego", "#c2410c"]]];
 const temaDe = (h) => elegir(h.titulo, TEMAS, ["si", "#2f7a4c"]).map((x, i) => (i === 0 ? h.props?.icono ?? x : x));
 // Paso 96: los hábitos que tocan el día d, de cualquier bloque (los usa Hoy). De cada uno: su marca de ese día (o nada),
-// su ícono y color, y su hora (la de su campo «Hora», o la que diga «Días»; si no tiene, "").
+// su ícono y color, y su hora ("08:00"; si no tiene, "").
 export const habitosDelDia = (d) => datos.nodos.filter((n) => n.tipos.clave === "habito" && tocaEl(n, d))
   .map((h) => ({ h, marca: marcasDe(h).find((r) => dia(r.fecha) === d), tema: temaDe(h), hora: horaDe(h) }));
 // ---------- los entrenos (paso 65) ----------
-// Tus entrenos son los hábitos de Ejercicio (ej. «Entrenar», con Días «Lunes, martes, miércoles y viernes, 08:00 a 09:00»).
+// Tus entrenos son los hábitos de Ejercicio (ej. «Entrenar», los lunes, martes, miércoles y viernes de 08:00 a 09:00).
 const entrenos = () => habitos("ejercicio");
 const tocaEntrenar = (d) => entrenos().some((h) => tocaEl(h, d));
 const entrenoDel = (d) => { const ids = new Set(entrenos().map((h) => h.id)); return datos.registros.find((r) => r.clase === "habito" && ids.has(r.nodo_id) && dia(r.fecha) === d); };
-// La hora del hábito, "08:00": la de su campo «Hora» (paso 146) o, en los de antes, la que venga escrita en «Días».
-const horaDe = (h) => h?.props?.hora || (h?.props?.dias?.match(/\b(\d{1,2}):(\d{2})/)?.slice(1).map((x) => x.padStart(2, "0")).join(":") ?? "");
+// La hora del hábito, "08:00" (paso 146); "" si no tiene.
+const horaDe = (h) => h?.props?.hora ?? "";
 // Los que tienen hora primero y en orden de hora; los sin hora, después, como estaban.
 const porHora = (a, b) => (horaDe(a) || "99").localeCompare(horaDe(b) || "99");
 // El próximo día que toca entrenar: hoy, si aún no entrenas; si no, el siguiente.
