@@ -32,6 +32,16 @@ import { olvidarAsistente } from "./asistente.js";
 
 iniciarCarcasa();
 
+// Paso 152: la web se actualiza sola al publicarse (sw.js). Y si se publicó mientras la tenías abierta,
+// al volver a la pestaña te ofrece actualizar. document.lastModified es la fecha de la versión que tienes.
+navigator.serviceWorker?.register("sw.js");
+const tuVersion = Date.parse(document.lastModified);
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden) return;
+  const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }).catch(() => null);
+  if (Date.parse(r?.headers.get("last-modified")) > tuVersion + 1000) avisar("Hay una versión nueva de la web.", { texto: "Actualizar", hacer: () => location.reload() });
+});
+
 // Cada vez que se cargan los datos se dibujan todos los apartados (así cambiar de uno a otro
 // es instantáneo y lo que cambió en otro lado aparece solo).
 document.addEventListener("datos", ({ detail }) => {
