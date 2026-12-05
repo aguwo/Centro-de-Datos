@@ -2584,3 +2584,99 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
 .subproyectos header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .subproyectos .tarjeta-proyecto .portada { height: 84px; }
 .subproyectos.vacio { display: flex; justify-content: flex-end; }
+
+/* Paso 145: tu asistente (asistente.js) y la bienvenida (bienvenida.js).
+   Los logos son SVG propios en currentColor. Con «vivo» se mueven siempre (la grilla, la vista previa, la bienvenida);
+   en la barra y el cajón, solo cuando tiene avisos o está pensando (como el ojo de Martita del paso 123). */
+.logo-asistente :is(.pupila, .halo, .onda, .nucleo, .grande, .chica, .barra, .ojos circle, .antena, .brillo, .cara) { transform-box: fill-box; transform-origin: center; }
+.logo-asistente .halo { opacity: .28; }
+.logo-asistente[data-logo="martita"] .halo { opacity: .3; }
+.logo-asistente[data-logo="martita"] .iris { transform-box: view-box; transform-origin: 12px 12px; }
+.logo-asistente .luz { opacity: .45; }
+.logo-asistente[data-logo="ondas"] .barra { opacity: .9; }
+.logo-asistente .giro { transform-box: view-box; transform-origin: 12px 12px; }
+.logo-asistente[data-logo="brote"] .tallo { transform-box: view-box; transform-origin: 12px 22px; }
+.logo-asistente .brillo { opacity: .7; }
+@media (prefers-reduced-motion: no-preference) {
+  :is(.logo-asistente.vivo, .dock .martita.con-avisos .logo-asistente, #martita.pensando .chat-cara .logo-asistente) {
+    & .iris { animation: asis-girar 14s linear infinite; }
+    & .luz { animation: martita-luz 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * .2s); }
+    & .pupila { animation: asis-latir 3.2s ease-in-out infinite; }
+    & .halo { animation: asis-respirar 3.2s ease-in-out infinite; }
+    & .onda { animation: asis-onda 2.8s ease-out infinite; }
+    & .nucleo { animation: asis-latir 2.8s ease-in-out infinite; }
+    & .grande { animation: asis-destello 3s ease-in-out infinite; }
+    & .chica { animation: asis-titilar 1.5s ease-in-out infinite; }
+    & .barra { animation: asis-ecualizar 1.1s ease-in-out infinite; animation-delay: calc(var(--i) * -.22s); }
+    & .giro { animation: asis-girar 9s linear infinite; }
+    & .giro.rapido { animation-duration: 2.4s; }
+    & .giro.lento { animation: asis-mecer 6s ease-in-out infinite; }
+    & .tallo { animation: asis-mecer 4s ease-in-out infinite; }
+    & .ojos circle { animation: asis-pestanear 4.5s ease-in-out infinite; }
+    & .antena { animation: asis-titilar 1.8s ease-in-out infinite; }
+    & .brillo { animation: asis-titilar 2.2s ease-in-out infinite; animation-delay: calc(var(--i) * .6s); }
+    & .cara { animation: asis-respirar-suave 5s ease-in-out infinite; }
+  }
+}
+@keyframes asis-girar { to { transform: rotate(360deg); } }
+@keyframes asis-latir { 0%, 100% { transform: scale(1); } 50% { transform: scale(.82); } }
+@keyframes asis-respirar { 0%, 100% { transform: scale(.94); opacity: .22; } 50% { transform: scale(1.04); opacity: .42; } }
+@keyframes asis-respirar-suave { 0%, 100% { opacity: 1; } 50% { opacity: .75; } }
+@keyframes asis-onda { 0% { transform: scale(.55); opacity: .7; } 100% { transform: scale(1.08); opacity: 0; } }
+@keyframes asis-destello { 0%, 100% { transform: scale(1) rotate(0); } 45% { transform: scale(.78) rotate(45deg); } 60% { transform: scale(1.06) rotate(90deg); } }
+@keyframes asis-titilar { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+@keyframes asis-ecualizar { 0%, 100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
+@keyframes asis-mecer { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes asis-pestanear { 0%, 44%, 52%, 100% { transform: scaleY(1); } 48% { transform: scaleY(.1); } }
+
+/* Elegir: la vista previa grande, el nombre, ideas y la grilla de logos (Martita con candado y «Premium») */
+.asis-previa { display: grid; justify-items: center; gap: 8px; padding: 8px 0 4px; color: var(--acento); }
+.asis-previa .logo-asistente { width: 84px; height: 84px; padding: 14px; border-radius: 50%; box-sizing: content-box;
+  background: radial-gradient(circle, color-mix(in srgb, var(--acento) 18%, transparent), color-mix(in srgb, var(--acento) 5%, transparent) 70%); }
+.asis-previa-nombre { color: var(--texto); font-size: 20px; font-weight: 700; letter-spacing: -.01em; min-height: 1.3em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.asis-etiqueta { display: grid; gap: 6px; margin: 12px 0 6px; font-size: 13px; font-weight: 600; color: var(--suave); }
+.asis-nombre { padding: 10px 12px; border: 1px solid var(--linea); border-radius: 11px; background: var(--vidrio); color: var(--texto); font: inherit; font-size: 15px; font-weight: 500; }
+.asis-nombre:focus { outline: 2px solid color-mix(in srgb, var(--acento) 55%, transparent); outline-offset: 1px; }
+.asis-ideas { display: flex; flex-wrap: wrap; gap: 6px; }
+.asis-logos { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 12px 8px; padding-top: 8px; }
+.asis-logo { position: relative; display: grid; justify-items: center; gap: 6px; padding: 12px 4px 9px; border-radius: 14px; border: 1px solid var(--linea);
+  background: var(--vidrio-fuerte); color: var(--texto); font-size: 12.5px; transition: transform .15s, box-shadow .15s; }
+.asis-logo .logo-asistente { width: 34px; height: 34px; color: var(--acento); }
+.asis-logo:hover:not(.bloqueado) { transform: translateY(-2px); box-shadow: var(--sombra); }
+.asis-logo[aria-checked="true"] { outline: 2px solid var(--acento-fondo); outline-offset: 1px; font-weight: 600;
+  background: color-mix(in srgb, var(--acento) 12%, var(--vidrio-fuerte)); }
+.asis-logo.bloqueado { cursor: not-allowed; color: var(--suave); }
+.asis-logo.bloqueado .logo-asistente { color: #b08a2e; opacity: .6; filter: saturate(.8); }
+.asis-premium { position: absolute; top: -8px; left: 50%; translate: -50% 0; white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; padding: 2px 6px 2px 4px; border-radius: 99px;
+  font: 700 9.5px/1.3 var(--sans); font-style: normal; letter-spacing: .03em; text-transform: uppercase; color: #3d2a00;
+  background: linear-gradient(135deg, #f7d774, #d9a531); box-shadow: 0 1px 4px rgba(120,80,0,.3); }
+.asis-premium .icono { width: 10px; height: 10px; }
+.asis-nota { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0 0; padding: 9px 11px; border-radius: 11px; font-size: 12.5px;
+  background: color-mix(in srgb, #d9a531 14%, transparent); color: var(--texto); }
+.asis-nota .icono { width: 15px; height: 15px; flex: none; color: #b08a2e; margin-top: 1px; }
+.asis-nota.error { background: none; padding: 0; color: var(--alerta); }
+.asis-nota.error:empty { display: none; }
+.asis-guardado { margin: 8px 0 0; font-size: 12.5px; color: var(--bien, var(--acento)); min-height: 1.4em; }
+.tu-asistente .asis-previa .logo-asistente { width: 56px; height: 56px; padding: 10px; }
+.tu-asistente .asis-previa-nombre { font-size: 17px; }
+
+/* La bienvenida: una ventana grande, con dos puntitos arriba (dónde vas) */
+dialog.bienvenida { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: auto; }
+dialog.bienvenida::backdrop { background: rgba(0,0,0,.45); backdrop-filter: blur(6px); }
+.bien-marco { display: grid; gap: 14px; padding: 22px 24px 20px; }
+.bien-puntos { display: flex; justify-content: center; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.bien-puntos li { width: 7px; height: 7px; border-radius: 99px; background: var(--linea); transition: width .3s, background .3s; }
+.bien-puntos li[aria-current="step"] { width: 22px; background: var(--acento-fondo); }
+.bien-puntos li.hecho { background: color-mix(in srgb, var(--acento) 55%, transparent); }
+.bien-cuerpo { display: grid; gap: 12px; }
+@media (prefers-reduced-motion: no-preference) { .bien-cuerpo > * { animation: entrar .35s var(--suave-curva, ease) both; } dialog.bienvenida[open] { animation: entrar .4s var(--suave-curva, ease) both; } }
+.bien-cabeza { display: grid; justify-items: center; gap: 4px; text-align: center; }
+.bien-cabeza h2 { margin: 0; font-size: 22px; letter-spacing: -.02em; }
+.bien-cabeza p { margin: 0; max-width: 46ch; color: var(--suave); font-size: 13.5px; }
+.bien-cara { color: var(--acento); }
+.bien-cara .logo-asistente { width: 48px; height: 48px; }
+.bienvenida .pie { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 4px; }
+.bienvenida .pie .saltar { margin-left: auto; }
+.bienvenida .pie .principal { padding: 9px 20px; border-radius: 11px; }
+.tu-ia-en-bienvenida { padding: 14px; border-radius: 16px; border: 1px solid var(--linea); background: color-mix(in srgb, var(--vidrio-fuerte) 40%, transparent); }
+@media (max-width: 520px) { .bien-marco { padding: 18px 14px 14px; } .tu-ia-en-bienvenida .ia-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

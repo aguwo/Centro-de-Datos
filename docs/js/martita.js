@@ -27,6 +27,7 @@ import { viejas, explicar } from "./frescura.js";
 import { faltaRevisar, abrirRevision } from "./revision.js";
 import { conectarServidor, enLinea } from "./servidor.js";
 import { leerTexto } from "./texto.js";
+import { asistente, logoDe } from "./asistente.js";
 
 // ---------- Avisos ----------
 const AVISOS = [
@@ -203,7 +204,8 @@ async function reintentar(f) {
 // ---------- El cajón ----------
 // Lo llama carcasa.js (CAJONES en apartados.js): iniciar una vez, dibujar al llegar datos, alAbrir al abrirlo.
 export function iniciarMartita() {
-  $("martita").querySelector(".chat-cara").replaceChildren(icono("martita"));
+  pintarCabeza();
+  document.addEventListener("asistente", pintarCabeza); // paso 145: su nombre y su logo
   const form = $("chat-form"), campo = $("chat-texto"), boton = form.querySelector(".enviar");
   boton.replaceChildren(icono("flecha"));
   const ajustar = () => {
@@ -229,6 +231,15 @@ export function iniciarMartita() {
   $("chat-mensajes").addEventListener("scroll", () => { if (cerca()) $("chat-bajar").hidden = true; }, { passive: true });
   $("chat-bajar").onclick = () => bajar(true);
   document.addEventListener("insignias", dibujarEstado); // el servidor dejó de responder o volvió (servidor.js)
+}
+// Paso 145: arriba del cajón, el nombre y el logo de tu asistente (asistente.js); para la cuenta dueña, Martita.
+function pintarCabeza() {
+  const { nombre, logo } = asistente(), m = $("martita");
+  m.querySelector(".chat-cara").replaceChildren(logoDe(logo));
+  m.querySelector(".chat-cabeza h2").textContent = nombre;
+  m.ariaLabel = nombre;
+  m.querySelector("[data-cerrar]").ariaLabel = "Cerrar a " + nombre;
+  m.querySelector(".chat-solo-dueno")?.replaceWith(soloDelDueno());
 }
 export function dibujarMartita() {
   if (abierto()) dibujarAvisos();
@@ -294,10 +305,10 @@ function pieza(clave, firma, armar) {
 // Paso 143: el chat es solo de la cuenta dueña del servidor (decisión 2026-12-05, opción c). Las demás ven sus avisos
 // y, en vez del chat, cómo hablar con su propia IA.
 function soloDelDueno() {
-  return el("div", { className: "chat-hola chat-solo-dueno" }, icono("martita"),
-    el("b", { textContent: "Este chat es de otra cuenta" }),
-    el("p", { textContent: "Martita vive en el servidor de su dueño, así que este chat es solo de esa cuenta." }),
-    el("p", { textContent: "Puedes conectar tu propia IA (Claude, ChatGPT u otra) a tu centro de datos y hablarle desde su app." }),
+  const { nombre, logo } = asistente();
+  return el("div", { className: "chat-hola chat-solo-dueno" }, logoDe(logo, true),
+    el("b", { textContent: `${nombre} piensa con tu IA` }),
+    el("p", { textContent: `Conecta la IA que prefieras (Claude, ChatGPT, Gemini u otra) a tu centro de datos y háblale desde su app: ${nombre} te deja aquí sus avisos.` }),
     el("button", { type: "button", className: "pildora", textContent: "Conectar tu IA", onclick: () => { cajon("martita", false); ir("ajustes"); } }));
 }
 
@@ -527,7 +538,7 @@ const IDEAS = [
   { texto: "Anota un gasto de ", nombre: "Anotar un gasto" },
 ];
 function vacio() {
-  return el("div", { className: "chat-hola" }, icono("martita"),
+  return el("div", { className: "chat-hola" }, logoDe(asistente().logo, true),
     el("b", { textContent: "¿En qué te ayudo?" }),
     el("p", { textContent: "Conozco tu centro de datos: tareas, ramos, proyectos, gastos y hábitos. Lo que me cuentes lo guardo donde corresponde." }),
     el("div", { className: "ideas" }, ...IDEAS.map((i) => el("button", { type: "button", className: "pildora", textContent: i.nombre ?? i.texto, onclick: () => {

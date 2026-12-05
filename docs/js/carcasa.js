@@ -16,6 +16,7 @@ import { curvaDeResorte } from "./dibujos.js";
 import { iman, marcaQueViaja } from "./movimiento.js";
 import { iniciarBuscador } from "./buscador.js";
 import { botonDeMartita } from "./martita.js";
+import { asistente, logoDe } from "./asistente.js";
 
 let actual = APARTADOS[0];
 let enElEscritorio = APARTADOS.find((a) => a.lugar); // la última sección del escritorio que viste: "Escritorio" vuelve ahí
@@ -163,7 +164,10 @@ function armarDock() {
     return b;
   });
   // Paso 123: brilla si tiene algo que decirte. Paso 140: abre su cajón (avisos y chat).
-  const martita = botonDeMartita(boton("Martita", "martita", () => cajon("martita")));
+  // Paso 145: con el nombre y el logo de tu asistente (asistente.js); para la cuenta dueña del servidor, Martita.
+  const tuyo = asistente();
+  const martita = botonDeMartita(boton(tuyo.nombre, null, () => cajon("martita")));
+  martita.prepend(logoDe(tuyo.logo));
   martita.setAttribute("aria-expanded", "false");
   const retraer = el("button", { className: "retraer", textContent: "‹", title: "Retraer la barra", ariaLabel: "Retraer la barra", onclick: () => cambiar({ retraida: true }) });
   const separador = () => el("span", { className: "separador", ariaHidden: "true" });
@@ -313,6 +317,7 @@ export function iniciarCarcasa() {
   deslizar();
   document.addEventListener("barra", armarDock); // cambiaste la barra en Ajustes (apariencia.js avisa)
   document.addEventListener("dueno", () => { armarDock(); if (ajeno(actual)) ir(APARTADOS[0].id); }); // paso 143
+  document.addEventListener("asistente", armarDock); // paso 145: cambiaste su nombre o su logo
   document.addEventListener("datos", insignias);
   document.addEventListener("insignias", insignias); // paso 137: lo que cambia sin recargar datos (el servidor dejó de responder)
   setInterval(insignias, 10 * 60e3);

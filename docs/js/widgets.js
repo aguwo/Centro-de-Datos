@@ -39,6 +39,7 @@ import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServido
 import { icono } from "./dibujos.js";
 import { selectorDeBloques } from "./bloques.js";
 import { modo, fondo, barra, vistas, ventanas, cuenta, tuIA } from "./ajustes.js";
+import { tuAsistente } from "./asistente.js";
 import { APARTADOS } from "./apartados.js";
 import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeColumna, barraDeEdicion, panelDePiezas, arrastrar, conViaje, guardarEditada } from "./editar.js";
 
@@ -115,6 +116,7 @@ export const WIDGETS = {
   "ventanas":      { titulo: "Ventanas y letra", crear: ventanas },
   "cuenta":        { titulo: "Tu cuenta", crear: cuenta },
   "tu-ia":         { titulo: "Tu IA", crear: tuIA }, // paso 143
+  "tu-asistente":  { titulo: "Tu asistente", crear: tuAsistente }, // paso 145
 };
 
 // Las columnas de un apartado: las tuyas, si las guardaste, o las de siempre.
