@@ -78,7 +78,30 @@ export const datos = {
   padre: new Map(),       // id -> id de la carpeta donde está (nodos.padre_id, paso 130)
   registros: [],          // lo que pasó en los últimos DIAS_REGISTROS días (hábitos, comida, riegos...), más toda la asistencia y la plata, del más viejo al más nuevo
   disposiciones: new Map(), // id del apartado -> sus columnas de widgets, si las cambiaste (paso 34b)
+  // Paso 156: proyectos compartidos. nodos son los que van en TUS listas (Hoy, Tareas, calendario...); todos, además,
+  // las tareas y eventos de un proyecto compartido que le tocan a otra persona (el proyecto los muestra igual).
+  todos: [],
+  yo: null,               // tu id de usuario
+  perfiles: new Map(),    // id -> { usuario, nombre, foto }: el tuyo y el de quienes comparten un proyecto contigo
+  miembros: new Map(),    // id del proyecto -> [{ usuario_id, rol, aceptado }] (sin el dueño: ese es su owner_id)
+  invitaciones: [],       // las que esperan tu respuesta: [{ proyecto_id, titulo, rol, de_usuario, de_nombre }]
 };
+
+// Paso 156: tu papel en un nodo: "dueño" (es tuyo), "editor", "lector" o null.
+export function rolEn(n) {
+  if (!n) return null;
+  if (!n.owner_id || n.owner_id === datos.yo) return "dueño";
+  return datos.miembros.get(n.compartido_en)?.find((m) => m.usuario_id === datos.yo && m.aceptado)?.rol ?? null;
+}
+// ¿Va en tus listas? Lo tuyo siempre; de un proyecto compartido, las tareas y eventos solo si te tocan
+// (asignados a ti, o sin asignar y el proyecto es tuyo), y nada en la Bandeja de otro.
+export function vaEnTusListas(n) {
+  if (!n.compartido_en) return true;
+  if (["tarea", "evento"].includes(n.tipos.clave)) return n.asignado_a ? n.asignado_a === datos.yo : n.owner_id === datos.yo;
+  return n.owner_id === datos.yo || n.estado !== "Inbox";
+}
+// El nombre corto de alguien: @usuario, o «alguien» si no hizo su perfil.
+export const nombreDe = (id) => { const p = datos.perfiles.get(id); return p ? p.nombre || "@" + p.usuario : "alguien"; };
 
 // Cuántos días de registros se traen. Alcanza para rachas, el gasto del mes y las plantas.
 const DIAS_REGISTROS = 98; // 14 semanas: la constancia de Salud muestra 13 enteras
@@ -177,12 +200,16 @@ export async function recargar(enfocarId) {
   if (!datos.nodos.length) avisar("Cargando tu grafo…"); // solo la primera vez; después se actualiza sin parpadear
   const desde = new Date(Date.now() - DIAS_REGISTROS * 864e5).toISOString();
   const vuelta = escrituras;
-  const [nodos, conexiones, tipos, registros, disposiciones] = await Promise.all([
-    db.from("nodos").select("id, titulo, contenido, estado, fecha, props, creado_en, padre_id, orden, tipos!inner(clave, nombre)").eq("archivado", false),
+  const { data: { session } } = await db.auth.getSession();
+  const [nodos, conexiones, tipos, registros, disposiciones, perfiles, miembros, invitaciones] = await Promise.all([
+    leerNodos(),
     db.from("conexiones").select("id, origen_id, relacion, destino_id").is("valido_hasta", null),
     db.from("tipos").select("*").order("orden"), // todas sus columnas: así una nueva (ej. apariencia, paso 102) llega sola
     db.from("registros").select("id, fecha, clase, titulo, valor, unidad, nodo_id, otro_id, props").or(`fecha.gte.${desde},clase.in.(${DE_SIEMPRE})`).order("fecha"),
     db.from("disposiciones").select("apartado, columnas"),
+    db.from("perfiles").select("id, usuario, nombre, foto"), // si falta el SQL 0039, vienen con error y se usan vacíos
+    db.from("miembros").select("proyecto_id, usuario_id, rol, aceptado"),
+    db.rpc("mis_invitaciones"),
   ]);
   const error = nodos.error || conexiones.error || tipos.error || registros.error;
   if (error) return avisar(error.message);
@@ -190,10 +217,18 @@ export async function recargar(enfocarId) {
   // Así un hábito recién marcado no se desmarca un instante.
   if (enCamino || vuelta !== escrituras) return;
 
+  datos.yo = session?.user.id ?? null;
   datos.tipo = new Map();
-  for (const t of tipos.data) if (!datos.tipo.has(t.clave) || t.owner_id) datos.tipo.set(t.clave, t);
+  for (const t of tipos.data) {
+    if (t.owner_id && t.owner_id !== datos.yo) continue; // del dueño de un proyecto compartido contigo: no son los tuyos
+    if (!datos.tipo.has(t.clave) || t.owner_id) datos.tipo.set(t.clave, t);
+  }
   datos.tipos = [...datos.tipo.values()];
-  datos.nodos = nodos.data;
+  datos.perfiles = new Map((perfiles.data ?? []).map((p) => [p.id, p]));
+  datos.miembros = Map.groupBy(miembros.data ?? [], (m) => m.proyecto_id);
+  datos.invitaciones = invitaciones.data ?? [];
+  datos.todos = nodos.data;
+  datos.nodos = nodos.data.filter(vaEnTusListas);
   datos.nodo = new Map(nodos.data.map((n) => [n.id, n]));
   datos.conexiones = conexiones.data.filter((c) => datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id)); // por si alguna apunta a un archivado
   // Paso 130: cada nodo guarda su carpeta. Si la carpeta está archivada, queda en la raíz (igual que la vista arbol).
@@ -204,6 +239,14 @@ export async function recargar(enfocarId) {
 
   avisar(nodos.data.length ? "" : "Todavía no tienes nodos. Crea el primero con «+ Nuevo».");
   document.dispatchEvent(new CustomEvent("datos", { detail: { enfocarId } }));
+}
+
+// Los nodos, con las columnas de los proyectos compartidos (paso 156). Si la base todavía no tiene el SQL 0039,
+// se leen como antes (sin compartir), para que la web no se caiga mientras tanto.
+const COLUMNAS_NODO = "id, titulo, contenido, estado, fecha, props, creado_en, padre_id, orden, tipos!inner(clave, nombre)";
+async function leerNodos() {
+  const r = await db.from("nodos").select(COLUMNAS_NODO + ", owner_id, compartido_en, asignado_a, creado_por").eq("archivado", false);
+  return r.error?.code === "42703" ? db.from("nodos").select(COLUMNAS_NODO).eq("archivado", false) : r;
 }
 
 // Pide una recarga, pero espera un momento por si llegan más cambios juntos
@@ -238,7 +281,7 @@ function redibujarYa() {
 
 // Tiempo real (paso 25): Supabase avisa cada vez que cambia una de estas tablas, venga el cambio
 // de esta pestaña, de otra, del celular o del agente. RLS también aplica aquí: solo llegan tus cambios.
-const TABLAS = ["nodos", "conexiones", "registros", "tipos"];
+const TABLAS = ["nodos", "conexiones", "registros", "tipos", "miembros"]; // miembros: paso 156
 let canal;
 export function escucharCambios() {
   if (canal) return;

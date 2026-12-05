@@ -1,7 +1,7 @@
 // Lo que la web le cambia a tus datos. Todas escriben en la base y el tiempo real redibuja todo solo.
 // Así cada vista solo dice QUÉ hacer (completar, posponer...) y nunca cómo se escribe.
 // Paso 89: cambiar un nodo y anotar o borrar un registro se ven al instante (escribir con alTiro, base.js).
-import { db, escribir, datos, avisar, recargar, cajasDe, dia, sinHora } from "./base.js";
+import { db, escribir, datos, avisar, recargar, cajasDe, dia, sinHora, rolEn, vaEnTusListas } from "./base.js";
 import { conHoraISO, sinHoraISO, sumarDias, diasEntre, horaDecimal } from "./fechas.js";
 
 const nodos = () => db.from("nodos");
@@ -11,6 +11,7 @@ const nodos = () => db.from("nodos");
 // Al terminar recarga y abre el nodo nuevo en el panel (enfocar: false para no abrirlo, como un post-it).
 // Devuelve su id (o nada si falló).
 export async function crear(clave, campos, { dentro, conexion, enfocar = true } = {}) {
+  if (dentro && soloLectura(datos.nodo.get(dentro))) return;
   const fila = { ...campos, tipo_id: datos.tipo.get(clave).id, ...(dentro && { padre_id: dentro }) };
   const { data, error } = await nodos().insert(fila).select("id").single();
   if (error) return avisar(error.message);
@@ -47,11 +48,23 @@ export function porQueNoVa(n, destino_id) {
 // Quitar una conexión: no se borra, se cierra (valido_hasta), así queda la historia. Se deja de ver al tiro.
 export const desconectar = (c) => escribir(db.from("conexiones").update({ valido_hasta: new Date().toISOString() }).eq("id", c.id),
   () => { datos.conexiones = datos.conexiones.filter((x) => x.id !== c.id); });
-export const cambiar = (n, cambios) => escribir(nodos().update(cambios).eq("id", n.id), () => {
-  if (!cambios.archivado) return Object.assign(datos.nodo.get(n.id) ?? n, cambios);
+export const cambiar = (n, cambios) => !soloLectura(n) && escribir(nodos().update(cambios).eq("id", n.id), () => {
+  if (!cambios.archivado) {
+    Object.assign(datos.nodo.get(n.id) ?? n, cambios);
+    if ("asignado_a" in cambios) datos.nodos = datos.todos.filter(vaEnTusListas); // paso 156: entra o sale de tus listas
+    return;
+  }
   datos.nodos = datos.nodos.filter((x) => x.id !== n.id); // archivado: deja de verse
+  datos.todos = datos.todos.filter((x) => x.id !== n.id);
   datos.nodo.delete(n.id);
 });
+// Paso 156: en un proyecto compartido donde eres lector, la base no deja cambiar nada (no da error: no cambia nada).
+// Se avisa antes, para que no parezca que se guardó.
+function soloLectura(n) {
+  if (rolEn(n) !== "lector") return false;
+  avisar("En este proyecto eres lector: puedes mirar, pero no cambiar.");
+  return true;
+}
 
 // Cambia solo algunas propiedades (props) y deja las demás. Un valor null borra esa propiedad.
 export function cambiarProps(n, cambios) {

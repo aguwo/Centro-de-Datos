@@ -9,6 +9,7 @@ import { el, datos, colorDe, colorDeProyecto, cajasDe, irA, escribible, escribie
 import { editorDePropiedades, tienePropiedad, formulario } from "./panel.js";
 import { cambiar, completar, reabrir, conectar, desconectar } from "./acciones.js";
 import { icono, insignia } from "./dibujos.js";
+import { asignar } from "./compartir.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 
@@ -78,7 +79,7 @@ function dibujar() {
   const notas = el("textarea", { className: "notas-ficha", value: n.contenido ?? "", placeholder: "Notas, ideas, enlaces…", ariaLabel: "Notas",
     onchange: () => cambiar(n, { contenido: notas.value.trim() || null }) });
   const izquierda = el("section", { className: "datos-ficha" },
-    el("h3", { textContent: "Propiedades" }), editorDePropiedades([n]),
+    el("h3", { textContent: "Propiedades" }), asignar(n), editorDePropiedades([n]),
     el("h3", { textContent: "Notas" }), notas,
     el("small", { className: "vacio", textContent: "Todo se guarda solo al cambiarlo · Esc cierra" }));
 
