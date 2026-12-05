@@ -203,7 +203,7 @@ export async function recargar(enfocarId) {
   const { data: { session } } = await db.auth.getSession();
   const [nodos, conexiones, tipos, registros, disposiciones, perfiles, miembros, invitaciones] = await Promise.all([
     leerNodos(),
-    db.from("conexiones").select("id, origen_id, relacion, destino_id").is("valido_hasta", null),
+    leerConexiones(),
     db.from("tipos").select("*").order("orden"), // todas sus columnas: así una nueva (ej. apariencia, paso 102) llega sola
     db.from("registros").select("id, fecha, clase, titulo, valor, unidad, nodo_id, otro_id, props").or(`fecha.gte.${desde},clase.in.(${DE_SIEMPRE})`).order("fecha"),
     db.from("disposiciones").select("apartado, columnas"),
@@ -230,7 +230,7 @@ export async function recargar(enfocarId) {
   datos.todos = nodos.data;
   datos.nodos = nodos.data.filter(vaEnTusListas);
   datos.nodo = new Map(nodos.data.map((n) => [n.id, n]));
-  datos.conexiones = conexiones.data.filter((c) => datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id)); // por si alguna apunta a un archivado
+  datos.conexiones = conexiones.data.filter((c) => datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id)); // por si alguna apunta a un archivado (o a algo que ya no ves)
   // Paso 130: cada nodo guarda su carpeta. Si la carpeta está archivada, queda en la raíz (igual que la vista arbol).
   datos.padre = new Map(nodos.data.filter((n) => datos.nodo.has(n.padre_id)).map((n) => [n.id, n.padre_id]));
   datos.registros = registros.data;
@@ -247,6 +247,12 @@ const COLUMNAS_NODO = "id, titulo, contenido, estado, fecha, props, creado_en, p
 async function leerNodos() {
   const r = await db.from("nodos").select(COLUMNAS_NODO + ", owner_id, compartido_en, asignado_a, creado_por").eq("archivado", false);
   return r.error?.code === "42703" ? db.from("nodos").select(COLUMNAS_NODO).eq("archivado", false) : r;
+}
+
+// Las conexiones, con de quién son y si son de un proyecto compartido (paso 159, SQL 0040); sin ese SQL, como antes.
+async function leerConexiones() {
+  const r = await db.from("conexiones").select("id, origen_id, relacion, destino_id, owner_id, compartido_en").is("valido_hasta", null);
+  return r.error?.code === "42703" ? db.from("conexiones").select("id, origen_id, relacion, destino_id").is("valido_hasta", null) : r;
 }
 
 // Pide una recarga, pero espera un momento por si llegan más cambios juntos

@@ -8,6 +8,7 @@ import { menuEn } from "./menu.js";
 import { completar, reabrir, cambiar, cambiarProps, moverA } from "./acciones.js";
 import { mostrarPanel, formulario, tienePropiedad } from "./panel.js";
 import { editar as editarEvento } from "./calendario.js";
+import { abrirFicha } from "./ficha.js";
 
 // Borrar = archivar (deja de verse, pero se recupera con «Deshacer» o pidiéndoselo al agente).
 const borrar = (n) => { cambiar(n, { archivado: true }); avisar(`«${n.titulo}» borrado`, { texto: "Deshacer", hacer: () => cambiar(n, { archivado: false }) }); };
@@ -30,6 +31,7 @@ export function opcionesDe(n, d) {
     !de && tienePropiedad(n, "fecha") && { texto: "Poner para hoy", hacer: () => cambiar(n, { fecha: sinHoraISO(hoy) }) },
     seRepite && d && { texto: "Saltar solo este día", hacer: () => cambiarProps(n, { excepto: [...(n.props.excepto?.split(",") ?? []), d].join(",") }) },
     "-",
+    { texto: "Conectar con…", hacer: () => abrirFicha(n.id, false, { conectarYa: true }) }, // paso 159
     { texto: "Copiar el nombre", hacer: () => navigator.clipboard?.writeText(n.titulo).then(() => avisar("Nombre copiado")) },
     "-",
     { texto: seRepite ? "Borrar (todas las veces)" : "Borrar", hacer: () => borrar(n) },
