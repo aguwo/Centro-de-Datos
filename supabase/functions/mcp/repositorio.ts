@@ -4,12 +4,13 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
 
-const COLUMNAS = "id, titulo, contenido, estado, fecha, props, archivado, padre_id, tipos!inner(clave)";
+const COLUMNAS = "id, titulo, contenido, estado, fecha, props, archivado, padre_id, compartido_en, tipos!inner(clave)";
 const COLUMNAS_TIPO = "clave, nombre, modulo, orden, color, contiene, propiedades, conexiones";
 
+// Paso 156: lo que está en un proyecto compartido sale marcado «compartido»: puede haberlo escrito otra persona.
 function aNodo(fila: any): Nodo {
-  const { tipos, ...resto } = fila;
-  return { ...resto, tipo: tipos?.clave };
+  const { tipos, compartido_en, ...resto } = fila;
+  return { ...resto, tipo: tipos?.clave, ...(compartido_en ? { compartido: true } : {}) };
 }
 
 function revisar<T>(r: { data: T; error: { message: string } | null }): T {
@@ -23,7 +24,9 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
   async function idDeTipo(clave: string): Promise<string> {
     // Si el usuario tiene su propia versión del tipo, gana sobre la plantilla global.
     const filas = revisar(
-      await db.from("tipos").select("id, owner_id").eq("clave", clave).order("owner_id", { nullsFirst: false }).limit(1),
+      // Solo plantillas y tipos tuyos: desde el paso 156 también se leen los del dueño de un proyecto compartido contigo.
+      await db.from("tipos").select("id, owner_id").eq("clave", clave).or(`owner_id.is.null,owner_id.eq.${usuario}`)
+        .order("owner_id", { nullsFirst: false }).limit(1),
     );
     if (!filas?.length) throw new Error(`No existe el tipo '${clave}'. Usa listar_tipos para ver los disponibles.`);
     return filas[0].id;
@@ -53,7 +56,10 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
     async listarTipos() {
       const filas = revisar(await db.from("tipos").select("owner_id, " + COLUMNAS_TIPO).order("orden")) ?? [];
       const porClave = new Map<string, any>();
-      for (const { owner_id, ...t } of filas as any[]) if (!porClave.has(t.clave) || owner_id) porClave.set(t.clave, t);
+      for (const { owner_id, ...t } of filas as any[]) {
+        if (owner_id && owner_id !== usuario) continue; // tipos del dueño de un proyecto compartido: no son tuyos
+        if (!porClave.has(t.clave) || owner_id) porClave.set(t.clave, t);
+      }
       return [...porClave.values()] as Tipo[];
     },
 
@@ -153,14 +159,16 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
       // Hasta el final de ese día en Chile (UTC-3 o -4): se pide un día de más y agenda() descarta lo que sobra.
       const tope = new Date(Date.parse(dia + "T00:00:00Z") + 2 * 86_400_000).toISOString();
       const filas = revisar(
-        await db.from("nodos").select(COLUMNAS)
+        await db.from("nodos").select(COLUMNAS + ", asignado_a")
           .in("tipos.clave", ["tarea", "evento"])
           .eq("archivado", false)
           .lt("fecha", tope)
           .or("estado.is.null,estado.neq.Hecho") // los eventos no tienen estado
           .order("fecha"),
       );
-      return conRuta((filas ?? []).map(aNodo));
+      // Paso 156: de un proyecto compartido, solo lo que está asignado a ti (lo de los demás no es tu agenda).
+      const tuyas = (filas ?? []).filter((f: any) => !f.compartido_en || f.asignado_a === usuario);
+      return conRuta(tuyas.map(({ asignado_a: _a, ...f }: any) => aNodo(f)));
     },
 
     async anotarRegistro(r) {
@@ -186,7 +194,7 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
 
     async guardarTipo({ clave, ...cambios }) {
       const filas = revisar(await db.from("tipos").select("id, owner_id, " + COLUMNAS_TIPO).eq("clave", clave)) ?? [];
-      const mio = filas.find((t: any) => t.owner_id);
+      const mio = filas.find((t: any) => t.owner_id === usuario);
       const plantilla = filas.find((t: any) => !t.owner_id);
       if (mio) return revisar(await db.from("tipos").update(cambios).eq("id", mio.id).select(COLUMNAS_TIPO).single()) as Tipo;
 
@@ -194,7 +202,8 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
       const { id: _id, owner_id: _o, ...base } = (plantilla ?? {}) as any;
       if (!plantilla && !cambios.nombre) throw new Error(`El tipo '${clave}' es nuevo: falta su nombre.`);
       const nuevo = revisar(await db.from("tipos").insert({ ...base, ...cambios, clave, owner_id: usuario }).select("id, " + COLUMNAS_TIPO).single()) as any;
-      if (plantilla) revisar(await db.from("nodos").update({ tipo_id: nuevo.id }).eq("tipo_id", plantilla.id));
+      // Solo tus nodos: los de proyectos compartidos son del dueño del proyecto y siguen con su tipo.
+      if (plantilla) revisar(await db.from("nodos").update({ tipo_id: nuevo.id }).eq("tipo_id", plantilla.id).eq("owner_id", usuario));
       const { id: _n, ...tipo } = nuevo;
       return tipo as Tipo;
     },

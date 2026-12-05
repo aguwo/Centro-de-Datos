@@ -7,7 +7,7 @@
 //   ventanas  qué tan transparente y difuminado es el vidrio, las esquinas y la letra
 //   cuenta    con qué correo entraste y el botón para salir
 //   tuIA      la dirección del conector MCP para conectar tu IA (Claude, ChatGPT u otra), y cuáles tienes conectadas
-import { db, el } from "./base.js";
+import { db, el, avisar, datos, recargar } from "./base.js";
 import { SUPABASE_URL } from "../config.js";
 import { icono } from "./dibujos.js";
 import { entradasDeLaBarra, dibujarTodo } from "./carcasa.js";
@@ -205,12 +205,45 @@ export function cuenta(v) {
   const cara = el("button", { type: "button", className: "cambiar-cara", title: "Cambiar tu foto de perfil", onclick: () => subir.click() });
   const quitar = el("button", { type: "button", className: "chico", textContent: "Quitar la foto", onclick: () => { ponerFoto("perfil", null); ponerCara(); } });
   const ponerCara = () => { cara.replaceChildren(tuCara()); quitar.hidden = !tuFoto("perfil"); };
-  v.append(el("div", { className: "tu-cara" }, cara, el("div", {}, correo, quitar)), subir,
+  const perfil = tuPerfil();
+  v.append(el("div", { className: "tu-cara" }, cara, el("div", {}, correo, quitar)), subir, perfil.caja,
     el("button", { type: "button", className: "peligro", textContent: "Salir de la cuenta", onclick: () => db.auth.signOut({ scope: "local" }) }));
   return async () => {
     ponerCara();
     const { data } = await db.auth.getSession();
     correo.textContent = data.session ? "Entraste como " + data.session.user.email : "";
+    perfil.poner(data.session);
+  };
+}
+
+// Paso 156: tu perfil para compartir proyectos: tu @usuario (con él te invitan) y tu nombre. La foto es la de tu
+// cuenta de Google (la base solo acepta esa). Lo ven solo quienes comparten un proyecto contigo.
+function tuPerfil() {
+  const usuario = el("input", { placeholder: "tu_usuario", ariaLabel: "Tu @usuario", autocomplete: "off", spellcheck: false,
+    pattern: "[a-z0-9_]{3,20}", title: "De 3 a 20 letras minúsculas, números o _" });
+  const nombre = el("input", { placeholder: "Tu nombre", ariaLabel: "Tu nombre", maxLength: 60 });
+  let sesion = null;
+  const guardar = el("form", { className: "tu-perfil", onsubmit: async (e) => {
+    e.preventDefault();
+    const u = usuario.value.trim().replace(/^@/, "").toLowerCase();
+    if (!/^[a-z0-9_]{3,20}$/.test(u)) return avisar("El @usuario lleva de 3 a 20 letras minúsculas, números o _ (sin espacios ni tildes).");
+    const meta = sesion?.user.user_metadata ?? {}, foto = meta.avatar_url ?? meta.picture;
+    const { error } = await db.from("perfiles").upsert({ id: sesion.user.id, usuario: u, nombre: nombre.value.trim() || null,
+      foto: /^https:\/\/lh[0-9]\.googleusercontent\.com\//.test(foto ?? "") ? foto : null });
+    if (error) return avisar(error.code === "23505" ? `@${u} ya lo tiene otra persona: prueba otro.` : error.message);
+    avisar("Perfil guardado. Te pueden invitar como @" + u + ".");
+    recargar();
+  } }, el("h4", { className: "ajuste", textContent: "Tu perfil (para compartir proyectos)" }),
+  el("label", {}, el("span", { textContent: "@" }), usuario), nombre, el("button", { className: "principal", textContent: "Guardar" }));
+  return {
+    caja: guardar,
+    poner(s) {
+      sesion = s;
+      const p = s && datos.perfiles.get(s.user.id);
+      if (guardar.contains(document.activeElement)) return; // escribiendo: no se pisa
+      usuario.value = p?.usuario ?? "";
+      nombre.value = p?.nombre ?? s?.user.user_metadata?.full_name ?? "";
+    },
   };
 }
 

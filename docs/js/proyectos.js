@@ -10,7 +10,8 @@
 // su proyecto, en «Subproyectos», con su misma tarjeta. Las tareas de un subproyecto cuentan también en el de arriba
 // (el tablero dice de cuál es cada una); las notas, solo en el proyecto donde están.
 // Los widgets no saben de proyectos más allá de MUESTRA: otra vista puede reusarlos con otro tipo.
-import { el, datos, dia, hora, colorDe, colorDeProyecto, cajasDe, areaDe, proyectoDe, dentroDe, escribible, escribiendoEn, sinTildes, conNodo } from "./base.js";
+import { el, datos, dia, hora, colorDe, colorDeProyecto, cajasDe, areaDe, proyectoDe, dentroDe, escribible, escribiendoEn, sinTildes, conNodo, rolEn, nombreDe } from "./base.js";
+import { botonCompartir, invitaciones } from "./compartir.js";
 import { hoyTexto, diasEntre, corto } from "./fechas.js";
 import { cambiar, cambiarProps, completar } from "./acciones.js";
 import { mostrarPanel, formulario, camposDe, tienePropiedad } from "./panel.js";
@@ -28,7 +29,8 @@ const terminada = (n) => n.estado === "Hecho";
 const estadoDe = (t) => t.estado ?? "Por hacer";
 const porNombre = (a, b) => a.titulo.localeCompare(b.titulo, "es");
 const porCercania = (a, b) => (dia(a.fecha) || "9999").localeCompare(dia(b.fecha) || "9999"); // las con fecha primero, la más cercana arriba
-const de = (clave, caja) => datos.nodos.filter((n) => n.tipos.clave === clave && n.estado !== "Inbox" && cajasDe(n.id).includes(caja));
+// datos.todos (paso 156): en un proyecto compartido salen también las tareas que le tocan a otra persona.
+const de = (clave, caja) => datos.todos.filter((n) => n.tipos.clave === clave && n.estado !== "Inbox" && cajasDe(n.id).includes(caja));
 const punto = (n) => {
   const i = el("i", { className: "punto" });
   i.style.setProperty("--c", n.tipos.clave === "proyecto" ? colorDeProyecto(n.id) : colorDe(n.tipos.clave));
@@ -75,7 +77,8 @@ export function galeria(v, ctx) {
   const buscar = el("input", { type: "search", placeholder: "Buscar un proyecto…", ariaLabel: "Buscar un proyecto" });
   const filtros = el("div", { className: "segmento", role: "group", ariaLabel: "Mostrar" });
   const grilla = el("div", { className: "tarjetas-proyectos" });
-  v.append(el("div", { className: "barra-galeria" }, buscar, filtros,
+  const invitado = el("div"); // paso 156: las invitaciones a proyectos compartidos, si hay
+  v.append(invitado, el("div", { className: "barra-galeria" }, buscar, filtros,
     el("button", { className: "principal", textContent: "+ Nuevo proyecto", onclick: () => formulario(null, { tipos: [MUESTRA] }) })), grilla);
   buscar.oninput = () => dibujar();
   return dibujar;
@@ -86,6 +89,7 @@ export function galeria(v, ctx) {
     grilla.classList.toggle("animar", !v.checkVisibility());
     v.hidden = !!cajaDe(ctx);
     if (v.hidden) return ctx.barra.replaceChildren(); // el resumen es de la galería: con un proyecto abierto no se ve
+    invitado.replaceChildren(invitaciones());
     const todas = datos.nodos.filter(esCaja), ritmos = new Map(todas.map((n) => [n.id, ritmo(n)]));
     const activas = todas.filter((n) => !terminada(n) && n.estado !== "Esperando");
     const pendientes = activas.flatMap((n) => ritmos.get(n.id).pendientes);
@@ -121,7 +125,7 @@ function tarjeta(n, r, i, abrir, conDonde = true) {
   const t = el("button", { className: "tarjeta-proyecto", onclick: abrir }, tapa,
     el("span", { className: "cuerpo" },
       el("span", { className: "nombre" },
-        el("span", {}, el("small", { textContent: [donde, n.estado, cuantosSub(n.id)].filter(Boolean).join(" · ") }), el("b", { textContent: n.titulo })),
+        el("span", {}, el("small", { textContent: [donde, n.estado, cuantosSub(n.id), compartidoCon(n)].filter(Boolean).join(" · ") }), el("b", { textContent: n.titulo })),
         anillo(r.hecho)),
       el("span", { className: "sigue" }, icono("flecha"),
         el("span", { textContent: sig?.titulo ?? (r.ts.length ? "Todo hecho" : "Sin tareas todavía") }),
@@ -134,6 +138,9 @@ function tarjeta(n, r, i, abrir, conDonde = true) {
   t.style.setProperty("--i", i);
   return t;
 }
+
+// Paso 156: si es un proyecto compartido, con quién: «compartido» si es tuyo, «de Ana» si es de otra persona.
+const compartidoCon = (n) => n.compartido_en === n.id && (rolEn(n) === "dueño" ? "compartido" : "de " + nombreDe(n.owner_id));
 
 // ---------- cabecera ----------
 export function cabecera(v, ctx) {
@@ -160,6 +167,7 @@ export function cabecera(v, ctx) {
         e.currentTarget.ariaExpanded = String(!foto.hidden);
         if (!foto.hidden) foto.querySelector("input").focus();
       } }) : "",
+      n.tipos.clave === "proyecto" ? botonCompartir(n) : "",
       el("button", { textContent: "Editar todo", onclick: editar }),
       puedeTerminar ? el("button", { textContent: terminada(n) ? "Reabrir" : "✓ Terminar",
         onclick: () => cambiar(n, { estado: terminada(n) ? "En curso" : "Hecho" }) }) : "");

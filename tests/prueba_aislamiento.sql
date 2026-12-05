@@ -63,11 +63,11 @@ do $$ declare n int; begin
   exception when raise_exception then
     if sqlerrm like 'FALLA%' then raise; end if;
   end;
-  -- Ni regalarle algo suyo a A: la seguridad por fila no deja escribir a nombre de otro.
+  -- Ni regalarle algo suyo a A: el dueño de un nodo no se cambia (paso 156; antes lo frenaba la seguridad por fila).
   begin
     update nodos set owner_id = 'aaaaaaaa-0000-0000-0000-00000000000a' where id = 'bbbbbbbb-0000-0000-0000-0000000000c1';
     raise exception 'FALLA: B le pasó su nodo a A';
-  exception when insufficient_privilege then null;
+  exception when insufficient_privilege or raise_exception then if sqlerrm like 'FALLA%' then raise; end if;
   end;
 end $$;
 
