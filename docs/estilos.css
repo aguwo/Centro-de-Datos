@@ -753,11 +753,10 @@ form.nodo input.check { width: auto; }
 .grilla-hora button:hover { background: var(--vidrio-fuerte); }
 .grilla-hora button[aria-pressed="true"] { background: var(--acento-fondo); color: var(--sobre-acento); font-weight: 600; }
 /* Paso 148: los días de la semana de un hábito, L M M J V S D, y debajo cómo queda */
-.elegir-dias { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.elegir-dias div { display: flex; gap: 6px; }
-.elegir-dias button { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; transition: background-color .15s, color .15s; }
+/* Los siete caben siempre: se achican con el ancho (hasta 34 px) en vez de salirse por el borde */
+.elegir-dias { display: flex; gap: 4px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.elegir-dias button { flex: 1 1 0; min-width: 0; max-width: 34px; aspect-ratio: 1; padding: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; transition: background-color .15s, color .15s; }
 .elegir-dias button[aria-pressed="true"] { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); }
-.elegir-dias small { color: var(--suave); font-size: 12px; }
 /* Qué crear: un botón por tipo, con su color */
 .tipos { display: flex; flex-wrap: wrap; gap: 6px; }
 .tipos button { display: flex; align-items: center; gap: 6px; border-color: var(--linea); }
