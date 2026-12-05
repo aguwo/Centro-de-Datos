@@ -21,18 +21,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
   <!-- ?v= cambia cuando cambian los estilos: así el navegador no usa los de antes que tenía guardados -->
-  <link rel="stylesheet" href="estilos.css?v=140">
+  <link rel="stylesheet" href="estilos.css?v=141">
 </head>
 <body>
   <div class="fondo" aria-hidden="true"></div>
 
   <section id="login" class="centro vidrio oculto">
     <h1>Martita</h1>
-    <p>Entra con tu correo. Te llega un enlace para iniciar sesión.</p>
-    <form id="form-login">
-      <input id="correo" type="email" placeholder="tu@correo.cl" required>
-      <button class="principal">Enviar enlace</button>
-    </form>
+    <!-- Paso 144: se entra con Google, sin correos de por medio (el enlace del correo se caía con varios usuarios) -->
+    <p>Entra con tu cuenta de Google. La primera vez se crea tu centro de datos, vacío y solo tuyo.</p>
+    <button id="entrar-google" type="button" class="principal entrar-google"><svg class="logo-google" viewBox="0 0 48 48" width="18" height="18" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.2C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 2.9-2.2 5.4-4.7 7.1l7.6 5.9c4.4-4.1 6.9-10.1 6.9-17.5z"/><path fill="#FBBC05" d="M10.5 28.5c-.5-1.4-.8-2.9-.8-4.5s.3-3.1.8-4.5l-7.9-6.2C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6.2z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.2 0-11.5-4.2-13.4-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg><span>Entrar con Google</span></button>
   </section>
 
   <!-- Paso 53: sin barra arriba. «Salir» está en Ajustes y «+ Nuevo» abajo a la derecha -->

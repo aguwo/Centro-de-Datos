@@ -35,11 +35,8 @@
 
     <section id="login" class="oculto">
       <h1>Inicia sesión</h1>
-      <p>Te mandamos un enlace a tu correo para entrar y seguir con la autorización.</p>
-      <form id="form-login">
-        <input id="correo" type="email" placeholder="tu@correo.cl" required>
-        <div class="botones"><button class="principal">Enviar enlace</button></div>
-      </form>
+      <p>Entra con tu cuenta de Google para seguir con la autorización.</p>
+      <div class="botones"><button id="entrar-google" type="button" class="principal">Entrar con Google</button></div>
     </section>
 
     <section id="permiso" class="oculto">
@@ -72,7 +69,7 @@
   async function iniciar() {
     if (!authorizationId) { mostrar(null); return avisar("Falta authorization_id. Esta página se abre sola cuando conectas una aplicación."); }
 
-    // 2. ¿Hay sesión? Si no, pedir el correo. El enlace del correo vuelve a esta misma URL.
+    // 2. ¿Hay sesión? Si no, entrar con Google, que vuelve a esta misma URL.
     const { data: { session } } = await db.auth.getSession();
     if (!session) return mostrar("login");
 
@@ -89,10 +86,10 @@
     mostrar("permiso");
   }
 
-  $("form-login").onsubmit = async (e) => {
-    e.preventDefault();
-    const { error } = await db.auth.signInWithOtp({ email: $("correo").value, options: { emailRedirectTo: location.href } });
-    avisar(error ? error.message : "Revisa tu correo y abre el enlace desde este mismo navegador.");
+  // Paso 144: con Google. Vuelve a esta misma URL (con su authorization_id) y sigue sola.
+  $("entrar-google").onclick = async () => {
+    const { error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.href } });
+    if (error) avisar(error.message);
   };
 
   // 4. Aprobar o rechazar: Supabase redirige solo de vuelta a la aplicación (Claude).
@@ -105,7 +102,7 @@
     if (error) avisar(error.message);
   };
 
-  // Al volver del enlace del correo, la sesión llega después de cargar la página.
+  // Al volver de Google, la sesión llega después de cargar la página.
   db.auth.onAuthStateChange((evento) => { if (evento === "SIGNED_IN") iniciar(); });
   iniciar();
 </script>
