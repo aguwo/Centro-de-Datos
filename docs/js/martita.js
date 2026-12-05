@@ -19,7 +19,7 @@
 //
 // Avisos: una función más en AVISOS. Devuelve una lista de { icono, tono, texto, boton, hacer }.
 // tono: "alerta" (rojo), "aviso" (amarillo) o "acento"; los más urgentes van primero.
-import { db, el, $, avisar } from "./base.js";
+import { db, el, $, avisar, sesion } from "./base.js";
 import { icono } from "./dibujos.js";
 import { APARTADOS } from "./apartados.js";
 import { ir, cajon, pendientesDeApartados } from "./carcasa.js";
@@ -148,7 +148,8 @@ function desconectar() {
   vigilarEspera();
 }
 // Con sesión se escucha desde el comienzo (así el botón brilla si Martita te escribe con el cajón cerrado).
-db.auth.onAuthStateChange((_evento, sesion) => setTimeout(() => (sesion ? conectar() : desconectar()))); // fuera del aviso de Supabase, como pide su guía
+// Paso 143: solo si eres dueño del servidor (base.js avisa con «dueno» al saberlo y al salir).
+document.addEventListener("dueno", () => { sesion.dueno ? conectar() : desconectar(); if (abierto()) dibujarMensajes(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && C.conectado) { traer(); marcarVisto(); } });
 
 // Mientras esperas una respuesta: se pregunta cada 4 s (por si el tiempo real se cortó) y se redibuja la espera.
@@ -233,13 +234,15 @@ export function dibujarMartita() {
   if (abierto()) dibujarAvisos();
 }
 export function alAbrirMartita() {
-  conectar();
-  conectarServidor().then(() => { C.servidor = true; dibujarEstado(); }, () => {});
+  if (sesion.dueno !== false) {
+    conectar();
+    conectarServidor().then(() => { C.servidor = true; dibujarEstado(); }, () => {});
+  }
   dibujarAvisos();
   dibujarMensajes();
   bajar();
   marcarVisto();
-  if (matchMedia("(hover: hover)").matches) $("chat-texto").focus({ preventScroll: true }); // en el teléfono no: abriría el teclado
+  if (sesion.dueno !== false && matchMedia("(hover: hover)").matches) $("chat-texto").focus({ preventScroll: true }); // en el teléfono no: abriría el teclado
 }
 
 function alCambiar() {
@@ -253,7 +256,7 @@ function dibujarEstado() {
   const t = $("chat-estado");
   if (!t) return;
   const vivo = enLinea();
-  t.textContent = !C.servidor ? "" : vivo ? "En línea" : "El servidor no responde: te leerá cuando vuelva";
+  t.textContent = !C.servidor || sesion.dueno === false ? "" : vivo ? "En línea" : "El servidor no responde: te leerá cuando vuelva";
   t.dataset.vivo = vivo;
   $("martita").classList.toggle("pensando", esperando().some((f) => f.estado === "procesando"));
 }
@@ -288,9 +291,26 @@ function pieza(clave, firma, armar) {
   return x;
 }
 
+// Paso 143: el chat es solo de la cuenta dueña del servidor (decisión 2026-12-05, opción c). Las demás ven sus avisos
+// y, en vez del chat, cómo hablar con su propia IA.
+function soloDelDueno() {
+  return el("div", { className: "chat-hola chat-solo-dueno" }, icono("martita"),
+    el("b", { textContent: "Este chat es de otra cuenta" }),
+    el("p", { textContent: "Martita vive en el servidor de su dueño, así que este chat es solo de esa cuenta." }),
+    el("p", { textContent: "Puedes conectar tu propia IA (Claude, ChatGPT u otra) a tu centro de datos y hablarle desde su app." }),
+    el("button", { type: "button", className: "pildora", textContent: "Conectar tu IA", onclick: () => { cajon("martita", false); ir("ajustes"); } }));
+}
+
 function dibujarMensajes() {
   const lista = $("chat-mensajes");
   if (!lista) return;
+  const ajeno = sesion.dueno === false;
+  $("chat-form").hidden = ajeno;
+  if (ajeno) {
+    if (!lista.querySelector(".chat-solo-dueno")) { elementos.clear(); lista.replaceChildren(soloDelDueno()); }
+    return dibujarEstado();
+  }
+  lista.querySelector(".chat-solo-dueno")?.remove();
   const estabaAbajo = cerca(), antes = lista.lastElementChild;
   const hijos = [];
   if (C.error) hijos.push(pieza("error", C.error, () => el("p", { className: "chat-error", role: "alert", textContent: C.error })));

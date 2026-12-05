@@ -6,7 +6,7 @@
 // Paso 99: el escritorio y los apartados no se confunden. En la barra (y en el dock del teléfono) el escritorio es un
 // solo botón, separado de los apartados por una rayita; en el teléfono sus secciones se recorren deslizando de lado o
 // con las pastillas de arriba. Cada sección que tiene "abre" lleva «Abrir Finanzas ›» junto a su título.
-import { $, el } from "./base.js";
+import { $, el, sesion } from "./base.js";
 import { icono } from "./dibujos.js";
 import { APARTADOS, CAJONES } from "./apartados.js";
 import { iniciarEscritorio, enEscritorio, escritorioActivo, alCambiarDeModo, mirar } from "./escritorio.js";
@@ -26,8 +26,9 @@ export const apartadoActual = () => actual.id;
 
 // Muestra un apartado y esconde los demás. Queda en la dirección (#mapa) para volver con atrás o recargar.
 // Si está en el escritorio, se ven todos los del escritorio y la cámara va hasta él.
+const ajeno = (x) => x.soloDueno && sesion.dueno === false; // paso 143: el Servidor, para otra cuenta
 export function ir(id) {
-  actual = APARTADOS.find((a) => a.id === id) ?? APARTADOS[0];
+  actual = APARTADOS.find((a) => a.id === id && !ajeno(a)) ?? APARTADOS[0];
   const juntos = enEscritorio(actual);
   for (const a of APARTADOS) $(a.id).classList.toggle("oculto", a !== actual && !(juntos && enEscritorio(a)));
   $("escritorio").classList.toggle("oculto", !actual.lugar);
@@ -130,7 +131,7 @@ export function dibujarTodo() {
 // Lo nuevo que no está en tu orden va al final, y lo que va "abajo" (Ajustes), después de todo. Cada uno: { x (el apartado o cajón), clase, accion }.
 // Las secciones del escritorio también vienen (Ajustes las necesita), pero la barra no les pone botón: van en "Escritorio".
 export function entradasDeLaBarra() {
-  const lista = APARTADOS.map((a) => ({ x: a, clase: "apartado", accion: () => ir(a.id) }));
+  const lista = APARTADOS.filter((a) => !ajeno(a)).map((a) => ({ x: a, clase: "apartado", accion: () => ir(a.id) }));
   const conLugar = APARTADOS.findIndex((a) => a.lugar);
   if (conLugar >= 0) lista.splice(conLugar, 0, { x: ESCRITORIO, clase: "escritorio", accion: () => ir(enElEscritorio.id) });
   lista.push(...CAJONES.map((c) => ({ x: c, clase: "cajon", accion: () => cajon(c.id) })));
@@ -311,6 +312,7 @@ export function iniciarCarcasa() {
   new ResizeObserver(pastillas).observe($("pastillas")); // al aparecer la app (entraste) o girar el teléfono, la elegida vuelve al medio
   deslizar();
   document.addEventListener("barra", armarDock); // cambiaste la barra en Ajustes (apariencia.js avisa)
+  document.addEventListener("dueno", () => { armarDock(); if (ajeno(actual)) ir(APARTADOS[0].id); }); // paso 143
   document.addEventListener("datos", insignias);
   document.addEventListener("insignias", insignias); // paso 137: lo que cambia sin recargar datos (el servidor dejó de responder)
   setInterval(insignias, 10 * 60e3);

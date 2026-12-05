@@ -4,6 +4,17 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY } from "../config.js";
 
 export const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+// Paso 143: ¿la cuenta con que entraste es dueña del servidor? El servidor y el chat con Martita son solo suyos (SQL 0033;
+// decisión 2026-12-05: las otras cuentas hablan con su IA desde su propia app). null mientras no se sabe.
+// Al saberlo (o al salir) se avisa con el evento «dueno». Si la base todavía no tiene el SQL 0033, todo sigue como antes.
+export const sesion = { dueno: null };
+db.auth.onAuthStateChange((_evento, s) => setTimeout(async () => { // fuera del aviso de Supabase, como pide su guía
+  let dueno = null;
+  if (s) { const { data, error } = await db.rpc("es_dueno_del_servidor"); dueno = error ? true : data === true; }
+  if (dueno === sesion.dueno) return;
+  sesion.dueno = dueno;
+  document.dispatchEvent(new Event("dueno"));
+}));
 // Paso 106: el zoom de la web (Ajustes o clic derecho) agranda todo con CSS zoom en el <html>. El mouse (clientX)
 // y getBoundingClientRect miden en px de pantalla, pero left/top/transform se escriben en px de la web:
 // enLaWeb() pasa de unos a otros (con zoom 125%, 125 px de pantalla son 100 de la web).
