@@ -97,7 +97,7 @@ export const CLASES: Record<string, string> = {
   gasto: "nodo = cuenta de donde salió, otro = categoría, valor = monto, unidad = CLP",
   ingreso: "nodo = cuenta donde entró, valor = monto, unidad = CLP",
   transferencia: "nodo = cuenta de origen, otro = cuenta destino, valor = monto, unidad = CLP",
-  habito: "nodo = el hábito cumplido, valor = 1",
+  habito: "nodo = el hábito cumplido, valor = 1. Un registro por check: si su prop veces es 8 (ej. vasos de agua), queda listo ese día con 8 registros",
   medida: "nodo = lo que se mide (ej. el objetivo de subir de peso), valor y unidad (ej. 52.2 kg)",
   comida: "nodo = alimento o receta, valor = gramos o porciones (ver unidad)",
   riego: "nodo = la planta",
