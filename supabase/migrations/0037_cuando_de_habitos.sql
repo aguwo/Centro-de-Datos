@@ -1,3 +1,4 @@
+-- YA NO HACE FALTA PEGAR ESTE: el SQL 0039 (paso 157) hace todo lo de los hábitos de una vez.
 -- Paso 150: el «cuándo» de un hábito queda en tres campos limpios, uno por cosa.
 --   Días   qué días toca, con botones L M M J V S D (tipo dias_semana; se guarda como texto, "Lunes y jueves")
 --   Hora   a qué hora empieza, "08:00" (paso 146)
