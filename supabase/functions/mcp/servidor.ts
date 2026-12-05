@@ -495,6 +495,9 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "conectar_nodos",
     description: "Crea una conexión dirigida entre dos nodos, ej. tarea --bloqueado_por--> tarea, o nota --trata_sobre--> ramo. " +
+      "Relaciones de siempre (las mismas de la web): relacionado_con, bloqueado_por, depende_de, aporta_a, trata_sobre, usa, sigue_a, " +
+      "inspirado_en; se puede usar otra (en minúsculas con _). Si existía y se había quitado, vuelve. " +
+      "En un proyecto compartido: entre dos cosas del proyecto la ven todos sus miembros; con algo de afuera, solo quien la crea. " +
       "Para poner algo dentro de una carpeta no se conecta: usa mover_nodos.",
     inputSchema: {
       type: "object",

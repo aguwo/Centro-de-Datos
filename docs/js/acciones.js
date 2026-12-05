@@ -1,7 +1,7 @@
 // Lo que la web le cambia a tus datos. Todas escriben en la base y el tiempo real redibuja todo solo.
 // Así cada vista solo dice QUÉ hacer (completar, posponer...) y nunca cómo se escribe.
 // Paso 89: cambiar un nodo y anotar o borrar un registro se ven al instante (escribir con alTiro, base.js).
-import { db, escribir, datos, avisar, recargar, cajasDe, dia, sinHora, rolEn, vaEnTusListas } from "./base.js";
+import { db, escribir, datos, avisar, recargar, pedirRecarga, cajasDe, dia, sinHora, rolEn, vaEnTusListas } from "./base.js";
 import { conHoraISO, sinHoraISO, sumarDias, diasEntre, horaDecimal } from "./fechas.js";
 
 const nodos = () => db.from("nodos");
@@ -19,11 +19,14 @@ export async function crear(clave, campos, { dentro, conexion, enfocar = true } 
   await recargar(enfocar ? data.id : undefined);
   return data.id;
 }
-// Conecta un nodo con otro: conexion = { relacion, destino_id }. Sin destino no hace nada.
+// Conecta un nodo con otro: conexion = { relacion, destino_id }. Sin destino no hace nada. Devuelve si resultó.
+// Si esa misma conexión existió y se quitó, vuelve a estar vigente (paso 159; antes daba error de «duplicada»).
 export async function conectar(origen_id, conexion) {
-  if (!conexion?.destino_id) return;
-  const { error } = await db.from("conexiones").insert({ origen_id, ...conexion });
-  if (error) avisar("La conexión falló: " + error.message);
+  if (!conexion?.destino_id) return false;
+  const { error } = await db.from("conexiones").upsert({ origen_id, ...conexion, valido_hasta: null }, { onConflict: "origen_id,relacion,destino_id" });
+  if (error) { avisar("La conexión falló: " + error.message); return false; }
+  pedirRecarga();
+  return true;
 }
 // ¿Algo de tipo «clave» puede ir dentro de la carpeta «destino_id»? Lo dice la carpeta: su tipo.contiene (paso 130).
 export function cabe(clave, destino_id) {
@@ -46,7 +49,7 @@ export function porQueNoVa(n, destino_id) {
   if (!cabe(n.tipos.clave, destino_id)) return `«${n.titulo}» (${n.tipos.nombre}) no puede ir dentro de «${d.titulo}» (${d.tipos.nombre}).`;
 }
 // Quitar una conexión: no se borra, se cierra (valido_hasta), así queda la historia. Se deja de ver al tiro.
-export const desconectar = (c) => escribir(db.from("conexiones").update({ valido_hasta: new Date().toISOString() }).eq("id", c.id),
+export const desconectar = (c) => !soloLectura(datos.nodo.get(c.compartido_en)) && escribir(db.from("conexiones").update({ valido_hasta: new Date().toISOString() }).eq("id", c.id),
   () => { datos.conexiones = datos.conexiones.filter((x) => x.id !== c.id); });
 export const cambiar = (n, cambios) => !soloLectura(n) && escribir(nodos().update(cambios).eq("id", n.id), () => {
   if (!cambios.archivado) {

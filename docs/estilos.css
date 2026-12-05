@@ -2734,3 +2734,20 @@ dialog.bienvenida::backdrop { background: rgba(0,0,0,.45); backdrop-filter: blur
 form.tu-perfil { display: grid; gap: 8px; margin: 12px 0; }
 form.tu-perfil label { display: flex; align-items: center; gap: 4px; }
 form.tu-perfil label input { flex: 1; }
+
+/* Paso 159: conectar como una frase (conectar.js) */
+.conectar-nuevo { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--vidrio-fuerte); border: 1px solid var(--linea); }
+.conectar-nuevo .fila { display: flex; gap: 6px; align-items: center; }
+.conectar-nuevo .fila.final { justify-content: space-between; }
+.conectar-nuevo input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--linea); border-radius: 9px; background: var(--vidrio); color: var(--texto); font: inherit; }
+.conectar-nuevo .pista { color: var(--suave); font-size: 12.5px; min-height: 1em; }
+.conectar-nuevo .candidatos button[aria-selected="true"] { background: var(--resalte); }
+.conectar-nuevo .candidatos .que { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.conectar-nuevo .candidatos .que small { margin: 0; }
+.conectar-nuevo .frase { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; font-size: 14.5px; }
+.conectar-nuevo .punta { display: inline-flex; align-items: center; gap: 6px; }
+.conectar-nuevo .verbo { padding: 2px 9px; border-radius: 99px; background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--acento); font-weight: 600; }
+.conectar-nuevo .relaciones { display: flex; flex-wrap: wrap; gap: 5px; }
+.conectar-nuevo .relaciones button { padding: 4px 10px; border-radius: 99px; font-size: 12.5px; }
+.conectar-nuevo .relaciones button[aria-pressed="true"] { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); }
+.plano-grafo line.privada { stroke: var(--acento); stroke-dasharray: 2 4; }
