@@ -458,6 +458,8 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 /* Entrada */
 .centro { max-width: 400px; margin: 12vh auto 0; padding: 28px; border-radius: 20px; }
 .centro h1 { margin: 0 0 4px; }
+.entrar-google { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 8px; }
+.entrar-google .logo-google { flex: none; background: #fff; border-radius: 50%; padding: 2px; box-sizing: content-box; }
 .centro input { width: 100%; padding: 10px 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--vidrio-fuerte); margin: 8px 0 12px; }
 
 .columna { display: grid; gap: 24px; min-width: 0; }

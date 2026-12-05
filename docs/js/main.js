@@ -46,22 +46,21 @@ iniciarNuevo();
 iniciarPostits();
 iniciarRevision();
 
-// Sesión: un enlace al correo (Supabase Auth). Sin sesión se ve solo el formulario de entrada.
+// Sesión: con Google (Supabase Auth, paso 144). Sin sesión se ve solo el botón para entrar.
 const SOLO_CON_SESION = ["nuevo", "revisar", "cajones", "app", "dock", "asa"];
 function mostrarApp(conSesion) {
   $("login").classList.toggle("oculto", conSesion);
   for (const id of SOLO_CON_SESION) $(id).classList.toggle("oculto", !conSesion);
 }
-$("form-login").onsubmit = async (e) => {
-  e.preventDefault();
-  // El enlace vuelve a la web sin el #apartado: Supabase usa la parte después del # para entregar la sesión.
-  const { error } = await db.auth.signInWithOtp({ email: $("correo").value, options: { emailRedirectTo: location.origin + location.pathname } });
-  avisar(error ? error.message : "Revisa tu correo y abre el enlace desde este navegador.");
+$("entrar-google").onclick = async () => {
+  // Google vuelve a la web sin el #apartado: Supabase usa la parte después del # para entregar la sesión.
+  const { error } = await db.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + location.pathname } });
+  if (error) avisar(`No pude abrir Google: ${error.message}`);
 };
-// Si el enlace del correo venció o ya se usó, Supabase vuelve con #error_description=...; se muestra en vez de nada.
+// Si Google o Supabase no dejaron entrar, vuelven con error_description (en el # o en ?...); se muestra en vez de nada.
 const errorDeEntrada = () => {
-  const e = new URLSearchParams(location.hash.slice(1)).get("error_description");
-  return e ? `No pude entrar: ${e}. Pide un enlace nuevo.` : "";
+  const e = new URLSearchParams(location.hash.slice(1)).get("error_description") ?? new URLSearchParams(location.search).get("error_description");
+  return e ? `No pude entrar: ${e}. Prueba otra vez.` : "";
 };
 db.auth.onAuthStateChange((_evento, sesion) => {
   mostrarApp(!!sesion);
