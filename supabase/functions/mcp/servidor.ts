@@ -633,7 +633,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "guardar_tipo",
     description:
-      "Crea un tipo nuevo o personaliza uno existente: nombre, módulo (General, Finanzas...), orden en la leyenda, " +
+      "Crea un tipo nuevo tuyo, o cambia uno que creaste tú (los tipos de todas las cuentas, como tarea o hábito, no se cambian por cuenta): nombre, módulo (General, Finanzas...), orden en la leyenda, " +
       "color, contiene (qué tipos acepta adentro, ['*'] = cualquiera; vacío = no es carpeta), " +
       "propiedades y conexiones. Solo cambia lo que mandes. Mira listar_tipos para ver cómo están hoy.",
     inputSchema: {
