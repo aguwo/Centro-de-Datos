@@ -20,7 +20,7 @@
 import { traerDeLaBase } from "./apariencia.js";
 import "./menu.js"; // paso 106: el clic derecho de toda la web (el zoom) // primero: así la web se pinta con tu estilo desde el comienzo
 import "./clic-derecho.js"; // paso 127: y sobre tus cosas (tareas, eventos...), lo que se les puede hacer
-import { db, $, avisar, recargar, escucharCambios, dejarDeEscuchar } from "./base.js";
+import { db, $, avisar, recargar, escucharCambios, dejarDeEscuchar, escribiendoEn } from "./base.js";
 import { iniciarCarcasa, apartadoActual, dibujarTodo } from "./carcasa.js";
 import { enfocar } from "./mapa.js";
 import { mostrarPanel, refrescarPanel } from "./panel.js";
@@ -32,15 +32,21 @@ import { olvidarAsistente } from "./asistente.js";
 
 iniciarCarcasa();
 
-// Paso 152: la web se actualiza sola al publicarse (sw.js). Y si se publicó mientras la tenías abierta,
-// al volver a la pestaña te ofrece actualizar. document.lastModified es la fecha de la versión que tienes.
+// Paso 152: la web se actualiza sola al publicarse (sw.js). Paso 153: y si se publicó mientras la tenías abierta,
+// al volver a la pestaña se recarga sola (si estás llenando algo, te ofrece «Actualizar» para no perderlo);
+// con la pestaña a la vista, cada 5 minutos revisa y te lo ofrece. document.lastModified = la versión que tienes.
 navigator.serviceWorker?.register("sw.js");
 const tuVersion = Date.parse(document.lastModified);
-document.addEventListener("visibilitychange", async () => {
-  if (document.hidden) return;
+const hayVersionNueva = async () => {
   const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }).catch(() => null);
-  if (Date.parse(r?.headers.get("last-modified")) > tuVersion + 1000) avisar("Hay una versión nueva de la web.", { texto: "Actualizar", hacer: () => location.reload() });
+  return Date.parse(r?.headers.get("last-modified")) > tuVersion + 1000;
+};
+const ofrecer = () => avisar("Hay una versión nueva de la web.", { texto: "Actualizar", hacer: () => location.reload() });
+const ocupado = () => !$("panel").classList.contains("oculto") || !!document.querySelector("dialog[open]") || escribiendoEn(document.body);
+document.addEventListener("visibilitychange", async () => {
+  if (!document.hidden && (await hayVersionNueva())) ocupado() ? ofrecer() : location.reload();
 });
+setInterval(async () => { if (!document.hidden && (await hayVersionNueva())) ofrecer(); }, 5 * 60e3);
 
 // Cada vez que se cargan los datos se dibujan todos los apartados (así cambiar de uno a otro
 // es instantáneo y lo que cambió en otro lado aparece solo).
