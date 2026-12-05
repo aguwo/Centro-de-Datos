@@ -32,10 +32,9 @@ import { olvidarAsistente } from "./asistente.js";
 
 iniciarCarcasa();
 
-// Paso 152: la web se actualiza sola al publicarse (sw.js). Paso 153: y si se publicó mientras la tenías abierta,
+// Paso 152: la web se actualiza sola al publicarse (sw.js, que se instala desde index.html). Paso 153: y si se publicó mientras la tenías abierta,
 // al volver a la pestaña se recarga sola (si estás llenando algo, te ofrece «Actualizar» para no perderlo);
 // con la pestaña a la vista, cada 5 minutos revisa y te lo ofrece. document.lastModified = la versión que tienes.
-navigator.serviceWorker?.register("sw.js");
 const tuVersion = Date.parse(document.lastModified);
 const hayVersionNueva = async () => {
   const r = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }).catch(() => null);
