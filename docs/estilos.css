@@ -735,14 +735,29 @@ form.nodo input, form.nodo select, form.nodo textarea { width: 100%; padding: 8p
 form.nodo textarea { min-height: 90px; resize: vertical; }
 form.nodo select option { background: var(--fondo); }
 form.nodo input.check { width: auto; }
-/* Un día con hora opcional (paso 126): el día ancho y la hora al lado */
-.dia-y-hora { display: flex; gap: 6px; min-width: 0; }
-.dia-y-hora input[type="date"] { flex: 1 1 auto; min-width: 0; }
-.dia-y-hora input[type="time"] { flex: 0 0 auto; width: auto !important; }
-/* Paso 148: los días de la semana de un hábito, L M M J V S D */
-.elegir-dias { display: flex; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.elegir-dias button { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; }
+/* Un día con hora opcional (paso 126): el día ancho y la hora al lado; la grilla de horas se abre debajo, a todo el ancho */
+.dia-y-hora { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.dia-y-hora input[type="date"] { flex: 1 1 0; min-width: 0; }
+.dia-y-hora .elegir-hora { display: contents; }
+/* Paso 150: elegir la hora tocando. Una píldora con la hora y, al tocarla, las 24 horas y los minutos */
+.hora-elegida { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px; font-variant-numeric: tabular-nums; font-weight: 600; }
+.hora-elegida .icono { width: 15px; height: 15px; opacity: .75; }
+.hora-elegida.vacia { color: var(--suave); font-weight: 400; }
+.grilla-hora { flex-basis: 100%; display: grid; gap: 8px; margin-top: 6px; padding: 10px; border: 1px solid var(--linea); border-radius: 14px; background: var(--vidrio); }
+.grilla-hora[hidden] { display: none; }
+.grilla-hora .horas { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.grilla-hora .minutos { display: flex; gap: 4px; }
+.grilla-hora button { padding: 6px 0; border-radius: 9px; font-variant-numeric: tabular-nums; font-size: 13px; border-color: transparent; background: transparent; }
+.grilla-hora .minutos button { flex: 1; }
+.grilla-hora .minutos button:last-child { flex: 1.6; color: var(--suave); }
+.grilla-hora button:hover { background: var(--vidrio-fuerte); }
+.grilla-hora button[aria-pressed="true"] { background: var(--acento-fondo); color: var(--sobre-acento); font-weight: 600; }
+/* Paso 148: los días de la semana de un hábito, L M M J V S D, y debajo cómo queda */
+.elegir-dias { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.elegir-dias div { display: flex; gap: 6px; }
+.elegir-dias button { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 13px; transition: background-color .15s, color .15s; }
 .elegir-dias button[aria-pressed="true"] { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); }
+.elegir-dias small { color: var(--suave); font-size: 12px; }
 /* Qué crear: un botón por tipo, con su color */
 .tipos { display: flex; flex-wrap: wrap; gap: 6px; }
 .tipos button { display: flex; align-items: center; gap: 6px; border-color: var(--linea); }

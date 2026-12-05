@@ -1,10 +1,11 @@
 // El panel lateral: el formulario para crear o editar (ver un nodo es su ficha, ficha.js), y las propiedades de los tipos.
 // Lee de los datos cargados (no del mapa), así funciona igual desde el Inicio.
-import { db, $, el, avisar, datos, colorDe, recargar, dia, hora, sinHora, fijas, FIJA, cajasDe, sinTildes } from "./base.js";
+import { db, $, el, avisar, datos, colorDe, recargar, dia, hora, sinHora, fijas, FIJA, cajasDe } from "./base.js";
 import { enfocar, desenfocar, ajustarMapa } from "./mapa.js";
 import { crear, conectar, cabe, cambiar, cambiarProps } from "./acciones.js";
 import { abrirFicha, refrescarFicha } from "./ficha.js";
-import { conHoraISO, aHora, hhmm, horaDecimal } from "./fechas.js";
+import { icono } from "./dibujos.js";
+import { conHoraISO, aHora, hhmm, horaDecimal, SEMANA, diasQueNombra, textoDeDias } from "./fechas.js";
 
 const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"]; // los mismos del paso 3
 
@@ -44,8 +45,8 @@ function control(p, v) {
     case "numero": return el("input", { type: "number", step: "any", value: v ?? "" });
     case "fecha": return diaYHora(v);
     case "fecha_hora": return el("input", { type: "datetime-local", value: v ? `${dia(v)}T${horaDeControl(v) || "00:00"}` : "" });
-    case "hora": return el("input", { type: "time", step: 300, value: v ?? "", title: "Hora (opcional)" }); // solo la hora del día, ej. "08:00"
-    case "dias_semana": return diasSemana(v);
+    case "hora": return elegirHora(v); // solo la hora del día, ej. "08:00"
+    case "dias_semana": return elegirDias(v);
     case "enlace": return el("input", { type: "url", value: v ?? "", placeholder: "https://…" });
     case "imagen": return el("input", { type: "url", value: v ?? "", placeholder: "https://… (el enlace a una foto)" });
     default: return el("input", { value: v ?? "" });
@@ -56,39 +57,61 @@ function control(p, v) {
 const horaDeControl = (v) => (v && !sinHora(new Date(v)) ? hhmm(horaDecimal(v)) : "");
 // Un día con hora opcional (paso 126): el día y al lado la hora. Sin hora queda para todo el día.
 // Se guarda como antes ("2026-11-20") si no tiene hora, o como fecha completa si la tiene.
-function diaYHora(v) {
-  return el("span", { className: "dia-y-hora" },
-    el("input", { type: "date", value: dia(v) ?? "", ariaLabel: "Día" }),
-    el("input", { type: "time", step: 900, value: horaDeControl(v), ariaLabel: "Hora (opcional)", title: "Hora (opcional): déjala vacía si es para todo el día" }));
-}
+const diaYHora = (v) => el("span", { className: "dia-y-hora" }, el("input", { type: "date", value: dia(v) ?? "", ariaLabel: "Día" }), elegirHora(horaDeControl(v)));
 const leerDiaYHora = (c) => {
-  const [d, h] = c.querySelectorAll("input");
-  return !d.value ? null : h.value ? conHoraISO(d.value, aHora(h.value)) : d.value;
+  const d = c.querySelector("input").value, h = c.querySelector(".elegir-hora").value;
+  return !d ? null : h ? conHoraISO(d, aHora(h)) : d;
 };
 
+// Paso 150: elegir una hora tocando, sin escribir. Un botón con la hora («Sin hora» si no tiene) abre debajo
+// las 24 horas y los minutos (00, 15, 30, 45): tocar la hora la pone, tocar los minutos la pone y cierra.
+// Guarda el valor en c.value ("08:30" o "") y avisa con un "change", como un campo normal.
+const MINUTOS = ["00", "15", "30", "45"];
+function elegirHora(v) {
+  const c = el("span", { className: "elegir-hora" });
+  const boton = el("button", { type: "button", className: "hora-elegida", onclick: () => (grilla.hidden = !grilla.hidden) });
+  const opcion = (texto, alTocar) => el("button", { type: "button", textContent: texto, onclick: alTocar });
+  const horas = Array.from({ length: 24 }, (_, h) => opcion(String(h).padStart(2, "0"), () => poner(`${horas[h].textContent}:${c.value.slice(3) || "00"}`)));
+  const minutos = MINUTOS.map((m) => opcion(":" + m, () => { poner(`${c.value.slice(0, 2) || "08"}:${m}`); grilla.hidden = true; }));
+  const quitar = opcion("Sin hora", () => { poner(""); grilla.hidden = true; });
+  const grilla = el("div", { className: "grilla-hora", hidden: true },
+    el("div", { className: "horas" }, ...horas), el("div", { className: "minutos" }, ...minutos, quitar));
+  function poner(x, avisar = true) {
+    c.value = x;
+    boton.replaceChildren(icono("reloj"), x || "Sin hora");
+    boton.classList.toggle("vacia", !x);
+    horas.forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === x.slice(0, 2))));
+    minutos.forEach((b) => b.setAttribute("aria-pressed", String(b.textContent === ":" + x.slice(3))));
+    if (avisar) c.dispatchEvent(new Event("change", { bubbles: true }));
+  }
+  poner(v ?? "", false);
+  c.append(boton, grilla);
+  return c;
+}
+
 // Paso 148: los días de la semana (los de un hábito) como botones L M M J V S D: se tocan para marcarlos.
-// Se guarda como texto ("Lunes, miércoles y viernes"), el mismo que se escribía antes, así la web y el agente
-// lo leen igual. Sin ninguno marcado no se guarda nada: toca todos los días.
-const SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
-function diasSemana(v) {
-  const dice = sinTildes(v);
-  const boton = (d) => el("button", { type: "button", textContent: d[0], title: d, ariaLabel: d, ariaPressed: String(dice.includes(sinTildes(d))),
-    onclick: (e) => e.currentTarget.setAttribute("aria-pressed", String(e.currentTarget.getAttribute("aria-pressed") !== "true")) });
-  return el("fieldset", { className: "elegir-dias", title: "Sin ninguno marcado: todos los días" }, ...SEMANA.map(boton));
+// Debajo dice cómo queda ("Lunes a viernes" se lee "Lunes, martes, miércoles, jueves y viernes"). Se guarda como
+// texto (fechas.js), el mismo que se escribía antes. Sin ninguno marcado no se guarda nada: toca todos los días.
+function elegirDias(v) {
+  const marcados = new Set(v ? diasQueNombra(v) : []);
+  const resumen = el("small");
+  const contar = () => (resumen.textContent = textoDeDias(leerDias(c)) ?? "Todos los días (no marcaste ninguno)");
+  const boton = (d, i) => el("button", { type: "button", textContent: d[0], title: d, ariaLabel: d, ariaPressed: String(marcados.has(i)), onclick: (e) => {
+    e.currentTarget.setAttribute("aria-pressed", String(e.currentTarget.getAttribute("aria-pressed") !== "true"));
+    contar();
+    c.dispatchEvent(new Event("change", { bubbles: true }));
+  } });
+  const c = el("fieldset", { className: "elegir-dias" }, el("div", {}, ...SEMANA.map(boton)), resumen);
+  contar();
+  return c;
 }
-function leerDiasSemana(c) {
-  const si = [...c.querySelectorAll("button")].filter((b) => b.getAttribute("aria-pressed") === "true").map((b) => b.title);
-  if (!si.length) return null;
-  if (si.length === 7) return "Todos los días";
-  const [primero, ...resto] = si.map((d, i) => (i ? d.toLowerCase() : d));
-  return resto.length ? `${[primero, ...resto.slice(0, -1)].join(", ")} y ${resto.at(-1)}` : primero;
-}
+const leerDias = (c) => [...c.querySelectorAll("button")].flatMap((b, i) => (b.getAttribute("aria-pressed") === "true" ? [i] : []));
 
 // Lo contrario: del control al valor que se guarda (vacío = null, que borra la propiedad).
 function leer(p, c) {
   if (p.tipo === "booleano") return c.checked;
   if (p.tipo === "fecha") return leerDiaYHora(c);
-  if (p.tipo === "dias_semana") return leerDiasSemana(c);
+  if (p.tipo === "dias_semana") return textoDeDias(leerDias(c));
   if (!c.value) return null;
   if (p.tipo === "numero") return Number(c.value);
   if (p.tipo === "fecha_hora") return new Date(c.value).toISOString();
