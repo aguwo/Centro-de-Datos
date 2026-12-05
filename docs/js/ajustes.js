@@ -222,7 +222,7 @@ export function cuenta(v) {
 // Cuáles tienes conectadas lo dice Supabase (listGrants); «×» retira el permiso. El nombre de cada IA lo pone la propia
 // app al registrarse: es texto de afuera, va con textContent, y su logo no se carga (sería pedir una imagen a cualquiera).
 const DIRECCION_MCP = SUPABASE_URL + "/functions/v1/mcp";
-const APROBAR = "«Conectar» → entra con tu correo → «Aprobar»";
+const APROBAR = "«Conectar» → entra con Google → «Aprobar»";
 const IAS = [
   { id: "claude", nombre: "Claude", marca: "C", abrir: "https://claude.ai/settings/connectors",
     pasos: ["«Agregar conector personalizado»", "Pega la dirección y agrega", APROBAR] },
