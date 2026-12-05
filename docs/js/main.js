@@ -27,6 +27,8 @@ import { mostrarPanel, refrescarPanel } from "./panel.js";
 import { iniciarNuevo } from "./nuevo.js";
 import { dibujarPostits, iniciarPostits } from "./postits.js";
 import { iniciarRevision } from "./revision.js";
+import { quizasBienvenida } from "./bienvenida.js"; // paso 145: la primera vez, crear tu asistente y conectar tu IA
+import { olvidarAsistente } from "./asistente.js";
 
 iniciarCarcasa();
 
@@ -64,6 +66,6 @@ const errorDeEntrada = () => {
 };
 db.auth.onAuthStateChange((_evento, sesion) => {
   mostrarApp(!!sesion);
-  if (sesion) { recargar(); escucharCambios(); traerDeLaBase(); }
-  else { dejarDeEscuchar(); avisar(errorDeEntrada()); }
+  if (sesion) { recargar(); escucharCambios(); traerDeLaBase(); quizasBienvenida(); }
+  else { dejarDeEscuchar(); olvidarAsistente(); avisar(errorDeEntrada()); }
 });
