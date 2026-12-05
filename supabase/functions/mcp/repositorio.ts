@@ -194,18 +194,14 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
 
     async guardarTipo({ clave, ...cambios }) {
       const filas = revisar(await db.from("tipos").select("id, owner_id, " + COLUMNAS_TIPO).eq("clave", clave)) ?? [];
+      // Paso 159: los tipos de todos (plantillas) no se personalizan por cuenta: así todas las cuentas los ven igual
+      // (antes se creaba una copia propia, y esa copia se quedaba con una versión distinta).
+      if (filas.some((t: any) => !t.owner_id))
+        throw new Error(`'${clave}' es un tipo de todas las cuentas: no se cambia por cuenta, para que todas lo vean igual. Se cambia con un SQL para todos.`);
       const mio = filas.find((t: any) => t.owner_id === usuario);
-      const plantilla = filas.find((t: any) => !t.owner_id);
       if (mio) return revisar(await db.from("tipos").update(cambios).eq("id", mio.id).select(COLUMNAS_TIPO).single()) as Tipo;
-
-      // No tienes uno propio: se crea tu versión (partiendo de la plantilla, si hay) y tus nodos pasan a usarla.
-      const { id: _id, owner_id: _o, ...base } = (plantilla ?? {}) as any;
-      if (!plantilla && !cambios.nombre) throw new Error(`El tipo '${clave}' es nuevo: falta su nombre.`);
-      const nuevo = revisar(await db.from("tipos").insert({ ...base, ...cambios, clave, owner_id: usuario }).select("id, " + COLUMNAS_TIPO).single()) as any;
-      // Solo tus nodos: los de proyectos compartidos son del dueño del proyecto y siguen con su tipo.
-      if (plantilla) revisar(await db.from("nodos").update({ tipo_id: nuevo.id }).eq("tipo_id", plantilla.id).eq("owner_id", usuario));
-      const { id: _n, ...tipo } = nuevo;
-      return tipo as Tipo;
+      if (!cambios.nombre) throw new Error(`El tipo '${clave}' es nuevo: falta su nombre.`);
+      return revisar(await db.from("tipos").insert({ ...cambios, clave, owner_id: usuario }).select(COLUMNAS_TIPO).single()) as Tipo;
     },
   };
 }
