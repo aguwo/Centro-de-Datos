@@ -1,3 +1,4 @@
+-- YA NO HACE FALTA PEGAR ESTE: el SQL 0039 (paso 157) hace todo lo de los hábitos de una vez.
 -- Paso 151: un hábito puede pedir varios checks al día (ej. «Tomar agua», 8 vasos).
 -- El tipo hábito gana «Veces al día» (número; vacío = 1), justo después de «Hora» (así se ve de entrada en el formulario).
 -- Cada check es un registro (clase habito) como siempre: el hábito queda listo ese día al llegar a sus veces.
