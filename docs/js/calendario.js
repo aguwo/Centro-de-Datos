@@ -4,9 +4,10 @@
 //   "Mis calendarios" son tus áreas (Universidad, Salud...): cada evento va en el del área donde está.
 // Más adelante (paso 33) se sincroniza con Google Calendar.
 // Paso 126: las tareas y los eventos se arrastran a otro día u hora (moverA en acciones.js); lo que se repite se mueve entero.
+// Paso 149: también se ven los hábitos que tienen hora, en los días que tocan (tocarlos abre su ficha; no se arrastran).
 import { $, el, datos, dia, sinHora, PALETA, areaDe, colorDeSuCaja, sinLoQueYaSeVe, conNodo } from "./base.js";
 import { hoyTexto, sumarDias, lunes, sinHoraISO, conHoraISO, horaDecimal, hhmm, aHora, esDia } from "./fechas.js";
-import { delDia, dibujarAgenda, conDia } from "./agenda.js";
+import { delDiaCon, dibujarAgenda, conDia } from "./agenda.js";
 import { crear, cambiar, cambiarProps, archivar, moverA } from "./acciones.js";
 import { arrastrable } from "./movimiento.js";
 import { mostrarPanel } from "./panel.js";
@@ -49,7 +50,7 @@ export function dibujarCalendario() {
   $("cal-titulo").textContent = textoFecha(foco, vista === "dia" ? { weekday: "long", day: "numeric", month: "long" } : { month: "long", year: "numeric" });
   const cuerpo = $("cal-cuerpo"), arriba = cuerpo.scrollTop;
   dibujarAgenda(cuerpo, dias, {
-    desde: 0, hasta: 24, alto: ALTO, filtro: seVe, color: colorDeCosa,
+    desde: 0, hasta: 24, alto: ALTO, habitos: true, filtro: seVe, color: colorDeCosa,
     alTocar: tocar, alTocarHueco: (d, h) => editar(null, { d, h }), alMover: (x, d, h) => moverA(x.n, x.d, d, h),
   });
   cuerpo.scrollTop = arriba || 8 * ALTO; // la primera vez abre en las 8:00; después se queda donde estabas
@@ -64,14 +65,14 @@ function dibujarMes() {
     const d = sumarDias(lunes(primero), i);
     const verDia = () => { foco = d; vista = "dia"; dibujarCalendario(); };
     const numero = el("button", { className: "num", textContent: +d.slice(8), title: "Ver el día", onclick: verDia });
-    const cosas = delDia(d).filter(seVe), sobran = cosas.length - MAX_EN_MES;
+    const cosas = delDiaCon(d, true).filter(seVe), sobran = cosas.length - MAX_EN_MES;
     const celda = el("div", { className: "d" + (d.slice(0, 7) !== mes ? " fuera" : "") + (d === hoy ? " hoy" : "") }, numero,
       ...cosas.slice(0, sobran > 0 ? MAX_EN_MES - 1 : MAX_EN_MES).map((x) => {
-        const c = el("button", { className: "chip-mes", title: x.n.titulo, onclick: () => tocar(x.n, d) },
+        const c = el("button", { className: "chip-mes" + (x.habito ? " habito" + (x.hecho ? " hecho" : "") : ""), title: x.n.titulo, onclick: () => tocar(x.n, d) },
           x.ini === null ? "" : el("small", { textContent: hhmm(x.ini) + " " }), sinLoQueYaSeVe(x.n.titulo, esDia));
         c.style.setProperty("--c", colorDeCosa(x.n));
         conNodo(c, x.n, d);
-        moverEnMes(c, x);
+        if (!x.habito) moverEnMes(c, x); // los hábitos (paso 149) no se arrastran
         return c;
       }),
       sobran > 0 ? el("button", { className: "chip-mes mas", textContent: `+${sobran + 1} más`, onclick: verDia }) : "");

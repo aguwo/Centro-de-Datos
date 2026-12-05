@@ -611,6 +611,10 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .bloque small { flex: none; color: var(--suave); font-variant-numeric: tabular-nums; }
 .bloque.tarea { background: color-mix(in srgb, var(--c) 8%, var(--vidrio-fuerte)); outline: 1px dashed var(--c); outline-offset: -1px; }
 .bloque.apretado { padding-block: 1px; line-height: 1.1; }
+/* Paso 149: los hábitos con hora en el calendario: más tenues, con ↻ delante; el ya hecho, tachado */
+.bloque.habito { background: color-mix(in srgb, var(--c) 10%, var(--vidrio-fuerte)); }
+.bloque.habito b::before, .chip-mes.habito::before { content: "↻ "; color: var(--c); }
+.bloque.habito.hecho b, .chip-mes.habito.hecho { text-decoration: line-through; opacity: .6; }
 .bloque.corto, .bloque.todo-el-dia { flex-direction: row; align-items: baseline; gap: 6px; }
 .bloque.todo-el-dia { position: static; }
 /* Paso 126: arrastrar tareas y eventos. Lo agarrado queda tenue y una sombra muestra dónde y a qué hora caería. */
