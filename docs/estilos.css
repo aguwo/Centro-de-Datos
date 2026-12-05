@@ -1214,19 +1214,48 @@ button.chico { padding: 1px 8px; font-size: 11.5px; border-radius: 99px; }
 .botones-barra li.arrastrando { opacity: .9; box-shadow: var(--sombra); background: var(--vidrio-fuerte); outline: 2px solid var(--acento-fondo); }
 .botones-barra.moviendo, .botones-barra.moviendo * { cursor: grabbing; user-select: none; }
 .botones-barra .fija small { color: var(--suave); font-size: 11.5px; padding-right: 6px; }
-/* Paso 143: Tu IA. La dirección del conector con su botón, los pasos plegables por app y las IA conectadas */
-.explica-ia { margin: 0 0 6px; }
+/* Paso 143: Tu IA. Tarjetas por IA (copian la dirección y abren su página), la guía de 3 pasos y las conectadas como fichas */
+.ia-cabeza { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.ia-lema { margin: 0; flex: 1; color: var(--suave); }
+.ia-ayuda { width: 24px; height: 24px; padding: 0; border-radius: 50%; font-weight: 700; font-size: 13px; line-height: 1; background: var(--vidrio-fuerte); }
+.ia-ayuda[aria-expanded="true"] { background: var(--acento-fondo); color: var(--sobre-acento); border-color: transparent; }
+.ia-explica { display: grid; gap: 6px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--acento) 8%, transparent);
+  animation: entrar .25s var(--suave-curva, ease) both; }
+.ia-explica p { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13px; }
+.ia-explica .icono { width: 16px; height: 16px; flex: none; color: var(--acento); }
+.ia-tarjetas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.ia-tarjeta { display: grid; justify-items: center; gap: 6px; padding: 12px 6px 10px; border-radius: 14px; background: var(--vidrio-fuerte);
+  font-size: 12.5px; font-weight: 500; transition: transform .15s, box-shadow .15s; }
+.ia-tarjeta:hover { transform: translateY(-2px); box-shadow: var(--sombra); }
+.ia-tarjeta[aria-pressed="true"] { outline: 2px solid var(--acento-fondo); outline-offset: 1px; font-weight: 600; }
+.ia-marca { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; color: #fff; font: 700 17px/1 var(--sans, system-ui); font-style: normal; }
+.ia-tarjeta[data-ia="claude"] .ia-marca { background: #d97757; }
+.ia-tarjeta[data-ia="chatgpt"] .ia-marca { background: #10a37f; }
+.ia-tarjeta[data-ia="gemini"] .ia-marca { background: linear-gradient(135deg, #4285f4, #9b72cb 60%, #d96570); }
+.ia-tarjeta[data-ia="otra"] .ia-marca { background: none; color: var(--suave); border: 1.5px dashed var(--suave); font-weight: 400; font-size: 20px; }
+.ia-guia { margin-top: 10px; padding: 12px; border-radius: 14px; border: 1px solid var(--linea); display: grid; gap: 10px; animation: entrar .25s var(--suave-curva, ease) both; }
+.ia-guia-cabeza { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ia-copiada { font-size: 12.5px; font-weight: 600; color: var(--bien, var(--acento)); }
+.ia-copiada.no { color: var(--suave); }
+.ia-abrir { font-size: 12.5px; color: var(--acento); text-decoration: none; }
+.ia-abrir:hover { text-decoration: underline; }
+.ia-pasos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: paso; }
+.ia-pasos li { display: flex; align-items: center; gap: 10px; font-size: 13px; counter-increment: paso; }
+.ia-pasos li::before { content: counter(paso); flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+  font-size: 11.5px; font-weight: 700; background: color-mix(in srgb, var(--acento) 14%, transparent); color: var(--acento); }
+.ia-guia .pista { margin: 0; }
 .fila-direccion { display: flex; gap: 8px; align-items: center; }
-.direccion-mcp { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid var(--linea); border-radius: 8px; background: var(--vidrio-fuerte);
-  color: inherit; font: 12.5px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; }
-.pasos-ia { border-top: 1px solid var(--linea); padding: 8px 0; }
-.pasos-ia summary { cursor: pointer; font-weight: 600; }
-.pasos-ia .pista { margin: 6px 0 4px; }
-.pasos-ia ol { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 4px; }
-.ias-conectadas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.ias-conectadas li { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
-.ias-conectadas li > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
-.ias-conectadas small { color: var(--suave); font-size: 11.5px; }
+.direccion-mcp { flex: 1; min-width: 0; padding: 6px 10px; border: 1px solid var(--linea); border-radius: 8px; background: var(--vidrio-fuerte);
+  color: var(--suave); font: 11.5px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.ias-conectadas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.ias-conectadas li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 4px 4px 10px; border-radius: 99px; background: var(--vidrio-fuerte); font-size: 12.5px; max-width: 100%; }
+.ias-conectadas b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ias-conectadas small { color: var(--suave); font-size: 11px; }
+.ia-punto { width: 7px; height: 7px; border-radius: 50%; background: var(--bien, #46a758); flex: none; }
+.ia-quitar { width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--suave); font-size: 15px; line-height: 1; }
+.ia-quitar:hover { background: var(--alerta-suave); color: var(--alerta); }
+.ia-ninguna { margin: 0; font-size: 12.5px; color: var(--suave); }
+@media (max-width: 520px) { .ia-tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .w-cuenta .correo { margin: 0 0 12px; color: var(--suave); overflow-wrap: anywhere; }
 .w-cuenta .peligro { align-self: flex-start; }
 @media (max-width: 700px) { .con-widgets { padding-bottom: 96px; } } /* que «+ Nuevo» no tape lo último */
