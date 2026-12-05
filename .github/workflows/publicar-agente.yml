@@ -1,6 +1,7 @@
 # Paso 24: publicar el agente solo.
 # Cada vez que se sube un cambio a main que toca el servidor del agente (supabase/functions/),
-# GitHub corre las pruebas y, si pasan, publica las funciones en Supabase (mcp, eva y alimentos: todas las de supabase/functions/).
+# GitHub corre las pruebas y, si pasan, publica las funciones en Supabase (todas las de supabase/functions/).
+# Ojo: publica las que están, pero no borra de Supabase las que se sacaron de aquí (eso es a mano).
 # Necesita un secreto en GitHub: SUPABASE_ACCESS_TOKEN (una llave de acceso de tu cuenta de Supabase).
 # Los cambios de estructura de la base (supabase/migrations/) se siguen pegando a mano en el SQL Editor.
 name: Publicar agente
