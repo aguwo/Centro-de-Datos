@@ -16,7 +16,7 @@ import { $, el, datos, dia, hora, dentroDe, flotante } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, sinHoraISO, corto, ocurreEl } from "./fechas.js";
 import { cambiar, cambiarProps, completar, archivar, anotar } from "./acciones.js";
 import { MAX_PRIORIDADES, porFecha } from "./tareas.js";
-import { habitosDelDia, comidasDe, MOMENTOS, agregarA, objetivoDePeso, pesoActual, fechaDe } from "./salud.js";
+import { habitosDelDia, tocarHabito, comidasDe, MOMENTOS, agregarA, objetivoDePeso, pesoActual } from "./salud.js";
 import { anotar as anotarPlata, plata } from "./finanzas.js";
 import { icono } from "./dibujos.js";
 
@@ -100,9 +100,9 @@ export const PASOS = [
   },
   {
     titulo: "Hábitos", pregunta: "¿Cuáles hiciste hoy?",
-    cosas: (d) => habitosDelDia(d).filter((x) => !x.marca && x.h !== habitoDeRevisar()),
+    cosas: (d) => habitosDelDia(d).filter((x) => !x.listo && x.h !== habitoDeRevisar()),
     fila: (x, { d, listo }) => tarjeta(x.h.titulo, x.hora, botones(
-      ["Lo hice", () => { anotar({ clase: "habito", nodo_id: x.h.id, ...fechaDe(d) }); listo(x, "habito"); }],
+      ["Lo hice", () => { tocarHabito(x.h, d, { todos: true }); listo(x, "habito"); }],
       ["Hoy no", () => listo(x)])),
   },
   {

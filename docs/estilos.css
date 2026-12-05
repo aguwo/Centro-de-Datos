@@ -1696,6 +1696,12 @@ button.tarjeta-semana:hover { transform: translateY(-2px); }
 .habito-rapido .check .icono { width: 13px; height: 13px; }
 .habito-rapido:hover .check { transform: scale(1.1); }
 .habito-rapido.hecho .check { background: var(--bloque); border-color: var(--bloque); }
+/* Paso 151: un hábito de varios checks (ej. 8 vasos de agua): la casilla es un anillo que se llena con «3/8» adentro */
+.check.varios { position: relative; border-color: transparent !important; font-size: 10px; font-weight: 700; color: var(--texto); font-variant-numeric: tabular-nums; }
+.check.varios::before { content: ""; position: absolute; inset: -2px; border-radius: 50%; --tinte: var(--c, var(--bloque));
+  background: conic-gradient(var(--tinte) calc(var(--avance) * 360deg), color-mix(in srgb, var(--tinte) 18%, transparent) 0);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px)); }
+.habito-rapido .check.varios { width: 26px; height: 26px; font-size: 9px; }
 .habito-rapido.hecho > span:nth-child(2) { color: var(--suave); text-decoration: line-through; }
 /* Paso 146: la hora del hábito, al lado de su nombre */
 .hora-habito { flex: none; color: var(--suave); font-size: 12px; font-variant-numeric: tabular-nums; }

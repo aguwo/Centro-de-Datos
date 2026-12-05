@@ -26,7 +26,7 @@
 // (se cumplen solos al anotar comida) y el resto en Hábitos.
 import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, lunes, sinHoraISO, diasQueNombra, diaDeSemana } from "./fechas.js";
-import { alternarRegistro, cambiarProps, crear } from "./acciones.js";
+import { alternarRegistro, anotar, borrarRegistro, cambiarProps, crear } from "./acciones.js";
 import { icono, elegir } from "./dibujos.js";
 import { formulario, mostrarPanel } from "./panel.js";
 
@@ -100,7 +100,30 @@ const tocaEl = (h, d) => diasQueNombra(h.props?.dias).includes(diaDeSemana(d));
 const SECCIONES = [[/entren|gimnasio|ejercicio|correr|deporte/i, "ejercicio"], [/calor[ií]as|kcal|comida|dieta/i, "dieta"]];
 const habitos = (seccion = "habitos") => datos.nodos.filter((n) => n.tipos.clave === "habito" && elegir(n.titulo, SECCIONES, "habitos") === seccion);
 const marcasDe = (h) => datos.registros.filter((r) => r.clase === "habito" && r.nodo_id === h.id);
-const diasMarcados = (lista) => { const ids = new Set(lista.map((h) => h.id)); return new Set(datos.registros.filter((r) => r.clase === "habito" && ids.has(r.nodo_id)).map((r) => dia(r.fecha))); };
+// Paso 151: cuántos checks pide al día (su «Veces al día», ej. 8 vasos de agua); sin nada, 1.
+const vecesDe = (h) => Math.max(1, Math.round(h.props?.veces) || 1);
+// Cómo va un hábito el día d: sus checks de ese día, cuántos lleva, cuántos pide y si ya está listo.
+export function avanceDe(h, d) {
+  const marcas = marcasDe(h).filter((r) => dia(r.fecha) === d), meta = vecesDe(h);
+  return { marcas, lleva: marcas.length, meta, listo: marcas.length >= meta };
+}
+// Tocar un hábito el día d: suma un check; si ya estaba listo, se borran los de ese día (vuelve a cero).
+// todos: completa de una vez lo que falta (ej. «Lo hice» en la revisión de la noche).
+export function tocarHabito(h, d = hoyTexto(), { todos = false } = {}) {
+  const { marcas, lleva, meta, listo } = avanceDe(h, d);
+  if (listo) return Promise.all(marcas.map(borrarRegistro));
+  return Promise.all(Array.from({ length: todos ? meta - lleva : 1 }, () => anotar({ clase: "habito", nodo_id: h.id, ...fechaDe(d) })));
+}
+// Los días en que quedó listo alguno de estos hábitos (llegó a sus checks).
+function diasMarcados(lista) {
+  const meta = new Map(lista.map((h) => [h.id, vecesDe(h)])), cuenta = new Map(), listos = new Set();
+  for (const r of datos.registros) if (r.clase === "habito" && meta.has(r.nodo_id)) {
+    const k = r.nodo_id + dia(r.fecha), n = (cuenta.get(k) ?? 0) + 1;
+    cuenta.set(k, n);
+    if (n === meta.get(r.nodo_id)) listos.add(dia(r.fecha));
+  }
+  return listos;
+}
 // Qué parte de las veces que tocaba lo cumpliste, entre dos días (incluidos).
 function cumplido(lista, desde, hasta) {
   let tocaban = 0, hechos = 0;
@@ -116,10 +139,15 @@ const TEMAS = [[/creatina|vitamina|pastilla|remedio/i, ["pildora", "#7c3aed"]], 
   [/mañana|piel|sol/i, ["sol", "#c2410c"]], [/noche|dormir/i, ["luna", "#4338ca"]], [/entren|gim|ejercicio|correr/i, ["pesa", "#2f7a4c"]],
   [/le(er|ctura)|libro/i, ["libro", "#a16207"]], [/estudi/i, ["examen", "#0f766e"]], [/calor|comida|kcal/i, ["fuego", "#c2410c"]]];
 const temaDe = (h) => elegir(h.titulo, TEMAS, ["si", "#2f7a4c"]).map((x, i) => (i === 0 ? h.props?.icono ?? x : x));
-// Paso 96: los hábitos que tocan el día d, de cualquier bloque (los usa Hoy). De cada uno: su marca de ese día (o nada),
-// su ícono y color, y su hora ("08:00"; si no tiene, "").
+// Paso 96: los hábitos que tocan el día d, de cualquier bloque (los usa Hoy). De cada uno: cómo va ese día (avanceDe:
+// lleva, meta y listo), su ícono y color, y su hora ("08:00"; si no tiene, "").
 export const habitosDelDia = (d) => datos.nodos.filter((n) => n.tipos.clave === "habito" && tocaEl(n, d))
-  .map((h) => ({ h, marca: marcasDe(h).find((r) => dia(r.fecha) === d), tema: temaDe(h), hora: horaDe(h) }));
+  .map((h) => ({ h, ...avanceDe(h, d), tema: temaDe(h), hora: horaDe(h) }));
+// "3/8" si pide más de un check al día; si no, nada.
+export const cuentaDe = ({ lleva, meta }) => (meta > 1 ? `${lleva}/${meta}` : "");
+// La casilla de un hábito: ✓ si está listo; si pide varios checks, un anillo que se va llenando con "3/8" adentro.
+const check = (a) => el("span", { className: "check" + (a.meta > 1 && !a.listo ? " varios" : ""), style: `--avance: ${a.lleva / a.meta}` },
+  a.listo ? icono("si") : cuentaDe(a));
 // ---------- los entrenos (paso 65) ----------
 // Tus entrenos son los hábitos de Ejercicio (ej. «Entrenar», los lunes, martes, miércoles y viernes de 08:00 a 09:00).
 const entrenos = () => habitos("ejercicio");
@@ -256,17 +284,17 @@ export function habitosHoy(v, ctx) {
     const d = ctx.diaHabitos ?? hoyTexto(), lista = habitos().filter((h) => tocaEl(h, d)).sort(porHora), selector = cambiarDia(ctx, "diaHabitos");
     v.sub.replaceChildren(nuevoHabito());
     if (!lista.length) return v.replaceChildren(v.firstChild, selector, el("p", { className: "vacio", textContent: d === hoyTexto() ? "Hoy no te toca ningún hábito." : "Ese día no te tocaba ningún hábito." }));
-    const deHoy = (h) => marcasDe(h).find((r) => dia(r.fecha) === d), hechos = lista.filter(deHoy).length;
+    const hechos = lista.filter((h) => avanceDe(h, d).listo).length;
     // Los grupos: una rutina por caja (ej. «Mañana»); los que no están en una rutina van al final.
     const rutinaDe = (h) => { const p = datos.nodo.get(datos.padre.get(h.id)); return p?.tipos.clave === "rutina" ? p : null; };
     const grupos = new Map();
     for (const h of lista) { const r = rutinaDe(h), k = r?.id ?? ""; if (!grupos.has(k)) grupos.set(k, { r, hs: [] }); grupos.get(k).hs.push(h); }
     const orden = [...grupos.values()].sort((a, b) => !a.r - !b.r);
     const fila = (h) => {
-      const marca = deHoy(h), [nombre] = temaDe(h);
-      return el("button", { className: "fila-habito" + (marca ? " hecho" : ""), ariaPressed: String(!!marca), onclick: () => alternarRegistro("habito", h, marca, fechaDe(d)) },
+      const a = avanceDe(h, d), [nombre] = temaDe(h);
+      return el("button", { className: "fila-habito" + (a.listo ? " hecho" : ""), ariaPressed: String(a.listo), onclick: () => tocarHabito(h, d) },
         el("span", { className: "insignia" }, icono(nombre)), el("span", { textContent: h.titulo }),
-        horaDe(h) ? el("small", { className: "hora-habito", textContent: horaDe(h) }) : "", el("span", { className: "check" }, marca ? icono("si") : ""));
+        horaDe(h) ? el("small", { className: "hora-habito", textContent: horaDe(h) }) : "", check(a));
     };
     v.replaceChildren(v.firstChild, selector,
       el("div", { className: "aro-hoy" }, svgDe("0 0 160 160", `<circle cx="80" cy="80" r="64" pathLength="100" class="pista"/>${hechos ? `<circle cx="80" cy="80" r="64" pathLength="100" class="lleno" stroke-dasharray="${hechos / lista.length * 100} 100"/>` : ""}`),
@@ -673,7 +701,7 @@ export function resumenEjercicio() {
 }
 export function resumenHabitos() {
   const hoy = hoyTexto(), deHoy = habitos().filter((h) => tocaEl(h, hoy));
-  const hechos = deHoy.filter((h) => marcasDe(h).some((r) => dia(r.fecha) === hoy)).length;
+  const hechos = deHoy.filter((h) => avanceDe(h, hoy).listo).length;
   return { dato: deHoy.length ? `${hechos} de ${deHoy.length} hechos` : "Nada para hoy", detalle: hechos === deHoy.length && hechos ? "¡todo listo hoy!" : "los hábitos de hoy",
     avance: deHoy.length ? hechos / deHoy.length : 0, cifra: `${hechos}/${deHoy.length}`, faltan: deHoy.length - hechos };
 }
@@ -760,13 +788,12 @@ export function habitosRapidos(v) {
   conColor(v, BLOQUES.habitos);
   return () => {
     const hoy = hoyTexto(), lista = habitos().filter((h) => tocaEl(h, hoy)).sort(porHora);
-    const marcaDe = (h) => marcasDe(h).find((r) => dia(r.fecha) === hoy);
-    const hechos = lista.filter(marcaDe).length;
+    const hechos = lista.filter((h) => avanceDe(h, hoy).listo).length;
     v.sub.textContent = lista.length ? `${hechos} de ${lista.length}` : "";
     v.replaceChildren(v.firstChild, lista.length ? barra(hechos / lista.length, "var(--bloque)") : "", lista.length ? el("div", { className: "habitos-rapidos" }, ...lista.map((h) => {
-      const marca = marcaDe(h);
-      return el("button", { className: "habito-rapido" + (marca ? " hecho" : ""), ariaPressed: String(!!marca), onclick: () => alternarRegistro("habito", h, marca) },
-        el("span", { className: "check" }, marca ? icono("si") : ""), el("span", { textContent: h.titulo }),
+      const a = avanceDe(h, hoy);
+      return el("button", { className: "habito-rapido" + (a.listo ? " hecho" : ""), ariaPressed: String(a.listo), onclick: () => tocarHabito(h) },
+        check(a), el("span", { textContent: h.titulo }),
         horaDe(h) ? el("small", { className: "hora-habito", textContent: horaDe(h) }) : "");
     })) : el("p", { className: "vacio", textContent: "Hoy no te toca ningún hábito." }));
   };

@@ -8,9 +8,9 @@
 // Cómo se arma una ventana con estas funciones: widgets.js.
 import { el, datos, dia, hora, colorDe, colorDeSuCaja, dentroDe, conNodo } from "./base.js";
 import { hoyTexto, lunes, sumarDias, corto, sinHoraISO, hhmm, aHora, horaDecimal } from "./fechas.js";
-import { agendar, moverA, completar, reabrir, alternarRegistro } from "./acciones.js";
+import { agendar, moverA, completar, reabrir } from "./acciones.js";
 import { dibujarAgenda, delDia } from "./agenda.js";
-import { habitosDelDia } from "./salud.js";
+import { habitosDelDia, tocarHabito, cuentaDe } from "./salud.js";
 import { dibujarClima } from "./clima.js";
 import { mostrarPanel, formulario } from "./panel.js";
 import { insignia, anillo, icono, elegir, moverConSuavidad } from "./dibujos.js";
@@ -112,9 +112,9 @@ function loDelDia(d, hoy, marcadas = []) {
       alternar: (marcar) => (marcar ? completar : reabrir)(n), icono: iconoDe(n, "lista"), color: colorDeSuCaja(n.id) ?? colorDe("tarea"),
       meta: [esPrioridad(n) ? "estrella" : "reloj", atrasada ? "Atrasada · " + corto(fd) : h || "Sin hora", ...lugar(n.id)] };
   }).filter(Boolean);
-  const habitos = habitosDelDia(d).map(({ h, marca, tema: [dibujo, color], hora: hh }) => ({
-    n: h, clase: "habito", ini: hh ? aHora(hh) : null, hecha: !!marca, alternar: () => alternarRegistro("habito", h, marca, d === hoy ? {} : { fecha: sinHoraISO(d) }),
-    icono: dibujo, color, meta: ["repetir", hh || "Hábito", dentroDe(h.id)] }));
+  const habitos = habitosDelDia(d).map((a) => ({
+    n: a.h, clase: "habito", ini: a.hora ? aHora(a.hora) : null, hecha: a.listo, faltan: a.meta - a.lleva, alternar: () => tocarHabito(a.h, d),
+    icono: a.tema[0], color: a.tema[1], meta: ["repetir", a.hora || "Hábito", cuentaDe(a), dentroDe(a.h.id)] }));
   const eventos = delDia(d).filter((x) => !x.tarea).map(({ n, ini, fin }) => ({
     n, clase: "evento", ini, fin, hecha: ini === null ? d < hoy : fin <= ahora, ahora: ini !== null && ini <= ahora && ahora < fin,
     icono: iconoDe(n, n.props?.repite ? "persona" : "calendario"), color: colorDeSuCaja(n.id) ?? colorDe("evento"),
@@ -156,7 +156,7 @@ export function planDeHoy(v) {
     const pintar = () => lista.replaceChildren(...(plan.length ? plan.map(tarjeta)
       : [el("p", { className: "vacio", textContent: "Nada para hoy. Toca «Agregar» para planear algo." })]));
     // Si solo cambió el orden o el estado, las tarjetas viajan a su lugar nuevo; si no, se dibuja directo.
-    const nueva = plan.map((x) => x.n.id + x.hecha).join();
+    const nueva = plan.map((x) => x.n.id + x.hecha + x.meta.join()).join(); // meta: así un hábito que pasa de 2/8 a 3/8 se redibuja
     if (firma && nueva !== firma && plan.length) moverConSuavidad(lista, pintar); else pintar();
     firma = nueva;
   };
@@ -180,7 +180,7 @@ export function planDeHoy(v) {
     // Primero se ve el ✓ y la tarjeta se apaga; un instante después baja (o sube, si la desmarcas).
     if (caja) caja.onchange = () => {
       caja.disabled = true;
-      li.classList.toggle("hecha", caja.checked);
+      li.classList.toggle("hecha", caja.checked && !(x.faltan > 1)); // a un hábito de varios checks le falta más de uno: aún no queda hecho
       caja.classList.add("recien");
       marcadas = marcadas.filter((id) => id !== n.id).concat(caja.checked ? [n.id] : []);
       setTimeout(() => x.alternar(caja.checked), QUIETO.matches ? 0 : 280);
