@@ -206,7 +206,7 @@ export function cuenta(v) {
   const quitar = el("button", { type: "button", className: "chico", textContent: "Quitar la foto", onclick: () => { ponerFoto("perfil", null); ponerCara(); } });
   const ponerCara = () => { cara.replaceChildren(tuCara()); quitar.hidden = !tuFoto("perfil"); };
   v.append(el("div", { className: "tu-cara" }, cara, el("div", {}, correo, quitar)), subir,
-    el("button", { type: "button", className: "peligro", textContent: "Salir de la cuenta", onclick: () => db.auth.signOut() }));
+    el("button", { type: "button", className: "peligro", textContent: "Salir de la cuenta", onclick: () => db.auth.signOut({ scope: "local" }) }));
   return async () => {
     ponerCara();
     const { data } = await db.auth.getSession();
