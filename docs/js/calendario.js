@@ -5,6 +5,7 @@
 // Más adelante (paso 33) se sincroniza con Google Calendar.
 // Paso 126: las tareas y los eventos se arrastran a otro día u hora (moverA en acciones.js); lo que se repite se mueve entero.
 // Paso 149: también se ven los hábitos que tienen hora, en los días que tocan (tocarlos abre su ficha; no se arrastran).
+// Arreglo (6-dic): «Mis calendarios» cuenta también las áreas con hábitos con hora, y nunca esconde la casilla de uno escondido.
 import { $, el, datos, dia, sinHora, PALETA, areaDe, colorDeSuCaja, sinLoQueYaSeVe, conNodo } from "./base.js";
 import { hoyTexto, sumarDias, lunes, sinHoraISO, conHoraISO, horaDecimal, hhmm, aHora, esDia } from "./fechas.js";
 import { delDiaCon, dibujarAgenda, conDia } from "./agenda.js";
@@ -20,9 +21,11 @@ let vista = pantallaAngosta.matches ? "dia" : "semana", foco = hoyTexto();
 // ---------- Mis calendarios: uno por área, más "Tareas" ----------
 // El calendario de un nodo es el área a la que pertenece (subiendo de caja en caja).
 const calendarioDe = (n) => (n.tipos.clave === "tarea" ? "tareas" : areaDe(n.id) ?? "");
+// Lo que sale en el calendario: eventos, tareas y (paso 149) hábitos con hora.
+const vaEnElCalendario = (n) => ["evento", "tarea"].includes(n.tipos.clave) || (n.tipos.clave === "habito" && !!n.props?.hora);
 // Todas las áreas (para elegir al crear); las que tienen algo van primero y se reparten los colores.
 function calendarios() {
-  const usados = new Set(datos.nodos.filter((n) => ["evento", "tarea"].includes(n.tipos.clave)).map(calendarioDe));
+  const usados = new Set(datos.nodos.filter(vaEnElCalendario).map(calendarioDe));
   const areas = datos.nodos.filter((n) => n.tipos.clave === "area")
     .sort((a, b) => usados.has(b.id) - usados.has(a.id) || a.titulo.localeCompare(b.titulo, "es"));
   return [...areas.map((a, i) => ({ id: a.id, nombre: a.titulo, color: PALETA[i % PALETA.length], usado: usados.has(a.id) })),
@@ -105,8 +108,9 @@ function dibujarLado() {
       return el("button", { textContent: +d.slice(8), onclick: () => { foco = d; dibujarCalendario(); },
         className: [d.slice(0, 7) !== primero.slice(0, 7) && "fuera", d === hoy && "hoy", d === foco && "foco"].filter(Boolean).join(" ") });
     }));
-  // Solo los calendarios que tienen algo (las áreas sin eventos no ocupan espacio).
-  $("cal-calendarios").replaceChildren(...calendarios().filter((c) => c.usado).map((c) => {
+  // Solo los calendarios que tienen algo (las áreas vacías no ocupan espacio), y siempre los escondidos: si no, uno
+  // escondido sin casilla no se puede volver a mostrar (le pasó a una cuenta con todos sus hábitos en «Personal»).
+  $("cal-calendarios").replaceChildren(...calendarios().filter((c) => c.usado || ESCONDIDOS.has(c.id)).map((c) => {
     const caja = el("input", { type: "checkbox", checked: !ESCONDIDOS.has(c.id),
       onchange: () => { caja.checked ? ESCONDIDOS.delete(c.id) : ESCONDIDOS.add(c.id); guardar(); dibujarCalendario(); } });
     const l = el("label", {}, caja, c.nombre);
