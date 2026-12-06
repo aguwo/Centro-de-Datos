@@ -76,10 +76,10 @@ async function medirElFlujo() {
   for (;;) {
     try {
       const datos = await medirFlujo();
-      await conSesion();
       const ahora = new Date();
+      // Sin owner_id: la base pone el de la sesión (auth.uid()); pedir() ya consigue la sesión.
       await pedir("servidor_flujo?on_conflict=owner_id,dia", { method: "POST", prefer: "resolution=merge-duplicates",
-        body: { owner_id: sesion.usuario, dia: diaLocal(ahora), fecha: ahora.toISOString(), datos } });
+        body: { dia: diaLocal(ahora), fecha: ahora.toISOString(), datos } });
       await pedir(`servidor_flujo?dia=lt.${diaLocal(new Date(ahora - FLUJO_DIAS * 864e5))}`, { method: "DELETE" });
       if (ultimoError) console.log("Flujo de trabajo: volvió a funcionar.");
       ultimoError = "";

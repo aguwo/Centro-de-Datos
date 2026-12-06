@@ -22,6 +22,7 @@ async function cargar() {
     const desde = new Date(Date.now() - 8 * 7 * 864e5).toISOString().slice(0, 10);
     const { data, error } = await db.from("servidor_flujo").select("dia, fecha, datos").gte("dia", desde).order("dia");
     F.error = !error ? "" : /servidor_flujo/.test(error.message) && /exist|find|schema/i.test(error.message) ? FALTA_TABLA : error.message;
+    if (error) return; // sin marcar la hora: la próxima vez que se dibuje lo vuelve a intentar
     F.filas = data ?? [];
     F.leido = Date.now();
   })().finally(() => (F.cargando = null));

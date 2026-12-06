@@ -33,6 +33,23 @@ do $$ declare n int; begin
   get diagnostics n = row_count; assert n = 0, 'otra cuenta borró el flujo del dueño';
 end $$;
 
+-- Sin sesión (anon): ni siquiera puede leer la tabla. Como en Supabase, anon recibe permisos sobre las tablas nuevas
+-- de public; el SQL 0046 (pegado otra vez aquí) se los quita.
+reset role;
+do $$ begin
+  if not exists (select from pg_roles where rolname = 'anon') then create role anon nologin; end if;
+end $$;
+grant usage on schema public to anon;
+grant all on public.servidor_flujo to anon;
+\ir ../supabase/migrations/0046_servidor_flujo.sql
+set role anon;
+do $$ begin
+  begin perform 1 from public.servidor_flujo; raise exception 'anon leyó servidor_flujo';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set role authenticated;
+
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 do $$ begin
   assert (select count(*) from servidor_flujo) = 1, 'al dueño no le debería faltar nada';

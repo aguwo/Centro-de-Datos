@@ -77,7 +77,7 @@ export const etiquetaSemana = (lunes) => `${Number(lunes.slice(8))} ${MESES[Numb
 // más nueva, hasta `cuantas` semanas.
 export function semanas(filas, cuantas = 6) {
   const porSemana = new Map();
-  for (const f of [...(filas ?? [])].filter((f) => f?.dia && f.datos).sort((a, b) => a.dia.localeCompare(b.dia))) porSemana.set(lunesDe(f.dia), f);
+  for (const f of [...(filas ?? [])].filter((x) => x?.dia && x.datos).sort((a, b) => a.dia.localeCompare(b.dia))) porSemana.set(lunesDe(f.dia), f);
   return [...porSemana].slice(-cuantas).map(([lunes, { dia, datos: d }]) => ({
     lunes, dia, etiqueta: etiquetaSemana(lunes), sesiones: d.sesiones ?? 0, tokens: d.tokens_leidos ?? 0,
     pct_largas: d.pct_leido_largas ?? null, largas_de_mas: largasDeMas(d),
