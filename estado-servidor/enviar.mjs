@@ -6,10 +6,13 @@
 //   cada hora        borra las muestras de hace más de 2 días y los pedidos de archivos de hace más de 1 hora
 //   aparte           contesta los pedidos de archivos de la web (servidor_pedidos, archivos.mjs): mira cada 3 s, y
 //                    cada 1 s durante 2 minutos después de un pedido (mientras alguien está navegando)
+//   aparte           paso 220: cada hora (y al arrancar) mide cómo se usa Claude Code (flujo.mjs) y lo deja en
+//                    servidor_flujo, una fila por día; borra lo de hace más de 120 días
 // Solo SALE hacia Supabase: no abre ningún puerto, así que no cambia nada de la seguridad del servidor.
 import { medir } from "./medir.mjs";
 import { URL, LLAVE, renovar } from "./sesion.mjs";
 import { contestar, leerRaices } from "./archivos.mjs";
+import { medirFlujo, diaLocal, GUARDAR_DIAS as FLUJO_DIAS } from "./flujo.mjs";
 
 export const INTERVALO = Number(process.env.INTERVALO ?? 5) * 1000;
 const MINUTO = 60_000, HORA = 3_600_000, GUARDAR_DIAS = 2;
@@ -66,6 +69,29 @@ async function atenderPedidos() {
   }
 }
 
+// El flujo de trabajo con Claude Code (paso 220). Cualquier falla (el script no está, falla, falta la tabla 0046 o no hay
+// internet) se anota una vez y se reintenta a la hora siguiente: el panel sigue igual.
+async function medirElFlujo() {
+  let ultimoError = "";
+  for (;;) {
+    try {
+      const datos = await medirFlujo();
+      const ahora = new Date();
+      // Sin owner_id: la base pone el de la sesión (auth.uid()); pedir() ya consigue la sesión.
+      await pedir("servidor_flujo?on_conflict=owner_id,dia", { method: "POST", prefer: "resolution=merge-duplicates",
+        body: { dia: diaLocal(ahora), fecha: ahora.toISOString(), datos } });
+      await pedir(`servidor_flujo?dia=lt.${diaLocal(new Date(ahora - FLUJO_DIAS * 864e5))}`, { method: "DELETE" });
+      if (ultimoError) console.log("Flujo de trabajo: volvió a funcionar.");
+      ultimoError = "";
+    } catch (e) {
+      const texto = e.status === 404 ? "falta la tabla servidor_flujo (pega supabase/migrations/0046_servidor_flujo.sql)" : e.message;
+      if (texto !== ultimoError) console.error(`Flujo de trabajo: ${texto}. Lo intento de nuevo en una hora.`);
+      ultimoError = texto;
+    }
+    await new Promise((ok) => setTimeout(ok, HORA));
+  }
+}
+
 async function correr() {
   let marca = {}, minuto = [], ultimoMinuto = Date.now(), ultimaLimpieza = 0, fallas = 0;
   console.log(`Midiendo cada ${INTERVALO / 1000} s y enviando a ${URL}`);
@@ -101,4 +127,4 @@ async function correr() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); }
+if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); medirElFlujo(); }

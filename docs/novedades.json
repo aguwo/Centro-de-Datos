@@ -7,6 +7,20 @@
     "importancia": "normal"
   },
   {
+    "version": "0.12.16",
+    "fecha": "2026-12-06",
+    "titulo": "Dónde se van los tokens",
+    "texto": "En Servidor hay una vista nueva, Flujo: cómo usas Claude Code en el servidor esta semana y dónde se te van los tokens. Arriba lo que se pasó de su meta y qué hacer; abajo los números, la tendencia por semana y lo que más llena el contexto. Se actualiza sola cada hora.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.12.15",
+    "fecha": "2026-12-06",
+    "titulo": "Tu IA gasta menos al usar el centro de datos",
+    "texto": "Cuando tu IA busca en tus notas, ahora recibe un extracto de cada una en vez de todo el texto, y para cambiar una línea ya no reenvía la nota entera. Las respuestas son más cortas, así que gasta menos y se acuerda de más en cada conversación.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.14",
     "fecha": "2026-12-06",
     "titulo": "Todo con las mismas medidas",
