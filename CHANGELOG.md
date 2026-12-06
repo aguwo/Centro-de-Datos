@@ -1,28 +1,41 @@
 # Registro de cambios
 
-Qué cambia en cada versión, en palabras simples. Las versiones van así: `vMAYOR.MENOR.PARCHE`.
+Qué cambia en cada versión, en palabras simples. Cada paso es una versión: `v0.ETAPA.PASO`.
 
-- **PARCHE** (v0.1.1): un arreglo o un detalle.
-- **MENOR** (v0.2.0): algo nuevo.
+- **PARCHE** (v0.14.1 → v0.14.2): cada PR que se une a `main` es un paso y sube el PARCHE.
+- **MENOR** (v0.14.2 → v0.15.0): cuando empieza una etapa nueva (un tema grande); el PARCHE vuelve a 0.
 - **MAYOR** (v1.0.0): cuando la web se abra a más gente.
 
-Cada PR sube el número en `docs/js/version.js` (y en `VERSION` de `supabase/functions/mcp/servidor.ts`; una prueba revisa que sean iguales) y agrega aquí su versión. Al unirlo se pone la etiqueta git `vX.Y.Z` con su Release en GitHub.
+El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/mcp/servidor.ts`; una prueba revisa que sean iguales y que sea el primero de este archivo). Al unir el PR se pone la etiqueta git y su Release. El detalle de cada paso, con su PR y su SQL, está en [HISTORIAL.md](HISTORIAL.md). Se renumeró todo desde la v0.0.0 el 6-dic-2026 (paso 210): las versiones viejas v0.0.1 a v0.4.1 ya no existen.
 
-Las versiones v0.0.1 a v0.0.11 se pusieron después (el 6-dic-2026), una por cada etapa grande, en el commit donde terminó; cada una tiene su etiqueta en git. El detalle paso a paso está en [HISTORIAL.md](HISTORIAL.md).
+## v0.14 · Tu plata de verdad y clic derecho en todo
 
-## v0.4.1 · 6 de diciembre de 2026 · Tu plata sin restar dos veces
+Pasos 208 a 210, el 6 de diciembre de 2026.
+
+### v0.14.2 · 6 de diciembre de 2026 · Una versión por cada paso
+
+- Cada cambio que entró a `main` es un paso, numerado en orden desde el 1, y cada paso tiene su versión desde la v0.0.0. La de hoy es la v0.14.2.
+- La web, el agente y este registro muestran el número nuevo; en Ajustes se ve igual que antes.
+
+### v0.14.1 · 6 de diciembre de 2026 · Tu plata sin restar dos veces
 
 - Finanzas: la plata que tienes es la suma de los saldos de tus cuentas (sin el ahorro), lo mismo que dice Cuentas. Antes restaba además los gastos sin cuenta, que el saldo ajustado con el banco ya incluía, y podía salir negativa.
 - Si hay gastos o ingresos sin cuenta, un aviso dice cuántos son y cuánto suman, y «Ver» lleva al mes del más viejo. En Movimientos salen marcados «sin cuenta»: se les pone una con clic derecho → Editar.
 
-## v0.4.0 · 6 de diciembre de 2026 · Tu plata de verdad y clic derecho en todo
+### v0.14.0 · 6 de diciembre de 2026 · Tu plata de verdad y clic derecho en todo
 
 - Finanzas: el número grande es **la plata que tienes** (el saldo de tus cuentas, sin el ahorro). No se reinicia con la semana, el mes o el año: lo que no gastaste un mes sigue ahí el siguiente. De un período pasado, dice con cuánto lo cerraste.
 - Debajo, lo que **entró y salió** en el período y si sobró o faltó; y, si tus categorías tienen presupuesto, su barra aparte («Presupuesto: $X de $Y»). Lo que te propone gastar por día nunca pasa de la plata que tienes.
 - Si nunca ajustaste el saldo de tus cuentas, te avisa que el número sale solo de lo anotado y cómo hacer que cuadre con el banco («Ajustar»).
 - **Clic derecho en todo** (o dejar el dedo apretado): los gastos, ingresos y lo movido al ahorro, las comidas y las pesadas se pueden editar (cuánto, qué fue, categoría, cuenta, día) o borrar, con «Deshacer». Las cuentas, categorías, suscripciones, objetivos, hábitos, alimentos, plantas, post-its, ramos y proyectos también tienen su menú para editarlos.
 
-## v0.3.0 · 6 de diciembre de 2026 · Finanzas para cualquiera
+## v0.13 · Finanzas para cualquiera
+
+Pasos 206 a 207, el 6 de diciembre de 2026.
+
+### v0.13.1 · 6 de diciembre de 2026 · GitHub Actions no corre: las pruebas quedan a mano y la web se queda en docs/
+
+### v0.13.0 · 6 de diciembre de 2026 · Finanzas para cualquiera
 
 Finanzas para cualquiera, le entre la plata por semana, por mes o por año. **Pega el SQL `0043_finanzas_por_periodo.sql`** en Supabase: sin él todo funciona, pero el formulario de las categorías sigue pidiendo «Presupuesto semanal».
 
@@ -35,28 +48,42 @@ Finanzas para cualquiera, le entre la plata por semana, por mes o por año. **Pe
 - **Objetivo de ahorro**: cuánto apartar por semana y por mes; sin fecha, te pide ponerle una.
 - **Suscripciones**: también semanales; las anuales cobran una vez al año (antes salían cada mes). Con «Fecha de cobro» se ven sus días aunque no anotes el cobro. Se editan desde la lista.
 
-## v0.2.0 · 6 de diciembre de 2026 · Finanzas por semana o por mes
+## v0.12 · Finanzas por semana o por mes
+
+Pasos 204 a 205, el 6 de diciembre de 2026.
+
+### v0.12.1 · 6 de diciembre de 2026 · El GitHub ordenado: guía, plantillas, licencia, seguridad y pruebas
+
+### v0.12.0 · 6 de diciembre de 2026 · Finanzas por semana o por mes
 
 - Finanzas: Gastos se ve por semana o por mes («Semana | Mes», se recuerda en cada navegador). El presupuesto del mes es el semanal × días del mes / 7, y «Últimas 8 semanas» pasa a «Últimos 8 meses».
 - Finanzas: sin presupuesto, lo que te queda sale de lo que te entró. Antes los ingresos no contaban y decía «te pasaste» por todo lo gastado.
 
-## v0.1.1 · 6 de diciembre de 2026 · Fuera lo que corría en el PC
+## v0.11 · La versión se ve en la web
+
+Pasos 200 a 203, el 6 de diciembre de 2026.
+
+### v0.11.3 · 6 de diciembre de 2026 · Fuera lo que corría en el PC
 
 - Se van los programas que corrían en el PC: el lector del portal de la U (notas y asistencia) y el radar de novedades. También el importador de Notion, que solo sirvió para la mudanza. Lo que ya trajeron se queda.
 - Ya no sale el aviso «La asistencia de la U: todavía no llega nada».
 - Las notas que trajo el portal de la U se pueden editar como cualquier otra.
 
-## v0.1.0 · 6 de diciembre de 2026 · La versión se ve en la web
+### v0.11.2 · 6 de diciembre de 2026 · La versión se ve en la web
 
-La primera versión que la web muestra con número (pasos 161 y 162).
+La primera versión que la web muestra con número (pasos 201 y 202).
 
 - README nuevo y corto, con una captura y un dibujo de cómo está armado; la historia paso a paso pasa a `HISTORIAL.md`.
 - Los SQL repetidos se renombran (0040, 0041 y 0042), sin cambiar lo que hacen.
 - El número de versión se ve en Ajustes (al pie de «Tu cuenta», con «Qué cambió») y en el agente.
 
-## v0.0.11 · 5 de diciembre de 2026 · Hábitos con hora, actualizaciones solas y proyectos compartidos
+### v0.11.1 · 6 de diciembre de 2026 · README nuevo y corto, historial y registro de cambios
 
-Pasos 148 a 160.
+### v0.11.0 · 6 de diciembre de 2026 · Arreglo: «Mis calendarios» muestra también las áreas con hábitos con hora
+
+## v0.10 · Hábitos con hora, actualizaciones solas y proyectos compartidos
+
+Pasos 187 a 199, el 5 de diciembre de 2026.
 
 - Los hábitos tienen días (con botones), hora, «hasta» y varios checks al día (ej. 8 vasos de agua), y salen en el calendario.
 - Al publicar una versión nueva, todos la ven: la web se pone al día sola al volver a la pestaña.
@@ -64,9 +91,23 @@ Pasos 148 a 160.
 - Conectar dos cosas como una frase («está bloqueada por»), también dentro de un proyecto compartido.
 - Los hábitos y todos los tipos se ven igual en todas las cuentas.
 
-## v0.0.10 · 5 de diciembre de 2026 · Martita en la web y varias cuentas
+- **v0.10.12** · Todos los tipos iguales en todas las cuentas ([#175](https://github.com/aguwo/Centro-de-Datos/pull/175))
+- **v0.10.11** · Conexiones en proyectos compartidos y conectar como una frase ([#176](https://github.com/aguwo/Centro-de-Datos/pull/176))
+- **v0.10.10** · Días del hábito, solo los botones ([#174](https://github.com/aguwo/Centro-de-Datos/pull/174))
+- **v0.10.9** · Los hábitos iguales en todas las cuentas (un solo SQL) ([#173](https://github.com/aguwo/Centro-de-Datos/pull/173))
+- **v0.10.8** · Proyectos compartidos y tu perfil: editores y lectores por @usuario ([#172](https://github.com/aguwo/Centro-de-Datos/pull/172))
+- **v0.10.7** · El actualizador no deja mezclas de versiones pegadas ([#171](https://github.com/aguwo/Centro-de-Datos/pull/171))
+- **v0.10.6** · El actualizador se instala desde la página ([#170](https://github.com/aguwo/Centro-de-Datos/pull/170))
+- **v0.10.5** · La web se recarga sola al volver a la pestaña ([#169](https://github.com/aguwo/Centro-de-Datos/pull/169))
+- **v0.10.4** · Todos ven la versión nueva al publicar ([#168](https://github.com/aguwo/Centro-de-Datos/pull/168))
+- **v0.10.3** · Hábitos de varios checks al día ([#166](https://github.com/aguwo/Centro-de-Datos/pull/166))
+- **v0.10.2** · El cuándo de un hábito, simple (días, hora y hasta) ([#165](https://github.com/aguwo/Centro-de-Datos/pull/165))
+- **v0.10.1** · Los hábitos con hora se ven en el calendario ([#164](https://github.com/aguwo/Centro-de-Datos/pull/164))
+- **v0.10.0** · Los días del hábito se eligen con botones ([#163](https://github.com/aguwo/Centro-de-Datos/pull/163))
 
-Pasos 139 a 147.
+## v0.9 · Martita en la web y varias cuentas
+
+Pasos 174 a 186, del 4 de diciembre de 2026 al 5 de diciembre de 2026.
 
 - El buzón de Martita y su chat en la web, con su voz («Escuchar»).
 - Varias cuentas: cada una conecta su propia IA por MCP (Ajustes → «Tu IA»); Martita y el Servidor quedan para la cuenta dueña.
@@ -74,9 +115,23 @@ Pasos 139 a 147.
 - Cada cuenta queda aislada también al escribir.
 - Fuera EV@ y BancoEstado, para rehacerlos desde cero.
 
-## v0.0.9 · 3 de diciembre de 2026 · El árbol, el radar y el panel del servidor
+- **v0.9.12** · Aislamiento entre cuentas al escribir: ninguna cuenta puede apuntar a nodos ni tipos de otra ([#162](https://github.com/aguwo/Centro-de-Datos/pull/162))
+- **v0.9.11** · Los hábitos tienen su hora ([#161](https://github.com/aguwo/Centro-de-Datos/pull/161))
+- **v0.9.10** · Salir de la cuenta cierra solo este navegador (antes cortaba también la sesión de Martita y del panel del servidor) ([#160](https://github.com/aguwo/Centro-de-Datos/pull/160))
+- **v0.9.9** · Bienvenida: crear tu asistente (nombre y logo animado) y conectar tu IA ([#159](https://github.com/aguwo/Centro-de-Datos/pull/159))
+- **v0.9.8** · Tu IA: una tarjeta por IA y el conector pide OAuth también sin sesión ([#158](https://github.com/aguwo/Centro-de-Datos/pull/158))
+- **v0.9.7** · Entrar con Google en vez del enlace por correo (la web y la página de permiso del MCP) ([#157](https://github.com/aguwo/Centro-de-Datos/pull/157))
+- **v0.9.6** · Tu IA en Ajustes, y el chat con Martita y el Servidor solo para la cuenta dueña ([#156](https://github.com/aguwo/Centro-de-Datos/pull/156))
+- **v0.9.5** · Fuera EV@ y BancoEstado, para rehacerlos desde cero ([#155](https://github.com/aguwo/Centro-de-Datos/pull/155))
+- **v0.9.4** · Panel del servidor: %CPU de cada proceso en el último intervalo ([#154](https://github.com/aguwo/Centro-de-Datos/pull/154))
+- **v0.9.3** · Escuchar a Martita en el chat web ([#153](https://github.com/aguwo/Centro-de-Datos/pull/153))
+- **v0.9.2** · Arreglo: consultar_registros devuelve el id de cada registro ([#152](https://github.com/aguwo/Centro-de-Datos/pull/152))
+- **v0.9.1** · Chat con Martita en la web ([#151](https://github.com/aguwo/Centro-de-Datos/pull/151))
+- **v0.9.0** · Buzón de Martita (martita_mensajes) ([#150](https://github.com/aguwo/Centro-de-Datos/pull/150))
 
-Pasos 129 a 138.
+## v0.8 · El árbol, el radar y el panel del servidor
+
+Pasos 161 a 173, del 29 de noviembre de 2026 al 3 de diciembre de 2026.
 
 - Cada cosa guarda su carpeta (`padre_id`): el árbol deja de adivinarse.
 - El radar de Martita busca novedades de tus temas.
@@ -84,9 +139,23 @@ Pasos 129 a 138.
 - El apartado Servidor: el servidor de la casa en vivo (CPU, memoria, disco, servicios), sin abrirlo a internet, y su explorador de archivos.
 - Subproyectos dentro de su proyecto.
 
-## v0.0.8 · 16 de noviembre de 2026 · Archivos, la ficha y el editor de apartados
+- **v0.8.12** · Panel del servidor: no dar el servidor por caído cuando se corta el tiempo real ([#149](https://github.com/aguwo/Centro-de-Datos/pull/149))
+- **v0.8.11** · Panel del servidor: nombres claros para las tareas programadas ([#148](https://github.com/aguwo/Centro-de-Datos/pull/148))
+- **v0.8.10** · Panel del servidor: explorador de archivos, más datos y nombres claros de los procesos ([#147](https://github.com/aguwo/Centro-de-Datos/pull/147))
+- **v0.8.9** · Subproyectos dentro de su proyecto en el apartado Proyectos ([#146](https://github.com/aguwo/Centro-de-Datos/pull/146))
+- **v0.8.8** · Panel del servidor en vivo ([#145](https://github.com/aguwo/Centro-de-Datos/pull/145))
+- **v0.8.7** · Archivos con el árbol nuevo (Bandeja primero, Terminado, reordenar arrastrando) ([#144](https://github.com/aguwo/Centro-de-Datos/pull/144))
+- **v0.8.6** · Limpieza del árbol (sin puente, sin pertenece_a, sin nivel) ([#143](https://github.com/aguwo/Centro-de-Datos/pull/143))
+- **v0.8.5** · El conector, EV@ y el radar guardan la carpeta en padre_id ([#142](https://github.com/aguwo/Centro-de-Datos/pull/142))
+- **v0.8.4** · La web guarda dónde está cada cosa en padre_id ([#141](https://github.com/aguwo/Centro-de-Datos/pull/141))
+- **v0.8.3** · El árbol se guarda en padre_id ([#140](https://github.com/aguwo/Centro-de-Datos/pull/140))
+- **v0.8.2** · ver_arbol corto e ids cortos (reemplaza #136) ([#139](https://github.com/aguwo/Centro-de-Datos/pull/139))
+- **v0.8.1** · Todos los chats leen la misma guía ([#138](https://github.com/aguwo/Centro-de-Datos/pull/138))
+- **v0.8.0** · El radar de Martita busca novedades y oportunidades ([#137](https://github.com/aguwo/Centro-de-Datos/pull/137))
 
-Pasos 101 a 128.
+## v0.7 · Archivos, la ficha y el editor de apartados
+
+Pasos 133 a 160, del 14 de noviembre de 2026 al 16 de noviembre de 2026.
 
 - Archivos: todo tu árbol como carpetas, con vistas por carpeta y arrastrar para ordenar.
 - La ficha nueva de cualquier cosa, con su grafo de conexiones.
@@ -94,9 +163,38 @@ Pasos 101 a 128.
 - El buscador con la barra espaciadora, el clic derecho en todas partes y Martita en la barra con sus avisos.
 - Hora en las tareas y arrastrar tareas y eventos en el calendario.
 
-## v0.0.7 · 14 de noviembre de 2026 · Movimiento, Hoy y la revisión de la noche
+- **v0.7.27** · La barra se desliza suave de un apartado a otro ([#135](https://github.com/aguwo/Centro-de-Datos/pull/135))
+- **v0.7.26** · Clic derecho sobre tareas, eventos y todo lo tuyo, en cualquier parte ([#134](https://github.com/aguwo/Centro-de-Datos/pull/134))
+- **v0.7.25** · Hora en las tareas y arrastrar tareas y eventos en el calendario ([#133](https://github.com/aguwo/Centro-de-Datos/pull/133))
+- **v0.7.24** · Agrandar piezas tirando de la esquina y vista celular en el editor ([#132](https://github.com/aguwo/Centro-de-Datos/pull/132))
+- **v0.7.23** · Arreglar «Editar vista» de Archivos ([#131](https://github.com/aguwo/Centro-de-Datos/pull/131))
+- **v0.7.22** · Barra más limpia ([#130](https://github.com/aguwo/Centro-de-Datos/pull/130))
+- **v0.7.21** · Martita en la barra, con sus avisos ([#129](https://github.com/aguwo/Centro-de-Datos/pull/129))
+- **v0.7.20** · Barra que respira o que se esconde sola ([#128](https://github.com/aguwo/Centro-de-Datos/pull/128))
+- **v0.7.19** · Buscador con la barra espaciadora ([#127](https://github.com/aguwo/Centro-de-Datos/pull/127))
+- **v0.7.18** · Insignias vivas en la barra lateral ([#126](https://github.com/aguwo/Centro-de-Datos/pull/126))
+- **v0.7.17** · Arrastrar, panel de piezas y deshacer ([#125](https://github.com/aguwo/Centro-de-Datos/pull/125))
+- **v0.7.16** · Editar los apartados ([#124](https://github.com/aguwo/Centro-de-Datos/pull/124))
+- **v0.7.15** · Vistas por carpeta en Archivos ([#123](https://github.com/aguwo/Centro-de-Datos/pull/123))
+- **v0.7.14** · Cuestionarios y material de EV@ ([#122](https://github.com/aguwo/Centro-de-Datos/pull/122))
+- **v0.7.13** · Aviso de datos viejos arriba de Hoy ([#121](https://github.com/aguwo/Centro-de-Datos/pull/121))
+- **v0.7.12** · Minimapa a elegir (Miniatura, Puntos, Punto con nombre, Lista) ([#120](https://github.com/aguwo/Centro-de-Datos/pull/120))
+- **v0.7.11** · Minimapa sin caja, puntos de vidrio y bolita iridiscente ([#119](https://github.com/aguwo/Centro-de-Datos/pull/119))
+- **v0.7.10** · Minimapa como magnetic select ([#118](https://github.com/aguwo/Centro-de-Datos/pull/118))
+- **v0.7.9** · Ramo aparte de Tópico; Tópico queda general ([#117](https://github.com/aguwo/Centro-de-Datos/pull/117))
+- **v0.7.8** · Barras de desplazamiento mínimas ([#116](https://github.com/aguwo/Centro-de-Datos/pull/116))
+- **v0.7.7** · Barra de vista de Archivos mínima y a la derecha ([#115](https://github.com/aguwo/Centro-de-Datos/pull/115))
+- **v0.7.6** · Barra imán, opciones que se deslizan y grafo movible ([#114](https://github.com/aguwo/Centro-de-Datos/pull/114))
+- **v0.7.5** · Zoom de la web en el clic derecho ([#113](https://github.com/aguwo/Centro-de-Datos/pull/113))
+- **v0.7.4** · Crecer el árbol en Archivos ([#112](https://github.com/aguwo/Centro-de-Datos/pull/112))
+- **v0.7.3** · La ficha nueva con su grafo de conexiones ([#111](https://github.com/aguwo/Centro-de-Datos/pull/111))
+- **v0.7.2** · Archivos cómodo como el Explorador de Windows ([#110](https://github.com/aguwo/Centro-de-Datos/pull/110))
+- **v0.7.1** · Formas genéricas por categoría en Archivos ([#109](https://github.com/aguwo/Centro-de-Datos/pull/109))
+- **v0.7.0** · Archivos, todo el árbol como carpetas ([#108](https://github.com/aguwo/Centro-de-Datos/pull/108))
 
-Pasos 91 a 100.
+## v0.6 · Movimiento, Hoy y la revisión de la noche
+
+Pasos 122 a 132, del 11 de noviembre de 2026 al 14 de noviembre de 2026.
 
 - El escritorio infinito y la barra se mueven con un resorte suave.
 - La dona de gastos.
@@ -104,49 +202,188 @@ Pasos 91 a 100.
 - La revisión de la noche, paso a paso.
 - El escritorio muestra lo de ahora; cada apartado guarda todo.
 
-## v0.0.6 · 10 de noviembre de 2026 · Finanzas
+- **v0.6.10** · Separar el escritorio infinito de los apartados ([#106](https://github.com/aguwo/Centro-de-Datos/pull/106))
+- **v0.6.9** · Revisión de la noche completa ([#107](https://github.com/aguwo/Centro-de-Datos/pull/107))
+- **v0.6.8** · Íconos rellenos y redondeados (Fluent) ([#105](https://github.com/aguwo/Centro-de-Datos/pull/105))
+- **v0.6.7** · Hoy es una sola lista con todo lo de hoy ([#102](https://github.com/aguwo/Centro-de-Datos/pull/102))
+- **v0.6.6** · La barra de tareas se mueve con el resorte de la cámara ([#104](https://github.com/aguwo/Centro-de-Datos/pull/104))
+- **v0.6.5** · Revisión de la noche (parte 1) ([#103](https://github.com/aguwo/Centro-de-Datos/pull/103))
+- **v0.6.4** · La rueda de Finanzas, una dona por categoría y animada ([#98](https://github.com/aguwo/Centro-de-Datos/pull/98))
+- **v0.6.3** · Subir notas y asistencia de la U cada 3 horas ([#101](https://github.com/aguwo/Centro-de-Datos/pull/101))
+- **v0.6.2** · Vista «Plan» para Hoy ([#100](https://github.com/aguwo/Centro-de-Datos/pull/100))
+- **v0.6.1** · Barra lateral limpia con globo, atajos y tu foto ([#99](https://github.com/aguwo/Centro-de-Datos/pull/99))
+- **v0.6.0** · Animaciones suaves en el escritorio infinito ([#97](https://github.com/aguwo/Centro-de-Datos/pull/97))
 
-Pasos 83 a 90.
+## v0.5 · Finanzas
+
+Pasos 114 a 121, del 7 de noviembre de 2026 al 10 de noviembre de 2026.
 
 - El apartado Finanzas: gastos de la semana contra el presupuesto, ahorro y suscripciones.
 
-## v0.0.5 · 7 de noviembre de 2026 · Salud
+- **v0.5.7** · Marcar tareas y hábitos se ve al instante ([#96](https://github.com/aguwo/Centro-de-Datos/pull/96))
+- **v0.5.6** · Retroceder el día en Hábitos, como en Dieta ([#95](https://github.com/aguwo/Centro-de-Datos/pull/95))
+- **v0.5.5** · Los avisos de BancoEstado se anotan solos ([#94](https://github.com/aguwo/Centro-de-Datos/pull/94))
+- **v0.5.4** · Finanzas en el escritorio infinito ([#93](https://github.com/aguwo/Centro-de-Datos/pull/93))
+- **v0.5.3** · Ventana «Anotar» de Finanzas ([#92](https://github.com/aguwo/Centro-de-Datos/pull/92))
+- **v0.5.2** · Bloque Suscripciones de Finanzas ([#91](https://github.com/aguwo/Centro-de-Datos/pull/91))
+- **v0.5.1** · Bloque Ahorro de Finanzas ([#90](https://github.com/aguwo/Centro-de-Datos/pull/90))
+- **v0.5.0** · Apartado Finanzas con bloques (Gastos completo) ([#89](https://github.com/aguwo/Centro-de-Datos/pull/89))
 
-Pasos 63 a 82.
+## v0.4 · Salud
+
+Pasos 93 a 113, del 6 de noviembre de 2026 al 7 de noviembre de 2026.
 
 - El apartado Salud: peso, hábitos, ejercicio con rutinas y kilos, y dieta con calorías y macros.
 - Buscar alimentos en Open Food Facts.
 - Salud en el escritorio infinito, con lo clave de cada bloque.
 
-## v0.0.4 · 6 de noviembre de 2026 · Proyectos y Esta semana
+- **v0.4.20** · Flechas ← → ↑ ↓ en el escritorio infinito ([#88](https://github.com/aguwo/Centro-de-Datos/pull/88))
+- **v0.4.19** · Salud en el escritorio infinito, vistas Bento y Anillos (se eligen en Ajustes) ([#87](https://github.com/aguwo/Centro-de-Datos/pull/87))
+- **v0.4.18** · Salud en el escritorio infinito, una columna por bloque ([#86](https://github.com/aguwo/Centro-de-Datos/pull/86))
+- **v0.4.17** · Arreglo al anotar el primer alimento del día ([#85](https://github.com/aguwo/Centro-de-Datos/pull/85))
+- **v0.4.16** · Salud en el escritorio infinito con lo clave de cada bloque ([#84](https://github.com/aguwo/Centro-de-Datos/pull/84))
+- **v0.4.15** · Corregir o borrar tus pesadas desde Salud ([#83](https://github.com/aguwo/Centro-de-Datos/pull/83))
+- **v0.4.14** · El + de una comida abre una ventana flotante ([#82](https://github.com/aguwo/Centro-de-Datos/pull/82))
+- **v0.4.13** · Editar el objetivo de peso y crear hábitos desde Salud ([#81](https://github.com/aguwo/Centro-de-Datos/pull/81))
+- **v0.4.12** · Salud más ordenada a la vista (un bloque, un color) ([#80](https://github.com/aguwo/Centro-de-Datos/pull/80))
+- **v0.4.11** · Hoja de ruta: Salud con Dieta terminada ([#79](https://github.com/aguwo/Centro-de-Datos/pull/79))
+- **v0.4.10** · Salud en el escritorio infinito ([#78](https://github.com/aguwo/Centro-de-Datos/pull/78))
+- **v0.4.9** · Buscar alimentos en Open Food Facts ([#77](https://github.com/aguwo/Centro-de-Datos/pull/77))
+- **v0.4.8** · Las ventanas de Salud siguen el vidrio de Ajustes ([#76](https://github.com/aguwo/Centro-de-Datos/pull/76))
+- **v0.4.7** · Selector de bloques animado en Salud ([#75](https://github.com/aguwo/Centro-de-Datos/pull/75))
+- **v0.4.6** · Salud en una página con bloques, y la Dieta simple ([#74](https://github.com/aguwo/Centro-de-Datos/pull/74))
+- **v0.4.5** · Rutinas de entreno con ejercicios, kilos y progreso ([#73](https://github.com/aguwo/Centro-de-Datos/pull/73))
+- **v0.4.4** · La Dieta como Samsung Health ([#72](https://github.com/aguwo/Centro-de-Datos/pull/72))
+- **v0.4.3** · Vista Hábitos completa y sin «Ocultar números» ([#71](https://github.com/aguwo/Centro-de-Datos/pull/71))
+- **v0.4.2** · Salud en tres vistas, Ejercicio, Hábitos y Dieta ([#70](https://github.com/aguwo/Centro-de-Datos/pull/70))
+- **v0.4.1** · Salud con vista Diario ([#69](https://github.com/aguwo/Centro-de-Datos/pull/69))
+- **v0.4.0** · Apartado Salud con Panel ([#68](https://github.com/aguwo/Centro-de-Datos/pull/68))
 
-Pasos 57 a 62.
+## v0.3 · Proyectos y Esta semana
+
+Pasos 81 a 92, el 6 de noviembre de 2026.
 
 - La galería de proyectos, con portadas, avance, ritmo y plazo.
 - Esta semana: tus 7 días de un vistazo.
 
-## v0.0.3 · 5 de noviembre de 2026 · Universidad, Ajustes y la barra lateral
+- **v0.3.11** · Portadas de puro color en Universidad (sin dibujos) ([#67](https://github.com/aguwo/Centro-de-Datos/pull/67))
+- **v0.3.10** · Arreglo: sacar la vista Horario de Esta semana ([#66](https://github.com/aguwo/Centro-de-Datos/pull/66))
+- **v0.3.9** · Elegir la vista de un apartado (Esta semana: Columnas u Horario) ([#65](https://github.com/aguwo/Centro-de-Datos/pull/65))
+- **v0.3.8** · Esta semana (vista Columnas) ([#64](https://github.com/aguwo/Centro-de-Datos/pull/64))
+- **v0.3.7** · Arreglo: el porcentaje cabe dentro del anillo de la galería ([#63](https://github.com/aguwo/Centro-de-Datos/pull/63))
+- **v0.3.6** · Arreglo: el porcentaje del anillo de avance queda dentro del anillo ([#62](https://github.com/aguwo/Centro-de-Datos/pull/62))
+- **v0.3.5** · Las tareas viajan con suavidad entre columnas del tablero ([#61](https://github.com/aguwo/Centro-de-Datos/pull/61))
+- **v0.3.4** · Proyectos: cada columna del tablero se desliza por dentro, con barra delgada ([#60](https://github.com/aguwo/Centro-de-Datos/pull/60))
+- **v0.3.3** · Proyectos: animaciones que no se repiten y tablero con scroll por columna ([#59](https://github.com/aguwo/Centro-de-Datos/pull/59))
+- **v0.3.2** · Siguiente paso, Ritmo y Plazo en la página del proyecto ([#58](https://github.com/aguwo/Centro-de-Datos/pull/58))
+- **v0.3.1** · Foto de portada en cada proyecto ([#57](https://github.com/aguwo/Centro-de-Datos/pull/57))
+- **v0.3.0** · Galería de proyectos con portadas, avance y ritmo ([#56](https://github.com/aguwo/Centro-de-Datos/pull/56))
 
-Pasos 37 a 56.
+## v0.2 · Universidad, Ajustes y la barra lateral
+
+Pasos 49 a 80, del 3 de noviembre de 2026 al 5 de noviembre de 2026.
 
 - Objetivos con sus números y el semestre que avanza por ramos aprobados.
 - El apartado Universidad: notas, ponderaciones, «¿cuánto necesito?» y asistencia.
 - Ajustes con la apariencia de la web, y la barra lateral personalizable.
 
-## v0.0.2 · 2 de noviembre de 2026 · El escritorio
+- **v0.2.31** · Escritorio: una sola forma de enfocar al volver ([#55](https://github.com/aguwo/Centro-de-Datos/pull/55))
+- **v0.2.30** · Escritorio: cámara en píxeles enteros de la pantalla ([#54](https://github.com/aguwo/Centro-de-Datos/pull/54))
+- **v0.2.29** · EV@ automático (entregas como tareas del ramo) ([#53](https://github.com/aguwo/Centro-de-Datos/pull/53))
+- **v0.2.28** · Escritorio: redibuja el vidrio tras cualquier toque en la barra ([#52](https://github.com/aguwo/Centro-de-Datos/pull/52))
+- **v0.2.27** · Escritorio: sin franja oscura tras tocar un ícono de la barra ([#51](https://github.com/aguwo/Centro-de-Datos/pull/51))
+- **v0.2.26** · Calendario: la hora va debajo del nombre ([#50](https://github.com/aguwo/Centro-de-Datos/pull/50))
+- **v0.2.25** · Calendario: evaluaciones legibles sobre las clases ([#49](https://github.com/aguwo/Centro-de-Datos/pull/49))
+- **v0.2.24** · Calendario: color de cada ramo y títulos sin el día ([#48](https://github.com/aguwo/Centro-de-Datos/pull/48))
+- **v0.2.23** · Costado de Proyectos flotante y nombres de la barra enteros ([#47](https://github.com/aguwo/Centro-de-Datos/pull/47))
+- **v0.2.22** · Barra lateral: sin cortes junto a ella y retraer al lado de Ajustes ([#46](https://github.com/aguwo/Centro-de-Datos/pull/46))
+- **v0.2.21** · Barra lateral: animaciones suaves ([#45](https://github.com/aguwo/Centro-de-Datos/pull/45))
+- **v0.2.20** · Barra lateral: sin transparencias, retraíble y ordenable arrastrando ([#44](https://github.com/aguwo/Centro-de-Datos/pull/44))
+- **v0.2.19** · Barra lateral personalizable desde Ajustes ([#43](https://github.com/aguwo/Centro-de-Datos/pull/43))
+- **v0.2.18** · Universidad sin texto del mínimo, «Lo que viene» parejo y «+ Nuevo» a la derecha ([#42](https://github.com/aguwo/Centro-de-Datos/pull/42))
+- **v0.2.17** · Arreglo: asistencia con una barra delgada en vez del anillo ([#41](https://github.com/aguwo/Centro-de-Datos/pull/41))
+- **v0.2.16** · Arreglo: sin anillo de «evaluado» en las tarjetas de los ramos ([#40](https://github.com/aguwo/Centro-de-Datos/pull/40))
+- **v0.2.15** · Color fijo por ramo o proyecto ([#39](https://github.com/aguwo/Centro-de-Datos/pull/39))
+- **v0.2.14** · Rediseño del apartado Universidad ([#37](https://github.com/aguwo/Centro-de-Datos/pull/37))
+- **v0.2.13** · Ajustes (modo, color, fondo, vidrio, letra) y sin barra arriba ([#38](https://github.com/aguwo/Centro-de-Datos/pull/38))
+- **v0.2.12** · Nota del portal en verde y con candado ([#36](https://github.com/aguwo/Centro-de-Datos/pull/36))
+- **v0.2.11** · Las notas del portal no se cambian a mano ([#35](https://github.com/aguwo/Centro-de-Datos/pull/35))
+- **v0.2.10** · No subir clases que todavía no pasan ([#34](https://github.com/aguwo/Centro-de-Datos/pull/34))
+- **v0.2.9** · Subir notas y asistencia de la U al prender el PC ([#33](https://github.com/aguwo/Centro-de-Datos/pull/33))
+- **v0.2.8** · Notas y asistencia de la U desde tu PC ([#32](https://github.com/aguwo/Centro-de-Datos/pull/32))
+- **v0.2.7** · Syllabus en la página del ramo ([#31](https://github.com/aguwo/Centro-de-Datos/pull/31))
+- **v0.2.6** · Cierre del día con Martita ([#30](https://github.com/aguwo/Centro-de-Datos/pull/30))
+- **v0.2.5** · README: lo hecho por módulo (con PR y SQL) y la hoja de ruta ([#29](https://github.com/aguwo/Centro-de-Datos/pull/29))
+- **v0.2.4** · Apartado Universidad ([#28](https://github.com/aguwo/Centro-de-Datos/pull/28))
+- **v0.2.3** · El semestre avanza por ramos aprobados ([#27](https://github.com/aguwo/Centro-de-Datos/pull/27))
+- **v0.2.2** · Objetivos dentro de su área, agrupando sus proyectos ([#26](https://github.com/aguwo/Centro-de-Datos/pull/26))
+- **v0.2.1** · Enlace de cada proyecto a su proyecto en Claude ([#25](https://github.com/aguwo/Centro-de-Datos/pull/25))
+- **v0.2.0** · Franja de objetivos en Productividad ([#24](https://github.com/aguwo/Centro-de-Datos/pull/24))
 
-Pasos 26 a 38.
+## v0.1 · El escritorio
+
+Pasos 29 a 48, del 1 de noviembre de 2026 al 2 de noviembre de 2026.
 
 - La carcasa: el escritorio infinito, la barra lateral y el dock.
 - Hoy, el calendario en un cajón y los post-its del Inbox.
 - Productividad y la página Proyectos.
 - Las ventanas como piezas, y cada apartado guarda cómo lo ordenaste.
 
-## v0.0.1 · 1 de noviembre de 2026 · La base y el agente
+- **v0.1.19** · Índice de Proyectos al costado, escondible + README al día ([#23](https://github.com/aguwo/Centro-de-Datos/pull/23))
+- **v0.1.18** · Objetivos con sus números, sin hitos ([#21](https://github.com/aguwo/Centro-de-Datos/pull/21))
+- **v0.1.17** · Áreas en tu orden, Todas al final ([#22](https://github.com/aguwo/Centro-de-Datos/pull/22))
+- **v0.1.16** · Los ramos vuelven a Productividad ([#20](https://github.com/aguwo/Centro-de-Datos/pull/20))
+- **v0.1.15** · El escritorio infinito sin barra de secciones ([#19](https://github.com/aguwo/Centro-de-Datos/pull/19))
+- **v0.1.14** · Barra lateral en el computador y navegación propia del escritorio ([#18](https://github.com/aguwo/Centro-de-Datos/pull/18))
+- **v0.1.13** · Proyectos muestra solo proyectos ([#17](https://github.com/aguwo/Centro-de-Datos/pull/17))
+- **v0.1.12** · Los ramos se terminan (estado de los tópicos) ([#16](https://github.com/aguwo/Centro-de-Datos/pull/16))
+- **v0.1.11** · La página Proyectos ([#15](https://github.com/aguwo/Centro-de-Datos/pull/15))
+- **v0.1.10** · La disposición de cada apartado, guardada por persona ([#14](https://github.com/aguwo/Centro-de-Datos/pull/14))
+- **v0.1.9** · Las ventanas como widgets ([#13](https://github.com/aguwo/Centro-de-Datos/pull/13))
+- **v0.1.8** · Áreas como chips en Productividad ([#12](https://github.com/aguwo/Centro-de-Datos/pull/12))
+- **v0.1.7** · Mejoras de Productividad ([#11](https://github.com/aguwo/Centro-de-Datos/pull/11))
+- **v0.1.6** · Productividad ([#10](https://github.com/aguwo/Centro-de-Datos/pull/10))
+- **v0.1.5** · Post-its del Inbox ([#9](https://github.com/aguwo/Centro-de-Datos/pull/9))
+- **v0.1.4** · Calendario en un cajón ([#8](https://github.com/aguwo/Centro-de-Datos/pull/8))
+- **v0.1.3** · El escritorio movible y «+ Nuevo» según dónde estás ([#7](https://github.com/aguwo/Centro-de-Datos/pull/7))
+- **v0.1.2** · Apartado Hoy ([#3](https://github.com/aguwo/Centro-de-Datos/pull/3))
+- **v0.1.1** · Arreglo: volver a entrar con el enlace del correo ([#6](https://github.com/aguwo/Centro-de-Datos/pull/6))
+- **v0.1.0** · La carcasa del escritorio ([#2](https://github.com/aguwo/Centro-de-Datos/pull/2))
 
-Pasos 1 a 25.
+## v0.0 · La base y el agente
+
+Pasos 1 a 28, el 1 de noviembre de 2026.
 
 - La base en forma de grafo: tipos, nodos, conexiones y registros, con seguridad por usuario.
 - El agente MCP para que Claude use tus datos, con su pantalla de permiso.
 - La primera web: el mapa del grafo, crear y editar.
 - El importador de Notion.
+
+- **v0.0.27** · Inicio por tarjetas y web en tiempo real
+- **v0.0.26** · GitHub publica el agente solo
+- **v0.0.25** · Cada propiedad con su clave exacta
+- **v0.0.24** · Control total del agente sobre tus datos
+- **v0.0.23** · El agente anota y consulta registros
+- **v0.0.22** · Jerarquía en la base y web separada en archivos
+- **v0.0.21** · Subcajas generales con una lista de reglas
+- **v0.0.20** · Caja de Evaluaciones dentro de cada ramo
+- **v0.0.19** · Importador del resto de Notion
+- **v0.0.18** · Tipos nuevos y tabla de registros
+- **v0.0.17** · Inicio con captura rápida, hoy, próximos días, Inbox y proyectos
+- **v0.0.16** · Cajas dentro de cajas en el mapa
+- **v0.0.15** · Ordenar el mapa
+- **v0.0.14** · Importador: SQL sin tablas temporales para el SQL Editor de Supabase
+- **v0.0.13** · Importador de Notion
+- **v0.0.12** · Crear, editar y archivar nodos desde la web
+- **v0.0.11** · Panel de detalle y navegación por vecinos
+- **v0.0.10** · README: URL de GitHub Pages con mayúsculas
+- **v0.0.9** · Web con el mapa del grafo
+- **v0.0.8** · Agregar publishable key de Supabase
+- **v0.0.7** · Pantalla de permiso OAuth para conectar Claude
+- **v0.0.6** · Servidor MCP con 7 herramientas
+- **v0.0.5** · Seguridad por usuario (RLS) y pruebas
+- **v0.0.4** · Conexiones y función vecinos()
+- **v0.0.3** · Tabla de nodos
+- **v0.0.2** · Simplificar tipos de productividad (9 a 8, estados comunes)
+- **v0.0.1** · Plantillas de los 9 tipos de productividad
+- **v0.0.0** · Tabla de tipos

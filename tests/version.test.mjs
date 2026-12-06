@@ -1,4 +1,4 @@
-// Paso 162: el número de versión es uno solo. Vive en docs/js/version.js; el agente lo repite y el CHANGELOG lo cuenta.
+// Paso 202 (antes 162): el número de versión es uno solo. Vive en docs/js/version.js; el agente lo repite y el CHANGELOG lo cuenta.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,6 +16,6 @@ test("el agente dice la misma versión que la web", () => {
 });
 
 test("el CHANGELOG cuenta la versión actual", () => {
-  const titulos = [...leer("CHANGELOG.md").matchAll(/^## v(\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
+  const titulos = [...leer("CHANGELOG.md").matchAll(/^### v(\d+\.\d+\.\d+)/gm)].map((m) => m[1]);
   assert.equal(titulos[0], VERSION, "la primera versión del CHANGELOG.md tiene que ser la de docs/js/version.js");
 });

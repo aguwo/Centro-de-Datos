@@ -4,24 +4,24 @@ Vale igual para personas y para agentes (Claude Code u otros).
 
 ## Un PR por paso
 
-- Cada cambio es un **paso** con su número (el siguiente después del último de [HISTORIAL.md](HISTORIAL.md) o del CHANGELOG) y va en su propia rama: `paso-NNN-tema`, por ejemplo `paso-165-novedades`.
+- Cada PR que se une a `main` es un **paso**, con el número siguiente al último de [HISTORIAL.md](HISTORIAL.md), y va en su propia rama: `paso-NNN-tema`, por ejemplo `paso-211-novedades`. Si otro PR se une antes, el tuyo toma el número que sigue.
 - Un PR hace una sola cosa. Si aparece otra, va en otro paso.
 - `main` siempre funciona: lo que se une a la web se publica solo con GitHub Pages. El agente lo publicaría `publicar-agente.yml`, pero GitHub Actions no funciona en esta cuenta: por ahora se publica a mano (`supabase functions deploy mcp`).
 
 ## La versión
 
-La versión vive en `docs/js/version.js`, con la forma `vMAYOR.MENOR.PARCHE`:
+Cada paso es una versión. Vive en `docs/js/version.js`, con la forma `vMAYOR.MENOR.PARCHE`:
 
 | Sube | Cuándo | Ejemplo |
 | --- | --- | --- |
-| PARCHE | un arreglo o un detalle | v0.1.1 → v0.1.2 |
-| MENOR | algo nuevo | v0.1.2 → v0.2.0 |
+| PARCHE | cada paso (todo PR, también los de documentos o del repo) | v0.14.2 → v0.14.3 |
+| MENOR | el primer paso de una etapa nueva (un tema grande); el PARCHE vuelve a 0 | v0.14.3 → v0.15.0 |
 | MAYOR | cuando la web se abra a más gente | v1.0.0 |
 
-- Cada PR que cambia la web, el agente o la base sube la versión. Los que solo tocan documentos o la configuración del repo no la suben.
+- La etapa nueva la decide Agustín (o el plan de la web en el centro de datos). Si no, el paso sigue en la etapa de ahora.
 - El agente repite el número en `VERSION` de `supabase/functions/mcp/servidor.ts`. `tests/version.test.mjs` revisa que la web, el agente y el CHANGELOG digan lo mismo.
-- Cuenta el cambio en [CHANGELOG.md](CHANGELOG.md), en palabras simples, bajo su versión.
-- Al unir el PR se pone la etiqueta `vX.Y.Z` en ese merge de `main` y se crea su Release en GitHub con el texto del CHANGELOG.
+- Cuenta el cambio en [CHANGELOG.md](CHANGELOG.md), en palabras simples, con un `### vX.Y.Z · fecha · título` dentro de su etapa (`## v0.N · nombre`), y agrega su fila a [HISTORIAL.md](HISTORIAL.md) con su versión, su PR y su SQL.
+- Al unir el PR se pone la etiqueta `vX.Y.Z` en ese merge de `main` y se crea su Release en GitHub con el texto del CHANGELOG (en el servidor: `gh release create`).
 
 ## La base de datos
 
