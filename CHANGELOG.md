@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 221, el 6 de diciembre de 2026.
+Pasos 204 a 222, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -23,6 +23,11 @@ Pasos 204 a 221, el 6 de diciembre de 2026.
 - Un sistema de diseño: la web usa las mismas medidas en todas partes, y las esquinas de Ajustes llegan a todo.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
+
+### v0.12.18 · 6 de diciembre de 2026 · Arreglos que reportaron
+
+- En la ficha de cualquier cosa, el menú «⋯» se abría detrás de la ficha y no se podía tocar. Ahora sale encima.
+- En Proyectos, un proyecto completo mostraba «100%» saliéndose de su círculo. Ahora cabe.
 
 ### v0.12.17 · 6 de diciembre de 2026 · Un script para cada versión
 

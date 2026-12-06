@@ -15,7 +15,11 @@ export function menuEn(e, opciones) {
   const m = el("div", { className: "menu-contextual vidrio", role: "menu" }, ...items.map((o) => o === "-" ? el("hr") :
     el("button", { role: o.marcado === undefined ? "menuitem" : "menuitemradio", ariaChecked: o.marcado === undefined ? null : String(!!o.marcado), onclick: () => { cerrar(); o.hacer(); } }, el("span", { textContent: o.texto }), o.atajo ? el("kbd", { textContent: o.atajo }) : "")));
   m.dataset.teclas = "";
-  document.body.append(m);
+  // Paso 222: una ventana modal (la ficha) está en la capa de arriba del navegador y deja todo lo demás inerte: un menú
+  // en <body> quedaba detrás y sin poder tocarse. Ahí va dentro de la ventana y como popover, que se dibuja encima de ella.
+  const ventana = e.target?.closest?.("dialog[open]");
+  if (ventana && m.showPopover) { m.popover = "manual"; ventana.append(m); m.showPopover(); ventana.addEventListener("close", () => cerrar(), { once: true }); }
+  else document.body.append(m);
 
   // Con el teclado (tecla Menú o Shift+F10) no hay mouse: sale junto a lo que tiene el foco.
   const r = e.clientX || e.clientY ? { x: e.clientX, y: e.clientY } : (({ left, bottom }) => ({ x: left + 16, y: bottom }))(e.target.getBoundingClientRect());
