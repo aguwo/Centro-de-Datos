@@ -166,6 +166,7 @@ export const APARTADOS = [
   },
   // Paso 53: cómo se ve la web (modo, color, fondo, vidrio, letra) y tu cuenta (ajustes.js y apariencia.js). Paso 143: tu IA.
   // Paso 145: tu asistente (nombre y logo, asistente.js). Paso 212: las novedades de cada versión (novedades.js).
+  // Paso 215: reportar un problema o una idea, y tus reportes (reportes.js).
   // Paso 213: en grupos, con un menú a un lado (bloques.js, menuDeBloques): se ve un grupo a la vez, sin columnas
   // desparejas. En el teléfono primero la lista y, al tocar uno, su página. No se edita: es una herramienta, no una plantilla.
   {
@@ -180,6 +181,7 @@ export const APARTADOS = [
       { bloque: "Tu asistente", icono: "martita", resumen: () => ({ detalle: asistente().nombre }) }, { widgets: ["tu-asistente"] },
       { bloque: "Tu IA", icono: "red", resumen: () => ({ detalle: "Claude, ChatGPT u otra" }) }, { widgets: ["tu-ia"] },
       { bloque: "Novedades", icono: "estrella", resumen: () => ({ detalle: "Versión v" + VERSION }) }, { widgets: ["novedades"] },
+      { bloque: "Reportes", icono: "alerta", resumen: () => ({ detalle: "Algo falla o una idea" }) }, { widgets: ["reportes"] },
     ],
     // En el teléfono, volver a Ajustes (desde la barra) muestra la lista, no la última página que abriste.
     alMostrar: () => document.querySelector("#ajustes .menu-bloques")?.classList.remove("en-pagina"),
