@@ -22,15 +22,18 @@ export const zoomDeLaWeb = () => parseFloat(document.documentElement.style.zoom)
 export const enLaWeb = (px) => px / zoomDeLaWeb();
 export const $ = (id) => document.getElementById(id);
 // Un aviso abajo al centro. accion = { texto, hacer } le pone un botón (ej. «Deshacer», paso 103) y el aviso se va solo.
+// Paso 211: todos se van solos (antes solo los con botón: «Todavía no tienes nodos» o «Nova está listo» quedaban
+// encima de todo para siempre). Los que dicen algo en curso («Cargando tu grafo…», terminan en «…») se quedan hasta
+// que otro aviso los reemplace. Tocar el aviso lo cierra.
 let sinAviso;
 export function avisar(t, accion) {
   const m = $("mensaje");
   clearTimeout(sinAviso);
   m.textContent = t;
-  if (!accion) return;
-  m.append(el("button", { textContent: accion.texto, onclick: () => { m.textContent = ""; accion.hacer(); } }));
-  sinAviso = setTimeout(() => (m.textContent = ""), 7000);
+  if (accion) m.append(el("button", { textContent: accion.texto, onclick: (e) => { e.stopPropagation(); m.textContent = ""; accion.hacer(); } }));
+  if (t && (accion || !t.endsWith("…"))) sinAviso = setTimeout(() => (m.textContent = ""), accion ? 7000 : 6000);
 }
+document.addEventListener("click", (e) => { if (e.target.id === "mensaje") { clearTimeout(sinAviso); e.target.textContent = ""; } });
 
 // Atajo para crear elementos HTML: el("span", { textContent: "hola" }, ...hijos)
 export function el(tag, props = {}, ...hijos) {

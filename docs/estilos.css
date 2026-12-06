@@ -27,7 +27,8 @@
 
 * { box-sizing: border-box; }
 html, body { height: 100%; }
-body { margin: 0; font: 14px/1.5 var(--sans); color: var(--texto); background: var(--cielo); overflow: hidden; }
+body { margin: 0; font: 14px/1.5 var(--sans); color: var(--texto); background: var(--cielo); overflow: hidden;
+       display: flow-root; } /* paso 211: el margen de la tarjeta de entrada no se sale del body (la página quedaba más alta que la pantalla) */
 .oculto, [hidden] { display: none !important; }
 ::selection { background: color-mix(in srgb, var(--acento) 35%, transparent); }
 :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
@@ -179,7 +180,7 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 [data-barra="iconos"] .con-escritorio { --ancho-barra: 72px; }
 [data-barra="iconos"] .con-escritorio .dock { align-items: center; justify-content: safe center; gap: 8px; padding: 16px 0; }
 [data-barra="iconos"] .con-escritorio .dock .pie { flex-direction: column; align-items: center; gap: 8px; margin-top: 0; }
-[data-barra="iconos"] .con-escritorio .dock button, [data-barra="iconos"] .con-escritorio .dock .pie > * { flex: none; width: 44px; height: 44px; padding: 0; }
+[data-barra="iconos"] .con-escritorio .dock button, [data-barra="iconos"] .con-escritorio .dock .pie > :not(.separador) { flex: none; width: 44px; height: 44px; padding: 0; } /* paso 211: la rayita del pie no es un botón (se veía un cuadrado gris) */
 [data-barra="iconos"] .con-escritorio .dock button { color: var(--texto); }
 [data-barra="iconos"] .con-escritorio .dock button:not([aria-current="page"]):hover { background: var(--resalte); }
 [data-barra="iconos"] .con-escritorio .dock button[aria-current="page"] { color: var(--texto); font-weight: inherit; }
@@ -1357,6 +1358,11 @@ button.tarjeta-semana:hover { transform: translateY(-2px); }
 .w-salud, .w-finanzas { --c: var(--bloque, var(--acento)); --entreno: var(--bloque, var(--acento)); --habitos: var(--bloque, var(--acento)); }
 .escena-bloques :is(.w-salud, .w-finanzas), :is(.w-salud, .w-finanzas).con-color-bloque { --bien: var(--bloque); }
 .w-salud .principal, .w-finanzas .principal { background: var(--c); border-color: var(--c); }
+/* Paso 211: el color del bloque puede ser claro (en modo oscuro, un turquesa claro): la letra pasa a negra si el fondo
+   es claro y queda blanca si es oscuro, para que «Anotar gasto» se lea (antes blanco sobre claro, contraste ~1.9:1). */
+@supports (color: oklch(from red l c h)) {
+  .w-salud .principal, .w-finanzas .principal { color: oklch(from var(--c) clamp(0, (0.68 - l) * 1000, 1) 0 0); }
+}
 :is(.w-salud, .w-finanzas) .vacio { font-size: 12.5px; }
 /* El camino del peso */
 .w-peso { gap: 10px; }

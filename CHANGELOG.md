@@ -10,11 +10,19 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 210, el 6 de diciembre de 2026.
+Pasos 204 a 211, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
 - El GitHub ordenado: guía, plantillas, licencia, seguridad, y una versión por cada paso.
+- Arreglos que se ven, encontrados con capturas en celular, tablet y PC.
+
+### v0.12.7 · 6 de diciembre de 2026 · Arreglos que se ven
+
+- Los avisos de abajo se van solos a los pocos segundos, y se cierran al tocarlos. Antes, «Todavía no tienes nodos» o «Nova está listo» quedaban encima de todo hasta el siguiente aviso. Los que dicen algo en curso («Cargando tu grafo…») siguen hasta que termina.
+- Barra lateral «Solo íconos»: la rayita de abajo, antes de Archivos, se veía como un cuadrado gris. Ahora es una rayita, como la de arriba.
+- Finanzas y Salud en modo oscuro: «Anotar gasto» y los otros botones del color del bloque se leen (letra oscura sobre el color claro). Antes era letra blanca sobre turquesa claro.
+- La pantalla de entrada ya no queda más alta que la pantalla (abajo se veía una franja sin fondo).
 
 ### v0.12.6 · 6 de diciembre de 2026 · Una versión por cada paso
 
