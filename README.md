@@ -2,7 +2,7 @@
 
 Tu vida ordenada en un solo lugar (tareas, proyectos, ramos, salud, plata), guardada como un grafo y con una IA que la usa para ayudarte.
 
-**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.1.0 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 162 pasos
+**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.1.1 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 163 pasos
 
 ![El escritorio de la web, con datos de ejemplo](.github/captura.png)
 
@@ -27,7 +27,6 @@ flowchart LR
   mcp --> sb
   srv["Servidor de la casa<br/>(estado-servidor/)"] -->|mide cada 5 s| sb
   sb <-->|buzón martita_mensajes| martita["Martita<br/>(en el servidor, repo aparte)"]
-  pc["PC<br/>(universidad-pc/, radar-pc/)"] -->|notas, asistencia, hallazgos| sb
 ```
 
 - **La web** es HTML, CSS y JavaScript sin compilar: lo que está en `docs/` es lo que se publica.
@@ -43,9 +42,6 @@ supabase/migrations/  la estructura de la base, un SQL por cambio, numerados (se
 supabase/functions/   funciones de Supabase: mcp (el agente) y alimentos (busca en Open Food Facts)
 tests/                pruebas del agente, de la web y de la base
 estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Servidor»)
-universidad-pc/       corre en tu PC: lee notas y asistencia del portal de la U y las sube
-radar-pc/             corre en tu PC: busca novedades de cada «Radar» y las deja como notas
-importador-notion/    traduce bases de Notion a nodos y conexiones (se usó para la migración)
 .github/workflows/    publicar el agente en Supabase al unir a main
 ```
 
@@ -111,7 +107,7 @@ version.js       el número de versión de la web (se ve en Ajustes)
 ## Cómo probar
 
 ```
-npm test                                                   # agente MCP, web y herramientas, con datos falsos
+npm test                                                   # agente MCP, web y panel del servidor, con datos falsos
 DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuenta ve y toca solo lo suyo
 ```
 
@@ -122,4 +118,4 @@ DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuent
 ## Enlaces
 
 - [CHANGELOG.md](CHANGELOG.md): qué cambió en cada versión.
-- [HISTORIAL.md](HISTORIAL.md): los 162 pasos con los que se construyó, con su PR y su SQL.
+- [HISTORIAL.md](HISTORIAL.md): los 163 pasos con los que se construyó, con su PR y su SQL.
