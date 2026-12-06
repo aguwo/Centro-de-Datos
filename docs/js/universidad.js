@@ -121,7 +121,7 @@ export function tarjetasDeRamos(v, ctx) {
             ? [insignia(tipoDe(prox.n), color, "chica"), el("span", { textContent: prox.n.titulo }), el("span", { className: "cuenta", textContent: cuenta(prox.n) })]
             : [el("span", { className: "meta", textContent: "Nada pendiente con fecha" })]))));
       t.style.setProperty("--c", color);
-      return t;
+      return conNodo(t, r); // paso 166: clic derecho para editarlo
     }));
   };
 }
@@ -146,7 +146,7 @@ export function paginaDeRamo(v, ctx) {
     const cabeza = el("section", { className: "ventana vidrio cabeza-ramo" }, portada(temaDe(ramo), color, "ancha lisa"),
       el("div", { className: "titulo" },
         el("button", { className: "volver", textContent: "‹ Todos los ramos", onclick: () => ctx.cambiar({ ramo: null }) }),
-        el("h3", {}, ramo.titulo, chip(estado(c))),
+        conNodo(el("h3", {}, ramo.titulo, chip(estado(c))), ramo),
         profe ? el("p", {}, icono("persona"), profe) : "",
         el("button", { className: "editar", textContent: "Editar ramo", onclick: () => mostrarPanel(ramo.id) })),
       el("div", { className: "datos-ramo" },

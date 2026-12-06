@@ -3,8 +3,8 @@
 // Paso 165: sirve igual para cualquiera, le entre la plata por semana, por mes o por año (ver «el período» y
 // «el presupuesto» abajo), y nada depende de cómo se llamen tus cuentas.
 // Sus widgets (widgets.js):
-//   semana-gasto   «Semana | Mes | Año» y ‹ › para elegir el período; cuánto te queda (del presupuesto o, sin él, de lo
-//                  que te entró), cuánto por día y si vas bien
+//   semana-gasto   «Semana | Mes | Año» y ‹ › para elegir el período; la plata que tienes (paso 166), lo que entró y salió
+//                  en el período y, si hay presupuesto, cuánto queda de él, cuánto por día y si vas bien
 //   movimientos    lo que gastaste y te entró en ese período; a los gastos sin categoría se la eliges con un toque
 //   por-categoria  cada categoría contra su presupuesto del período
 //   semanas-gasto  las últimas 8 semanas u 8 meses (o los 12 meses del año) contra el presupuesto; tocar una barra la elige
@@ -26,12 +26,14 @@
 //   el presupuesto      cada categoría: «Presupuesto» y su «Período» (Semanal, Mensual o Anual; sin período, Mensual).
 //                       Se lleva al período que miras: uno mensual en un año es × 12; en una semana, 7 días de 30,4.
 //                       (Las de antes del paso 165 traen «Presupuesto semanal»: se leen igual.)
-//                       Sin presupuesto, lo que te queda se mide contra lo que te entró en el período.
+//   lo que tienes       el saldo de tus cuentas que no son de ahorro (ver disponible): no se reinicia con el período.
+//   clic derecho        todo lo de aquí se edita con clic derecho (paso 166): las cosas con conNodo (clic-derecho.js)
+//                       y los gastos, ingresos y movimientos con conRegistro (editar-registro.js).
 //   saldo de una cuenta su "Saldo inicial" + lo que entró − lo que salió, con las transferencias entre cuentas
 //                       (registros "transferencia": de nodo_id hacia otro_id)
 //   cobros              cada suscripción cobra cada semana, mes o año desde su «Fecha de cobro» o, si no la tiene,
 //                       desde su último cobro en tus gastos (un gasto cuyo título la nombra)
-import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes } from "./base.js";
+import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo, conRegistro } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, lunes, conHoraISO } from "./fechas.js";
 import { icono, elegir } from "./dibujos.js";
 import { cambiar, cambiarProps, crear } from "./acciones.js";
@@ -69,8 +71,8 @@ const moverPeriodo = (tipo, desde, n) => {
   if (tipo === "ano") d.setFullYear(d.getFullYear() + n); else d.setMonth(d.getMonth() + n);
   return d.toLocaleDateString("sv-SE");
 };
-// Cómo va el período: lo gastado, lo que entró, el presupuesto, lo que queda y para cuántos días alcanza.
-// Lo que queda se mide contra el presupuesto; si no hay, contra lo que te entró en el período (base).
+// Cómo va el período: lo gastado, lo que entró, el presupuesto, lo que queda de él y para cuántos días alcanza.
+// (La plata que tienes no es del período: ver disponible.)
 function periodo(tipo, desde = inicioDe(tipo, hoyTexto())) {
   const hasta = finDe(tipo, desde), hoy = hoyTexto(), largo = diasEntre(desde, hasta) + 1;
   const gastos = entre("gasto", desde, hasta), ingresos = entre("ingreso", desde, hasta), gastado = sumar(gastos), entro = sumar(ingresos);
@@ -78,8 +80,7 @@ function periodo(tipo, desde = inicioDe(tipo, hoyTexto())) {
     dias: hoy > hasta ? 0 : hoy < desde ? largo : diasEntre(hoy, hasta) + 1, // los que quedan contando hoy
     pasado: hoy < desde ? 0 : Math.min(largo, diasEntre(desde, hoy) + 1) / largo };
   p.tope = presupuesto(p);
-  p.base = p.tope || entro;
-  p.quedan = p.base - gastado;
+  p.quedan = p.tope - gastado; // del presupuesto (si hay)
   return p;
 }
 const semana = (l) => periodo("semana", l);
@@ -137,34 +138,53 @@ export function semanaGasto(v, ctx) {
     const nombre = TIPOS.find(([k]) => k === s.tipo)[1];
     const mover = (n) => el("button", { className: "mover-dia", textContent: n < 0 ? "‹" : "›", ariaLabel: nombre + (n < 0 ? " anterior" : " siguiente"),
       disabled: n > 0 && esta, onclick: () => ir(ctx, s.tipo, moverPeriodo(s.tipo, s.desde, n)) });
-    const frac = s.gastado / (s.base || 1);
-    const linea = barra(frac, s.quedan < 0);
-    if (esta) linea.append(el("b", { className: "marca-hoy", title: "hoy" }));
-    linea.style.setProperty("--hoy", s.pasado * 100 + "%");
-    // Una semana sin ingresos de alguien a quien le pagan por mes: mejor que lo mire por mes.
+    // Tres preguntas (paso 166): ¿cuánta plata tengo?, ¿cómo me fue en el período? y ¿voy bien con el presupuesto?
+    // 1. Lo que tienes: no se reinicia con el período (lo que sobró antes sigue aquí). De uno pasado, con cuánto lo cerraste.
+    const tienes = disponible(esta ? hoyTexto() : s.hasta < hoyTexto() ? s.hasta : hoyTexto());
+    const grande = el("div", { className: "kcal-grande" }, el("b", { className: tienes < 0 ? "pasada" : "", textContent: plata(tienes) }),
+      el("span", { textContent: esta ? "tienes disponible" : `tenías al terminar ${enEl(s)}` }));
+    // 2. El período: lo que entró, lo que salió y si sobró o faltó.
+    const resultado = s.entro - s.gastado;
+    const flujo = el("div", { className: "pie-kcal flujo-periodo" },
+      el("span", {}, "Entró ", el("b", { textContent: plata(s.entro) })), el("span", {}, "Salió ", el("b", { textContent: plata(s.gastado) })),
+      el("span", {}, resultado >= 0 ? "Sobró " : "Faltó ", el("b", { className: resultado < 0 ? "pasada" : "", textContent: plata(Math.abs(resultado)) })));
+    // 3. El presupuesto (si tus categorías tienen): gastado contra el tope, con la marca de hoy.
+    const frac = s.tope ? s.gastado / s.tope : 0;
+    let presupuesto = "";
+    if (s.tope) {
+      const linea = barra(frac, s.quedan < 0);
+      if (esta) linea.append(el("b", { className: "marca-hoy", title: "hoy" }));
+      linea.style.setProperty("--hoy", s.pasado * 100 + "%");
+      presupuesto = el("div", { className: "presupuesto-periodo" },
+        el("div", { className: "pie-kcal" }, el("span", {}, "Presupuesto: ", el("b", { textContent: plata(s.gastado) }), ` de ${plata(s.tope)}`),
+          // Para cada día que queda: lo que queda del presupuesto, sin pasar de la plata que tienes.
+          esta && Math.min(s.quedan, tienes) > 0 && s.dias ? el("span", {}, s.dias === 1 ? "para hoy " : `${s.dias} días: `, el("b", { textContent: plata(Math.min(s.quedan, tienes) / s.dias) + (s.dias === 1 ? "" : " al día") })) : ""),
+        linea);
+    }
+    // Una semana sin ingresos de alguien a quien le pagan por mes: es normal, lo que tiene es lo que le queda.
     const mesDeLaSemana = inicioDe("mes", s.desde);
-    const entraPorMes = s.tipo === "semana" && entre("ingreso", mesDeLaSemana, finDe("mes", mesDeLaSemana)).length > 0;
-    // Vas bien si llevas gastada una parte igual o menor que la parte del período que ya pasó.
-    const frase = !s.base ? (entraPorMes ? `${esta ? "Esta" : "Esa"} semana no te entró plata. Míralo por «Mes» para compararlo con lo que te entra.`
-        : "Anota lo que te entra o ponle «Presupuesto» a tus categorías para ver cuánto te queda.")
-      : !s.tope ? (s.quedan < 0 ? `Gastaste ${plata(-s.quedan)} más de lo que te entró.` : `Entró ${plata(s.entro)} y salieron ${plata(s.gastado)}.`)
-      : s.quedan < 0 ? `Te pasaste por ${plata(-s.quedan)}.`
-      : !esta ? `Sobraron ${plata(s.quedan)}.`
-      : frac <= s.pasado ? `Vas bien: llevas el ${Math.round(frac * 100)}% y ya pasó el ${Math.round(s.pasado * 100)}% ${delPeriodo(s)}.`
-      : `Vas rápido: llevas el ${Math.round(frac * 100)}% y solo ha pasado el ${Math.round(s.pasado * 100)}% ${delPeriodo(s)}.`;
-    const deQue = s.tope ? `de ${plata(s.tope)}` : `de ${plata(s.entro)} que entraron`;
-    const grande = !s.base ? [plata(s.gastado), "gastado"]
-      : s.quedan < 0 ? [plata(-s.quedan), s.tope ? "te pasaste" : "más de lo que entró"]
-      : [plata(s.quedan), `te ${esta ? "quedan" : "sobraron"} ${deQue}`];
+    const entraPorMes = s.tipo === "semana" && !s.entro && entre("ingreso", mesDeLaSemana, finDe("mes", mesDeLaSemana)).length > 0;
+    const En = enEl(s)[0].toUpperCase() + enEl(s).slice(1);
+    // Vas bien si llevas gastada una parte del presupuesto igual o menor que la parte del período que ya pasó.
+    const frase = s.tope ? (s.quedan < 0 ? `Te pasaste del presupuesto por ${plata(-s.quedan)}.`
+        : !esta ? `Sobraron ${plata(s.quedan)} del presupuesto.`
+        : frac <= s.pasado ? `Vas bien: llevas el ${Math.round(frac * 100)}% del presupuesto y ya pasó el ${Math.round(s.pasado * 100)}% ${delPeriodo(s)}.`
+        : `Vas rápido: llevas el ${Math.round(frac * 100)}% del presupuesto y solo ha pasado el ${Math.round(s.pasado * 100)}% ${delPeriodo(s)}.`)
+      : !s.entro && !s.gastado ? `Nada anotado ${enEl(s)}.`
+      : entraPorMes ? `${En} no te entró plata (te entra por mes): lo que tienes es lo que te queda.`
+      : resultado >= 0 ? `${En} te sobraron ${plata(resultado)}. Ponle «Presupuesto» a tus categorías para saber si vas bien.`
+      : `${En} gastaste ${plata(-resultado)} más de lo que entró.`;
+    const malo = s.tope ? s.quedan < 0 || (esta && frac > s.pasado) : resultado < 0 && !entraPorMes;
     v.replaceChildren(
       tipos,
       el("div", { className: "cambiar-dia" }, mover(-1), el("b", { textContent: nombrePeriodo(s) }), mover(1)),
-      el("div", { className: "kcal-grande" }, el("b", { className: s.base && s.quedan < 0 ? "pasada" : "", textContent: grande[0] }), el("span", { textContent: grande[1] })),
-      s.base ? linea : "",
-      el("div", { className: "pie-kcal" }, el("span", {}, "Gastado ", el("b", { textContent: plata(s.gastado) })),
-        s.tope && s.entro ? el("span", {}, "Entró ", el("b", { textContent: plata(s.entro) })) : "",
-        esta && s.quedan > 0 && s.dias ? el("span", {}, s.dias === 1 ? "Para hoy " : `Para ${s.dias} días `, el("b", { textContent: plata(s.quedan / s.dias) + (s.dias === 1 ? "" : " al día") })) : ""),
-      el("p", { className: "frase-finanzas" + (s.base && (s.quedan < 0 || (esta && s.tope && frac > s.pasado)) ? " mal" : "") }, frase),
+      grande,
+      flujo,
+      presupuesto,
+      el("p", { className: "frase-finanzas" + (malo ? " mal" : "") }, frase),
+      saldoAjustado() ? "" : el("p", { className: "vacio aviso-saldo", textContent: deTipo("cuenta").length
+        ? "Lo que tienes sale de lo que anotaste. Para que cuadre con tu banco, usa «Ajustar» en Cuentas (abajo, en Ahorro)."
+        : "Lo que tienes sale de lo que anotaste. Crea tus cuentas (en Ahorro) para que cuadre con tu banco." }),
       esta ? el("button", { className: "principal", textContent: "Anotar gasto", ariaHasPopup: "dialog", onclick: () => anotar("gasto") }) : "");
   };
 }
@@ -183,13 +203,13 @@ export function movimientos(v, ctx) {
     v.replaceChildren(v.firstChild, el("ul", { className: "movimientos" }, ...mostrar.map((r) => {
       const entra = r.clase === "ingreso", c = categoriaDe(r), cuenta = datos.nodo.get(r.nodo_id);
       const revisar = !entra && !c;
-      return el("li", { className: "movimiento" + (revisar ? " por-revisar" : "") + (entra ? " entra" : "") },
+      return conRegistro(el("li", { className: "movimiento" + (revisar ? " por-revisar" : "") + (entra ? " entra" : "") },
         el("span", { className: "insignia" }, icono(entra ? "flecha" : revisar ? "alerta" : iconoDe(c))),
         el("span", {}, el("b", { textContent: r.titulo || (entra ? "Ingreso" : "Gasto") }),
           el("small", { textContent: [diaCorto(dia(r.fecha)) + (s.tipo === "semana" ? "" : " " + mesCorto(dia(r.fecha))), entra ? "entró" : c?.titulo ?? "sin categoría", cuenta?.titulo].filter(Boolean).join(" · ") })),
         el("b", { className: "monto", textContent: (entra ? "+" : "−") + plata(valor(r)) }),
         revisar && categorias().length ? el("div", { className: "elegir-categoria", role: "group", ariaLabel: "Elegir categoría" }, ...categorias().map((cat) =>
-          el("button", { textContent: cat.titulo, onclick: () => escribir(db.from("registros").update({ otro_id: cat.id }).eq("id", r.id)) }))) : "");
+          el("button", { textContent: cat.titulo, onclick: () => escribir(db.from("registros").update({ otro_id: cat.id }).eq("id", r.id)) }))) : ""), r);
     })), lista.length > mostrar.length ? el("p", { className: "vacio", textContent: `Y ${lista.length - mostrar.length} más, más antiguos.` }) : "");
   };
 }
@@ -207,11 +227,12 @@ export function porCategoria(v, ctx) {
     if (!filas.length) return v.replaceChildren(v.firstChild, el("p", { className: "vacio", textContent: "Crea categorías (con «+ Nuevo») y ponles un «Presupuesto» para verlas aquí." }));
     v.replaceChildren(v.firstChild, el("div", { className: "categorias" }, ...filas.map(({ c, gastado, tope }) => {
       const pasada = tope && gastado > tope;
-      return el("div", { className: "categoria" + (c ? "" : " sin") },
+      const fila = el("div", { className: "categoria" + (c ? "" : " sin") },
         el("div", {}, el("span", { className: "insignia" }, icono(iconoDe(c))), el("span", { textContent: c?.titulo ?? "Sin categoría" }),
           el("b", { className: pasada ? "pasada" : "", textContent: plata(gastado) }), tope ? el("small", { textContent: " / " + plata(tope) }) : ""),
         tope ? barra(gastado / tope, pasada) : el("span", { className: "barra-dieta vacia" }),
         el("small", { className: pasada ? "pasada" : "", textContent: !tope ? (c ? "sin presupuesto" : "por revisar") : pasada ? `te pasaste ${plata(gastado - tope)}` : `quedan ${plata(tope - gastado)}` }));
+      return c ? conNodo(fila, c) : fila;
     })));
   };
 }
@@ -272,6 +293,23 @@ export function saldo(c) {
   const de = (clase, campo) => sumar(datos.registros.filter((r) => r.clase === clase && r[campo] === c.id));
   return (Number(c.props?.saldo_inicial) || 0) + de("ingreso", "nodo_id") - de("gasto", "nodo_id") - de("transferencia", "nodo_id") + de("transferencia", "otro_id");
 }
+// Paso 166: la plata que tienes al final del día «hasta»: el saldo inicial de tus cuentas que no son de ahorro + lo que
+// entró − lo que salió de ellas hasta ese día (lo que pasas al ahorro cuenta como salida). No se reinicia con el período:
+// lo que te sobró un mes sigue aquí el siguiente. Un gasto o ingreso sin cuenta cuenta como plata del día a día.
+function disponible(hasta = hoyTexto()) {
+  const deCuenta = (id) => { const c = id && datos.nodo.get(id); return c?.tipos.clave === "cuenta" && !esAhorro(c); };
+  const delDiaADia = (id) => !id || !datos.nodo.get(id) || deCuenta(id);
+  let x = deTipo("cuenta").filter((c) => !esAhorro(c)).reduce((t, c) => t + (Number(c.props?.saldo_inicial) || 0), 0);
+  for (const r of datos.registros) {
+    if (dia(r.fecha) > hasta) continue;
+    if (r.clase === "ingreso" && delDiaADia(r.nodo_id)) x += valor(r);
+    else if (r.clase === "gasto" && delDiaADia(r.nodo_id)) x -= valor(r);
+    else if (r.clase === "transferencia") x += (deCuenta(r.otro_id) ? valor(r) : 0) - (deCuenta(r.nodo_id) ? valor(r) : 0);
+  }
+  return x;
+}
+// ¿Alguna cuenta del día a día tiene su saldo puesto («Ajustar»)? Si no, lo que tienes es solo lo anotado.
+const saldoAjustado = () => deTipo("cuenta").some((c) => !esAhorro(c) && c.props?.saldo_inicial != null);
 const ICONOS_CUENTA = [[/ahorro|inversi/i, "monedas"], [/junaeb|beca|alimenta/i, "plato"]];
 const esAhorro = (c) => /ahorro|inversi/i.test(c.titulo);
 const cuentaDeAhorro = () => deTipo("cuenta").find(esAhorro);
@@ -306,11 +344,11 @@ export function cuentas(v, ctx) {
         if (Number.isFinite(real)) cambiarProps(c, { saldo_inicial: (Number(c.props?.saldo_inicial) || 0) + real - saldo(c) });
         else ctx.cambiar({});
       };
-      return el("div", { className: "cuenta" },
+      return conNodo(el("div", { className: "cuenta" },
         el("span", { className: "insignia" }, icono(elegir(c.titulo, ICONOS_CUENTA, "billetera"))), el("b", { textContent: c.titulo }),
         ajustando ? el("form", { className: "ajustar-saldo", onsubmit: guardar }, campo, el("button", { className: "principal", textContent: "Listo" }))
           : el("span", { className: "monto" + (saldo(c) < 0 ? " pasada" : ""), textContent: plata(saldo(c)) }),
-        ajustando ? "" : el("button", { className: "enlace", textContent: "Ajustar", onclick: () => ctx.cambiar({ ajustando: c.id }) }));
+        ajustando ? "" : el("button", { className: "enlace", textContent: "Ajustar", onclick: () => ctx.cambiar({ ajustando: c.id }) })), c);
     })));
     v.querySelector(".ajustar-saldo input")?.focus();
   };
@@ -393,13 +431,13 @@ export function objetivoAhorro(v) {
     const o = objetivoDeAhorro(), logrados = datos.nodos.filter((n) => enPesos(n) && n.estado === "Hecho");
     v.sub.replaceChildren(nuevoObjetivo("+ Objetivo de ahorro"));
     const lista = logrados.length ? el("div", { className: "logrados" }, el("b", { textContent: "Logrados" }),
-      ...logrados.map((n) => el("span", {}, icono("si"), n.titulo, el("small", { textContent: plata(Number(n.props?.meta) || vaEn(n)) })))) : "";
+      ...logrados.map((n) => conNodo(el("span", {}, icono("si"), n.titulo, el("small", { textContent: plata(Number(n.props?.meta) || vaEn(n)) })), n))) : "";
     if (!o) return v.replaceChildren(v.firstChild, el("p", { className: "vacio", textContent: "No tienes un objetivo de ahorro. Crea uno con «+ Objetivo de ahorro»: cuánto quieres juntar y para cuándo." }), lista);
     const { meta, va, falta, tope, dias } = paraLlegar(o), logrado = falta <= 0;
     const fila = (nombre, x) => el("div", { className: "pie-kcal" }, el("span", { textContent: nombre }), el("b", { textContent: x }));
     const ahorro = cuentaDeAhorro();
     v.replaceChildren(v.firstChild,
-      el("h4", { className: "titulo-objetivo" }, o.titulo, tope ? el("small", { textContent: " · hasta el " + new Date(tope + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "long", year: tope.slice(0, 4) === hoyTexto().slice(0, 4) ? undefined : "numeric" }) }) : ""),
+      conNodo(el("h4", { className: "titulo-objetivo" }, o.titulo, tope ? el("small", { textContent: " · hasta el " + new Date(tope + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "long", year: tope.slice(0, 4) === hoyTexto().slice(0, 4) ? undefined : "numeric" }) }) : ""), o),
       el("div", { className: "kcal-grande" }, el("b", { textContent: plata(va) }), el("span", { textContent: "de " + plata(meta) })),
       barra(va / (meta || 1)),
       ...(logrado ? [el("p", { className: "frase-finanzas" }, `¡Lo lograste! Juntaste ${plata(va)}.`),
@@ -430,10 +468,10 @@ export function historialAhorro(v) {
     const entra = (r) => r.otro_id === a.id || r.clase === "ingreso";
     const aparte = sumar(lista.filter(entra)), saque = sumar(lista.filter((r) => !entra(r)));
     v.sub.textContent = lista.length ? `apartaste ${plata(aparte)} · sacaste ${plata(saque)}` : "";
-    v.replaceChildren(v.firstChild, lista.length ? el("ul", { className: "movimientos" }, ...lista.slice(-8).reverse().map((r) => el("li", { className: "movimiento" + (entra(r) ? " entra" : "") },
+    v.replaceChildren(v.firstChild, lista.length ? el("ul", { className: "movimientos" }, ...lista.slice(-8).reverse().map((r) => conRegistro(el("li", { className: "movimiento" + (entra(r) ? " entra" : "") },
       el("span", { className: "insignia" }, icono(entra(r) ? "monedas" : "flecha")),
       el("span", {}, el("b", { textContent: r.titulo || (entra(r) ? "Apartado" : "Sacado") }), el("small", { textContent: diaCorto(dia(r.fecha)) + " " + mesCorto(dia(r.fecha)) })),
-      el("b", { className: "monto", textContent: (entra(r) ? "+" : "−") + plata(valor(r)) }))))
+      el("b", { className: "monto", textContent: (entra(r) ? "+" : "−") + plata(valor(r)) })), r)))
       : el("p", { className: "vacio", textContent: "Todavía no apartas nada." }));
   };
 }
@@ -462,8 +500,9 @@ export function anotar(tipo = "gasto", { monto = 0, titulo = "" } = {}) {
     // Cómo quedaría el período del día que anotas (del tipo que dejaste en el apartado: semana, mes o año).
     const t = tipoGuardado(), s = periodo(t, inicioDe(t, elDia())), c = f.categoria, cuenta = datos.nodo.get(f.cuenta);
     const enCat = c ? sumar(s.gastos.filter((r) => r.otro_id === c.id)) + f.monto : 0, tope = c ? topeDe(c, s) : 0;
-    linea.className = "frase-finanzas" + (f.tipo === "gasto" && s.base && s.quedan - f.monto < 0 ? " mal" : "");
-    linea.textContent = f.tipo === "gasto" ? (s.base ? `Te quedarían ${plata(s.quedan - f.monto)} ${enEl(s)}` : `Llevarías ${plata(s.gastado + f.monto)} gastado ${enEl(s)}`) + (tope ? ` · ${c.titulo} ${plata(enCat)} de ${plata(tope)}` : "")
+    const tendrias = disponible() - f.monto;
+    linea.className = "frase-finanzas" + (f.tipo === "gasto" && (tendrias < 0 || (s.tope && s.quedan - f.monto < 0)) ? " mal" : "");
+    linea.textContent = f.tipo === "gasto" ? `Te quedarían ${plata(tendrias)}` + (s.tope ? ` · del presupuesto ${enEl(s)}, ${plata(s.quedan - f.monto)}` : "") + (tope ? ` · ${c.titulo} ${plata(enCat)} de ${plata(tope)}` : "")
       : f.tipo === "ingreso" ? (cuenta ? `${cuenta.titulo} quedaría en ${plata(saldo(cuenta) + f.monto)}` : "")
       : !cuentaDeAhorro() ? ""
       : objetivoAbierto() ? `«${objetivoAbierto().titulo}» quedaría en ${plata(vaEn(objetivoAbierto()) + f.monto)} de ${plata(Number(objetivoAbierto().props.meta))}`
@@ -589,11 +628,11 @@ export function suscripciones(v) {
     v.replaceChildren(v.firstChild, lista.length ? el("ul", { className: "movimientos" }, ...lista.map((s) => {
       const u = ultimoCobro(s), precio = Number(s.props?.precio) || 0;
       const detalle = [cuandoCobra(s), u && Math.round(valor(u)) !== precio ? `el último cobro fue ${plata(valor(u))}` : ""].filter(Boolean).join(" · ");
-      return el("li", { className: "movimiento" }, letra(s),
+      return conNodo(el("li", { className: "movimiento" }, letra(s),
         el("span", {}, el("b", { textContent: s.titulo }), el("small", { textContent: detalle })),
         el("span", { className: "monto-y-boton" }, el("b", { className: "monto", textContent: plata(precio), title: POR[periodoDe(s)] }),
           el("button", { className: "enlace", textContent: "Editar", onclick: () => formulario(s) }),
-          el("button", { className: "enlace", textContent: "Pausar", onclick: () => cambiarProps(s, { activa: false }) })));
+          el("button", { className: "enlace", textContent: "Pausar", onclick: () => cambiarProps(s, { activa: false }) }))), s);
     })) : el("p", { className: "vacio", textContent: "No tienes suscripciones activas." }));
   };
 }
@@ -622,13 +661,13 @@ export function suscripcionesDetectadas(v, ctx) {
   v.classList.add("w-finanzas");
   return () => {
     const lista = detectadas();
-    v.replaceChildren(v.firstChild, lista.length ? el("ul", { className: "movimientos" }, ...lista.map(({ k, r }) => el("li", { className: "movimiento detectada" },
+    v.replaceChildren(v.firstChild, lista.length ? el("ul", { className: "movimientos" }, ...lista.map(({ k, r }) => conRegistro(el("li", { className: "movimiento detectada" },
       el("span", { className: "insignia letra", textContent: nombreDe(r)[0]?.toUpperCase() ?? "?" }),
       el("span", {}, el("b", { textContent: `${nombreDe(r)} · ${plata(valor(r))}` }), el("small", { textContent: `cobrado el ${diaCorto(dia(r.fecha))}. ¿Es una suscripción?` })),
       el("span", { className: "botones" },
         el("button", { className: "principal", textContent: "Agregar", onclick: () => formulario(null, { tipo: "suscripcion",
           valores: { titulo: nombreDe(r).replace(/\s+sub$/i, ""), precio: Math.round(valor(r)), periodo: "Mensual", activa: true, fecha_cobro: dia(r.fecha) }, dentro: categoriaDeSuscripciones() }) }),
-        el("button", { textContent: "No es", onclick: () => { try { localStorage.setItem(OLVIDADAS, JSON.stringify([...olvidadas(), k])); } catch {} ctx.cambiar({}); } })))))
+        el("button", { textContent: "No es", onclick: () => { try { localStorage.setItem(OLVIDADAS, JSON.stringify([...olvidadas(), k])); } catch {} ctx.cambiar({}); } }))), r)))
       : el("p", { className: "vacio", textContent: "Nada nuevo: todos los cobros que se repiten ya están en tu lista." }));
   };
 }
@@ -644,7 +683,7 @@ export function enUnAno(v) {
     v.replaceChildren(v.firstChild,
       el("div", { className: "kcal-grande izquierda" }, el("b", { textContent: plata(total) }), el("span", { textContent: "al año" })),
       el("div", { className: "partes" }, ...lista.map(parte)),
-      el("div", { className: "leyenda-partes" }, ...lista.map((s, i) => { const x = el("span", {}, el("i"), `${s.titulo} ${Math.round(alMes(s) * 12 / total * 100)}%`); x.style.setProperty("--tono", TONOS[Math.min(i, TONOS.length - 1)] + "%"); return x; })));
+      el("div", { className: "leyenda-partes" }, ...lista.map((s, i) => { const x = conNodo(el("span", {}, el("i"), `${s.titulo} ${Math.round(alMes(s) * 12 / total * 100)}%`), s); x.style.setProperty("--tono", TONOS[Math.min(i, TONOS.length - 1)] + "%"); return x; })));
   };
 }
 
@@ -654,9 +693,9 @@ export function suscripcionesPausadas(v) {
   return () => {
     const lista = pausadas();
     v.sub.textContent = lista.length ? `si las activas: +${plata(lista.reduce((t, s) => t + alMes(s), 0))} al mes` : "";
-    v.replaceChildren(v.firstChild, lista.length ? el("ul", { className: "movimientos" }, ...lista.map((s) => el("li", { className: "movimiento pausada" }, letra(s),
+    v.replaceChildren(v.firstChild, lista.length ? el("ul", { className: "movimientos" }, ...lista.map((s) => conNodo(el("li", { className: "movimiento pausada" }, letra(s),
       el("span", {}, el("b", { textContent: s.titulo }), el("small", { textContent: `${plata(Number(s.props?.precio) || 0)} ${POR[periodoDe(s)]}` })),
-      el("button", { className: "enlace", textContent: "Activar", onclick: () => cambiarProps(s, { activa: true }) }))))
+      el("button", { className: "enlace", textContent: "Activar", onclick: () => cambiarProps(s, { activa: true }) })), s)))
       : el("p", { className: "vacio", textContent: "Ninguna pausada." }));
   };
 }
@@ -682,7 +721,7 @@ function ruedaDeGastos() {
     const suma = new Map();
     for (const r of s.gastos) { const c = categoriaDe(r); suma.set(c, (suma.get(c) ?? 0) + valor(r)); }
     rueda.poner([...suma].sort((a, b) => b[1] - a[1]).map(([c, x]) =>
-      ({ id: c?.id ?? "sin", valor: x, color: colorDe(c), icono: iconoDe(c), nombre: c?.titulo ?? "Sin categoría", corto: corto(x) })));
+      ({ id: c?.id ?? "sin", nodo: c?.id, valor: x, color: colorDe(c), icono: iconoDe(c), nombre: c?.titulo ?? "Sin categoría", corto: corto(x) })));
   };
   return { caja: rueda.caja, poner };
 }
@@ -714,9 +753,8 @@ export function finanzasSemana(v) {
     v.replaceChildren(v.firstChild,
       rueda.caja,
       dias,
-      el("div", { className: "pie-kcal" }, !s.base ? el("span", {}, "Gastaste ", el("b", { textContent: plata(s.gastado) }))
-        : s.quedan < 0 ? el("span", { className: "pasada" }, s.tope ? "Te pasaste " : "Más de lo que entró ", el("b", { textContent: plata(-s.quedan) }))
-        : el("span", {}, "Te quedan ", el("b", { textContent: plata(s.quedan) }), s.dias ? ` · ${plata(s.quedan / s.dias)}${s.dias === 1 ? " hoy" : " al día"}` : ""),
+      el("div", { className: "pie-kcal" }, el("span", {}, "Tienes ", el("b", { className: disponible() < 0 ? "pasada" : "", textContent: plata(disponible()) }),
+          !s.tope ? "" : s.quedan < 0 ? el("span", { className: "pasada" }, ` · te pasaste ${plata(-s.quedan)}`) : ` · presupuesto: quedan ${plata(s.quedan)}`),
         el("button", { className: "enlace", textContent: "+ Anotar", ariaHasPopup: "dialog", onclick: () => anotar("gasto") })));
   };
 }
@@ -728,7 +766,7 @@ export function proximoCobro(v) {
     if (!prox) return v.replaceChildren(v.firstChild, el("p", { className: "vacio", textContent: activas().length ? "Aún no sé qué día cobran tus suscripciones." : "Sin suscripciones activas." }));
     const [d, s] = prox, n = diasEntre(hoyTexto(), d);
     v.replaceChildren(v.firstChild,
-      el("div", { className: "dato-grande" }, el("b", { textContent: s.titulo }), el("small", { textContent: `${diaCorto(d)} · ${n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`}` })),
+      conNodo(el("div", { className: "dato-grande" }, el("b", { textContent: s.titulo }), el("small", { textContent: `${diaCorto(d)} · ${n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`}` })), s),
       el("div", { className: "pie-kcal" }, el("b", { className: "monto-color", textContent: plata(Number(s.props?.precio) || 0) }), el("span", { textContent: plata(totalAlMes()) + " al mes" })));
   };
 }
@@ -741,7 +779,7 @@ export function metaAhorro(v) {
     const { meta, va, falta, tope, dias } = paraLlegar(o);
     v.firstChild.firstChild.textContent = o.titulo;
     v.replaceChildren(v.firstChild,
-      el("div", { className: "pie-kcal" }, el("b", { className: "monto-grande-chico", textContent: plata(va) }), el("span", { textContent: `de ${plata(meta)}` + (tope ? " · " + new Date(tope + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : "") })),
+      conNodo(el("div", { className: "pie-kcal" }, el("b", { className: "monto-grande-chico", textContent: plata(va) }), el("span", { textContent: `de ${plata(meta)}` + (tope ? " · " + new Date(tope + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : "") })), o),
       barra(va / (meta || 1)),
       el("p", { className: "vacio" }, falta <= 0 ? "¡Lo lograste!" : dias > 0 ? `Aparta ${ritmo(falta, dias)}` : `Te faltan ${plata(falta)}`));
   };
@@ -749,12 +787,13 @@ export function metaAhorro(v) {
 
 // ---------- las tarjetas de los bloques ----------
 // Lo que dice cada tarjeta del selector (bloques.js): un dato, un detalle y el avance para su anillo.
-// La de Gastos habla del período que dejaste en el apartado (semana, mes o año).
+// La de Gastos: la plata que tienes y, del período que dejaste en el apartado, el presupuesto o lo que entró y salió.
 export function resumenGastos() {
   const s = deHoy();
-  if (!s.base) return { dato: "Gastaste " + plata(s.gastado), detalle: enEl(s), avance: 0 };
-  return { dato: s.quedan >= 0 ? "Te quedan " + plata(s.quedan) : (s.tope ? "Te pasaste " : "Más de lo que entró: ") + plata(-s.quedan),
-    detalle: s.tope ? `de ${plata(s.tope)} ${enEl(s)}` : `de ${plata(s.entro)} que entraron ${enEl(s)}`, avance: s.gastado / s.base };
+  return { dato: "Tienes " + plata(disponible()),
+    detalle: s.tope ? (s.quedan >= 0 ? `quedan ${plata(s.quedan)} del presupuesto ${enEl(s)}` : `te pasaste ${plata(-s.quedan)} ${enEl(s)}`)
+      : `${enEl(s)}: entró ${plata(s.entro)}, salió ${plata(s.gastado)}`,
+    avance: s.tope ? s.gastado / s.tope : 0 };
 }
 // El objetivo de ahorro: un objetivo en pesos (unidad CLP o $) que no esté hecho.
 export const objetivoDeAhorro = () => datos.nodos.find((n) => enPesos(n) && n.estado !== "Hecho" && Number(n.props?.meta) > 0);

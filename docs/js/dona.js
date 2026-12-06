@@ -7,7 +7,7 @@
 //   const d = dona(centro, formato)   centro(elegida) devuelve [arriba, cifra, abajo], con elegida = la parte tocada
 //                                     o null; formato(cifra) la escribe (ej. plata). La cifra sube y baja contando.
 //   d.caja                            el elemento, para ponerlo en la página
-//   d.poner(partes)                   partes: [{ id, valor, color, icono, nombre, corto }], en el orden en que van
+//   d.poner(partes)                   partes: [{ id, valor, color, icono, nombre, corto, nodo? }], en el orden en que van
 //                                     (corto = el monto chico que va adentro, ej. "$12k")
 // Tocar un segmento (o Enter sobre él) lo elige y el centro cuenta lo suyo; tocarlo de nuevo, o el centro, lo suelta.
 import { el } from "./base.js";
@@ -61,6 +61,7 @@ export function dona(centro, formato) {
     const s = { parte: p, g, trazo: svg("path"), texto: svg("text"), dibujo: icono(p.icono),
       ahora: { desde: INICIO, arco: 0, w: 0 }, vel: { desde: 0, arco: 0, w: 0 } };
     g.append(s.trazo, s.texto, s.dibujo);
+    if (p.nodo) g.dataset.nodo = p.nodo; // paso 166: si la parte es una cosa (una categoría), tiene su clic derecho
     g.onclick = (e) => { e.stopPropagation(); elegir(elegida === s.parte.id ? null : s.parte.id); };
     g.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); g.onclick(e); } };
     anillo.append(g);

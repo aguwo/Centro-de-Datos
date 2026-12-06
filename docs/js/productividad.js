@@ -11,7 +11,7 @@
 //   tareas     las del filtro, por grupo (atrasadas, hoy, próximas, sin fecha; las hechas, plegadas).
 //              "Agregar tarea" entiende fechas escritas ("dentista mañana 10:00") y deja la tarea en lo elegido.
 // Lo del Inbox no aparece aquí: son los post-its (postits.js).
-import { el, datos, dia, cajasDe, areaDe, areasEnOrden, proyectoDe, colorDe, colorDeProyecto, irA } from "./base.js";
+import { el, datos, dia, cajasDe, areaDe, areasEnOrden, proyectoDe, colorDe, colorDeProyecto, irA, conNodo } from "./base.js";
 import { hoyTexto, corto } from "./fechas.js";
 import { cambiar, mover, ordenar } from "./acciones.js";
 import { listaDeTareas, seccion, porFecha, agregarTarea } from "./tareas.js";
@@ -103,6 +103,7 @@ export function areasYProyectos(v, ctx) {
       el("ul", { className: "aportan" }, ...(suyos.length ? suyos.map(proyecto) : [el("li", { className: "vacio", textContent: "Nada le aporta todavía." })])));
     li.style.setProperty("--objetivo", colorDe("objetivo"));
     recibir(b, { id: o.id, nodo: o });
+    conNodo(b, o); // paso 166: clic derecho para editarlo
     return li;
   };
   // Un proyecto: su color, su avance y la próxima tarea. Si no le queda nada pendiente, "Cerrar proyecto".
@@ -119,6 +120,7 @@ export function areasYProyectos(v, ctx) {
     if (!p.abiertas && p.nodo.tipos.clave === "proyecto") li.append(el("button", { className: "cerrar", textContent: "✓ Cerrar proyecto",
       title: "No le queda nada pendiente: marcarlo como hecho", onclick: () => cambiar(p.nodo, { estado: "Hecho" }) }));
     recibir(li, p);
+    conNodo(li, p.nodo); // paso 166
     return li;
   };
 

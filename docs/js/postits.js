@@ -6,7 +6,7 @@
 //   Pasar a…    el formulario de siempre, con el estado en "Por hacer": al guardar sale del Inbox y deja de ser post-it
 // Los que no tienen lugar guardado se reparten solos en los bordes libres.
 // En pantallas angostas no hay escritorio: se ven en una fila arriba de Hoy.
-import { $, el, datos, colorDe, escribible, escribiendoEn, enLaWeb } from "./base.js";
+import { $, el, datos, colorDe, escribible, escribiendoEn, enLaWeb, conNodo } from "./base.js";
 import { cambiar, cambiarProps, completar, archivar, crear } from "./acciones.js";
 import { escritorioActivo, alCambiarDeModo, alrededor, centro, zoom } from "./escritorio.js";
 import { formulario } from "./panel.js";
@@ -67,6 +67,7 @@ function postit(n, l) {
     escribible("p", n.titulo, (t) => (t && t !== n.titulo ? cambiar(n, { titulo: t }) : dibujarPostits()), "texto"),
     boton(`Pasar a ${n.tipos.nombre.toLowerCase()} →`, "Ponerle fecha, proyecto y lo demás", () =>
       formulario(n, { tipos: ordenables(), valores: { estado: "Por hacer" } }), "pasar"));
+  conNodo(p, n); // paso 166: clic derecho para editarlo
   return p;
 }
 
