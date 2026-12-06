@@ -1,6 +1,7 @@
 // Servidor MCP mínimo del centro de datos.
 // Habla JSON-RPC sobre HTTP ("Streamable HTTP" sin streaming: cada POST recibe una respuesta JSON).
 // No depende de Supabase: recibe un `Repositorio` para poder probarlo con datos falsos.
+import { aplicarReemplazos, cortarBien, ErrorHerramienta, type Reemplazo } from "./reemplazos.ts";
 import { diaDe, hoy, ocurreEl, sumarDias } from "./dias.ts";
 
 export type Nodo = {
@@ -18,43 +19,20 @@ export type Nodo = {
   compartido?: boolean; // paso 156: está en un proyecto compartido (puede haberlo escrito otra persona)
 };
 
-/** Paso 219: un trozo a cambiar dentro del contenido de un nodo. */
-export type Reemplazo = { buscar: string; poner: string };
-
-/**
- * Paso 219: aplica los reemplazos en orden sobre el contenido. Cada `buscar` debe aparecer exactamente una vez
- * (en el texto que ya tiene los reemplazos anteriores); si no, error claro y no se cambia nada.
- */
-export function aplicarReemplazos(contenido: string | null | undefined, reemplazos: Reemplazo[]): string {
-  if (!Array.isArray(reemplazos) || !reemplazos.length) throw new ErrorHerramienta("reemplazar está vacío: pon al menos un {buscar, poner}.");
-  let t = contenido ?? "";
-  reemplazos.forEach((r, i) => {
-    if (!r || typeof r.buscar !== "string" || typeof r.poner !== "string") {
-      throw new ErrorHerramienta(`reemplazar[${i}]: cada uno necesita 'buscar' y 'poner' (texto).`);
-    }
-    if (!r.buscar) throw new ErrorHerramienta(`reemplazar[${i}]: 'buscar' no puede estar vacío.`);
-    const veces = t.split(r.buscar).length - 1;
-    if (veces !== 1) {
-      throw new ErrorHerramienta(
-        `reemplazar[${i}]: «${r.buscar.slice(0, 60)}» ${veces ? `aparece ${veces} veces` : "no aparece"} en el contenido; tiene que aparecer exactamente una vez. ` +
-        (veces ? "Agrega texto de alrededor para que sea único." : "Léelo con ver_nodo y copia el texto exacto.") + " No se cambió nada.",
-      );
-    }
-    t = t.replace(r.buscar, () => r.poner); // función: un «$&» en poner no se interpreta
-  });
-  return t;
-}
-
 /** Paso 219: ~300 caracteres del contenido: el trozo alrededor de lo buscado si aparece, si no el comienzo. */
 export function extractoDe(contenido: string | null | undefined, buscado?: string, largo = 300): string {
   const t = (contenido ?? "").replace(/\s+/g, " ").trim();
   if (t.length <= largo) return t;
   const palabras = (buscado ?? "").toLowerCase().replace(/["'()]|\bor\b|(^|\s)-\S+/g, " ").split(/\s+/).filter((w) => w.length >= 3);
+  // toLowerCase puede cambiar el largo (ej. «İ»): solo se usa para buscar si lo conserva, así los índices calzan con t.
   const bajo = t.toLowerCase();
-  const pos = palabras.map((w) => bajo.indexOf(w)).filter((i) => i >= 0).sort((a, b) => a - b)[0];
-  if (pos === undefined || pos < largo / 3) return t.slice(0, largo) + "…";
-  const desde = pos - Math.floor(largo / 3);
-  return "…" + t.slice(desde, desde + largo) + (desde + largo < t.length ? "…" : "");
+  const pos = bajo.length === t.length
+    ? palabras.map((w) => bajo.indexOf(w)).filter((i) => i >= 0).sort((a, b) => a - b)[0]
+    : undefined;
+  if (pos === undefined || pos < largo / 3) return t.slice(0, cortarBien(t, largo)) + "…";
+  const desde = cortarBien(t, pos - Math.floor(largo / 3));
+  const hasta = cortarBien(t, desde + largo);
+  return "…" + t.slice(desde, hasta) + (hasta < t.length ? "…" : "");
 }
 
 /** Paso 219: lo que devuelven buscar/crear/actualizar por defecto: sin el contenido (para leerlo, ver_nodo). */
@@ -730,7 +708,8 @@ export const HERRAMIENTAS: Herramienta[] = [
   },
 ];
 
-export class ErrorHerramienta extends Error {}
+export { aplicarReemplazos, ErrorHerramienta };
+export type { Reemplazo };
 
 type Peticion = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: any };
 

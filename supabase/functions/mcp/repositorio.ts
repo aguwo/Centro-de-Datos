@@ -2,7 +2,7 @@
 // El cliente se crea con el token del usuario, así que Row Level Security filtra todo:
 // el agente nunca puede leer ni escribir datos de otra persona.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { aplicarReemplazos } from "./servidor.ts";
+import { aplicarReemplazos } from "./reemplazos.ts";
 import type { FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
 
 const COLUMNAS = "id, titulo, contenido, estado, fecha, props, archivado, padre_id, compartido_en, tipos!inner(clave)";
@@ -120,32 +120,38 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
     },
 
     async actualizarNodo(id, { tipo, props, ...cambios }, reemplazar) {
-      const fila: Record<string, unknown> = tipo ? { ...cambios, tipo_id: await idDeTipo(tipo) } : { ...cambios };
-      if (props) {
-        // Se parte de las props que ya tiene, para no perder las que no se mencionan.
-        const actual = revisar(await db.from("nodos").select("props").eq("id", id).single()) as any;
+      const base: Record<string, unknown> = tipo ? { ...cambios, tipo_id: await idDeTipo(tipo) } : { ...cambios };
+      // Se parte de las props que ya tiene, para no perder las que no se mencionan.
+      const mezclar = (actual: any) => {
         // Una nota que subió el portal de la U no se cambia a mano (paso 51): la próxima subida la pisaría igual.
-        if (actual?.props?.portal && "nota" in props && props.nota !== actual.props.nota) {
+        if (actual?.props?.portal && "nota" in props! && props!.nota !== actual.props.nota) {
           throw new Error(`La nota de «${actual.props.portal}» viene del portal de la U y no se cambia a mano.`);
         }
         const juntas: Record<string, unknown> = { ...(actual?.props ?? {}), ...props };
         for (const k of Object.keys(juntas)) if (juntas[k] === null) delete juntas[k];
-        fila.props = juntas;
-      }
+        return juntas;
+      };
       if (reemplazar) {
-        // Paso 219: leer, cambiar y guardar solo si el contenido sigue igual (comparar y cambiar en una sola
-        // sentencia); si alguien lo tocó entremedio, se vuelve a leer y a aplicar. Así no se pisa nada.
+        // Paso 219: leer, cambiar y guardar solo si `actualizado_en` sigue igual (un trigger lo mueve en cada UPDATE,
+        // y comparar la fecha en vez del texto evita una URL enorme con notas largas). Si alguien lo tocó entremedio,
+        // se vuelve a leer y a aplicar todo (contenido y props). Así no se pisa nada.
         for (let intento = 0; intento < 4; intento++) {
-          const actual = revisar(await db.from("nodos").select("contenido").eq("id", id).maybeSingle()) as any;
+          const actual = revisar(await db.from("nodos").select("contenido, props, actualizado_en").eq("id", id).maybeSingle()) as any;
           if (!actual) throw new Error(`No existe el nodo ${id}`);
-          const nuevo = aplicarReemplazos(actual.contenido, reemplazar);
-          let q = db.from("nodos").update({ ...fila, contenido: nuevo }).eq("id", id);
-          q = actual.contenido === null ? q.is("contenido", null) : q.eq("contenido", actual.contenido);
-          const filas = revisar(await q.select(COLUMNAS)) as any[];
+          const fila = { ...base, contenido: aplicarReemplazos(actual.contenido, reemplazar), ...(props ? { props: mezclar(actual) } : {}) };
+          const filas = revisar(
+            await db.from("nodos").update(fila).eq("id", id).eq("actualizado_en", actual.actualizado_en).select(COLUMNAS),
+          ) as any[];
           if (filas?.length) return aNodo(filas[0]);
+          // Ninguna fila cambió: o alguien lo editó (la fecha es otra) o no se puede editar (RLS: proyecto compartido de solo lectura).
+          const ahora = revisar(await db.from("nodos").select("actualizado_en").eq("id", id).maybeSingle()) as any;
+          if (!ahora) throw new Error(`No existe el nodo ${id}`);
+          if (ahora.actualizado_en === actual.actualizado_en) throw new Error("Sin permiso para editar este nodo.");
         }
         throw new Error("El nodo cambió mientras lo editaba (cuatro intentos). Léelo de nuevo con ver_nodo y reintenta.");
       }
+      const fila = { ...base };
+      if (props) fila.props = mezclar(revisar(await db.from("nodos").select("props").eq("id", id).single()));
       return aNodo(revisar(await db.from("nodos").update(fila).eq("id", id).select(COLUMNAS).single()));
     },
 

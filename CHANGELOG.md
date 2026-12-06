@@ -27,6 +27,7 @@ Pasos 204 a 219, el 6 de diciembre de 2026.
 
 - Al buscar notas, la IA recibe un extracto de cada una (y su ruta) en vez de todo el contenido; para leer una entera usa «ver nodo». Si de verdad necesita todo, lo pide con `completo`.
 - Para cambiar una línea de una nota ya no hace falta reenviarla entera: indica el trozo a cambiar y por qué texto. Si el trozo no está, o está repetido, avisa y no toca nada.
+- Esas búsquedas tampoco traen ya las propiedades ni la carpeta madre (padre_id) de cada nota, salvo con `completo`.
 - Al crear o actualizar una nota, la respuesta es corta (id, título, tipo, estado, ruta y largo) en vez de repetir el contenido.
 - Se publica a mano (`supabase functions deploy mcp`) después de unir el PR.
 
