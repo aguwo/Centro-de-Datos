@@ -5,7 +5,7 @@
 --              Cada cuenta escribe y ve SOLO los suyos. La cuenta dueña del servidor (es_dueno_del_servidor(), SQL 0033)
 --              los ve todos y es la única que cambia su estado, la versión que lo arregla y la respuesta.
 --              No van a GitHub: el repo es público.
---   Tope: 10 reportes al día por cuenta (lo exige la base, no la web).
+--   Sin tope: cada cuenta reporta todo lo que quiera (decisión de Agustín, 6-dic).
 --   Cajón «reportes» de Storage: privado, solo imágenes de hasta 5 MB, cada cuenta en su carpeta (<su id>/...).
 --   Los avisos «Arreglado en vX» que ya viste se guardan en preferencias, clave «reportes»: { "avisados": [ids] }.
 -- (Se puede pegar dos veces sin error.)
@@ -54,21 +54,15 @@ grant select, delete on public.reportes to authenticated;
 grant insert (clase, que_paso, que_esperabas, gravedad, contexto, captura) on public.reportes to authenticated;
 grant update (estado, arreglado_en, respuesta) on public.reportes to authenticated;
 
--- El tope de 10 al día y la hora del último cambio.
+-- La hora del último cambio; si deja de estar arreglado, la versión se borra.
 create or replace function public.reportes_antes() returns trigger language plpgsql set search_path = '' as $$
 begin
-  if tg_op = 'INSERT' then
-    if (select count(*) from public.reportes where owner_id = new.owner_id and creado > now() - interval '1 day') >= 10 then
-      raise exception 'Llegaste al tope de 10 reportes al día. Mañana puedes mandar más.' using errcode = 'P0001';
-    end if;
-  else
-    new.actualizado := now();
-    if new.estado <> 'arreglado' then new.arreglado_en := null; end if;
-  end if;
+  new.actualizado := now();
+  if new.estado <> 'arreglado' then new.arreglado_en := null; end if;
   return new;
 end $$;
 drop trigger if exists reportes_antes on public.reportes;
-create trigger reportes_antes before insert or update on public.reportes
+create trigger reportes_antes before update on public.reportes
   for each row execute function public.reportes_antes();
 
 -- El cajón de las capturas: privado (sin enlace público), solo imágenes, hasta 5 MB.

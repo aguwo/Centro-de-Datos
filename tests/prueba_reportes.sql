@@ -37,17 +37,13 @@ do $$ declare n int; r uuid; begin
   begin insert into storage.objects (bucket_id, name) values ('reportes', '11111111-1111-1111-1111-111111111111/b.png');
     raise exception 'subió una captura a la carpeta de otra cuenta';
   exception when insufficient_privilege then null; end;
-  -- El tope: 10 al día (ya lleva 3).
-  for i in 1..7 loop insert into reportes (que_paso) values ('relleno ' || i); end loop;
-  begin insert into reportes (que_paso) values ('el 11'); raise exception 'pasó el tope de 10 al día';
-  exception when raise_exception then
-    if sqlerrm not like 'Llegaste al tope%' then raise; end if;
-  end;
+  -- Sin tope: puede mandar muchos.
+  for i in 1..12 loop insert into reportes (que_paso) values ('otro ' || i); end loop;
 end $$;
 
 set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
 do $$ declare r uuid; antes timestamptz; begin
-  assert (select count(*) from reportes where owner_id = '22222222-2222-2222-2222-222222222222') = 10, 'la dueña debería ver los reportes de otra cuenta';
+  assert (select count(*) from reportes where owner_id = '22222222-2222-2222-2222-222222222222') = 15, 'la dueña debería ver los reportes de otra cuenta';
   assert (select count(*) from storage.objects where bucket_id = 'reportes') = 1, 'la dueña debería ver las capturas';
   select id, actualizado into r, antes from reportes where que_paso = 'No se guarda el hábito';
   update reportes set estado = 'arreglado', arreglado_en = '0.12.12', respuesta = 'Listo' where id = r;

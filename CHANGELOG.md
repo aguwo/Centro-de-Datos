@@ -22,11 +22,12 @@ Pasos 204 a 215, el 6 de diciembre de 2026.
 
 ### v0.12.11 · 6 de diciembre de 2026 · Reportar un problema
 
-- Nuevo en Ajustes → Reportes: el botón «Reportar un problema». Cuentas qué pasó y qué esperabas, si solo molesta o no te deja seguir, y puedes sumar una captura. También sirve para mandar una idea.
-- Antes de enviar ves lo que la web agrega sola para entender el problema: la versión, el apartado, el navegador, el tamaño de la pantalla, el tema y los últimos errores. Nunca tus notas, tus gastos ni nada tuyo.
-- Cuando algo falla, el aviso de abajo trae un botón «Reportar» que abre la ventana con el error ya anotado.
-- En «Mis reportes» ves cada uno con su estado (recibido, visto, en arreglo, arreglado o no se arregla) y la respuesta. Cuando uno queda arreglado y tu web ya trae el arreglo, te avisamos al entrar.
-- Cada cuenta ve solo lo suyo, y se pueden mandar hasta 10 al día. Los reportes no se publican en GitHub.
+- Nuevo en Ajustes → Reportes: un botón para contar algo que falla o mandar una idea. Eliges cuál, lo cuentas con tus palabras y envías. Nada más es obligatorio.
+- Lo demás aparece solo cuando sirve: si algo falla, si te deja seguir y qué esperabas que pasara. La captura es opcional: la eliges, la arrastras o la pegas con Ctrl+V.
+- La web adjunta sola la versión, la pantalla, el navegador y los últimos errores, para entender el problema. Nunca tus notas, tus gastos ni nada tuyo, y puedes ver exactamente qué se envía.
+- Cuando algo falla, el aviso de abajo trae un botón «Reportar».
+- Al enviar, la ventana te da las gracias. En «Mis reportes» ves cada uno con su estado (recibido, visto, en arreglo, arreglado o no se arregla) y la respuesta, y cuando uno queda arreglado te avisamos al entrar.
+- Puedes mandar todos los que quieras. Cada cuenta ve solo lo suyo, y los reportes no se publican en GitHub.
 
 ### v0.12.10 · 6 de diciembre de 2026 · El menú de Ajustes queda quieto
 

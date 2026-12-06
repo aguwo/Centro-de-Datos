@@ -7,11 +7,13 @@
 //                  servidor ve además los de todas las cuentas y les cambia el estado, la versión y la respuesta.
 //   quizasArreglados  al entrar: «Tu reporte … quedó arreglado en vX» (lo avisado se guarda en preferencias, clave
 //                  «reportes»: { avisados: [ids] }).
-// La base pone el tope de 10 al día y la seguridad: cada cuenta ve solo lo suyo. No van a GitHub (repo público).
+// Sin tope de reportes (decisión de Agustín, 6-dic). La base pone la seguridad: cada cuenta ve solo lo suyo. No van a GitHub (repo público).
 // Todo lo escrito se pone con textContent: nunca como HTML.
 import { db, el, avisar, sesion, nombreDe, irA, erroresRecientes, anotarError } from "./base.js";
 import { VERSION } from "./version.js";
 import { apartadoActual } from "./carcasa.js";
+import { APARTADOS } from "./apartados.js";
+import { icono } from "./dibujos.js";
 import { navegador, filasDelContexto, resumenDe, arregladosPorAvisar } from "./reporte-contexto.js";
 
 const ESTADOS = { nuevo: "Recibido", visto: "Visto", en_arreglo: "En arreglo", arreglado: "Arreglado", no_se_arregla: "No se arregla" };
@@ -29,10 +31,10 @@ addEventListener("error", (e) => {
   anotarError(t);
   if (Date.now() - ultimoAviso < 60000) return;
   ultimoAviso = Date.now();
-  avisar("Algo falló en la web.", { texto: "Reportar", hacer: () => abrirReporte({ error: t }) });
+  avisar("Algo falló en la web.", { texto: "Reportar", hacer: () => abrirReporte() });
 });
 addEventListener("unhandledrejection", (e) => anotarError("Sin atrapar: " + (e.reason?.message ?? e.reason)));
-document.addEventListener("reportar", (e) => abrirReporte(e.detail));
+document.addEventListener("reportar", () => abrirReporte());
 
 function contexto() {
   return {
@@ -46,73 +48,167 @@ function contexto() {
 }
 
 // ---------- La ventana para reportar ----------
-export function abrirReporte({ error } = {}) {
+// Simple primero: eliges qué es, lo cuentas y envías. Lo demás aparece solo cuando sirve (qué tan grave y qué
+// esperabas, solo si algo falla) o queda a un toque (la captura: elegir, arrastrar o pegar con Ctrl+V).
+// Al enviar, la misma ventana dice «¡Gracias!» y deja ir a tus reportes.
+const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const pesoLegible = (b) => b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + " KB" : (b / 1024 / 1024).toFixed(1).replace(".", ",") + " MB";
+const enMac = /Mac|iPhone|iPad/.test(navigator.platform);
+const TIPOS_DE_REPORTE = {
+  error: { icono: "alerta", nombre: "Algo falla", detalle: "Un error, algo que no funciona o se ve mal",
+    pista: "¿Qué pasó? Cuéntalo como se lo dirías a alguien: qué hiciste y qué viste." },
+  idea: { icono: "idea", nombre: "Una idea", detalle: "Algo que te gustaría que la web tuviera",
+    pista: "¿Qué te gustaría? Cuéntalo con tus palabras, y para qué te serviría." },
+};
+
+export function abrirReporte() { // el error del aviso ya quedó en erroresRecientes (base.js)
   if (document.querySelector("dialog.reportar[open]")) return;
   const c = contexto();
-  let clase = "error", archivo = null;
+  let clase = "error", archivo = null, url = null;
 
-  const segmento = el("div", { className: "segmento", role: "group", ariaLabel: "Qué quieres contar" });
-  const botones = [["error", "Algo falla"], ["idea", "Una idea"]].map(([v, nombre]) =>
-    el("button", { type: "button", textContent: nombre, onclick: () => { clase = v; marcar(); } }));
-  segmento.append(...botones);
-  const quePaso = el("textarea", { required: true, rows: 4, maxLength: 4000, ariaLabel: "Qué pasó" });
-  const queEsperabas = el("textarea", { rows: 2, maxLength: 4000, placeholder: "Qué esperabas que pasara (opcional)", ariaLabel: "Qué esperabas" });
-  const gravedades = Object.entries(GRAVEDAD).map(([v, nombre], i) =>
-    el("label", { className: "fila" }, el("input", { type: "radio", name: "gravedad", value: v, checked: i === 0 }), nombre));
-  const caja = el("fieldset", { className: "rep-gravedad" }, el("legend", { textContent: "¿Qué tan grave?" }), ...gravedades);
-  const vista = el("div", { className: "rep-captura" });
-  const elegir = el("input", { type: "file", accept: Object.keys(TIPOS).join(","), hidden: true, onchange: () => {
-    const f = elegir.files[0];
+  // 1 · Qué es: dos tarjetas grandes.
+  const tipos = el("div", { className: "rep-tipos", role: "radiogroup", ariaLabel: "Qué quieres contar" });
+  const tarjetas = Object.entries(TIPOS_DE_REPORTE).map(([v, t]) => el("button", { type: "button", role: "radio", className: "rep-tipo " + v,
+    onclick: () => { clase = v; marcar(); quePaso.focus(); } },
+    el("span", { className: "rep-tipo-icono" }, icono(t.icono)),
+    el("span", { className: "rep-tipo-texto" }, el("b", { textContent: t.nombre }), el("small", { textContent: t.detalle }))));
+  tipos.append(...tarjetas);
+  tipos.onkeydown = (e) => { // flechas entre las dos, como un grupo de opciones
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault(); clase = clase === "error" ? "idea" : "error"; marcar(); tarjetas[clase === "error" ? 0 : 1].focus();
+  };
+
+  // 2 · Lo que pasó: crece mientras escribes.
+  const quePaso = el("textarea", { required: true, rows: 3, maxLength: 4000, ariaLabel: "Qué pasó", oninput: () => { crecer(quePaso); listo(); } });
+  const cuenta = el("small", { className: "rep-cuenta" });
+  const crecer = (t) => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 260) + "px"; };
+
+  // 3 · Solo si algo falla: qué tan grave y qué esperabas.
+  let gravedad = "molesta";
+  const chips = Object.entries({ molesta: "Puedo seguir, pero molesta", no_me_deja: "No me deja seguir" }).map(([v, nombre]) =>
+    el("button", { type: "button", className: "rep-chip", role: "radio", textContent: nombre, onclick: () => { gravedad = v; marcar(); } }));
+  const queEsperabas = el("textarea", { rows: 2, maxLength: 4000, placeholder: "Qué esperabas que pasara (opcional)", ariaLabel: "Qué esperabas",
+    oninput: () => crecer(queEsperabas) });
+  const soloError = el("div", { className: "rep-abre" }, el("div", { className: "rep-abre-dentro" },
+    el("div", { className: "rep-fila" }, el("span", { className: "rep-etiqueta", textContent: "¿Te deja seguir?" }),
+      el("div", { className: "rep-chips", role: "radiogroup", ariaLabel: "Qué tan grave" }, ...chips)),
+    queEsperabas));
+
+  // 4 · La captura: elegir, arrastrar o pegar.
+  const elegir = el("input", { type: "file", accept: Object.keys(TIPOS).join(","), hidden: true, onchange: () => tomar(elegir.files[0]) });
+  const zona = el("div", { className: "rep-zona", tabIndex: 0, role: "button",
+    ariaLabel: "Agregar una captura", onclick: (e) => { if (!e.target.closest(".rep-quitar")) elegir.click(); },
+    onkeydown: (e) => { if ((e.key === "Enter" || e.key === " ") && !archivo) { e.preventDefault(); elegir.click(); } } });
+  for (const ev of ["dragenter", "dragover"]) zona.addEventListener(ev, (e) => { e.preventDefault(); zona.classList.add("encima"); });
+  for (const ev of ["dragleave", "drop"]) zona.addEventListener(ev, () => zona.classList.remove("encima"));
+  zona.addEventListener("drop", (e) => { e.preventDefault(); tomar(e.dataTransfer.files[0]); });
+  function tomar(f) {
     if (!f) return;
-    if (!TIPOS[f.type]) return avisar("La captura tiene que ser PNG, JPG o WebP.");
-    if (f.size > MAXIMO) return avisar("La captura pesa más de 5 MB.");
+    if (!TIPOS[f.type]) return avisar("La captura tiene que ser una imagen PNG, JPG o WebP.");
+    if (f.size > MAXIMO) return avisar("La captura pesa más de 5 MB: prueba con una más chica.");
     archivo = f;
-    mostrarCaptura();
-  } });
-  function mostrarCaptura() {
-    vista.replaceChildren(...(archivo ? [
-      el("img", { src: URL.createObjectURL(archivo), alt: "Tu captura" }),
-      el("button", { type: "button", className: "chico", textContent: "Quitar", onclick: () => { archivo = null; elegir.value = ""; mostrarCaptura(); } }),
-    ] : [el("button", { type: "button", className: "chico", textContent: "Agregar una captura (opcional)", onclick: () => elegir.click() })]));
+    pintarZona();
   }
-  mostrarCaptura();
-  const sevan = el("details", { className: "rep-contexto" },
-    el("summary", { textContent: "Se envía también (sin tus datos)" }),
-    el("dl", {}, ...filasDelContexto(c).flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })])));
-  if (error) sevan.open = true;
+  function pintarZona() {
+    if (url) URL.revokeObjectURL(url);
+    url = archivo ? URL.createObjectURL(archivo) : null;
+    zona.classList.toggle("con-foto", !!archivo);
+    zona.replaceChildren(...(archivo ? [
+      el("img", { src: url, alt: "Tu captura" }),
+      el("span", { className: "rep-zona-texto" }, el("b", { textContent: "Captura lista" }), el("small", { textContent: pesoLegible(archivo.size) + " · toca para cambiarla" })),
+      el("button", { type: "button", className: "rep-quitar", ariaLabel: "Quitar la captura", textContent: "×",
+        onclick: () => { archivo = null; elegir.value = ""; pintarZona(); zona.focus(); } }),
+    ] : [
+      el("span", { className: "rep-zona-icono" }, icono("imagen")),
+      el("span", { className: "rep-zona-texto" }, el("b", { textContent: "Agregar una captura" }),
+        el("small", { textContent: matchMedia("(pointer: coarse)").matches ? "Opcional · ayuda mucho a entender" : `Opcional · arrástrala aquí o pégala con ${enMac ? "⌘" : "Ctrl"}+V` })),
+    ]));
+  }
+  pintarZona();
 
+  // 5 · Lo que se agrega solo: en una línea, y el detalle a un toque.
+  const filas = filasDelContexto({ ...c, apartado: nombreDelApartado(c.apartado) });
+  const detalle = el("dl", { className: "rep-detalle" }, ...filas.flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })]));
+  const verDetalle = el("button", { type: "button", className: "rep-ver", ariaExpanded: "false", textContent: "Ver qué se envía",
+    onclick: () => { const abierto = verDetalle.ariaExpanded !== "true"; verDetalle.ariaExpanded = String(abierto); caja.classList.toggle("abierta", abierto); } });
+  const caja = el("div", { className: "rep-contexto" },
+    el("div", { className: "rep-contexto-linea" }, icono("candado"),
+      el("span", { textContent: `Se adjunta la versión, la pantalla y el navegador${c.errores.length ? ` y ${c.errores.length === 1 ? "el último error" : "los últimos errores"}` : ""}. Nunca tus datos.` }),
+      verDetalle),
+    el("div", { className: "rep-abre" }, el("div", { className: "rep-abre-dentro" }, detalle)));
+
+  const enviar = el("button", { className: "principal rep-enviar", disabled: true }, el("span", { textContent: "Enviar" }));
+  const listo = () => {
+    enviar.disabled = !quePaso.value.trim();
+    const n = quePaso.value.length;
+    cuenta.textContent = n > 3500 ? `${n} / 4000` : "";
+  };
   function marcar() {
-    botones.forEach((b, i) => b.ariaPressed = String((i === 0) === (clase === "error")));
-    quePaso.placeholder = clase === "error" ? "Qué pasó: qué hiciste y qué viste" : "Qué te gustaría que tuviera la web";
-    queEsperabas.hidden = caja.hidden = clase !== "error";
+    tarjetas.forEach((b, i) => { const si = (i === 0) === (clase === "error"); b.ariaChecked = String(si); b.tabIndex = si ? 0 : -1; });
+    chips.forEach((b) => b.ariaChecked = String(b.textContent === (gravedad === "molesta" ? "Puedo seguir, pero molesta" : "No me deja seguir")));
+    quePaso.placeholder = TIPOS_DE_REPORTE[clase].pista;
+    soloError.classList.toggle("abierta", clase === "error");
+    soloError.inert = clase !== "error";
   }
   marcar();
 
-  const enviar = el("button", { className: "principal", textContent: "Enviar" });
-  const d = el("dialog", { className: "dialogo reportar vidrio", ariaLabel: "Reportar un problema", onclose: () => d.remove() });
-  d.append(el("form", { onsubmit: async (e) => {
+  const formulario = el("form", { className: "rep-forma", onsubmit: async (e) => {
     e.preventDefault();
     if (!quePaso.value.trim()) return quePaso.focus();
-    enviar.disabled = true; enviar.textContent = "Enviando…";
-    const listo = await guardar({ clase, que_paso: quePaso.value.trim(),
+    enviar.disabled = true; enviar.classList.add("enviando"); enviar.firstChild.textContent = "Enviando";
+    const ok = await guardar({ clase, que_paso: quePaso.value.trim(),
       que_esperabas: clase === "error" ? queEsperabas.value.trim() : "",
-      gravedad: clase === "error" ? d.querySelector("input[name=gravedad]:checked")?.value ?? null : null,
-      contexto: c }, archivo);
-    enviar.disabled = false; enviar.textContent = "Enviar";
-    if (!listo) return;
-    d.close();
-    avisar(clase === "error" ? "Gracias: tu reporte llegó. Lo ves en Ajustes → Reportes." : "Gracias por la idea. La ves en Ajustes → Reportes.");
+      gravedad: clase === "error" ? gravedad : null, contexto: c }, archivo);
+    enviar.classList.remove("enviando"); enviar.firstChild.textContent = "Enviar"; listo();
+    if (!ok) return;
     document.dispatchEvent(new Event("reportes"));
+    gracias();
   } },
-  el("h2", { className: "rep-titulo", textContent: "Reportar un problema" }),
-  segmento, quePaso, queEsperabas, caja, vista, elegir, sevan,
-  el("div", { className: "pie" },
+  el("header", { className: "rep-cabeza" },
+    el("div", {}, el("h2", { textContent: "Cuéntanos" }),
+      el("p", { textContent: "Toma un minuto. Lo lee quien hace la web, y te contamos cuando esté listo." })),
+    el("button", { type: "button", className: "rep-cerrar", ariaLabel: "Cerrar", textContent: "×", onclick: () => d.close() })),
+  tipos,
+  el("div", { className: "rep-campo" }, quePaso, cuenta),
+  soloError, zona, elegir, caja,
+  el("div", { className: "rep-pie" },
+    el("small", { className: "rep-atajo", textContent: (enMac ? "⌘" : "Ctrl") + " + Enter para enviar" }),
     el("button", { type: "button", className: "chico", textContent: "Cancelar", onclick: () => d.close() }),
-    enviar)));
+    enviar));
+
+  // Al terminar: un «¡Gracias!» en la misma ventana.
+  function gracias() {
+    const listoBoton = el("button", { type: "button", className: "principal", textContent: "Listo", onclick: () => d.close() });
+    const fin = el("div", { className: "rep-gracias", role: "status" },
+      el("span", { className: "rep-check" }, icono("si")),
+      el("h2", { textContent: clase === "error" ? "¡Gracias! Lo recibimos" : "¡Gracias por la idea!" }),
+      el("p", { textContent: clase === "error"
+        ? "Lo vamos a revisar. Cuando esté arreglado te avisamos aquí mismo, al entrar."
+        : "La vamos a leer con calma. Puedes ver en qué va cuando quieras." }),
+      el("div", { className: "rep-pie" },
+        el("button", { type: "button", className: "chico", textContent: "Ver mis reportes", onclick: () => { d.close(); abrirMisReportes(); } }),
+        listoBoton));
+    formulario.replaceWith(fin);
+    listoBoton.focus();
+  }
+
+  const d = el("dialog", { className: "dialogo reportar vidrio", ariaLabel: "Reportar un problema o una idea",
+    onclose: () => { if (url) URL.revokeObjectURL(url); d.remove(); } });
+  d.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !enviar.disabled) { e.preventDefault(); formulario.requestSubmit(); } });
+  d.addEventListener("paste", (e) => { // pegar una captura (Ctrl+V) en cualquier parte de la ventana
+    const f = [...(e.clipboardData?.files ?? [])].find((x) => TIPOS[x.type]);
+    if (f) { e.preventDefault(); tomar(f); }
+  });
+  d.addEventListener("click", (e) => { if (e.target === d) d.close(); }); // tocar afuera cierra
+  d.append(formulario);
   document.body.append(d);
   d.showModal();
+  if (!quieto()) d.animate([{ opacity: 0, transform: "translateY(14px) scale(.98)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22, 1, .36, 1)" });
   quePaso.focus();
 }
+
+const nombreDelApartado = (id) => APARTADOS.find((a) => a.id === id)?.nombre ?? id;
+const abrirMisReportes = () => { irA("ajustes"); document.dispatchEvent(new CustomEvent("bloque", { detail: { apartado: "ajustes", bloque: "Reportes" } })); };
 
 // Sube la captura (si hay) a tu carpeta del cajón y guarda el reporte. Si el reporte no se guarda, la captura se borra.
 async function guardar(fila, archivo) {
@@ -183,12 +279,15 @@ export function reportes(v) {
   const verFiltro = [["mios", "Míos"], ["todos", "De todas las cuentas"]].map(([valor, nombre]) =>
     el("button", { type: "button", textContent: nombre, onclick: () => { ver = valor; pintar(); } }));
   filtro.append(...verFiltro);
-  v.append(el("p", { className: "pista", textContent: "¿Algo no funciona o se te ocurre una mejora? Cuéntalo aquí: lo lee quien hace la web. Puedes mandar hasta 10 al día." }),
-    el("button", { type: "button", className: "principal rep-boton", textContent: "Reportar un problema", onclick: () => abrirReporte() }),
+  v.append(el("div", { className: "rep-hero" },
+    el("span", { className: "rep-hero-icono" }, icono("dialogo")),
+    el("div", { className: "rep-hero-texto" }, el("b", { textContent: "¿Algo no funciona o tienes una idea?" }),
+      el("small", { textContent: "Cuéntalo en un minuto. Lo lee quien hace la web y te avisamos cuando esté listo." })),
+    el("button", { type: "button", className: "principal", textContent: "Reportar", onclick: () => abrirReporte() })),
     filtro, lista);
 
   function pintar() {
-    if (!todos) return lista.replaceChildren(el("p", { className: "pista", textContent: "Todavía no se puede reportar desde aquí." }));
+    if (!todos) return lista.replaceChildren(el("p", { className: "pista", textContent: "Lo que reportes va a aparecer aquí, con su estado." }));
     const dueno = sesion.dueno === true;
     filtro.hidden = !dueno;
     verFiltro.forEach((b, i) => b.ariaPressed = String((i === 0) === (ver === "mios")));
@@ -197,7 +296,7 @@ export function reportes(v) {
     lista.replaceChildren(...(visibles.length
       ? [el("h4", { className: "ajuste", textContent: ver === "todos" && dueno ? "De todas las cuentas" : "Mis reportes" }),
         ...visibles.map((r) => tarjeta(r, { ajeno: r.owner_id !== yo, dueno: dueno && ver === "todos", alGuardar: () => dibujar(true) }))]
-      : [el("p", { className: "pista", textContent: ver === "todos" ? "Nadie ha reportado nada todavía." : "Todavía no has reportado nada." })]));
+      : [el("p", { className: "pista", textContent: ver === "todos" ? "Nadie ha reportado nada todavía." : "Todavía no has reportado nada. Lo que mandes va a aparecer aquí, con su estado." })]));
   }
   // Se traen una vez (y otra al reportar, al guardar o al saber si eres la dueña), no cada vez que llegan tus datos.
   const dibujar = async (deNuevo) => {
@@ -227,11 +326,10 @@ export async function quizasArreglados() {
   if (!nuevos.length) return;
   // Después de que llegan tus datos: la primera carga borra el aviso de abajo («Cargando tu grafo…»).
   await Promise.race([new Promise((ok) => document.addEventListener("datos", ok, { once: true })), new Promise((ok) => setTimeout(ok, 5000))]);
-  const abrir = () => { irA("ajustes"); document.dispatchEvent(new CustomEvent("bloque", { detail: { apartado: "ajustes", bloque: "Reportes" } })); };
   const r = nuevos[0];
   avisar(nuevos.length === 1
     ? `Arreglado${r.arreglado_en ? " en v" + r.arreglado_en : ""}: «${resumenDe(r.que_paso, 50)}». Gracias por reportarlo.`
-    : `${nuevos.length} de tus reportes quedaron arreglados. Gracias por reportarlos.`, { texto: "Ver", hacer: abrir });
+    : `${nuevos.length} de tus reportes quedaron arreglados. Gracias por reportarlos.`, { texto: "Ver", hacer: abrirMisReportes });
   db.from("preferencias").upsert({ clave: "reportes", valor: { avisados: [...avisados, ...nuevos.map((x) => x.id)].slice(-100) },
     actualizado: new Date().toISOString() }, { onConflict: "owner_id,clave" });
 }
