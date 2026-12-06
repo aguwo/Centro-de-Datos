@@ -7,5 +7,4 @@ supabase/.branches/
 web/config.js
 
 # Exportaciones de Notion: son datos personales, no van al repo
-importador-notion/datos/
 *.sql.local

@@ -10,6 +10,12 @@ Cada PR sube el número en `docs/js/version.js` (y en `VERSION` de `supabase/fun
 
 Lo hecho antes de numerar versiones está, paso a paso, en [HISTORIAL.md](HISTORIAL.md).
 
+## v0.1.1 · 6 de diciembre de 2026
+
+- Se van los programas que corrían en el PC: el lector del portal de la U (notas y asistencia) y el radar de novedades. También el importador de Notion, que solo sirvió para la mudanza. Lo que ya trajeron se queda.
+- Ya no sale el aviso «La asistencia de la U: todavía no llega nada».
+- Las notas que trajo el portal de la U se pueden editar como cualquier otra.
+
 ## v0.1.0 · 6 de diciembre de 2026
 
 La primera versión con número. Junta todo lo hecho hasta el paso 162:

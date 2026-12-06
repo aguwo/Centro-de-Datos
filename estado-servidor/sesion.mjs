@@ -1,4 +1,4 @@
-// Tu sesión del centro de datos en el servidor (paso 137), igual que universidad-pc/sesion.ps1 en el PC.
+// Tu sesión del centro de datos en el servidor (paso 137).
 // Se guarda solo la «llave para renovar» (refresh token) en un archivo que solo puede leer el usuario que corre esto
 // (permiso 600). Cada vez que se usa, Supabase entrega una nueva y la anterior deja de servir: por eso se vuelve a guardar.
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";

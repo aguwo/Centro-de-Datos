@@ -1,4 +1,4 @@
-// Paso 114: avisos de datos viejos. Lo que llega solo (hoy, la asistencia del portal de la U; BancoEstado y EV@ se sacaron en el paso 142) puede
+// Paso 114: avisos de datos viejos. Lo que llega solo (la asistencia del portal de la U se sacó en el paso 163; BancoEstado y EV@ en el 142) puede
 // dejar de llegar sin que nadie se entere: un secreto que falta, el PC apagado, una clave que cambió. Aquí se mira
 // cuándo llegó lo último de cada fuente y, si pasó más de lo normal, arriba de Hoy sale un aviso con qué revisar.
 //
@@ -9,26 +9,14 @@
 //   dias        cuántos días sin nada nuevo todavía es normal
 //   aplica()    (opcional) si ahora tiene sentido esperarla (ej. la asistencia, solo con ramos en curso)
 //   revisar     qué hacer para que vuelva a llegar, en pasos cortos
-import { el, datos, dia, flotante } from "./base.js";
+import { el, flotante } from "./base.js";
 import { hoyTexto, diasEntre, corto } from "./fechas.js";
 import { insignia } from "./dibujos.js";
 
-// El día del registro más nuevo que cumple filtro (ej. la asistencia que sube el portal trae props.portal).
-const ultimoRegistro = (filtro) => datos.registros.filter(filtro).map((r) => dia(r.fecha)).sort().at(-1);
-const ramosEnCurso = () => datos.nodos.filter((n) => n.tipos.clave === "ramo" && n.estado !== "Hecho");
 
-export const FUENTES = [
-  {
-    id: "portal", nombre: "La asistencia de la U", icono: "persona", dias: 4,
-    ultimo: () => ultimoRegistro((r) => r.clase === "asistencia" && r.props?.portal),
-    aplica: () => ramosEnCurso().length > 0,
-    revisar: [
-      "Prende el PC: universidad-pc sube la asistencia cada 3 horas mientras está prendido.",
-      "Si sigue sin llegar, corre otra vez instalar.ps1 en la carpeta universidad-pc.",
-      "Si cambiaste tu clave de la U, guárdala de nuevo con guardar-clave.ps1.",
-    ],
-  },
-];
+// Paso 163: la asistencia del portal de la U se fue con universidad-pc (corría en el PC). Hoy no hay fuentes
+// automáticas, así que no sale ningún aviso; el mecanismo queda para la próxima (ej. si la U se lee desde el servidor).
+export const FUENTES = [];
 
 // Ocultar un aviso por unos días («Ya sé»): se guarda en este navegador, hasta qué día no se muestra.
 const OCULTO = "datos-viejos-oculto", POR = 7;
