@@ -330,7 +330,7 @@ export async function quizasArreglados() {
   avisar(nuevos.length === 1
     ? `Arreglado${r.arreglado_en ? " en v" + r.arreglado_en : ""}: «${resumenDe(r.que_paso, 50)}». Gracias por reportarlo.`
     : `${nuevos.length} de tus reportes quedaron arreglados. Gracias por reportarlos.`, { texto: "Ver", hacer: abrirMisReportes });
-  db.from("preferencias").upsert({ clave: "reportes", valor: { avisados: [...avisados, ...nuevos.map((x) => x.id)].slice(-100) },
+  await db.from("preferencias").upsert({ clave: "reportes", valor: { avisados: [...avisados, ...nuevos.map((x) => x.id)].slice(-100) },
     actualizado: new Date().toISOString() }, { onConflict: "owner_id,clave" });
 }
 export const olvidarArreglados = () => { revisado = false; };

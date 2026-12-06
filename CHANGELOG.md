@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 216, el 6 de diciembre de 2026.
+Pasos 204 a 217, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -20,6 +20,13 @@ Pasos 204 a 216, el 6 de diciembre de 2026.
 - Ajustes ordenado: un menú a un lado con sus grupos, y se ve uno a la vez.
 - Reportar un problema o una idea desde la web, y ver en qué va.
 - Las novedades de cada versión llegan solas.
+
+### v0.12.13 · 6 de diciembre de 2026 · Las novedades ya te aparecen
+
+- La ventana «Qué hay de nuevo» no salía: la web no guardaba qué novedades ya habías visto. Ya se guarda, y la ventana sale cuando hay algo destacado.
+- Si tu cuenta nunca guardó qué viste, te mostramos lo destacado de las últimas dos semanas (antes, nada).
+- Las novedades destacadas vienen con una imagen.
+- «Arreglado en vX» de tus reportes ya no se repite: ahora se guarda que te avisamos.
 
 ### v0.12.12 · 6 de diciembre de 2026 · Las novedades llegan solas
 
