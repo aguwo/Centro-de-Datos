@@ -249,7 +249,7 @@ async function leerNodos() {
   return r.error?.code === "42703" ? db.from("nodos").select(COLUMNAS_NODO).eq("archivado", false) : r;
 }
 
-// Las conexiones, con de quién son y si son de un proyecto compartido (paso 159, SQL 0040); sin ese SQL, como antes.
+// Las conexiones, con de quién son y si son de un proyecto compartido (paso 159, SQL 0041); sin ese SQL, como antes.
 async function leerConexiones() {
   const r = await db.from("conexiones").select("id, origen_id, relacion, destino_id, owner_id, compartido_en").is("valido_hasta", null);
   return r.error?.code === "42703" ? db.from("conexiones").select("id, origen_id, relacion, destino_id").is("valido_hasta", null) : r;

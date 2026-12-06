@@ -1,4 +1,4 @@
--- Paso 159: todos los tipos iguales en todas las cuentas.
+-- Paso 160: todos los tipos iguales en todas las cuentas.
 -- Por qué tu cuenta tenía cosas que otras no (ej. «Versión mínima» en el hábito, «Curso en EV@» en el ramo):
 -- cuando el agente cambiaba un tipo de todos (con guardar_tipo), se creaba una COPIA solo para tu cuenta, y desde ahí
 -- tu cuenta usaba esa copia y las demás la plantilla. Cada arreglo nuevo tenía que acordarse de las dos.
@@ -7,7 +7,7 @@
 --   2. Borra esas copias. Los tipos que una cuenta inventó (que no existen como plantilla) se quedan.
 --   3. Revisa que no quede ninguna copia.
 -- Ningún dato se pierde: lo que guardaste en una propiedad que solo tenía tu copia (ej. el número de curso de EV@)
--- queda guardado en el nodo; solo deja de mostrarse. Desde el paso 159 el agente ya no crea copias de los tipos de todos.
+-- queda guardado en el nodo; solo deja de mostrarse. Desde el paso 160 el agente ya no crea copias de los tipos de todos.
 -- (Se puede pegar las veces que quieras.)
 
 begin;
