@@ -2,7 +2,7 @@
 
 Tu vida ordenada en un solo lugar (tareas, proyectos, ramos, salud, plata), guardada como un grafo y con una IA que la usa para ayudarte.
 
-**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.2.0 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 165 pasos
+**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.14.2 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 210 pasos
 
 ![El escritorio de la web, con datos de ejemplo](.github/captura.png)
 
@@ -121,4 +121,4 @@ DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuent
 - [CONTRIBUTING.md](CONTRIBUTING.md): cómo se trabaja (un PR por paso, la versión, los SQL).
 - [SECURITY.md](SECURITY.md): cómo avisar una falla de seguridad.
 - [LICENSE](LICENSE): todos los derechos reservados.
-- [HISTORIAL.md](HISTORIAL.md): los 165 pasos con los que se construyó, con su PR y su SQL.
+- [HISTORIAL.md](HISTORIAL.md): los 210 pasos con los que se construyó, con su versión, su PR y su SQL.
