@@ -1637,6 +1637,57 @@ button.tarjeta-semana:hover { transform: translateY(-2px); }
 }
 @media (prefers-reduced-motion: reduce) { .fondo-bloque, .tarjeta-bloque, .tarjeta-bloque .insignia, .marca-agua { transition: none; } }
 
+/* ---------- Paso 213: el menú de bloques (Ajustes): una lista a un lado y el grupo elegido a la derecha ---------- */
+.menu-bloques { display: grid; grid-template-columns: 248px minmax(0, 820px); gap: 28px; align-items: start; }
+.lista-menu { position: sticky; top: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: var(--radio); }
+.opcion-menu { display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center; gap: 12px; padding: 8px 10px; border: 0; border-radius: 12px;
+  text-align: left; color: var(--texto); font: inherit; transition: background-color .2s, color .2s; }
+.opcion-menu:hover { background: var(--linea); }
+.insignia-menu { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--acento) 14%, transparent); color: var(--acento); }
+.insignia-menu .icono { width: 20px; height: 20px; }
+.texto-menu { display: grid; min-width: 0; }
+.texto-menu b { font-weight: 600; font-size: 14px; }
+.texto-menu small { color: var(--suave); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.opcion-menu[aria-current="page"] { background: var(--acento-fondo); color: var(--sobre-acento); }
+.opcion-menu[aria-current="page"] .insignia-menu { background: rgba(255, 255, 255, .2); color: inherit; }
+.opcion-menu[aria-current="page"] small { color: inherit; opacity: .82; }
+.opcion-menu:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.pagina-menu { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.titulo-pagina { display: flex; align-items: center; gap: 10px; margin: 6px 0 0; font-size: 22px; letter-spacing: -.01em; }
+.titulo-pagina .icono { width: 24px; height: 24px; }
+.volver-menu { display: none; }
+.pagina-menu > .columnas { flex: none; }
+.w-vistas .zooms { grid-template-columns: repeat(4, minmax(0, 1fr)); } /* el minimapa: sus 4 en una fila */
+/* Las grillas de Ajustes sin una fila coja: los 9 logos en una fila en el PC (3 × 3 en el teléfono), los fondos y «Subir una foto»
+   juntos, y la casilla del fondo separada de las vistas. */
+.pagina-menu .w-tu-asistente .asis-logos { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); } /* 9 en una fila en el PC */
+.pagina-menu .w-fondo .fondos { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+.w-vistas > .casilla { margin-top: 16px; }
+@media (max-width: 700px) {
+  .pagina-menu .w-tu-asistente .asis-logos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .pagina-menu .w-fondo .fondos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .pagina-menu .w-fondo .fondo-tile.subir span { font-size: 11px; line-height: 1.15; }
+  .pagina-menu .w-ventanas .zooms { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .pagina-menu .w-modo .tonos { flex-wrap: nowrap; justify-content: space-between; gap: 4px; } /* los 9 colores en una fila */
+}
+/* Un grupo de una sola ventana no repite su nombre: ya lo dice el título de la página. */
+.pagina-menu .columna > .ventana:only-child > h3:first-child { display: none; }
+@media (max-width: 700px) {
+  .menu-bloques { display: block; }
+  .menu-bloques:not(.en-pagina) > .pagina-menu, .menu-bloques.en-pagina > .lista-menu { display: none; }
+  .lista-menu { position: static; padding: 6px; }
+  .opcion-menu { grid-template-columns: 36px minmax(0, 1fr) auto; padding: 12px 10px; }
+  .opcion-menu::after { content: "›"; color: var(--suave); font-size: 20px; line-height: 1; }
+  .opcion-menu + .opcion-menu { box-shadow: 0 -1px 0 var(--linea); }
+  .opcion-menu[aria-current="page"] { background: none; color: var(--texto); }
+  .opcion-menu[aria-current="page"] .insignia-menu { background: color-mix(in srgb, var(--acento) 14%, transparent); color: var(--acento); }
+  .opcion-menu[aria-current="page"] small { color: var(--suave); opacity: 1; }
+  .volver-menu { display: inline-flex; align-self: flex-start; padding: 4px 0; border: 0; font-size: 15px; font-weight: 600; }
+  .titulo-pagina { margin: 0; }
+  .con-widgets:has(> .menu-bloques.en-pagina) > h2 { display: none; } /* en la página, su título reemplaza a «Ajustes» */
+}
+@media (prefers-reduced-motion: reduce) { .opcion-menu { transition: none; } }
+
 /* Paso 72: lo que se encontró en Open Food Facts, bajo tus alimentos */
 .titulo-afuera { display: block; margin: 8px 0 2px; font-size: 11.5px; font-weight: 600; color: var(--suave); }
 .de-afuera:empty { display: none; }
@@ -2747,9 +2798,15 @@ dialog.bienvenida::backdrop { background: rgba(0,0,0,.45); backdrop-filter: blur
 .invitacion small { color: var(--suave); }
 .datos-ficha .asignada { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; margin-bottom: 12px; }
 .datos-ficha .asignada small { grid-column: 1 / -1; }
-form.tu-perfil { display: grid; gap: 8px; margin: 12px 0; }
-form.tu-perfil label { display: flex; align-items: center; gap: 4px; }
-form.tu-perfil label input { flex: 1; }
+form.tu-perfil { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 8px 10px; margin: 12px 0 18px; }
+form.tu-perfil h4 { grid-column: 1 / -1; }
+/* Paso 213: los dos campos con el mismo marco que el resto de la web (antes eran cajas del navegador). */
+form.tu-perfil label, form.tu-perfil > input { padding: 8px 12px; border: 1px solid var(--linea); border-radius: 10px; background: var(--vidrio-fuerte); min-width: 0; }
+form.tu-perfil label { display: flex; align-items: center; gap: 4px; color: var(--suave); }
+form.tu-perfil label input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; outline: none; color: var(--texto); }
+form.tu-perfil label:focus-within, form.tu-perfil > input:focus { outline: 2px solid var(--acento); outline-offset: -1px; }
+form.tu-perfil button { padding: 9px 18px; }
+@media (max-width: 700px) { form.tu-perfil { grid-template-columns: minmax(0, 1fr); } }
 
 /* Paso 159: conectar como una frase (conectar.js) */
 .conectar-nuevo { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--vidrio-fuerte); border: 1px solid var(--linea); }

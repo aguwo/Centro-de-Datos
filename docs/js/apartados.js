@@ -26,6 +26,8 @@
 //             [0,1] Productividad   [1,1] Hoy   [2,1] Salud hoy
 //                            [1,2] Finanzas
 //   momento   (opcional, con lugar) de cuándo habla la sección («Hoy», «Esta semana»): va chico sobre su título
+//   menu      (opcional, con bloques) true: los bloques se eligen en un menú a un lado, no con tarjetas arriba (paso 213);
+//             el bloque con inicio: true es el que se abre si no elegiste otro
 //   editable  (opcional) false: sin «Editar apartado» (paso 117). Los que van a pantalla completa se pueden editar
 //   abre      (opcional, con lugar) el apartado completo de esta sección: sale «Abrir Finanzas ›» junto al título
 import { dibujar as dibujarMapa, ajustarMapa } from "./mapa.js";
@@ -36,6 +38,9 @@ import { pendienteDeHoy } from "./hoy.js";
 import { BLOQUES as FINANZAS } from "./finanzas.js";
 import { pendienteDelServidor } from "./servidor.js";
 import { iniciarMartita, dibujarMartita, alAbrirMartita } from "./martita.js";
+import { asistente } from "./asistente.js";
+import { datos } from "./base.js";
+import { VERSION } from "./version.js";
 
 export const APARTADOS = [
   {
@@ -161,9 +166,23 @@ export const APARTADOS = [
   },
   // Paso 53: cómo se ve la web (modo, color, fondo, vidrio, letra) y tu cuenta (ajustes.js y apariencia.js). Paso 143: tu IA.
   // Paso 145: tu asistente (nombre y logo, asistente.js). Paso 212: las novedades de cada versión (novedades.js).
+  // Paso 213: en grupos, con un menú a un lado (bloques.js, menuDeBloques): se ve un grupo a la vez, sin columnas
+  // desparejas. En el teléfono primero la lista y, al tocar uno, su página. No se edita: es una herramienta, no una plantilla.
   {
-    id: "ajustes", nombre: "Ajustes", abajo: true,
-    columnas: [{ ancho: 3, widgets: ["modo", "fondo", "tu-ia"] }, { ancho: 2, widgets: ["tu-asistente", "barra", "vistas", "ventanas", "cuenta", "novedades"] }],
+    id: "ajustes", nombre: "Ajustes", abajo: true, menu: true, editable: false,
+    columnas: [
+      { bloque: "Tu cuenta", icono: "persona", resumen: () => {
+        const p = datos.perfiles.get(datos.yo);
+        return { detalle: p?.usuario ? "@" + p.usuario : "Tu foto, tu @usuario y salir" };
+      } }, { widgets: ["cuenta"] },
+      { bloque: "Apariencia", icono: "sol", inicio: true, resumen: () => ({ detalle: "Modo, color, fondo y letra" }) }, { widgets: ["modo", "fondo", "ventanas"] },
+      { bloque: "Barra y escritorio", icono: "escritorio", resumen: () => ({ detalle: "La barra lateral y sus vistas" }) }, { widgets: ["barra", "vistas"] },
+      { bloque: "Tu asistente", icono: "martita", resumen: () => ({ detalle: asistente().nombre }) }, { widgets: ["tu-asistente"] },
+      { bloque: "Tu IA", icono: "red", resumen: () => ({ detalle: "Claude, ChatGPT u otra" }) }, { widgets: ["tu-ia"] },
+      { bloque: "Novedades", icono: "estrella", resumen: () => ({ detalle: "Versión v" + VERSION }) }, { widgets: ["novedades"] },
+    ],
+    // En el teléfono, volver a Ajustes (desde la barra) muestra la lista, no la última página que abriste.
+    alMostrar: () => document.querySelector("#ajustes .menu-bloques")?.classList.remove("en-pagina"),
     icono: "ajustes",
   },
 ];

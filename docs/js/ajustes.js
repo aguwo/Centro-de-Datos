@@ -1,9 +1,9 @@
 // El apartado Ajustes (paso 53): sus widgets. Cada control cambia una preferencia de apariencia.js
 // y la web cambia al tiro (este mismo apartado, con sus ventanas de vidrio, sirve de vista previa).
 //   modo      claro, oscuro o automático (como tu equipo) y el color de acento
-//   fondo     el fondo de pantalla: tu paisaje, un degradado o una foto tuya; cuánto se oscurece y si se mueve
+//   fondo     el fondo de pantalla: tu paisaje, un degradado o una foto tuya, y cuánto se oscurece
 //   barra     la barra lateral (paso 55): uno de cinco estilos, qué botones muestra y en qué orden
-//   vistas    cómo se ve cada sección del escritorio infinito que tiene varias vistas (paso 81, ej. Salud)
+//   vistas    cómo se ve cada sección del escritorio infinito que tiene varias vistas (paso 81, ej. Salud), el minimapa y si el fondo se mueve
 //   ventanas  qué tan transparente y difuminado es el vidrio, las esquinas y la letra
 //   cuenta    con qué correo entraste, el botón para salir y la versión de la web (paso 162)
 //   tuIA      la dirección del conector MCP para conectar tu IA (Claude, ChatGPT u otra), y cuáles tienes conectadas
@@ -72,9 +72,7 @@ export function fondo(v) {
   const oscurecer = deslizador("Oscurecer el fondo", "oscurecer", { min: 0, max: 0.8, paso: 0.05, mostrar: (x) => Math.round(x * 100) + " %" });
   const auto = el("button", { type: "button", className: "chico", textContent: "Como el modo", onclick: () => elegir({ oscurecer: null }) });
   oscurecer.querySelector("span").append(auto);
-  const mover = el("input", { type: "checkbox", onchange: () => elegir({ mover: mover.checked }) });
-  v.append(tiles, subir, oscurecer,
-    el("label", { className: "casilla" }, mover, "Mover el fondo al recorrer el escritorio infinito"));
+  v.append(tiles, subir, oscurecer);
   return conPonerAlDia(() => {
     const p = preferencia();
     const tile = (id, nombre, extra = "") => {
@@ -88,11 +86,10 @@ export function fondo(v) {
       ...Object.entries(FONDOS).filter(([id]) => id !== "propia").map(([id, f]) => tile(id, f.nombre)),
       tuFoto("fondo") ? tile("propia", FONDOS.propia.nombre, quitar) : "",
       el("button", { type: "button", className: "fondo-tile subir", onclick: () => subir.click() },
-        el("b", { textContent: "+" }), el("span", { textContent: tuFoto("fondo") ? "Cambiar tu foto" : "Subir una foto" })));
+        el("b", { textContent: "+" }), el("span", { textContent: tuFoto("fondo") ? "Cambiar foto" : "Subir foto" })));
     const efectivo = p.oscurecer ?? (document.documentElement.dataset.tema === "oscuro" ? 0.45 : 0);
     oscurecer.poner(efectivo);
     auto.hidden = p.oscurecer === null;
-    mover.checked = p.mover;
   });
 }
 
@@ -169,8 +166,16 @@ export function vistas(v) {
   const selectores = conVistas.map((a) => selectorDeVistas(a, dibujarTodo));
   // Paso 113: cómo se ve el minimapa de la esquina.
   const minimapa = opciones("minimapa", MINIMAPAS, (valor, nombre) => [el("span", { textContent: nombre })], "zooms");
-  v.append(titulo("Minimapa"), minimapa, ...conVistas.flatMap((a, i) => [titulo(a.nombre), selectores[i]]));
-  return conPonerAlDia(() => { minimapa.marcar(preferencia().minimapa); conVistas.forEach((a, i) => selectores[i].marcar(disposicionDe(a))); });
+  // Paso 213: «Mover el fondo» vivía en Fondo de pantalla; es del escritorio infinito, así que va aquí.
+  const mover = el("input", { type: "checkbox", onchange: () => elegir({ mover: mover.checked }) });
+  v.append(titulo("Minimapa"), minimapa, ...conVistas.flatMap((a, i) => [titulo(a.nombre), selectores[i]]),
+    el("label", { className: "casilla" }, mover, "Mover el fondo al recorrer el escritorio infinito"));
+  return conPonerAlDia(() => {
+    const p = preferencia();
+    minimapa.marcar(p.minimapa);
+    mover.checked = p.mover;
+    conVistas.forEach((a, i) => selectores[i].marcar(disposicionDe(a)));
+  });
 }
 
 export function ventanas(v) {

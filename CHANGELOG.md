@@ -10,13 +10,23 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 212, el 6 de diciembre de 2026.
+Pasos 204 a 213, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
 - El GitHub ordenado: guía, plantillas, licencia, seguridad, y una versión por cada paso.
 - Arreglos que se ven, encontrados con capturas en celular, tablet y PC.
 - «Qué hay de nuevo»: lo importante de cada versión te sale al entrar, y todo queda en Ajustes → Novedades.
+- Ajustes ordenado: un menú a un lado con seis grupos, y se ve uno a la vez.
+
+### v0.12.9 · 6 de diciembre de 2026 · Ajustes ordenado
+
+- Ajustes ya no es una pared de ventanas en dos columnas desparejas. Ahora tiene un menú a la izquierda con seis grupos: Tu cuenta, Apariencia, Barra y escritorio, Tu asistente, Tu IA y Novedades. A la derecha se ve solo el grupo que elegiste.
+- Cada grupo dice en el menú qué tiene adentro (tu @usuario, el nombre de tu asistente, la versión de la web).
+- Lo de la apariencia quedó junto: modo, color, fondo, vidrio, esquinas, tamaño y letra, en un solo lugar.
+- «Mover el fondo al recorrer el escritorio infinito» se mudó a «Barra y escritorio», junto al minimapa.
+- En el teléfono primero ves la lista; al tocar un grupo entras a su página, y «‹ Ajustes» te devuelve.
+- Los botones quedan parejos, sin uno solo en la última fila, y tu @usuario y tu nombre tienen campos bonitos.
 
 ### v0.12.8 · 6 de diciembre de 2026 · Qué hay de nuevo
 
