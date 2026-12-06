@@ -6,14 +6,13 @@
 //   novedades        la ventana de Ajustes → Novedades: todo lo publicado, lo más nuevo arriba. La cuenta dueña del
 //                    servidor además ve sus borradores y escribe, cambia o borra (la base solo la deja a ella).
 // Una novedad se muestra recién cuando tu web llega a esa versión: así se puede escribir antes de unir el PR.
+// Paso 216: cada PR trae la suya en docs/novedades.json y se publica sola al unirlo; la tabla queda para corregir
+// o agregar sin PR (si las dos tienen la misma versión, manda la de la base: version.js, juntarNovedades).
 // El título y el texto se ponen con textContent: nunca como HTML.
 import { db, el, avisar, sesion } from "./base.js";
-import { VERSION, CAMBIOS, compararVersiones, porMostrar } from "./version.js";
-
-const masNuevaPrimero = (a, b) => compararVersiones(b.version, a.version);
+import { VERSION, CAMBIOS, compararVersiones, porMostrar, juntarNovedades, FOTO_DE_NOVEDAD } from "./version.js";
 
 const fechaLarga = (f) => new Date(f + "T12:00:00").toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
-const QUE_SON = /^[a-z0-9][a-z0-9/_.-]*\.(png|jpe?g|webp)$/; // igual que la base: solo archivos de la propia web
 
 // Una novedad dibujada (en la ventana y en Ajustes).
 function tarjeta(n, acciones) {
@@ -22,17 +21,23 @@ function tarjeta(n, acciones) {
       el("span", { className: "nov-version", textContent: "v" + n.version }),
       el("span", { className: "nov-fecha", textContent: fechaLarga(n.fecha) }),
       n.publicada ? "" : el("span", { className: "nov-marca", textContent: "Borrador" }),
+      acciones && n.origen === "repo" ? el("span", { className: "nov-marca", textContent: "Del PR" }) : "",
       n.importancia === "destacada" ? el("span", { className: "nov-marca", textContent: "Destacada" }) : ""),
     el("h3", { textContent: n.titulo }),
-    n.foto && QUE_SON.test(n.foto) && !n.foto.includes("..") ? el("img", { src: n.foto, alt: "", loading: "lazy", decoding: "async" }) : "",
+    n.foto && FOTO_DE_NOVEDAD.test(n.foto) && !n.foto.includes("..") ? el("img", { src: n.foto, alt: "", loading: "lazy", decoding: "async" }) : "",
     n.texto ? el("p", { className: "nov-texto", textContent: n.texto }) : "",
     acciones ?? "");
 }
 
+// Las del archivo (vienen con la web) y las de la base. Si falla una, se usan las otras.
+async function delRepo() {
+  try { const r = await fetch("novedades.json", { cache: "no-cache" }); return r.ok ? await r.json() : null; } catch { return null; }
+}
 async function traer() {
-  const { data, error } = await db.from("novedades").select("version, fecha, titulo, texto, foto, importancia, publicada");
-  if (error) return null; // sin el SQL 0044 todavía: no se muestra nada
-  return data.sort(masNuevaPrimero);
+  const [archivo, base] = await Promise.all([delRepo(),
+    db.from("novedades").select("version, fecha, titulo, texto, foto, importancia, publicada")]);
+  if (!archivo && base.error) return null;
+  return juntarNovedades(archivo, base.error ? [] : base.data);
 }
 async function vistaGuardada() {
   const { data, error } = await db.from("preferencias").select("valor").eq("clave", "novedades").maybeSingle();
@@ -91,10 +96,11 @@ export function novedades(v) {
     if (!r) return lista.replaceChildren(el("p", { className: "pista", textContent: "Todavía no hay novedades." }));
     todas = r;
     const dueno = sesion.dueno === true;
-    escribir.replaceChildren(...(dueno ? [el("button", { type: "button", className: "chico", textContent: "Escribir una novedad", onclick: () => formulario() })] : []));
+    escribir.replaceChildren(...(dueno ? [el("button", { type: "button", className: "chico", textContent: "Escribir una novedad", onclick: () => formulario() }),
+      el("small", { className: "pista", textContent: " Cada PR ya trae la suya (docs/novedades.json). Esto es para corregir o agregar sin PR." })] : []));
     const visibles = todas.filter((n) => n.publicada || dueno);
     lista.replaceChildren(...(visibles.length ? visibles.map((n) => tarjeta(n, dueno
-      ? el("div", { className: "nov-acciones" }, el("button", { type: "button", className: "chico", textContent: "Editar", onclick: () => formulario(n) }))
+      ? el("div", { className: "nov-acciones" }, el("button", { type: "button", className: "chico", textContent: n.origen === "repo" ? "Corregir" : "Editar", title: n.origen === "repo" ? "Guarda la corrección en la base: manda sobre la del PR" : "", onclick: () => formulario(n) }))
       : null)) : [el("p", { className: "pista", textContent: "Todavía no hay novedades." })]));
   };
 
@@ -111,7 +117,7 @@ export function novedades(v) {
     const destacada = el("input", { type: "checkbox", checked: n.importancia === "destacada" });
     const publicada = el("input", { type: "checkbox", checked: n.publicada });
     const d = el("dialog", { className: "dialogo vidrio", ariaLabel: nueva ? "Escribir una novedad" : "Editar novedad", onclose: () => d.remove() });
-    const borrar = nueva ? "" : el("button", { type: "button", className: "peligro eliminar", textContent: "Borrar", onclick: async () => {
+    const borrar = nueva || n.origen === "repo" ? "" : el("button", { type: "button", className: "peligro eliminar", textContent: "Borrar", onclick: async () => {
       if (!confirm(`¿Borrar la novedad de la v${n.version}?`)) return;
       const { error } = await db.from("novedades").delete().eq("version", n.version);
       if (error) return avisar(error.message);
