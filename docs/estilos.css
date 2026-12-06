@@ -2852,7 +2852,7 @@ dialog.novedades-ventana::backdrop { background: rgba(0,0,0,.45); backdrop-filte
 .novedad .nov-version { font-weight: 700; color: var(--acento); font-variant-numeric: tabular-nums; }
 .novedad .nov-marca { padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--acento) 14%, transparent); color: var(--texto); }
 .novedad h3 { margin: 0; font-size: 15px; }
-.novedad img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; }
+.novedad img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--linea); background: var(--linea); } /* paso 217: fotos 16:9 */
 .novedad .nov-texto { margin: 0; font-size: 13.5px; white-space: pre-line; overflow-wrap: anywhere; }
 .novedad .nov-acciones { display: flex; justify-content: flex-end; }
 .nov-escribir:empty { display: none; }

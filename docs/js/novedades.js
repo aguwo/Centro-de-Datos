@@ -1,7 +1,7 @@
 // Paso 212: las novedades («Qué hay de nuevo»). Plan de la web, tarea 0b.2. Tabla novedades (SQL 0044).
 //   quizasNovedades  al entrar: si la web que tienes trae novedades destacadas que no has visto, las muestra en una
 //                    ventana. Lo visto se guarda en preferencias, clave «novedades»: { vista: "0.12.8" }.
-//                    Una cuenta nueva (sin esa preferencia) no recibe todo lo de antes: queda al día sin ventana.
+//                    Una cuenta sin esa preferencia ve solo las destacadas de los últimos 14 días (paso 217), no todo lo de antes.
 //                    Después del aviso «Hay una versión nueva» (paso 153) la web se recarga, y es ahí donde sale.
 //   novedades        la ventana de Ajustes → Novedades: todo lo publicado, lo más nuevo arriba. La cuenta dueña del
 //                    servidor además ve sus borradores y escribe, cambia o borra (la base solo la deja a ella).
@@ -43,8 +43,10 @@ async function vistaGuardada() {
   const { data, error } = await db.from("preferencias").select("valor").eq("clave", "novedades").maybeSingle();
   return error ? undefined : (data?.valor?.vista ?? null);
 }
-const marcarVista = (version = VERSION) =>
-  db.from("preferencias").upsert({ clave: "novedades", valor: { vista: version }, actualizado: new Date().toISOString() }, { onConflict: "owner_id,clave" });
+// Paso 217: con await. Antes se armaba la consulta y nunca se mandaba (Supabase solo la manda al esperarla), así que
+// «lo que ya viste» no se guardaba y la ventana no salía nunca.
+const marcarVista = async (version = VERSION) => { await
+  db.from("preferencias").upsert({ clave: "novedades", valor: { vista: version }, actualizado: new Date().toISOString() }, { onConflict: "owner_id,clave" }); };
 
 let revisada = false;
 export async function quizasNovedades() {
@@ -75,9 +77,12 @@ export function mostrarNovedades(lista) {
     el("div", { className: "nov-lista" }, ...lista.map((n) => tarjeta(n))),
     el("div", { className: "pie" },
       el("a", { href: CAMBIOS, target: "_blank", rel: "noopener", className: "chico saltar", textContent: "Todos los cambios" }),
-      el("button", { type: "button", className: "principal", textContent: "Entendido", autofocus: true, onclick: () => d.close() }))));
+      el("button", { type: "button", className: "principal", textContent: "Entendido", onclick: () => d.close() }))));
   document.body.append(d);
   d.showModal();
+  // Paso 217: el foco en «Entendido» sin desplazar: que se lea desde arriba (en el celular, autofocus la abría ya bajada).
+  d.querySelector(".pie .principal").focus({ preventScroll: true });
+  d.scrollTop = 0;
 }
 
 // Ajustes → Novedades.

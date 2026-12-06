@@ -17,6 +17,8 @@ test("las novedades del archivo cumplen las reglas de la base", () => {
     assert.ok(novedadValida(n), `la novedad v${n.version} no cumple las reglas (versión, fecha AAAA-MM-DD, título de 1 a 120, texto hasta 4000, importancia, foto)`);
     assert.deepEqual(Object.keys(n).filter((k) => !["version", "fecha", "titulo", "texto", "foto", "importancia"].includes(k)), [], `v${n.version}: campo desconocido`);
     if (n.foto) assert.ok(existsSync(new URL("../docs/" + n.foto, import.meta.url)), `v${n.version}: la foto docs/${n.foto} no existe`);
+    // Paso 217 (pedido de Agustín): las destacadas llevan imagen, un archivo de docs/novedades/ (mirar.sh con RECORTE).
+    if (n.importancia === "destacada") assert.ok(n.foto, `v${n.version} es destacada: lleva foto (docs/novedades/vX-Y-Z.webp)`);
     assert.ok(compararVersiones(n.version, VERSION) <= 0, `v${n.version} es más nueva que la web (v${VERSION})`);
   }
   const versiones = novedades.map((n) => n.version);
@@ -33,4 +35,6 @@ test("la base manda sobre el archivo, y lo inválido no se muestra", () => {
   assert.equal(juntas[0].publicada, true, "lo del archivo ya está publicado");
   assert.equal(juntas[0].importancia, "normal");
   assert.deepEqual(juntarNovedades(null, null), []);
+  const conFoto = juntarNovedades([{ version: "1.0.0", fecha: "2026-12-06", titulo: "A", foto: "novedades/a.webp" }], [{ version: "1.0.0", titulo: "B", foto: null }]);
+  assert.equal(conFoto[0].foto, "novedades/a.webp", "si la base no trae foto, queda la del archivo");
 });
