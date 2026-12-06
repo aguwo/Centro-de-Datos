@@ -2,7 +2,7 @@
 
 Tu vida ordenada en un solo lugar (tareas, proyectos, ramos, salud, plata), guardada como un grafo y con una IA que la usa para ayudarte.
 
-**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** todavía sin número; la primera será la v0.1.0 ([CHANGELOG.md](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 161 pasos
+**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.1.0 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 162 pasos
 
 ![El escritorio de la web, con datos de ejemplo](.github/captura.png)
 
@@ -102,6 +102,7 @@ clima.js         el tiempo de Open-Meteo y el consejo del día
 fechas.js        ayudas de fechas (hoy, sumar días, entender «mañana 10:00»)
 dibujos.js       íconos, portadas ilustradas y el resorte de las animaciones
 movimiento.js    lo que se mueve solo en cualquier parte de la web
+version.js       el número de versión de la web (se ve en Ajustes)
 ```
 
 `docs/sw.js` hace que la versión nueva llegue sola al publicar.
@@ -121,4 +122,4 @@ DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuent
 ## Enlaces
 
 - [CHANGELOG.md](CHANGELOG.md): qué cambió en cada versión.
-- [HISTORIAL.md](HISTORIAL.md): los 161 pasos con los que se construyó, con su PR y su SQL.
+- [HISTORIAL.md](HISTORIAL.md): los 162 pasos con los que se construyó, con su PR y su SQL.

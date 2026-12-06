@@ -2751,3 +2751,7 @@ form.tu-perfil label input { flex: 1; }
 .conectar-nuevo .relaciones button { padding: 4px 10px; border-radius: 99px; font-size: 12.5px; }
 .conectar-nuevo .relaciones button[aria-pressed="true"] { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); }
 .plano-grafo line.privada { stroke: var(--acento); stroke-dasharray: 2 4; }
+
+/* Paso 162: la versión de la web, al pie de «Tu cuenta» en Ajustes (version.js) */
+.version { font-size: 12px; color: var(--suave); margin: 12px 0 0; }
+.version a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }

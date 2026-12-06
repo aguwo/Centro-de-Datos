@@ -172,7 +172,9 @@ async function cierreDelDia(repo: Repositorio, d: string) {
   };
 }
 
-const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"];
+const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
+// Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
+export const VERSION = "0.1.0";
 
 type Herramienta = {
   name: string;
@@ -675,9 +677,9 @@ export async function procesar(msg: Peticion, repo: Repositorio): Promise<object
       return respuesta(msg.id, {
         protocolVersion: VERSIONES.includes(pedida) ? pedida : VERSIONES[0],
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "centro-de-datos", version: "0.1.0" },
+        serverInfo: { name: "centro-de-datos", version: VERSION },
         instructions:
-          "Centro de datos personal en forma de grafo, y memoria compartida entre todos los chats y agentes. " +
+          `Centro de datos personal (v${VERSION}) en forma de grafo, y memoria compartida entre todos los chats y agentes. ` +
           "Al empezar, busca la nota «Capacidades de Martita (guía para agentes)» y, si existe, léela: dice qué leer según la tarea. " +
           "Usa ver_arbol para orientarte (solo carpetas; entra con 'desde'). Busca antes de crear para no duplicar, " +
           "y guarda todo dentro de algo: crear_nodo con 'dentro' (id o ruta, ej. 'Proyectos / Proyecto Martita'); " +
