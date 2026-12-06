@@ -22,6 +22,11 @@ Pasos 204 a 218, el 6 de diciembre de 2026.
 - Las novedades de cada versión llegan solas.
 - Un sistema de diseño: la web usa las mismas medidas en todas partes, y las esquinas de Ajustes llegan a todo.
 
+### v0.12.18 · 6 de diciembre de 2026 · Arreglos que reportaron
+
+- En la ficha de cualquier cosa, el menú «⋯» se abría detrás de la ficha y no se podía tocar. Ahora sale encima.
+- En Proyectos, un proyecto completo mostraba «100%» saliéndose de su círculo. Ahora cabe.
+
 ### v0.12.14 · 6 de diciembre de 2026 · Todo con las mismas medidas
 
 - La web usa una sola escala de tamaños de letra, de esquinas, de sombras y de tiempos de animación, en vez de cientos de números sueltos. Se nota poco: algunos textos crecen o se achican medio punto.

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.18",
+    "fecha": "2026-12-06",
+    "titulo": "Arreglos que reportaron",
+    "texto": "Gracias por reportar desde Ajustes → Reportes. Arreglamos dos cosas: el menú «⋯» de la ficha ahora sale encima de la ficha (antes quedaba detrás), y el «100%» de un proyecto completo ya cabe en su círculo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.14",
     "fecha": "2026-12-06",
     "titulo": "Todo con las mismas medidas",
