@@ -2,6 +2,7 @@
 // El cliente se crea con el token del usuario, así que Row Level Security filtra todo:
 // el agente nunca puede leer ni escribir datos de otra persona.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { aplicarReemplazos } from "./servidor.ts";
 import type { FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
 
 const COLUMNAS = "id, titulo, contenido, estado, fecha, props, archivado, padre_id, compartido_en, tipos!inner(clave)";
@@ -118,7 +119,7 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
       return aNodo(revisar(await db.from("nodos").insert({ ...datos, tipo_id }).select(COLUMNAS).single()));
     },
 
-    async actualizarNodo(id, { tipo, props, ...cambios }) {
+    async actualizarNodo(id, { tipo, props, ...cambios }, reemplazar) {
       const fila: Record<string, unknown> = tipo ? { ...cambios, tipo_id: await idDeTipo(tipo) } : { ...cambios };
       if (props) {
         // Se parte de las props que ya tiene, para no perder las que no se mencionan.
@@ -130,6 +131,20 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
         const juntas: Record<string, unknown> = { ...(actual?.props ?? {}), ...props };
         for (const k of Object.keys(juntas)) if (juntas[k] === null) delete juntas[k];
         fila.props = juntas;
+      }
+      if (reemplazar) {
+        // Paso 219: leer, cambiar y guardar solo si el contenido sigue igual (comparar y cambiar en una sola
+        // sentencia); si alguien lo tocó entremedio, se vuelve a leer y a aplicar. Así no se pisa nada.
+        for (let intento = 0; intento < 4; intento++) {
+          const actual = revisar(await db.from("nodos").select("contenido").eq("id", id).maybeSingle()) as any;
+          if (!actual) throw new Error(`No existe el nodo ${id}`);
+          const nuevo = aplicarReemplazos(actual.contenido, reemplazar);
+          let q = db.from("nodos").update({ ...fila, contenido: nuevo }).eq("id", id);
+          q = actual.contenido === null ? q.is("contenido", null) : q.eq("contenido", actual.contenido);
+          const filas = revisar(await q.select(COLUMNAS)) as any[];
+          if (filas?.length) return aNodo(filas[0]);
+        }
+        throw new Error("El nodo cambió mientras lo editaba (cuatro intentos). Léelo de nuevo con ver_nodo y reintenta.");
       }
       return aNodo(revisar(await db.from("nodos").update(fila).eq("id", id).select(COLUMNAS).single()));
     },
