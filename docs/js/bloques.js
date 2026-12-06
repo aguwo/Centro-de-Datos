@@ -124,6 +124,7 @@ export function menuDeBloques(a, grupos) {
     marcar();
     menu.classList.add("en-pagina");
     menu.closest(".con-widgets")?.scrollTo({ top: 0 });
+    pagina.scrollTo({ top: 0 }); // paso 214: en el PC la que se desplaza es la página, no Ajustes entero
     if (otro && !quieto()) grupos[i].grilla.querySelectorAll(".ventana").forEach((v, n) =>
       v.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: n * 45, easing: SUAVE, fill: "backwards" }));
   }
