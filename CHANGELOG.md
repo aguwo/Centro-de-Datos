@@ -10,12 +10,20 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 211, el 6 de diciembre de 2026.
+Pasos 204 a 212, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
 - El GitHub ordenado: guía, plantillas, licencia, seguridad, y una versión por cada paso.
 - Arreglos que se ven, encontrados con capturas en celular, tablet y PC.
+- «Qué hay de nuevo»: lo importante de cada versión te sale al entrar, y todo queda en Ajustes → Novedades.
+
+### v0.12.8 · 6 de diciembre de 2026 · Qué hay de nuevo
+
+- Cuando la web trae algo importante, te sale una ventana «Qué hay de nuevo» la primera vez que entras con esa versión. Sale una sola vez; si te saltaste varias versiones, te muestra todo lo que llegó.
+- En Ajustes hay una ventana nueva, «Novedades», con lo que trajo cada versión, lo más nuevo arriba.
+- Las escribe la cuenta dueña de la web, desde esa misma ventana de Ajustes; las demás cuentas solo las leen.
+- Si recién creas tu cuenta, no te llega todo lo de antes: empiezas al día.
 
 ### v0.12.7 · 6 de diciembre de 2026 · Arreglos que se ven
 

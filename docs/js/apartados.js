@@ -160,10 +160,10 @@ export const APARTADOS = [
     icono: "red",
   },
   // Paso 53: cómo se ve la web (modo, color, fondo, vidrio, letra) y tu cuenta (ajustes.js y apariencia.js). Paso 143: tu IA.
-  // Paso 145: tu asistente (nombre y logo, asistente.js).
+  // Paso 145: tu asistente (nombre y logo, asistente.js). Paso 212: las novedades de cada versión (novedades.js).
   {
     id: "ajustes", nombre: "Ajustes", abajo: true,
-    columnas: [{ ancho: 3, widgets: ["modo", "fondo", "tu-ia"] }, { ancho: 2, widgets: ["tu-asistente", "barra", "vistas", "ventanas", "cuenta"] }],
+    columnas: [{ ancho: 3, widgets: ["modo", "fondo", "tu-ia"] }, { ancho: 2, widgets: ["tu-asistente", "barra", "vistas", "ventanas", "cuenta", "novedades"] }],
     icono: "ajustes",
   },
 ];

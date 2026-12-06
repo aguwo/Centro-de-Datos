@@ -2771,3 +2771,24 @@ form.tu-perfil label input { flex: 1; }
 /* Paso 162: la versión de la web, al pie de «Tu cuenta» en Ajustes (version.js) */
 .version { font-size: 12px; color: var(--suave); margin: 12px 0 0; }
 .version a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Paso 212: las novedades («Qué hay de nuevo», novedades.js): la ventana al entrar y Ajustes → Novedades */
+dialog.novedades-ventana { width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); overflow: auto; }
+dialog.novedades-ventana::backdrop { background: rgba(0,0,0,.45); backdrop-filter: blur(6px); }
+.nov-marco { display: grid; gap: 14px; padding: 22px 24px 20px; }
+.nov-marco .pie { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.nov-marco .pie .saltar { margin-right: auto; color: var(--suave); }
+.nov-marco .pie .principal { padding: 9px 20px; border-radius: 11px; }
+.nov-lista { display: grid; gap: 10px; }
+.novedad { display: grid; gap: 6px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--linea); background: color-mix(in srgb, var(--vidrio-fuerte) 40%, transparent); }
+.novedad.destacada { border-color: color-mix(in srgb, var(--acento) 45%, var(--linea)); }
+.novedad.borrador { border-style: dashed; opacity: .8; }
+.novedad header { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--suave); }
+.novedad .nov-version { font-weight: 700; color: var(--acento); font-variant-numeric: tabular-nums; }
+.novedad .nov-marca { padding: 1px 7px; border-radius: 99px; background: color-mix(in srgb, var(--acento) 14%, transparent); color: var(--texto); }
+.novedad h3 { margin: 0; font-size: 15px; }
+.novedad img { width: 100%; max-height: 240px; object-fit: cover; border-radius: 10px; }
+.novedad .nov-texto { margin: 0; font-size: 13.5px; white-space: pre-line; overflow-wrap: anywhere; }
+.novedad .nov-acciones { display: flex; justify-content: flex-end; }
+.nov-escribir:empty { display: none; }
+@media (max-width: 520px) { .nov-marco { padding: 18px 14px 14px; } }
