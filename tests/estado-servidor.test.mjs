@@ -51,9 +51,9 @@ test("los servicios: con varias unidades basta que una esté activa", () => {
 test("contenedores, Tailscale y procesos", () => {
   const c = leerContenedores('{"Names":"kuma","Image":"louislam/uptime-kuma:2","State":"running","Status":"Up 3 hours"}\nbasura\n');
   assert.deepEqual(c, [{ nombre: "kuma", imagen: "louislam/uptime-kuma:2", estado: "running", detalle: "Up 3 hours" }]);
-  const t = leerTailscale(JSON.stringify({ BackendState: "Running", Self: { TailscaleIPs: ["100.67.69.54", "fd7a::1"] },
+  const t = leerTailscale(JSON.stringify({ BackendState: "Running", Self: { TailscaleIPs: ["100.101.102.103", "fd7a::1"] },
     Peer: { a: { HostName: "pc", Online: false, OS: "windows" }, b: { HostName: "iphone", Online: true, OS: "iOS" } } }));
-  assert.equal(t.ip, "100.67.69.54");
+  assert.equal(t.ip, "100.101.102.103");
   assert.deepEqual(t.pares.map((p) => p.nombre), ["iphone", "pc"]); // los conectados primero
   const p = leerProcesos("    PID %CPU %MEM COMMAND\n   10 12.5  3.1 node\n   11  1.0  0.0 ps\n   12  0.4  0.8 tmux: server\n");
   assert.deepEqual(p, [{ pid: 10, nombre: "node", cpu: 12.5, ram: 3.1 }, { pid: 12, nombre: "tmux: server", cpu: 0.4, ram: 0.8 }]);
@@ -112,10 +112,10 @@ test("disco, tareas programadas, unidades con falla, sesiones, redes y contenedo
   assert.deepEqual(leerFallidas("spotify-prueba.service loaded failed failed [systemd-run] /usr/bin/cage\n\n"), ["spotify-prueba.service"]);
   assert.deepEqual(leerSesiones("agustin  pts/0  2026-12-03 10:12 (100.64.1.2)\ntele  tty1  2026-12-02 22:57\n"),
     [{ usuario: "agustin", terminal: "pts/0", desde: "2026-12-03 10:12", origen: "100.64.1.2" }, { usuario: "tele", terminal: "tty1", desde: "2026-12-02 22:57", origen: null }]);
-  const i = leerInterfaces(JSON.stringify([{ ifname: "lo", operstate: "UNKNOWN" }, { ifname: "wlo1", operstate: "UP", addr_info: [{ family: "inet", local: "192.168.1.9" }] },
-    { ifname: "tailscale0", operstate: "UNKNOWN", flags: ["UP"], addr_info: [{ family: "inet6", local: "fd7a::1" }, { family: "inet", local: "100.67.69.54" }] }, { ifname: "docker0", operstate: "DOWN" }]),
+  const i = leerInterfaces(JSON.stringify([{ ifname: "lo", operstate: "UNKNOWN" }, { ifname: "wlo1", operstate: "UP", addr_info: [{ family: "inet", local: "192.168.0.20" }] },
+    { ifname: "tailscale0", operstate: "UNKNOWN", flags: ["UP"], addr_info: [{ family: "inet6", local: "fd7a::1" }, { family: "inet", local: "100.101.102.103" }] }, { ifname: "docker0", operstate: "DOWN" }]),
     "Inter-| sta-|\n face | tus |\n  wlo1: 0000   55.  -55.  -256        0\n");
-  assert.deepEqual(i, [{ nombre: "wlo1", arriba: true, ip: "192.168.1.9", tipo: "wifi", senal: -55 }, { nombre: "tailscale0", arriba: true, ip: "100.67.69.54", tipo: "tailscale", senal: null }]);
+  assert.deepEqual(i, [{ nombre: "wlo1", arriba: true, ip: "192.168.0.20", tipo: "wifi", senal: -55 }, { nombre: "tailscale0", arriba: true, ip: "100.101.102.103", tipo: "tailscale", senal: null }]);
   assert.deepEqual(leerDockerStats('{"Name":"kuma","CPUPerc":"1.25%","MemUsage":"80MiB / 14GiB"}\n'), { kuma: { cpu: 1.25, memoria: "80MiB" } });
 });
 

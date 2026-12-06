@@ -2,7 +2,9 @@
 
 Tu vida ordenada en un solo lugar (tareas, proyectos, ramos, salud, plata), guardada como un grafo y con una IA que la usa para ayudarte.
 
-**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.1.1 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 163 pasos
+[![Pruebas](https://github.com/aguwo/Centro-de-Datos/actions/workflows/pruebas.yml/badge.svg)](https://github.com/aguwo/Centro-de-Datos/actions/workflows/pruebas.yml)
+
+**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.2.0 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 163 pasos
 
 ![El escritorio de la web, con datos de ejemplo](.github/captura.png)
 
@@ -42,7 +44,7 @@ supabase/migrations/  la estructura de la base, un SQL por cambio, numerados (se
 supabase/functions/   funciones de Supabase: mcp (el agente) y alimentos (busca en Open Food Facts)
 tests/                pruebas del agente, de la web y de la base
 estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Servidor»)
-.github/workflows/    publicar el agente en Supabase al unir a main
+.github/              pruebas en cada PR, publicar el agente al unir a main, plantillas de PR e issues
 ```
 
 <details>
@@ -117,5 +119,8 @@ DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuent
 
 ## Enlaces
 
-- [CHANGELOG.md](CHANGELOG.md): qué cambió en cada versión.
+- [CHANGELOG.md](CHANGELOG.md): qué cambió en cada versión (también en [Releases](https://github.com/aguwo/Centro-de-Datos/releases)).
+- [CONTRIBUTING.md](CONTRIBUTING.md): cómo se trabaja (un PR por paso, la versión, los SQL).
+- [SECURITY.md](SECURITY.md): cómo avisar una falla de seguridad.
+- [LICENSE](LICENSE): todos los derechos reservados.
 - [HISTORIAL.md](HISTORIAL.md): los 163 pasos con los que se construyó, con su PR y su SQL.
