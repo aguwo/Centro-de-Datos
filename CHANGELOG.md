@@ -10,6 +10,19 @@ Cada PR sube el número en `docs/js/version.js` (y en `VERSION` de `supabase/fun
 
 Las versiones v0.0.1 a v0.0.11 se pusieron después (el 6-dic-2026), una por cada etapa grande, en el commit donde terminó; cada una tiene su etiqueta en git. El detalle paso a paso está en [HISTORIAL.md](HISTORIAL.md).
 
+## v0.3.0 · 6 de diciembre de 2026 · Finanzas para cualquiera
+
+Finanzas para cualquiera, le entre la plata por semana, por mes o por año. **Pega el SQL `0043_finanzas_por_periodo.sql`** en Supabase: sin él todo funciona, pero el formulario de las categorías sigue pidiendo «Presupuesto semanal».
+
+- Gastos se ve también por **año**: «Semana | Mes | Año». En un año, la barra de abajo muestra sus 12 meses (tocar uno lo abre). La tarjeta de Gastos del escritorio habla del período que dejaste.
+- Las categorías tienen **«Presupuesto» y «Período»** (Semanal, Mensual o Anual). Se lleva solo al período que miras: uno mensual en un año es × 12; en una semana, la parte de esos 7 días. Las que tenían presupuesto semanal pasan solas.
+- «Lo que entró y salió» habla del período elegido, suma lo que **apartaste** y dice qué parte de lo que entró te quedó.
+- Una semana sin ingresos de alguien a quien le pagan por mes ya no dice que falta anotar: sugiere mirarlo por mes.
+- **Anotar** funciona desde cero: sin cuentas ofrece crear una ahí mismo; sin categorías el gasto queda «por revisar»; se puede elegir **otro día** además de hoy y ayer.
+- **Apartar**: montos a la medida de lo que te entra (5, 10 y 20% de un mes) y se elige desde qué cuenta. La cuenta del día a día es la que más usas (ya no depende de su nombre).
+- **Objetivo de ahorro**: cuánto apartar por semana y por mes; sin fecha, te pide ponerle una.
+- **Suscripciones**: también semanales; las anuales cobran una vez al año (antes salían cada mes). Con «Fecha de cobro» se ven sus días aunque no anotes el cobro. Se editan desde la lista.
+
 ## v0.2.0 · 6 de diciembre de 2026 · Finanzas por semana o por mes
 
 - Finanzas: Gastos se ve por semana o por mes («Semana | Mes», se recuerda en cada navegador). El presupuesto del mes es el semanal × días del mes / 7, y «Últimas 8 semanas» pasa a «Últimos 8 meses».
