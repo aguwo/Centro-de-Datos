@@ -37,7 +37,7 @@ import { plantasConSed } from "./plantas.js";
 import { arbolDeCarpetas, carpetaAbierta, propiedadesCarpeta } from "./archivos.js";
 import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServidor, sistemaServidor, procesosServidor, redServidor, tareasServidor, archivosServidor } from "./servidor.js";
 import { icono } from "./dibujos.js";
-import { selectorDeBloques } from "./bloques.js";
+import { selectorDeBloques, menuDeBloques } from "./bloques.js";
 import { modo, fondo, barra, vistas, ventanas, cuenta, tuIA } from "./ajustes.js";
 import { novedades } from "./novedades.js";
 import { tuAsistente } from "./asistente.js";
@@ -127,7 +127,8 @@ export const WIDGETS = {
 // Por ahora lo único que se guarda es la vista elegida, así que un apartado sin vistas usa siempre la suya
 // (Salud tuvo vistas hasta el paso 69: lo que quedó guardado de entonces no cuenta).
 export function disposicionDe(a) {
-  const editada = normal(datos.disposiciones.get(llaveEditada(a)));
+  // Paso 213: un apartado que no se edita (Ajustes) no usa lo que se haya guardado de antes: no habría cómo deshacerlo.
+  const editada = a.editable === false ? [] : normal(datos.disposiciones.get(llaveEditada(a)));
   // Lo que no se guarda en la base (el resumen() de la tarjeta de un bloque) se recupera del bloque de siempre con su nombre.
   if (editada.length) return editada.map((c) => (c.bloque ? { ...columnasDe(a).find((x) => x.bloque === c.bloque), ...c } : c));
   const tuya = a.vistas ? normal(datos.disposiciones.get(a.id)) : [];
@@ -321,7 +322,12 @@ export function montar(a, extra) {
     };
     // Paso 70: con dos o más bloques se ve uno a la vez, con su selector arriba (bloques.js).
     let grilla;
-    if (grupos.length > 1 && grupos.every((g) => g.b)) {
+    if (grupos.length > 1 && grupos.every((g) => g.b) && a.menu) {
+      // Paso 213: con menu: true (Ajustes), los bloques se eligen en una lista a un lado (bloques.js).
+      const { menu, redibujar: opciones } = menuDeBloques(a, grupos.map(({ b, cols }) => ({ b, grilla: grillaDe(cols) })));
+      grilla = menu;
+      redibujar.push(opciones);
+    } else if (grupos.length > 1 && grupos.every((g) => g.b)) {
       const { selector, escena, redibujar: tarjetas } = selectorDeBloques(a.id, grupos.map(({ b, cols }) => ({ b, grilla: grillaDe(cols) })));
       grilla = el("div", { className: "grupos-widgets" }, selector, escena);
       redibujar.push(tarjetas);

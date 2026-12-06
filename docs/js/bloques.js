@@ -95,3 +95,52 @@ function contenidoDeTarjeta(b) {
       el("span", { className: "dato-bloque", textContent: r.dato ?? "" }), el("small", { textContent: r.detalle ?? "" })),
     r.avance === undefined ? "" : anillo(r.avance)];
 }
+
+// Paso 213: el menú de bloques (Ajustes). En el PC, una lista a la izquierda (ícono, nombre y un detalle) y a la
+// derecha solo el bloque elegido, en una columna, con su título. En el teléfono (hasta 700 px) primero se ve la lista
+// y al tocar uno su página, con «‹ Ajustes» para volver (la clase en-pagina; estilos.css). El elegido queda guardado
+// (en este navegador), como en el selector de tarjetas.
+export function menuDeBloques(a, grupos) {
+  const guardado = "bloque:" + a.id;
+  const leer = () => { try { return localStorage.getItem(guardado); } catch { return null; } };
+  // Sin nada guardado, abre el bloque marcado con inicio: true (en Ajustes, Apariencia: lo que más se cambia).
+  const guardadoAhi = grupos.findIndex((g) => g.b.bloque === leer());
+  let actual = guardadoAhi >= 0 ? guardadoAhi : Math.max(0, grupos.findIndex((g) => g.b.inicio));
+
+  const opciones = grupos.map((g, i) => el("button", { type: "button", className: "opcion-menu", onclick: () => ir(i) }));
+  const lista = el("nav", { className: "lista-menu vidrio", ariaLabel: a.nombre }, ...opciones);
+  const titulo = el("h2", { className: "titulo-pagina sobre-foto" });
+  const volver = el("button", { type: "button", className: "volver-menu sobre-foto", onclick: () => {
+    menu.classList.remove("en-pagina");
+    opciones[actual].focus();
+  } }, "‹ " + a.nombre);
+  const pagina = el("div", { className: "pagina-menu" }, volver, titulo, ...grupos.map((g) => g.grilla));
+  const menu = el("div", { className: "menu-bloques" }, lista, pagina);
+
+  function ir(i) {
+    const otro = i !== actual;
+    actual = i;
+    try { localStorage.setItem(guardado, grupos[i].b.bloque); } catch {}
+    marcar();
+    menu.classList.add("en-pagina");
+    menu.closest(".con-widgets")?.scrollTo({ top: 0 });
+    if (otro && !quieto()) grupos[i].grilla.querySelectorAll(".ventana").forEach((v, n) =>
+      v.animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 380, delay: n * 45, easing: SUAVE, fill: "backwards" }));
+  }
+  function marcar() {
+    opciones.forEach((o, i) => o.setAttribute("aria-current", i === actual ? "page" : "false"));
+    grupos.forEach((g, i) => { g.grilla.hidden = i !== actual; });
+    titulo.replaceChildren(icono(grupos[actual].b.icono), grupos[actual].b.bloque);
+  }
+  // Al llegar datos: cada opción con su detalle de ahora (ej. tu @usuario o el nombre de tu asistente).
+  function redibujar() {
+    grupos.forEach((g, i) => {
+      const r = g.b.resumen?.() ?? {};
+      opciones[i].replaceChildren(el("span", { className: "insignia-menu" }, icono(g.b.icono)),
+        el("span", { className: "texto-menu" }, el("b", { textContent: g.b.bloque }), r.detalle ? el("small", { textContent: r.detalle }) : ""));
+    });
+    marcar();
+  }
+  marcar();
+  return { menu, redibujar };
+}
