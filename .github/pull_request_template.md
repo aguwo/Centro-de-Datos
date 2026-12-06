@@ -6,7 +6,7 @@
 
 <!-- Cada paso es una versión: el PARCHE sube en todo PR; la MENOR, solo al empezar una etapa. -->
 
-- [ ] Subí el número en `docs/js/version.js` y en `VERSION` de `supabase/functions/mcp/servidor.ts`
+- [ ] (`node scripts/nuevo-paso.mjs` hace esto y lo de abajo) Subí el número en `docs/js/version.js` y en `VERSION` de `supabase/functions/mcp/servidor.ts`
 - [ ] Agregué la versión a `CHANGELOG.md` y la fila del paso a `HISTORIAL.md`
 
 ## Novedad

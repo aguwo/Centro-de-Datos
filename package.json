@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/servidor.test.ts tests/dias.test.ts tests/fechas.test.mjs tests/notas.test.mjs tests/estado-servidor.test.mjs tests/texto.test.mjs tests/version.test.mjs tests/reportes.test.mjs tests/novedades.test.mjs tests/estilos.test.mjs tests/flujo.test.mjs",
+    "test": "node --test tests/servidor.test.ts tests/dias.test.ts tests/fechas.test.mjs tests/notas.test.mjs tests/estado-servidor.test.mjs tests/texto.test.mjs tests/version.test.mjs tests/reportes.test.mjs tests/novedades.test.mjs tests/estilos.test.mjs tests/flujo.test.mjs tests/nuevo-paso.test.mjs",
     "test:db": "bash tests/probar_bd.sh"
   },
   "engines": { "node": ">=22.18" }

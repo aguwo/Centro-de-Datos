@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.17",
+    "fecha": "2026-12-06",
+    "titulo": "Un script para cada versión",
+    "texto": "Por dentro: ahora cada versión nueva se prepara con un solo comando, sin tocar a mano cinco archivos. Para ti no cambia nada en la web.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.16",
     "fecha": "2026-12-06",
     "titulo": "Dónde se van los tokens",
