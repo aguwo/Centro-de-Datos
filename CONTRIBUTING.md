@@ -5,6 +5,7 @@ Vale igual para personas y para agentes (Claude Code u otros).
 ## Un PR por paso
 
 - Cada PR que se une a `main` es un **paso**, con el número siguiente al último de [HISTORIAL.md](HISTORIAL.md), y va en su propia rama: `paso-NNN-tema`, por ejemplo `paso-211-novedades`. Si otro PR se une antes, el tuyo toma el número que sigue.
+- Para que dos chats no tomen el mismo número: si tienes acceso al centro de datos, reserva tu paso y versión en la nota «Versiones de la web: en qué paso vamos» antes de empezar, y actualízala al abrir y al unir el PR.
 - Un PR hace una sola cosa. Si aparece otra, va en otro paso.
 - `main` siempre funciona: lo que se une a la web se publica solo con GitHub Pages. El agente lo publicaría `publicar-agente.yml`, pero GitHub Actions no funciona en esta cuenta: por ahora se publica a mano (`supabase functions deploy mcp`).
 
