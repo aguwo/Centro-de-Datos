@@ -1,0 +1,30 @@
+[
+  {
+    "version": "0.12.12",
+    "fecha": "2026-12-06",
+    "titulo": "Las novedades llegan solas",
+    "texto": "Desde ahora cada versión de la web trae su propia novedad, y aparece aquí apenas se publica. Así nunca te pierdes lo que cambió.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.12.11",
+    "fecha": "2026-12-06",
+    "titulo": "Reportar un problema",
+    "texto": "¿Algo no funciona o se te ocurre una idea? Ahora lo cuentas en un minuto desde Ajustes → Reportes, o con el botón «Reportar» cuando sale un aviso de error.\n\nEliges si algo falla o es una idea, lo cuentas con tus palabras y, si quieres, sumas una captura (la eliges, la arrastras o la pegas). La web adjunta sola la versión y la pantalla para entender el problema, nunca tus datos.\n\nEn «Mis reportes» ves en qué va cada uno, y te avisamos cuando quede arreglado.",
+    "importancia": "destacada"
+  },
+  {
+    "version": "0.12.9",
+    "fecha": "2026-12-06",
+    "titulo": "Ajustes ordenado",
+    "texto": "Ajustes ya no es una pared de ventanas. Ahora tiene un menú a un lado con seis grupos: Tu cuenta, Apariencia, Barra y escritorio, Tu asistente, Tu IA y Novedades, y ves uno a la vez.\n\nTodo lo de la apariencia (modo, color, fondo, vidrio, esquinas y letra) quedó junto. «Mover el fondo» se mudó a Barra y escritorio, al lado del minimapa.\n\nEn el teléfono primero ves la lista; tocas un grupo para entrar y «‹ Ajustes» te devuelve.",
+    "importancia": "destacada"
+  },
+  {
+    "version": "0.12.8",
+    "fecha": "2026-12-06",
+    "titulo": "Qué hay de nuevo",
+    "texto": "Cuando la web traiga algo importante, te lo contamos aquí la primera vez que entres. Lo de antes queda en Ajustes → Novedades.",
+    "importancia": "normal"
+  }
+]
