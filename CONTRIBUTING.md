@@ -6,7 +6,7 @@ Vale igual para personas y para agentes (Claude Code u otros).
 
 - Cada cambio es un **paso** con su número (el siguiente después del último de [HISTORIAL.md](HISTORIAL.md) o del CHANGELOG) y va en su propia rama: `paso-NNN-tema`, por ejemplo `paso-165-novedades`.
 - Un PR hace una sola cosa. Si aparece otra, va en otro paso.
-- `main` siempre funciona: lo que se une se publica solo (la web con GitHub Pages; el agente con `publicar-agente.yml`).
+- `main` siempre funciona: lo que se une a la web se publica solo con GitHub Pages. El agente lo publicaría `publicar-agente.yml`, pero GitHub Actions no funciona en esta cuenta: por ahora se publica a mano (`supabase functions deploy mcp`).
 
 ## La versión
 
@@ -32,7 +32,7 @@ La versión vive en `docs/js/version.js`, con la forma `vMAYOR.MENOR.PARCHE`:
 
 ## Antes de pedir el PR
 
-- `npm test` y, si toca la base, `tests/probar_bd.sh` (cómo correrlos: [README.md](README.md#cómo-probar)). En GitHub corren solos en cada PR (`pruebas.yml`).
+- `npm test` y, si toca la base, `tests/probar_bd.sh` (cómo correrlos: [README.md](README.md#cómo-probar)). Se corren antes de abrir el PR: GitHub Actions no funciona en esta cuenta, así que `pruebas.yml` queda solo para lanzarlo a mano.
 - Si cambia algo que se ve, míralo en el navegador y pon una captura **con datos de ejemplo**: el repo es público.
 - Nunca subas claves, sesiones ni datos personales.
 

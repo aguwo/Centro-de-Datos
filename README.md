@@ -2,9 +2,7 @@
 
 Tu vida ordenada en un solo lugar (tareas, proyectos, ramos, salud, plata), guardada como un grafo y con una IA que la usa para ayudarte.
 
-[![Pruebas](https://github.com/aguwo/Centro-de-Datos/actions/workflows/pruebas.yml/badge.svg)](https://github.com/aguwo/Centro-de-Datos/actions/workflows/pruebas.yml)
-
-**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.2.0 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 163 pasos
+**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.2.0 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 165 pasos
 
 ![El escritorio de la web, con datos de ejemplo](.github/captura.png)
 
@@ -33,7 +31,7 @@ flowchart LR
 
 - **La web** es HTML, CSS y JavaScript sin compilar: lo que está en `docs/` es lo que se publica.
 - **Supabase** guarda todo: tipos, nodos, conexiones y registros. Cada cuenta ve y toca solo lo suyo; eso lo decide la base, no la web.
-- **El agente MCP** es la puerta para las IA. Corre en Supabase y se publica solo al unir un cambio en `supabase/functions/`.
+- **El agente MCP** es la puerta para las IA. Corre en Supabase. `publicar-agente.yml` lo publicaría al unir un cambio en `supabase/functions/`, pero mientras GitHub Actions no funcione se publica a mano con la CLI de Supabase (`supabase functions deploy mcp`).
 - **El servidor de la casa** no se abre a internet: deja sus datos en Supabase y la web los lee desde ahí.
 
 ## Carpetas
@@ -44,7 +42,7 @@ supabase/migrations/  la estructura de la base, un SQL por cambio, numerados (se
 supabase/functions/   funciones de Supabase: mcp (el agente) y alimentos (busca en Open Food Facts)
 tests/                pruebas del agente, de la web y de la base
 estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Servidor»)
-.github/              pruebas en cada PR, publicar el agente al unir a main, plantillas de PR e issues
+.github/              pruebas (a mano por ahora), publicar el agente al unir a main, plantillas de PR e issues
 ```
 
 <details>
@@ -123,4 +121,4 @@ DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuent
 - [CONTRIBUTING.md](CONTRIBUTING.md): cómo se trabaja (un PR por paso, la versión, los SQL).
 - [SECURITY.md](SECURITY.md): cómo avisar una falla de seguridad.
 - [LICENSE](LICENSE): todos los derechos reservados.
-- [HISTORIAL.md](HISTORIAL.md): los 163 pasos con los que se construyó, con su PR y su SQL.
+- [HISTORIAL.md](HISTORIAL.md): los 165 pasos con los que se construyó, con su PR y su SQL.
