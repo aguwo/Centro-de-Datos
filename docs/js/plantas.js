@@ -1,6 +1,6 @@
 // Las plantas con sed (paso 99, antes una tarjeta del Resumen): las que ya pasaron los días que aguantan sin agua
 // desde su último riego (o que nunca regaste), y las que regaste hoy. Tocar una anota el riego (o lo borra).
-import { el, datos, dia } from "./base.js";
+import { el, datos, dia, conNodo } from "./base.js";
 import { hoyTexto, sumarDias } from "./fechas.js";
 import { alternarRegistro } from "./acciones.js";
 import { icono } from "./dibujos.js";
@@ -20,8 +20,8 @@ export function plantasConSed(v) {
     }).filter((x) => x.deHoy || x.toca <= hoy).sort((a, b) => a.toca.localeCompare(b.toca));
     v.sub.textContent = todas.length ? `${lista.filter((x) => !x.deHoy).length} de ${todas.length}` : "";
     v.replaceChildren(v.firstChild, lista.length ? el("div", { className: "habitos-rapidos" }, ...lista.map(({ p, deHoy }) =>
-      el("button", { className: "habito-rapido" + (deHoy ? " hecho" : ""), ariaPressed: String(!!deHoy), onclick: () => alternarRegistro("riego", p, deHoy) },
-        el("span", { className: "check" }, deHoy ? icono("si") : ""), el("span", { textContent: p.titulo }))))
+      conNodo(el("button", { className: "habito-rapido" + (deHoy ? " hecho" : ""), ariaPressed: String(!!deHoy), onclick: () => alternarRegistro("riego", p, deHoy) },
+        el("span", { className: "check" }, deHoy ? icono("si") : ""), el("span", { textContent: p.titulo })), p)))
       : el("p", { className: "vacio", textContent: "Todas tus plantas están bien regadas." }));
   };
 }

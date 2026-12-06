@@ -9,6 +9,7 @@ import { completar, reabrir, cambiar, cambiarProps, moverA } from "./acciones.js
 import { mostrarPanel, formulario, tienePropiedad } from "./panel.js";
 import { editar as editarEvento } from "./calendario.js";
 import { abrirFicha } from "./ficha.js";
+import { opcionesDeRegistro } from "./editar-registro.js";
 
 // Borrar = archivar (deja de verse, pero se recupera con «Deshacer» o pidiéndoselo al agente).
 const borrar = (n) => { cambiar(n, { archivado: true }); avisar(`«${n.titulo}» borrado`, { texto: "Deshacer", hacer: () => cambiar(n, { archivado: false }) }); };
@@ -38,10 +39,13 @@ export function opcionesDe(n, d) {
   ];
 }
 
-// Un solo oído para toda la web. Si ya hay otro menú (Archivos tiene el suyo) o se hizo en un campo para escribir,
+// Un solo oído para toda la web (las cosas y, desde el paso 166, los registros). Si ya hay otro menú (Archivos tiene el suyo) o se hizo en un campo para escribir,
 // se deja tranquilo; si no hay nodo debajo, sigue el menú de siempre (el zoom, menu.js).
 document.addEventListener("contextmenu", (e) => {
   if (e.defaultPrevented || e.target.closest?.("input, textarea, select, [contenteditable]")) return;
   const x = e.target.closest?.("[data-nodo]"), n = x && datos.nodo.get(x.dataset.nodo);
-  if (n) menuEn(e, opcionesDe(n, x.dataset.dia));
+  // Paso 166: un registro (un gasto, una comida...) gana si está dentro de la cosa (o si no hay cosa).
+  const y = e.target.closest?.("[data-registro]"), r = y && datos.registros.find((z) => z.id === y.dataset.registro);
+  if (r && (!x || x.contains(y))) menuEn(e, opcionesDeRegistro(r));
+  else if (n) menuEn(e, opcionesDe(n, x.dataset.dia));
 });

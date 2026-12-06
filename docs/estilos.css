@@ -1745,6 +1745,12 @@ dialog.flotante .opciones { max-height: 300px; }
 .w-semana-gasto .barra-dieta { position: relative; height: 14px; border-radius: 7px; overflow: visible; }
 .w-semana-gasto .barra-dieta i { border-radius: 7px; }
 .periodo-finanzas { align-self: center; width: fit-content; margin: 0 auto; } /* «Semana | Mes» */
+/* Paso 166: lo que entró y salió en el período, el presupuesto con su barra y el aviso de ajustar el saldo. */
+.flujo-periodo { font-size: 12.5px; }
+.presupuesto-periodo { display: grid; gap: 6px; }
+.aviso-saldo { margin: 0; font-size: 12px; }
+.editar-registro { display: grid; gap: 14px; min-width: min(340px, 80vw); }
+.editar-registro select, .editar-registro input { width: 100%; }
 .marca-hoy { position: absolute; top: -5px; bottom: -5px; left: var(--hoy); width: 2px; border-radius: 1px; background: var(--texto); }
 .kcal-grande b.pasada, .categoria b.pasada, .categoria small.pasada, .pie-kcal .pasada b { color: var(--alerta); }
 .w-semana-gasto .kcal-grande b { color: var(--bien); }

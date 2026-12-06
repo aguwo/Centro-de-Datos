@@ -127,6 +127,8 @@ export const hora = (fecha) => {
 // Paso 127: marca un elemento de la página como «es tal nodo» (y d, el día, para lo que se repite). Con eso, el clic
 // derecho sobre él (clic-derecho.js) ofrece lo que se le puede hacer, en cualquier parte de la web.
 export const conNodo = (x, n, d) => { x.dataset.nodo = n.id; if (d) x.dataset.dia = d; return x; };
+// Paso 166: lo mismo para un registro (un gasto, una comida...): clic derecho para editarlo o borrarlo (editar-registro.js).
+export const conRegistro = (x, r) => { x.dataset.registro = r.id; return x; };
 export const fijas = () => [];
 export const FIJA = "Viene del portal de la U: se actualiza sola";
 

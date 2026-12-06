@@ -10,6 +10,13 @@ Cada PR sube el número en `docs/js/version.js` (y en `VERSION` de `supabase/fun
 
 Las versiones v0.0.1 a v0.0.11 se pusieron después (el 6-dic-2026), una por cada etapa grande, en el commit donde terminó; cada una tiene su etiqueta en git. El detalle paso a paso está en [HISTORIAL.md](HISTORIAL.md).
 
+## v0.4.0 · 6 de diciembre de 2026 · Tu plata de verdad y clic derecho en todo
+
+- Finanzas: el número grande es **la plata que tienes** (el saldo de tus cuentas, sin el ahorro). No se reinicia con la semana, el mes o el año: lo que no gastaste un mes sigue ahí el siguiente. De un período pasado, dice con cuánto lo cerraste.
+- Debajo, lo que **entró y salió** en el período y si sobró o faltó; y, si tus categorías tienen presupuesto, su barra aparte («Presupuesto: $X de $Y»). Lo que te propone gastar por día nunca pasa de la plata que tienes.
+- Si nunca ajustaste el saldo de tus cuentas, te avisa que el número sale solo de lo anotado y cómo hacer que cuadre con el banco («Ajustar»).
+- **Clic derecho en todo** (o dejar el dedo apretado): los gastos, ingresos y lo movido al ahorro, las comidas y las pesadas se pueden editar (cuánto, qué fue, categoría, cuenta, día) o borrar, con «Deshacer». Las cuentas, categorías, suscripciones, objetivos, hábitos, alimentos, plantas, post-its, ramos y proyectos también tienen su menú para editarlos.
+
 ## v0.3.0 · 6 de diciembre de 2026 · Finanzas para cualquiera
 
 Finanzas para cualquiera, le entre la plata por semana, por mes o por año. **Pega el SQL `0043_finanzas_por_periodo.sql`** en Supabase: sin él todo funciona, pero el formulario de las categorías sigue pidiendo «Presupuesto semanal».

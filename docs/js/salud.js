@@ -24,7 +24,7 @@
 //   metas     las que guardes (tabla preferencias, clave "salud"); sin eso, unas sugeridas según tu peso
 // Cada hábito cae en un bloque: los de entrenar en Ejercicio, los de registrar calorías en Dieta
 // (se cumplen solos al anotar comida) y el resto en Hábitos.
-import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo } from "./base.js";
+import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo, conRegistro } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, lunes, sinHoraISO, diasQueNombra, diaDeSemana } from "./fechas.js";
 import { alternarRegistro, anotar, borrarRegistro, cambiarProps, crear } from "./acciones.js";
 import { icono, elegir } from "./dibujos.js";
@@ -205,7 +205,7 @@ export function peso(v, ctx) {
     const hoyX = x(hoy), hoyY = y(ahora.v);
     const hacia = Math.sign(meta - inicio), pideDemasiado = r.pide !== null && Math.sign(r.falta) === hacia && Math.abs(r.pide) > SANO[1];
     v.replaceChildren(
-      el("h3", {}, "Camino a ", String(numero(meta, 1) + " kg"), el("small", {}, `${o.titulo}${tope ? " · tope " + new Date(tope + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : ""} · `, editar(o, "Editar"))),
+      el("h3", {}, "Camino a ", String(numero(meta, 1) + " kg"), conNodo(el("small", {}, `${o.titulo}${tope ? " · tope " + new Date(tope + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : ""} · `, editar(o, "Editar")), o)),
       el("div", { className: "leyenda" }, el("span", { className: "l-peso", textContent: "tu peso" }),
         pideDemasiado ? el("span", { className: "l-pide", textContent: "lo que pide la fecha" }) : "", el("span", { className: "l-sano", textContent: "ritmo sano" })),
       svgDe(`0 0 ${W} ${H}`, `${lineas.join("")}${meses.join("")}
@@ -241,11 +241,11 @@ function tusPesadas(o, ctx) {
   if (!lista.length) return "";
   const d = el("details", { className: "tus-pesadas", open: !!ctx.pesadas, ontoggle: () => { ctx.pesadas = d.open; } },
     el("summary", { textContent: `Tus pesadas (${lista.length})` }),
-    ...lista.map((r) => el("div", { className: "pesada" }, el("span", { textContent: largo(dia(r.fecha)) }),
+    ...lista.map((r) => conRegistro(el("div", { className: "pesada" }, el("span", { textContent: largo(dia(r.fecha)) }),
       el("input", { type: "number", step: "0.1", min: "20", max: "300", value: Number(r.valor), ariaLabel: "Peso del " + largo(dia(r.fecha)),
         onchange: (e) => { const valor = Number(e.target.value); if (valor > 0) escribir(db.from("registros").update({ valor }).eq("id", r.id)); } }),
       el("span", { textContent: "kg" }),
-      el("button", { className: "quitar", textContent: "×", ariaLabel: "Borrar la pesada del " + largo(dia(r.fecha)), onclick: () => escribir(db.from("registros").delete().eq("id", r.id)) }))));
+      el("button", { className: "quitar", textContent: "×", ariaLabel: "Borrar la pesada del " + largo(dia(r.fecha)), onclick: () => escribir(db.from("registros").delete().eq("id", r.id)) })), r)));
   return d;
 }
 // Anotar el peso de hoy: un campo y un botón. Una pesada por semana basta.
@@ -292,9 +292,9 @@ export function habitosHoy(v, ctx) {
     const orden = [...grupos.values()].sort((a, b) => !a.r - !b.r);
     const fila = (h) => {
       const a = avanceDe(h, d), [nombre] = temaDe(h);
-      return el("button", { className: "fila-habito" + (a.listo ? " hecho" : ""), ariaPressed: String(a.listo), onclick: () => tocarHabito(h, d) },
+      return conNodo(el("button", { className: "fila-habito" + (a.listo ? " hecho" : ""), ariaPressed: String(a.listo), onclick: () => tocarHabito(h, d) },
         el("span", { className: "insignia" }, icono(nombre)), el("span", { textContent: h.titulo }),
-        horaDe(h) ? el("small", { className: "hora-habito", textContent: horaDe(h) }) : "", check(a));
+        horaDe(h) ? el("small", { className: "hora-habito", textContent: horaDe(h) }) : "", check(a)), h, d);
     };
     v.replaceChildren(v.firstChild, selector,
       el("div", { className: "aro-hoy" }, svgDe("0 0 160 160", `<circle cx="80" cy="80" r="64" pathLength="100" class="pista"/>${hechos ? `<circle cx="80" cy="80" r="64" pathLength="100" class="lleno" stroke-dasharray="${hechos / lista.length * 100} 100"/>` : ""}`),
@@ -486,11 +486,11 @@ export function despensa(v) {
     if (!faltan.length) return v.replaceChildren(v.firstChild, el("p", { className: "vacio", textContent: "Tienes de todo. Bien ahí." }));
     v.replaceChildren(v.firstChild, el("div", { className: "despensa-salud" }, ...faltan.map((a) => {
       const nivel = a.props.despensa;
-      return el("button", { className: "alimento-salud " + nivel.toLowerCase(), title: `${nivel}${a.props.cantidad_compra ? " · comprar " + a.props.cantidad_compra : ""}. Toca cuando compres.`,
+      return conNodo(el("button", { className: "alimento-salud " + nivel.toLowerCase(), title: `${nivel}${a.props.cantidad_compra ? " · comprar " + a.props.cantidad_compra : ""}. Toca cuando compres.`,
         onclick: () => cambiarProps(a, { despensa: NIVELES[NIVELES.indexOf(nivel) + 1] }) },
         el("span", { className: "insignia" }, icono(MACRO[a.props.macro] ?? "plato")),
         el("span", {}, el("span", { textContent: a.titulo }), el("span", { className: "nivel" }, el("i"))),
-        a.props.cantidad_compra ? el("small", { textContent: a.props.cantidad_compra }) : "");
+        a.props.cantidad_compra ? el("small", { textContent: a.props.cantidad_compra }) : ""), a);
     })));
   };
 }
@@ -582,9 +582,9 @@ export function comidasDia(v, ctx) {
           el("span", {}, el("b", { textContent: nombre }), el("small", { textContent: cosas.length ? plural(cosas.length, "alimento", "alimentos") : "sin registro" })),
           cosas.length ? el("b", { className: "kcal", textContent: numero(t.kcal) + " kcal" }) : ""),
         alMomento ? el("button", { className: "mas", textContent: "+", ariaLabel: "Agregar " + alMomento, ariaHasPopup: "dialog", onclick: () => agregarA(nombre, alMomento, ctx) }) : "",
-        abierta ? el("ul", { className: "cosas-momento" }, ...cosas.sort((a, b) => b.kcal - a.kcal).map((x) => el("li", {},
+        abierta ? el("ul", { className: "cosas-momento" }, ...cosas.sort((a, b) => b.kcal - a.kcal).map((x) => conRegistro(el("li", {},
           el("span", { textContent: x.a ? sinEstimacion(x.a.titulo) : "(alimento borrado)" }), el("small", { textContent: numero(x.g) + " g" }), el("b", { textContent: numero(x.kcal) + " kcal" }),
-          el("button", { className: "quitar", textContent: "×", ariaLabel: "Borrar " + (x.a?.titulo ?? ""), onclick: () => escribir(db.from("registros").delete().eq("id", x.r.id)) })))) : "");
+          el("button", { className: "quitar", textContent: "×", ariaLabel: "Borrar " + (x.a?.titulo ?? ""), onclick: () => escribir(db.from("registros").delete().eq("id", x.r.id)) })), x.r))) : "");
       return fila;
     }));
   };
@@ -792,9 +792,9 @@ export function habitosRapidos(v) {
     v.sub.textContent = lista.length ? `${hechos} de ${lista.length}` : "";
     v.replaceChildren(v.firstChild, lista.length ? barra(hechos / lista.length, "var(--bloque)") : "", lista.length ? el("div", { className: "habitos-rapidos" }, ...lista.map((h) => {
       const a = avanceDe(h, hoy);
-      return el("button", { className: "habito-rapido" + (a.listo ? " hecho" : ""), ariaPressed: String(a.listo), onclick: () => tocarHabito(h) },
+      return conNodo(el("button", { className: "habito-rapido" + (a.listo ? " hecho" : ""), ariaPressed: String(a.listo), onclick: () => tocarHabito(h) },
         check(a), el("span", { textContent: h.titulo }),
-        horaDe(h) ? el("small", { className: "hora-habito", textContent: horaDe(h) }) : "");
+        horaDe(h) ? el("small", { className: "hora-habito", textContent: horaDe(h) }) : ""), h);
     })) : el("p", { className: "vacio", textContent: "Hoy no te toca ningún hábito." }));
   };
 }
