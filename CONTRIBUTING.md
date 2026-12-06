@@ -11,7 +11,7 @@ Vale igual para personas y para agentes (Claude Code u otros).
 
 ## La versión
 
-**Usa el script, no lo hagas a mano:** `node scripts/nuevo-paso.mjs <paso> "<título>" [--sql 0046] [--destacada] [--texto "…"]` pone la versión y la entrada en `version.js`, `servidor.ts`, CHANGELOG, HISTORIAL y novedades (completa las marcas «TODO» que deja; `npm test` falla mientras queden). Si otro PR se unió antes: `node scripts/nuevo-paso.mjs --renumerar <paso-nuevo>`.
+**Usa el script, no lo hagas a mano:** `node scripts/nuevo-paso.mjs <paso> "<título>" [--sql 0046] [--destacada] [--texto "…"]` pone la versión y la entrada en `version.js`, `servidor.ts`, CHANGELOG, HISTORIAL y novedades (completa las marcas «TODO(paso):» que deja; `npm test` falla mientras queden). Si otro PR se unió antes: `node scripts/nuevo-paso.mjs --renumerar <paso-nuevo>` **antes de renombrar la rama** (el paso viejo sale del nombre de la rama; o usa `--de <paso-viejo>`). Distingue tu entrada de la de otro PR comparando con `origin/main` (haz `git fetch` antes) y no escribe nada si falta o es dudosa. No sirve para un paso que abre etapa (v0.N.0): ese se cambia a mano.
 
 Cada paso es una versión. Vive en `docs/js/version.js`, con la forma `vMAYOR.MENOR.PARCHE`:
 
