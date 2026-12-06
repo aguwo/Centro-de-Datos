@@ -1778,10 +1778,11 @@ dialog.flotante .opciones { max-height: 300px; }
 .barra-dieta.vacia { height: 8px; background: none; border: 1.5px dashed var(--linea-salud); box-sizing: border-box; }
 .dia-barra.pasada i { background: color-mix(in srgb, var(--alerta) 55%, transparent); }
 .dia-barra.pasada.elegido i { background: var(--alerta); }
-.entra-sale { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; }
+.entra-sale { display: grid; grid-template-columns: 68px minmax(0, 1fr) auto; align-items: center; gap: 10px; font-size: 13px; }
 .entra-sale span:first-child { color: var(--suave); }
 .entra-sale b { font-variant-numeric: tabular-nums; min-width: 84px; text-align: right; }
 .entra-sale.sale .barra-dieta i { background: var(--alerta); }
+.entra-sale.aparte .barra-dieta i { background: #d97706; } /* el color del bloque Ahorro */
 .cuentas { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .cuenta { display: grid; gap: 8px; padding: 14px; border-radius: 14px; background: var(--linea-salud); }
 .cuenta .insignia { background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); }
@@ -1844,7 +1845,9 @@ dialog.flotante .opciones { max-height: 300px; }
 .baldosas .icono { width: 20px; height: 20px; }
 .baldosas button[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); color: var(--texto); }
 .baldosas button[aria-pressed="true"] .icono { color: var(--c); }
-.pie-anotar { display: flex; gap: 10px; align-items: center; }
+.pie-anotar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.pie-anotar .otro-dia { width: 8.5em; padding: 6px 8px; border-radius: 10px; font-size: 12.5px; color: var(--suave); }
+.pie-anotar .otro-dia.elegido { color: inherit; font-weight: 600; }
 .pie-anotar .anotar-boton { flex: 1; min-height: 44px; border-radius: 12px; font-size: 15px; }
 .anotar-boton:disabled { opacity: .55; }
 /* Paso 87: Finanzas en el escritorio infinito */

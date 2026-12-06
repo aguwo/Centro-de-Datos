@@ -119,7 +119,7 @@ export const APARTADOS = [
     id: "finanzas", nombre: "Finanzas", nuevo: ["categoria", "cuenta", "suscripcion"],
     columnas: [
       FINANZAS.gastos,
-      { nombre: "Ahora", ancho: 1, widgets: ["semana-gasto", "movimientos"] }, // «Semana | Mes» elige el período de todo Gastos
+      { nombre: "Ahora", ancho: 1, widgets: ["semana-gasto", "movimientos"] }, // «Semana | Mes | Año» elige el período de todo Gastos
       { nombre: "Cómo vas", ancho: 1.25, widgets: ["en-que-gastas", "por-categoria", "semanas-gasto", "entra-sale"] }, // paso 99: la dona también aquí
       FINANZAS.ahorro,
       { nombre: "Ahora", ancho: 1, widgets: ["cuentas", "apartar"] },
