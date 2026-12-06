@@ -29,6 +29,7 @@ import { dibujarPostits, iniciarPostits } from "./postits.js";
 import { iniciarRevision } from "./revision.js";
 import { quizasBienvenida } from "./bienvenida.js"; // paso 145: la primera vez, crear tu asistente y conectar tu IA
 import { olvidarAsistente } from "./asistente.js";
+import { quizasNovedades, olvidarNovedades } from "./novedades.js"; // paso 212: «Qué hay de nuevo»
 
 iniciarCarcasa();
 
@@ -81,6 +82,6 @@ const errorDeEntrada = () => {
 };
 db.auth.onAuthStateChange((_evento, sesion) => {
   mostrarApp(!!sesion);
-  if (sesion) { recargar(); escucharCambios(); traerDeLaBase(); quizasBienvenida(); }
-  else { dejarDeEscuchar(); olvidarAsistente(); avisar(errorDeEntrada()); }
+  if (sesion) { recargar(); escucharCambios(); traerDeLaBase(); quizasBienvenida(); quizasNovedades(); }
+  else { dejarDeEscuchar(); olvidarAsistente(); olvidarNovedades(); avisar(errorDeEntrada()); }
 });
