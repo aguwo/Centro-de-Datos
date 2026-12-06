@@ -14,8 +14,8 @@ Cada paso es una versión. Vive en `docs/js/version.js`, con la forma `vMAYOR.ME
 
 | Sube | Cuándo | Ejemplo |
 | --- | --- | --- |
-| PARCHE | cada paso (todo PR, también los de documentos o del repo) | v0.14.2 → v0.14.3 |
-| MENOR | el primer paso de una etapa nueva (un tema grande); el PARCHE vuelve a 0 | v0.14.3 → v0.15.0 |
+| PARCHE | cada paso (todo PR, también los de documentos o del repo) | v0.12.6 → v0.12.7 |
+| MENOR | el primer paso de una etapa nueva (un tema grande); el PARCHE vuelve a 0 | v0.12.7 → v0.13.0 |
 | MAYOR | cuando la web se abra a más gente | v1.0.0 |
 
 - La etapa nueva la decide Agustín (o el plan de la web en el centro de datos). Si no, el paso sigue en la etapa de ahora.

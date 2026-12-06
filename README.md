@@ -2,7 +2,7 @@
 
 Tu vida ordenada en un solo lugar (tareas, proyectos, ramos, salud, plata), guardada como un grafo y con una IA que la usa para ayudarte.
 
-**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.14.2 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 210 pasos
+**Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.12.6 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 210 pasos
 
 ![El escritorio de la web, con datos de ejemplo](.github/captura.png)
 
