@@ -2,40 +2,40 @@
 
 Qué cambia en cada versión, en palabras simples. Cada paso es una versión: `v0.ETAPA.PASO`.
 
-- **PARCHE** (v0.14.1 → v0.14.2): cada PR que se une a `main` es un paso y sube el PARCHE.
-- **MENOR** (v0.14.2 → v0.15.0): cuando empieza una etapa nueva (un tema grande); el PARCHE vuelve a 0.
+- **PARCHE** (v0.12.5 → v0.12.6): cada PR que se une a `main` es un paso y sube el PARCHE.
+- **MENOR** (v0.12.6 → v0.13.0): cuando empieza una etapa nueva (un tema grande); el PARCHE vuelve a 0.
 - **MAYOR** (v1.0.0): cuando la web se abra a más gente.
 
 El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/mcp/servidor.ts`; una prueba revisa que sean iguales y que sea el primero de este archivo). Al unir el PR se pone la etiqueta git y su Release. El detalle de cada paso, con su PR y su SQL, está en [HISTORIAL.md](HISTORIAL.md). Se renumeró todo desde la v0.0.0 el 6-dic-2026 (paso 210): las versiones viejas v0.0.1 a v0.4.1 ya no existen.
 
-## v0.14 · Tu plata de verdad y clic derecho en todo
+## v0.12 · Finanzas para cualquiera
 
-Pasos 208 a 210, el 6 de diciembre de 2026.
+Pasos 204 a 210, el 6 de diciembre de 2026.
 
-### v0.14.2 · 6 de diciembre de 2026 · Una versión por cada paso
+- Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
+- Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
+- El GitHub ordenado: guía, plantillas, licencia, seguridad, y una versión por cada paso.
 
-- Cada cambio que entró a `main` es un paso, numerado en orden desde el 1, y cada paso tiene su versión desde la v0.0.0. La de hoy es la v0.14.2.
+### v0.12.6 · 6 de diciembre de 2026 · Una versión por cada paso
+
+- Cada cambio que entró a `main` es un paso, numerado en orden desde el 1, y cada paso tiene su versión desde la v0.0.0. La de hoy es la v0.12.6.
 - La web, el agente y este registro muestran el número nuevo; en Ajustes se ve igual que antes.
 
-### v0.14.1 · 6 de diciembre de 2026 · Tu plata sin restar dos veces
+### v0.12.5 · 6 de diciembre de 2026 · Tu plata sin restar dos veces
 
 - Finanzas: la plata que tienes es la suma de los saldos de tus cuentas (sin el ahorro), lo mismo que dice Cuentas. Antes restaba además los gastos sin cuenta, que el saldo ajustado con el banco ya incluía, y podía salir negativa.
 - Si hay gastos o ingresos sin cuenta, un aviso dice cuántos son y cuánto suman, y «Ver» lleva al mes del más viejo. En Movimientos salen marcados «sin cuenta»: se les pone una con clic derecho → Editar.
 
-### v0.14.0 · 6 de diciembre de 2026 · Tu plata de verdad y clic derecho en todo
+### v0.12.4 · 6 de diciembre de 2026 · Tu plata de verdad y clic derecho en todo
 
 - Finanzas: el número grande es **la plata que tienes** (el saldo de tus cuentas, sin el ahorro). No se reinicia con la semana, el mes o el año: lo que no gastaste un mes sigue ahí el siguiente. De un período pasado, dice con cuánto lo cerraste.
 - Debajo, lo que **entró y salió** en el período y si sobró o faltó; y, si tus categorías tienen presupuesto, su barra aparte («Presupuesto: $X de $Y»). Lo que te propone gastar por día nunca pasa de la plata que tienes.
 - Si nunca ajustaste el saldo de tus cuentas, te avisa que el número sale solo de lo anotado y cómo hacer que cuadre con el banco («Ajustar»).
 - **Clic derecho en todo** (o dejar el dedo apretado): los gastos, ingresos y lo movido al ahorro, las comidas y las pesadas se pueden editar (cuánto, qué fue, categoría, cuenta, día) o borrar, con «Deshacer». Las cuentas, categorías, suscripciones, objetivos, hábitos, alimentos, plantas, post-its, ramos y proyectos también tienen su menú para editarlos.
 
-## v0.13 · Finanzas para cualquiera
+### v0.12.3 · 6 de diciembre de 2026 · GitHub Actions no corre: las pruebas quedan a mano y la web se queda en docs/
 
-Pasos 206 a 207, el 6 de diciembre de 2026.
-
-### v0.13.1 · 6 de diciembre de 2026 · GitHub Actions no corre: las pruebas quedan a mano y la web se queda en docs/
-
-### v0.13.0 · 6 de diciembre de 2026 · Finanzas para cualquiera
+### v0.12.2 · 6 de diciembre de 2026 · Finanzas para cualquiera
 
 Finanzas para cualquiera, le entre la plata por semana, por mes o por año. **Pega el SQL `0043_finanzas_por_periodo.sql`** en Supabase: sin él todo funciona, pero el formulario de las categorías sigue pidiendo «Presupuesto semanal».
 
@@ -47,10 +47,6 @@ Finanzas para cualquiera, le entre la plata por semana, por mes o por año. **Pe
 - **Apartar**: montos a la medida de lo que te entra (5, 10 y 20% de un mes) y se elige desde qué cuenta. La cuenta del día a día es la que más usas (ya no depende de su nombre).
 - **Objetivo de ahorro**: cuánto apartar por semana y por mes; sin fecha, te pide ponerle una.
 - **Suscripciones**: también semanales; las anuales cobran una vez al año (antes salían cada mes). Con «Fecha de cobro» se ven sus días aunque no anotes el cobro. Se editan desde la lista.
-
-## v0.12 · Finanzas por semana o por mes
-
-Pasos 204 a 205, el 6 de diciembre de 2026.
 
 ### v0.12.1 · 6 de diciembre de 2026 · El GitHub ordenado: guía, plantillas, licencia, seguridad y pruebas
 
