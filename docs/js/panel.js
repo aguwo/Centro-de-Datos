@@ -1,6 +1,6 @@
 // El panel lateral: el formulario para crear o editar (ver un nodo es su ficha, ficha.js), y las propiedades de los tipos.
 // Lee de los datos cargados (no del mapa), así funciona igual desde el Inicio.
-import { db, $, el, avisar, datos, colorDe, recargar, dia, hora, sinHora, fijas, FIJA, cajasDe } from "./base.js";
+import { db, $, el, avisarError, datos, colorDe, recargar, dia, hora, sinHora, fijas, FIJA, cajasDe } from "./base.js";
 import { enfocar, desenfocar, ajustarMapa } from "./mapa.js";
 import { crear, conectar, cabe, cambiar, cambiarProps } from "./acciones.js";
 import { abrirFicha, refrescarFicha } from "./ficha.js";
@@ -270,7 +270,7 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
     if (!editando) return crear(tipo, cambios, { conexion });
     if (tipo !== n.tipos.clave) cambios.tipo_id = tipoElegido().id;
     const { error } = await db.from("nodos").update(cambios).eq("id", n.id);
-    if (error) return avisar(error.message);
+    if (error) return avisarError(error.message);
     await conectar(n.id, conexion);
     await recargar(n.id);
   };

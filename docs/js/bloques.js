@@ -143,5 +143,11 @@ export function menuDeBloques(a, grupos) {
     marcar();
   }
   marcar();
+  // Paso 215: abrir un grupo desde otra parte (ej. el aviso «Arreglado en vX» abre Ajustes → Reportes):
+  // document.dispatchEvent(new CustomEvent("bloque", { detail: { apartado: "ajustes", bloque: "Reportes" } })).
+  document.addEventListener("bloque", ({ detail }) => {
+    const i = detail.apartado === a.id ? grupos.findIndex((g) => g.b.bloque === detail.bloque) : -1;
+    if (i >= 0) ir(i);
+  });
   return { menu, redibujar };
 }

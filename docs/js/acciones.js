@@ -1,7 +1,7 @@
 // Lo que la web le cambia a tus datos. Todas escriben en la base y el tiempo real redibuja todo solo.
 // Así cada vista solo dice QUÉ hacer (completar, posponer...) y nunca cómo se escribe.
 // Paso 89: cambiar un nodo y anotar o borrar un registro se ven al instante (escribir con alTiro, base.js).
-import { db, escribir, datos, avisar, recargar, pedirRecarga, cajasDe, dia, sinHora, rolEn, vaEnTusListas } from "./base.js";
+import { db, escribir, datos, avisar, avisarError, recargar, pedirRecarga, cajasDe, dia, sinHora, rolEn, vaEnTusListas } from "./base.js";
 import { conHoraISO, sinHoraISO, sumarDias, diasEntre, horaDecimal } from "./fechas.js";
 
 const nodos = () => db.from("nodos");
@@ -14,7 +14,7 @@ export async function crear(clave, campos, { dentro, conexion, enfocar = true } 
   if (dentro && soloLectura(datos.nodo.get(dentro))) return;
   const fila = { ...campos, tipo_id: datos.tipo.get(clave).id, ...(dentro && { padre_id: dentro }) };
   const { data, error } = await nodos().insert(fila).select("id").single();
-  if (error) return avisar(error.message);
+  if (error) return avisarError(error.message);
   await conectar(data.id, conexion);
   await recargar(enfocar ? data.id : undefined);
   return data.id;

@@ -8,7 +8,7 @@
 //   invitaciones()     las invitaciones que esperan tu respuesta (arriba de la galería de Proyectos)
 //   asignar(n)         a quién le toca una tarea o evento de un proyecto compartido (en su ficha)
 // Las fotos son solo de Google (la base no acepta otras) y se piden sin decir desde dónde (no-referrer).
-import { db, el, datos, flotante, avisar, recargar, rolEn, nombreDe, irA } from "./base.js";
+import { db, el, datos, flotante, avisar, avisarError, recargar, rolEn, nombreDe, irA } from "./base.js";
 import { cambiar } from "./acciones.js";
 
 const ROLES = [["editor", "Editor: crea y cambia"], ["lector", "Lector: solo mira"]];
@@ -41,7 +41,7 @@ export function abrirCompartir(p) {
     const u = usuario.value.trim().replace(/^@/, "").toLowerCase();
     if (!u) return usuario.focus();
     const { error } = await db.rpc("invitar", { p_proyecto: p.id, p_usuario: u, p_rol: rol.value });
-    if (error) return avisar(error.message);
+    if (error) return avisarError(error.message);
     usuario.value = "";
     avisar(`Invitaste a @${u}: entra cuando acepte.`);
     dibujar();
@@ -74,7 +74,7 @@ export function abrirCompartir(p) {
     if (esDueno && !deDueno && m.usuario) {
       papel = el("select", { ariaLabel: "Rol de " + (m.nombre || m.usuario), onchange: async () => {
         const { error } = await db.rpc("invitar", { p_proyecto: p.id, p_usuario: m.usuario, p_rol: papel.value });
-        if (error) { avisar(error.message); papel.value = m.rol; }
+        if (error) { avisarError(error.message); papel.value = m.rol; }
       } }, ...ROLES.map(([v]) => el("option", { value: v, textContent: NOMBRE_ROL[v] })));
       papel.value = m.rol;
     } else papel = el("span", { className: "chip", textContent: NOMBRE_ROL[m.rol] });
@@ -82,7 +82,7 @@ export function abrirCompartir(p) {
     const sacar = puedeSacar ? el("button", { className: "chico", textContent: yo ? "Salir" : "Quitar", onclick: async () => {
       if (yo && !confirm(`¿Salir de «${p.titulo}»? Dejarás de verlo; lo que hiciste se queda.`)) return;
       const { error } = await db.rpc("quitar_miembro", { p_proyecto: p.id, p_usuario: m.usuario_id });
-      if (error) return avisar(error.message);
+      if (error) return avisarError(error.message);
       if (yo) { d.close(); irA("proyectos", { caja: null }); recargar(); } else dibujar();
     } }) : "";
     return el("li", {}, cara, quien, papel, sacar);
@@ -101,7 +101,7 @@ export function invitaciones() {
 }
 async function responder(i, aceptar) {
   const { error } = await db.rpc("responder_invitacion", { p_proyecto: i.proyecto_id, p_aceptar: aceptar });
-  if (error) return avisar(error.message);
+  if (error) return avisarError(error.message);
   avisar(aceptar ? `Entraste a «${i.titulo}».` : "Invitación rechazada.");
   await recargar();
   if (aceptar) irA("proyectos", { caja: i.proyecto_id });

@@ -33,6 +33,17 @@ export function avisar(t, accion) {
   if (accion) m.append(el("button", { textContent: accion.texto, onclick: (e) => { e.stopPropagation(); m.textContent = ""; accion.hacer(); } }));
   if (t && (accion || !t.endsWith("…"))) sinAviso = setTimeout(() => (m.textContent = ""), accion ? 7000 : 6000);
 }
+// Paso 215: los últimos errores técnicos (5, cortos), para adjuntarlos a un reporte (reportes.js), que los muestra
+// antes de enviar. avisarError(t) es avisar(t) con el botón «Reportar», para los avisos de cuando algo falla.
+export const erroresRecientes = [];
+export function anotarError(texto) {
+  erroresRecientes.push({ cuando: new Date().toISOString(), texto: String(texto).slice(0, 300) });
+  if (erroresRecientes.length > 5) erroresRecientes.shift();
+}
+export function avisarError(t) {
+  anotarError(t);
+  avisar(t, { texto: "Reportar", hacer: () => document.dispatchEvent(new CustomEvent("reportar", { detail: { error: t } })) });
+}
 document.addEventListener("click", (e) => { if (e.target.id === "mensaje") { clearTimeout(sinAviso); e.target.textContent = ""; } });
 
 // Atajo para crear elementos HTML: el("span", { textContent: "hola" }, ...hijos)
@@ -217,7 +228,7 @@ export async function recargar(enfocarId) {
     db.rpc("mis_invitaciones"),
   ]);
   const error = nodos.error || conexiones.error || tipos.error || registros.error;
-  if (error) return avisar(error.message);
+  if (error) return avisarError(error.message);
   // Si mientras se leía escribiste algo (otro clic), esto ya viene viejo: se bota, y la recarga de esa escritura trae lo nuevo.
   // Así un hábito recién marcado no se desmarca un instante.
   if (enCamino || vuelta !== escrituras) return;
@@ -278,7 +289,7 @@ export async function escribir(consulta, alTiro) {
   enCamino++; escrituras++;
   const { error } = await consulta;
   enCamino--;
-  if (error) { avisar(error.message); if (alTiro) recargar(); }
+  if (error) { avisarError(error.message); if (alTiro) recargar(); }
   else pedirRecarga();
   return !error;
 }
