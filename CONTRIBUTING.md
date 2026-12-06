@@ -35,6 +35,7 @@ Cada paso es una versión. Vive en `docs/js/version.js`, con la forma `vMAYOR.ME
 ## Antes de pedir el PR
 
 - `npm test` y, si toca la base, `tests/probar_bd.sh` (cómo correrlos: [README.md](README.md#cómo-probar)). Se corren antes de abrir el PR: GitHub Actions no funciona en esta cuenta, así que `pruebas.yml` queda solo para lanzarlo a mano.
+- Si toca el CSS, usa las variables del sistema de diseño ([DESIGN.md](DESIGN.md)); `tests/estilos.test.mjs` no deja números sueltos de letra, esquinas, colores, sombras, capas ni tiempos.
 - Si cambia algo que se ve, míralo en el navegador y pon una captura **con datos de ejemplo**: el repo es público.
 - Nunca subas claves, sesiones ni datos personales.
 

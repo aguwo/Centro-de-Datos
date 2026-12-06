@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 217, el 6 de diciembre de 2026.
+Pasos 204 a 218, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -20,6 +20,13 @@ Pasos 204 a 217, el 6 de diciembre de 2026.
 - Ajustes ordenado: un menú a un lado con sus grupos, y se ve uno a la vez.
 - Reportar un problema o una idea desde la web, y ver en qué va.
 - Las novedades de cada versión llegan solas.
+- Un sistema de diseño: la web usa las mismas medidas en todas partes, y las esquinas de Ajustes llegan a todo.
+
+### v0.12.14 · 6 de diciembre de 2026 · Todo con las mismas medidas
+
+- La web usa una sola escala de tamaños de letra, de esquinas, de sombras y de tiempos de animación, en vez de cientos de números sueltos. Se nota poco: algunos textos crecen o se achican medio punto.
+- Ajustes → Esquinas ahora cambia todas las esquinas, no solo las de las ventanas: con «Rectas» quedan rectos también los botones, los campos y las tarjetas.
+- Una guía de diseño (DESIGN.md) y una prueba que no deja volver los números sueltos.
 
 ### v0.12.13 · 6 de diciembre de 2026 · Las novedades ya te aparecen
 
