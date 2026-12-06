@@ -1378,6 +1378,8 @@ button.tarjeta-semana:hover { transform: translateY(-2px); }
 .cabeza-apartado { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .cabeza-apartado > h2 { margin: 0; font-size: var(--letra-3xl); letter-spacing: -.02em; }
 .cabeza-apartado > h2::first-letter { text-transform: uppercase; }
+/* Paso 220: con el selector de vistas a la derecha (Servidor), se deja lugar al botón «Editar apartado», que va encima */
+.apartado:has(> .editar-apartado) > .cabeza-apartado:has(> .vistas) { padding-right: var(--espacio-8); }
 .segmento.vistas { background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--sombra); border-radius: var(--pildora); }
 .segmento.vistas button { border-radius: var(--pildora); padding: 5px 14px; display: flex; align-items: center; gap: 6px; }
 .segmento.vistas .icono { width: 16px; height: 16px; }
@@ -2718,6 +2720,32 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
   .srv-graficos { grid-template-columns: minmax(0, 1fr); }
   .srv-cifra b { font-size: var(--letra-3xl); }
 }
+/* Paso 220: Servidor → Flujo. Las alertas arriba (qué se pasó y qué hacer), las metas con la misma fila que los
+   servicios (luz, nombre, chapa) y la tendencia por semana con la barra de «Lo que más gasta» */
+.srv-luz.aviso { background: var(--aviso); opacity: 1; box-shadow: 0 0 0 3px var(--aviso-suave); }
+.srv-chapa.aviso { color: var(--aviso); background: var(--aviso-suave); }
+.flujo-metas .srv-chapa { font-variant-numeric: tabular-nums; }
+.flujo-alertas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
+.flujo-alertas li { display: flex; align-items: flex-start; gap: var(--espacio-3); padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-m); background: var(--aviso-suave); }
+.flujo-alertas li.tono-alerta { background: var(--alerta-suave); }
+.flujo-alertas .icono { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--aviso); }
+.flujo-alertas .tono-alerta .icono { color: var(--alerta); }
+.flujo-alertas div { min-width: 0; }
+.flujo-alertas b { display: block; font-size: var(--letra-m); font-weight: 600; line-height: 1.3; }
+.flujo-alertas p { margin: var(--espacio-1) 0 0; color: var(--suave); font-size: var(--letra-s); line-height: 1.5; }
+.flujo-bien { display: flex; align-items: center; gap: var(--espacio-2); margin: 0; color: var(--bien); font-size: var(--letra-m); font-weight: 600; }
+.flujo-bien .icono { width: 18px; height: 18px; }
+.flujo-semanas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-3); }
+.flujo-semanas li { display: grid; grid-template-columns: 4.5em minmax(0, 1fr) auto; grid-template-areas: "s b t" "s l c"; align-items: center; gap: var(--espacio-1) var(--espacio-3); font-size: var(--letra-s); }
+.flujo-semana { grid-area: s; color: var(--suave); font-variant-numeric: tabular-nums; }
+.flujo-semanas .srv-barra { grid-area: b; }
+.flujo-semanas b { grid-area: t; text-align: right; font-variant-numeric: tabular-nums; }
+.flujo-semanas small { color: var(--suave); font-size: var(--letra-xs); font-variant-numeric: tabular-nums; }
+.flujo-semanas small:nth-of-type(1) { grid-area: l; }
+.flujo-semanas small:nth-of-type(2) { grid-area: c; text-align: right; }
+.flujo-semanas .tono-aviso { color: var(--aviso); font-weight: 600; }
+.flujo-semanas + .vacio { margin-top: var(--espacio-3); }
+
 @media (prefers-reduced-motion: reduce) { [data-linea="si"] .srv-pulso::after { animation: none; } .srv-arco .valor, .srv-barra i { transition: none; } }
 
 /* Paso 138: subproyectos dentro de su proyecto, con las mismas tarjetas de la galería. */

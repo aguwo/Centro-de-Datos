@@ -156,6 +156,11 @@ export const APARTADOS = [
         { ancho: 1.2, widgets: ["servidor-servicios", "servidor-sistema", "servidor-tareas"] },
       ] },
       { nombre: "Archivos", icono: "carpeta", columnas: [{ widgets: ["servidor-cabecera", "servidor-archivos"] }] },
+      // Paso 220: cómo se usa Claude Code en el servidor y dónde se van los tokens (flujo.js).
+      { nombre: "Flujo", icono: "resumen", columnas: [
+        { ancho: 2.2, widgets: ["flujo-alertas", "flujo-metas", "flujo-tendencia"] },
+        { ancho: 1.2, widgets: ["flujo-numeros", "flujo-herramientas"] },
+      ] },
     ],
     icono: "chip",
     pendiente: pendienteDelServidor,

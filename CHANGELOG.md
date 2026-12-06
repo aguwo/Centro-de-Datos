@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 218, el 6 de diciembre de 2026.
+Pasos 204 a 220, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -21,6 +21,14 @@ Pasos 204 a 218, el 6 de diciembre de 2026.
 - Reportar un problema o una idea desde la web, y ver en qué va.
 - Las novedades de cada versión llegan solas.
 - Un sistema de diseño: la web usa las mismas medidas en todas partes, y las esquinas de Ajustes llegan a todo.
+- Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
+
+### v0.12.16 · 6 de diciembre de 2026 · Dónde se van los tokens
+
+- Una vista nueva en Servidor: **Flujo**. Muestra cómo se usa Claude Code en el servidor durante los últimos 7 días y dónde se van los tokens.
+- Arriba, lo que se pasó de su meta, en simple y con qué hacer (por ejemplo: «18 sesiones largas se llevaron el 83 % de los tokens → una tarea por sesión»).
+- Después los números contra su meta (contexto al empezar, gasto en sesiones largas, subagentes, CLAUDE.md y la herramienta más pesada), la tendencia de las últimas semanas, la semana en números y lo que más llena el contexto.
+- El servidor lo mide solo una vez por hora. Solo lo ve la cuenta dueña del servidor.
 
 ### v0.12.14 · 6 de diciembre de 2026 · Todo con las mismas medidas
 
