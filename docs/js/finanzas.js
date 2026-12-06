@@ -1,11 +1,12 @@
 // El apartado Finanzas (paso 83): tu plata, en la barra lateral, con el mismo orden que Salud (apartados.js):
 // tres bloques, Gastos, Ahorro y Suscripciones, cada uno con lo de ahora a la izquierda y cómo vas a la derecha.
 // Sus widgets (widgets.js):
-//   semana-gasto   ‹ › para cambiar de semana; cuánto te queda del presupuesto, cuánto por día y si vas bien
-//   movimientos    lo que gastaste y te entró esa semana; a los gastos sin categoría se la eliges con un toque
-//   por-categoria  cada categoría contra su presupuesto semanal
-//   semanas-gasto  las últimas 8 semanas contra el presupuesto (tocar una barra la elige)
-//   entra-sale     lo que entró y lo que salió en el mes
+//   semana-gasto   «Semana | Mes» y ‹ › para elegir el período; cuánto te queda (del presupuesto o, sin él, de lo que
+//                  te entró), cuánto por día y si vas bien
+//   movimientos    lo que gastaste y te entró en ese período; a los gastos sin categoría se la eliges con un toque
+//   por-categoria  cada categoría contra su presupuesto del período
+//   semanas-gasto  las últimas 8 semanas (o meses) contra el presupuesto (tocar una barra la elige)
+//   entra-sale     lo que entró y lo que salió en el mes del período elegido
 //   cuentas        cuánto tienes en cada cuenta; «Ajustar» corrige el saldo con lo que dice el banco (paso 84)
 //   apartar        mover plata de tu cuenta del día a día a la de ahorro (y sumarla a tu objetivo de ahorro)
 //   objetivo-ahorro cómo va tu objetivo en pesos: cuánto falta y cuánto apartar por semana; al cumplirlo, usar la plata
@@ -18,7 +19,10 @@
 //
 // De dónde sale cada cosa:
 //   gastos e ingresos   registros "gasto" e "ingreso": nodo_id = la cuenta, otro_id = la categoría (si la tiene)
-//   presupuesto         la suma del "Presupuesto semanal" de tus categorías (la semana va de lunes a domingo)
+//   presupuesto         la suma del "Presupuesto semanal" de tus categorías (la semana va de lunes a domingo);
+//                       el del mes es ese mismo × los días del mes / 7
+//   el período          ctx.periodo ("semana" o "mes", se recuerda en este navegador) y ctx.desde (su primer día;
+//                       null = el de hoy). Lo comparten todas las ventanas de Gastos.
 //   saldo de una cuenta su "Saldo inicial" + lo que entró − lo que salió, con las transferencias entre cuentas
 //                       (registros "transferencia": de nodo_id hacia otro_id)
 import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes } from "./base.js";
@@ -29,7 +33,7 @@ import { formulario } from "./panel.js";
 import { dona } from "./dona.js";
 
 const BLOQUE_GASTOS = "#0d9488", BLOQUE_AHORRO = "#d97706", BLOQUE_SUSCRIPCIONES = "#7c3aed";
-const SEMANAS = 8; // cuántas semanas muestra «Últimas 8 semanas»
+const SEMANAS = 8; // cuántas semanas (o meses) muestra «Últimas 8 semanas»
 export const plata = (x) => (x < 0 ? "−$" : "$") + Math.round(Math.abs(x)).toLocaleString("es-CL");
 const deTipo = (clave) => datos.nodos.filter((n) => n.tipos.clave === clave);
 const valor = (r) => Number(r.valor) || 0;
@@ -47,57 +51,90 @@ const ICONOS = [[/comida|almuerzo|super|mercado/i, "plato"], [/transporte|micro|
   [/suscrip/i, "repetir"], [/vicio|caf[eé]|copete/i, "taza"], [/salud|farmacia|m[eé]dico/i, "corazon"], [/ropa/i, "estrella"], [/u\b|universidad|estudio/i, "libro"]];
 const iconoDe = (c) => (c ? elegir(c.titulo, ICONOS, "caja") : "puntos");
 
-// ---------- la semana ----------
-// Cómo va la semana que empieza el lunes l: lo gastado, el presupuesto, lo que queda y para cuántos días alcanza.
-function semana(l) {
-  const hasta = sumarDias(l, 6), hoy = hoyTexto(), gastos = entre("gasto", l, hasta), gastado = sumar(gastos), tope = presupuesto();
-  // Días que quedan contando hoy (si la semana ya pasó, ninguno; si no empieza, los 7).
-  const dias = hoy > hasta ? 0 : hoy < l ? 7 : diasEntre(hoy, hasta) + 1;
-  return { desde: l, hasta, gastos, gastado, tope, quedan: tope - gastado, dias, pasado: hoy < l ? 0 : Math.min(7, diasEntre(l, hoy) + 1) / 7 };
-}
-const lunesDe = (ctx) => ctx.semana ?? lunes(hoyTexto());
-const nombreDeSemana = (l) => {
-  const h = sumarDias(l, 6), mes = (d) => new Date(d + "T12:00").toLocaleDateString("es-CL", { month: "long" });
-  return l === lunes(hoyTexto()) ? "Esta semana" : `${Number(l.slice(8))}${mes(l) === mes(h) ? "" : " de " + mes(l)} al ${Number(h.slice(8))} de ${mes(h)}`;
+// ---------- el período: una semana (lunes a domingo) o un mes ----------
+const GUARDADO = "finanzas:periodo";
+const tipoGuardado = () => { try { return localStorage.getItem(GUARDADO) === "mes" ? "mes" : "semana"; } catch { return "semana"; } };
+const inicioDe = (tipo, d) => (tipo === "mes" ? d.slice(0, 8) + "01" : lunes(d));
+const finDe = (tipo, desde) => (tipo === "mes" ? sumarDias(sumarDias(desde, 32).slice(0, 8) + "01", -1) : sumarDias(desde, 6));
+// El período n lugares antes (n < 0) o después del que empieza en desde.
+const moverPeriodo = (tipo, desde, n) => {
+  if (tipo !== "mes") return sumarDias(desde, 7 * n);
+  const d = new Date(desde + "T12:00:00"); d.setMonth(d.getMonth() + n); return d.toLocaleDateString("sv-SE");
 };
+// Cómo va el período: lo gastado, lo que entró, el presupuesto, lo que queda y para cuántos días alcanza.
+// Lo que queda se mide contra el presupuesto; si no hay, contra lo que te entró en el período (base).
+function periodo(tipo, desde = inicioDe(tipo, hoyTexto())) {
+  const hasta = finDe(tipo, desde), hoy = hoyTexto(), largo = diasEntre(desde, hasta) + 1;
+  const gastos = entre("gasto", desde, hasta), ingresos = entre("ingreso", desde, hasta), gastado = sumar(gastos), entro = sumar(ingresos);
+  const tope = presupuesto() * (tipo === "mes" ? largo / 7 : 1), base = tope || entro;
+  // Días que quedan contando hoy (si el período ya pasó, ninguno; si no empieza, todos).
+  const dias = hoy > hasta ? 0 : hoy < desde ? largo : diasEntre(hoy, hasta) + 1;
+  return { tipo, desde, hasta, largo, gastos, ingresos, gastado, entro, tope, base, quedan: base - gastado, dias,
+    actual: desde === inicioDe(tipo, hoy), pasado: hoy < desde ? 0 : Math.min(largo, diasEntre(desde, hoy) + 1) / largo };
+}
+const semana = (l) => periodo("semana", l);
+// El período elegido en el apartado.
+const elegido = (ctx) => { const tipo = ctx.periodo ?? tipoGuardado(); return periodo(tipo, ctx.desde ?? inicioDe(tipo, hoyTexto())); };
+const ir = (ctx, tipo, desde) => ctx.cambiar({ periodo: tipo, desde: desde === inicioDe(tipo, hoyTexto()) ? null : desde });
+const nombreMes = (d, conAno) => { const m = new Date(d + "T12:00").toLocaleDateString("es-CL", { month: "long" }); return m[0].toUpperCase() + m.slice(1) + (conAno ? " " + d.slice(0, 4) : ""); };
+const nombrePeriodo = (p) => {
+  if (p.tipo === "mes") return p.actual ? "Este mes" : nombreMes(p.desde, p.desde.slice(0, 4) !== hoyTexto().slice(0, 4));
+  const l = p.desde, h = p.hasta, mes = (d) => new Date(d + "T12:00").toLocaleDateString("es-CL", { month: "long" });
+  return p.actual ? "Esta semana" : `${Number(l.slice(8))}${mes(l) === mes(h) ? "" : " de " + mes(l)} al ${Number(h.slice(8))} de ${mes(h)}`;
+};
+// «esta semana», «ese mes»...
+const enEl = (p) => (p.actual ? "est" : "es") + (p.tipo === "mes" ? "e mes" : "a semana");
 
 export function semanaGasto(v, ctx) {
   v.classList.add("w-finanzas");
   return () => {
-    const l = lunesDe(ctx), s = semana(l), esta = l === lunes(hoyTexto());
-    const mover = (n) => el("button", { className: "mover-dia", textContent: n < 0 ? "‹" : "›", ariaLabel: n < 0 ? "Semana anterior" : "Semana siguiente",
-      disabled: n > 0 && esta, onclick: () => ctx.cambiar({ semana: sumarDias(l, 7 * n) === lunes(hoyTexto()) ? null : sumarDias(l, 7 * n) }) });
-    const linea = barra(s.gastado / (s.tope || 1), s.quedan < 0);
+    const s = elegido(ctx), esta = s.actual, mes = s.tipo === "mes";
+    const cambiarTipo = (tipo) => {
+      try { localStorage.setItem(GUARDADO, tipo); } catch {}
+      ir(ctx, tipo, esta ? inicioDe(tipo, hoyTexto()) : inicioDe(tipo, s.hasta < hoyTexto() ? s.hasta : hoyTexto()));
+    };
+    const tipos = el("div", { className: "segmento periodo-finanzas", role: "group", ariaLabel: "Ver por" },
+      ...[["semana", "Semana"], ["mes", "Mes"]].map(([k, nombre]) => el("button", { type: "button", textContent: nombre, ariaPressed: String(s.tipo === k), onclick: () => cambiarTipo(k) })));
+    const mover = (n) => el("button", { className: "mover-dia", textContent: n < 0 ? "‹" : "›", ariaLabel: (mes ? "Mes" : "Semana") + (n < 0 ? " anterior" : " siguiente"),
+      disabled: n > 0 && esta, onclick: () => ir(ctx, s.tipo, moverPeriodo(s.tipo, s.desde, n)) });
+    const frac = s.gastado / (s.base || 1);
+    const linea = barra(frac, s.base && s.quedan < 0);
     if (esta) linea.append(el("b", { className: "marca-hoy", title: "hoy" }));
     linea.style.setProperty("--hoy", s.pasado * 100 + "%");
-    // Vas bien si llevas gastada una parte igual o menor que la parte de la semana que ya pasó.
-    const frac = s.gastado / (s.tope || 1);
-    const frase = !s.tope ? "Ponle «Presupuesto semanal» a tus categorías para ver cuánto te queda."
+    const delPeriodo = mes ? "del mes" : "de la semana";
+    // Vas bien si llevas gastada una parte igual o menor que la parte del período que ya pasó.
+    const frase = !s.base ? `Anota lo que te entra o ponle «Presupuesto semanal» a tus categorías para ver cuánto te queda.`
+      : !s.tope ? (s.quedan < 0 ? `Gastaste ${plata(-s.quedan)} más de lo que te entró.` : `Entró ${plata(s.entro)} y salieron ${plata(s.gastado)}.`)
       : s.quedan < 0 ? `Te pasaste por ${plata(-s.quedan)}.`
       : !esta ? `Sobraron ${plata(s.quedan)}.`
-      : frac <= s.pasado ? `Vas bien: llevas el ${Math.round(frac * 100)}% y ya pasó el ${Math.round(s.pasado * 100)}% de la semana.`
-      : `Vas rápido: llevas el ${Math.round(frac * 100)}% y solo ha pasado el ${Math.round(s.pasado * 100)}% de la semana.`;
+      : frac <= s.pasado ? `Vas bien: llevas el ${Math.round(frac * 100)}% y ya pasó el ${Math.round(s.pasado * 100)}% ${delPeriodo}.`
+      : `Vas rápido: llevas el ${Math.round(frac * 100)}% y solo ha pasado el ${Math.round(s.pasado * 100)}% ${delPeriodo}.`;
+    const deQue = s.tope ? `de ${plata(s.tope)}` : `de ${plata(s.entro)} que entraron`;
+    const grande = !s.base ? [plata(s.gastado), "gastado"]
+      : s.quedan < 0 ? [plata(-s.quedan), s.tope ? "te pasaste" : "más de lo que entró"]
+      : [plata(s.quedan), `te ${esta ? "quedan" : "sobraron"} ${deQue}`];
     v.replaceChildren(
-      el("div", { className: "cambiar-dia" }, mover(-1), el("b", { textContent: nombreDeSemana(l) }), mover(1)),
-      el("div", { className: "kcal-grande" }, el("b", { className: s.quedan < 0 ? "pasada" : "", textContent: plata(Math.abs(s.quedan)) }),
-        el("span", { textContent: s.quedan < 0 ? "te pasaste" : `te ${esta ? "quedan" : "sobraron"} de ${plata(s.tope)}` })),
-      linea,
+      tipos,
+      el("div", { className: "cambiar-dia" }, mover(-1), el("b", { textContent: nombrePeriodo(s) }), mover(1)),
+      el("div", { className: "kcal-grande" }, el("b", { className: s.base && s.quedan < 0 ? "pasada" : "", textContent: grande[0] }), el("span", { textContent: grande[1] })),
+      s.base ? linea : "",
       el("div", { className: "pie-kcal" }, el("span", {}, "Gastado ", el("b", { textContent: plata(s.gastado) })),
+        s.tope && s.entro ? el("span", {}, "Entró ", el("b", { textContent: plata(s.entro) })) : "",
         esta && s.quedan > 0 && s.dias ? el("span", {}, s.dias === 1 ? "Para hoy " : `Para ${s.dias} días `, el("b", { textContent: plata(s.quedan / s.dias) + (s.dias === 1 ? "" : " al día") })) : ""),
-      el("p", { className: "frase-finanzas" + (s.quedan < 0 || (esta && frac > s.pasado) ? " mal" : "") }, frase),
+      el("p", { className: "frase-finanzas" + (s.base && (s.quedan < 0 || (esta && s.tope && frac > s.pasado)) ? " mal" : "") }, frase),
       esta ? el("button", { className: "principal", textContent: "Anotar gasto", ariaHasPopup: "dialog", onclick: () => anotar("gasto") }) : "");
   };
 }
 
-// Lo que gastaste y te entró en la semana, del más nuevo al más viejo. Un gasto sin categoría muestra las categorías
+// Lo que gastaste y te entró en el período, del más nuevo al más viejo. Un gasto sin categoría muestra las categorías
 // para elegir la suya con un toque (así se ordenan los que llegan solos del banco).
 export function movimientos(v, ctx) {
   v.classList.add("w-finanzas");
   return () => {
-    const s = semana(lunesDe(ctx)), lista = [...s.gastos, ...entre("ingreso", s.desde, s.hasta)].sort((a, b) => b.fecha.localeCompare(a.fecha));
+    const s = elegido(ctx), lista = [...s.gastos, ...s.ingresos].sort((a, b) => b.fecha.localeCompare(a.fecha));
     const sinCategoria = s.gastos.filter((r) => !categoriaDe(r));
     v.sub.replaceChildren(sinCategoria.length ? `${sinCategoria.length} por revisar · ` : "", botonAnotar());
-    if (!lista.length) return v.replaceChildren(v.firstChild, el("p", { className: "vacio", textContent: "Nada anotado esta semana." }));
+    if (!lista.length) return v.replaceChildren(v.firstChild, el("p", { className: "vacio", textContent: `Nada anotado ${enEl(s)}.` }));
     v.replaceChildren(v.firstChild, el("ul", { className: "movimientos" }, ...lista.map((r) => {
       const entra = r.clase === "ingreso", c = categoriaDe(r), cuenta = datos.nodo.get(r.nodo_id);
       const revisar = !entra && !c;
@@ -112,13 +149,13 @@ export function movimientos(v, ctx) {
   };
 }
 
-// Cada categoría contra su presupuesto de la semana. Las que no tienen presupuesto salen solo si gastaste en ellas.
+// Cada categoría contra su presupuesto del período (el semanal; en un mes, × días / 7). Las que no tienen presupuesto salen solo si gastaste en ellas.
 export function porCategoria(v, ctx) {
   v.classList.add("w-finanzas");
   return () => {
-    const s = semana(lunesDe(ctx)), suma = new Map();
+    const s = elegido(ctx), suma = new Map(), factor = s.tipo === "mes" ? s.largo / 7 : 1;
     for (const r of s.gastos) suma.set(categoriaDe(r)?.id ?? null, (suma.get(categoriaDe(r)?.id ?? null) ?? 0) + valor(r));
-    const filas = categorias().map((c) => ({ c, gastado: suma.get(c.id) ?? 0, tope: Number(c.props?.presupuesto_semanal) || 0 }))
+    const filas = categorias().map((c) => ({ c, gastado: suma.get(c.id) ?? 0, tope: (Number(c.props?.presupuesto_semanal) || 0) * factor }))
       .filter((f) => f.tope || f.gastado);
     if (suma.get(null)) filas.push({ c: null, gastado: suma.get(null), tope: 0 });
     const pasadas = filas.filter((f) => f.tope && f.gastado > f.tope);
@@ -130,40 +167,41 @@ export function porCategoria(v, ctx) {
         el("div", {}, el("span", { className: "insignia" }, icono(iconoDe(c))), el("span", { textContent: c?.titulo ?? "Sin categoría" }),
           el("b", { className: pasada ? "pasada" : "", textContent: plata(gastado) }), tope ? el("small", { textContent: " / " + plata(tope) }) : ""),
         tope ? barra(gastado / tope, pasada) : el("span", { className: "barra-dieta vacia" }),
-        el("small", { className: pasada ? "pasada" : "", textContent: !tope ? "por revisar" : pasada ? `te pasaste ${plata(gastado - tope)}` : `quedan ${plata(tope - gastado)}` }));
+        el("small", { className: pasada ? "pasada" : "", textContent: !tope ? (c ? "sin presupuesto" : "por revisar") : pasada ? `te pasaste ${plata(gastado - tope)}` : `quedan ${plata(tope - gastado)}` }));
     })));
   };
 }
 
-// Las últimas semanas contra el presupuesto. La elegida (la de «‹ ›») va marcada; tocar otra la elige.
+// Las últimas semanas (o meses) contra el presupuesto. La elegida (la de «‹ ›») va marcada; tocar otra la elige.
 export function semanasGasto(v, ctx) {
   v.classList.add("w-finanzas");
   return () => {
-    // Terminan en esta semana; si elegiste una más vieja, en la que haga falta para que se vea.
-    const elegida = lunesDe(ctx), esta = lunes(hoyTexto()), atras = 7 * (SEMANAS - 1);
-    const fin = elegida < sumarDias(esta, -atras) ? sumarDias(elegida, atras) : esta;
-    const semanas = Array.from({ length: SEMANAS }, (_, i) => semana(sumarDias(fin, 7 * (i - SEMANAS + 1))));
-    const tope = presupuesto(), alto = Math.max(tope * 1.3, ...semanas.map((s) => s.gastado), 1);
-    const enteras = semanas.filter((s) => s.dias === 0);
-    v.sub.textContent = enteras.length ? `promedio ${plata(sumar(enteras.flatMap((s) => s.gastos)) / enteras.length)}` : "";
+    const p = elegido(ctx), mes = p.tipo === "mes", actual = inicioDe(p.tipo, hoyTexto());
+    if (v.firstChild?.firstChild?.nodeType === 3) v.firstChild.firstChild.textContent = `Últim${mes ? "os" : "as"} ${SEMANAS} ${mes ? "meses" : "semanas"}`;
+    // Terminan en la de hoy; si elegiste una más vieja, en la que haga falta para que se vea.
+    const fin = p.desde < moverPeriodo(p.tipo, actual, 1 - SEMANAS) ? moverPeriodo(p.tipo, p.desde, SEMANAS - 1) : actual;
+    const lista = Array.from({ length: SEMANAS }, (_, i) => periodo(p.tipo, moverPeriodo(p.tipo, fin, i - SEMANAS + 1)));
+    const tope = lista.reduce((t, x) => t + x.tope, 0) / SEMANAS, alto = Math.max(tope * 1.3, ...lista.map((x) => x.gastado), 1);
+    const enteras = lista.filter((x) => x.dias === 0);
+    v.sub.textContent = enteras.length ? `promedio ${plata(sumar(enteras.flatMap((x) => x.gastos)) / enteras.length)}` : "";
     const meta = el("i", { className: "linea-meta", title: "presupuesto " + plata(tope) });
     meta.style.bottom = tope / alto * 100 + "%";
-    v.replaceChildren(v.firstChild, el("div", { className: "barras-semana" }, tope ? meta : "", ...semanas.map((s) => {
-      const b = el("button", { className: "dia-barra" + (s.desde === elegida ? " elegido" : "") + (tope && s.gastado > tope ? " pasada" : ""),
-        title: `${nombreDeSemana(s.desde)}: ${plata(s.gastado)}`, onclick: () => ctx.cambiar({ semana: s.desde === lunes(hoyTexto()) ? null : s.desde }) },
-        el("small", { textContent: s.gastado ? Math.round(s.gastado / 1000) + "k" : "—" }), el("i"),
-        el("span", { textContent: `${Number(s.desde.slice(8))} ${new Date(s.desde + "T12:00").toLocaleDateString("es-CL", { month: "short" }).replace(".", "")}` }));
-      b.querySelector("i").style.height = Math.max(2, s.gastado / alto * 100) + "%";
+    v.replaceChildren(v.firstChild, el("div", { className: "barras-semana" }, tope ? meta : "", ...lista.map((x) => {
+      const b = el("button", { className: "dia-barra" + (x.desde === p.desde ? " elegido" : "") + (x.tope && x.gastado > x.tope ? " pasada" : ""),
+        title: `${nombrePeriodo(x)}: ${plata(x.gastado)}`, onclick: () => ir(ctx, x.tipo, x.desde) },
+        el("small", { textContent: x.gastado ? Math.round(x.gastado / 1000) + "k" : "—" }), el("i"),
+        el("span", { textContent: (mes ? "" : Number(x.desde.slice(8)) + " ") + new Date(x.desde + "T12:00").toLocaleDateString("es-CL", { month: "short" }).replace(".", "") }));
+      b.querySelector("i").style.height = Math.max(2, x.gastado / alto * 100) + "%";
       return b;
     })));
   };
 }
 
-// Lo que entró y lo que salió en el mes de la semana elegida (hasta hoy, si es este mes).
+// Lo que entró y lo que salió en el mes del período elegido (hasta hoy, si es este mes).
 export function entraSale(v, ctx) {
   v.classList.add("w-finanzas");
   return () => {
-    const ref = sumarDias(lunesDe(ctx), 6) > hoyTexto() ? hoyTexto() : sumarDias(lunesDe(ctx), 6);
+    const p = elegido(ctx), ref = p.hasta > hoyTexto() ? hoyTexto() : p.hasta;
     const desde = ref.slice(0, 8) + "01", hasta = ref.slice(0, 7) === hoyTexto().slice(0, 7) ? hoyTexto() : sumarDias(sumarDias(desde, 32).slice(0, 8) + "01", -1);
     const entro = sumar(entre("ingreso", desde, hasta)), salio = sumar(entre("gasto", desde, hasta)), mayor = Math.max(entro, salio, 1);
     v.sub.textContent = new Date(desde + "T12:00").toLocaleDateString("es-CL", { month: "long" }) + (hasta === hoyTexto() ? " hasta hoy" : "");
@@ -330,8 +368,8 @@ export function anotar(tipo = "gasto", { monto = 0, titulo = "" } = {}) {
   function pie() {
     const s = semana(lunes(hoyTexto())), c = f.categoria, cuenta = datos.nodo.get(f.cuenta);
     const enCat = c ? sumar(s.gastos.filter((r) => r.otro_id === c.id)) + f.monto : 0, tope = Number(c?.props?.presupuesto_semanal) || 0;
-    linea.className = "frase-finanzas" + (f.tipo === "gasto" && s.quedan - f.monto < 0 ? " mal" : "");
-    linea.textContent = f.tipo === "gasto" ? `Te quedarían ${plata(s.quedan - f.monto)} esta semana` + (tope ? ` · ${c.titulo} ${plata(enCat)} de ${plata(tope)}` : "")
+    linea.className = "frase-finanzas" + (f.tipo === "gasto" && s.base && s.quedan - f.monto < 0 ? " mal" : "");
+    linea.textContent = f.tipo === "gasto" ? (s.base ? `Te quedarían ${plata(s.quedan - f.monto)} esta semana` : `Llevarías ${plata(s.gastado + f.monto)} gastado esta semana`) + (tope ? ` · ${c.titulo} ${plata(enCat)} de ${plata(tope)}` : "")
       : f.tipo === "ingreso" ? (cuenta ? `${cuenta.titulo} quedaría en ${plata(saldo(cuenta) + f.monto)}` : "")
       : objetivoAbierto() ? `«${objetivoAbierto().titulo}» quedaría en ${plata(vaEn(objetivoAbierto()) + f.monto)} de ${plata(Number(objetivoAbierto().props.meta))}`
       : `Tu ahorro quedaría en ${plata(saldo(cuentaDeAhorro()) + f.monto)}`;
@@ -510,13 +548,13 @@ const colorDe = (c) => (c ? COLORES[categorias().indexOf(c) % COLORES.length] : 
 // Un monto corto para que quepa dentro de un segmento: $800, $2,7k, $13k.
 const corto = (x) => "$" + (x < 1000 ? Math.round(x) : (x / 1000).toLocaleString("es-CL", { maximumFractionDigits: x < 10000 ? 1 : 0 }) + "k");
 
-// La dona de la semana (paso 92): lo gastado en cada categoría; al elegir una, el centro dice cuánto y qué parte es.
+// La dona del período (paso 92): lo gastado en cada categoría; al elegir una, el centro dice cuánto y qué parte es.
 // La usan las dos: la ventana del escritorio y «¿En qué gastas?» del apartado (paso 99). poner(s) la llena con una semana.
 function ruedaDeGastos() {
   let s = null; // la semana dibujada, para lo que dice el centro
   const rueda = dona((elegida) => elegida
     ? [elegida.nombre, elegida.valor, `${Math.round(elegida.valor / s.gastado * 100)}% del total`]
-    : ["Esta semana", s.gastado, s.tope ? "gastado de " + plata(s.tope) : "gastado"], plata);
+    : [nombrePeriodo(s), s.gastado, s.tope ? "gastado de " + plata(s.tope) : "gastado"], plata);
   const poner = (semanaDibujada) => {
     s = semanaDibujada;
     const suma = new Map();
@@ -527,12 +565,12 @@ function ruedaDeGastos() {
   return { caja: rueda.caja, poner };
 }
 
-// En el apartado: solo la dona, para ver en qué se fue la plata de esta semana.
-export function enQueGastas(v) {
+// En el apartado: solo la dona, para ver en qué se fue la plata del período elegido.
+export function enQueGastas(v, ctx) {
   conColor(v, BLOQUE_GASTOS);
   const rueda = ruedaDeGastos();
   v.append(rueda.caja);
-  return () => rueda.poner(semana(lunes(hoyTexto())));
+  return () => rueda.poner(ctx ? elegido(ctx) : semana(lunes(hoyTexto())));
 }
 
 export function finanzasSemana(v) {
@@ -553,7 +591,8 @@ export function finanzasSemana(v) {
     v.replaceChildren(v.firstChild,
       rueda.caja,
       dias,
-      el("div", { className: "pie-kcal" }, s.quedan < 0 ? el("span", { className: "pasada" }, "Te pasaste ", el("b", { textContent: plata(-s.quedan) }))
+      el("div", { className: "pie-kcal" }, !s.base ? el("span", {}, "Gastaste ", el("b", { textContent: plata(s.gastado) }))
+        : s.quedan < 0 ? el("span", { className: "pasada" }, s.tope ? "Te pasaste " : "Más de lo que entró ", el("b", { textContent: plata(-s.quedan) }))
         : el("span", {}, "Te quedan ", el("b", { textContent: plata(s.quedan) }), s.dias ? ` · ${plata(s.quedan / s.dias)}${s.dias === 1 ? " hoy" : " al día"}` : ""),
         el("button", { className: "enlace", textContent: "+ Anotar", ariaHasPopup: "dialog", onclick: () => anotar("gasto") })));
   };
@@ -589,8 +628,9 @@ export function metaAhorro(v) {
 // Lo que dice cada tarjeta del selector (bloques.js): un dato, un detalle y el avance para su anillo.
 export function resumenGastos() {
   const s = semana(lunes(hoyTexto()));
-  return { dato: s.quedan >= 0 ? "Te quedan " + plata(s.quedan) : "Te pasaste " + plata(-s.quedan),
-    detalle: `de ${plata(s.tope)} esta semana`, avance: s.tope ? s.gastado / s.tope : 0 };
+  if (!s.base) return { dato: "Gastaste " + plata(s.gastado), detalle: "esta semana", avance: 0 };
+  return { dato: s.quedan >= 0 ? "Te quedan " + plata(s.quedan) : (s.tope ? "Te pasaste " : "Más de lo que entró: ") + plata(-s.quedan),
+    detalle: s.tope ? `de ${plata(s.tope)} esta semana` : `de ${plata(s.entro)} que entraron esta semana`, avance: s.gastado / s.base };
 }
 // El objetivo de ahorro: un objetivo en pesos (unidad CLP o $) que no esté hecho.
 export const objetivoDeAhorro = () => datos.nodos.find((n) => enPesos(n) && n.estado !== "Hecho" && Number(n.props?.meta) > 0);

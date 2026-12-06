@@ -18,3 +18,4 @@ La primera versión con número junta todo lo hecho hasta el paso 161:
 - Archivos, mapa y vistas por carpeta; conectar cosas como una frase.
 - Entrar con Google; cada cuenta conecta su propia IA por MCP.
 - Martita (chat y voz) y el panel del servidor, para la cuenta dueña.
+- Finanzas: Gastos se ve por semana o por mes («Semana | Mes», se recuerda), y sin presupuesto lo que te queda sale de lo que te entró (antes los ingresos no contaban y decía «te pasaste»).

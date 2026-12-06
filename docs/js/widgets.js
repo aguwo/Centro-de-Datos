@@ -77,7 +77,7 @@ export const WIDGETS = {
   "medidor-peso":  { titulo: "Peso", crear: medidorPeso },
   "anillos-salud": { nombre: "Anillos de salud", crear: anillosSalud },
   "macros-hoy":    { titulo: "Macros", crear: macrosHoy },
-  "semana-gasto":  { nombre: "Gasto de la semana", crear: semanaGasto },
+  "semana-gasto":  { nombre: "Gasto de la semana o el mes", crear: semanaGasto },
   "movimientos":   { titulo: "Movimientos", crece: true, crear: movimientos },
   "por-categoria": { titulo: "Presupuesto por categoría", crear: porCategoria },
   "semanas-gasto": { titulo: "Últimas 8 semanas", crear: semanasGasto },
