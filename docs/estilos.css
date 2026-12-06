@@ -1744,6 +1744,7 @@ dialog.flotante .opciones { max-height: 300px; }
 /* Paso 83: Finanzas. Usa lo mismo que la Dieta (cambiar-dia, kcal-grande, barra-dieta, barras-semana) con el color del bloque. */
 .w-semana-gasto .barra-dieta { position: relative; height: 14px; border-radius: 7px; overflow: visible; }
 .w-semana-gasto .barra-dieta i { border-radius: 7px; }
+.periodo-finanzas { align-self: center; width: fit-content; margin: 0 auto; } /* «Semana | Mes» */
 .marca-hoy { position: absolute; top: -5px; bottom: -5px; left: var(--hoy); width: 2px; border-radius: 1px; background: var(--texto); }
 .kcal-grande b.pasada, .categoria b.pasada, .categoria small.pasada, .pie-kcal .pasada b { color: var(--alerta); }
 .w-semana-gasto .kcal-grande b { color: var(--bien); }

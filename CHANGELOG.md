@@ -10,6 +10,11 @@ Cada PR sube el número en `docs/js/version.js` (y en `VERSION` de `supabase/fun
 
 Lo hecho antes de numerar versiones está, paso a paso, en [HISTORIAL.md](HISTORIAL.md).
 
+## v0.2.0 · 6 de diciembre de 2026
+
+- Finanzas: Gastos se ve por semana o por mes («Semana | Mes», se recuerda en cada navegador). El presupuesto del mes es el semanal × días del mes / 7, y «Últimas 8 semanas» pasa a «Últimos 8 meses».
+- Finanzas: sin presupuesto, lo que te queda sale de lo que te entró. Antes los ingresos no contaban y decía «te pasaste» por todo lo gastado.
+
 ## v0.1.1 · 6 de diciembre de 2026
 
 - Se van los programas que corrían en el PC: el lector del portal de la U (notas y asistencia) y el radar de novedades. También el importador de Notion, que solo sirvió para la mudanza. Lo que ya trajeron se queda.
