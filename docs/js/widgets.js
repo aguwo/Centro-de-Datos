@@ -35,6 +35,7 @@ import { semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito,
 import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas } from "./finanzas.js";
 import { plantasConSed } from "./plantas.js";
 import { arbolDeCarpetas, carpetaAbierta, propiedadesCarpeta } from "./archivos.js";
+import { alertasFlujo, metasFlujo, tendenciaFlujo, numerosFlujo, herramientasFlujo } from "./flujo.js";
 import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServidor, sistemaServidor, procesosServidor, redServidor, tareasServidor, archivosServidor } from "./servidor.js";
 import { icono } from "./dibujos.js";
 import { selectorDeBloques, menuDeBloques } from "./bloques.js";
@@ -111,6 +112,12 @@ export const WIDGETS = {
   "servidor-red":  { titulo: "Red", crear: redServidor },
   "servidor-tareas": { titulo: "Tareas programadas", crear: tareasServidor }, // paso 137b
   "servidor-archivos": { nombre: "Archivos del servidor", crece: true, crear: archivosServidor }, // paso 137b
+  // Paso 220: el flujo de trabajo con Claude Code (flujo.js)
+  "flujo-alertas": { titulo: "Dónde se van los tokens", crear: alertasFlujo },
+  "flujo-metas": { titulo: "Contra la meta", crear: metasFlujo },
+  "flujo-tendencia": { titulo: "Últimas semanas", crear: tendenciaFlujo },
+  "flujo-numeros": { titulo: "La semana en números", crear: numerosFlujo },
+  "flujo-herramientas": { titulo: "Lo que más llena el contexto", crear: herramientasFlujo },
   "modo":          { titulo: "Modo y color", crear: modo },
   "fondo":         { titulo: "Fondo de pantalla", crear: fondo },
   "barra":         { titulo: "Barra lateral", crear: barra },
