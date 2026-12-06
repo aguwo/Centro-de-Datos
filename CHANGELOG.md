@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 213, el 6 de diciembre de 2026.
+Pasos 204 a 214, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -18,6 +18,10 @@ Pasos 204 a 213, el 6 de diciembre de 2026.
 - Arreglos que se ven, encontrados con capturas en celular, tablet y PC.
 - «Qué hay de nuevo»: lo importante de cada versión te sale al entrar, y todo queda en Ajustes → Novedades.
 - Ajustes ordenado: un menú a un lado con seis grupos, y se ve uno a la vez.
+
+### v0.12.10 · 6 de diciembre de 2026 · El menú de Ajustes queda quieto
+
+- En el computador, el título «Ajustes» y su menú ya no se mueven al bajar: solo se desplaza el grupo que estás viendo. Antes el menú subía con la página hasta pegarse arriba.
 
 ### v0.12.9 · 6 de diciembre de 2026 · Ajustes ordenado
 
