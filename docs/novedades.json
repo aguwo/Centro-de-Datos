@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.14",
+    "fecha": "2026-12-06",
+    "titulo": "Todo con las mismas medidas",
+    "texto": "Ordenamos cómo se ve la web por dentro: ahora usa una sola escala de tamaños de letra, esquinas, sombras y animaciones. Casi no se nota, pero desde aquí todo lo nuevo saldrá parejo.\n\nY Ajustes → Esquinas ahora llega a toda la web: con «Rectas» quedan rectos también los botones, los campos y las tarjetas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.13",
     "fecha": "2026-12-06",
     "titulo": "Las novedades ya te aparecen",
