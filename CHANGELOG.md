@@ -10,6 +10,11 @@ Cada PR sube el número en `docs/js/version.js` (y en `VERSION` de `supabase/fun
 
 Las versiones v0.0.1 a v0.0.11 se pusieron después (el 6-dic-2026), una por cada etapa grande, en el commit donde terminó; cada una tiene su etiqueta en git. El detalle paso a paso está en [HISTORIAL.md](HISTORIAL.md).
 
+## v0.4.1 · 6 de diciembre de 2026 · Tu plata sin restar dos veces
+
+- Finanzas: la plata que tienes es la suma de los saldos de tus cuentas (sin el ahorro), lo mismo que dice Cuentas. Antes restaba además los gastos sin cuenta, que el saldo ajustado con el banco ya incluía, y podía salir negativa.
+- Si hay gastos o ingresos sin cuenta, un aviso dice cuántos son y cuánto suman, y «Ver» lleva al mes del más viejo. En Movimientos salen marcados «sin cuenta»: se les pone una con clic derecho → Editar.
+
 ## v0.4.0 · 6 de diciembre de 2026 · Tu plata de verdad y clic derecho en todo
 
 - Finanzas: el número grande es **la plata que tienes** (el saldo de tus cuentas, sin el ahorro). No se reinicia con la semana, el mes o el año: lo que no gastaste un mes sigue ahí el siguiente. De un período pasado, dice con cuánto lo cerraste.

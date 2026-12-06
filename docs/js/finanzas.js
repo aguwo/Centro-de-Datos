@@ -182,11 +182,26 @@ export function semanaGasto(v, ctx) {
       flujo,
       presupuesto,
       el("p", { className: "frase-finanzas" + (malo ? " mal" : "") }, frase),
-      saldoAjustado() ? "" : el("p", { className: "vacio aviso-saldo", textContent: deTipo("cuenta").length
-        ? "Lo que tienes sale de lo que anotaste. Para que cuadre con tu banco, usa «Ajustar» en Cuentas (abajo, en Ahorro)."
-        : "Lo que tienes sale de lo que anotaste. Crea tus cuentas (en Ahorro) para que cuadre con tu banco." }),
+      avisoDeSaldo(ctx),
       esta ? el("button", { className: "principal", textContent: "Anotar gasto", ariaHasPopup: "dialog", onclick: () => anotar("gasto") }) : "");
   };
+}
+
+// Paso 166/167: por qué lo que tienes puede no cuadrar con el banco: no ajustaste el saldo, o hay movimientos sin cuenta
+// (esos no se cuentan; «Ver» lleva al mes del más viejo, donde se le pone cuenta con clic derecho → Editar).
+function avisoDeSaldo(ctx) {
+  const avisos = [];
+  if (!cuentasDelDia().length) avisos.push("Lo que tienes sale de lo que anotaste. Crea tus cuentas (en Ahorro) para que cuadre con tu banco.");
+  else {
+    if (!saldoAjustado()) avisos.push("Lo que tienes sale de lo que anotaste. Para que cuadre con tu banco, usa «Ajustar» en Cuentas (abajo, en Ahorro).");
+    const sueltos = sinCuenta();
+    if (sueltos.length) {
+      const primero = inicioDe("mes", dia(sueltos[0].fecha));
+      avisos.push(el("span", {}, `${sueltos.length === 1 ? "1 movimiento no tiene" : sueltos.length + " movimientos no tienen"} cuenta (${plata(sumar(sueltos.filter((r) => r.clase === "gasto")) - sumar(sueltos.filter((r) => r.clase === "ingreso")))}) y no se cuentan en lo que tienes. Ponles una con clic derecho → Editar. `,
+        el("button", { className: "enlace", textContent: "Ver", onclick: () => ir(ctx, "mes", primero) })));
+    }
+  }
+  return avisos.length ? el("p", { className: "vacio aviso-saldo" }, ...avisos.flatMap((a, i) => (i ? [el("br"), a] : [a]))) : "";
 }
 
 // Lo que gastaste y te entró en el período, del más nuevo al más viejo. Un gasto sin categoría muestra las categorías
@@ -206,7 +221,7 @@ export function movimientos(v, ctx) {
       return conRegistro(el("li", { className: "movimiento" + (revisar ? " por-revisar" : "") + (entra ? " entra" : "") },
         el("span", { className: "insignia" }, icono(entra ? "flecha" : revisar ? "alerta" : iconoDe(c))),
         el("span", {}, el("b", { textContent: r.titulo || (entra ? "Ingreso" : "Gasto") }),
-          el("small", { textContent: [diaCorto(dia(r.fecha)) + (s.tipo === "semana" ? "" : " " + mesCorto(dia(r.fecha))), entra ? "entró" : c?.titulo ?? "sin categoría", cuenta?.titulo].filter(Boolean).join(" · ") })),
+          el("small", { textContent: [diaCorto(dia(r.fecha)) + (s.tipo === "semana" ? "" : " " + mesCorto(dia(r.fecha))), entra ? "entró" : c?.titulo ?? "sin categoría", cuenta?.tipos.clave === "cuenta" ? cuenta.titulo : "sin cuenta"].filter(Boolean).join(" · ") })),
         el("b", { className: "monto", textContent: (entra ? "+" : "−") + plata(valor(r)) }),
         revisar && categorias().length ? el("div", { className: "elegir-categoria", role: "group", ariaLabel: "Elegir categoría" }, ...categorias().map((cat) =>
           el("button", { textContent: cat.titulo, onclick: () => escribir(db.from("registros").update({ otro_id: cat.id }).eq("id", r.id)) }))) : ""), r);
@@ -289,25 +304,24 @@ export function entraSale(v, ctx) {
 }
 
 // ---------- las cuentas ----------
-export function saldo(c) {
-  const de = (clase, campo) => sumar(datos.registros.filter((r) => r.clase === clase && r[campo] === c.id));
+// El saldo de una cuenta (al final del día «hasta», si se da).
+export function saldo(c, hasta) {
+  const de = (clase, campo) => sumar(datos.registros.filter((r) => r.clase === clase && r[campo] === c.id && (!hasta || dia(r.fecha) <= hasta)));
   return (Number(c.props?.saldo_inicial) || 0) + de("ingreso", "nodo_id") - de("gasto", "nodo_id") - de("transferencia", "nodo_id") + de("transferencia", "otro_id");
 }
-// Paso 166: la plata que tienes al final del día «hasta»: el saldo inicial de tus cuentas que no son de ahorro + lo que
-// entró − lo que salió de ellas hasta ese día (lo que pasas al ahorro cuenta como salida). No se reinicia con el período:
-// lo que te sobró un mes sigue aquí el siguiente. Un gasto o ingreso sin cuenta cuenta como plata del día a día.
+// Paso 166: la plata que tienes al final del día «hasta». No se reinicia con el período: lo que te sobró un mes sigue
+// aquí el siguiente. Paso 167: es la suma de los saldos de tus cuentas que no son de ahorro (lo mismo que dice Cuentas).
+// Un gasto o ingreso sin cuenta NO entra: el saldo que ajustaste con el banco ya lo incluye, y contarlo de nuevo lo
+// restaba dos veces. Esos quedan avisados para que les pongas cuenta (sinCuenta). Sin ninguna cuenta, todo lo anotado.
+const cuentasDelDia = () => deTipo("cuenta").filter((c) => !esAhorro(c));
 function disponible(hasta = hoyTexto()) {
-  const deCuenta = (id) => { const c = id && datos.nodo.get(id); return c?.tipos.clave === "cuenta" && !esAhorro(c); };
-  const delDiaADia = (id) => !id || !datos.nodo.get(id) || deCuenta(id);
-  let x = deTipo("cuenta").filter((c) => !esAhorro(c)).reduce((t, c) => t + (Number(c.props?.saldo_inicial) || 0), 0);
-  for (const r of datos.registros) {
-    if (dia(r.fecha) > hasta) continue;
-    if (r.clase === "ingreso" && delDiaADia(r.nodo_id)) x += valor(r);
-    else if (r.clase === "gasto" && delDiaADia(r.nodo_id)) x -= valor(r);
-    else if (r.clase === "transferencia") x += (deCuenta(r.otro_id) ? valor(r) : 0) - (deCuenta(r.nodo_id) ? valor(r) : 0);
-  }
-  return x;
+  const cuentas = cuentasDelDia();
+  if (cuentas.length) return cuentas.reduce((t, c) => t + saldo(c, hasta), 0);
+  return datos.registros.reduce((t, r) => t + (dia(r.fecha) > hasta ? 0 : r.clase === "ingreso" ? valor(r) : r.clase === "gasto" ? -valor(r) : 0), 0);
 }
+// Los gastos e ingresos sin cuenta (nunca la tuvieron, o se borró), del más viejo al más nuevo.
+const tieneCuenta = (r) => datos.nodo.get(r.nodo_id)?.tipos.clave === "cuenta";
+const sinCuenta = () => datos.registros.filter((r) => (r.clase === "gasto" || r.clase === "ingreso") && !tieneCuenta(r)).sort((a, b) => a.fecha.localeCompare(b.fecha));
 // ¿Alguna cuenta del día a día tiene su saldo puesto («Ajustar»)? Si no, lo que tienes es solo lo anotado.
 const saldoAjustado = () => deTipo("cuenta").some((c) => !esAhorro(c) && c.props?.saldo_inicial != null);
 const ICONOS_CUENTA = [[/ahorro|inversi/i, "monedas"], [/junaeb|beca|alimenta/i, "plato"]];
