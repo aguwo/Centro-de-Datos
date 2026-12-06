@@ -7,7 +7,7 @@
 //                 (primero las que su tipo sugiere, ★), con ⇄ se da vuelta la frase, y «Otra…» deja escribir una propia.
 //   3. Conectar.  Queda abierto para conectar otra; «Listo» lo cierra.
 // En un proyecto compartido avisa quién la va a ver: entre dos cosas del proyecto, todos; con algo de afuera, solo tú
-// (lo decide la base, SQL 0040). Un lector no conecta.
+// (lo decide la base, SQL 0041). Un lector no conecta.
 import { el, datos, avisar, sinTildes, cajasDe, rolEn, colorDe as colorDeTipo, colorDeProyecto } from "./base.js";
 import { conectar } from "./acciones.js";
 import { insignia } from "./dibujos.js";

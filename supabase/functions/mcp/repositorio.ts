@@ -194,7 +194,7 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
 
     async guardarTipo({ clave, ...cambios }) {
       const filas = revisar(await db.from("tipos").select("id, owner_id, " + COLUMNAS_TIPO).eq("clave", clave)) ?? [];
-      // Paso 159: los tipos de todos (plantillas) no se personalizan por cuenta: así todas las cuentas los ven igual
+      // Paso 160: los tipos de todos (plantillas) no se personalizan por cuenta: así todas las cuentas los ven igual
       // (antes se creaba una copia propia, y esa copia se quedaba con una versión distinta).
       if (filas.some((t: any) => !t.owner_id))
         throw new Error(`'${clave}' es un tipo de todas las cuentas: no se cambia por cuenta, para que todas lo vean igual. Se cambia con un SQL para todos.`);
