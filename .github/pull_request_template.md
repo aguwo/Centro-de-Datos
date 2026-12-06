@@ -4,7 +4,7 @@
 
 ## Versión
 
-- [ ] Subí el número en `docs/js/version.js` y en `VERSION` de `supabase/functions/mcp/servidor.ts` (o no hace falta: solo documentos o configuración del repo)
+- [ ] Subí el número en `web/js/version.js` y en `VERSION` de `supabase/functions/mcp/servidor.ts` (o no hace falta: solo documentos o configuración del repo)
 - [ ] Agregué la versión a `CHANGELOG.md`
 
 ## Base de datos

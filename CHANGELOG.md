@@ -6,7 +6,7 @@ Qué cambia en cada versión, en palabras simples. Las versiones van así: `vMAY
 - **MENOR** (v0.2.0): algo nuevo.
 - **MAYOR** (v1.0.0): cuando la web se abra a más gente.
 
-Cada PR sube el número en `docs/js/version.js` (y en `VERSION` de `supabase/functions/mcp/servidor.ts`; una prueba revisa que sean iguales) y agrega aquí su versión. Al unirlo se pone la etiqueta git `vX.Y.Z` con su Release en GitHub.
+Cada PR sube el número en `web/js/version.js` (y en `VERSION` de `supabase/functions/mcp/servidor.ts`; una prueba revisa que sean iguales) y agrega aquí su versión. Al unirlo se pone la etiqueta git `vX.Y.Z` con su Release en GitHub.
 
 Las versiones v0.0.1 a v0.0.11 se pusieron después (el 6-dic-2026), una por cada etapa grande, en el commit donde terminó; cada una tiene su etiqueta en git. El detalle paso a paso está en [HISTORIAL.md](HISTORIAL.md).
 

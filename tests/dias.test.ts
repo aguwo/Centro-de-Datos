@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ocurreEl as delConector, diaDe, hoy, sumarDias } from "../supabase/functions/mcp/dias.ts";
-import { ocurreEl as deLaWeb } from "../docs/js/fechas.js";
+import { ocurreEl as deLaWeb } from "../web/js/fechas.js";
 
 const REPITE = [undefined, "Cada día", "Cada semana", "Días hábiles", "Cada mes", "Cada año"];
 const PRIMERO = "2026-01-31"; // fin de mes y sábado: las reglas difíciles

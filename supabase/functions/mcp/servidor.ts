@@ -130,7 +130,7 @@ export function agenda(nodos: Nodo[], desde: string, dias: number): { atrasadas:
 }
 
 // Lo que Martita hace en el cierre del día. Va dentro de la respuesta de cierre_del_dia, así cualquier cliente lo sigue.
-// Paso 97: el mismo orden que la revisión de la noche de la web (docs/js/revision.js). Un paso sin nada que revisar se salta.
+// Paso 97: el mismo orden que la revisión de la noche de la web (web/js/revision.js). Un paso sin nada que revisar se salta.
 export const PASOS_CIERRE = [
   "Habla como Martita: corto, cercano, en español de Chile, una pregunta a la vez. Empieza preguntando cómo estuvo el día.",
   "Lo de hoy: repasa tareas_de_hoy y atrasadas. Lo que hizo pásalo a Hecho con actualizar_nodo; lo demás, pregunta si va a mañana, a otro día o lo suelta (archivado).",
@@ -173,7 +173,7 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 }
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
-// Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
+// Paso 162: la versión del centro de datos. La de verdad está en web/js/version.js; tests/version.test.mjs revisa que sean iguales.
 export const VERSION = "0.2.0";
 
 type Herramienta = {

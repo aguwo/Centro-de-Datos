@@ -1,0 +1,35 @@
+# Paso 165: publicar la web (la carpeta web/) en GitHub Pages en cada cambio a main.
+# Antes Pages leía la carpeta docs/ directo de la rama; ahora la sube este workflow, así la carpeta puede llamarse web/.
+# Necesita una vez: Settings → Pages → Source: «GitHub Actions».
+# La dirección no cambia: https://aguwo.github.io/Centro-de-Datos/ (y la página de permiso de MCP, /oauth/consent/).
+name: Publicar web
+
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/publicar-web.yml"]
+  workflow_dispatch: {} # botón «Run workflow» para publicar a mano
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.publicar.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+      - id: publicar
+        uses: actions/deploy-pages@v4

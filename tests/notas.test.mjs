@@ -1,7 +1,7 @@
 // Paso 46a: las cuentas de un ramo (nota hasta ahora, cuánto necesitas, cómo va, asistencia).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { calcular, estado, asistencia, nota } from "../docs/js/notas.js";
+import { calcular, estado, asistencia, nota } from "../web/js/notas.js";
 
 const cerca = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, `${a} no es ${b}`);
 

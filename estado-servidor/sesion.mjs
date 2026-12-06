@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, renameSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { SUPABASE_URL, SUPABASE_KEY } from "../docs/config.js";
+import { SUPABASE_URL, SUPABASE_KEY } from "../web/config.js";
 
 export const URL = SUPABASE_URL, LLAVE = SUPABASE_KEY;
 export const ARCHIVO = process.env.CENTRO_SESION ?? join(homedir(), ".config", "centro-de-datos", "sesion");

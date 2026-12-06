@@ -1,7 +1,7 @@
-// Paso 140: el texto de los mensajes de Martita se parte en piezas seguras (docs/js/texto.js).
+// Paso 140: el texto de los mensajes de Martita se parte en piezas seguras (web/js/texto.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leerTexto, leerLinea } from "../docs/js/texto.js";
+import { leerTexto, leerLinea } from "../web/js/texto.js";
 
 test("texto simple: un párrafo por bloque, los saltos de línea se mantienen dentro", () => {
   assert.deepEqual(leerTexto("Hola\nque tal\n\nOtro"), [

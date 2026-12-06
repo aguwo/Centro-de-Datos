@@ -251,7 +251,7 @@ function tuPerfil() {
 
 // Paso 143: Tu IA. Cada cuenta conecta la IA que quiera (Claude, ChatGPT, Gemini u otra con conectores MCP) a SU centro
 // de datos: la IA entra con tu sesión (OAuth de Supabase con registro automático de apps, y la página de permiso de
-// docs/oauth/consent) y la seguridad por fila la deja ver solo lo tuyo. El servidor y Martita no pasan por aquí (SQL 0033).
+// web/oauth/consent) y la seguridad por fila la deja ver solo lo tuyo. El servidor y Martita no pasan por aquí (SQL 0033).
 // Ninguna de estas apps tiene un enlace que agregue un conector de un toque: cada tarjeta copia la dirección y abre su
 // página de conectores, y abajo quedan los 3 pasos que faltan (pegar y aprobar). La explicación va escondida en «?».
 // Cuáles tienes conectadas lo dice Supabase (listGrants); «×» retira el permiso. El nombre de cada IA lo pone la propia

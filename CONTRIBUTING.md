@@ -10,7 +10,7 @@ Vale igual para personas y para agentes (Claude Code u otros).
 
 ## La versión
 
-La versión vive en `docs/js/version.js`, con la forma `vMAYOR.MENOR.PARCHE`:
+La versión vive en `web/js/version.js`, con la forma `vMAYOR.MENOR.PARCHE`:
 
 | Sube | Cuándo | Ejemplo |
 | --- | --- | --- |

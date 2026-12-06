@@ -1,7 +1,7 @@
 // Paso 32: leer fechas escritas en "Agregar tarea". Hoy es lunes 2 de noviembre de 2026.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leerFecha, esDia, diasQueNombra, textoDeDias, diaDeSemana } from "../docs/js/fechas.js";
+import { leerFecha, esDia, diasQueNombra, textoDeDias, diaDeSemana } from "../web/js/fechas.js";
 
 const HOY = "2026-11-02";
 const lee = (texto) => leerFecha(texto, HOY);

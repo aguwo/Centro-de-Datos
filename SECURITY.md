@@ -6,5 +6,5 @@ Cuenta qué encontraste, cómo repetirlo y qué se podría hacer con eso. No pru
 
 ## Lo que está pensado así
 
-- La llave de Supabase que está en `docs/config.js` es la **publicable**: está hecha para ir en la web. Lo que protege los datos es la seguridad por fila de la base (cada cuenta ve y toca solo lo suyo), y eso se prueba en `tests/probar_bd.sh`.
+- La llave de Supabase que está en `web/config.js` es la **publicable**: está hecha para ir en la web. Lo que protege los datos es la seguridad por fila de la base (cada cuenta ve y toca solo lo suyo), y eso se prueba en `tests/probar_bd.sh`.
 - Las llaves secretas (la de administrador de Supabase, la de la API de Claude y las del servidor) nunca van en este repo.

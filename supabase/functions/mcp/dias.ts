@@ -15,7 +15,7 @@ export function diaDe(fecha: string): string {
 }
 
 // ¿Un evento que ocurre por primera vez el día "primero" ocurre también el día d? (migración 0011)
-// Es la misma regla que ocurreEl en docs/js/fechas.js; tests/dias.test.ts revisa que digan lo mismo.
+// Es la misma regla que ocurreEl en web/js/fechas.js; tests/dias.test.ts revisa que digan lo mismo.
 const MEDIODIA = (d: string) => new Date(d + "T12:00:00Z");
 const REGLAS: Record<string, (a: Date, b: Date) => boolean> = {
   "Cada día": () => true,

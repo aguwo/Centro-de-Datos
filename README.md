@@ -24,31 +24,32 @@ Tu vida ordenada en un solo lugar (tareas, proyectos, ramos, salud, plata), guar
 
 ```mermaid
 flowchart LR
-  web["Web<br/>(docs/, GitHub Pages)"] -->|sesión con Google| sb[("Supabase<br/>Postgres + seguridad por fila<br/>+ tiempo real")]
+  web["Web<br/>(web/, GitHub Pages)"] -->|sesión con Google| sb[("Supabase<br/>Postgres + seguridad por fila<br/>+ tiempo real")]
   ia["Tu IA<br/>(Claude, ChatGPT…)"] -->|MCP con OAuth| mcp["Agente MCP<br/>(supabase/functions/mcp)"]
   mcp --> sb
   srv["Servidor de la casa<br/>(estado-servidor/)"] -->|mide cada 5 s| sb
   sb <-->|buzón martita_mensajes| martita["Martita<br/>(en el servidor, repo aparte)"]
 ```
 
-- **La web** es HTML, CSS y JavaScript sin compilar: lo que está en `docs/` es lo que se publica.
+- **La web** es HTML, CSS y JavaScript sin compilar: lo que está en `web/` es lo que se publica.
 - **Supabase** guarda todo: tipos, nodos, conexiones y registros. Cada cuenta ve y toca solo lo suyo; eso lo decide la base, no la web.
+- **La web se publica sola** al unir un cambio en `web/` (`publicar-web.yml`, GitHub Pages).
 - **El agente MCP** es la puerta para las IA. Corre en Supabase y se publica solo al unir un cambio en `supabase/functions/`.
 - **El servidor de la casa** no se abre a internet: deja sus datos en Supabase y la web los lee desde ahí.
 
 ## Carpetas
 
 ```
-docs/                 la web (GitHub Pages): index.html, estilos.css, js/ y la página de permiso de MCP (oauth/)
+web/                  la web (GitHub Pages): index.html, estilos.css, js/ y la página de permiso de MCP (oauth/)
 supabase/migrations/  la estructura de la base, un SQL por cambio, numerados (se pegan a mano en el SQL Editor)
 supabase/functions/   funciones de Supabase: mcp (el agente) y alimentos (busca en Open Food Facts)
 tests/                pruebas del agente, de la web y de la base
 estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Servidor»)
-.github/              pruebas en cada PR, publicar el agente al unir a main, plantillas de PR e issues
+.github/              pruebas en cada PR; al unir a main, publicar la web y el agente; plantillas de PR e issues
 ```
 
 <details>
-<summary>Qué hace cada archivo de la web (<code>docs/js/</code>)</summary>
+<summary>Qué hace cada archivo de la web (<code>web/js/</code>)</summary>
 
 ```
 main.js          punto de partida: la sesión y qué se dibuja al llegar los datos
@@ -103,7 +104,7 @@ movimiento.js    lo que se mueve solo en cualquier parte de la web
 version.js       el número de versión de la web (se ve en Ajustes)
 ```
 
-`docs/sw.js` hace que la versión nueva llegue sola al publicar.
+`web/sw.js` hace que la versión nueva llegue sola al publicar.
 </details>
 
 ## Cómo probar
@@ -115,7 +116,7 @@ DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuent
 
 - **`npm test`** necesita Node 22.18 o más nuevo, que entienda TypeScript. En el servidor se corre con la imagen oficial: `docker run --rm -v "$PWD":/app:ro -w /app node:22.22-alpine npm test`.
 - **La prueba de la base** arma en un Postgres vacío algo que imita a Supabase, pega todos los SQL en orden y prueba la seguridad con varias cuentas. Sirve un Postgres de Docker: `docker run -d --rm --name cdtest -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=cdtest -p 127.0.0.1:54329:5432 postgres:18.7-alpine` y `DB=postgres://postgres@127.0.0.1:54329/cdtest`.
-- **La web** no se compila: se sirve `docs/` con cualquier servidor de archivos. Usa el Supabase de verdad, así que hay que entrar con Google.
+- **La web** no se compila: se sirve `web/` con cualquier servidor de archivos. Usa el Supabase de verdad, así que hay que entrar con Google.
 
 ## Enlaces
 
