@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 218, el 6 de diciembre de 2026.
+Pasos 204 a 219, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -21,6 +21,15 @@ Pasos 204 a 218, el 6 de diciembre de 2026.
 - Reportar un problema o una idea desde la web, y ver en qué va.
 - Las novedades de cada versión llegan solas.
 - Un sistema de diseño: la web usa las mismas medidas en todas partes, y las esquinas de Ajustes llegan a todo.
+- Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
+
+### v0.12.15 · 6 de diciembre de 2026 · Tu IA gasta menos al usar el centro de datos
+
+- Al buscar notas, la IA recibe un extracto de cada una (y su ruta) en vez de todo el contenido; para leer una entera usa «ver nodo». Si de verdad necesita todo, lo pide con `completo`.
+- Para cambiar una línea de una nota ya no hace falta reenviarla entera: indica el trozo a cambiar y por qué texto. Si el trozo no está, o está repetido, avisa y no toca nada.
+- Esas búsquedas tampoco traen ya las propiedades ni la carpeta madre (padre_id) de cada nota, salvo con `completo`.
+- Al crear o actualizar una nota, la respuesta es corta (id, título, tipo, estado, ruta y largo) en vez de repetir el contenido.
+- Se publica a mano (`supabase functions deploy mcp`) después de unir el PR.
 
 ### v0.12.14 · 6 de diciembre de 2026 · Todo con las mismas medidas
 

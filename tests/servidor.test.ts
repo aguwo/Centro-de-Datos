@@ -2,7 +2,8 @@
 // Ejecutar: node --test tests/servidor.test.ts   (Node 22.18 o superior)
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { atenderPost, completarIds, dibujarArbol, resumirRegistros, revisarProps, type Nodo, type Registro, type Repositorio } from "../supabase/functions/mcp/servidor.ts";
+import { crearRepositorio } from "../supabase/functions/mcp/repositorio.ts";
+import { aplicarReemplazos, extractoDe, atenderPost, completarIds, dibujarArbol, resumirRegistros, revisarProps, type Nodo, type Registro, type Repositorio } from "../supabase/functions/mcp/servidor.ts";
 
 function repoFalso(): Repositorio & { nodos: Nodo[]; conexiones: string[]; anotados: Registro[] } {
   const nodos: Nodo[] = [];
@@ -75,8 +76,9 @@ function repoFalso(): Repositorio & { nodos: Nodo[]; conexiones: string[]; anota
       nodos.push(nodo);
       return nodo;
     },
-    async actualizarNodo(id, cambios) {
+    async actualizarNodo(id, cambios, reemplazar) {
       const nodo = nodos.find((n) => n.id === id)!;
+      if (reemplazar) cambios = { ...cambios, contenido: aplicarReemplazos(nodo.contenido, reemplazar) };
       Object.assign(nodo, cambios);
       return nodo;
     },
@@ -379,4 +381,139 @@ test("el conector no toca el servidor ni a Martita", async () => {
   assert.ok(tablas.length > 0);
   for (const t of tablas) assert.doesNotMatch(t, /^(servidor|martita)/, `repositorio.ts usa ${t}`);
   assert.doesNotMatch(fuente, /service_role|SERVICE_ROLE/, "el conector no debe usar la llave de administrador");
+});
+
+// ---------- Paso 219: MCP liviano ----------
+const LARGO = "Primera línea de la nota. ".repeat(40) + "AQUÍ está la palabra tesoro escondida. " + "Relleno final. ".repeat(40);
+const llamada = (repo: Repositorio, name: string, args: unknown) => llamar(repo, { jsonrpc: "2.0", id: 219, method: "tools/call", params: { name, arguments: args } });
+
+test("buscar_nodos devuelve extracto y no el contenido; completo: true devuelve todo", async () => {
+  const repo = repoFalso();
+  repo.nodos.push({ id: "n1", tipo: "tarea", titulo: "Larga tesoro", contenido: LARGO, ruta: "A / B", props: { x: 1 } });
+  const corto = (await llamada(repo, "buscar_nodos", { texto: "tesoro" })).json.result.structuredContent.resultado[0];
+  assert.equal(corto.contenido, undefined);
+  assert.equal(corto.props, undefined);
+  assert.equal(corto.ruta, "A / B");
+  assert.equal(corto.largo_contenido, LARGO.length);
+  assert.match(corto.extracto, /tesoro/); // el trozo alrededor de lo buscado
+  assert.ok(corto.extracto.length <= 310);
+  const lleno = (await llamada(repo, "buscar_nodos", { texto: "tesoro", completo: true })).json.result.structuredContent.resultado[0];
+  assert.equal(lleno.contenido, LARGO);
+});
+
+test("extractoDe: nota corta entera, sin coincidencia el comienzo", () => {
+  assert.equal(extractoDe("hola  mundo"), "hola mundo");
+  assert.equal(extractoDe(null), "");
+  assert.equal(extractoDe("a".repeat(1000), "zzz").length, 301);
+  assert.match(extractoDe(LARGO, "TESORO"), /tesoro/);
+});
+
+test("actualizar_nodo con reemplazar cambia un trozo y responde corto", async () => {
+  const repo = repoFalso();
+  repo.nodos.push({ id: "n1", tipo: "tarea", titulo: "T", contenido: "uno\ndos\ntres $& fin", ruta: "R" });
+  const r = (await llamada(repo, "actualizar_nodo", { id: "n1", reemplazar: [{ buscar: "dos", poner: "DOS" }, { buscar: "tres", poner: "3 $&" }] })).json.result;
+  assert.equal(repo.nodos[0].contenido, "uno\nDOS\n3 $& $& fin");
+  assert.equal(r.structuredContent.resultado.contenido, undefined);
+  assert.equal(r.structuredContent.resultado.largo_contenido, repo.nodos[0].contenido!.length);
+  assert.equal(r.structuredContent.resultado.id, "n1");
+  const e = (await llamada(repo, "actualizar_nodo", { id: "n1", devolver_contenido: true, titulo: "T2" })).json.result;
+  assert.equal(e.structuredContent.resultado.contenido, repo.nodos[0].contenido);
+});
+
+test("reemplazar: si un 'buscar' no aparece o está repetido, error y no cambia nada", async () => {
+  const repo = repoFalso();
+  repo.nodos.push({ id: "n1", tipo: "tarea", titulo: "T", contenido: "a b a c" });
+  for (const reemplazar of [[{ buscar: "a", poner: "x" }], [{ buscar: "z", poner: "x" }], [{ buscar: "b", poner: "B" }, { buscar: "z", poner: "x" }], [{ buscar: "", poner: "x" }], []]) {
+    const { json } = await llamada(repo, "actualizar_nodo", { id: "n1", titulo: "otro", reemplazar });
+    assert.equal(json.result.isError, true);
+  }
+  assert.equal(repo.nodos[0].contenido, "a b a c");
+  assert.equal(repo.nodos[0].titulo, "T");
+  assert.match((await llamada(repo, "actualizar_nodo", { id: "n1", reemplazar: [{ buscar: "a", poner: "x" }] })).json.result.content[0].text, /aparece 2 veces/);
+  const los2 = await llamada(repo, "actualizar_nodo", { id: "n1", contenido: "x", reemplazar: [{ buscar: "b", poner: "B" }] });
+  assert.equal(los2.json.result.isError, true);
+});
+
+test("aplicarReemplazos: cada uno ve el resultado del anterior", () => {
+  assert.equal(aplicarReemplazos("uno", [{ buscar: "uno", poner: "dos" }, { buscar: "dos", poner: "tres" }]), "tres");
+  assert.throws(() => aplicarReemplazos(null, [{ buscar: "x", poner: "y" }]), /no aparece/);
+});
+
+test("crear_nodo responde corto (con el id arriba, como lo lee Martita); devolver_contenido lo trae entero", async () => {
+  const repo = repoFalso();
+  const r = (await llamada(repo, "crear_nodo", { tipo: "tarea", titulo: "N", contenido: "texto largo", dentro: undefined })).json.result.structuredContent.resultado;
+  assert.equal(r.id, "n1");
+  assert.equal(r.contenido, undefined);
+  assert.equal(r.largo_contenido, 11);
+  assert.match(r.aviso, /Bandeja/);
+  const e = (await llamada(repo, "crear_nodo", { tipo: "tarea", titulo: "M", contenido: "abc", devolver_contenido: true })).json.result.structuredContent.resultado;
+  assert.equal(e.contenido, "abc");
+});
+
+// Cliente de Supabase falso solo para `nodos`: select/update con eq, y un `actualizado_en` que se mueve en cada UPDATE.
+function dbFalsa(fila: any, opciones: { rls?: boolean; alguienEdita?: (f: any) => void } = {}) {
+  const registro = { updates: 0, filtros: [] as string[] };
+  const db = {
+    from() {
+      let modo = "select"; let cambios: any; const eqs: [string, unknown][] = [];
+      const q: any = {
+        select() { return q; },
+        update(c: any) { modo = "update"; cambios = c; return q; },
+        eq(k: string, v: unknown) { eqs.push([k, v]); return q; },
+        maybeSingle() { return Promise.resolve({ data: { ...fila }, error: null }); },
+        single() { return Promise.resolve({ data: { ...fila }, error: null }); },
+        then(ok: any) {
+          if (modo === "update") {
+            registro.updates++;
+            registro.filtros = eqs.map(([k]) => k);
+            const calza = eqs.every(([k, v]) => fila[k] === v);
+            if (calza && !opciones.rls) { Object.assign(fila, cambios, { actualizado_en: `t${registro.updates}` }); return ok({ data: [{ ...fila }], error: null }); }
+            return ok({ data: [], error: null });
+          }
+          return ok({ data: [{ ...fila }], error: null });
+        },
+      };
+      // Antes de cada UPDATE puede colarse otra persona.
+      const orig = q.update; q.update = (c: any) => { opciones.alguienEdita?.(fila); return orig(c); };
+      return q;
+    },
+  };
+  return { db: db as any, registro };
+}
+const nodoBd = () => ({ id: "n1", titulo: "T", contenido: "uno dos tres", props: { a: 1 }, actualizado_en: "t0", tipos: { clave: "nota" } });
+
+test("reemplazar en la base: compara actualizado_en (no el texto) y recalcula props", async () => {
+  const { db, registro } = dbFalsa(nodoBd());
+  const repo = crearRepositorio(db, "u");
+  const r = await repo.actualizarNodo("n1", { props: { b: 2 } }, [{ buscar: "dos", poner: "2" }]);
+  assert.equal(r.contenido, "uno 2 tres");
+  assert.deepEqual(r.props, { a: 1, b: 2 });
+  assert.deepEqual(registro.filtros, ["id", "actualizado_en"]);
+});
+
+test("reemplazar en la base: si otra persona editó entremedio, relee y reaplica (props incluidas)", async () => {
+  let veces = 0;
+  const { db, registro } = dbFalsa(nodoBd(), {
+    alguienEdita: (f) => { if (veces++ === 0) { f.contenido = "uno dos tres CUATRO"; f.props = { a: 9 }; f.actualizado_en = "tX"; } },
+  });
+  // La primera lectura ya ve lo viejo? No: la edición ajena ocurre justo antes del UPDATE, tras la lectura.
+  const repo = crearRepositorio(db, "u");
+  const r = await repo.actualizarNodo("n1", { props: { b: 2 } }, [{ buscar: "dos", poner: "2" }]);
+  assert.equal(r.contenido, "uno 2 tres CUATRO"); // no pisó lo ajeno
+  assert.deepEqual(r.props, { a: 9, b: 2 });
+  assert.equal(registro.updates, 2);
+});
+
+test("reemplazar en la base: rechazo por RLS da «sin permiso», sin reintentar", async () => {
+  const { db, registro } = dbFalsa(nodoBd(), { rls: true });
+  await assert.rejects(crearRepositorio(db, "u").actualizarNodo("n1", {}, [{ buscar: "dos", poner: "2" }]), /Sin permiso/);
+  assert.equal(registro.updates, 1);
+});
+
+test("extractoDe y el error de reemplazar no parten emojis ni se desalinean con «İ»", () => {
+  const e = "😀".repeat(400);
+  for (const r of [extractoDe(e), extractoDe("a".repeat(150) + e, "😀😀😀")]) assert.ok(!/[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/.test(r.replace(/…/g, "")));
+  const largo = "İ".repeat(200) + " relleno ".repeat(60) + "tesoro";
+  assert.ok(extractoDe(largo, "tesoro").length <= 305);
+  assert.throws(() => aplicarReemplazos("x", [{ buscar: "😀".repeat(40), poner: "" }]), (err: Error) => !/[\ud800-\udbff]»/.test(err.message));
 });
