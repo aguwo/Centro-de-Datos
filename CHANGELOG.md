@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 218, el 6 de diciembre de 2026.
+Pasos 204 a 221, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -21,6 +21,10 @@ Pasos 204 a 218, el 6 de diciembre de 2026.
 - Reportar un problema o una idea desde la web, y ver en qué va.
 - Las novedades de cada versión llegan solas.
 - Un sistema de diseño: la web usa las mismas medidas en todas partes, y las esquinas de Ajustes llegan a todo.
+
+### v0.12.17 · 6 de diciembre de 2026 · Un script para cada versión
+
+- Por dentro: cada versión nueva se prepara con un solo comando (`scripts/nuevo-paso.mjs`) en vez de tocar a mano cinco archivos, y si otro PR se une antes, `--renumerar` cambia el número de golpe. Para quien usa la web no cambia nada.
 
 ### v0.12.14 · 6 de diciembre de 2026 · Todo con las mismas medidas
 

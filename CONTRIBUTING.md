@@ -11,6 +11,8 @@ Vale igual para personas y para agentes (Claude Code u otros).
 
 ## La versión
 
+**Usa el script, no lo hagas a mano:** `node scripts/nuevo-paso.mjs <paso> "<título>" [--sql 0046] [--destacada] [--texto "…"]` pone la versión y la entrada en `version.js`, `servidor.ts`, CHANGELOG, HISTORIAL y novedades (completa las marcas «TODO» que deja; `npm test` falla mientras queden). Si otro PR se unió antes: `node scripts/nuevo-paso.mjs --renumerar <paso-nuevo>`.
+
 Cada paso es una versión. Vive en `docs/js/version.js`, con la forma `vMAYOR.MENOR.PARCHE`:
 
 | Sube | Cuándo | Ejemplo |
