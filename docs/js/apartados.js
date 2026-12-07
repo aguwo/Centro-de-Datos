@@ -158,8 +158,9 @@ export const APARTADOS = [
       { nombre: "Archivos", icono: "carpeta", columnas: [{ widgets: ["servidor-cabecera", "servidor-archivos"] }] },
       // Paso 220: cómo se usa Claude Code en el servidor y dónde se van los tokens (flujo.js).
       { nombre: "Flujo", icono: "resumen", columnas: [
-        { ancho: 2.2, widgets: ["flujo-alertas", "flujo-sesiones", "flujo-metas", "flujo-tendencia"] },
-        { ancho: 1.2, widgets: ["flujo-numeros", "flujo-herramientas"] },
+        // Paso 235: arriba los números de la semana y los días; después cómo gastar menos y las sesiones.
+        { ancho: 2.2, widgets: ["flujo-resumen", "flujo-dias", "flujo-alertas", "flujo-sesiones"] },
+        { ancho: 1.2, widgets: ["flujo-tendencia", "flujo-metas", "flujo-herramientas", "flujo-numeros"] },
       ] },
     ],
     icono: "chip",

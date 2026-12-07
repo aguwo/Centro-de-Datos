@@ -35,7 +35,7 @@ import { semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito,
 import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas } from "./finanzas.js";
 import { plantasConSed } from "./plantas.js";
 import { arbolDeCarpetas, carpetaAbierta, propiedadesCarpeta } from "./archivos.js";
-import { alertasFlujo, metasFlujo, tendenciaFlujo, sesionesFlujo, numerosFlujo, herramientasFlujo } from "./flujo.js";
+import { resumenFlujo, diasFlujo, alertasFlujo, metasFlujo, tendenciaFlujo, sesionesFlujo, numerosFlujo, herramientasFlujo } from "./flujo.js";
 import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServidor, sistemaServidor, procesosServidor, redServidor, tareasServidor, archivosServidor } from "./servidor.js";
 import { icono } from "./dibujos.js";
 import { guardarVista, vistaGuardada } from "./vistas.js";
@@ -114,10 +114,12 @@ export const WIDGETS = {
   "servidor-tareas": { titulo: "Tareas programadas", crear: tareasServidor }, // paso 137b
   "servidor-archivos": { nombre: "Archivos del servidor", crece: true, crear: archivosServidor }, // paso 137b
   // Paso 220: el flujo de trabajo con Claude Code (flujo.js)
-  "flujo-alertas": { titulo: "Dónde se van los tokens", crear: alertasFlujo },
+  "flujo-resumen": { titulo: "Tokens de la semana", crear: resumenFlujo }, // paso 235
+  "flujo-dias": { titulo: "Tokens por día", crear: diasFlujo }, // paso 235
+  "flujo-alertas": { titulo: "Cómo gastar menos", crear: alertasFlujo },
   "flujo-metas": { titulo: "Contra la meta", crear: metasFlujo },
-  "flujo-tendencia": { titulo: "Últimas semanas", crear: tendenciaFlujo },
-  "flujo-sesiones": { titulo: "Las sesiones más caras", crear: sesionesFlujo }, // paso 223
+  "flujo-tendencia": { titulo: "Por semana", crear: tendenciaFlujo },
+  "flujo-sesiones": { titulo: "Sesiones", crear: sesionesFlujo }, // paso 223; últimas o más caras desde el 235
   "flujo-numeros": { titulo: "La semana en números", crear: numerosFlujo },
   "flujo-herramientas": { titulo: "Lo que más llena el contexto", crear: herramientasFlujo },
   "modo":          { titulo: "Modo y color", crear: modo },

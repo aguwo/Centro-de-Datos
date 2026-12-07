@@ -76,9 +76,9 @@ export const etiquetaSemana = (lunes) => `${Number(lunes.slice(8))} ${MESES[Numb
 // La tendencia: una fila por semana (la última medición de cada semana, que cubre sus 7 días), de la más vieja a la
 // más nueva, hasta `cuantas` semanas.
 export function semanas(filas, cuantas = 6) {
-  const porSemana = new Map();
-  for (const f of [...(filas ?? [])].filter((x) => x?.dia && x.datos).sort((a, b) => a.dia.localeCompare(b.dia))) porSemana.set(lunesDe(f.dia), f);
-  return [...porSemana].slice(-cuantas).map(([lunes, { dia, datos: d }]) => ({
+  const ultimas = new Map();
+  for (const f of [...(filas ?? [])].filter((x) => x?.dia && x.datos).sort((a, b) => a.dia.localeCompare(b.dia))) ultimas.set(lunesDe(f.dia), f);
+  return [...ultimas].slice(-cuantas).map(([lunes, { dia, datos: d }]) => ({
     lunes, dia, etiqueta: etiquetaSemana(lunes), sesiones: d.sesiones ?? 0, tokens: d.tokens_leidos ?? 0,
     pct_largas: d.pct_leido_largas ?? null, largas_de_mas: largasDeMas(d),
     ctx_inicial_k: d.ctx_inicial_k ?? null, ctx_alto: d.ctx_inicial_k > (d.metas?.ctx_inicial_k ?? Infinity),
@@ -116,4 +116,120 @@ export function resumenDe(d) {
     ["Skills instaladas", d.skills_instaladas != null && num(d.skills_instaladas)],
     ["Ramas de la web por borrar", d.ramas_unidas != null && num(d.ramas_unidas), "Ya unidas a main"],
   ].filter(([, valor]) => valor);
+}
+
+// ── Paso 235: por día, por semana, últimas sesiones y recomendaciones ─────────────────────────────────────────────
+// medir.py trae desde el paso 235 `por_dia` (35 días), `por_semana` (lunes a domingo, sesiones contadas una vez),
+// `sesiones_recientes` (las 8 últimas) y `tokens_sobre_tope` (lo leído en turnos que ya pasaban el tope de contexto,
+// menos lo que se lee al empezar: lo que se habría ahorrado cortando a tiempo). Las mediciones viejas no lo traen.
+
+const DIAS_SEM = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const sumarDias = (dia, n) => { const t = new Date(dia + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const fechaCorta = (dia) => `${Number(dia.slice(8))} ${MESES[Number(dia.slice(5, 7)) - 1]}`;
+// «30 nov – 6 dic» (lunes a domingo).
+export const rangoSemana = (lunes) => `${fechaCorta(lunes)} – ${fechaCorta(sumarDias(lunes, 6))}`;
+export const diaConNombre = (dia) => `${DIAS_SEM[new Date(dia + "T00:00:00Z").getUTCDay()]} ${fechaCorta(dia)}`;
+const cambio = (a, b) => (b > 0 ? Math.round((100 * (a - b)) / b) : null);
+
+// Las semanas, de lunes a domingo, de la más vieja a la más nueva. La de `hoy` sale marcada «en curso».
+export function porSemana(d, hoy) {
+  const ss = (d?.por_semana ?? []).filter((s) => s?.lunes).sort((a, b) => a.lunes.localeCompare(b.lunes));
+  const actual = hoy ? lunesDe(hoy) : null;
+  return ss.map((s, i) => ({
+    lunes: s.lunes, rango: rangoSemana(s.lunes), tokens: s.tokens ?? 0, sesiones: s.sesiones ?? 0, turnos: s.turnos ?? 0,
+    dias_activos: s.dias_activos ?? 0, en_curso: s.lunes === actual,
+    // Contra la semana anterior solo si las dos están completas (una en curso siempre «baja»).
+    cambio_pct: i > 0 && s.lunes !== actual && ss[i - 1].lunes === sumarDias(s.lunes, -7) ? cambio(s.tokens, ss[i - 1].tokens) : null,
+  }));
+}
+
+// Los números de arriba: la última semana completa (la del 30 nov al 6 dic, por ejemplo) contra la anterior, y la en curso.
+export function resumenSemana(d, hoy) {
+  const ss = porSemana(d, hoy);
+  if (!ss.length) return null;
+  const cerradas = ss.filter((s) => !s.en_curso), sem = cerradas.at(-1) ?? ss.at(-1), curso = ss.find((s) => s.en_curso) ?? null;
+  return {
+    semana: sem, en_curso: curso && curso !== sem ? curso : null,
+    por_dia: sem.dias_activos ? sem.tokens / sem.dias_activos : null,
+    por_sesion: sem.sesiones ? sem.tokens / sem.sesiones : null,
+  };
+}
+
+// Los días de las últimas `cuantas` semanas (lunes a domingo, la en curso incluida), con 0 los días sin uso y
+// `futuro` los que todavía no llegan. `promedio`: el de los días con uso.
+export function porDia(d, hoy, cuantas = 3) {
+  const datos = new Map((d?.por_dia ?? []).map((x) => [x.dia, x]));
+  const desde = sumarDias(lunesDe(hoy), -7 * (cuantas - 1));
+  const dias = Array.from({ length: 7 * cuantas }, (_, i) => {
+    const dia = sumarDias(desde, i), x = datos.get(dia);
+    return { dia, nombre: diaConNombre(dia), tokens: x?.tokens ?? 0, sesiones: x?.sesiones ?? 0, turnos: x?.turnos ?? 0,
+      hoy: dia === hoy, futuro: dia > hoy, lunes: i % 7 === 0, semana: lunesDe(dia) };
+  });
+  const activos = dias.filter((x) => x.tokens > 0);
+  return { dias, tope: Math.max(1, ...dias.map((x) => x.tokens)),
+    promedio: activos.length ? activos.reduce((s, x) => s + x.tokens, 0) / activos.length : 0 };
+}
+
+// «hoy 14:22», «ayer 09:10», «sáb 5 dic 22:01» (en la hora de quien mira).
+export function cuando(iso, ahora = Date.now()) {
+  const t = new Date(iso);
+  if (isNaN(t)) return "";
+  const local = (x) => `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  const hora = `${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+  const dia = local(t), hoy = local(new Date(ahora)), ayer = local(new Date(ahora - 864e5));
+  return `${dia === hoy ? "hoy" : dia === ayer ? "ayer" : diaConNombre(dia)} ${hora}`;
+}
+const duracion = (a, b) => {
+  const min = Math.round((Date.parse(b) - Date.parse(a)) / 60_000);
+  return isNaN(min) ? null : min < 60 ? `${min} min` : `${num(min / 60, min < 600 ? 1 : 0)} h`;
+};
+
+// Las últimas sesiones (la más nueva primero): cuándo, cuánto leyeron y si se pasaron del tope de contexto.
+export function sesionesRecientes(d, ahora = Date.now()) {
+  const ss = (d?.sesiones_recientes ?? []).filter((s) => s?.tokens), tope = Math.max(1, ...ss.map((s) => s.tokens));
+  const max = d?.metas?.ctx_max_k ?? 200, tipica = d?.tokens_mediana;
+  return ss.map((s) => ({
+    pedido: s.pedido || "(sin mensaje inicial)", tokens: millones(s.tokens), ancho: (100 * s.tokens) / tope,
+    cuando: cuando(s.fin ?? s.inicio, ahora), larga: s.pico_k > max,
+    detalle: [`${num(s.turnos)} turnos`, duracion(s.inicio, s.fin), s.pico_k != null && `llegó a ${num(s.pico_k)} k`].filter(Boolean).join(" · "),
+    veces: tipica ? Math.round(s.tokens / tipica) : null,
+  }));
+}
+
+// Qué hacer para gastar menos, lo que más ahorra primero. Junta las alertas (lo que se pasó de su meta) con lo que se
+// ve en los datos aunque no tenga meta. Cada una: titulo, hacer, tono (alerta | aviso | idea) y ahorro (texto o null).
+export function recomendacionesDe(fila, hoy, ahora = Date.now()) {
+  const d = fila?.datos;
+  if (!d) return [];
+  const lista = alertasDe(fila, ahora).map((a) => ({ ...a, ahorro: null }));
+  const largas = lista.find((a) => a.clave === "sesiones_largas");
+  if (largas && d.tokens_sobre_tope > 0) largas.ahorro = `−${millones(d.tokens_sobre_tope)} ${d.dias === 7 ? "por semana" : `en ${d.dias} días`}`;
+  const peso = { alerta: 0, aviso: 1, idea: 2 };
+  return [...lista, ...extrasDe(d, hoy).sort((a, b) => peso[a.tono] - peso[b.tono])].map((r) => ({ ahorro: null, ...r }));
+}
+
+// Lo que se ve en los datos aunque no tenga meta.
+function extrasDe(d, hoy) {
+  const extra = [];
+  const ult = porSemana(d, hoy).filter((s) => !s.en_curso).at(-1);
+  if (ult?.cambio_pct >= 25) extra.push({ clave: "semana_sube", tono: "aviso",
+    titulo: `La semana del ${ult.rango} leyó ${num(ult.cambio_pct)} % más que la anterior`,
+    hacer: "Mira abajo qué días y qué sesiones la subieron: casi siempre son una o dos sesiones que se alargaron." });
+  const { dias, promedio } = porDia(d, hoy, 2), pico = dias.filter((x) => !x.futuro).sort((a, b) => b.tokens - a.tokens)[0];
+  if (pico && promedio && pico.tokens >= 1.8 * promedio) extra.push({ clave: "dia_pico", tono: "idea",
+    titulo: `El ${pico.nombre} leyó ${millones(pico.tokens)}, ${num(pico.tokens / promedio, 1)}× un día normal`,
+    hacer: `${num(pico.sesiones)} sesiones ese día. Los días de mucho trabajo, parte cada tarea en su propia sesión desde el principio.` });
+  if (d.sesiones_muchos_turnos > 0) extra.push({ clave: "turnos", tono: "aviso",
+    titulo: `${num(d.sesiones_muchos_turnos)} ${d.sesiones_muchos_turnos === 1 ? "sesión pasó" : "sesiones pasaron"} los ${num(d.metas?.turnos_max)} turnos`,
+    hacer: "Al cambiar de tema, /clear. Si necesitas lo anterior, pide un resumen corto y pégalo en la sesión nueva." });
+  if (d.sesiones_largas > d.sesiones / 4 && d.subagentes < d.sesiones / 4) extra.push({ clave: "subagentes", tono: "idea",
+    titulo: `Solo ${num(d.subagentes)} subagentes para ${num(d.sesiones)} sesiones`,
+    hacer: "Para buscar o revisar mucho, pide «usa un subagente»: lee aparte y te devuelve solo la conclusión." });
+  if (d.imagenes > 50) extra.push({ clave: "imagenes", tono: "idea",
+    titulo: `${num(d.imagenes)} capturas abiertas esta semana`,
+    hacer: "Cada una son ~1.300 tokens que se vuelven a leer en cada turno. Una pasada con capturar.sh y leer problemas.txt; abrir fotos solo de lo que falla." });
+  if (d.ramas_unidas > 5) extra.push({ clave: "ramas", tono: "idea",
+    titulo: `${num(d.ramas_unidas)} ramas de la web ya unidas siguen abiertas`,
+    hacer: "No gastan tokens, pero ensucian cada búsqueda en el repo: bórralas en GitHub." });
+  return extra;
 }
