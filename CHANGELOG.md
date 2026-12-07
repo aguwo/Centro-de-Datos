@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 232, el 6 y el 7 de diciembre de 2026.
+Pasos 204 a 233, el 6 y el 7 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -24,6 +24,13 @@ Pasos 204 a 232, el 6 y el 7 de diciembre de 2026.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
 - Flujo muestra las sesiones más caras, y las vistas elegidas reciben solas sus ventanas nuevas.
+
+### v0.12.29 · 7 de diciembre de 2026 · Color: colores parejos y texto que se lee sobre la foto
+
+- El color que eliges en Ajustes se ve un poco más oscuro en el texto en modo claro, y también los colores de «bien», «alerta» y «aviso», para que se lean aunque la foto de fondo sea oscura. Los botones siguen con el color tal cual.
+- En modo oscuro, el Grafito ahora se lee: el color del texto nunca queda más oscuro que el del Verde.
+- Los tonos suaves de un color (fondos al pasar, lo elegido, los bordes) salen de cinco medidas en toda la web. La interfaz pasa de 106 colores distintos a 20.
+- Los ejemplos dentro de los campos se ven igual en todos los navegadores.
 
 ### v0.12.28 · 7 de diciembre de 2026 · Movimiento parejo y tres tamaños de pantalla
 

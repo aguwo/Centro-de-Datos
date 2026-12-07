@@ -98,14 +98,20 @@ va en `--suave` y un tamaño menor que la cifra.
 
 ## Color
 
-- **Texto en tres niveles, no más:** `--texto` (lo principal), `--suave` (secundario, `.meta`) y `--tenue` (meta:
-  ejemplos dentro de campos, desactivado, ejes). Linear usa exactamente tres grises de texto.
+- **Texto en tres niveles, no más:** `--texto` (lo principal), `--suave` (secundario, `.meta`) y `--tenue` (lo que
+  no se lee de corrido: ejes, el borde de una casilla; pide 3:1, no 4.5). Los ejemplos dentro de campos (`::placeholder`)
+  van en `--suave`: se leen. Linear usa exactamente tres grises de texto.
 - **Interfaz:** `--linea` (divisiones), `--borde` (borde del vidrio), `--luz` (borde de luz), `--vidrio`, `--vidrio-fuerte`, `--acento` (texto
-  y bordes del color elegido), `--acento-fondo` + `--sobre-acento` (botón principal). Estados: `--bien`, `--alerta` /
+  y bordes del color elegido: en claro, el tono oscurecido al 80 % para que se lea; en oscuro, aclarado y nunca bajo
+  oklch l .76), `--acento-fondo` + `--sobre-acento` (botón principal). Estados: `--bien`, `--alerta` /
   `--alerta-suave`, `--aviso` / `--aviso-suave`. Todas cambian solas en oscuro.
 - **Sobre la foto:** `--blanco`, `--negro` y sus transparencias `--blanco-12 … -90`, `--negro-08 … -60`. Texto directo
   sobre la foto lleva `.sobre-foto` (blanco con sombra suave).
-- **Tonos de un color:** `color-mix(in oklch, var(--acento) 16%, transparent)` en vez de inventar uno nuevo.
+- **Tonos de un color:** `color-mix(in srgb, var(--acento) 16%, transparent)` en vez de inventar uno nuevo, con
+  **5, 8, 16, 30 o 55 %** y nada más: 5 y 8 para el fondo al pasar o elegido, 16 para lo marcado, 30 para bordes
+  suaves y 55 para bordes fuertes. Sobre transparent o un vidrio, nunca sobre `--linea`. La interfaz usa así 20
+  colores distintos (meta ≤ 20, la mide `diseno.sh revisar`); los tonos del color de cada tipo (`--c`) usan la misma
+  escala pero no cuentan.
 - **No son de la interfaz:** marcas (`--marca-*`), dibujos de muestra (`--muestra-*`), el arcoíris del selector de color,
   el oro del asistente. Tienen nombre para que nadie los use en otra cosa.
 - El color de cada tipo llega desde el JavaScript como `--c`.
@@ -118,7 +124,9 @@ o una palabra: el color solo no basta.
 
 **Contraste.** Texto normal ≥ 4.5:1 y texto grande o íconos ≥ 3:1 (WCAG AA), medido sobre la parte **más clara y
 la más oscura** de la foto, no sobre un fondo liso. Para decidir entre dos grises sobre vidrio, APCA
-([apcacontrast.com](https://apcacontrast.com)): Lc 60 o más para texto normal.
+([apcacontrast.com](https://apcacontrast.com)): Lc 60 o más para texto normal. `diseno.sh contraste` lo mide en claro y oscuro, sobre `--vidrio` y
+`--vidrio-fuerte`, con los ocho tonos de Ajustes; en el paso 233 todo llega (el peor caso: el acento Naranja en
+claro, 4.89:1).
 
 ## El vidrio
 
@@ -356,7 +364,9 @@ Un paso (un PR) por línea, en este orden, porque los primeros se notan más con
    altos a mano 22 → 2 variables).
 4. **Movimiento y cortes:** duraciones a las cuatro variables (21 → 4) y `@media` a 520 / 700 / 900. Hecho en el
    paso 232 (duraciones a mano 21 → 0: cuatro tiempos y cuatro ritmos de lo que se repite; cortes 8 → 3).
-5. **Color:** los colores sueltos a variables (≤ 20 de interfaz) y el contraste medido sobre la foto.
+5. **Color:** los colores sueltos a variables (≤ 20 de interfaz) y el contraste medido sobre la foto. Hecho en el
+   paso 233 (colores distintos 106 → 20 de interfaz + 34 de datos y adornos; `--tenue`; contraste que no llegaba
+   19 → 0: acento, `--bien`, `--alerta` y `--aviso` más oscuros en claro y el acento oscuro con claridad mínima).
 6. **Vacíos y cargando:** ventanas que se encogen cuando están vacías y esqueletos donde algo tarda.
 
 ## Cómo agregar algo

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.29",
+    "fecha": "2026-12-07",
+    "titulo": "Texto que se lee sobre cualquier foto",
+    "texto": "El color que eliges en Ajustes se ve en el texto un poco más oscuro en modo claro, para que se lea aunque la foto de fondo sea oscura. Los tonos suaves del color son los mismos en toda la web, y el Grafito ahora se lee también en modo oscuro.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.28",
     "fecha": "2026-12-07",
     "titulo": "Movimiento parejo y tres tamaños de pantalla",
