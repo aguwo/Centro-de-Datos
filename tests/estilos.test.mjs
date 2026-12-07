@@ -361,11 +361,11 @@ test("cargando: esqueleto que aparece a los 300 ms y late, quieto con movimiento
   assert.deepEqual(malas, [], "un «Cargando…» en texto; usa esqueleto() de base.js");
 });
 
-test("vacío: una ventana que crece se encoge a su vacío entero", () => {
-  const r = hojas.find((h) => h.selector === ".columna > .crece:has(.vacio.entero)");
-  assert.ok(r && valorEn(r.cuerpo, "flex") === "none" && valorEn(r.cuerpo, "min-height") === "0", "falta .columna > .crece:has(.vacio.entero) { flex: none; min-height: 0 }");
-  const u = hojas.find((h) => h.selector === ".escena-bloques .columna > .ventana:last-child:has(.vacio.entero)");
-  assert.ok(u && valorEn(u.cuerpo, "flex") === "none", "la última ventana de un bloque también se encoge si está vacía");
+test("vacío: una ventana que crece se encoge a su vacío entero si hay algo debajo", () => {
+  const r = hojas.find((h) => h.selector === ".columna > .crece:not(:last-child):has(.vacio.entero)");
+  assert.ok(r && valorEn(r.cuerpo, "flex") === "none" && valorEn(r.cuerpo, "min-height") === "0", "falta .columna > .crece:not(:last-child):has(.vacio.entero) { flex: none; min-height: 0 }");
+  // La última de la columna sigue llenándola (encogida dejaba un hueco al fondo: lo vio Agustín el 7-dic).
+  assert.ok(!hojas.some((h) => /:last-child:has\(\.vacio\.entero\)/.test(h.selector)), "la última ventana de una columna no se encoge");
   // Cada ventana que crece (widgets.js, crece: true) tiene su vacío entero, salvo las que nunca quedan vacías.
   const NUNCA_VACIAS = new Set(["tu-dia", "dias", "servidor-archivos"]); // una agenda con sus horas, los 7 días, el árbol del servidor
   const js = (f) => readFileSync(new URL("../docs/js/" + f, import.meta.url), "utf8");

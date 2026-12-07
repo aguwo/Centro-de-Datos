@@ -29,7 +29,7 @@ Pasos 204 a 236, el 6 y el 7 de diciembre de 2026.
 
 - Mientras llegan tus datos al abrir la web, cada ventana muestra la forma gris de lo que viene en vez de «Nada para hoy», que después se llenaba. Lo mismo al abrir el chat de Martita, el flujo de trabajo y un archivo del servidor.
 - Si algo llega en menos de 0,3 segundos no se muestra nada de eso: así no parpadea.
-- Una ventana vacía (tareas, movimientos, ahorro, suscripciones, una carpeta) ya no ocupa todo el alto: se achica a su mensaje.
+- Una ventana vacía (tareas, movimientos, ahorro, suscripciones, una carpeta) ya no empuja hacia abajo lo que viene después: se achica a su mensaje y lo de abajo sube. Si es la última de su columna, sigue llegando al fondo para que las columnas terminen parejas.
 
 ### v0.12.31 · 7 de diciembre de 2026 · Flujo: tokens por día, por semana y cómo gastar menos
 
