@@ -386,6 +386,10 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .chat-pie .escuchar[data-estado="sonando"] svg { width: 12px; height: 12px; margin: 1px; }
 @media (prefers-reduced-motion: reduce) { .chat-pie .escuchar svg { animation: none !important; } }
 .chat-pie .fallo { color: var(--alerta); }
+.chat-pie .hizo.borro::before { background: var(--alerta); }
+.chat-confirmar { display: flex; gap: 8px; align-self: flex-start; margin: 6px 0 2px 4px; animation: chat-llega var(--pausado) ease both; }
+.chat-confirmar button { padding: 6px 14px; border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 600; background: var(--vidrio-fuerte); }
+.chat-confirmar button.peligro { color: var(--alerta); border-color: color-mix(in srgb, var(--alerta) 55%, transparent); background: var(--alerta-suave); }
 .chat-pie .reintentar { color: var(--alerta); background: var(--alerta-suave); padding: 1px 8px; }
 
 .chat-espera { display: flex; align-items: center; gap: 8px; align-self: flex-start; margin-top: 8px; font-size: var(--letra-s); color: var(--suave); animation: chat-llega var(--pausado) ease both; }
@@ -421,7 +425,7 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
   .chat-escribir textarea { font-size: var(--letra-l); } /* menos de 16 px y el iPhone acerca la página al escribir */
 }
 @media (prefers-reduced-motion: reduce) {
-  .dock button.martita .luz, .dock button.martita::after, .chat-msg, .chat-espera, .chat-espera .puntos i, .chat-avisos li, .chat-hola .luz, #martita.pensando .chat-cara .luz { animation: none !important; }
+  .dock button.martita .luz, .dock button.martita::after, .chat-msg, .chat-espera, .chat-confirmar, .chat-espera .puntos i, .chat-avisos li, .chat-hola .luz, #martita.pensando .chat-cara .luz { animation: none !important; }
 }
 
 /* Paso 122: cómo se porta la barra (Ajustes → Barra lateral; :root[data-comportamiento]). carcasa.js (barraViva) le

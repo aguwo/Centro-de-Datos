@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.21",
+    "fecha": "2026-12-06",
+    "titulo": "Martita te pregunta antes de borrar",
+    "texto": "Cuando Martita te propone borrar algo en el chat, bajo su pregunta salen dos botones: «Sí, bórralo» y «No, déjalo». Lo que borró queda marcado en rojo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.20",
     "fecha": "2026-12-06",
     "titulo": "Conectar tu IA ya no falla",
