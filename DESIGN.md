@@ -37,6 +37,10 @@ Números de `diseno.sh revisar` (6-dic-2026) contra lo que usan las referencias.
 | Desenfoques del vidrio | 2, siguiendo a Ajustes (paso 229; antes 7 distintos) | 2 | Apple 2 · Linear 1 |
 | Duraciones de animación | 21 | 4 (+ las que se repiten) | Things 2 · Linear ~4 |
 | Cortes de pantalla | 8 | 3 | — |
+| `:hover` fuera de `(hover: hover)` | 0 (paso 230; antes 99) | 0 | Apple · Linear · shadcn |
+| Presionado (`:active`) distintos | 1: `scale: var(--presionado)` (paso 230; antes 5) | 1 | Apple 1 · shadcn 1 |
+| Opacidades de desactivado | 1: `var(--desactivado)` + 3 con opacidad 1 a propósito (paso 230; antes 4 distintas: .3, .35, .45 y .55) | 1 | shadcn 1 · Geist 1 |
+| Altos de botones y campos a mano | 0: `--alto-control` y `--alto-chico`, salvo dock, cajón, minimapa, asa, casillas y «Anotar»; los botones de tamaño fijo (redondos, íconos) anulan el mínimo en una sola lista (paso 230; antes 22) | 2 variables | Apple 2 (32/44) · Linear 2 |
 
 ## Letra
 
@@ -216,8 +220,8 @@ Curvas: `--curva` (salida suave, la de siempre) y `--curva-rebote` (algo que lle
 
 - **Salir es más rápido que entrar.** Lo que se cierra usa el tiempo de abajo (un panel abre en `--pausado` y cierra en
   `--normal`). Nadie quiere esperar que algo se vaya.
-- **Presionar se siente.** Un botón al presionarlo se achica un poco (`scale(.97)` en `--rapido`). Hoy solo 5 reglas
-  usan `:active`.
+- **Presionar se siente.** Un botón al presionarlo se achica un poco (`scale: var(--presionado)`, .97, en `--rapido`; con movimiento reducido no se achica). Desde el paso 230 es una sola
+  regla para todos los botones.
 - **Solo `transform` y `opacity`.** No se anima `width`, `height`, `top` ni `blur`: tironean.
 - **Con propósito.** Algo se mueve para mostrar de dónde viene o adónde va, no para adornar. Nada pasa de `--lento`,
   salvo el parallax del fondo y lo que se repite (pulsos, brillos), que pueden tener su tiempo.
@@ -230,12 +234,12 @@ Todo lo que se puede tocar tiene estos estados, y se ven iguales en toda la web:
 | Estado | Cómo se ve |
 | --- | --- |
 | Reposo | lo de siempre |
-| Al pasar el mouse | fondo `--linea` (o un poco más claro si ya tiene fondo); solo con `(hover: hover)` |
-| Presionado | `scale(.97)` y fondo un poco más fuerte |
+| Al pasar el mouse | fondo `--linea` (o un poco más claro si ya tiene fondo); **siempre dentro de `@media (hover: hover)`**, para que no se quede pegado al tocar. Lo que solo aparece al pasar el mouse tiene su versión visible en `(pointer: coarse)` o `(hover: none)` |
+| Presionado | `scale: var(--presionado)` (.97), uno solo para todos los botones (la propiedad `scale` se suma a cualquier `transform` que tenga) |
 | Foco con teclado | anillo de 2 px en `--acento`, separado 2 px (`:focus-visible`, ya está en todo) |
 | Seleccionado | `aria-pressed` / `aria-current`: fondo `--vidrio-fuerte` y peso 600 (como `.segmento`) |
-| Desactivado | `opacity: .45`, sin efecto al pasar, `cursor: not-allowed`; con `disabled`, no solo con estilo |
-| Cargando | el botón mantiene su ancho y su texto, con `aria-busy="true"`; no se puede volver a tocar |
+| Desactivado | `opacity: var(--desactivado)` (.45) y `cursor: not-allowed`; el botón suma `pointer-events: none` (sin efecto al pasar ni al apretar), el campo no, para que se lea su aviso (`title`) al pasar; con `disabled` o `aria-disabled="true"`, no solo con estilo. Opacidad 1 a propósito solo en la nota del portal, el título de un momento vacío y la fila de un archivo protegido (que muestra su aviso al pasar) |
+| Cargando | `ocupado(boton, trabajo)` de `base.js` le pone `aria-busy="true"` y `disabled`: mantiene su ancho y su texto, late suave (`@keyframes cargando`, quieto con movimiento reducido) y no se puede volver a tocar |
 | Error | borde y texto en `--alerta`, con la explicación debajo |
 
 ## Componentes
@@ -248,9 +252,11 @@ Antes de crear uno, busca si ya existe. Estos son los de la web:
 - `button.redondo`: solo ícono o símbolo, 32 × 32, sin borde. Siempre con `aria-label`.
 - `button.peligro`: borrar o salir; texto `--alerta`, sin borde. Pide confirmar si no se puede deshacer.
 - `.pildora`: filtros y acciones chicas dentro de una ventana («Agregar +»).
-- Alto fijo (meta): 32 px con mouse, 44 px con dedo. Ícono a la izquierda del texto, 16 px, separado 6 px.
+- Alto fijo: `--alto-control`, 32 px con mouse y 44 px con dedo (`@media (pointer: coarse)`); crece con el tamaño de
+  Ajustes. Los compactos (`.segmento`, `.pildoras`, `.pildora`, `button.chico`, migas, filas del árbol) usan
+  `--alto-chico` (24 / 32 px). Ícono a la izquierda del texto, 16 px, separado 6 px.
 
-**Campos** (`input`, `select`, `textarea`). Heredan la letra. Meta: alto 32 px, esquina `--radio-s`, fondo un tinte
+**Campos** (`input`, `select`, `textarea`). Heredan la letra. Alto `--alto-control`, como los botones. Meta: esquina `--radio-s`, fondo un tinte
 de `--linea`, borde `--borde`; al enfocarlos, el anillo de foco. El texto de ejemplo en `--tenue`. La etiqueta va
 arriba y siempre existe (el ejemplo dentro del campo no es una etiqueta). El error va debajo, en `--alerta`, diciendo
 cómo arreglarlo.
@@ -334,6 +340,8 @@ Un paso (un PR) por línea, en este orden, porque los primeros se notan más con
    paso 229 (sombras que elevan 10 → 4 + anillo, desenfoques 7 → 2; el 32 y el 8 de antes contaban también anillos y
    valores repetidos con otra forma).
 3. **Estados:** presionado, desactivado y cargando parejos; alto de botones y campos; efectos al pasar solo con mouse.
+   Hecho en el paso 230 (`:hover` fuera de `(hover: hover)` 99 → 0, `:active` 5 → 1, opacidades de desactivado 4 → 1,
+   altos a mano 22 → 2 variables).
 4. **Movimiento y cortes:** duraciones a las cuatro variables (21 → 4) y `@media` a 520 / 700 / 900.
 5. **Color:** los colores sueltos a variables (≤ 20 de interfaz) y el contraste medido sobre la foto.
 6. **Vacíos y cargando:** ventanas que se encogen cuando están vacías y esqueletos donde algo tarda.

@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 229, el 6 y el 7 de diciembre de 2026.
+Pasos 204 a 230, el 6 y el 7 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -24,6 +24,14 @@ Pasos 204 a 229, el 6 y el 7 de diciembre de 2026.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
 - Flujo muestra las sesiones más caras, y las vistas elegidas reciben solas sus ventanas nuevas.
+
+### v0.12.26 · 7 de diciembre de 2026 · Botones y campos que responden igual en toda la web
+
+- Los botones y los campos tienen el mismo alto en toda la web: 32 px con mouse y 44 px en el teléfono y la tableta, que es lo que pide un dedo. Los compactos (segmentos, píldoras, migas) tienen un alto chico propio. Todo crece con el tamaño de Ajustes.
+- Al apretar, un botón se achica un poco, igual en todas partes. Un botón desactivado se ve apagado con la misma transparencia en todos lados y no se puede tocar. Un campo bloqueado sigue mostrando su aviso al pasar el mouse.
+- Los botones redondos (el día del calendario, marcar una tarea, cerrar) mantienen su forma, también en el teléfono.
+- Mientras un botón trabaja (enviar un reporte, guardar un gasto, crear una cuenta, desconectar una IA, cargar mensajes anteriores) late suave, no cambia de tamaño y no se puede apretar dos veces. Con movimiento reducido no late.
+- En el teléfono, los efectos de pasar el mouse ya no se quedan pegados después de tocar.
 
 ### v0.12.25 · 7 de diciembre de 2026 · Vidrio y profundidad
 

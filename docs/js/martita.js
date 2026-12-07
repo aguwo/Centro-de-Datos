@@ -19,7 +19,7 @@
 //
 // Avisos: una función más en AVISOS. Devuelve una lista de { icono, tono, texto, boton, hacer }.
 // tono: "alerta" (rojo), "aviso" (amarillo) o "acento"; los más urgentes van primero.
-import { db, el, $, avisar, sesion } from "./base.js";
+import { db, el, $, avisar, sesion, ocupado } from "./base.js";
 import { icono } from "./dibujos.js";
 import { APARTADOS } from "./apartados.js";
 import { ir, cajon, pendientesDeApartados } from "./carcasa.js";
@@ -560,8 +560,7 @@ function vacio() {
 
 async function anteriores(e) {
   const lista = $("chat-mensajes"), alto = lista.scrollHeight;
-  e.target.disabled = true;
-  await traer(ordenados()[0]?.creado);
+  await ocupado(e.currentTarget, () => traer(ordenados()[0]?.creado));
   lista.scrollTop += lista.scrollHeight - alto; // que no salte: lo que estabas leyendo queda en su lugar
 }
 

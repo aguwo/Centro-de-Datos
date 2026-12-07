@@ -53,6 +53,14 @@ export function el(tag, props = {}, ...hijos) {
   return x;
 }
 
+// Un botón que está trabajando (paso 230): queda «cargando» (aria-busy, late suave en el CSS), no se vuelve a tocar
+// y conserva su texto y su ancho. Al terminar, bien o mal, vuelve a estar disponible. Devuelve lo que devuelva trabajo().
+export async function ocupado(boton, trabajo) {
+  boton.setAttribute("aria-busy", "true");
+  boton.disabled = true;
+  try { return await trabajo(); } finally { boton.removeAttribute("aria-busy"); boton.disabled = false; }
+}
+
 // Un texto que se escribe encima (un título, un post-it). Enter o salir guarda; Escape deshace.
 // alTerminar(texto) recibe lo escrito, ya sin espacios sobrantes.
 // ¿Estás escribiendo dentro de este elemento? (un campo o un texto editable con el cursor adentro).

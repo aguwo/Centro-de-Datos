@@ -33,7 +33,7 @@
 //                       (registros "transferencia": de nodo_id hacia otro_id)
 //   cobros              cada suscripción cobra cada semana, mes o año desde su «Fecha de cobro» o, si no la tiene,
 //                       desde su último cobro en tus gastos (un gasto cuyo título la nombra)
-import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo, conRegistro } from "./base.js";
+import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo, conRegistro, ocupado } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, lunes, conHoraISO } from "./fechas.js";
 import { icono, elegir } from "./dibujos.js";
 import { cambiar, cambiarProps, crear } from "./acciones.js";
@@ -334,9 +334,8 @@ const areaDeFinanzas = () => areaDe(deTipo("cuenta")[0]?.id ?? deTipo("categoria
 // Crear una cuenta en un toque (para quien empieza sin ninguna). Devuelve su id.
 const crearCuenta = (titulo) => crear("cuenta", { titulo }, { dentro: areaDeFinanzas(), enfocar: false });
 const botonCrearCuenta = (titulo, alCrear) => el("button", { className: "principal", textContent: `Crear la cuenta «${titulo}»`, onclick: async (e) => {
-  e.target.disabled = true;
-  const id = await crearCuenta(titulo);
-  if (id) alCrear?.(id); else e.target.disabled = false;
+  const boton = e.currentTarget, id = await ocupado(boton, () => crearCuenta(titulo));
+  if (id) { boton.disabled = true; alCrear?.(id); } // creada: no se crea dos veces mientras se redibuja
 } });
 
 // Cada cuenta con su saldo. «Ajustar» deja escribir lo que dice el banco: se corrige el saldo inicial para que cuadre
@@ -555,11 +554,12 @@ export function anotar(tipo = "gasto", { monto = 0, titulo = "" } = {}) {
     pie();
   }
   async function guardar() {
-    boton.disabled = true;
-    const fecha = f.cuando === "hoy" ? undefined : f.cuando === "ayer" ? new Date(Date.now() - 864e5).toISOString() : conHoraISO(f.cuando, 12), cuenta = datos.nodo.get(f.cuenta);
-    const ok = f.tipo === "ahorro" ? await moverAAhorro(f.monto, cuenta, fecha)
-      : await escribir(db.from("registros").insert({ clase: f.tipo, titulo: f.titulo.trim() || (f.tipo === "gasto" ? f.categoria?.titulo ?? "Gasto" : "Ingreso"), valor: f.monto, unidad: "CLP",
-        nodo_id: cuenta.id, otro_id: f.tipo === "gasto" ? f.categoria?.id ?? null : null, ...(fecha && { fecha }) }));
+    const ok = await ocupado(boton, async () => {
+      const fecha = f.cuando === "hoy" ? undefined : f.cuando === "ayer" ? new Date(Date.now() - 864e5).toISOString() : conHoraISO(f.cuando, 12), cuenta = datos.nodo.get(f.cuenta);
+      return f.tipo === "ahorro" ? moverAAhorro(f.monto, cuenta, fecha)
+        : escribir(db.from("registros").insert({ clase: f.tipo, titulo: f.titulo.trim() || (f.tipo === "gasto" ? f.categoria?.titulo ?? "Gasto" : "Ingreso"), valor: f.monto, unidad: "CLP",
+          nodo_id: cuenta.id, otro_id: f.tipo === "gasto" ? f.categoria?.id ?? null : null, ...(fecha && { fecha }) }));
+    });
     ok ? d.close() : pie();
   }
   dibujar();

@@ -9,7 +9,7 @@
 //                  «reportes»: { avisados: [ids] }).
 // Sin tope de reportes (decisión de Agustín, 6-dic). La base pone la seguridad: cada cuenta ve solo lo suyo. No van a GitHub (repo público).
 // Todo lo escrito se pone con textContent: nunca como HTML.
-import { db, el, avisar, sesion, nombreDe, irA, erroresRecientes, anotarError } from "./base.js";
+import { db, el, avisar, sesion, nombreDe, irA, erroresRecientes, anotarError, ocupado } from "./base.js";
 import { VERSION } from "./version.js";
 import { apartadoActual } from "./carcasa.js";
 import { APARTADOS } from "./apartados.js";
@@ -155,11 +155,10 @@ export function abrirReporte() { // el error del aviso ya quedó en erroresRecie
   const formulario = el("form", { className: "rep-forma", onsubmit: async (e) => {
     e.preventDefault();
     if (!quePaso.value.trim()) return quePaso.focus();
-    enviar.disabled = true; enviar.classList.add("enviando"); enviar.firstChild.textContent = "Enviando";
-    const ok = await guardar({ clase, que_paso: quePaso.value.trim(),
+    const ok = await ocupado(enviar, () => guardar({ clase, que_paso: quePaso.value.trim(),
       que_esperabas: clase === "error" ? queEsperabas.value.trim() : "",
-      gravedad: clase === "error" ? gravedad : null, contexto: c }, archivo);
-    enviar.classList.remove("enviando"); enviar.firstChild.textContent = "Enviar"; listo();
+      gravedad: clase === "error" ? gravedad : null, contexto: c }, archivo));
+    listo();
     if (!ok) return;
     document.dispatchEvent(new Event("reportes"));
     gracias();
