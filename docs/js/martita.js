@@ -19,7 +19,8 @@
 //
 // Avisos: una función más en AVISOS. Devuelve una lista de { icono, tono, texto, boton, hacer }.
 // tono: "alerta" (rojo), "aviso" (amarillo) o "acento"; los más urgentes van primero.
-import { db, el, $, avisar, sesion, ocupado, esqueleto } from "./base.js";
+import { db, el, $, avisar, sesion, ocupado } from "./base.js";
+import { cargando, faltaPara } from "./carga.js";
 import { icono } from "./dibujos.js";
 import { APARTADOS } from "./apartados.js";
 import { ir, cajon, pendientesDeApartados } from "./carcasa.js";
@@ -312,6 +313,7 @@ function soloDelDueno() {
     el("button", { type: "button", className: "pildora", textContent: "Conectar tu IA", onclick: () => { cajon("martita", false); ir("ajustes"); } }));
 }
 
+let esperaCarga;
 function dibujarMensajes() {
   const lista = $("chat-mensajes");
   if (!lista) return;
@@ -322,10 +324,13 @@ function dibujarMensajes() {
     return dibujarEstado();
   }
   lista.querySelector(".chat-solo-dueno")?.remove();
+  // Paso 238: si el logo de carga alcanzó a verse, se queda al menos 500 ms (carga.js); al irse, los mensajes suben uno tras otro.
+  const carga = elementos.get("cargando")?.x, llegando = C.cargado && !!carga?.isConnected;
+  if (llegando && faltaPara(carga.desde)) { clearTimeout(esperaCarga); esperaCarga = setTimeout(dibujarMensajes, faltaPara(carga.desde)); return; }
   const estabaAbajo = cerca(), antes = lista.lastElementChild;
   const hijos = [];
   if (C.error) hijos.push(pieza("error", C.error, () => el("p", { className: "chat-error", role: "alert", textContent: C.error })));
-  else if (!C.cargado) hijos.push(pieza("cargando", "", () => esqueleto(4, "chat"))); // paso 236: burbujas grises, no «Cargando…»
+  else if (!C.cargado) hijos.push(pieza("cargando", "", () => cargando("Trayendo la conversación…"))); // paso 238: el logo del asistente
   else if (!C.filas.size) hijos.push(pieza("vacio", "", vacio));
   if (C.hayMas) hijos.push(pieza("mas", "", () => el("button", { type: "button", className: "chat-mas", textContent: "Ver mensajes anteriores", onclick: anteriores })));
   let dia = "";
@@ -352,6 +357,7 @@ function dibujarMensajes() {
   // Se ponen en orden moviendo solo lo que no está en su lugar.
   hijos.forEach((x, i) => { if (lista.children[i] !== x) lista.insertBefore(x, lista.children[i] ?? null); });
   while (lista.children.length > hijos.length) lista.lastElementChild.remove();
+  if (llegando) hijos.filter((x) => x.classList.contains("chat-msg")).slice(-10).forEach((x, i) => x.style.setProperty("--i", i)); // 50 ms entre uno y otro
   for (const [clave, v] of elementos) if (!v.x.isConnected) elementos.delete(clave);
   dibujarEstado();
   // Si estabas abajo, se queda abajo; si estabas leyendo más arriba y llegó algo, aparece «Mensajes nuevos».
