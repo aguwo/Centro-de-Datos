@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 230, el 6 y el 7 de diciembre de 2026.
+Pasos 204 a 231, el 6 y el 7 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -24,6 +24,13 @@ Pasos 204 a 230, el 6 y el 7 de diciembre de 2026.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
 - Flujo muestra las sesiones más caras, y las vistas elegidas reciben solas sus ventanas nuevas.
+
+### v0.12.27 · 7 de diciembre de 2026 · El ojo de Martita te mira
+
+- El ojo de Martita (su logo en la barra, en su cajón y en Ajustes) ya no tiene el anillo de afuera: quedan el iris de luces y la pupila.
+- La pupila sigue al mouse (o al dedo), pestañea de vez en cuando y cuando la tocas.
+- Tiene emociones: se sorprende si la tocas, se pone contenta (ojo en «^») si la tocas tres veces o cuando te acaba de responder, mira hacia arriba con el iris girando mientras piensa y se queda dormida si nadie mueve el mouse en un minuto.
+- Si no te mueves, mira para el lado de vez en cuando. Con movimiento reducido se queda quieta.
 
 ### v0.12.26 · 7 de diciembre de 2026 · Botones y campos que responden igual en toda la web
 
