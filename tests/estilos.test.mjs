@@ -45,10 +45,76 @@ test("los colores tienen nombre", () => {
   fallas((d) => sueltos(d.valor), "color a mano; usa una variable de color (o agrégala en :root)");
 });
 
+// Paso 229: vidrio y profundidad. Cuatro sombras en capas (--sombra, --sombra-s|m|l), el anillo del foco (--anillo),
+// el borde de luz (--borde-luz) y dos desenfoques (--desenfoque y --desenfoque-s), todos en :root y siguiendo a Ajustes.
+const capas = (v) => {           // separa "a, b" sin cortar dentro de paréntesis
+  const out = []; let nivel = 0, desde = 0;
+  for (let i = 0; i < v.length; i++) {
+    if (v[i] === "(") nivel++; else if (v[i] === ")") nivel--;
+    else if (v[i] === "," && nivel === 0) { out.push(v.slice(desde, i).trim()); desde = i + 1; }
+  }
+  return [...out, v.slice(desde).trim()];
+};
+// Una capa eleva si tiene desenfoque (tercer largo > 0). Los anillos (0 0 0 Npx), los bordes por dentro (inset) y las
+// líneas sin desenfoque (0 -1px 0 …, 3px 0 0 …) no son elevación: marcan estado, selección o separan, y van a mano.
+const eleva = (c) => {
+  if (/\binset\b/.test(c) || /^var\([^()]*\)$/.test(c)) return false;
+  const largos = c.replace(/[a-z-]+\((?:[^()]|\([^()]*\))*\)|#[0-9a-f]{3,8}\b/gi, " ")   // fuera el color, esté donde esté
+    .split(/\s+/).filter((x) => /^-?[\d.]+(px|rem|em)?$/.test(x));
+  return largos.length >= 3 && parseFloat(largos[2]) > 0;
+};
+test("eleva() reconoce una sombra con desenfoque, con el color antes o después", () => {
+  const casos = { "0 4px 12px rgb(0 0 0 / .2)": true, "rgb(0 0 0 / .2) 0 4px 12px": true, "var(--x) 0 4px 12px": true,
+    "color-mix(in srgb, var(--c) 28%, transparent) 0 14px 34px": true, "#000 0 2px 8px": true, "var(--sombra-m)": false,
+    "0 0 0 3px var(--anillo-c)": false, "inset 0 1px 0 var(--luz)": false, "0 -1px 0 var(--linea)": false, "3px 0 0 var(--acento)": false };
+  for (const [c, esperado] of Object.entries(casos)) assert.equal(eleva(c), esperado, c);
+});
+const raiz = [...sinComentarios.matchAll(/(?:^|\n)\s*(?:@media[^{]*\{\s*)?:root[^{]*\{([^{}]*)\}/g)].map((m) => m[1]).join(";");
+const definiciones = (nombre) => [...raiz.matchAll(new RegExp(`(?<![\\w-])--${nombre}\\s*:\\s*([^;]+)`, "g"))].map((m) => m[1].trim());
+// Reglas sin anidar (las de dentro de @media también), con su selector y sus declaraciones.
+const reglas = [...sinComentarios.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+  selector: m[1].trim(), cuerpo: m[2], linea: sinComentarios.slice(0, m.index + m[0].indexOf(m[1].trim())).split("\n").length,
+}));
+const valorEn = (cuerpo, prop) => cuerpo.match(new RegExp(`(?:^|[;\\s])${prop}\\s*:\\s*([^;]+)`))?.[1].trim();
+
 test("las sombras que elevan usan --sombra-*", () => {
-  // Los anillos (0 0 0 Npx …), los bordes de color por dentro (inset) y las de color de un tipo sí van a mano.
-  fallas((d) => d.prop === "box-shadow" && !/inset|var\(|color-mix|^none/.test(d.valor) && /\d+px/.test(d.valor),
+  // Nada de brillos de color: lo que flota usa una de las cuatro sombras; lo demás (anillos, inset, líneas) no eleva.
+  fallas((d) => d.prop === "box-shadow" && capas(d.valor).some(eleva),
     "sombra a mano; usa var(--sombra), var(--sombra-s|m|l)");
+});
+
+test("cuatro sombras en capas en :root, también en modo oscuro", () => {
+  const nombres = new Set([...raiz.matchAll(/(?<![\w-])--(sombra[\w-]*)\s*:/g)].map((m) => m[1]));
+  assert.deepEqual([...nombres].sort(), ["sombra", "sombra-l", "sombra-m", "sombra-s"]);
+  for (const n of nombres) for (const v of definiciones(n))
+    assert.ok(capas(v).length >= 2, `--${n} debe tener dos capas (contacto + ambiente): ${v}`);
+  assert.ok(definiciones("sombra").length >= 2, "falta la --sombra del modo oscuro");
+});
+
+test("el anillo del foco es uno solo: var(--anillo)", () => {
+  fallas((d) => d.prop === "box-shadow" && /0 0 0 3px color-mix\(in srgb, var\(--acento\)/.test(d.valor),
+    "anillo de foco a mano; usa var(--anillo)");
+});
+
+test("dos desenfoques, con su -webkit-, que siguen a Ajustes", () => {
+  const BIEN = ["none", "blur(var(--desenfoque)) saturate(170%)", "blur(var(--desenfoque-s)) saturate(170%)"];
+  fallas((d) => /^(-webkit-)?backdrop-filter$/.test(d.prop) && !BIEN.includes(d.valor),
+    "desenfoque a mano; usa blur(var(--desenfoque)) o blur(var(--desenfoque-s)) con saturate(170%)");
+  const sinPar = reglas.filter((r) => valorEn(r.cuerpo, "backdrop-filter") !== valorEn(r.cuerpo, "-webkit-backdrop-filter"))
+    .map((r) => `  línea ${r.linea}: ${r.selector}`);
+  assert.deepEqual(sinPar, [], `backdrop-filter sin su -webkit- igual (Safari):\n${sinPar.join("\n")}`);
+  // Ajustes manda: el fino sale del grueso (0 apaga los dos) y el vidrio grueso usa el tinte del tema.
+  assert.match(definiciones("desenfoque-s")[0] ?? "", /var\(--desenfoque\)/);
+  for (const v of definiciones("vidrio-fuerte")) assert.match(v, /var\(--tinte\)/, `--vidrio-fuerte a mano: ${v}`);
+});
+
+test("el vidrio que desenfoca lleva el borde de luz", () => {
+  // Excepciones a propósito: el fondo de los diálogos (::backdrop) no es una superficie, y la cabecera fija de la
+  // agenda vive dentro de la ventana del calendario, que ya tiene su borde.
+  const EXCEPCIONES = /::backdrop|\.agenda-cab|\.agenda-todo/;
+  const malas = reglas.filter((r) => /blur\(/.test(valorEn(r.cuerpo, "backdrop-filter") ?? "") && !EXCEPCIONES.test(r.selector) &&
+    !/var\(--borde-luz\)/.test(valorEn(r.cuerpo, "box-shadow") ?? "")).map((r) => `  línea ${r.linea}: ${r.selector}`);
+  assert.deepEqual(malas, [], `vidrio sin borde de luz; agrega var(--borde-luz) a su box-shadow:\n${malas.join("\n")}`);
 });
 
 test("las capas que flotan tienen nombre", () => {
