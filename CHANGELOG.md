@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 223, el 6 de diciembre de 2026.
+Pasos 204 a 224, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -24,6 +24,10 @@ Pasos 204 a 223, el 6 de diciembre de 2026.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
 - Flujo muestra las sesiones más caras, y las vistas elegidas reciben solas sus ventanas nuevas.
+
+### v0.12.20 · 6 de diciembre de 2026 · Conectar tu IA ya no falla
+
+- Al conectar tu IA (Ajustes → Tu IA), la pantalla para dar permiso a veces no abría: el navegador mostraba «No se puede acceder a este sitio web». Pasaba porque la web guardada en el navegador no sabía seguir el salto de dirección que hace GitHub Pages. Ahora esa pantalla va siempre directo a internet, y cualquier otra página con un salto así abre bien.
 
 ### v0.12.19 · 6 de diciembre de 2026 · Flujo: las sesiones más caras
 
