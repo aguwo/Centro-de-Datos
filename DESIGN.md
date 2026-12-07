@@ -33,8 +33,8 @@ Números de `diseno.sh revisar` (6-dic-2026) contra lo que usan las referencias.
 | Colores distintos | 108 (con marcas y muestras) | ≤ 20 de interfaz | Linear 9 de texto · Geist 4 |
 | Tamaños de letra | 11 variables, ninguno suelto (la dona se ajusta con `clamp` entre dos; paso 228) | 11, ninguno suelto | Apple 7 · Geist 7 · Things 6 |
 | Pesos de letra | 3 + 700 en la marca (paso 228) | 3 (400, 500, 600) | Apple 2 · Geist 3 |
-| Sombras distintas | 32 | 4 + anillo de foco | Things 1 · Geist ~4 |
-| Desenfoques del vidrio | 8 | 2 | Apple 2 · Linear 1 |
+| Sombras que elevan | 4 en capas + anillo de foco (paso 229; antes 10, o 32 contando anillos, `inset` y líneas, que no elevan) | 4 + anillo de foco | Things 1 · Geist ~4 |
+| Desenfoques del vidrio | 2, siguiendo a Ajustes (paso 229; antes 7 distintos) | 2 | Apple 2 · Linear 1 |
 | Duraciones de animación | 21 | 4 (+ las que se repiten) | Things 2 · Linear ~4 |
 | Cortes de pantalla | 8 | 3 | — |
 
@@ -96,7 +96,7 @@ va en `--suave` y un tamaño menor que la cifra.
 
 - **Texto en tres niveles, no más:** `--texto` (lo principal), `--suave` (secundario, `.meta`) y `--tenue` (meta:
   ejemplos dentro de campos, desactivado, ejes). Linear usa exactamente tres grises de texto.
-- **Interfaz:** `--linea` (divisiones), `--borde` (borde del vidrio), `--vidrio`, `--vidrio-fuerte`, `--acento` (texto
+- **Interfaz:** `--linea` (divisiones), `--borde` (borde del vidrio), `--luz` (borde de luz), `--vidrio`, `--vidrio-fuerte`, `--acento` (texto
   y bordes del color elegido), `--acento-fondo` + `--sobre-acento` (botón principal). Estados: `--bien`, `--alerta` /
   `--alerta-suave`, `--aviso` / `--aviso-suave`. Todas cambian solas en oscuro.
 - **Sobre la foto:** `--blanco`, `--negro` y sus transparencias `--blanco-12 … -90`, `--negro-08 … -60`. Texto directo
@@ -123,17 +123,25 @@ de luz arriba y nunca vidrio desenfocado sobre otro vidrio desenfocado.
 
 | Vidrio | Para qué | Cómo |
 | --- | --- | --- |
-| **Fino** (meta) | pastillas y botones que flotan sobre la foto | `--vidrio`, desenfoque chico (`--desenfoque-s`, meta: 12 px) |
-| **Normal** | ventanas, la barra (`.vidrio`) | `--vidrio`, `blur(var(--desenfoque)) saturate(170%)` |
-| **Grueso** | menús, diálogos, lo que va encima de otro vidrio | `--vidrio-fuerte`, sin desenfoque propio |
+| **Fino** (`.vidrio-fino`, o sumar el selector al grupo de la regla) | pastillas y botones que flotan sobre la foto | `--vidrio-fino`, `blur(var(--desenfoque-s)) saturate(170%)`, `--sombra-s` |
+| **Normal** (`.vidrio`) | ventanas, la barra | `--vidrio`, `blur(var(--desenfoque)) saturate(170%)`, `--sombra` |
+| **Grueso** (`.vidrio-grueso`; `.menu`, `.menu-contextual` y `.dialogo` con `.vidrio` ya lo son) | menús, diálogos, lo que va encima de otro vidrio | `--vidrio-fuerte`, sin desenfoque propio, `--sombra-l` |
 
-- **Borde de luz (meta).** Además del borde de 1 px, una línea de luz por dentro arriba:
-  `inset 0 1px 0 var(--luz)` (blanco ~50 % en claro, ~8 % en oscuro). Es lo que hace que el vidrio parezca vidrio y no
+`--desenfoque` lo elige Ajustes (0–48 px, 28 por defecto) y `--desenfoque-s` sale de él (`× 3/7`: 12 px con 28; en 0
+apaga los dos). `--vidrio-fuerte` es el tinte del tema con al menos `--opaco-fuerte` (.92 claro, .82 oscuro) y `--vidrio-fino` con al
+menos `--opaco-fino` (.6), así que siguen al modo y no bajan de legibles aunque Ajustes deje el vidrio muy transparente. Nada de esto va a mano: lo revisa
+`tests/estilos.test.mjs`.
+
+- **Borde de luz.** Además del borde de 1 px, una línea de luz por dentro arriba: `var(--borde-luz)`, que es
+  `inset 0 1px 0 var(--luz)` (blanco 50 % en claro, 8 % en oscuro). Va primero en el `box-shadow` de todo vidrio que
+  desenfoca. Es lo que hace que el vidrio parezca vidrio y no
   un rectángulo transparente (Raycast, macOS).
 - **Nada de vidrio sobre vidrio.** Lo que va dentro de una ventana se separa con `--linea` o un tinte
   (`color-mix`), no con otro `backdrop-filter`: se ve turbio y pone lenta la página.
 - **El desenfoque no se anima.** Se anima la opacidad del panel, no su `blur`.
-- Hoy hay 8 desenfoques distintos (6, 10, 12, 14, 24 px…): todos pasan a `--desenfoque-s` o `--desenfoque`.
+- Solo dos desenfoques, siempre con `saturate(170%)` y su `-webkit-backdrop-filter` igual (Safari). Excepciones a
+  propósito: el fondo de los diálogos (`::backdrop`, fino) no lleva borde de luz porque no es una superficie, y la
+  cabecera fija de la agenda (fino) es el único desenfoque dentro de una ventana: el texto pasa por debajo al bajar.
 
 ## Espacios y diseño
 
@@ -176,15 +184,18 @@ Todas salen de `--radio` (Ajustes → Esquinas, 16 px de fábrica), así «Recta
 | `--sombra-m` | tarjetas que se levantan al pasar o arrastrar |
 | `--sombra-l` | menús, ventanas emergentes, lo que se arrastra |
 
-**Sombras en capas (meta).** Una sombra de verdad tiene dos partes: una de contacto chica y oscura, y una ambiental
-grande y suave (Linear y Raycast las arman así). Por ejemplo, para `--sombra-m`:
-`0 1px 2px rgb(0 0 0 / .08), 0 6px 16px rgb(0 0 0 / .12)`. Hoy son de una sola capa y hay 32 distintas: todas pasan a
-estas cuatro.
+**Sombras en capas.** Una sombra de verdad tiene dos partes: una de contacto chica y oscura, y una ambiental
+grande y suave (Linear y Raycast las arman así). Por ejemplo, `--sombra-m` es
+`0 1px 2px var(--negro-08), 0 6px 16px var(--negro-12)`. Son las únicas cuatro sombras que elevan (paso 229): nada de
+brillos de color ni sombras a mano.
+
+**Anillo de foco.** `--anillo` (`0 0 0 3px` del acento al 18 %) es el único anillo de foco; sigue a `--tono`.
 
 **Plano por defecto.** Lo que está quieto dentro de una ventana no lleva sombra; la sombra aparece cuando algo flota
 o se levanta (pasar el mouse, arrastrar, un menú).
 
-Los anillos de foco o selección (`0 0 0 3px …`) y los bordes por dentro (`inset`) no son elevación: van como están.
+Los anillos de estado o selección (`0 0 0 Npx …`), los bordes por dentro (`inset`) y las líneas sin desenfoque no son
+elevación: van a mano. `tests/estilos.test.mjs` no deja pasar otra sombra con desenfoque.
 
 ## Capas
 
@@ -319,7 +330,9 @@ Un paso (un PR) por línea, en este orden, porque los primeros se notan más con
 
 1. **Letra:** Inter variable con tamaño óptico, `--interletra-*`, `text-wrap`, `--tenue` y pesos a tres. Hecho en el paso 228,
    menos `--tenue` (queda para el paso de color).
-2. **Vidrio y profundidad:** los tres vidrios, el borde de luz, `--desenfoque-s` y las sombras en capas (32 → 4).
+2. **Vidrio y profundidad:** los tres vidrios, el borde de luz, `--desenfoque-s` y las sombras en capas. Hecho en el
+   paso 229 (sombras que elevan 10 → 4 + anillo, desenfoques 7 → 2; el 32 y el 8 de antes contaban también anillos y
+   valores repetidos con otra forma).
 3. **Estados:** presionado, desactivado y cargando parejos; alto de botones y campos; efectos al pasar solo con mouse.
 4. **Movimiento y cortes:** duraciones a las cuatro variables (21 → 4) y `@media` a 520 / 700 / 900.
 5. **Color:** los colores sueltos a variables (≤ 20 de interfaz) y el contraste medido sobre la foto.

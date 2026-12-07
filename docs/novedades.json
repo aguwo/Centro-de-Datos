@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.25",
+    "fecha": "2026-12-07",
+    "titulo": "Vidrio y profundidad",
+    "texto": "Los paneles se ven más como vidrio: una línea de luz arriba, sombras más suaves y en tres niveles parejos. Siguen lo que eliges en Ajustes, también en modo oscuro.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.24",
     "fecha": "2026-12-06",
     "titulo": "La letra pareja",

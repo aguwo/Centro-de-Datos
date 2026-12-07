@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 228, el 6 de diciembre de 2026.
+Pasos 204 a 229, el 6 y el 7 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -24,6 +24,13 @@ Pasos 204 a 228, el 6 de diciembre de 2026.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
 - Flujo muestra las sesiones más caras, y las vistas elegidas reciben solas sus ventanas nuevas.
+
+### v0.12.25 · 7 de diciembre de 2026 · Vidrio y profundidad
+
+- El vidrio queda en tres niveles parejos: fino para las pastillas y botones que flotan sobre la foto, normal para las ventanas y la barra, y grueso (sin desenfoque) para menús y diálogos. Todos llevan una línea de luz arriba, por dentro, que los hace verse como vidrio.
+- Dos desenfoques en vez de siete, y los dos siguen lo que eliges en Ajustes: si apagas el desenfoque se apagan los dos. Los botones con texto o ícono sobre la foto no se vuelven del todo transparentes aunque bajes el vidrio al mínimo.
+- Las sombras tienen dos capas (una de contacto y otra suave alrededor) y quedan en cuatro; se fueron los brillos de color. El anillo que marca dónde estás al usar el teclado es uno solo y toma tu color.
+- En Safari, los paneles que antes se veían sin desenfoque ahora lo tienen.
 
 ### v0.12.24 · 6 de diciembre de 2026 · La letra pareja
 
