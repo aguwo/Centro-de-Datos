@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.24",
+    "fecha": "2026-12-06",
+    "titulo": "La letra pareja",
+    "texto": "La letra se ve más pareja en toda la web: los títulos grandes más finos y cerrados, tres grosores de letra en vez de cinco y números que no bailan al cambiar.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.23",
     "fecha": "2026-12-06",
     "titulo": "Una guía de diseño de alto nivel",

@@ -72,3 +72,31 @@ test("toda variable que se usa está definida", () => {
     .filter((v) => !definidas.has(v) && !js.has(v));
   assert.deepEqual(faltan, [], "variables usadas sin definir (sin valor de respaldo): " + faltan.join(", "));
 });
+
+// Paso 228: la letra pareja (DESIGN.md, «Letra»).
+test("tres pesos de letra: 400, 500 y 600 (700 solo en la marca)", () => {
+  const MARCA = /content:\s*"Martita"/;
+  const lineasMarca = new Set(sinComentarios.split("\n").map((l, i) => (MARCA.test(l) ? i + 1 : 0)).filter(Boolean));
+  fallas((d) => {
+    const peso = d.prop === "font-weight" ? d.valor : d.prop === "font" ? (d.valor.match(/^(\d{3})\s/) || [])[1] : null;
+    if (!peso || ["400", "500", "600", "inherit", "normal"].includes(peso)) return false;
+    return !(peso === "700" && lineasMarca.has(d.linea));
+  }, "peso de letra fuera de los tres; usa 400, 500 o 600 (700 es solo de la marca)");
+});
+
+test("la interletra usa --interletra-*", () => {
+  // Valen: las variables, 0/normal/inherit para volver al de fábrica y los px negativos de los agarres (⋮⋮ juntos).
+  fallas((d) => d.prop === "letter-spacing" && !/^(var\(--interletra-[\w-]+\)|0|normal|inherit|-\d+px)$/.test(d.valor),
+    "interletra a mano; usa var(--interletra-texto|titulo|grande|rotulo)");
+});
+
+test("un tamaño que se ajusta (clamp, cqw, vw) queda entre dos de la escala", () => {
+  fallas((d) => d.prop === "font-size" && /(cqw|vw|vh|vmin|vmax)\b/.test(d.valor) &&
+    !/^clamp\(var\(--letra-[\w-]+\),\s*[\d.]+(cqw|vw|vh|vmin|vmax),\s*var\(--letra-[\w-]+\)\)$/.test(d.valor),
+    "tamaño que se ajusta sin límites; usa clamp(var(--letra-…), …, var(--letra-…))");
+});
+
+test("Inter se carga con su tamaño óptico (eje opsz)", () => {
+  const html = readFileSync(new URL("../docs/index.html", import.meta.url), "utf8");
+  assert.match(html, /family=Inter:opsz,wght@14\.\.32,400\.\.700/, "index.html debe pedir Inter con opsz (DESIGN.md, «Tamaño óptico»)");
+});
