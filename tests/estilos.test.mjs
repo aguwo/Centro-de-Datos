@@ -45,6 +45,31 @@ test("los colores tienen nombre", () => {
   fallas((d) => sueltos(d.valor), "color a mano; usa una variable de color (o agrégala en :root)");
 });
 
+// Paso 233: el color. Los tonos de un color salen de una escala corta (color-mix con 5, 8, 16, 30 o 55 %) y la interfaz
+// (sobre transparent o el vidrio) y la interfaz usa a lo más 20 colores distintos; el color de cada tipo (--c, --bloque…) llega del JavaScript y no cuenta.
+const MEZCLA = /color-mix\(in srgb, var\(--([\w-]+)(?:, [^()]*(?:\([^()]*\))?)?\) ([\d.]+)%, (transparent|var\(--vidrio[\w-]*\)|var\(--postit\))\)/g;   // sombrear con negro, blanco o --texto no es un tono
+const ESCALA = ["5", "8", "16", "30", "55"];
+test("los tonos de un color usan la escala 5, 8, 16, 30 y 55 %", () => {
+  fallas((d) => [...d.valor.matchAll(MEZCLA)].some((m) => !ESCALA.includes(m[2])), "tono fuera de la escala; usa 5, 8, 16, 30 o 55 %");
+  fallas((d) => /color-mix\([^)]*var\(--linea\)\)/.test(d.valor), "tono mezclado con --linea; mézclalo con transparent");
+});
+
+const INTERFAZ = /^(texto|suave|tenue|linea|borde|luz|vidrio|vidrio-fuerte|vidrio-fino|tono|acento|acento-fondo|sobre-acento|bien|alerta|aviso|blanco|negro)$/;
+test("la interfaz usa a lo más 20 colores", () => {
+  const colores = new Set();
+  for (const d of declaraciones) for (const c of d.valor.toLowerCase().match(/#[0-9a-f]{3,8}\b|(?:rgba?|hsla?|oklch|oklab|color-mix)\([^()]*(?:\([^()]*\)[^()]*)*\)/g) || [])
+    if ([...c.matchAll(/var\(--([\w-]+)/g)].every(([, n]) => INTERFAZ.test(n))) colores.add(c.replace(/\s+/g, ""));
+  assert.ok(colores.size <= 20, `la interfaz usa ${colores.size} colores (meta ≤ 20):\n  ${[...colores].join("\n  ")}`);
+});
+
+test("tres niveles de texto (--texto, --suave, --tenue), en claro y en oscuro", () => {
+  const bloques = [...sinComentarios.matchAll(/:root(\[data-tema="oscuro"\])?\s*\{([^}]*)\}/g)];
+  for (const oscuro of [false, true]) {
+    const dentro = bloques.filter((b) => !!b[1] === oscuro).map((b) => b[2]).join(";");
+    for (const v of ["texto", "suave", "tenue"]) assert.match(dentro, new RegExp(`--${v}\\s*:\\s*#`), `falta --${v} en :root${oscuro ? " oscuro" : ""}`);
+  }
+});
+
 // Paso 229: vidrio y profundidad. Cuatro sombras en capas (--sombra, --sombra-s|m|l), el anillo del foco (--anillo),
 // el borde de luz (--borde-luz) y dos desenfoques (--desenfoque y --desenfoque-s), todos en :root y siguiendo a Ajustes.
 const capas = (v) => {           // separa "a, b" sin cortar dentro de paréntesis
