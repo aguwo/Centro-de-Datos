@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 233, el 6 y el 7 de diciembre de 2026.
+Pasos 204 a 235, el 6 y el 7 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -24,6 +24,13 @@ Pasos 204 a 233, el 6 y el 7 de diciembre de 2026.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
 - Flujo muestra las sesiones más caras, y las vistas elegidas reciben solas sus ventanas nuevas.
+
+### v0.12.31 · 7 de diciembre de 2026 · Flujo: tokens por día, por semana y cómo gastar menos
+
+- Servidor → Flujo se rehízo: arriba, los tokens de la última semana completa (de lunes a domingo, como la del 30 nov al 6 dic) contra la anterior, el promedio por día con uso, las sesiones y la semana en curso.
+- Un gráfico con los tokens de cada día de las últimas tres semanas, con el promedio; cada barra dice lo suyo al pasar o tocarla.
+- «Cómo gastar menos»: recomendaciones ordenadas por lo que más ahorran, y cuánto se habría ahorrado cortando las sesiones largas a tiempo.
+- Sesiones: las últimas (cuándo, cuánto leyeron, si pasaron el tope) o las más caras. «Por semana» muestra las semanas de lunes a domingo con su cambio.
 
 ### v0.12.29 · 7 de diciembre de 2026 · Color: colores parejos y texto que se lee sobre la foto
 

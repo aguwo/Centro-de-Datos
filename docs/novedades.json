@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.31",
+    "fecha": "2026-12-07",
+    "titulo": "Flujo: tokens por día, por semana y cómo gastar menos",
+    "texto": "En Servidor → Flujo ves los tokens de cada día y de cada semana (de lunes a domingo, como la del 30 nov al 6 dic) comparados con la anterior, tus últimas sesiones y recomendaciones para gastar menos, con cuánto ahorra cada una.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.29",
     "fecha": "2026-12-07",
     "titulo": "Texto que se lee sobre cualquier foto",
