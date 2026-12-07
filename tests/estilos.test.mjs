@@ -78,21 +78,25 @@ test("tres pesos de letra: 400, 500 y 600 (700 solo en la marca)", () => {
   const MARCA = /content:\s*"Martita"/;
   const lineasMarca = new Set(sinComentarios.split("\n").map((l, i) => (MARCA.test(l) ? i + 1 : 0)).filter(Boolean));
   fallas((d) => {
-    const peso = d.prop === "font-weight" ? d.valor : d.prop === "font" ? (d.valor.match(/^(\d{3})\s/) || [])[1] : null;
+    const peso = d.prop === "font-weight" ? d.valor
+      : d.prop === "font" ? (d.valor.match(/^(?:(?:italic|oblique|normal|small-caps)\s+)*(\d+|bold|bolder|lighter)\s/) || [])[1] : null;
     if (!peso || ["400", "500", "600", "inherit", "normal"].includes(peso)) return false;
     return !(peso === "700" && lineasMarca.has(d.linea));
   }, "peso de letra fuera de los tres; usa 400, 500 o 600 (700 es solo de la marca)");
 });
 
 test("la interletra usa --interletra-*", () => {
-  // Valen: las variables, 0/normal/inherit para volver al de fábrica y los px negativos de los agarres (⋮⋮ juntos).
-  fallas((d) => d.prop === "letter-spacing" && !/^(var\(--interletra-[\w-]+\)|0|normal|inherit|-\d+px)$/.test(d.valor),
+  // Valen: las variables y 0/normal/inherit para volver al de fábrica (12 px y menos van sin interletra).
+  // Los agarres (⋮⋮ juntos) usan px negativos a propósito: solo ellos.
+  const AGARRES = new Set(sinComentarios.split("\n").map((l, i) => (/^\s*[^{}]*\.(asa-mover|agarre|agarre-tarjeta)\b[^{}]*\{/.test(l) ? i + 1 : 0)).filter(Boolean));
+  fallas((d) => d.prop === "letter-spacing" && !/^(var\(--interletra-[\w-]+\)|0|normal|inherit)$/.test(d.valor) &&
+    !(/^-\d+px$/.test(d.valor) && AGARRES.has(d.linea)),
     "interletra a mano; usa var(--interletra-texto|titulo|grande|rotulo)");
 });
 
 test("un tamaño que se ajusta (clamp, cqw, vw) queda entre dos de la escala", () => {
-  fallas((d) => d.prop === "font-size" && /(cqw|vw|vh|vmin|vmax)\b/.test(d.valor) &&
-    !/^clamp\(var\(--letra-[\w-]+\),\s*[\d.]+(cqw|vw|vh|vmin|vmax),\s*var\(--letra-[\w-]+\)\)$/.test(d.valor),
+  fallas((d) => d.prop === "font-size" && /\d(cq[whib]|cqmin|cqmax|vw|vh|vi|vb|vmin|vmax)\b/.test(d.valor) &&
+    !/^clamp\(var\(--letra-[\w-]+\),\s*[\d.]+(cq[whib]|cqmin|cqmax|vw|vh|vi|vb|vmin|vmax),\s*var\(--letra-[\w-]+\)\)$/.test(d.valor),
     "tamaño que se ajusta sin límites; usa clamp(var(--letra-…), …, var(--letra-…))");
 });
 

@@ -776,7 +776,7 @@ button.peligro:hover { background: var(--alerta-suave); }
 #panel ul { list-style: none; padding: 0; margin: 0; }
 #panel li button { width: 100%; text-align: left; border: 0; border-radius: var(--radio-s); padding: 6px 8px; display: flex; gap: 8px; align-items: center; }
 #panel li button:hover { background: var(--linea); }
-.chip { display: inline-block; font-size: var(--letra-xs); padding: 2px 9px; border-radius: var(--pildora); color: var(--blanco); background: var(--c); }
+.chip { display: inline-block; font-size: var(--letra-xs); letter-spacing: normal; padding: 2px 9px; border-radius: var(--pildora); color: var(--blanco); background: var(--c); }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 16px; font-size: var(--letra-m); }
 dt { color: var(--suave); }
 dd { margin: 0; }
@@ -1132,7 +1132,7 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .tarjeta-ramo .prox { display: flex; align-items: center; gap: 8px; font-size: var(--letra-s); border-top: 1px solid var(--linea); padding-top: 12px; margin-top: auto; }
 .tarjeta-ramo .prox > span:nth-child(2) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .cuenta { flex: none; font-size: var(--letra-xs); font-weight: 600; padding: 2px 8px; border-radius: var(--pildora); background: var(--linea); color: var(--suave); font-variant-numeric: tabular-nums; }
-.como { font-size: var(--letra-xs); font-weight: 600; padding: 2px 8px; border-radius: var(--pildora); white-space: nowrap; }
+.como { font-size: var(--letra-xs); letter-spacing: normal; font-weight: 600; padding: 2px 8px; border-radius: var(--pildora); white-space: nowrap; }
 .como.bien { color: var(--bien); background: color-mix(in srgb, var(--bien) 14%, transparent); }
 .como.va { color: var(--va-texto); background: rgb(var(--va-texto-rgb) / .13); }
 .como.riesgo { color: var(--alerta); background: var(--alerta-suave); }
