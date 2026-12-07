@@ -125,13 +125,13 @@ export function dibujar() {
       } },
       // Lo más general (las áreas) es más grande; lo que contiene a otros, un poco más.
       { selector: "node[?carpeta]", style: { width: 30, height: 30, "font-size": 14 } },
-      { selector: "node[?area]", style: { width: 40, height: 40, "font-size": 18, "font-weight": "bold" } },
+      { selector: "node[?area]", style: { width: 40, height: 40, "font-size": 18, "font-weight": 600 } },
       { selector: "node[?hecho]", style: { opacity: 0.45 } },
       // Un nodo con hijos se dibuja como caja del color de su tipo, con el nombre arriba.
       { selector: "node:parent", style: {
           shape: "round-rectangle", "background-color": "data(color)", "background-opacity": 0.07,
           "border-width": 1.5, "border-color": "data(color)", "border-opacity": 0.6, padding: 18,
-          "text-valign": "top", "text-margin-y": -4, "font-size": 18, "font-weight": "bold", "min-zoomed-font-size": 0,
+          "text-valign": "top", "text-margin-y": -4, "font-size": 18, "font-weight": 600, "min-zoomed-font-size": 0,
       } },
       { selector: "node[?area]:parent", style: { "font-size": 26, padding: 28, "background-opacity": 0.04 } },
       // Cajas de módulo: grises y con borde punteado.

@@ -31,8 +31,8 @@ Números de `diseno.sh revisar` (6-dic-2026) contra lo que usan las referencias.
 | Qué se cuenta en el CSS | Hoy | Meta | Referencias |
 | --- | --- | --- | --- |
 | Colores distintos | 108 (con marcas y muestras) | ≤ 20 de interfaz | Linear 9 de texto · Geist 4 |
-| Tamaños de letra | 11 variables + 4 sueltos | 11, ninguno suelto | Apple 7 · Geist 7 · Things 6 |
-| Pesos de letra | 5 (400, 500, 600, 650, 700) | 3 (400, 500, 600) | Apple 2 · Geist 3 |
+| Tamaños de letra | 11 variables, ninguno suelto (la dona se ajusta con `clamp` entre dos; paso 228) | 11, ninguno suelto | Apple 7 · Geist 7 · Things 6 |
+| Pesos de letra | 3 + 700 en la marca (paso 228) | 3 (400, 500, 600) | Apple 2 · Geist 3 |
 | Sombras distintas | 32 | 4 + anillo de foco | Things 1 · Geist ~4 |
 | Desenfoques del vidrio | 8 | 2 | Apple 2 · Linear 1 |
 | Duraciones de animación | 21 | 4 (+ las que se repiten) | Things 2 · Linear ~4 |
@@ -56,27 +56,31 @@ Inter (o la que elijas en Ajustes, por `--sans`). Cifras alineadas con `font-var
 | `--letra-4xl` | 34 px | cifra principal de una tarjeta |
 | `--letra-5xl` | 44 px | el monto que escribes al anotar |
 
+Un tamaño que se ajusta a su caja (la cifra del centro de la dona, en `cqw`) va siempre con `clamp()` entre dos de la
+escala: `clamp(var(--letra-l), 12.5cqw, var(--letra-4xl))`.
+
 **La regla de un tamaño por papel.** Jerarquía con peso y color (`--texto`, `--suave`) antes que con un tamaño nuevo.
 Ninguna pantalla usa más de 4 tamaños a la vez.
 
 **Pesos.** 400 para leer, 500 para botones y etiquetas, 600 para títulos. 700 solo en el nombre de la marca (Martita en
-la barra; meta: hoy todavía lo usan algunos títulos, y hay un 650 suelto que pasa a 600). Más pesos se ven desordenados aunque nadie sepa por qué (Apple usa 2, Geist 3).
+la barra). `b`, `strong`, `th` y los `h1–h6` ya vienen en 600. Más pesos se ven desordenados aunque nadie sepa por qué (Apple usa 2, Geist 3).
 
-**Interletra (meta).** Inter de fábrica queda suelta en tamaños grandes. Los buenos productos la cierran según el
+**Interletra.** Inter de fábrica queda suelta en tamaños grandes. Los buenos productos la cierran según el
 tamaño (Geist: −0,04 em a 24 px; Apple: −0,02 em en el texto). Valores sacados de la fórmula de Inter
 ([rsms.me/inter/dynmetrics](https://rsms.me/inter/dynmetrics/)):
 
-| Variable (meta) | Valor | Para |
+| Variable | Valor | Para |
 | --- | --- | --- |
 | `--interletra-texto` | −0.006em | 13–14 px (texto normal) |
 | `--interletra-titulo` | −0.012em | 16–18 px |
 | `--interletra-grande` | −0.02em | 22 px y más (títulos, cifras) |
-| `--interletra-rotulo` | 0.06em | etiquetas en MAYÚSCULA (hoy hay .08 y .1 mezclados) |
+| `--interletra-rotulo` | 0.06em | etiquetas en MAYÚSCULA |
 
-12 px y menos van sin interletra.
+El cuerpo lleva `--interletra-texto` y lo heredan los campos y botones; una regla que pone 16 px o más lleva la suya.
+12 px y menos no llevan una propia (solo las etiquetas en MAYÚSCULA, con `--interletra-rotulo`). Los agarres (⋮⋮) usan px negativos a propósito.
 
-**Tamaño óptico (meta).** Cargar Inter variable con su eje `opsz`
-(`family=Inter:opsz,wght@14..32,400..700`, probado: Google Fonts lo sirve): los títulos toman solos el corte
+**Tamaño óptico.** Inter se carga variable con su eje `opsz`
+(`family=Inter:opsz,wght@14..32,400..700` en `docs/index.html`): los títulos toman solos el corte
 «Display», más fino y cerrado, sin cargar otra letra. Es el detalle que hace que un título grande se vea de revista y
 no de formulario.
 
@@ -286,7 +290,7 @@ diciembre», «22:00»). La primera letra en mayúscula y el resto en minúscula
 - Mira cada cambio sobre una foto clara y una oscura, en claro y oscuro, en PC y celular.
 - Un botón principal por ventana; lo demás, botones normales o píldoras.
 - Cifras tabulares en todo lo que cambia o se compara.
-- Cierra la interletra en los títulos grandes (meta: `--interletra-grande`).
+- Cierra la interletra en los títulos grandes (`--interletra-grande`).
 
 **No**
 - No pongas vidrio desenfocado dentro de otro vidrio desenfocado.
@@ -313,7 +317,8 @@ Un paso (un PR) por línea, en este orden, porque los primeros se notan más con
 `diseno.sh revisar` antes y después, pone su meta en `tests/estilos.test.mjs` para que no se devuelva y quita su
 «(meta)» de esta guía.
 
-1. **Letra:** Inter variable con tamaño óptico, `--interletra-*`, `text-wrap`, `--tenue` y pesos a tres.
+1. **Letra:** Inter variable con tamaño óptico, `--interletra-*`, `text-wrap`, `--tenue` y pesos a tres. Hecho en el paso 228,
+   menos `--tenue` (queda para el paso de color).
 2. **Vidrio y profundidad:** los tres vidrios, el borde de luz, `--desenfoque-s` y las sombras en capas (32 → 4).
 3. **Estados:** presionado, desactivado y cargando parejos; alto de botones y campos; efectos al pasar solo con mouse.
 4. **Movimiento y cortes:** duraciones a las cuatro variables (21 → 4) y `@media` a 520 / 700 / 900.

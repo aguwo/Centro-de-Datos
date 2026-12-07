@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 227, el 6 de diciembre de 2026.
+Pasos 204 a 228, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -24,6 +24,12 @@ Pasos 204 a 227, el 6 de diciembre de 2026.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
 - Flujo muestra las sesiones más caras, y las vistas elegidas reciben solas sus ventanas nuevas.
+
+### v0.12.24 · 6 de diciembre de 2026 · La letra pareja
+
+- La letra de toda la web queda pareja: Inter con su tamaño óptico (los títulos grandes toman solos un corte más fino y cerrado), la separación entre letras se cierra a medida que el texto crece y las etiquetas en mayúscula usan todas la misma.
+- Tres pesos de letra en vez de cinco: normal, medio y semi negrita. La negrita queda solo en «Martita» de la barra.
+- Los títulos se cortan parejos en dos líneas, los párrafos no dejan una palabra sola al final y las cifras (horas, montos, tablas) no bailan al cambiar.
 
 ### v0.12.23 · 6 de diciembre de 2026 · Una guía de diseño de alto nivel
 
