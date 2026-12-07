@@ -163,9 +163,10 @@ los paddings viejos se pasan de a poco (todavía no los revisa la prueba).
 
 - **Más cerca es más junto.** Dentro de un bloque, menos espacio que entre bloques (8–12 dentro, 20–24 entre ventanas).
 - **Relleno de una ventana:** 16 arriba y abajo, 20 a los lados (`--espacio-4` / `--espacio-5`).
-- **Lo vacío no ocupa como lo lleno.** Una ventana sin contenido se encoge a su mensaje de vacío; no deja 500 px de
-  vidrio en blanco. Una ventana que crece (`crece: true` en `widgets.js`) marca su vacío de toda la ventana con
-  `.vacio.entero` y `.columna > .crece:has(.vacio.entero)` deja de estirarse.
+- **Lo vacío no ocupa como lo lleno.** Una ventana sin contenido no empuja hacia abajo lo que viene después: se encoge
+  a su mensaje de vacío y lo de abajo sube. Una ventana que crece (`crece: true` en `widgets.js`) marca su vacío de toda
+  la ventana con `.vacio.entero` y `.columna > .crece:not(:last-child):has(.vacio.entero)` deja de estirarse. Si es la
+  última de su columna sigue llenándola: encogida solo deja un hueco y las columnas dejan de terminar parejas.
 - **Cortes de pantalla: tres.** **520** (celular), **700** (tablet angosta, el más usado) y **900** (pantalla ancha),
   también en el `matchMedia` del JavaScript. Los `@media` no aceptan variables: usa esos números. Para «más ancho que»
   escribe `(width > 700px)`, no `min-width: 701px`; para «más angosto que la pantalla ancha», `(width < 900px)`, así no se pisa con el `min-width: 900px` del escritorio. Desde el paso 232 (antes eran 8) lo revisa `tests/estilos.test.mjs`.

@@ -605,8 +605,9 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .columnas > .columna { display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 0; }
 .columna > .ventana { display: flex; flex-direction: column; flex: none; }
 .columna > .crece { flex: 1; min-height: 240px; } /* las demás miden su contenido; si no cabe todo, el apartado se desliza */
-/* Paso 236: lo vacío no ocupa como lo lleno. Si su vacío es el de toda la ventana (.vacio.entero), se encoge a él. */
-.columna > .crece:has(.vacio.entero) { flex: none; min-height: 0; }
+/* Paso 236: lo vacío no ocupa como lo lleno. Si su vacío es el de toda la ventana (.vacio.entero) y hay algo debajo,
+   se encoge para que eso suba. La última de la columna sigue llenándola: encogerla solo dejaría un hueco. */
+.columna > .crece:not(:last-child):has(.vacio.entero) { flex: none; min-height: 0; }
 
 /* Paso 38b: una columna "costado" va pegada al borde, junto a la barra lateral, a todo el alto, como la barra.
    Su botón ‹ la esconde (queda solo una pestaña › para volver a abrirla). En el celular es una ventana más. */
@@ -1766,7 +1767,6 @@ button.tarjeta-semana { cursor: pointer; transition: transform var(--rapido); }
 .escena-bloques { position: relative; }
 .escena-bloques > .columnas { min-height: 0; }
 .escena-bloques .columna > .ventana:last-child { flex: 1; }
-.escena-bloques .columna > .ventana:last-child:has(.vacio.entero) { flex: none; } /* la última llena la columna, salvo si está vacía */
 @media (max-width: 700px) {
   .selector-bloques { gap: 8px; }
   .tarjeta-bloque { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 6px; padding: 12px 6px; min-height: 0; }

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.33",
+    "fecha": "2026-12-07",
+    "titulo": "Una ventana vacía al fondo de su columna vuelve a llegar abajo",
+    "texto": "Una ventana vacía que queda al fondo de su columna (por ejemplo Movimientos sin movimientos) vuelve a llegar hasta abajo, sin dejar un hueco. Solo se encoge si tiene otra ventana debajo que pueda subir.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.32",
     "fecha": "2026-12-07",
     "titulo": "Vacíos y cargando: lo vacío se encoge y lo que tarda muestra su forma",
