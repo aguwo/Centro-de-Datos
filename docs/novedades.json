@@ -3,7 +3,7 @@
     "version": "0.12.28",
     "fecha": "2026-12-07",
     "titulo": "Movimiento parejo y tres tamaños de pantalla",
-    "texto": "Todo lo que se mueve en la web lo hace con los mismos tiempos: lo que aparece o se cierra es rápido y nada tarda más de lo necesario. La web se acomoda igual en celular, tablet y PC, sin saltos raros en tamaños intermedios.",
+    "texto": "Todo lo que se mueve en la web lo hace con los mismos tiempos: lo que aparece o se cierra es rápido y nada tarda más de lo necesario. La web cambia de forma en tres tamaños de pantalla (celular, tablet y PC) en vez de ocho.",
     "importancia": "normal"
   },
   {

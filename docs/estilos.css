@@ -1453,7 +1453,7 @@ button.tarjeta-semana { cursor: pointer; transition: transform var(--rapido); }
 .mover-semana { display: inline-flex; gap: 4px; }
 .mover-semana button { border-radius: var(--pildora); background: var(--vidrio-fuerte); }
 .mover-semana button[aria-pressed="true"] { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); }
-@media (max-width: 900px) {
+@media (width < 900px) {
   .columna > .w-lo-importante, .dias-semana { grid-template-columns: minmax(0, 1fr); }
   .dia-semana { overflow: visible; }
 }
@@ -2795,7 +2795,7 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
   .srv-vista { padding-left: 0; border-left: 0; }
 }
 
-@media (max-width: 900px) { .ventana.srv-medidores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (width < 900px) { .ventana.srv-medidores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .ventana.srv-cabecera { padding: 16px; }
   .srv-datos { width: 100%; justify-content: space-between; gap: 12px; }

@@ -158,7 +158,7 @@ los paddings viejos se pasan de a poco (todavía no los revisa la prueba).
   vidrio en blanco.
 - **Cortes de pantalla: tres.** **520** (celular), **700** (tablet angosta, el más usado) y **900** (pantalla ancha),
   también en el `matchMedia` del JavaScript. Los `@media` no aceptan variables: usa esos números. Para «más ancho que»
-  escribe `(width > 700px)`, no `min-width: 701px`. Desde el paso 232 (antes eran 8) lo revisa `tests/estilos.test.mjs`.
+  escribe `(width > 700px)`, no `min-width: 701px`; para «más angosto que la pantalla ancha», `(width < 900px)`, así no se pisa con el `min-width: 900px` del escritorio. Desde el paso 232 (antes eran 8) lo revisa `tests/estilos.test.mjs`.
 - **Dedo y mouse.** Con `(pointer: coarse)` todo lo que se toca mide ≥ 44 px de alto; con mouse, ≥ 32 px. Los efectos
   al pasar el mouse van dentro de `@media (hover: hover)` para que en el celular no queden «pegados».
 
@@ -226,7 +226,7 @@ Lo que se repite (pulsos, luces, giros: solo mientras algo carga, piensa o está
 | `--ciclo-giro` | 12 s | giros lentos y continuos |
 
 El parallax del fondo tiene su propio tiempo, `--parallax` (.6 s): va detrás del mouse y no debe sentirse pegado.
-Ningún tiempo va a mano (desde el paso 232; antes había 21 distintos).
+Ninguna duración de `transition` o `animation` va a mano (desde el paso 232; antes había 21 distintas). Los retrasos escalonados (`animation-delay: calc(var(--i) * 45ms)`) sí, y también los milisegundos de `element.animate()` en el JavaScript.
 
 Curvas: `--curva` (salida suave, la de siempre) y `--curva-rebote` (algo que llega con un pequeño rebote: un check, un globo).
 
@@ -355,7 +355,7 @@ Un paso (un PR) por línea, en este orden, porque los primeros se notan más con
    Hecho en el paso 230 (`:hover` fuera de `(hover: hover)` 99 → 0, `:active` 5 → 1, opacidades de desactivado 4 → 1,
    altos a mano 22 → 2 variables).
 4. **Movimiento y cortes:** duraciones a las cuatro variables (21 → 4) y `@media` a 520 / 700 / 900. Hecho en el
-   paso 232 (tiempos a mano 21 → 0: cuatro tiempos y cuatro ritmos de lo que se repite; cortes 8 → 3).
+   paso 232 (duraciones a mano 21 → 0: cuatro tiempos y cuatro ritmos de lo que se repite; cortes 8 → 3).
 5. **Color:** los colores sueltos a variables (≤ 20 de interfaz) y el contraste medido sobre la foto.
 6. **Vacíos y cargando:** ventanas que se encogen cuando están vacías y esqueletos donde algo tarda.
 

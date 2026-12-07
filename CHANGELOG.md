@@ -27,10 +27,10 @@ Pasos 204 a 232, el 6 y el 7 de diciembre de 2026.
 
 ### v0.12.28 · 7 de diciembre de 2026 · Movimiento parejo y tres tamaños de pantalla
 
-- Todo lo que se mueve en la web usa los mismos tiempos: lo que aparece o se cierra, cuatro tiempos (de .15 a .4 s), y lo que late o gira mientras algo carga o piensa, cuatro ritmos. Antes había 21 tiempos distintos.
+- Todo lo que se mueve con CSS usa los mismos tiempos: lo que aparece o se cierra, cuatro tiempos (de .15 a .4 s), y lo que late o gira mientras algo carga o piensa, cuatro ritmos. Antes había 21 tiempos distintos.
 - Nada que pase una sola vez tarda más de .4 s: las barras y anillos de avance, la foto de la portada y la insignia de avisos llegan más rápido.
 - Las luces y logos del asistente laten con ritmos más calmados y parejos.
-- La web cambia de forma en tres tamaños de pantalla (celular, tablet y PC) en vez de ocho. En tamaños intermedios, la ficha y la revisión de la noche ocupan la pantalla entera desde el mismo ancho que el resto.
+- La web cambia de forma en tres tamaños de pantalla (celular, tablet y PC) en vez de ocho. Por eso, entre 641 y 700 px la revisión de la noche ahora ocupa la pantalla entera, y entre 701 y 760 px la ficha de una cosa ya no: se abre como ventana, igual que en el PC.
 
 ### v0.12.27 · 7 de diciembre de 2026 · El ojo de Martita te mira
 
