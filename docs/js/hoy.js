@@ -38,12 +38,14 @@ export function tareasDeHoy(v) {
     const prioridades = tareas.filter(esPrioridad).sort((a, b) => (a.estado === "Hecho") - (b.estado === "Hecho"));
     const hechas = prioridades.filter((n) => n.estado === "Hecho").length;
     v.sub.textContent = prioridades.length ? `${hechas} de ${prioridades.length} hechas` : "";
+    const tambien = seccion("También hoy", listaDeTareas(pendientes.filter((n) => dia(n.fecha) === hoy).sort(porFecha)));
+    const atrasadas = seccion("Atrasadas", listaDeTareas(pendientes.filter((n) => dia(n.fecha) && dia(n.fecha) < hoy).sort(porFecha), { atrasada: true }), "alerta");
+    const nada = !prioridades.length && !tambien.length && !atrasadas.length; // paso 234: así la ventana se encoge a su vacío
     lista.replaceChildren(
       el("div", { className: "prioridades" }, el("h4", { textContent: "Mis 3 prioridades" }),
         prioridades.length ? listaDeTareas(prioridades, { prioridad: true })
-          : el("p", { className: "vacio", textContent: "Toca ☆ en una tarea para que sea una de tus 3 prioridades de hoy." })),
-      ...seccion("También hoy", listaDeTareas(pendientes.filter((n) => dia(n.fecha) === hoy).sort(porFecha))),
-      ...seccion("Atrasadas", listaDeTareas(pendientes.filter((n) => dia(n.fecha) && dia(n.fecha) < hoy).sort(porFecha), { atrasada: true }), "alerta"),
+          : el("p", { className: "vacio" + (nada ? " entero" : ""), textContent: "Toca ☆ en una tarea para que sea una de tus 3 prioridades de hoy." })),
+      ...tambien, ...atrasadas,
       el("p", { className: "pista", textContent: "Arrastra una tarea a «Tu día» para reservarle una hora." }));
   };
 }
@@ -154,7 +156,7 @@ export function planDeHoy(v) {
     }));
 
     const pintar = () => lista.replaceChildren(...(plan.length ? plan.map(tarjeta)
-      : [el("p", { className: "vacio", textContent: "Nada para hoy. Toca «Agregar» para planear algo." })]));
+      : [el("p", { className: "vacio entero", textContent: "Nada para hoy. Toca «Agregar» para planear algo." })]));
     // Si solo cambió el orden o el estado, las tarjetas viajan a su lugar nuevo; si no, se dibuja directo.
     const nueva = plan.map((x) => x.n.id + x.hecha + x.meta.join()).join(); // meta: así un hábito que pasa de 2/8 a 3/8 se redibuja
     if (firma && nueva !== firma && plan.length) moverConSuavidad(lista, pintar); else pintar();

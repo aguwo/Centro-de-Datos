@@ -6,7 +6,8 @@ la guía) y [tests/estilos.test.mjs](tests/estilos.test.mjs) no deja que vuelvan
 falla, usa la variable que corresponde o agrega una aquí y en `:root`.
 
 Lo marcado **(meta)** todavía no está en el CSS: es adonde vamos (ver [Plan para llegar](#plan-para-llegar)). No uses
-una variable marcada (meta) hasta que su paso la agregue a `:root`.
+una variable marcada (meta) hasta que su paso la agregue a `:root`. Desde el paso 234 no queda nada marcado: los seis
+pasos del plan están hechos y todo lo de esta guía ya está en el CSS.
 
 ## La idea: «Ventana a casa»
 
@@ -163,7 +164,8 @@ los paddings viejos se pasan de a poco (todavía no los revisa la prueba).
 - **Más cerca es más junto.** Dentro de un bloque, menos espacio que entre bloques (8–12 dentro, 20–24 entre ventanas).
 - **Relleno de una ventana:** 16 arriba y abajo, 20 a los lados (`--espacio-4` / `--espacio-5`).
 - **Lo vacío no ocupa como lo lleno.** Una ventana sin contenido se encoge a su mensaje de vacío; no deja 500 px de
-  vidrio en blanco.
+  vidrio en blanco. Una ventana que crece (`crece: true` en `widgets.js`) marca su vacío de toda la ventana con
+  `.vacio.entero` y `.columna > .crece:has(.vacio.entero)` deja de estirarse.
 - **Cortes de pantalla: tres.** **520** (celular), **700** (tablet angosta, el más usado) y **900** (pantalla ancha),
   también en el `matchMedia` del JavaScript. Los `@media` no aceptan variables: usa esos números. Para «más ancho que»
   escribe `(width > 700px)`, no `min-width: 701px`; para «más angosto que la pantalla ancha», `(width < 900px)`, así no se pisa con el `min-width: 900px` del escritorio. Desde el paso 232 (antes eran 8) lo revisa `tests/estilos.test.mjs`.
@@ -297,10 +299,15 @@ la acción principal abajo a la derecha. Se cierra con Esc y al tocar afuera, sa
 esquina `--radio-m`, ícono de 18 px. Dicen qué pasó y qué hacer.
 
 **Vacío** (`.vacio`). Dice qué falta y cómo empezar, con la acción a mano. Bien: «Nada para hoy. Toca «Agregar» para
-planear algo.» Mal: «Sin datos».
+planear algo.» Mal: «Sin datos». Si es el vacío de toda la ventana, lleva también `.entero`: así una ventana que
+crece se encoge a él (la prueba lo exige en cada una que puede quedar vacía).
 
-**Cargando** (meta). Para lo que tarda más de 300 ms: un esqueleto con la forma del contenido (bloques `--linea`)
-en vez de un círculo girando. Menos de 300 ms, nada: un parpadeo se ve peor que esperar.
+**Cargando** (`esqueleto()` de `base.js`, `.esqueleto`). Para lo que tarda más de 300 ms: un esqueleto con la forma
+del contenido (bloques `--linea` que laten con `@keyframes cargando`; quietos con movimiento reducido) en vez de un
+círculo girando o un «Cargando…». Aparece recién a los 300 ms (`--pausado` de espera): si llega antes, nada, porque
+un parpadeo se ve peor que esperar. `esqueleto(filas, "lista" | "chat")`. Mientras llegan tus datos la primera vez,
+cada ventana que los usa lleva `.esperando` y `aria-busy`: se ven su título y su esqueleto, no un vacío que todavía no
+es verdad. El aviso «Cargando tu grafo…» de abajo también espera 300 ms.
 
 **Barra** (`.dock`). La navegación principal. El apartado actual con `aria-current`; cada ícono con su nombre (se ve al
 pasar el mouse o en la barra ancha).
@@ -367,7 +374,9 @@ Un paso (un PR) por línea, en este orden, porque los primeros se notan más con
 5. **Color:** los colores sueltos a variables (≤ 20 de interfaz) y el contraste medido sobre la foto. Hecho en el
    paso 233 (colores distintos 106 → 20 de interfaz + 34 de datos y adornos; `--tenue`; contraste que no llegaba
    19 → 0: acento, `--bien`, `--alerta` y `--aviso` más oscuros en claro y el acento oscuro con claridad mínima).
-6. **Vacíos y cargando:** ventanas que se encogen cuando están vacías y esqueletos donde algo tarda.
+6. **Vacíos y cargando:** ventanas que se encogen cuando están vacías y esqueletos donde algo tarda. Hecho en el
+   paso 234 (ventanas que crecen con su vacío entero 0 → 7 de 10, las otras 3 nunca quedan vacías; «Cargando…» en
+   texto 3 → 0: el primer dibujo de las ventanas, el chat de Martita, el flujo y abrir un archivo del servidor).
 
 ## Cómo agregar algo
 

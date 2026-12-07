@@ -165,6 +165,19 @@ input, select, textarea { font: inherit; color: inherit; }
 .meta { color: var(--suave); font-size: var(--letra-s); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .meta.atrasada { color: var(--alerta); }
 .vacio { color: var(--suave); font-size: var(--letra-s); margin: 0; }
+/* Paso 234 · Cargando: un esqueleto con la forma del contenido (esqueleto() de base.js), bloques --linea que laten.
+   Aparece recién a los 300 ms (--pausado de espera): si llega antes, no parpadea nada. Mientras una ventana espera
+   los datos (.esperando, widgets.js) se ve su título y su esqueleto, no el vacío que todavía no es verdad. */
+.esqueleto { display: grid; gap: var(--espacio-3); padding-block: var(--espacio-2); animation: esqueleto-aparece var(--rapido) var(--pausado) both; }
+.esqueleto > span { display: block; height: var(--espacio-3); border-radius: var(--radio-xs); background: var(--linea); animation: cargando var(--ciclo-corto) ease-in-out infinite; }
+.esqueleto.lista > span:nth-child(3n + 1) { width: 85%; }
+.esqueleto.lista > span:nth-child(3n + 2) { width: 60%; }
+.esqueleto.lista > span:nth-child(3n) { width: 72%; }
+.esqueleto.chat > span { height: var(--espacio-7); width: 58%; border-radius: var(--radio-m); }
+.esqueleto.chat > span:nth-child(even) { justify-self: end; width: 42%; }
+@keyframes esqueleto-aparece { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .esqueleto > span { animation: none; } }
+.esperando > :not(h3, .esqueleto) { display: none; }
 
 /* El contenido: toda la pantalla (paso 53: sin barra arriba). El dock flota encima solo cuando lo llamas */
 main { position: fixed; inset: 0; }
@@ -423,8 +436,7 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
   background: color-mix(in srgb, var(--texto) 5%, transparent); }
 .chat-dia::first-letter { text-transform: uppercase; }
 .chat-mas { align-self: center; margin-bottom: 6px; font-size: var(--letra-s); color: var(--suave); }
-.chat-cargando, .chat-error { margin: auto; padding: 20px; text-align: center; font-size: var(--letra-s); color: var(--suave); }
-.chat-error { color: var(--alerta); }
+.chat-error { margin: auto; padding: 20px; text-align: center; font-size: var(--letra-s); color: var(--alerta); }
 
 .chat-msg { display: flex; flex-direction: column; max-width: 86%; margin-top: 6px; animation: chat-llega var(--pausado) var(--curva) both; }
 .chat-msg.sin-entrada { animation: none; }
@@ -593,6 +605,8 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .columnas > .columna { display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 0; }
 .columna > .ventana { display: flex; flex-direction: column; flex: none; }
 .columna > .crece { flex: 1; min-height: 240px; } /* las demás miden su contenido; si no cabe todo, el apartado se desliza */
+/* Paso 234: lo vacío no ocupa como lo lleno. Si su vacío es el de toda la ventana (.vacio.entero), se encoge a él. */
+.columna > .crece:has(.vacio.entero) { flex: none; min-height: 0; }
 
 /* Paso 38b: una columna "costado" va pegada al borde, junto a la barra lateral, a todo el alto, como la barra.
    Su botón ‹ la esconde (queda solo una pestaña › para volver a abrirla). En el celular es una ventana más. */
@@ -1752,6 +1766,7 @@ button.tarjeta-semana { cursor: pointer; transition: transform var(--rapido); }
 .escena-bloques { position: relative; }
 .escena-bloques > .columnas { min-height: 0; }
 .escena-bloques .columna > .ventana:last-child { flex: 1; }
+.escena-bloques .columna > .ventana:last-child:has(.vacio.entero) { flex: none; } /* la última llena la columna, salvo si está vacía */
 @media (max-width: 700px) {
   .selector-bloques { gap: 8px; }
   .tarjeta-bloque { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: 6px; padding: 12px 6px; min-height: 0; }

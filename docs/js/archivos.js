@@ -500,7 +500,7 @@ export function carpetaAbierta(v, ctx) {
     const grupos = [...Map.groupBy(cosas.filter((x) => !terminado(x)), grupo), ...Map.groupBy(cosas.filter(terminado), grupo)];
     cuerpo.dataset.vista = ctx.vista;
     cuerpo.replaceChildren(...(ctx.vista === "detalles" ? [detalles(grupos, texto)] : grupos.map(([g, xs]) => seccion(g, xs, texto))),
-      cosas.length ? "" : el("p", { className: "vacio", textContent: texto ? "Nada con ese nombre aquí adentro." : "Esta carpeta está vacía. Crea lo primero con «+ Nuevo aquí»." }));
+      cosas.length ? "" : el("p", { className: texto ? "vacio" : "vacio entero", textContent: texto ? "Nada con ese nombre aquí adentro." : "Esta carpeta está vacía. Crea lo primero con «+ Nuevo aquí»." }));
     total = cosas.length;
   }
 

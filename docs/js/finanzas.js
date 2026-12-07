@@ -212,7 +212,7 @@ export function movimientos(v, ctx) {
     const s = elegido(ctx), lista = [...s.gastos, ...s.ingresos].sort((a, b) => b.fecha.localeCompare(a.fecha));
     const sinCategoria = s.gastos.filter((r) => !categoriaDe(r));
     v.sub.replaceChildren(sinCategoria.length ? `${sinCategoria.length} por revisar · ` : "", botonAnotar());
-    if (!lista.length) return v.replaceChildren(v.firstChild, el("p", { className: "vacio", textContent: `Nada anotado ${enEl(s)}.` }));
+    if (!lista.length) return v.replaceChildren(v.firstChild, el("p", { className: "vacio entero", textContent: `Nada anotado ${enEl(s)}.` }));
     // Los por revisar van siempre (aunque la lista se corte), para poder ordenarlos.
     const mostrar = lista.filter((r, i) => i < MAX_MOVIMIENTOS || (r.clase === "gasto" && !categoriaDe(r)));
     v.replaceChildren(v.firstChild, el("ul", { className: "movimientos" }, ...mostrar.map((r) => {
@@ -475,7 +475,7 @@ export function historialAhorro(v) {
   v.classList.add("w-finanzas");
   return () => {
     const a = cuentaDeAhorro();
-    if (!a) return v.replaceChildren(v.firstChild, el("p", { className: "vacio", textContent: "Crea una cuenta de ahorro para ver aquí lo que apartas." }));
+    if (!a) return v.replaceChildren(v.firstChild, el("p", { className: "vacio entero", textContent: "Crea una cuenta de ahorro para ver aquí lo que apartas." }));
     const lista = datos.registros.filter((r) => r.clase === "transferencia" && (r.nodo_id === a.id || r.otro_id === a.id) || ["ingreso", "gasto"].includes(r.clase) && r.nodo_id === a.id)
       .sort((x, y) => x.fecha.localeCompare(y.fecha));
     const entra = (r) => r.otro_id === a.id || r.clase === "ingreso";
@@ -485,7 +485,7 @@ export function historialAhorro(v) {
       el("span", { className: "insignia" }, icono(entra(r) ? "monedas" : "flecha")),
       el("span", {}, el("b", { textContent: r.titulo || (entra(r) ? "Apartado" : "Sacado") }), el("small", { textContent: diaCorto(dia(r.fecha)) + " " + mesCorto(dia(r.fecha)) })),
       el("b", { className: "monto", textContent: (entra(r) ? "+" : "−") + plata(valor(r)) })), r)))
-      : el("p", { className: "vacio", textContent: "Todavía no apartas nada." }));
+      : el("p", { className: "vacio entero", textContent: "Todavía no apartas nada." }));
   };
 }
 
@@ -647,7 +647,7 @@ export function suscripciones(v) {
         el("span", { className: "monto-y-boton" }, el("b", { className: "monto", textContent: plata(precio), title: POR[periodoDe(s)] }),
           el("button", { className: "enlace", textContent: "Editar", onclick: () => formulario(s) }),
           el("button", { className: "enlace", textContent: "Pausar", onclick: () => cambiarProps(s, { activa: false }) }))), s);
-    })) : el("p", { className: "vacio", textContent: "No tienes suscripciones activas." }));
+    })) : el("p", { className: "vacio entero", textContent: "No tienes suscripciones activas." }));
   };
 }
 const categoriaDeSuscripciones = () => categorias().find((x) => /suscrip/i.test(x.titulo))?.id;

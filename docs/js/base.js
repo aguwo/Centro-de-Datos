@@ -107,7 +107,25 @@ export const datos = {
   perfiles: new Map(),    // id -> { usuario, nombre, foto }: el tuyo y el de quienes comparten un proyecto contigo
   miembros: new Map(),    // id del proyecto -> [{ usuario_id, rol, aceptado }] (sin el dueño: ese es su owner_id)
   invitaciones: [],       // las que esperan tu respuesta: [{ proyecto_id, titulo, rol, de_usuario, de_nombre }]
+  cargado: false,         // paso 234: ya llegaron una vez
+  intentado: false,       // paso 234: ya se intentó leer (bien o con error); antes, las ventanas muestran su esqueleto
 };
+
+// Paso 234: lo que tarda más de 300 ms muestra un esqueleto con la forma del contenido (bloques de --linea que
+// laten suave) en vez de un «Cargando…». Aparece recién a los 300 ms (CSS): si llega antes, no parpadea nada.
+// filas: cuántas líneas; forma: "lista" (líneas parejas) o "chat" (burbujas a los dos lados).
+export function esqueleto(filas = 3, forma = "lista") {
+  return el("div", { className: "esqueleto " + forma, ariaHidden: "true" }, ...Array.from({ length: filas }, () => el("span")));
+}
+// Las ventanas que esperan los datos (widgets.js) se marcan con .esperando; al llegar (o fallar), se desmarcan todas.
+function yaLlegaron() {
+  datos.intentado = true; // las ventanas que se monten después no esperan (aunque haya fallado: muestran su error o su vacío)
+  for (const v of document.querySelectorAll(".esperando")) {
+    v.classList.remove("esperando");
+    v.removeAttribute("aria-busy");
+    v.querySelector(":scope > .esqueleto")?.remove();
+  }
+}
 
 // Paso 156: tu papel en un nodo: "dueño" (es tuyo), "editor", "lector" o null.
 export function rolEn(n) {
@@ -221,7 +239,14 @@ export function colorDeProyecto(id) {
 // Cuando termina avisa con el evento "datos", y cada vista (mapa, apartados, panel) se vuelve a dibujar.
 // enfocarId: si viene, se abre ese nodo después de dibujar (útil tras crear o editar).
 export async function recargar(enfocarId) {
-  if (!datos.nodos.length) avisar("Cargando tu grafo…"); // solo la primera vez; después se actualiza sin parpadear
+  // Solo la primera vez y si tarda más de 300 ms (paso 234: antes, nada); después se actualiza sin parpadear.
+  const aviso = !datos.cargado && setTimeout(() => avisar("Cargando tu grafo…"), 300);
+  try { return await leerTodo(enfocarId); }
+  catch (e) { yaLlegaron(); avisarError(e?.message ?? String(e)); } // la red cayó a medio leer: nada se queda esperando
+  finally { clearTimeout(aviso); }
+}
+
+async function leerTodo(enfocarId) {
   const desde = new Date(Date.now() - DIAS_REGISTROS * 864e5).toISOString();
   const vuelta = escrituras;
   const { data: { session } } = await db.auth.getSession();
@@ -236,7 +261,7 @@ export async function recargar(enfocarId) {
     db.rpc("mis_invitaciones"),
   ]);
   const error = nodos.error || conexiones.error || tipos.error || registros.error;
-  if (error) return avisarError(error.message);
+  if (error) { yaLlegaron(); return avisarError(error.message); }
   // Si mientras se leía escribiste algo (otro clic), esto ya viene viejo: se bota, y la recarga de esa escritura trae lo nuevo.
   // Así un hábito recién marcado no se desmarca un instante.
   if (enCamino || vuelta !== escrituras) return;
@@ -258,11 +283,13 @@ export async function recargar(enfocarId) {
   // Paso 130: cada nodo guarda su carpeta. Si la carpeta está archivada, queda en la raíz (igual que la vista arbol).
   datos.padre = new Map(nodos.data.filter((n) => datos.nodo.has(n.padre_id)).map((n) => [n.id, n.padre_id]));
   datos.registros = registros.data;
+  datos.cargado = true;
   // Si la tabla todavía no existe (falta pegar el SQL 8), no pasa nada: se usa la disposición de siempre.
   datos.disposiciones = new Map((disposiciones.data ?? []).map((d) => [d.apartado, d.columnas]));
 
   avisar(nodos.data.length ? "" : "Todavía no tienes nodos. Crea el primero con «+ Nuevo».");
   document.dispatchEvent(new CustomEvent("datos", { detail: { enfocarId } }));
+  yaLlegaron();
 }
 
 // Los nodos, con las columnas de los proyectos compartidos (paso 156). Si la base todavía no tiene el SQL 0039,

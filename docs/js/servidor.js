@@ -13,7 +13,7 @@
 //                           (se anotan en widgets.js)
 //   archivosServidor        paso 137b: un explorador de las carpetas del servidor. Pide cada carpeta o archivo con
 //                           una fila en servidor_pedidos y el servidor la contesta (estado-servidor/archivos.mjs).
-import { db, el } from "./base.js";
+import { db, el, esqueleto } from "./base.js";
 import { icono } from "./dibujos.js";
 
 const EQUIPO = "servidor";
@@ -608,7 +608,7 @@ export function archivosServidor(v) {
     abierto = destino;
     vista.hidden = false;
     v.classList.add("con-vista");
-    vista.replaceChildren(el("p", { className: "vacio", textContent: "Abriendo…" }));
+    vista.replaceChildren(esqueleto(6)); // paso 234: el archivo tarda lo que tarde el servidor en contestar
     const yo = ++pidiendoArchivo;
     try {
       const a = await pedirAlServidor("archivo", destino);

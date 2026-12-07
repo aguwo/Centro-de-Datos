@@ -66,7 +66,7 @@ export function tareasDelFiltro(v, ctx) {
       ...seccion("Próximas", listaDeTareas(grupo("proximas"), opciones)),
       ...seccion("Sin fecha", listaDeTareas(grupo("sinFecha"), opciones)),
       hechas.length ? el("details", { className: "hechas" }, el("summary", { textContent: `Hechas (${hechas.length})` }), listaDeTareas(hechas, opciones)) : "",
-      abiertas.length || hechas.length ? "" : el("p", { className: "vacio", textContent: "No hay tareas aquí. Agrega la primera arriba." }));
+      abiertas.length || hechas.length ? "" : el("p", { className: "vacio entero", textContent: "No hay tareas aquí. Agrega la primera arriba." }));
   };
 }
 
@@ -159,7 +159,7 @@ export function areasYProyectos(v, ctx) {
     lista.replaceChildren(...metas.map((o) => objetivo(o, visibles.filter((p) => aporta(p, o)))),
       ...(metas.length && sueltos.length ? [el("li", { className: "sueltos", textContent: "Sin objetivo" })] : []),
       ...arbol(sueltos));
-    if (!visibles.length && !metas.length) lista.append(el("li", { className: "vacio", textContent: area === SIN
+    if (!visibles.length && !metas.length) lista.append(el("li", { className: "vacio entero", textContent: area === SIN
       ? "Aquí están las tareas que no son de ningún proyecto." : "Esta área no tiene proyectos, tópicos ni ramos activos." }));
   };
 }
