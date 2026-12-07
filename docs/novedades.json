@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.19",
+    "fecha": "2026-12-06",
+    "titulo": "Flujo: las sesiones más caras",
+    "texto": "En Servidor → Flujo ahora ves las 5 sesiones de Claude Code que más tokens gastaron, con lo que les pediste y cuántas sesiones normales valen. Y si elegiste una vista de un apartado, las ventanas nuevas de esa vista ya te llegan solas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.18",
     "fecha": "2026-12-06",
     "titulo": "Arreglos que reportaron",

@@ -85,6 +85,18 @@ export function semanas(filas, cuantas = 6) {
   }));
 }
 
+// Las sesiones que más tokens leyeron (paso 223): con qué se pidieron y cuántas sesiones típicas valen cada una.
+// Las mediciones de antes del paso 223 no las traen: lista vacía.
+export function sesionesCaras(d) {
+  const ss = d?.sesiones_caras ?? [], tope = Math.max(1, ...ss.map((s) => s.tokens ?? 0)), tipica = d?.tokens_mediana;
+  return ss.filter((s) => s?.tokens).map((s) => ({
+    pedido: s.pedido || "(sin mensaje inicial)", tokens: millones(s.tokens), ancho: (100 * s.tokens) / tope,
+    detalle: [`${num(s.turnos)} turnos`, s.pico_k != null && `llegó a ${num(s.pico_k)} k`,
+      d.tokens_leidos && `${num((100 * s.tokens) / d.tokens_leidos)} % de la semana`].filter(Boolean).join(" · "),
+    veces: tipica ? Math.round(s.tokens / tipica) : null, dia: s.dia ?? null,
+  }));
+}
+
 // La semana en números (lo que no tiene meta pero ayuda a entender el resto).
 export function resumenDe(d) {
   if (!d) return [];
@@ -95,6 +107,7 @@ export function resumenDe(d) {
     ["Turnos", num(d.turnos)],
     ["Tokens leídos", millones(d.tokens_leidos), "Todo lo que el modelo volvió a leer en cada turno (con caché incluido)"],
     ["Tokens escritos", millones(d.tokens_escritos)],
+    ["Sesión típica", d.tokens_mediana != null && `${millones(d.tokens_mediana)} · ${num(d.turnos_mediana)} turnos`, "La mediana: la mitad de las sesiones lee menos que esto"],
     [`Sesiones con más de ${num(d.metas?.turnos_max)} turnos`, d.sesiones_muchos_turnos != null && num(d.sesiones_muchos_turnos)],
     ["Modelos", modelos.length && modelos.map(([k, v]) => `${k.replace(/^claude-/, "")} ${num(v)}`).join(" · "), "Turnos por modelo"],
     ["Skills usadas", skills.length ? skills.map(([k, v]) => `${k} ${num(v)}`).join(" · ") : d.skills && "Ninguna"],

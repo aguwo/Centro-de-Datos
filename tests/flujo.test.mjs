@@ -2,7 +2,7 @@
 // y el recolector que no se cae si el script no está o devuelve otra cosa.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alertasDe, metasDe, semanas, resumenDe, lunesDe, etiquetaSemana, millones, masPesada } from "../docs/js/flujo-datos.js";
+import { alertasDe, metasDe, semanas, resumenDe, sesionesCaras, lunesDe, etiquetaSemana, millones, masPesada } from "../docs/js/flujo-datos.js";
 import { leerFlujo, diaLocal, medirFlujo } from "../estado-servidor/flujo.mjs";
 
 // Datos de ejemplo con la forma de medir.py 7 --json (números inventados).
@@ -101,4 +101,30 @@ test("el recolector solo guarda un objeto con su fecha de medición", () => {
 
 test("si el script no existe, el recolector da un error (y el panel sigue)", async () => {
   await assert.rejects(medirFlujo("/no/existe/medir.py"), /no existe/);
+});
+
+// Paso 223: las sesiones más caras y la sesión típica.
+const caras = { tokens_mediana: 10_000_000, turnos_mediana: 86, sesiones_caras: [
+  { pedido: "quiero seguir haciendo la pagina web", dia: "2026-12-06", turnos: 514, tokens: 109_000_000, pico_k: 367 },
+  { pedido: null, dia: "2026-12-05", turnos: 120, tokens: 54_500_000, pico_k: 210 },
+  { pedido: "sin tokens", turnos: 3 },
+] };
+
+test("las sesiones más caras: pedido, detalle, ancho de la barra y cuántas típicas valen", () => {
+  const ss = sesionesCaras(ejemplo(caras));
+  assert.equal(ss.length, 2); // la que no trae tokens se salta
+  assert.equal(ss[0].pedido, "quiero seguir haciendo la pagina web");
+  assert.equal(ss[0].tokens, "109 M");
+  assert.equal(ss[0].detalle, "514 turnos · llegó a 367 k · 9 % de la semana");
+  assert.equal(ss[0].veces, 11);
+  assert.equal(ss[0].ancho, 100);
+  assert.equal(ss[1].ancho, 50);
+  assert.equal(ss[1].pedido, "(sin mensaje inicial)");
+});
+
+test("una medición de antes del paso 223 no trae sesiones caras ni sesión típica", () => {
+  assert.deepEqual(sesionesCaras(ejemplo()), []);
+  assert.deepEqual(sesionesCaras(null), []);
+  assert.equal(resumenDe(ejemplo()).some(([k]) => k === "Sesión típica"), false);
+  assert.deepEqual(resumenDe(ejemplo(caras)).find(([k]) => k === "Sesión típica").slice(0, 2), ["Sesión típica", "10,0 M · 86 turnos"]);
 });

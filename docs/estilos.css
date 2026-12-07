@@ -2747,6 +2747,14 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
 .flujo-semanas small:nth-of-type(1) { grid-area: l; }
 .flujo-semanas small:nth-of-type(2) { grid-area: c; text-align: right; }
 .flujo-semanas .tono-aviso { color: var(--aviso); font-weight: 600; }
+/* Paso 223: las sesiones más caras: el pedido arriba (dos líneas como mucho), la barra y el detalle abajo */
+.flujo-sesiones { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-3); }
+.flujo-sesiones li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "q t" "b b" "d v"; align-items: center; gap: var(--espacio-1) var(--espacio-3); font-size: var(--letra-s); }
+.flujo-sesiones q { grid-area: q; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+.flujo-sesiones b { grid-area: t; align-self: start; text-align: right; font-variant-numeric: tabular-nums; }
+.flujo-sesiones .srv-barra { grid-area: b; }
+.flujo-sesiones small { grid-area: d; color: var(--suave); font-size: var(--letra-xs); font-variant-numeric: tabular-nums; }
+.flujo-sesiones .flujo-veces { grid-area: v; text-align: right; color: var(--aviso); font-weight: 600; }
 .flujo-semanas + .vacio { margin-top: var(--espacio-3); }
 
 @media (prefers-reduced-motion: reduce) { [data-linea="si"] .srv-pulso::after { animation: none; } .srv-arco .valor, .srv-barra i { transition: none; } }

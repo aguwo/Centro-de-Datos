@@ -35,9 +35,10 @@ import { semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito,
 import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas } from "./finanzas.js";
 import { plantasConSed } from "./plantas.js";
 import { arbolDeCarpetas, carpetaAbierta, propiedadesCarpeta } from "./archivos.js";
-import { alertasFlujo, metasFlujo, tendenciaFlujo, numerosFlujo, herramientasFlujo } from "./flujo.js";
+import { alertasFlujo, metasFlujo, tendenciaFlujo, sesionesFlujo, numerosFlujo, herramientasFlujo } from "./flujo.js";
 import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServidor, sistemaServidor, procesosServidor, redServidor, tareasServidor, archivosServidor } from "./servidor.js";
 import { icono } from "./dibujos.js";
+import { guardarVista, vistaGuardada } from "./vistas.js";
 import { selectorDeBloques, menuDeBloques } from "./bloques.js";
 import { modo, fondo, barra, vistas, ventanas, cuenta, tuIA } from "./ajustes.js";
 import { novedades } from "./novedades.js";
@@ -116,6 +117,7 @@ export const WIDGETS = {
   "flujo-alertas": { titulo: "Dónde se van los tokens", crear: alertasFlujo },
   "flujo-metas": { titulo: "Contra la meta", crear: metasFlujo },
   "flujo-tendencia": { titulo: "Últimas semanas", crear: tendenciaFlujo },
+  "flujo-sesiones": { titulo: "Las sesiones más caras", crear: sesionesFlujo }, // paso 223
   "flujo-numeros": { titulo: "La semana en números", crear: numerosFlujo },
   "flujo-herramientas": { titulo: "Lo que más llena el contexto", crear: herramientasFlujo },
   "modo":          { titulo: "Modo y color", crear: modo },
@@ -140,7 +142,11 @@ export function disposicionDe(a) {
   const editada = a.editable === false ? [] : normal(datos.disposiciones.get(llaveEditada(a)));
   // Lo que no se guarda en la base (el resumen() de la tarjeta de un bloque) se recupera del bloque de siempre con su nombre.
   if (editada.length) return editada.map((c) => (c.bloque ? { ...columnasDe(a).find((x) => x.bloque === c.bloque), ...c } : c));
-  const tuya = a.vistas ? normal(datos.disposiciones.get(a.id)) : [];
+  if (!a.vistas) return columnasDe(a);
+  // Paso 223: si lo guardado es una vista elegida, vale esa vista como está hoy (si suma una ventana, te llega).
+  const guardado = datos.disposiciones.get(a.id), vista = vistaGuardada(a.vistas, guardado);
+  if (vista) return vista.columnas;
+  const tuya = normal(guardado);
   return tuya.length ? tuya : columnasDe(a);
 }
 // Paso 117: la lista para agregar piezas, agrupadas por el apartado donde están de siempre (donde salen primero).
@@ -179,11 +185,12 @@ const columnasDe = (a) => a.vistas?.[0].columnas ?? a.columnas;
 // (si algún día cambia en apartados.js, te llega sola). Las otras se guardan como tu disposición.
 function elegirVista(a, vista) {
   const deSiempre = vista === a.vistas[0];
+  const columnas = guardarVista(vista); // paso 223: con el nombre de la vista
   if (deSiempre) datos.disposiciones.delete(a.id);
-  else datos.disposiciones.set(a.id, vista.columnas);
+  else datos.disposiciones.set(a.id, columnas);
   // Se ve al tiro (quien llama redibuja); la base se pone al día por detrás.
   return escribir(deSiempre ? db.from("disposiciones").delete().eq("apartado", a.id)
-    : db.from("disposiciones").upsert({ apartado: a.id, columnas: vista.columnas }, { onConflict: "owner_id,apartado" }));
+    : db.from("disposiciones").upsert({ apartado: a.id, columnas }, { onConflict: "owner_id,apartado" }));
 }
 // El selector de vistas: un botón por vista; queda marcada la que estás usando (ninguna, si armaste otra cosa).
 // Lo usa también Ajustes (paso 81), para los apartados del escritorio infinito.

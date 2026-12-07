@@ -6,11 +6,12 @@
 //   alertasFlujo     arriba: lo que se pasó de su meta, en simple y con qué hacer
 //   metasFlujo       los números contra su meta
 //   tendenciaFlujo   las últimas semanas: tokens leídos, % en sesiones largas y contexto al empezar
+//   sesionesFlujo    las sesiones más caras, con qué se pidieron (paso 223)
 //   numerosFlujo     la semana en números
 //   herramientasFlujo  lo que más llena el contexto
 import { db, el } from "./base.js";
 import { icono } from "./dibujos.js";
-import { alertasDe, metasDe, semanas, resumenDe, num, millones } from "./flujo-datos.js";
+import { alertasDe, metasDe, semanas, resumenDe, sesionesCaras, num, millones } from "./flujo-datos.js";
 
 const F = { filas: [], error: "", leido: 0, cargando: null };
 const oyentes = new Set();
@@ -85,6 +86,20 @@ export function tendenciaFlujo(v) {
           el("small", { className: s.ctx_alto ? "tono-aviso" : "", textContent: `parte con ${num(s.ctx_inicial_k)} k` }));
       })),
       ss.length < 2 ? el("p", { className: "vacio", textContent: "La comparación entre semanas aparece cuando haya más de una medida." }) : "");
+  });
+}
+
+export function sesionesFlujo(v) {
+  return anotar(v, (u) => {
+    const ss = sesionesCaras(u.datos);
+    v.sub.textContent = u.datos.tokens_mediana ? `la típica lee ${millones(u.datos.tokens_mediana)}` : "tokens leídos";
+    v.replaceChildren(v.firstChild, ss.length ? el("ol", { className: "flujo-sesiones" }, ...ss.map((s) => {
+      const barra = el("i");
+      barra.style.width = s.ancho + "%";
+      return el("li", {}, el("q", { textContent: s.pedido, title: s.dia ? `${s.pedido} (último uso: ${s.dia})` : s.pedido }),
+        el("b", { textContent: s.tokens }), el("span", { className: "srv-barra" }, barra), el("small", { textContent: s.detalle }),
+        s.veces > 1 ? el("small", { className: "flujo-veces", textContent: `${num(s.veces)}× la típica` }) : "");
+    })) : el("p", { className: "vacio", textContent: "Aparece con la próxima medición del servidor (cada hora)." }));
   });
 }
 
