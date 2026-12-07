@@ -8,6 +8,7 @@
 //              Las áreas se ordenan arrastrando un chip sobre otro; el orden queda en cada área (nodos.orden).
 //              Paso 37c: los objetivos del área van primero y agrupan lo que les aporta (sus proyectos y ramos);
 //              lo que no aporta a ninguno queda abajo. Tocar un objetivo filtra las tareas de todo lo suyo.
+//              Los subproyectos (un proyecto, tópico o ramo dentro de otro) van debajo del suyo, con sangría.
 //   tareas     las del filtro, por grupo (atrasadas, hoy, próximas, sin fecha; las hechas, plegadas).
 //              "Agregar tarea" entiende fechas escritas ("dentista mañana 10:00") y deja la tarea en lo elegido.
 // Lo del Inbox no aparece aquí: son los post-its (postits.js).
@@ -16,6 +17,7 @@ import { hoyTexto, corto } from "./fechas.js";
 import { cambiar, mover, ordenar } from "./acciones.js";
 import { listaDeTareas, seccion, porFecha, agregarTarea } from "./tareas.js";
 import { esObjetivo, aportesDe, comoVa } from "./objetivos.js";
+import { anidar } from "./arbol.js";
 
 const LISTADOS = ["proyecto", "topico", "ramo"]; // lo que aparece bajo cada área (paso 36b: los ramos también; paso 110: son su propia categoría)
 const TODAS = "todas", SIN = "sin"; // los filtros que no son un proyecto ni un área
@@ -100,27 +102,36 @@ export function areasYProyectos(v, ctx) {
       el("span", { className: "nombre" }, el("i", { className: "anillo" }), o.titulo),
       el("span", { className: "meta", textContent: `Objetivo · ${va.texto}` }), barra);
     const li = el("li", { className: "objetivo" + (va.atrasado ? " atrasado" : "") }, b,
-      el("ul", { className: "aportan" }, ...(suyos.length ? suyos.map(proyecto) : [el("li", { className: "vacio", textContent: "Nada le aporta todavía." })])));
+      el("ul", { className: "aportan" }, ...(suyos.length ? arbol(suyos) : [el("li", { className: "vacio", textContent: "Nada le aporta todavía." })])));
     li.style.setProperty("--objetivo", colorDe("objetivo"));
     recibir(b, { id: o.id, nodo: o });
     conNodo(b, o); // paso 166: clic derecho para editarlo
     return li;
   };
+  // Una lista de proyectos como árbol (anidar, en arbol.js): cada uno debajo de su caja más cercana en la lista.
+  const arbol = (lista) => {
+    const { raices, hijosDe } = anidar(lista, cajasDe);
+    const rama = (p) => proyecto(p, hijosDe(p.id).map(rama));
+    return raices.map(rama);
+  };
   // Un proyecto: su color, su avance y la próxima tarea. Si no le queda nada pendiente, "Cerrar proyecto".
-  const proyecto = (p) => {
+  // hijos: los subproyectos que van debajo (arbol() los arma); el avance del de arriba ya cuenta sus tareas.
+  const proyecto = (p, hijos = []) => {
     const b = el("button", { className: "filtro", ariaPressed: String(p.id === filtroDe(ctx)),
       onclick: () => elegir(filtroDe(ctx) === p.id ? areaElegida() : p.id) },
       el("span", { className: "nombre" }, el("i", { className: "punto" }), p.nombre),
       el("span", { className: "meta" + (p.atrasadas ? " atrasada" : ""), textContent: [p.nodo.tipos.clave !== "proyecto" && p.nodo.tipos.nombre, cuenta(p)].filter(Boolean).join(" · ") }),
       el("span", { className: "barra-p" }, el("span", { style: `width: ${p.total ? (p.hechas / p.total) * 100 : 0}%` })));
     if (p.proxima) b.append(el("span", { className: "proxima", textContent: `Próxima: ${p.proxima.titulo}${p.proxima.fecha ? " · " + corto(dia(p.proxima.fecha)) : ""}` }));
-    const li = el("li", { className: "proyecto" }, b);
+    const fila = el("div", { className: "fila" }, b); // la fila del proyecto; sus subproyectos van debajo, fuera de ella
+    const li = el("li", { className: "proyecto" }, fila);
     li.style.setProperty("--c", colorDeProyecto(p.id));
     // Un ramo no termina por quedarse sin tareas (termina con el semestre): cerrar es solo para proyectos.
-    if (!p.abiertas && p.nodo.tipos.clave === "proyecto") li.append(el("button", { className: "cerrar", textContent: "✓ Cerrar proyecto",
+    if (!p.abiertas && p.nodo.tipos.clave === "proyecto") fila.append(el("button", { className: "cerrar", textContent: "✓ Cerrar proyecto",
       title: "No le queda nada pendiente: marcarlo como hecho", onclick: () => cambiar(p.nodo, { estado: "Hecho" }) }));
     recibir(li, p);
     conNodo(li, p.nodo); // paso 166
+    if (hijos.length) li.append(el("ul", { className: "subproyectos", ariaLabel: `Dentro de ${p.nombre}` }, ...hijos));
     return li;
   };
 
@@ -147,7 +158,7 @@ export function areasYProyectos(v, ctx) {
     const sueltos = visibles.filter((p) => !metas.some((o) => aporta(p, o)));
     lista.replaceChildren(...metas.map((o) => objetivo(o, visibles.filter((p) => aporta(p, o)))),
       ...(metas.length && sueltos.length ? [el("li", { className: "sueltos", textContent: "Sin objetivo" })] : []),
-      ...sueltos.map(proyecto));
+      ...arbol(sueltos));
     if (!visibles.length && !metas.length) lista.append(el("li", { className: "vacio", textContent: area === SIN
       ? "Aquí están las tareas que no son de ningún proyecto." : "Esta área no tiene proyectos, tópicos ni ramos activos." }));
   };
@@ -163,10 +174,12 @@ function reordenar(a, antesDe) {
 // Soltar una tarea encima de un área o proyecto la mueve ahí; soltar un área sobre otra las reordena.
 function recibir(destino, f) {
   const tarea = (e) => datos.nodo.get(e.dataTransfer.getData("text/plain"));
-  destino.ondragover = (e) => { e.preventDefault(); destino.classList.add("soltar"); };
+  // stopPropagation: un subproyecto está dentro del <li> del suyo; soltar en él no debe mover la tarea también al de arriba.
+  destino.ondragover = (e) => { e.preventDefault(); e.stopPropagation(); destino.classList.add("soltar"); };
   destino.ondragleave = () => destino.classList.remove("soltar");
   destino.ondrop = (e) => {
     e.preventDefault();
+    e.stopPropagation();
     destino.classList.remove("soltar");
     const n = tarea(e);
     if (n?.tipos.clave === "tarea" && datos.padre.get(n.id) !== f.id) mover(n, f.id);

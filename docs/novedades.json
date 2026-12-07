@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.22",
+    "fecha": "2026-12-06",
+    "titulo": "Los subproyectos van dentro del suyo",
+    "texto": "En Productividad, cada subproyecto (como las fases de un proyecto) aparece debajo del proyecto que lo contiene, corrido a la derecha y con una línea de su color.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.21",
     "fecha": "2026-12-06",
     "titulo": "Martita te pregunta antes de borrar",
