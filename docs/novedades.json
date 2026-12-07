@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.23",
+    "fecha": "2026-12-06",
+    "titulo": "Una guía de diseño de alto nivel",
+    "texto": "La guía de diseño de la web ahora dice cómo se ve profesional: letra, vidrio, sombras, estados, componentes y un plan para llegar.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.22",
     "fecha": "2026-12-06",
     "titulo": "Los subproyectos van dentro del suyo",

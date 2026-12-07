@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 226, el 6 de diciembre de 2026.
+Pasos 204 a 227, el 6 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -24,6 +24,10 @@ Pasos 204 a 226, el 6 de diciembre de 2026.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
 - Flujo muestra las sesiones más caras, y las vistas elegidas reciben solas sus ventanas nuevas.
+
+### v0.12.23 · 6 de diciembre de 2026 · Una guía de diseño de alto nivel
+
+- La guía de diseño de la web (`DESIGN.md`) ahora es un sistema completo: cómo se ve «profesional» y cómo se mide, la letra, el vidrio, las sombras, los estados de cada botón, los componentes y un plan de 6 pasos para llegar. La web todavía no cambia: cambiará en esos pasos.
 
 ### v0.12.22 · 6 de diciembre de 2026 · Los subproyectos van dentro del suyo
 

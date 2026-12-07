@@ -1,18 +1,42 @@
 # Cómo se diseña la web
 
-La guía del sistema de diseño (paso 218). Vale igual para personas y para agentes. Las variables viven al principio de
-[docs/estilos.css](docs/estilos.css) y [tests/estilos.test.mjs](tests/estilos.test.mjs) no deja que vuelvan los números
-sueltos: si una prueba falla, usa la variable que corresponde o agrega una aquí y en `:root`.
+La guía del sistema de diseño. Vale igual para personas y para agentes. Las variables viven al principio de
+[docs/estilos.css](docs/estilos.css) (esa es la fuente: si esta guía y el CSS no coinciden, manda el CSS y se corrige
+la guía) y [tests/estilos.test.mjs](tests/estilos.test.mjs) no deja que vuelvan los números sueltos: si una prueba
+falla, usa la variable que corresponde o agrega una aquí y en `:root`.
 
-## La idea
+Lo marcado **(meta)** todavía no está en el CSS: es adonde vamos (ver [Plan para llegar](#plan-para-llegar)). No uses
+una variable marcada (meta) hasta que su paso la agregue a `:root`.
 
-- **Vidrio sobre una foto.** El fondo es una foto (o el color que elijas); todo lo demás son paneles de vidrio
-  (`.vidrio`) que la dejan ver. La foto es la protagonista: el resto se mantiene tranquilo.
+## La idea: «Ventana a casa»
+
+La web es una ventana: detrás está tu foto, adelante un vidrio tranquilo y preciso. La foto pone la emoción; la
+interfaz pone el orden. Se ve de alto nivel no por adornos, sino porque cada detalle repite las mismas pocas
+decisiones, el texto se lee siempre y nada se mueve ni brilla sin motivo. La calma de Things con la precisión de Linear.
+
+- **La foto manda.** Todo lo demás son paneles de vidrio (`.vidrio`) que la dejan ver. Si algo compite con la foto, sobra.
 - **Pocas decisiones, repetidas.** Una escala corta de letra, esquinas que salen de un solo número, cuatro tiempos de
-  animación. Lo que se ve consistente es lo que repite las mismas medidas.
-- **Ajustes manda.** El color de acento (`--tono`), el modo, el vidrio, las esquinas (`--radio`), la letra y el tamaño
-  los elige cada persona. Por eso nada lleva esos valores fijos: todo sale de las variables.
-- **Se lee siempre.** Contraste suficiente en claro y oscuro, foco visible con teclado, y nada depende solo del color.
+  animación, tres vidrios. Lo que se ve profesional es lo que se repite exacto.
+- **Ajustes manda.** El acento (`--tono`), el modo, el vidrio, las esquinas (`--radio`), la letra y el tamaño los elige
+  cada persona. Por eso nada lleva esos valores fijos: todo sale de las variables.
+- **Se lee siempre.** Contraste suficiente sobre cualquier parte de la foto, en claro y oscuro; foco visible con
+  teclado; nada depende solo del color.
+- **Lo chico está terminado.** Estados de cada botón, vacíos que dicen qué hacer, números que no bailan, bordes que
+  calzan. Eso es lo que separa «funciona» de «se ve hecho por profesionales».
+
+## Cómo se mide «profesional»
+
+Números de `diseno.sh revisar` (6-dic-2026) contra lo que usan las referencias. Cada paso del plan baja uno.
+
+| Qué se cuenta en el CSS | Hoy | Meta | Referencias |
+| --- | --- | --- | --- |
+| Colores distintos | 108 (con marcas y muestras) | ≤ 20 de interfaz | Linear 9 de texto · Geist 4 |
+| Tamaños de letra | 11 variables + 4 sueltos | 11, ninguno suelto | Apple 7 · Geist 7 · Things 6 |
+| Pesos de letra | 5 (400, 500, 600, 650, 700) | 3 (400, 500, 600) | Apple 2 · Geist 3 |
+| Sombras distintas | 32 | 4 + anillo de foco | Things 1 · Geist ~4 |
+| Desenfoques del vidrio | 8 | 2 | Apple 2 · Linear 1 |
+| Duraciones de animación | 21 | 4 (+ las que se repiten) | Things 2 · Linear ~4 |
+| Cortes de pantalla | 8 | 3 | — |
 
 ## Letra
 
@@ -28,17 +52,99 @@ Inter (o la que elijas en Ajustes, por `--sans`). Cifras alineadas con `font-var
 | `--letra-l` | 16 px | títulos de sección, campos grandes, íconos de texto |
 | `--letra-xl` | 18 px | subtítulos destacados |
 | `--letra-2xl` | 22 px | títulos de apartado, botones de símbolo (×, +) |
-| `--letra-3xl` | 28 px | cifras grandes |
+| `--letra-3xl` | 28 px | cifras grandes, el título del día |
 | `--letra-4xl` | 34 px | cifra principal de una tarjeta |
 | `--letra-5xl` | 44 px | el monto que escribes al anotar |
 
-Jerarquía con peso (400, 500, 600, 700) y color (`--texto`, `--suave`) antes que con un tamaño nuevo.
-Interlineado: 1.5 para texto corrido, 1.2–1.3 para títulos y tarjetas apretadas.
+**La regla de un tamaño por papel.** Jerarquía con peso y color (`--texto`, `--suave`) antes que con un tamaño nuevo.
+Ninguna pantalla usa más de 4 tamaños a la vez.
 
-## Espacios
+**Pesos.** 400 para leer, 500 para botones y etiquetas, 600 para títulos. 700 solo en el nombre de la marca (Martita en
+la barra; meta: hoy todavía lo usan algunos títulos, y hay un 650 suelto que pasa a 600). Más pesos se ven desordenados aunque nadie sepa por qué (Apple usa 2, Geist 3).
+
+**Interletra (meta).** Inter de fábrica queda suelta en tamaños grandes. Los buenos productos la cierran según el
+tamaño (Geist: −0,04 em a 24 px; Apple: −0,02 em en el texto). Valores sacados de la fórmula de Inter
+([rsms.me/inter/dynmetrics](https://rsms.me/inter/dynmetrics/)):
+
+| Variable (meta) | Valor | Para |
+| --- | --- | --- |
+| `--interletra-texto` | −0.006em | 13–14 px (texto normal) |
+| `--interletra-titulo` | −0.012em | 16–18 px |
+| `--interletra-grande` | −0.02em | 22 px y más (títulos, cifras) |
+| `--interletra-rotulo` | 0.06em | etiquetas en MAYÚSCULA (hoy hay .08 y .1 mezclados) |
+
+12 px y menos van sin interletra.
+
+**Tamaño óptico (meta).** Cargar Inter variable con su eje `opsz`
+(`family=Inter:opsz,wght@14..32,400..700`, probado: Google Fonts lo sirve): los títulos toman solos el corte
+«Display», más fino y cerrado, sin cargar otra letra. Es el detalle que hace que un título grande se vea de revista y
+no de formulario.
+
+**Interlineado.** 1.5 para texto corrido; 1.4 para filas y tarjetas; 1.25 para títulos; 1.1 para cifras grandes.
+
+**Largo de línea.** Un párrafo no pasa de 65 caracteres (`max-width: 65ch`); las referencias están entre 440 y 530 px.
+Títulos con `text-wrap: balance`, párrafos con `text-wrap: pretty` (no deja una palabra sola en la última línea).
+
+**Números.** Siempre `tabular-nums` cuando cambian o se comparan (montos, horas, tablas). La unidad (`$`, `kg`, `%`)
+va en `--suave` y un tamaño menor que la cifra.
+
+## Color
+
+- **Texto en tres niveles, no más:** `--texto` (lo principal), `--suave` (secundario, `.meta`) y `--tenue` (meta:
+  ejemplos dentro de campos, desactivado, ejes). Linear usa exactamente tres grises de texto.
+- **Interfaz:** `--linea` (divisiones), `--borde` (borde del vidrio), `--vidrio`, `--vidrio-fuerte`, `--acento` (texto
+  y bordes del color elegido), `--acento-fondo` + `--sobre-acento` (botón principal). Estados: `--bien`, `--alerta` /
+  `--alerta-suave`, `--aviso` / `--aviso-suave`. Todas cambian solas en oscuro.
+- **Sobre la foto:** `--blanco`, `--negro` y sus transparencias `--blanco-12 … -90`, `--negro-08 … -60`. Texto directo
+  sobre la foto lleva `.sobre-foto` (blanco con sombra suave).
+- **Tonos de un color:** `color-mix(in oklch, var(--acento) 16%, transparent)` en vez de inventar uno nuevo.
+- **No son de la interfaz:** marcas (`--marca-*`), dibujos de muestra (`--muestra-*`), el arcoíris del selector de color,
+  el oro del asistente. Tienen nombre para que nadie los use en otra cosa.
+- El color de cada tipo llega desde el JavaScript como `--c`.
+
+**La regla de la voz única.** El acento ocupa poco (menos de una décima parte de la pantalla): el botón principal, lo
+seleccionado, el foco, lo de ahora. Si todo es verde, nada destaca.
+
+**La regla del estado con palabra.** `--bien`, `--alerta` y `--aviso` solo dicen un estado, y siempre van con un ícono
+o una palabra: el color solo no basta.
+
+**Contraste.** Texto normal ≥ 4.5:1 y texto grande o íconos ≥ 3:1 (WCAG AA), medido sobre la parte **más clara y
+la más oscura** de la foto, no sobre un fondo liso. Para decidir entre dos grises sobre vidrio, APCA
+([apcacontrast.com](https://apcacontrast.com)): Lc 60 o más para texto normal.
+
+## El vidrio
+
+El material de la web. Las referencias que mejor lo hacen (Apple, Raycast) siguen tres reglas: pocos niveles, un borde
+de luz arriba y nunca vidrio desenfocado sobre otro vidrio desenfocado.
+
+| Vidrio | Para qué | Cómo |
+| --- | --- | --- |
+| **Fino** (meta) | pastillas y botones que flotan sobre la foto | `--vidrio`, desenfoque chico (`--desenfoque-s`, meta: 12 px) |
+| **Normal** | ventanas, la barra (`.vidrio`) | `--vidrio`, `blur(var(--desenfoque)) saturate(170%)` |
+| **Grueso** | menús, diálogos, lo que va encima de otro vidrio | `--vidrio-fuerte`, sin desenfoque propio |
+
+- **Borde de luz (meta).** Además del borde de 1 px, una línea de luz por dentro arriba:
+  `inset 0 1px 0 var(--luz)` (blanco ~50 % en claro, ~8 % en oscuro). Es lo que hace que el vidrio parezca vidrio y no
+  un rectángulo transparente (Raycast, macOS).
+- **Nada de vidrio sobre vidrio.** Lo que va dentro de una ventana se separa con `--linea` o un tinte
+  (`color-mix`), no con otro `backdrop-filter`: se ve turbio y pone lenta la página.
+- **El desenfoque no se anima.** Se anima la opacidad del panel, no su `blur`.
+- Hoy hay 8 desenfoques distintos (6, 10, 12, 14, 24 px…): todos pasan a `--desenfoque-s` o `--desenfoque`.
+
+## Espacios y diseño
 
 `--espacio-1` 4 · `-2` 8 · `-3` 12 · `-4` 16 · `-5` 20 · `-6` 24 · `-7` 32 · `-8` 48 (px). Todo lo nuevo los usa;
-los paddings viejos se pasan de a poco (todavía no los revisa la prueba). Dentro de un bloque, menos espacio que entre bloques.
+los paddings viejos se pasan de a poco (todavía no los revisa la prueba).
+
+- **Más cerca es más junto.** Dentro de un bloque, menos espacio que entre bloques (8–12 dentro, 20–24 entre ventanas).
+- **Relleno de una ventana:** 16 arriba y abajo, 20 a los lados (`--espacio-4` / `--espacio-5`).
+- **Lo vacío no ocupa como lo lleno.** Una ventana sin contenido se encoge a su mensaje de vacío; no deja 500 px de
+  vidrio en blanco.
+- **Cortes de pantalla: tres (meta).** Hoy hay 8 (max-width 420, 520, 640, 700, 760, 899 y 900 px, y min-width 701 px). Quedan:
+  **520** (celular), **700** (tablet angosta, el más usado) y **900** (pantalla ancha). Los `@media` no aceptan
+  variables: usa esos números.
+- **Dedo y mouse.** Con `(pointer: coarse)` todo lo que se toca mide ≥ 44 px de alto; con mouse, ≥ 32 px. Los efectos
+  al pasar el mouse van dentro de `@media (hover: hover)` para que en el celular no queden «pegados».
 
 ## Esquinas
 
@@ -49,23 +155,13 @@ Todas salen de `--radio` (Ajustes → Esquinas, 16 px de fábrica), así «Recta
 | `--radio-2xs` | 3 px | marcas chicas, barras de gráficos |
 | `--radio-xs` | 6 px | etiquetas, chips, ítems de menú contextual |
 | `--radio-s` | 10 px | **botones y campos** |
-| `--radio-m` | 12 px | tarjetas dentro de una ventana, filas destacadas |
+| `--radio-m` | 12 px | tarjetas dentro de una ventana, menús, filas destacadas |
 | `--radio` | 16 px | **ventanas** y diálogos |
 | `--radio-l` | 22 px | paneles grandes que van sueltos |
 | `--pildora` | 999 px | pastillas y botones redondeados de punta a punta |
 
-Un círculo es `50%`. Una esquina que envuelve a otra es `calc(var(--radio) + <margen>)`.
-
-## Color
-
-- **Interfaz:** `--texto`, `--suave` (secundario), `--linea` (divisiones), `--borde` (borde del vidrio), `--vidrio`,
-  `--vidrio-fuerte`, `--acento` (texto y bordes del color elegido), `--acento-fondo` + `--sobre-acento` (botón principal).
-  Estados: `--bien`, `--alerta` / `--alerta-suave`, `--aviso` / `--aviso-suave`. Todas cambian solas en oscuro.
-- **Sobre la foto:** `--blanco`, `--negro` y sus transparencias `--blanco-12 … -90`, `--negro-08 … -60`.
-- **Tonos de un color:** `color-mix(in srgb, var(--acento) 16%, transparent)` en vez de inventar uno nuevo.
-- **No son de la interfaz:** marcas (`--marca-*`), dibujos de muestra (`--muestra-*`), el arcoíris del selector de color,
-  el oro del asistente. Tienen nombre para que nadie los use en otra cosa.
-- El color de cada tipo llega desde el JavaScript como `--c`.
+**La regla de las esquinas concéntricas.** Una esquina que envuelve a otra es la de adentro más el margen:
+`calc(var(--radio-s) + 4px)`. Si no, el borde de adentro y el de afuera no van paralelos y se nota. Un círculo es `50%`.
 
 ## Profundidad
 
@@ -75,6 +171,14 @@ Un círculo es `50%`. Una esquina que envuelve a otra es `calc(var(--radio) + <m
 | `--sombra-s` | puntos, chips y botones que flotan sobre la foto |
 | `--sombra-m` | tarjetas que se levantan al pasar o arrastrar |
 | `--sombra-l` | menús, ventanas emergentes, lo que se arrastra |
+
+**Sombras en capas (meta).** Una sombra de verdad tiene dos partes: una de contacto chica y oscura, y una ambiental
+grande y suave (Linear y Raycast las arman así). Por ejemplo, para `--sombra-m`:
+`0 1px 2px rgb(0 0 0 / .08), 0 6px 16px rgb(0 0 0 / .12)`. Hoy son de una sola capa y hay 32 distintas: todas pasan a
+estas cuatro.
+
+**Plano por defecto.** Lo que está quieto dentro de una ventana no lleva sombra; la sombra aparece cuando algo flota
+o se levanta (pasar el mouse, arrastrar, un menú).
 
 Los anillos de foco o selección (`0 0 0 3px …`) y los bordes por dentro (`inset`) no son elevación: van como están.
 
@@ -88,23 +192,158 @@ De abajo hacia arriba: `--capa-fondo` · `--capa-flotante` (minimapa, costado) �
 
 | Variable | Tiempo | Para qué |
 | --- | --- | --- |
-| `--rapido` | .15 s | color y fondo al pasar el mouse |
+| `--rapido` | .15 s | color y fondo al pasar el mouse, presionar |
 | `--normal` | .2 s | aparecer y desaparecer cosas chicas |
 | `--pausado` | .3 s | abrir y cerrar paneles, mover tarjetas |
 | `--lento` | .4 s | lo grande: cajones, el escritorio |
 
 Curvas: `--curva` (salida suave, la de siempre) y `--curva-rebote` (algo que llega con un pequeño rebote: un check, un globo).
-Las animaciones largas que se repiten (pulsos, brillos) pueden tener su tiempo. Respeta `prefers-reduced-motion`.
+
+- **Salir es más rápido que entrar.** Lo que se cierra usa el tiempo de abajo (un panel abre en `--pausado` y cierra en
+  `--normal`). Nadie quiere esperar que algo se vaya.
+- **Presionar se siente.** Un botón al presionarlo se achica un poco (`scale(.97)` en `--rapido`). Hoy solo 5 reglas
+  usan `:active`.
+- **Solo `transform` y `opacity`.** No se anima `width`, `height`, `top` ni `blur`: tironean.
+- **Con propósito.** Algo se mueve para mostrar de dónde viene o adónde va, no para adornar. Nada pasa de `--lento`,
+  salvo el parallax del fondo y lo que se repite (pulsos, brillos), que pueden tener su tiempo.
+- Respeta `prefers-reduced-motion`: sin movimiento, solo cambios de opacidad.
+
+## Estados
+
+Todo lo que se puede tocar tiene estos estados, y se ven iguales en toda la web:
+
+| Estado | Cómo se ve |
+| --- | --- |
+| Reposo | lo de siempre |
+| Al pasar el mouse | fondo `--linea` (o un poco más claro si ya tiene fondo); solo con `(hover: hover)` |
+| Presionado | `scale(.97)` y fondo un poco más fuerte |
+| Foco con teclado | anillo de 2 px en `--acento`, separado 2 px (`:focus-visible`, ya está en todo) |
+| Seleccionado | `aria-pressed` / `aria-current`: fondo `--vidrio-fuerte` y peso 600 (como `.segmento`) |
+| Desactivado | `opacity: .45`, sin efecto al pasar, `cursor: not-allowed`; con `disabled`, no solo con estilo |
+| Cargando | el botón mantiene su ancho y su texto, con `aria-busy="true"`; no se puede volver a tocar |
+| Error | borde y texto en `--alerta`, con la explicación debajo |
+
+## Componentes
+
+Antes de crear uno, busca si ya existe. Estos son los de la web:
+
+**Botones** (`button`, `a.boton`). Texto 14 px peso 500, esquina `--radio-s`, borde `--borde` y fondo transparente.
+- `button.principal`: fondo `--acento-fondo`, texto `--sobre-acento`, peso 600. **Uno por ventana o diálogo**: es la
+  acción que se espera.
+- `button.redondo`: solo ícono o símbolo, 32 × 32, sin borde. Siempre con `aria-label`.
+- `button.peligro`: borrar o salir; texto `--alerta`, sin borde. Pide confirmar si no se puede deshacer.
+- `.pildora`: filtros y acciones chicas dentro de una ventana («Agregar +»).
+- Alto fijo (meta): 32 px con mouse, 44 px con dedo. Ícono a la izquierda del texto, 16 px, separado 6 px.
+
+**Campos** (`input`, `select`, `textarea`). Heredan la letra. Meta: alto 32 px, esquina `--radio-s`, fondo un tinte
+de `--linea`, borde `--borde`; al enfocarlos, el anillo de foco. El texto de ejemplo en `--tenue`. La etiqueta va
+arriba y siempre existe (el ejemplo dentro del campo no es una etiqueta). El error va debajo, en `--alerta`, diciendo
+cómo arreglarlo.
+
+**Ventana** (`.ventana` sobre `.vidrio`). El bloque básico del escritorio. Esquina `--radio`. Título `h3` de 14 px
+peso 600, con su dato a la derecha en `small` (`--suave`, cifras tabulares).
+
+**Segmento** (`.segmento`). Para elegir una de 2 a 5 opciones (semana / mes / año). La elegida, con
+`aria-pressed="true"`, sobre `--vidrio-fuerte`. `.segmento.vistas` es la versión que flota sobre la foto.
+
+**Menú** (`.menu`). Vidrio grueso (`--vidrio-fuerte`), esquina `--radio-m`, 6 px de relleno, ítems con esquina
+`--radio-s` (en el menú contextual, `--radio-xs`). Lo peligroso va al final, separado por una línea.
+
+**Diálogo** (`dialog.flotante`). Hasta 540 px de ancho. Título de 18 px, cerrar redondo de 32 px arriba a la derecha,
+la acción principal abajo a la derecha. Se cierra con Esc y al tocar afuera, salvo que haya algo sin guardar.
+
+**Avisos** (`.aviso-*`). Dentro de una ventana: fondo `--alerta-suave` o `--aviso-suave`, texto del mismo color,
+esquina `--radio-m`, ícono de 18 px. Dicen qué pasó y qué hacer.
+
+**Vacío** (`.vacio`). Dice qué falta y cómo empezar, con la acción a mano. Bien: «Nada para hoy. Toca «Agregar» para
+planear algo.» Mal: «Sin datos».
+
+**Cargando** (meta). Para lo que tarda más de 300 ms: un esqueleto con la forma del contenido (bloques `--linea`)
+en vez de un círculo girando. Menos de 300 ms, nada: un parpadeo se ve peor que esperar.
+
+**Barra** (`.dock`). La navegación principal. El apartado actual con `aria-current`; cada ícono con su nombre (se ve al
+pasar el mouse o en la barra ancha).
+
+**Números y gráficos.** Cifras tabulares, unidad más chica en `--suave`, ejes en `--letra-2xs`. Para un gráfico nuevo,
+usa la skill `dataviz` (colores, formas y leyendas).
+
+## Íconos
+
+Un solo estilo de trazo en toda la web, en `currentColor` (toman el color del texto). Tamaños: 16 px dentro del texto
+y en botones, 18 px en avisos, 20 px en la barra. Un ícono sin texto lleva `aria-label`, o `aria-hidden="true"` si al
+lado ya está la palabra.
+
+## Textos
+
+En español de Chile, simple y de tú. Los botones dicen lo que hacen con un verbo («Guardar», «Agregar gasto»), no
+«Aceptar». Los errores dicen qué pasó y cómo seguir, sin culpar. Fechas y horas como se dicen («domingo 6 de
+diciembre», «22:00»). La primera letra en mayúscula y el resto en minúscula, también en los títulos.
+
+## Sí y no
+
+**Sí**
+- Usa las variables; si falta una, agrégala en `:root` y aquí.
+- Mira cada cambio sobre una foto clara y una oscura, en claro y oscuro, en PC y celular.
+- Un botón principal por ventana; lo demás, botones normales o píldoras.
+- Cifras tabulares en todo lo que cambia o se compara.
+- Cierra la interletra en los títulos grandes (meta: `--interletra-grande`).
+
+**No**
+- No pongas vidrio desenfocado dentro de otro vidrio desenfocado.
+- No inventes un gris, un tamaño, una sombra o un tiempo nuevo para «solo este caso».
+- No uses el acento de fondo en más de una cosa por ventana.
+- No pongas texto directo sobre la foto sin `.sobre-foto`.
+- No animes el tamaño, la posición con `top`/`left` ni el desenfoque.
+- No dejes una ventana vacía del alto de una llena.
+- No uses degradados, brillos ni sombras de colores para que algo «se vea premium»: aquí el lujo es la calma.
+
+## Antes de dar algo por terminado
+
+1. `npm test` pasa (incluye `tests/estilos.test.mjs`).
+2. `diseno.sh revisar`: ningún número sube respecto de la vez anterior.
+3. Se ve bien en claro y oscuro, en PC y celular (`diseno.sh navegadores` si es visual).
+4. Se puede usar entero con teclado y el foco siempre se ve.
+5. Tiene sus estados: al pasar, presionado, desactivado, cargando, vacío y error, los que correspondan.
+6. El texto se lee sobre la foto más clara y la más oscura.
+7. Con `prefers-reduced-motion` no se mueve nada grande.
+
+## Plan para llegar
+
+Un paso (un PR) por línea, en este orden, porque los primeros se notan más con menos riesgo. Cada uno corre
+`diseno.sh revisar` antes y después, pone su meta en `tests/estilos.test.mjs` para que no se devuelva y quita su
+«(meta)» de esta guía.
+
+1. **Letra:** Inter variable con tamaño óptico, `--interletra-*`, `text-wrap`, `--tenue` y pesos a tres.
+2. **Vidrio y profundidad:** los tres vidrios, el borde de luz, `--desenfoque-s` y las sombras en capas (32 → 4).
+3. **Estados:** presionado, desactivado y cargando parejos; alto de botones y campos; efectos al pasar solo con mouse.
+4. **Movimiento y cortes:** duraciones a las cuatro variables (21 → 4) y `@media` a 520 / 700 / 900.
+5. **Color:** los colores sueltos a variables (≤ 20 de interfaz) y el contraste medido sobre la foto.
+6. **Vacíos y cargando:** ventanas que se encogen cuando están vacías y esqueletos donde algo tarda.
 
 ## Cómo agregar algo
 
 1. Busca si ya hay una clase que lo resuelve (`.ventana`, `.vidrio`, `.pildora`, `.meta`, `.vacio`, `button.principal`…).
 2. Usa las variables de arriba. Si de verdad falta un valor, agrégalo en `:root` (con su comentario) y en esta guía.
 3. Una forma a propósito (una gota, el marco de un teléfono) va a `FORMAS` en `tests/estilos.test.mjs`, con su porqué.
-4. Míralo en claro y oscuro, en PC y celular.
+4. Pasa la lista de [Antes de dar algo por terminado](#antes-de-dar-algo-por-terminado).
+
+## De dónde sale
+
+Medidas reales tomadas el 6-dic-2026 con `diseno.sh referencia` (se aprendió de cómo resuelven las cosas; no se copió
+marca, textos ni imágenes):
+
+- **Linear:** tres grises de texto y un acento; sombras en capas; animaciones de .1–.16 s.
+- **Raycast:** el borde de luz por dentro del vidrio; desenfoque con saturación; pocos niveles de material.
+- **Apple (macOS):** 7 tamaños y 2 pesos en toda la página; interletra cerrada; dos desenfoques.
+- **Things:** una sola sombra, dos tiempos de animación, tres esquinas: la calma sale de repetir.
+- **Vercel Geist:** interletra que se cierra con el tamaño; texto de 14 px con interlineado 1.43; bordes de 1 px muy suaves.
+
+La lista completa de referencias, y para qué mirar cada una, está en el servidor: `herramientas/diseno-web/referencias.md`.
 
 ## Herramientas (en el servidor)
 
 `/srv/servidor/herramientas/diseno-web/diseno.sh`: `revisar` (consistencia y orden del código, compara con la vez
 anterior), `medir` (velocidad y accesibilidad), `navegadores` (Chrome, Firefox y Safari en 5 tamaños), `referencia <url>`
-(fotos y medidas de un sitio de referencia), `imagenes` y `comparar` (antes y después, pixel a pixel).
+(fotos y medidas de un sitio de referencia), `imagenes` y `comparar` (antes y después, pixel a pixel). Skills para
+aplicar cada parte: `better-typography`, `better-colors`, `better-ui`, `better-motion`, `better-layout`; para
+revisar el resultado, `impeccable` o `better-interface`.
