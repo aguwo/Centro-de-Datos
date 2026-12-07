@@ -128,6 +128,12 @@ input, select, textarea { font: inherit; color: inherit; }
 /* Excepciones al alto (paso 230), en un solo lugar: los controles compactos (segmentos, píldoras, migas, filas del árbol) usan el alto chico; los enlaces de texto, los puntitos del minimapa y el asa del cajón no son botones a la vista y no tienen alto mínimo. */
 .segmento button, .pildoras button, .pildora, button.chico, .ruta-carpeta button, .nombre-arbol, .retraer { min-height: var(--alto-chico); }
 .enlace, .minimapa button, .asa { min-height: 0; }
+/* Botones con tamaño fijo, casi todos redondos (íconos, círculos para marcar, cerrar, el día del calendario, las asas de
+   una pieza): su medida es el diseño. Sin esto el alto mínimo los estiraba a óvalos (más con el dedo). La prueba saca
+   las clases de los botones de js/ y del HTML y pide que todo alto fijo bajo 44 px esté aquí o en su propia regla. */
+.mes .num, .marcar, .avance .marcar, .chat-escribir .enviar, .fondo-tile .quitar, .ia-ayuda, .ia-quitar, .cambiar-dia .mover-dia,
+.momento .mas, dialog.flotante .cerrar, .flecha-arbol, .nav-carpeta, .anillo-forma, .editar-apartado, .agarre, .esquina,
+.rep-cerrar, .rep-quitar { min-height: 0; }
 /* Paso 230: los estados, parejos en toda la web (DESIGN.md, «Estados»). Con :where() no pesan nada: un componente los
    puede cambiar, y tests/estilos.test.mjs pide que sea una de las excepciones que explica.
    - Presionado: se achica un poco con `scale`, que se suma al transform que ya tenga (la tarjeta que sube al pasar).
@@ -135,7 +141,10 @@ input, select, textarea { font: inherit; color: inherit; }
    - Cargando: aria-busy="true" (lo pone ocupado() de base.js). Mismo ancho y texto, late suave y no se vuelve a tocar. */
 :where(button, a.boton):where(:active:not(:disabled, [aria-busy="true"])) { scale: var(--presionado); }
 :where(button, a.boton) { transition: scale var(--rapido) var(--curva); } /* los que tienen su propia transition la reemplazan: ahí presionar es al tiro */
-:where(button, a.boton, input, select, textarea):where(:disabled, [aria-disabled="true"]) { opacity: var(--desactivado); pointer-events: none; }
+:where(button, a.boton, input, select, textarea):where(:disabled, [aria-disabled="true"]) { opacity: var(--desactivado); cursor: not-allowed; }
+/* Un botón desactivado no reacciona al mouse (ni su hover). Los campos sí reciben el mouse, para que se lea su aviso
+   (title), como «Viene del portal de la U» en un campo fijo: escribir no se puede igual. */
+:where(button, a.boton):where(:disabled, [aria-disabled="true"]) { pointer-events: none; }
 :where(button, a.boton)[aria-busy="true"] { opacity: 1; pointer-events: none; animation: cargando 1s ease-in-out infinite; }
 @keyframes cargando { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { :where(button, a.boton)[aria-busy="true"] { animation: none; opacity: .7; } }
@@ -280,7 +289,7 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 [data-barra="iconos"] .con-escritorio .dock button[aria-current="page"] { color: var(--texto); font-weight: inherit; }
 [data-barra="iconos"] .con-escritorio .dock .marca { background: var(--resalte); }
 [data-barra="iconos"] .con-escritorio .dock .marca::before { display: none; }
-[data-barra="iconos"] .con-escritorio .dock .pie > .retraer { height: 22px; }
+[data-barra="iconos"] .con-escritorio .dock .pie > .retraer { height: 22px; min-height: 0; }
 /* Ancha: ícono y nombre en una fila, con el nombre de la web arriba */
 [data-barra="ancha"] .con-escritorio { --ancho-barra: 212px; }
 [data-barra="ancha"] .con-escritorio .dock { padding: 16px 12px; }
@@ -1237,7 +1246,7 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .evaluaciones tr.roja input[aria-label^="Nota"] { color: var(--alerta); }
 /* Nota que viene del portal de la U (paso 51): verde y bloqueada, con un candado */
 .evaluaciones input:disabled { color: var(--bien); border-color: var(--bien); background: color-mix(in srgb, var(--bien) 14%, transparent);
-  opacity: 1; pointer-events: auto; -webkit-text-fill-color: var(--bien); cursor: not-allowed; /* excepción (paso 230): nota del portal, bloqueada pero no apagada */
+  opacity: 1; -webkit-text-fill-color: var(--bien); cursor: not-allowed; /* excepción (paso 230): nota del portal, bloqueada pero no apagada */
   padding-left: 22px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%232f7a4c'%3E%3Cpath d='M5 7V5a3 3 0 0 1 6 0v2h1v7H4V7zm1.5 0h3V5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E");
   background-repeat: no-repeat; background-position: 6px center; background-size: 11px; width: 78px; }
 .evaluaciones td:nth-child(3) { white-space: nowrap; }

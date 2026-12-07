@@ -202,7 +202,7 @@ test("hojas() sabe en qué @media vive cada regla", () => {
 test(":hover solo dentro de @media (hover: hover)", () => {
   // Con el dedo no hay «pasar por encima»: el efecto se quedaba pegado después de tocar. Lo que se ve solo al pasar el
   // mouse (los botones de cada pieza, copiar, quitar) tiene su versión siempre visible en (pointer: coarse) o (hover: none).
-  const malas = hojas.filter((r) => /:hover\b/.test(r.selector) && !r.dentro.some((d) => /\(hover:\s*hover\)/.test(d)));
+  const malas = hojas.filter((r) => /:hover\b/.test(r.selector) && !r.dentro.some((d) => /\(hover:\s*hover\)/.test(d) && !/\bnot\b/.test(d)));
   assert.equal(malas.length, 0, `:hover fuera de @media (hover: hover):\n${lista(malas)}`);
 });
 
@@ -231,6 +231,40 @@ test("el alto de botones y campos sale de --alto-control o --alto-chico", () => 
   const malas = hojas.filter((r) => control(r.selector) && !EXCEPCIONES.some((e) => e.test(r.selector)) &&
     ["height", "min-height"].some((p) => /\d+(\.\d+)?px/.test(valorEn(r.cuerpo, p) ?? "")));
   assert.equal(malas.length, 0, `alto a mano en un control; usa var(--alto-control) o var(--alto-chico):\n${lista(malas)}`);
+});
+
+test("un botón de tamaño fijo no se estira a óvalo con el alto mínimo", () => {
+  // El alto mínimo (32 px, 44 con dedo) le gana a height. Un botón con alto fijo bajo 32 px, o bajo 44 con ancho fijo (redondo, un ícono), lo
+  // anula con min-height en su regla o en la lista de botones de tamaño fijo. Los botones se reconocen por las clases
+  // que js/ y el HTML les ponen: así esta prueba ve también los que no se llaman «button» en el CSS.
+  const archivos = [], clases = new Set();
+  const recorrer = (u) => { for (const f of readdirSync(u, { withFileTypes: true })) {
+    if (f.isDirectory()) recorrer(new URL(f.name + "/", u)); else if (/\.(js|html)$/.test(f.name)) archivos.push(new URL(f.name, u)); } };
+  recorrer(new URL("../docs/", import.meta.url));
+  for (const a of archivos) {
+    const t = readFileSync(a, "utf8");
+    for (const m of t.matchAll(/el\(\s*"button(?:\.([\w.-]+))?"\s*,\s*\{[^{}()]*?className:\s*"([^"]+)"/g)) m[2].split(/\s+/).forEach((c) => c && clases.add(c));
+    for (const m of t.matchAll(/el\(\s*"button\.([\w.-]+)"/g)) m[1].split(".").forEach((c) => clases.add(c));
+    for (const m of t.matchAll(/<button[^>]*class="([^"]+)"/g)) m[1].split(/\s+/).forEach((c) => c && clases.add(c));
+  }
+  assert.ok(clases.has("num") && clases.has("esquina"), "no encontró las clases de los botones en js/");
+  const partes = (sel) => capas(sel).map((p) => p.trim());
+  const ultimo = (p) => p.replace(/\([^()]*\)/g, "()").split(/[\s>+~]+/).pop();
+  const esBoton = (p) => { const u = ultimo(p); return !u.includes("::") && (/^button\b/.test(u) || [...u.matchAll(/\.([\w-]+)/g)].some((m) => clases.has(m[1]))); };
+  const conMinimo = new Set(hojas.filter((r) => valorEn(r.cuerpo, "min-height")).flatMap((r) => partes(r.selector)));
+  const NO_SON = [/\.barra-dieta\.vacia/, /\.nodo-grafo.* \.insignia/];   // comparten clase (.vacia, .suave) con un botón, pero son una barra y un ícono
+  const malas = hojas.filter((r) => { const h = (valorEn(r.cuerpo, "height") ?? "").match(/^(\d+)px$/);
+    const ancho = /^\d+px$/.test(valorEn(r.cuerpo, "width") ?? "");   // con ancho fijo, crecer en alto lo deforma
+    return h && (+h[1] < 32 || (+h[1] < 44 && ancho)) && !valorEn(r.cuerpo, "min-height") &&
+      partes(r.selector).some((p) => esBoton(p) && !conMinimo.has(p) && !NO_SON.some((e) => e.test(p))); });
+  assert.equal(malas.length, 0, `botón con alto fijo que el alto mínimo estira; agrégalo a la lista de tamaño fijo (min-height: 0):\n${lista(malas)}`);
+});
+
+test("desactivado: el botón no recibe el mouse; el campo sí, para mostrar su aviso", () => {
+  const sinMouse = hojas.filter((r) => /:disabled|aria-disabled/.test(r.selector) && valorEn(r.cuerpo, "pointer-events") === "none");
+  assert.ok(sinMouse.length >= 1, "falta pointer-events: none en el botón desactivado");
+  const malas = sinMouse.filter((r) => /\b(input|select|textarea)\b/.test(r.selector));
+  assert.equal(malas.length, 0, `un campo desactivado debe mostrar su title al pasar el mouse:\n${lista(malas)}`);
 });
 
 test("presionado: solo scale: var(--presionado)", () => {
