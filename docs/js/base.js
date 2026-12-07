@@ -107,11 +107,11 @@ export const datos = {
   perfiles: new Map(),    // id -> { usuario, nombre, foto }: el tuyo y el de quienes comparten un proyecto contigo
   miembros: new Map(),    // id del proyecto -> [{ usuario_id, rol, aceptado }] (sin el dueño: ese es su owner_id)
   invitaciones: [],       // las que esperan tu respuesta: [{ proyecto_id, titulo, rol, de_usuario, de_nombre }]
-  cargado: false,         // paso 234: ya llegaron una vez
-  intentado: false,       // paso 234: ya se intentó leer (bien o con error); antes, las ventanas muestran su esqueleto
+  cargado: false,         // paso 236: ya llegaron una vez
+  intentado: false,       // paso 236: ya se intentó leer (bien o con error); antes, las ventanas muestran su esqueleto
 };
 
-// Paso 234: lo que tarda más de 300 ms muestra un esqueleto con la forma del contenido (bloques de --linea que
+// Paso 236: lo que tarda más de 300 ms muestra un esqueleto con la forma del contenido (bloques de --linea que
 // laten suave) en vez de un «Cargando…». Aparece recién a los 300 ms (CSS): si llega antes, no parpadea nada.
 // filas: cuántas líneas; forma: "lista" (líneas parejas) o "chat" (burbujas a los dos lados).
 export function esqueleto(filas = 3, forma = "lista") {
@@ -239,7 +239,7 @@ export function colorDeProyecto(id) {
 // Cuando termina avisa con el evento "datos", y cada vista (mapa, apartados, panel) se vuelve a dibujar.
 // enfocarId: si viene, se abre ese nodo después de dibujar (útil tras crear o editar).
 export async function recargar(enfocarId) {
-  // Solo la primera vez y si tarda más de 300 ms (paso 234: antes, nada); después se actualiza sin parpadear.
+  // Solo la primera vez y si tarda más de 300 ms (paso 236: antes, nada); después se actualiza sin parpadear.
   const aviso = !datos.cargado && setTimeout(() => avisar("Cargando tu grafo…"), 300);
   try { return await leerTodo(enfocarId); }
   catch (e) { yaLlegaron(); avisarError(e?.message ?? String(e)); } // la red cayó a medio leer: nada se queda esperando

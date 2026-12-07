@@ -608,7 +608,7 @@ export function archivosServidor(v) {
     abierto = destino;
     vista.hidden = false;
     v.classList.add("con-vista");
-    vista.replaceChildren(esqueleto(6)); // paso 234: el archivo tarda lo que tarde el servidor en contestar
+    vista.replaceChildren(esqueleto(6)); // paso 236: el archivo tarda lo que tarde el servidor en contestar
     const yo = ++pidiendoArchivo;
     try {
       const a = await pedirAlServidor("archivo", destino);

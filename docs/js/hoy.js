@@ -40,7 +40,7 @@ export function tareasDeHoy(v) {
     v.sub.textContent = prioridades.length ? `${hechas} de ${prioridades.length} hechas` : "";
     const tambien = seccion("También hoy", listaDeTareas(pendientes.filter((n) => dia(n.fecha) === hoy).sort(porFecha)));
     const atrasadas = seccion("Atrasadas", listaDeTareas(pendientes.filter((n) => dia(n.fecha) && dia(n.fecha) < hoy).sort(porFecha), { atrasada: true }), "alerta");
-    const nada = !prioridades.length && !tambien.length && !atrasadas.length; // paso 234: así la ventana se encoge a su vacío
+    const nada = !prioridades.length && !tambien.length && !atrasadas.length; // paso 236: así la ventana se encoge a su vacío
     lista.replaceChildren(
       el("div", { className: "prioridades" }, el("h4", { textContent: "Mis 3 prioridades" }),
         prioridades.length ? listaDeTareas(prioridades, { prioridad: true })

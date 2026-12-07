@@ -1,9 +1,16 @@
 [
   {
-    "version": "0.12.30",
+    "version": "0.12.32",
     "fecha": "2026-12-07",
     "titulo": "Vacíos y cargando: lo vacío se encoge y lo que tarda muestra su forma",
     "texto": "Mientras llegan tus datos, cada ventana muestra la forma gris de lo que viene en vez de decir que no hay nada. Y una ventana vacía ya no ocupa todo el alto de la pantalla: se achica a su mensaje.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.12.31",
+    "fecha": "2026-12-07",
+    "titulo": "Flujo: tokens por día, por semana y cómo gastar menos",
+    "texto": "En Servidor → Flujo ves los tokens de cada día y de cada semana (de lunes a domingo, como la del 30 nov al 6 dic) comparados con la anterior, tus últimas sesiones y recomendaciones para gastar menos, con cuánto ahorra cada una.",
     "importancia": "normal"
   },
   {

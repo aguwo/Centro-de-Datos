@@ -35,7 +35,7 @@ import { semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito,
 import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas } from "./finanzas.js";
 import { plantasConSed } from "./plantas.js";
 import { arbolDeCarpetas, carpetaAbierta, propiedadesCarpeta } from "./archivos.js";
-import { alertasFlujo, metasFlujo, tendenciaFlujo, sesionesFlujo, numerosFlujo, herramientasFlujo } from "./flujo.js";
+import { resumenFlujo, diasFlujo, alertasFlujo, metasFlujo, tendenciaFlujo, sesionesFlujo, numerosFlujo, herramientasFlujo } from "./flujo.js";
 import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServidor, sistemaServidor, procesosServidor, redServidor, tareasServidor, archivosServidor } from "./servidor.js";
 import { icono } from "./dibujos.js";
 import { guardarVista, vistaGuardada } from "./vistas.js";
@@ -114,10 +114,12 @@ export const WIDGETS = {
   "servidor-tareas": { titulo: "Tareas programadas", crear: tareasServidor }, // paso 137b
   "servidor-archivos": { nombre: "Archivos del servidor", crece: true, crear: archivosServidor }, // paso 137b
   // Paso 220: el flujo de trabajo con Claude Code (flujo.js)
-  "flujo-alertas": { titulo: "Dónde se van los tokens", crear: alertasFlujo },
+  "flujo-resumen": { titulo: "Tokens de la semana", crear: resumenFlujo }, // paso 235
+  "flujo-dias": { titulo: "Tokens por día", crear: diasFlujo }, // paso 235
+  "flujo-alertas": { titulo: "Cómo gastar menos", crear: alertasFlujo },
   "flujo-metas": { titulo: "Contra la meta", crear: metasFlujo },
-  "flujo-tendencia": { titulo: "Últimas semanas", crear: tendenciaFlujo },
-  "flujo-sesiones": { titulo: "Las sesiones más caras", crear: sesionesFlujo }, // paso 223
+  "flujo-tendencia": { titulo: "Por semana", crear: tendenciaFlujo },
+  "flujo-sesiones": { titulo: "Sesiones", crear: sesionesFlujo }, // paso 223; últimas o más caras desde el 235
   "flujo-numeros": { titulo: "La semana en números", crear: numerosFlujo },
   "flujo-herramientas": { titulo: "Lo que más llena el contexto", crear: herramientasFlujo },
   "modo":          { titulo: "Modo y color", crear: modo },
@@ -132,7 +134,7 @@ export const WIDGETS = {
   "reportes":      { titulo: "Reportes", crear: reportes }, // paso 215
 };
 
-// Paso 234: las que no usan tu grafo (el tiempo, el servidor, el flujo, Ajustes) no esperan a que llegue: tienen lo suyo.
+// Paso 236: las que no usan tu grafo (el tiempo, el servidor, el flujo, Ajustes) no esperan a que llegue: tienen lo suyo.
 const SIN_GRAFO = new Set(["el-tiempo", "modo", "fondo", "barra", "vistas", "ventanas", "cuenta", "tu-ia", "tu-asistente", "novedades", "reportes"]);
 const esperaElGrafo = (id) => !SIN_GRAFO.has(id) && !/^(servidor|flujo)-/.test(id);
 
@@ -303,7 +305,7 @@ export function montar(a, extra) {
       const v = el("div", { className: ["ventana vidrio", "w-" + id, w.crece && "crece", w.filtra && "filtra"].filter(Boolean).join(" ") },
         w.titulo ? el("h3", {}, w.titulo, sub) : "");
       v.sub = sub;
-      // Paso 234: mientras no llegan los datos la primera vez, un esqueleto en vez de su vacío («Nada para hoy» que
+      // Paso 236: mientras no llegan los datos la primera vez, un esqueleto en vez de su vacío («Nada para hoy» que
       // después se llena). base.js lo saca al llegar.
       if (!datos.intentado && esperaElGrafo(id)) { v.classList.add("esperando"); v.setAttribute("aria-busy", "true"); }
       // Paso 117: una pieza puesta fuera de su apartado puede no tener lo que necesita; si falla, avisa y no tumba el resto.

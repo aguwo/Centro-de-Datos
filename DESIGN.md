@@ -6,7 +6,7 @@ la guía) y [tests/estilos.test.mjs](tests/estilos.test.mjs) no deja que vuelvan
 falla, usa la variable que corresponde o agrega una aquí y en `:root`.
 
 Lo marcado **(meta)** todavía no está en el CSS: es adonde vamos (ver [Plan para llegar](#plan-para-llegar)). No uses
-una variable marcada (meta) hasta que su paso la agregue a `:root`. Desde el paso 234 no queda nada marcado: los seis
+una variable marcada (meta) hasta que su paso la agregue a `:root`. Desde el paso 236 no queda nada marcado: los seis
 pasos del plan están hechos y todo lo de esta guía ya está en el CSS.
 
 ## La idea: «Ventana a casa»
@@ -375,7 +375,7 @@ Un paso (un PR) por línea, en este orden, porque los primeros se notan más con
    paso 233 (colores distintos 106 → 20 de interfaz + 34 de datos y adornos; `--tenue`; contraste que no llegaba
    19 → 0: acento, `--bien`, `--alerta` y `--aviso` más oscuros en claro y el acento oscuro con claridad mínima).
 6. **Vacíos y cargando:** ventanas que se encogen cuando están vacías y esqueletos donde algo tarda. Hecho en el
-   paso 234 (ventanas que crecen con su vacío entero 0 → 7 de 10, las otras 3 nunca quedan vacías; «Cargando…» en
+   paso 236 (ventanas que crecen con su vacío entero 0 → 7 de 10, las otras 3 nunca quedan vacías; «Cargando…» en
    texto 3 → 0: el primer dibujo de las ventanas, el chat de Martita, el flujo y abrir un archivo del servidor).
 
 ## Cómo agregar algo

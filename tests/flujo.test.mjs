@@ -2,7 +2,8 @@
 // y el recolector que no se cae si el script no está o devuelve otra cosa.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alertasDe, metasDe, semanas, resumenDe, sesionesCaras, lunesDe, etiquetaSemana, millones, masPesada } from "../docs/js/flujo-datos.js";
+import { alertasDe, metasDe, semanas, resumenDe, sesionesCaras, lunesDe, etiquetaSemana, millones, masPesada, rangoSemana, diaConNombre,
+  porSemana, resumenSemana, porDia, cuando, sesionesRecientes, recomendacionesDe } from "../docs/js/flujo-datos.js";
 import { leerFlujo, diaLocal, medirFlujo } from "../estado-servidor/flujo.mjs";
 
 // Datos de ejemplo con la forma de medir.py 7 --json (números inventados).
@@ -127,4 +128,83 @@ test("una medición de antes del paso 223 no trae sesiones caras ni sesión típ
   assert.deepEqual(sesionesCaras(null), []);
   assert.equal(resumenDe(ejemplo()).some(([k]) => k === "Sesión típica"), false);
   assert.deepEqual(resumenDe(ejemplo(caras)).find(([k]) => k === "Sesión típica").slice(0, 2), ["Sesión típica", "10,0 M · 86 turnos"]);
+});
+
+// ── Paso 235: por día, por semana, últimas sesiones y recomendaciones ──
+const nuevo = (cambios = {}) => ejemplo({
+  por_semana: [
+    { lunes: "2026-11-23", tokens: 900_000_000, sesiones: 40, turnos: 4000, dias_activos: 6 },
+    { lunes: "2026-11-30", tokens: 1_306_000_000, sesiones: 66, turnos: 7000, dias_activos: 5 },
+    { lunes: "2026-12-07", tokens: 129_000_000, sesiones: 8, turnos: 600, dias_activos: 1 },
+  ],
+  por_dia: [
+    { dia: "2026-12-02", tokens: 100_000_000, sesiones: 5, turnos: 500 },
+    { dia: "2026-12-03", tokens: 150_000_000, sesiones: 8, turnos: 800 },
+    { dia: "2026-12-04", tokens: 200_000_000, sesiones: 10, turnos: 900 },
+    { dia: "2026-12-05", tokens: 254_000_000, sesiones: 12, turnos: 1000 },
+    { dia: "2026-12-06", tokens: 602_000_000, sesiones: 31, turnos: 3800 },
+    { dia: "2026-12-07", tokens: 129_000_000, sesiones: 8, turnos: 600 },
+  ],
+  sesiones_recientes: [
+    { pedido: "panel de flujo", inicio: "2026-12-07T10:00:00", fin: "2026-12-07T11:30:00", turnos: 300, tokens: 90_000_000, pico_k: 240, inicial_k: 40 },
+    { pedido: "", inicio: "2026-12-06T22:00:00", fin: "2026-12-06T22:20:00", turnos: 20, tokens: 3_000_000, pico_k: 80, inicial_k: 40 },
+  ],
+  tokens_sobre_tope: 468_770_557, tokens_mediana: 6_000_000, ...cambios,
+});
+const hoy = "2026-12-07"; // lunes
+
+test("la semana va de lunes a domingo y se escribe «30 nov – 6 dic»", () => {
+  assert.equal(rangoSemana("2026-11-30"), "30 nov – 6 dic");
+  assert.equal(rangoSemana("2026-12-28"), "28 dic – 3 ene");
+  assert.equal(diaConNombre("2026-12-06"), "dom 6 dic");
+});
+
+test("por semana: la en curso queda marcada y no se compara; la completa sí, contra la anterior", () => {
+  const ss = porSemana(nuevo(), hoy);
+  assert.deepEqual(ss.map((s) => [s.rango, s.en_curso, s.cambio_pct]),
+    [["23 nov – 29 nov", false, null], ["30 nov – 6 dic", false, 45], ["7 dic – 13 dic", true, null]]);
+  const r = resumenSemana(nuevo(), hoy);
+  assert.equal(r.semana.rango, "30 nov – 6 dic");
+  assert.equal(r.en_curso.rango, "7 dic – 13 dic");
+  assert.equal(r.por_dia, 1_306_000_000 / 5);
+  assert.equal(resumenSemana(ejemplo(), hoy), null); // medición vieja: sin por_semana
+});
+
+test("por día: 3 semanas de lunes a domingo, con 0 los días sin uso y los que faltan como futuro", () => {
+  const { dias, tope, promedio } = porDia(nuevo(), hoy, 3);
+  assert.equal(dias.length, 21);
+  assert.equal(dias[0].dia, "2026-11-23");
+  assert.ok(dias.every((x, i) => x.lunes === (i % 7 === 0)));
+  assert.equal(dias.find((x) => x.dia === "2026-12-01").tokens, 0);
+  assert.equal(dias.filter((x) => x.futuro).length, 6);
+  assert.equal(dias.find((x) => x.hoy).dia, hoy);
+  assert.equal(tope, 602_000_000);
+  assert.equal(promedio, (100 + 150 + 200 + 254 + 602 + 129) * 1e6 / 6);
+});
+
+test("las últimas sesiones dicen cuándo, cuánto y si pasaron el tope", () => {
+  const ahoraLocal = new Date("2026-12-07T20:00:00").getTime();
+  assert.equal(cuando("2026-12-07T11:30:00", ahoraLocal), "hoy 11:30");
+  assert.equal(cuando("2026-12-06T22:20:00", ahoraLocal), "ayer 22:20");
+  assert.equal(cuando("2026-12-03T09:05:00", ahoraLocal), "jue 3 dic 09:05");
+  const [a, b] = sesionesRecientes(nuevo(), ahoraLocal);
+  assert.deepEqual([a.pedido, a.tokens, a.larga, a.veces, a.ancho], ["panel de flujo", "90,0 M", true, 15, 100]);
+  assert.equal(a.detalle, "300 turnos · 1,5 h · llegó a 240 k");
+  assert.equal(b.pedido, "(sin mensaje inicial)");
+  assert.equal(b.larga, false);
+  assert.deepEqual(sesionesRecientes(ejemplo()), []);
+});
+
+test("las recomendaciones: primero las alertas (con cuánto ahorra cortar a tiempo), después lo que se ve en los datos", () => {
+  const rs = recomendacionesDe({ datos: nuevo() }, hoy, ahora);
+  assert.deepEqual(rs.map((r) => r.clave),
+    ["sesiones_largas", "ctx_inicial", "herramienta:buscar_nodos", "semana_sube", "turnos", "dia_pico", "subagentes", "imagenes", "ramas"]);
+  assert.equal(rs[0].ahorro, "−469 M por semana");
+  assert.ok(rs.slice(1).every((r) => r.ahorro === null));
+  assert.equal(rs.find((r) => r.clave === "semana_sube").titulo, "La semana del 30 nov – 6 dic leyó 45 % más que la anterior");
+  assert.match(rs.find((r) => r.clave === "dia_pico").titulo, /^El dom 6 dic leyó 602 M/);
+  // Una semana tranquila y sin alertas: nada que recomendar.
+  const tranquila = nuevo({ alertas: [], sesiones_muchos_turnos: 0, sesiones_largas: 0, imagenes: 3, ramas_unidas: 0,
+    por_semana: [], por_dia: [{ dia: "2026-12-07", tokens: 1e6, sesiones: 1, turnos: 10 }] });
+  assert.deepEqual(recomendacionesDe({ datos: tranquila }, hoy, ahora), []);
 });

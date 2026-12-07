@@ -325,7 +325,7 @@ function dibujarMensajes() {
   const estabaAbajo = cerca(), antes = lista.lastElementChild;
   const hijos = [];
   if (C.error) hijos.push(pieza("error", C.error, () => el("p", { className: "chat-error", role: "alert", textContent: C.error })));
-  else if (!C.cargado) hijos.push(pieza("cargando", "", () => esqueleto(4, "chat"))); // paso 234: burbujas grises, no «Cargando…»
+  else if (!C.cargado) hijos.push(pieza("cargando", "", () => esqueleto(4, "chat"))); // paso 236: burbujas grises, no «Cargando…»
   else if (!C.filas.size) hijos.push(pieza("vacio", "", vacio));
   if (C.hayMas) hijos.push(pieza("mas", "", () => el("button", { type: "button", className: "chat-mas", textContent: "Ver mensajes anteriores", onclick: anteriores })));
   let dia = "";

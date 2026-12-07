@@ -343,7 +343,7 @@ test("cargando: aria-busy deja el botón quieto, con o sin movimiento", () => {
   assert.match(base, /export async function ocupado\(boton, trabajo\)/, "base.js debe exportar ocupado()");
 });
 
-// Paso 234 (PR 6 del plan de DESIGN.md): vacíos y cargando.
+// Paso 236 (PR 6 del plan de DESIGN.md): vacíos y cargando.
 test("cargando: esqueleto que aparece a los 300 ms y late, quieto con movimiento reducido", () => {
   const esq = hojas.find((r) => r.selector === ".esqueleto" && !r.dentro.length);
   assert.ok(esq, "falta la regla .esqueleto");

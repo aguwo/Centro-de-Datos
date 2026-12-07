@@ -165,7 +165,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .meta { color: var(--suave); font-size: var(--letra-s); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .meta.atrasada { color: var(--alerta); }
 .vacio { color: var(--suave); font-size: var(--letra-s); margin: 0; }
-/* Paso 234 · Cargando: un esqueleto con la forma del contenido (esqueleto() de base.js), bloques --linea que laten.
+/* Paso 236 · Cargando: un esqueleto con la forma del contenido (esqueleto() de base.js), bloques --linea que laten.
    Aparece recién a los 300 ms (--pausado de espera): si llega antes, no parpadea nada. Mientras una ventana espera
    los datos (.esperando, widgets.js) se ve su título y su esqueleto, no el vacío que todavía no es verdad. */
 .esqueleto { display: grid; gap: var(--espacio-3); padding-block: var(--espacio-2); animation: esqueleto-aparece var(--rapido) var(--pausado) both; }
@@ -605,7 +605,7 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .columnas > .columna { display: flex; flex-direction: column; gap: 20px; min-width: 0; min-height: 0; }
 .columna > .ventana { display: flex; flex-direction: column; flex: none; }
 .columna > .crece { flex: 1; min-height: 240px; } /* las demás miden su contenido; si no cabe todo, el apartado se desliza */
-/* Paso 234: lo vacío no ocupa como lo lleno. Si su vacío es el de toda la ventana (.vacio.entero), se encoge a él. */
+/* Paso 236: lo vacío no ocupa como lo lleno. Si su vacío es el de toda la ventana (.vacio.entero), se encoge a él. */
 .columna > .crece:has(.vacio.entero) { flex: none; min-height: 0; }
 
 /* Paso 38b: una columna "costado" va pegada al borde, junto a la barra lateral, a todo el alto, como la barra.
@@ -2832,7 +2832,7 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
 .flujo-alertas li.tono-alerta { background: var(--alerta-suave); }
 .flujo-alertas .icono { flex: none; width: var(--letra-xl); height: var(--letra-xl); color: var(--aviso); } /* el ícono, del alto de la letra grande */
 .flujo-alertas .tono-alerta .icono { color: var(--alerta); }
-.flujo-alertas div { min-width: 0; }
+.flujo-alertas div { flex: 1; min-width: 0; }
 .flujo-alertas b { display: block; font-size: var(--letra-m); font-weight: 600; line-height: 1.3; }
 .flujo-alertas p { margin: var(--espacio-1) 0 0; color: var(--suave); font-size: var(--letra-s); line-height: 1.5; }
 .flujo-bien { display: flex; align-items: center; gap: var(--espacio-2); margin: 0; color: var(--bien); font-size: var(--letra-m); font-weight: 600; }
@@ -2855,6 +2855,64 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
 .flujo-sesiones small { grid-area: d; color: var(--suave); font-size: var(--letra-xs); font-variant-numeric: tabular-nums; }
 .flujo-sesiones .flujo-veces { grid-area: v; text-align: right; color: var(--aviso); font-weight: 600; }
 .flujo-semanas + .vacio { margin-top: var(--espacio-3); }
+
+/* Flujo, paso 235: números de la semana, tokens por día, cómo gastar menos y sesiones (referencias: tarjetas de uso
+   de Vercel/Linear y barras de Tremor: rótulo chico, número grande, una sola serie en el acento, rejilla callada). */
+.flujo-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(var(--espacio-8) * 3), 1fr)); gap: var(--espacio-2); }
+.flujo-kpi { display: grid; align-content: start; gap: var(--espacio-1); padding: var(--espacio-3) var(--espacio-4); border-radius: var(--radio-m);
+  background: color-mix(in srgb, var(--texto) 5%, transparent); min-width: 0; }
+.flujo-kpi-rotulo { color: var(--suave); font-size: var(--letra-xs); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flujo-kpi strong { font-size: var(--letra-3xl); font-weight: 600; line-height: 1.1; letter-spacing: var(--interletra-grande); font-variant-numeric: tabular-nums; }
+.flujo-kpi-nota { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1); color: var(--suave); font-size: var(--letra-xs); font-variant-numeric: tabular-nums; }
+.flujo-cambio { padding: 0 var(--espacio-1); border-radius: var(--radio-2xs); font-weight: 600; }
+.flujo-cambio.sube { color: var(--aviso); background: var(--aviso-suave); }
+.flujo-cambio.baja { color: var(--bien); background: color-mix(in srgb, var(--bien) 16%, transparent); }
+.flujo-kpis + .vacio { margin-top: var(--espacio-3); }
+
+.flujo-dias { --alto-grafico: calc(var(--espacio-8) * 3); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--espacio-4); margin-top: var(--espacio-5); }
+@media (max-width: 520px) { .flujo-dias { gap: var(--espacio-2); } }
+.flujo-dias-semana { display: grid; gap: var(--espacio-5); min-width: 0; }
+.flujo-dias-barras { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; height: var(--alto-grafico);
+  border-bottom: 1px solid var(--linea); }
+/* La línea del promedio: punteada y callada, por detrás de las barras. */
+.flujo-dias-barras::before { content: ""; position: absolute; left: 0; right: 0; bottom: var(--promedio); border-top: 1px dashed var(--tenue); pointer-events: none; }
+.flujo-dia { position: relative; height: 100%; outline: none; cursor: default; }
+.flujo-dia i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--alto); border-radius: var(--radio-2xs) var(--radio-2xs) 0 0;
+  background: var(--acento); transition: opacity var(--rapido) var(--curva); }
+.flujo-dia.futuro i { display: none; }
+.flujo-dia.futuro { background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--texto) 5%, transparent) 4px 5px); }
+.flujo-dia small { position: absolute; top: calc(100% + var(--espacio-1)); left: 0; right: 0; text-align: center; color: var(--tenue); font-size: var(--letra-2xs); }
+.flujo-dia.hoy small { color: var(--texto); font-weight: 600; }
+.flujo-dia.hoy::after { content: ""; position: absolute; left: 50%; top: calc(100% + var(--espacio-4) + 2px); width: var(--espacio-1); height: var(--espacio-1); border-radius: 50%; background: var(--acento); transform: translateX(-50%); }
+@media (hover: hover) { .flujo-dias-barras:hover .flujo-dia:not(:hover) i { opacity: .55; } }
+.flujo-dia:focus-visible i { box-shadow: var(--anillo); }
+.flujo-globo { position: absolute; left: 50%; bottom: calc(var(--alto) + var(--espacio-2)); z-index: var(--capa-flotante); transform: translateX(-50%);
+  padding: var(--espacio-1) var(--espacio-2); border-radius: var(--radio-xs); background: var(--vidrio-fuerte); box-shadow: var(--sombra-s);
+  color: var(--texto); font-size: var(--letra-xs); white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0; visibility: hidden; pointer-events: none; }
+.flujo-dia:focus .flujo-globo { opacity: 1; visibility: visible; } /* tocar una barra en el celular la enfoca */
+@media (hover: hover) { .flujo-dia:hover .flujo-globo { opacity: 1; visibility: visible; } }
+.flujo-dia:nth-child(-n+2) .flujo-globo { left: 0; transform: none; }
+.flujo-dia:nth-child(n+6) .flujo-globo { left: auto; right: 0; transform: none; }
+.flujo-valor { position: absolute; left: 50%; bottom: calc(var(--alto) + 2px); transform: translateX(-50%); color: var(--suave); font-size: var(--letra-2xs); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.flujo-dia:focus .flujo-valor { visibility: hidden; }
+@media (hover: hover) { .flujo-dia:hover .flujo-valor { visibility: hidden; } }
+.flujo-dias-rango { color: var(--suave); font-size: var(--letra-xs); text-align: center; font-variant-numeric: tabular-nums; }
+.flujo-leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-1) var(--espacio-2); margin: var(--espacio-3) 0 0; color: var(--suave); font-size: var(--letra-xs); }
+.flujo-linea-prom { width: var(--espacio-4); border-top: 1px dashed var(--tenue); }
+.flujo-punto-hoy { width: var(--espacio-1); height: var(--espacio-1); margin-left: var(--espacio-2); border-radius: 50%; background: var(--acento); }
+
+.flujo-alertas li.tono-idea { background: color-mix(in srgb, var(--texto) 5%, transparent); }
+.flujo-alertas .tono-idea .icono { color: var(--acento); }
+.flujo-ahorro { flex: none; align-self: center; padding: var(--espacio-1) var(--espacio-2); border-radius: var(--pildora); background: color-mix(in srgb, var(--bien) 16%, transparent);
+  color: var(--bien); font-size: var(--letra-xs); font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.flujo-elegir { width: max-content; margin-bottom: var(--espacio-3); }
+.flujo-elegir button { font-size: var(--letra-s); white-space: nowrap; }
+.flujo-sesiones li.larga b { color: var(--aviso); }
+.flujo-semanas.por-semana li { grid-template-columns: calc(var(--espacio-8) * 2) minmax(0, 1fr) auto; }
+.flujo-semanas .flujo-semana { white-space: nowrap; }
+.flujo-semanas li.en-curso .flujo-semana, .flujo-semanas li.en-curso b { color: var(--suave); }
+.flujo-semanas li.en-curso .srv-barra i { opacity: .55; }
+@media (max-width: 520px) { .flujo-alertas li { flex-wrap: wrap; } .flujo-alertas li div { flex-basis: calc(100% - var(--letra-xl) - var(--espacio-3)); } .flujo-ahorro { margin-left: calc(var(--letra-xl) + var(--espacio-3)); } }
 
 @media (prefers-reduced-motion: reduce) { [data-linea="si"] .srv-pulso::after { animation: none; } .srv-arco .valor, .srv-barra i { transition: none; } }
 
