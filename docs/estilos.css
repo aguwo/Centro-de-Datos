@@ -52,6 +52,8 @@
   --anillo: 0 0 0 3px color-mix(in srgb, var(--acento) 18%, transparent); --borde-luz: inset 0 1px 0 var(--luz);
   /* Movimiento: cuatro tiempos y dos curvas. */
   --rapido: .15s; --normal: .2s; --pausado: .3s; --lento: .4s;
+  /* Lo que se repite (pulsos, luces, giros) tiene sus propios cuatro ritmos, y el parallax del fondo su tiempo. */
+  --ciclo-corto: 1.2s; --ciclo: 2.8s; --ciclo-largo: 6s; --ciclo-giro: 12s; --parallax: .6s;
   --curva: cubic-bezier(.22,.8,.24,1); --curva-rebote: cubic-bezier(.34,1.56,.64,1);
   /* Estados (paso 230): el alto de botones y campos (32 px con mouse; con dedo, 44: lo cambia el @media de abajo), el de
      lo chico (píldoras, segmentos, migas), cuánto se achica lo presionado y qué tan apagado queda lo desactivado. */
@@ -100,7 +102,7 @@ time, td, input[type="number"], input[type="time"], input[type="date"], input[in
 /* Fondo y vidrio */
 .fondo { position: fixed; inset: -24px; z-index: var(--capa-fondo); background: var(--cielo); /* --foto puede ser una foto o un degradado de varias capas (Ajustes): por eso va aparte */
         background-image: var(--foto); background-position: center; background-size: cover; background-repeat: no-repeat;
-         transform: translate(var(--px, 0), var(--py, 0)); transition: transform .6s var(--curva); } /* --px/--py: parallax del escritorio */
+         transform: translate(var(--px, 0), var(--py, 0)); transition: transform var(--parallax) var(--curva); } /* --px/--py: parallax del escritorio */
 .fondo::after { content: ""; position: absolute; inset: 0; background: var(--negro); opacity: var(--oscurecer); }
 /* Textos que van directo sobre la foto: blancos con una sombra suave para leerse sobre cualquier parte */
 .sobre-foto, .columna > h2 { color: var(--blanco); text-shadow: 0 1px 12px var(--negro-45); }
@@ -145,7 +147,7 @@ input, select, textarea { font: inherit; color: inherit; }
 /* Un botón desactivado no reacciona al mouse (ni su hover). Los campos sí reciben el mouse, para que se lea su aviso
    (title), como «Viene del portal de la U» en un campo fijo: escribir no se puede igual. */
 :where(button, a.boton):where(:disabled, [aria-disabled="true"]) { pointer-events: none; }
-:where(button, a.boton)[aria-busy="true"] { opacity: 1; pointer-events: none; animation: cargando 1s ease-in-out infinite; }
+:where(button, a.boton)[aria-busy="true"] { opacity: 1; pointer-events: none; animation: cargando var(--ciclo-corto) ease-in-out infinite; }
 @keyframes cargando { 50% { opacity: .55; } }
 @media (prefers-reduced-motion: reduce) { :where(button, a.boton)[aria-busy="true"] { animation: none; opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { :root { --presionado: 1; } } /* sin movimiento: presionar no achica */
@@ -307,7 +309,7 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
   background: var(--acento); box-shadow: 0 0 0 2px var(--vidrio-fuerte); pointer-events: none; translate: var(--iman-x, 0px) var(--iman-y, 0px); }
 .dock .pendiente[data-tono="alerta"] { background: var(--alerta); }
 .dock .pendiente[data-tono="aviso"] { background: var(--aviso); }
-.pendiente.llega { animation: insignia-llega .55s var(--curva-rebote) both; }
+.pendiente.llega { animation: insignia-llega var(--lento) var(--curva-rebote) both; }
 .pendiente.salta { animation: insignia-salta var(--lento) ease-out; }
 @keyframes insignia-llega { from { scale: 0; } }
 @keyframes insignia-salta { 40% { scale: 1.45; } }
@@ -379,8 +381,8 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
    al de acento y una onda suave sale de ella. Al tocarla, un globo con los avisos al lado (o arriba del dock). */
 .dock button.martita .luz { opacity: .4; }
 .dock button.martita.con-avisos { color: var(--acento); }
-.dock button.martita.con-avisos .luz { animation: martita-luz 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * var(--normal)); }
-.dock button.martita.con-avisos::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; animation: martita-onda 2.6s ease-out infinite; }
+.dock button.martita.con-avisos .luz { animation: martita-luz var(--ciclo) ease-in-out infinite; animation-delay: calc(var(--i) * var(--normal)); }
+.dock button.martita.con-avisos::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; animation: martita-onda var(--ciclo) ease-out infinite; }
 @keyframes martita-luz { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
 @keyframes martita-onda { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acento) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
 /* Paso 140: el cajón de Martita (martita.js): arriba quién es y si está en línea, sus avisos plegables, la conversación
@@ -393,7 +395,7 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
   background: color-mix(in srgb, var(--acento) 13%, transparent); }
 .chat-cara .icono { width: 28px; height: 28px; }
 .chat-cara .luz { opacity: .45; transition: opacity var(--pausado); }
-#martita.pensando .chat-cara .luz { animation: martita-luz 1.2s ease-in-out infinite; animation-delay: calc(var(--i) * var(--rapido)); }
+#martita.pensando .chat-cara .luz { animation: martita-luz var(--ciclo-corto) ease-in-out infinite; animation-delay: calc(var(--i) * var(--rapido)); }
 .chat-cabeza > div { flex: 1; min-width: 0; display: grid; }
 .chat-cabeza h2 { margin: 0; font-size: var(--letra-l); font-weight: 600; letter-spacing: var(--interletra-titulo); }
 .chat-cabeza small { color: var(--suave); font-size: var(--letra-s); min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -450,7 +452,7 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .chat-pie .escuchar { display: inline-flex; align-items: center; gap: 3px; }
 .chat-pie .escuchar svg { width: 14px; height: 14px; }
 .chat-pie .escuchar[data-estado="cargando"] { cursor: progress; }
-.chat-pie .escuchar[data-estado="cargando"] svg { animation: martita-luz 1s ease-in-out infinite; }
+.chat-pie .escuchar[data-estado="cargando"] svg { animation: martita-luz var(--ciclo-corto) ease-in-out infinite; }
 .chat-pie .escuchar[data-estado="sonando"] { color: var(--acento); background: color-mix(in srgb, var(--acento) 14%, transparent); }
 .chat-pie .escuchar[data-estado="sonando"] svg { width: 12px; height: 12px; margin: 1px; }
 @media (prefers-reduced-motion: reduce) { .chat-pie .escuchar svg { animation: none !important; } }
@@ -463,13 +465,13 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 
 .chat-espera { display: flex; align-items: center; gap: 8px; align-self: flex-start; margin-top: 8px; font-size: var(--letra-s); color: var(--suave); animation: chat-llega var(--pausado) ease both; }
 .chat-espera .puntos { display: inline-flex; gap: 4px; padding: 11px 13px; border-radius: var(--radio); border-bottom-left-radius: var(--radio-xs); background: color-mix(in srgb, var(--texto) 6.5%, transparent); }
-.chat-espera .puntos i { width: 6px; height: 6px; border-radius: 50%; background: var(--suave); animation: chat-punto 1.2s ease-in-out infinite; }
+.chat-espera .puntos i { width: 6px; height: 6px; border-radius: 50%; background: var(--suave); animation: chat-punto var(--ciclo-corto) ease-in-out infinite; }
 .chat-espera .puntos i:nth-child(2) { animation-delay: var(--rapido); }
 .chat-espera .puntos i:nth-child(3) { animation-delay: var(--pausado); }
 
 .chat-hola { margin: auto; padding: 24px 12px; display: grid; justify-items: center; gap: 6px; text-align: center; }
 .chat-hola > .icono { width: 48px; height: 48px; color: var(--acento); margin-bottom: 6px; }
-.chat-hola .luz { animation: martita-luz 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * var(--normal)); }
+.chat-hola .luz { animation: martita-luz var(--ciclo) ease-in-out infinite; animation-delay: calc(var(--i) * var(--normal)); }
 .chat-hola b { font-size: var(--letra-l); letter-spacing: var(--interletra-titulo); }
 .chat-hola p { margin: 0 0 10px; max-width: 32ch; font-size: var(--letra-s); color: var(--suave); }
 .chat-hola .ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -970,8 +972,8 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .tarjeta-proyecto .progreso > i { border-radius: var(--radio-2xs); opacity: 1; }
 /* Las animaciones de entrada van solo con .animar (proyectos.js la pone cuando lo que se dibuja no estaba a la vista) */
 .animar .tarjeta-proyecto { animation: entrar var(--lento) var(--suave-curva) both; animation-delay: calc(var(--i, 0) * 60ms); }
-.animar .tarjeta-proyecto .progreso > i, .animar .linea-plazo .pasado { animation: crecer .9s var(--suave-curva) both var(--rapido); }
-.animar .anillo-avance .lleno { animation: llenar 1s var(--suave-curva) both var(--normal); }
+.animar .tarjeta-proyecto .progreso > i, .animar .linea-plazo .pasado { animation: crecer var(--lento) var(--suave-curva) both var(--rapido); }
+.animar .anillo-avance .lleno { animation: llenar var(--lento) var(--suave-curva) both var(--normal); }
 .animar .tarjeta-avance { animation: entrar var(--lento) var(--suave-curva) both; }
 .tarjeta-proyecto .progreso > b { top: -3px; height: 12px; }
 /* El anillo de avance (dibujos.js: anillo) */
@@ -1003,7 +1005,7 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .portada.heroe > .insignia { display: none; }
 .portada.heroe .dibujo { position: absolute; right: 0; bottom: 0; width: auto; height: 62%; opacity: .5; } /* a su tamaño, abajo a la derecha */
 .portada.heroe::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(var(--portada-velo-rgb) / .85) 8%, rgb(var(--portada-velo-rgb) / .1) 60%, rgb(var(--portada-velo-rgb) / .3)); }
-.portada.heroe.animar :is(.foto, .dibujo) { animation: acercar 1.2s var(--suave-curva) both; }
+.portada.heroe.animar :is(.foto, .dibujo) { animation: acercar var(--lento) var(--suave-curva) both; }
 .portada.heroe > .arriba, .portada.heroe > .pie { position: absolute; z-index: 1; left: 20px; right: 20px; }
 .portada.heroe > .arriba { top: 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .portada.heroe > .pie { bottom: 18px; display: grid; gap: 8px; text-shadow: 0 1px 10px var(--negro-35); }
@@ -1451,7 +1453,7 @@ button.tarjeta-semana { cursor: pointer; transition: transform var(--rapido); }
 .mover-semana { display: inline-flex; gap: 4px; }
 .mover-semana button { border-radius: var(--pildora); background: var(--vidrio-fuerte); }
 .mover-semana button[aria-pressed="true"] { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); }
-@media (max-width: 899px) {
+@media (width < 900px) {
   .columna > .w-lo-importante, .dias-semana { grid-template-columns: minmax(0, 1fr); }
   .dia-semana { overflow: visible; }
 }
@@ -1739,7 +1741,7 @@ button.tarjeta-semana { cursor: pointer; transition: transform var(--rapido); }
 .selector-bloques .tarjeta-bloque:not([aria-selected="true"]) .insignia { background: color-mix(in srgb, var(--texto) 8%, transparent); color: var(--suave); }
 .selector-bloques .tarjeta-bloque:not([aria-selected="true"]) .anillo-avance .lleno { stroke: var(--suave); }
 .marca-agua { position: absolute; right: -18px; bottom: -30px; color: var(--c); opacity: 0; transform: rotate(-14deg); pointer-events: none;
-  transition: opacity var(--lento), transform .6s var(--curva); }
+  transition: opacity var(--lento), transform var(--lento) var(--curva); }
 .marca-agua .icono { width: 120px; height: 120px; }
 .tarjeta-bloque[aria-selected="true"] .marca-agua { opacity: .16; transform: rotate(-6deg) scale(1.1); }
 .tarjeta-bloque:focus-visible { outline: 2px solid var(--c); outline-offset: 3px; }
@@ -1761,7 +1763,7 @@ button.tarjeta-semana { cursor: pointer; transition: transform var(--rapido); }
 .lista-menu { display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: var(--radio); }
 /* Paso 214: en el PC el título «Ajustes» y el menú no se mueven: Ajustes no se desplaza entero, solo la página del grupo
    (con su propio espacio abajo para que el botón «Nuevo» no tape lo último). */
-@media (min-width: 701px) {
+@media (width > 700px) {
   .con-widgets:has(> .menu-bloques) { overflow: hidden; padding-bottom: 0; }
   .menu-bloques { flex: 1; min-height: 0; height: 100%; }
   .menu-bloques > .lista-menu { max-height: 100%; overflow-y: auto; }
@@ -1852,7 +1854,7 @@ button.tarjeta-semana { cursor: pointer; transition: transform var(--rapido); }
 .momento-hoy small { color: var(--suave); font-size: var(--letra-xs); }
 .momento-hoy b { font-size: var(--letra-m); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .momento-hoy:not(.lleno) b { color: var(--suave); font-weight: 500; }
-@media (max-width: 420px) { .momentos-hoy { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .momentos-hoy { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .pie-resumen { margin: 0; font-size: var(--letra-s); color: var(--suave); }
 .pie-resumen b { color: var(--texto); }
 .con-color-bloque > .barra-dieta { margin-bottom: 2px; }
@@ -2119,7 +2121,7 @@ dialog.flotante .opciones { max-height: 300px; }
 .resumen-revision ul { padding-left: 4px; list-style: none; display: grid; gap: 4px; }
 .resumen-revision .racha { padding: 12px 14px; border-radius: var(--radio-m); background: var(--linea); color: var(--suave); }
 
-@media (max-width: 640px) {
+@media (max-width: 700px) {
   .revision { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; border-radius: 0; border: 0; background: var(--vidrio-fuerte); }
   .revision > .cuerpo { padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)); }
   .revision .pie button { flex: 1; }
@@ -2387,7 +2389,7 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .candidatos button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 5px 8px; border: 0; border-radius: var(--radio-s); text-align: left; font-weight: 400; }
 @media (hover: hover) { .candidatos button:hover { background: var(--resalte); } }
 .candidatos small { margin-left: auto; color: var(--suave); }
-@media (max-width: 760px) {
+@media (max-width: 700px) {
   .ficha { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
   .ficha[open] { grid-template-rows: auto minmax(0, 1fr); }
   .cabeza-ficha { flex-wrap: wrap; padding: 14px 16px 12px; }
@@ -2640,7 +2642,7 @@ body:has(.con-widgets.editando:not(.oculto)) :is(#nuevo, #revisar, #cajones) { v
 .srv-pulso { position: relative; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 [data-linea="si"] .srv-estado { color: var(--bien); background: color-mix(in srgb, var(--bien) 14%, transparent); }
 [data-linea="no"] .srv-estado { color: var(--alerta); background: var(--alerta-suave); }
-[data-linea="si"] .srv-pulso::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: latido 2s ease-out infinite; }
+[data-linea="si"] .srv-pulso::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: currentColor; animation: latido var(--ciclo) ease-out infinite; }
 @keyframes latido { from { transform: scale(1); opacity: .7; } to { transform: scale(3.2); opacity: 0; } }
 .srv-detalle { margin: 4px 0 0; color: var(--suave); font-size: var(--letra-s); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .srv-datos { display: flex; gap: 28px; margin: 0; }
@@ -2660,7 +2662,7 @@ body:has(.con-widgets.editando:not(.oculto)) :is(#nuevo, #revisar, #cajones) { v
 .srv-arco .arco { position: absolute; inset: 0; transform: rotate(150deg); }
 .srv-arco circle { fill: none; stroke-width: 8; stroke-linecap: round; stroke-dasharray: 66.667 100; }
 .srv-arco .pista { stroke: var(--linea); }
-.srv-arco .valor { stroke: var(--c); stroke-dashoffset: 66.667; transition: stroke-dashoffset .9s var(--suave-curva), stroke var(--pausado); }
+.srv-arco .valor { stroke: var(--c); stroke-dashoffset: 66.667; transition: stroke-dashoffset var(--lento) var(--suave-curva), stroke var(--pausado); }
 .srv-cifra { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 2px; padding-top: 4px; }
 .srv-cifra b { font-size: var(--letra-3xl); font-weight: 600; letter-spacing: var(--interletra-grande); font-variant-numeric: tabular-nums; }
 .srv-cifra span { color: var(--suave); font-size: var(--letra-s); font-weight: 600; margin-top: 8px; }
@@ -2734,7 +2736,7 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
 .srv-proceso { grid-area: n; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--letra-s); }
 .srv-procesos b { grid-area: c; text-align: right; font-variant-numeric: tabular-nums; }
 .srv-barra { grid-area: b; align-self: center; height: 4px; border-radius: var(--pildora); background: var(--linea); overflow: hidden; }
-.srv-barra i { display: block; height: 100%; border-radius: var(--pildora); background: var(--acento); transition: width .6s var(--suave-curva); }
+.srv-barra i { display: block; height: 100%; border-radius: var(--pildora); background: var(--acento); transition: width var(--lento) var(--suave-curva); }
 .srv-procesos small { grid-area: m; color: var(--suave); font-size: var(--letra-xs); text-align: right; }
 
 /* Paso 137b: unidades con falla, tareas programadas */
@@ -2793,7 +2795,7 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
   .srv-vista { padding-left: 0; border-left: 0; }
 }
 
-@media (max-width: 900px) { .ventana.srv-medidores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (width < 900px) { .ventana.srv-medidores { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
   .ventana.srv-cabecera { padding: 16px; }
   .srv-datos { width: 100%; justify-content: space-between; gap: 12px; }
@@ -2856,23 +2858,23 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
 .logo-asistente .brillo { opacity: .7; }
 @media (prefers-reduced-motion: no-preference) {
   :is(.logo-asistente.vivo, .dock .martita.con-avisos .logo-asistente, #martita.pensando .chat-cara .logo-asistente) {
-    & .iris { animation: asis-girar 14s linear infinite; }
-    & .luz { animation: martita-luz 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * var(--normal)); }
-    & .pupila { animation: asis-latir 3.2s ease-in-out infinite; }
-    & .halo { animation: asis-respirar 3.2s ease-in-out infinite; }
-    & .onda { animation: asis-onda 2.8s ease-out infinite; }
-    & .nucleo { animation: asis-latir 2.8s ease-in-out infinite; }
-    & .grande { animation: asis-destello 3s ease-in-out infinite; }
-    & .chica { animation: asis-titilar 1.5s ease-in-out infinite; }
-    & .barra { animation: asis-ecualizar 1.1s ease-in-out infinite; animation-delay: calc(var(--i) * -.22s); }
-    & .giro { animation: asis-girar 9s linear infinite; }
-    & .giro.rapido { animation-duration: 2.4s; }
-    & .giro.lento { animation: asis-mecer 6s ease-in-out infinite; }
-    & .tallo { animation: asis-mecer 4s ease-in-out infinite; }
-    & .ojos circle { animation: asis-pestanear 4.5s ease-in-out infinite; }
-    & .antena { animation: asis-titilar 1.8s ease-in-out infinite; }
-    & .brillo { animation: asis-titilar 2.2s ease-in-out infinite; animation-delay: calc(var(--i) * .6s); }
-    & .cara { animation: asis-respirar-suave 5s ease-in-out infinite; }
+    & .iris { animation: asis-girar var(--ciclo-giro) linear infinite; }
+    & .luz { animation: martita-luz var(--ciclo) ease-in-out infinite; animation-delay: calc(var(--i) * var(--normal)); }
+    & .pupila { animation: asis-latir var(--ciclo) ease-in-out infinite; }
+    & .halo { animation: asis-respirar var(--ciclo) ease-in-out infinite; }
+    & .onda { animation: asis-onda var(--ciclo) ease-out infinite; }
+    & .nucleo { animation: asis-latir var(--ciclo) ease-in-out infinite; }
+    & .grande { animation: asis-destello var(--ciclo) ease-in-out infinite; }
+    & .chica { animation: asis-titilar var(--ciclo-corto) ease-in-out infinite; }
+    & .barra { animation: asis-ecualizar var(--ciclo-corto) ease-in-out infinite; animation-delay: calc(var(--i) * -.22s); }
+    & .giro { animation: asis-girar var(--ciclo-giro) linear infinite; }
+    & .giro.rapido { animation-duration: var(--ciclo); }
+    & .giro.lento { animation: asis-mecer var(--ciclo-largo) ease-in-out infinite; }
+    & .tallo { animation: asis-mecer var(--ciclo-largo) ease-in-out infinite; }
+    & .ojos circle { animation: asis-pestanear var(--ciclo-largo) ease-in-out infinite; }
+    & .antena { animation: asis-titilar var(--ciclo-corto) ease-in-out infinite; }
+    & .brillo { animation: asis-titilar var(--ciclo) ease-in-out infinite; animation-delay: calc(var(--i) * .6s); }
+    & .cara { animation: asis-respirar-suave var(--ciclo-largo) ease-in-out infinite; }
   }
 }
 /* El ojo de Martita (ojo.js): mirada la mueve el js; animo, sus emociones (data-animo); parpado, pestañear. */
@@ -2891,8 +2893,8 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
   &[data-animo="dormida"] .luz { opacity: .15; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  /* con los mismos lugares que la regla de 14 s de arriba, para ganarle (su :is lleva un id) */
-  :is(.logo-asistente.vivo, .dock .martita .logo-asistente, #martita .chat-cara .logo-asistente)[data-logo="martita"]:is([data-animo="pensando"], [data-animo="contenta"]) .iris { animation: asis-girar 3s linear infinite; }
+  /* con los mismos lugares que la regla del giro lento de arriba, para ganarle (su :is lleva un id) */
+  :is(.logo-asistente.vivo, .dock .martita .logo-asistente, #martita .chat-cara .logo-asistente)[data-logo="martita"]:is([data-animo="pensando"], [data-animo="contenta"]) .iris { animation: asis-girar var(--ciclo) linear infinite; }
 }
 @media (prefers-reduced-motion: reduce) { .logo-asistente[data-logo="martita"] :is(.mirada, .animo, .contenta) { transition: none; } }
 @keyframes ojo-pestanear { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(.08); } }
