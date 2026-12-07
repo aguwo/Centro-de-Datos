@@ -3,6 +3,7 @@
 // Se guarda en la tabla preferencias (paso 53), clave «asistente»: { nombre, logo }. No hace falta SQL nuevo.
 //   LOGOS                 los logos: dibujos SVG propios, animados con CSS (estilos.css, «Paso 145»)
 //   logoDe(id, vivo)      el dibujo de un logo; vivo = se mueve siempre (si no, solo con avisos o pensando)
+//                         El de Martita, además, sigue al mouse, pestañea y tiene emociones (ojo.js).
 //   asistente()           { nombre, logo } que se muestra ahora
 //   yaElegido()           true si esta cuenta ya eligió el suyo, false si no, null si todavía no se sabe
 //   guardarAsistente(x)   lo guarda y avisa a la web con el evento «asistente»
@@ -11,6 +12,7 @@
 // servidor la tiene (sesion.dueno, paso 143), y para ella es lo de siempre si no eligió otra cosa.
 import { db, el, sesion } from "./base.js";
 import { icono } from "./dibujos.js";
+import { despertarOjos } from "./ojo.js";
 
 const SVG = "http://www.w3.org/2000/svg";
 const punto = (cx, cy, r, extra = "") => `<circle ${extra} cx="${cx.toFixed(2)}" cy="${cy.toFixed(2)}" r="${r}"/>`;
@@ -30,10 +32,12 @@ function luna() {
 }
 
 export const LOGOS = {
-  // El ojo de Martita: la pupila, el iris de luces que gira y un anillo tenue alrededor.
+  // El ojo de Martita: el iris de luces que gira y la pupila, que mira, pestañea y siente (ojo.js).
+  // Capas de la pupila: mirada (hacia dónde mira) > animo (su emoción) > parpado (pestañear) > pupila (latir).
   martita: { nombre: "Martita", premium: true,
-    svg: '<circle class="halo" cx="12" cy="12" r="11.2" fill="none" stroke="currentColor" stroke-width=".7"/>' +
-      '<circle class="pupila" cx="12" cy="12" r="3.6"/>' + `<g class="iris">${alRededor(8, 8.3, 1.7, "luz")}</g>` },
+    svg: `<g class="iris">${alRededor(8, 8.3, 1.7, "luz")}</g>` +
+      '<g class="mirada"><g class="animo"><g class="parpado"><circle class="pupila" cx="12" cy="12" r="3.6"/></g></g>' +
+      '<path class="contenta" d="M9.2 13.6 12 10.6l2.8 3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></g>' },
   orbe: { nombre: "Orbe",
     svg: '<circle class="onda" cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1"/>' +
       '<circle class="halo" cx="12" cy="12" r="8"/><circle class="nucleo" cx="12" cy="12" r="5"/>' },
@@ -68,6 +72,7 @@ export function logoDe(id, vivo = false) {
   x.setAttribute("class", "icono logo-asistente" + (vivo ? " vivo" : ""));
   x.dataset.logo = LOGOS[id] ? id : "orbe";
   x.innerHTML = (LOGOS[id] ?? LOGOS.orbe).svg; // dibujos escritos aquí mismo: nada que venga de afuera
+  if (x.dataset.logo === "martita") despertarOjos();
   return x;
 }
 

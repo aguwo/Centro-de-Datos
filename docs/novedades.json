@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.27",
+    "fecha": "2026-12-07",
+    "titulo": "El ojo de Martita te mira",
+    "texto": "El ojo de Martita ahora te sigue con la mirada, pestañea y tiene emociones: se sorprende si lo tocas, se pone contento, piensa mirando hacia arriba y se duerme si lo dejas solo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.26",
     "fecha": "2026-12-07",
     "titulo": "Botones y campos que responden igual en toda la web",
