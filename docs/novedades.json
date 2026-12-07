@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.20",
+    "fecha": "2026-12-06",
+    "titulo": "Conectar tu IA ya no falla",
+    "texto": "Al conectar Claude (u otra IA) desde Ajustes → Tu IA, la pantalla para dar permiso a veces no abría y salía «No se puede acceder a este sitio web». Ya abre bien.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.19",
     "fecha": "2026-12-06",
     "titulo": "Flujo: las sesiones más caras",

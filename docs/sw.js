@@ -16,6 +16,12 @@
 //     pide de nuevo. Una mezcla puede durar unos minutos recién publicado, pero ya no se queda pegada.
 //   - Al instalarse esta versión se bota todo lo guardado antes: así se arregla quien ya tenía una mezcla.
 //   (Pedir con ?v= en la dirección no sirve: el caché de GitHub Pages no mira lo que va después del ?.)
+//
+// Paso 224: la pantalla para conectar tu IA (oauth/consent) no pasa por aquí. Claude la abre sin la barra del final
+// (…/oauth/consent?authorization_id=…) y GitHub Pages la redirige a …/oauth/consent/?…: el service worker seguía esa
+// redirección y le pasaba al navegador la respuesta ya redirigida, que Chrome rechaza al abrir una página
+// (ERR_FAILED). Ahora oauth/ va directo a la red (lleva un permiso de un solo uso: no tiene sentido guardarla), y
+// cualquier otra página que llegue redirigida se devuelve como redirección, para que el navegador cambie la dirección.
 const CAJA = "web-155", VERSION = "version";
 
 self.addEventListener("install", () => self.skipWaiting()); // la primera vez se pone a trabajar al tiro
@@ -25,7 +31,9 @@ self.addEventListener("activate", (e) => e.waitUntil((async () => {
 })()));
 self.addEventListener("fetch", (e) => {
   const r = e.request;
-  if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
+  const url = new URL(r.url);
+  if (r.method !== "GET" || url.origin !== location.origin) return;
+  if (url.pathname.startsWith(new URL("oauth/", self.registration.scope).pathname)) return; // paso 224
   e.respondWith(r.mode === "navigate" ? pagina(r) : archivo(r));
 });
 
@@ -33,6 +41,7 @@ async function pagina(r) {
   const caja = await caches.open(CAJA);
   try {
     const res = await fetch(r.url, { cache: "no-cache" });
+    if (res.redirected) return Response.redirect(res.url, 302); // paso 224: una respuesta redirigida no sirve para abrir una página
     const ahora = res.headers.get("last-modified") ?? "", antes = await (await caja.match(VERSION))?.text();
     if (res.ok && antes !== ahora) {
       await Promise.all((await caja.keys()).map((k) => caja.delete(k)));
