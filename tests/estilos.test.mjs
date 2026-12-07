@@ -122,10 +122,34 @@ test("las capas que flotan tienen nombre", () => {
     "z-index mayor a 4 a mano; usa var(--capa-…) (0 a 4 son para dentro de un componente)");
 });
 
-test("los tiempos de las animaciones cortas usan --rapido, --normal, --pausado o --lento", () => {
+// Paso 232: movimiento y cortes. Ningún tiempo a mano: lo que pasa una vez usa los cuatro tiempos, lo que se repite
+// sus cuatro ritmos (--ciclo-*) y el parallax el suyo. «0s» sí vale (visibility 0s: espera y cambia de golpe).
+test("los tiempos de las animaciones usan las variables de Movimiento", () => {
   fallas((d) => /^(transition|animation)(-duration)?$/.test(d.prop) &&
-    [...d.valor.matchAll(/(?<![\w.(-])(\d*\.?\d+)(m?s)\b/g)].some(([, n, u]) => { const s = u === "ms" ? n / 1000 : +n; return s >= 0.1 && s <= 0.5; }),
-    "tiempo de animación a mano; usa var(--rapido|--normal|--pausado|--lento)");
+    [...d.valor.matchAll(/(?<![\w.(-])(\d*\.?\d+)(m?s)\b/g)].some(([, n]) => +n > 0),
+    "tiempo de animación a mano; usa var(--rapido|--normal|--pausado|--lento) o, si se repite, var(--ciclo-…)");
+  const tiempos = ["rapido", "normal", "pausado", "lento", "ciclo-corto", "ciclo", "ciclo-largo", "ciclo-giro", "parallax"];
+  for (const t of tiempos) assert.equal(definiciones(t).length, 1, `--${t} debe estar definido una vez en :root`);
+  // Nada que pase una vez dura más que --lento (DESIGN.md): lo largo es solo de lo que se repite.
+  const seg = (t) => parseFloat(definiciones(t)[0]);
+  assert.ok(["rapido", "normal", "pausado", "lento"].every((t, i, a) => !i || seg(a[i - 1]) < seg(t)), "los cuatro tiempos van de menor a mayor");
+  const largas = declaraciones.filter((d) => /^(transition|animation)$/.test(d.prop) && !/\binfinite\b/.test(d.valor) && /var\(--ciclo/.test(d.valor))
+    .map((d) => `  línea ${d.linea}: ${d.prop}: ${d.valor}`);
+  assert.deepEqual(largas, [], `un ritmo de ciclo en algo que no se repite; usa uno de los cuatro tiempos:\n${largas.join("\n")}`);
+});
+
+test("tres cortes de pantalla: 520, 700 y 900", () => {
+  const CORTES = ["520", "700", "900"];
+  const anchos = [...sinComentarios.matchAll(/@media[^{]*/g)].flatMap((m) =>
+    [...m[0].matchAll(/width\s*(?::|[<>]=?)\s*(\d+)px/g)].map(([, n]) => ({ n, linea: sinComentarios.slice(0, m.index).split("\n").length, q: m[0].trim() })));
+  const malos = anchos.filter((a) => !CORTES.includes(a.n)).map((a) => `  línea ${a.linea}: ${a.q}`);
+  assert.deepEqual(malos, [], `corte de pantalla fuera de 520 / 700 / 900:\n${malos.join("\n")}`);
+  // El JavaScript que pregunta por el ancho usa los mismos cortes.
+  const carpeta = new URL("../docs/js/", import.meta.url);
+  const enJs = readdirSync(carpeta).filter((f) => f.endsWith(".js")).flatMap((f) =>
+    [...readFileSync(new URL(f, carpeta), "utf8").matchAll(/matchMedia\(\s*["'`]([^"'`]*width[^"'`]*)/g)]
+      .filter(([, q]) => [...q.matchAll(/(\d+)px/g)].some(([, n]) => !CORTES.includes(n))).map(([, q]) => `  ${f}: ${q}`));
+  assert.deepEqual(enJs, [], `matchMedia con un corte fuera de 520 / 700 / 900:\n${enJs.join("\n")}`);
 });
 
 test("toda variable que se usa está definida", () => {
