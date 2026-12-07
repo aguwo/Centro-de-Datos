@@ -11,7 +11,8 @@
 //   metasFlujo       los números contra su meta
 //   numerosFlujo     la semana en números
 //   herramientasFlujo  lo que más llena el contexto
-import { db, el, esqueleto } from "./base.js";
+import { db, el } from "./base.js";
+import { cargando, trasLaCarga } from "./carga.js";
 import { icono } from "./dibujos.js";
 import { metasDe, semanas, resumenDe, sesionesCaras, num, millones, porSemana, resumenSemana, porDia, sesionesRecientes,
   recomendacionesDe, rangoSemana, diaConNombre } from "./flujo-datos.js";
@@ -48,9 +49,13 @@ function anotar(v, dibujar) {
     if (!v.isConnected && v.dataset.puesta) return oyentes.delete(f);
     v.dataset.puesta = "1";
     if (F.error) return v.replaceChildren(v.firstChild ?? "", el("p", { className: "vacio", textContent: F.error }));
-    if (!ultima()) return v.replaceChildren(v.firstChild ?? "", F.leido ? el("p", { className: "vacio",
-      textContent: "Todavía no llega ninguna medición. El servidor la manda cada hora (estado-servidor)." }) : esqueleto()); // paso 236
-    try { dibujar(ultima()); } catch (e) { console.error(e); }
+    // Paso 238: mientras no llega, el logo del asistente; si alcanzó a verse, se queda al menos 500 ms (carga.js).
+    if (!ultima() && !F.leido) return v.querySelector(":scope > .cargando") || v.replaceChildren(v.firstChild ?? "", cargando());
+    trasLaCarga(v.querySelector(":scope > .cargando"), () => {
+      if (!ultima()) return v.replaceChildren(v.firstChild ?? "", el("p", { className: "vacio",
+        textContent: "Todavía no llega ninguna medición. El servidor la manda cada hora (estado-servidor)." }));
+      try { dibujar(ultima()); } catch (e) { console.error(e); }
+    });
   };
   oyentes.add(f);
   return () => { f(); cargar(); };

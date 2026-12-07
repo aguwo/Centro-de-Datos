@@ -323,7 +323,7 @@ export async function quizasArreglados() {
   const avisados = pref.data?.valor?.avisados ?? [];
   const nuevos = arregladosPorAvisar(data.filter((r) => r.owner_id === session?.user.id), avisados, VERSION);
   if (!nuevos.length) return;
-  // Después de que llegan tus datos: la primera carga borra el aviso de abajo («Cargando tu grafo…»).
+  // Después de que llegan tus datos: así el aviso sale con el escritorio ya a la vista (y la primera carga no lo borra).
   await Promise.race([new Promise((ok) => document.addEventListener("datos", ok, { once: true })), new Promise((ok) => setTimeout(ok, 5000))]);
   const r = nuevos[0];
   avisar(nuevos.length === 1

@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.12.34",
+    "fecha": "2026-12-07",
+    "titulo": "Al entrar, un saludo; y el logo de tu asistente mientras algo carga",
+    "texto": "Mientras llegan tus datos ves un saludo sobre tu foto de fondo («Buenas tardes» con tu nombre y la fecha) y después todo el escritorio aparece de una vez, sin armarse a pedazos. Cuando una sola ventana está cargando (el chat, Flujo o un archivo del servidor), ves el logo de tu asistente respirando. Si llega rápido, no ves nada de carga.",
+    "importancia": "destacada",
+    "foto": "novedades/v0-12-34.webp"
+  },
+  {
     "version": "0.12.33",
     "fecha": "2026-12-07",
     "titulo": "Una ventana vacía al fondo de su columna vuelve a llegar abajo",

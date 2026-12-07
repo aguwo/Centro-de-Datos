@@ -13,7 +13,8 @@
 //                           (se anotan en widgets.js)
 //   archivosServidor        paso 137b: un explorador de las carpetas del servidor. Pide cada carpeta o archivo con
 //                           una fila en servidor_pedidos y el servidor la contesta (estado-servidor/archivos.mjs).
-import { db, el, esqueleto } from "./base.js";
+import { db, el } from "./base.js";
+import { cargando, trasLaCarga } from "./carga.js";
 import { icono } from "./dibujos.js";
 
 const EQUIPO = "servidor";
@@ -608,12 +609,17 @@ export function archivosServidor(v) {
     abierto = destino;
     vista.hidden = false;
     v.classList.add("con-vista");
-    vista.replaceChildren(esqueleto(6)); // paso 236: el archivo tarda lo que tarde el servidor en contestar
-    const yo = ++pidiendoArchivo;
+    // Paso 238: el archivo tarda lo que tarde el servidor en contestar; mientras, el logo del asistente (carga.js).
+    const c = cargando();
+    vista.replaceChildren(c);
+    const yo = ++pidiendoArchivo, sigue = () => yo === pidiendoArchivo && abierto === destino;
     try {
       const a = await pedirAlServidor("archivo", destino);
-      if (yo === pidiendoArchivo && abierto === destino) dibujarVista(a);
-    } catch (e) { if (yo === pidiendoArchivo && abierto === destino) vista.replaceChildren(cabezaVista(destino.split("/").pop()), el("p", { className: "srv-aviso-archivos malo", textContent: e.message })); }
+      trasLaCarga(c, () => {
+        if (!sigue()) return;
+        try { dibujarVista(a); } catch (e) { vista.replaceChildren(cabezaVista(destino.split("/").pop()), el("p", { className: "srv-aviso-archivos malo", textContent: e.message })); }
+      });
+    } catch (e) { trasLaCarga(c, () => { if (sigue()) vista.replaceChildren(cabezaVista(destino.split("/").pop()), el("p", { className: "srv-aviso-archivos malo", textContent: e.message })); }); }
   }
   function cerrarVista() { abierto = null; vista.hidden = true; v.classList.remove("con-vista"); }
   const cabezaVista = (nombre, ...extra) => el("header", { className: "srv-vista-cabeza" },

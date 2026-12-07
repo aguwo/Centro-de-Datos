@@ -343,22 +343,25 @@ test("cargando: aria-busy deja el botón quieto, con o sin movimiento", () => {
   assert.match(base, /export async function ocupado\(boton, trabajo\)/, "base.js debe exportar ocupado()");
 });
 
-// Paso 236 (PR 6 del plan de DESIGN.md): vacíos y cargando.
-test("cargando: esqueleto que aparece a los 300 ms y late, quieto con movimiento reducido", () => {
-  const esq = hojas.find((r) => r.selector === ".esqueleto" && !r.dentro.length);
-  assert.ok(esq, "falta la regla .esqueleto");
-  assert.match(valorEn(esq.cuerpo, "animation") ?? "", /var\(--rapido\) var\(--pausado\) both/, "el esqueleto aparece recién a los 300 ms (--pausado de espera)");
-  assert.equal(definiciones("pausado")[0]?.trim(), ".3s", "--pausado es la espera de 300 ms del esqueleto");
-  const barra = hojas.find((r) => r.selector === ".esqueleto > span" && !r.dentro.length);
-  assert.match(valorEn(barra?.cuerpo ?? "", "background") ?? "", /^var\(--linea\)$/, "los bloques del esqueleto son de --linea");
-  assert.match(valorEn(barra?.cuerpo ?? "", "animation") ?? "", /\bcargando\b/, "los bloques laten con @keyframes cargando");
-  assert.ok(hojas.some((r) => /\.esqueleto/.test(r.selector) && r.dentro.some((d) => /prefers-reduced-motion: reduce/.test(d)) && valorEn(r.cuerpo, "animation") === "none"),
-    "con movimiento reducido, el esqueleto no late");
-  // Nada de «Cargando…» escrito en una ventana: lo que tarda muestra su esqueleto (el aviso de abajo, base.js, sale a los 300 ms).
+// Paso 238: pantallas de carga (antes, paso 236, esqueletos). Nota «Decisión 2026-12-07: pantallas de carga de la web».
+test("cargando: el saludo y el logo aparecen a los 300 ms, sin esqueletos, quietos con movimiento reducido", () => {
+  assert.equal(definiciones("pausado")[0]?.trim(), ".3s", "--pausado es la espera de 300 ms antes de mostrar una carga");
+  const regla = (sel) => hojas.find((r) => r.selector === sel && !r.dentro.length);
+  for (const sel of [".cargando", ".saludo"]) {
+    assert.ok(regla(sel), `falta la regla ${sel}`);
+    assert.match(valorEn(regla(sel).cuerpo, "animation") ?? "", /var\(--pausado\) both/, `${sel} aparece recién a los 300 ms (--pausado de espera)`);
+  }
+  const logo = regla(".logo-carga");
+  assert.ok(logo && !/border|background|backdrop/.test(logo.cuerpo), "el logo va suelto: sin círculo, borde ni vidrio");
+  assert.match(valorEn(logo.cuerpo, "animation") ?? "", /carga-respira.*carga-brillo/, "el logo respira y lo cruza un brillo");
+  assert.ok(hojas.some((r) => r.selector === ".logo-carga" && r.dentro.some((d) => /prefers-reduced-motion: reduce/.test(d)) && valorEn(r.cuerpo, "animation") === "none"),
+    "con movimiento reducido, el logo queda quieto");
+  assert.ok(!/\.esqueleto|\.esperando/.test(sinComentarios), "los esqueletos se quitaron (paso 238)");
+  // Nada de «Cargando…» escrito: ni en una ventana ni en el aviso de abajo.
   const carpeta = new URL("../docs/js/", import.meta.url);
-  const malas = readdirSync(carpeta).filter((f) => f.endsWith(".js") && f !== "base.js")
-    .filter((f) => /textContent:\s*"(Cargando|Abriendo)[^"]*…"/.test(readFileSync(new URL(f, carpeta), "utf8")));
-  assert.deepEqual(malas, [], "un «Cargando…» en texto; usa esqueleto() de base.js");
+  const malas = readdirSync(carpeta).filter((f) => f.endsWith(".js"))
+    .filter((f) => /(textContent:\s*|avisar\()"(Cargando|Abriendo)[^"]*…"|esqueleto\(/.test(readFileSync(new URL(f, carpeta), "utf8")));
+  assert.deepEqual(malas, [], "un «Cargando…» o un esqueleto; usa cargando() de carga.js");
 });
 
 test("vacío: una ventana que crece se encoge a su vacío entero si hay algo debajo", () => {

@@ -23,7 +23,7 @@ export const enLaWeb = (px) => px / zoomDeLaWeb();
 export const $ = (id) => document.getElementById(id);
 // Un aviso abajo al centro. accion = { texto, hacer } le pone un botón (ej. «Deshacer», paso 103) y el aviso se va solo.
 // Paso 211: todos se van solos (antes solo los con botón: «Todavía no tienes nodos» o «Nova está listo» quedaban
-// encima de todo para siempre). Los que dicen algo en curso («Cargando tu grafo…», terminan en «…») se quedan hasta
+// encima de todo para siempre). Los que dicen algo en curso (terminan en «…») se quedan hasta
 // que otro aviso los reemplace. Tocar el aviso lo cierra.
 let sinAviso;
 export function avisar(t, accion) {
@@ -108,23 +108,15 @@ export const datos = {
   miembros: new Map(),    // id del proyecto -> [{ usuario_id, rol, aceptado }] (sin el dueño: ese es su owner_id)
   invitaciones: [],       // las que esperan tu respuesta: [{ proyecto_id, titulo, rol, de_usuario, de_nombre }]
   cargado: false,         // paso 236: ya llegaron una vez
-  intentado: false,       // paso 236: ya se intentó leer (bien o con error); antes, las ventanas muestran su esqueleto
+  intentado: false,       // paso 236: ya se intentó leer (bien o con error); antes, se ve el saludo (carga.js, paso 238)
 };
 
-// Paso 236: lo que tarda más de 300 ms muestra un esqueleto con la forma del contenido (bloques de --linea que
-// laten suave) en vez de un «Cargando…». Aparece recién a los 300 ms (CSS): si llega antes, no parpadea nada.
-// filas: cuántas líneas; forma: "lista" (líneas parejas) o "chat" (burbujas a los dos lados).
-export function esqueleto(filas = 3, forma = "lista") {
-  return el("div", { className: "esqueleto " + forma, ariaHidden: "true" }, ...Array.from({ length: filas }, () => el("span")));
-}
-// Las ventanas que esperan los datos (widgets.js) se marcan con .esperando; al llegar (o fallar), se desmarcan todas.
+// La primera lectura terminó (bien o con error): avisa con el evento «intentado», y el saludo de carga.js se va
+// (paso 238; antes, paso 236, se sacaban los esqueletos de las ventanas que esperaban).
 function yaLlegaron() {
-  datos.intentado = true; // las ventanas que se monten después no esperan (aunque haya fallado: muestran su error o su vacío)
-  for (const v of document.querySelectorAll(".esperando")) {
-    v.classList.remove("esperando");
-    v.removeAttribute("aria-busy");
-    v.querySelector(":scope > .esqueleto")?.remove();
-  }
+  if (datos.intentado) return;
+  datos.intentado = true;
+  document.dispatchEvent(new Event("intentado"));
 }
 
 // Paso 156: tu papel en un nodo: "dueño" (es tuyo), "editor", "lector" o null.
@@ -239,11 +231,9 @@ export function colorDeProyecto(id) {
 // Cuando termina avisa con el evento "datos", y cada vista (mapa, apartados, panel) se vuelve a dibujar.
 // enfocarId: si viene, se abre ese nodo después de dibujar (útil tras crear o editar).
 export async function recargar(enfocarId) {
-  // Solo la primera vez y si tarda más de 300 ms (paso 236: antes, nada); después se actualiza sin parpadear.
-  const aviso = !datos.cargado && setTimeout(() => avisar("Cargando tu grafo…"), 300);
+  // Paso 238: la primera vez, mientras tanto se ve el saludo (carga.js); después se actualiza sin parpadear.
   try { return await leerTodo(enfocarId); }
   catch (e) { yaLlegaron(); avisarError(e?.message ?? String(e)); } // la red cayó a medio leer: nada se queda esperando
-  finally { clearTimeout(aviso); }
 }
 
 async function leerTodo(enfocarId) {
@@ -264,6 +254,7 @@ async function leerTodo(enfocarId) {
   if (error) { yaLlegaron(); return avisarError(error.message); }
   // Si mientras se leía escribiste algo (otro clic), esto ya viene viejo: se bota, y la recarga de esa escritura trae lo nuevo.
   // Así un hábito recién marcado no se desmarca un instante.
+  // (Paso 238: aquí no se avisa «intentado»; lo avisa esa recarga que viene, y el saludo tiene su tope de 15 s.)
   if (enCamino || vuelta !== escrituras) return;
 
   datos.yo = session?.user.id ?? null;

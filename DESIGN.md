@@ -303,12 +303,12 @@ esquina `--radio-m`, ícono de 18 px. Dicen qué pasó y qué hacer.
 planear algo.» Mal: «Sin datos». Si es el vacío de toda la ventana, lleva también `.entero`: así una ventana que
 crece se encoge a él (la prueba lo exige en cada una que puede quedar vacía).
 
-**Cargando** (`esqueleto()` de `base.js`, `.esqueleto`). Para lo que tarda más de 300 ms: un esqueleto con la forma
-del contenido (bloques `--linea` que laten con `@keyframes cargando`; quietos con movimiento reducido) en vez de un
-círculo girando o un «Cargando…». Aparece recién a los 300 ms (`--pausado` de espera): si llega antes, nada, porque
-un parpadeo se ve peor que esperar. `esqueleto(filas, "lista" | "chat")`. Mientras llegan tus datos la primera vez,
-cada ventana que los usa lleva `.esperando` y `aria-busy`: se ven su título y su esqueleto, no un vacío que todavía no
-es verdad. El aviso «Cargando tu grafo…» de abajo también espera 300 ms.
+**Cargando** (`docs/js/carga.js`). Sin esqueletos ni «Cargando…». Al iniciar, `empezarSaludo()`: la foto de fondo
+desenfocada (`html.iniciando`), «Buenas tardes, <nombre>», la fecha y tres puntos; cuando llegan los datos el saludo
+sube y se va, la foto se enfoca y el escritorio aparece entero de una vez (`revelar()`: fundido, escala .975 → 1 y
+desenfoque 4 px → 0, 35 ms entre ventanas). Dentro de una ventana, `cargando(texto)`: el logo del asistente elegido,
+suelto (sin círculo de vidrio), que respira y brilla; quieto con movimiento reducido. Tiempos: aparece recién a los
+300 ms (`--pausado` de espera), y si se vio dura al menos 500 ms (`trasLaCarga()`), pero nunca alarga la carga.
 
 **Barra** (`.dock`). La navegación principal. El apartado actual con `aria-current`; cada ícono con su nombre (se ve al
 pasar el mouse o en la barra ancha).
@@ -377,7 +377,8 @@ Un paso (un PR) por línea, en este orden, porque los primeros se notan más con
    19 → 0: acento, `--bien`, `--alerta` y `--aviso` más oscuros en claro y el acento oscuro con claridad mínima).
 6. **Vacíos y cargando:** ventanas que se encogen cuando están vacías y esqueletos donde algo tarda. Hecho en el
    paso 236 (ventanas que crecen con su vacío entero 0 → 7 de 10, las otras 3 nunca quedan vacías; «Cargando…» en
-   texto 3 → 0: el primer dibujo de las ventanas, el chat de Martita, el flujo y abrir un archivo del servidor).
+   texto 3 → 0: el primer dibujo de las ventanas, el chat de Martita, el flujo y abrir un archivo del servidor). En el
+   paso 238 los esqueletos se cambian por el saludo al iniciar y el logo del asistente dentro de las ventanas.
 
 ## Cómo agregar algo
 

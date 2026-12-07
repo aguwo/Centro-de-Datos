@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 237, el 6 y el 7 de diciembre de 2026.
+Pasos 204 a 238, el 6 y el 7 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -24,6 +24,11 @@ Pasos 204 a 237, el 6 y el 7 de diciembre de 2026.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
 - Flujo muestra las sesiones más caras, y las vistas elegidas reciben solas sus ventanas nuevas.
+
+### v0.12.34 · 7 de diciembre de 2026 · Al entrar, un saludo; y el logo de tu asistente mientras algo carga
+
+- Al entrar, un saludo sobre tu foto desenfocada («Buenas tardes» con tu nombre y la fecha). Cuando llegan tus datos, la foto se aclara y el escritorio aparece entero de una vez.
+- Mientras una ventana carga (el chat, Flujo o un archivo del servidor) se ve el logo de tu asistente respirando, sin esqueletos. Si carga en menos de 300 ms no ves nada, y la carga nunca se alarga por la animación.
 
 ### v0.12.33 · 7 de diciembre de 2026 · Una ventana vacía al fondo de su columna vuelve a llegar abajo
 
