@@ -834,7 +834,7 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .pildoras button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--acento) 45%, transparent); background: color-mix(in srgb, var(--acento) 14%, transparent); font-weight: 600; }
 .pildoras .con-atrasadas::after { content: ""; display: inline-block; width: 6px; height: 6px; margin-left: 7px; border-radius: 50%; background: var(--alerta); vertical-align: 2px; }
 .pildoras .soltar { outline: 2px dashed var(--acento); outline-offset: 1px; }
-.proyectos li.soltar .filtro { box-shadow: inset 0 0 0 2px var(--acento); background: color-mix(in srgb, var(--acento) 10%, transparent); }
+.proyectos li.soltar > .fila .filtro { box-shadow: inset 0 0 0 2px var(--acento); background: color-mix(in srgb, var(--acento) 10%, transparent); }
 .proyectos .proyecto .barra-p span { background: var(--c); }
 .proyectos .cerrar { position: absolute; right: 12px; bottom: 6px; padding: 2px 8px; font-size: var(--letra-xs); }
 /* Paso 37c: un objetivo agrupa lo que le aporta. Se distingue por su anillo, su etiqueta y la línea que baja a sus proyectos.
@@ -850,7 +850,10 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .proyectos .aportan { list-style: none; margin: 0 0 0 17px; padding: 0 0 0 8px; border-left: 2px solid color-mix(in srgb, var(--objetivo) 35%, transparent); display: grid; gap: 2px; }
 .proyectos .aportan .vacio { padding: 6px 12px; }
 .proyectos .sueltos { margin: 10px 12px 2px; font-size: var(--letra-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); }
-.proyectos li:has(.cerrar) .filtro { padding-bottom: 34px; }
+.proyectos .fila { position: relative; }
+.proyectos .fila:has(.cerrar) .filtro { padding-bottom: 34px; }
+/* Los subproyectos, debajo del suyo y corridos a la derecha, con una línea del color del de arriba. */
+.proyectos .subproyectos { list-style: none; margin: 2px 0 4px 17px; padding: 0 0 0 8px; border-left: 2px solid color-mix(in srgb, var(--c) 35%, transparent); display: grid; gap: 2px; }
 /* Un punto con el color del proyecto (en la lista de proyectos y en cada tarea) */
 .punto { display: inline-block; width: 8px; height: 8px; margin-right: 7px; border-radius: 50%; background: var(--c); vertical-align: 1px; }
 .cuando { display: block; min-height: 18px; color: var(--acento); font-size: var(--letra-s); }
