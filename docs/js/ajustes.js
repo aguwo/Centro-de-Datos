@@ -7,7 +7,7 @@
 //   ventanas  qué tan transparente y difuminado es el vidrio, las esquinas y la letra
 //   cuenta    con qué correo entraste, el botón para salir y la versión de la web (paso 162)
 //   tuIA      la dirección del conector MCP para conectar tu IA (Claude, ChatGPT u otra), y cuáles tienes conectadas
-import { db, el, avisar, datos, recargar } from "./base.js";
+import { db, el, avisar, datos, recargar, ocupado } from "./base.js";
 import { SUPABASE_URL } from "../config.js";
 import { icono } from "./dibujos.js";
 import { VERSION, CAMBIOS } from "./version.js";
@@ -340,9 +340,8 @@ export function tuIA(v) {
       const quitar = el("button", { type: "button", className: "ia-quitar", textContent: "×", title: `Desconectar ${nombre}`, ariaLabel: `Desconectar ${nombre}`,
         onclick: async () => {
           if (!confirm(`¿Desconectar «${nombre}»?\n\nDeja de entrar a tu centro de datos (lo que tenga abierto se corta en máximo una hora). Bórrala también de los conectores de esa app.`)) return;
-          quitar.disabled = true;
-          const r = await db.auth.oauth.revokeGrant({ clientId: g.client.id });
-          if (r.error) { quitar.disabled = false; vacias.textContent = "No se pudo desconectar: " + r.error.message; return; }
+          const r = await ocupado(quitar, () => db.auth.oauth.revokeGrant({ clientId: g.client.id }));
+          if (r.error) { vacias.textContent = "No se pudo desconectar: " + r.error.message; return; }
           traer(true);
         } });
       return el("li", { title: desde ? "Conectada el " + desde : "" }, el("i", { className: "ia-punto" }),

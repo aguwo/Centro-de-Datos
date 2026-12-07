@@ -170,3 +170,92 @@ test("Inter se carga con su tamaño óptico (eje opsz)", () => {
   const html = readFileSync(new URL("../docs/index.html", import.meta.url), "utf8");
   assert.match(html, /family=Inter:opsz,wght@14\.\.32,400\.\.700/, "index.html debe pedir Inter con opsz (DESIGN.md, «Tamaño óptico»)");
 });
+
+// Paso 230: estados (DESIGN.md, «Estados»). Presionado, desactivado y cargando salen de unas pocas reglas parejas;
+// el alto de botones y campos sale de --alto-control (32 px con mouse, 44 px con dedo) y los efectos de pasar el
+// mouse viven dentro de @media (hover: hover), para que en el teléfono no se queden pegados después del toque.
+// Las reglas con sus @media de afuera (las anidadas también), para saber en qué contexto vive cada una.
+const hojas = (() => {
+  const out = [], pila = []; let desde = 0;
+  for (let i = 0; i < sinComentarios.length; i++) {
+    const c = sinComentarios[i];
+    if (c === "{") {
+      const cabeza = sinComentarios.slice(desde, i).trim();
+      const cierre = sinComentarios.indexOf("}", i), abre = sinComentarios.indexOf("{", i + 1);
+      if (cabeza.startsWith("@") || (abre !== -1 && abre < cierre && !cabeza.startsWith("@keyframes"))) { pila.push(cabeza); desde = i + 1; continue; }
+      out.push({ selector: cabeza, cuerpo: sinComentarios.slice(i + 1, cierre), dentro: [...pila],
+        linea: sinComentarios.slice(0, desde + sinComentarios.slice(desde, i).search(/\S/)).split("\n").length });
+      i = cierre; desde = i + 1;
+    } else if (c === "}") { pila.pop(); desde = i + 1; }
+    else if (c === ";" && !pila.length) desde = i + 1;       // @import, @charset…
+  }
+  return out.filter((r) => !r.dentro.some((d) => d.startsWith("@keyframes")));
+})();
+const lista = (malas) => malas.map((r) => `  línea ${r.linea}: ${r.selector}`).join("\n");
+
+test("hojas() sabe en qué @media vive cada regla", () => {
+  const r = hojas.find((h) => h.selector === ".escritorio.lejos #mundo > .apartado:hover" && /transform:\s*none/.test(h.cuerpo));
+  assert.ok(r, "no encontró la regla anidada de movimiento reducido");
+  assert.deepEqual(r.dentro, ["@media (hover: hover)", "@media (prefers-reduced-motion: reduce)"]);
+});
+
+test(":hover solo dentro de @media (hover: hover)", () => {
+  // Con el dedo no hay «pasar por encima»: el efecto se quedaba pegado después de tocar. Lo que se ve solo al pasar el
+  // mouse (los botones de cada pieza, copiar, quitar) tiene su versión siempre visible en (pointer: coarse) o (hover: none).
+  const malas = hojas.filter((r) => /:hover\b/.test(r.selector) && !r.dentro.some((d) => /\(hover:\s*hover\)/.test(d)));
+  assert.equal(malas.length, 0, `:hover fuera de @media (hover: hover):\n${lista(malas)}`);
+});
+
+test("alto de controles en :root: 32/24 px con mouse, 44/32 px con dedo", () => {
+  assert.deepEqual(definiciones("alto-control"), ["32px", "44px"]);
+  assert.deepEqual(definiciones("alto-chico"), ["24px", "32px"]);
+  assert.match(sinComentarios, /@media \(pointer: coarse\)\s*\{\s*:root\s*\{\s*--alto-control:\s*44px;\s*--alto-chico:\s*32px;/);
+  const base = hojas.find((r) => r.selector === "button, a.boton" && !r.dentro.length);
+  assert.equal(valorEn(base?.cuerpo ?? "", "min-height"), "var(--alto-control)", "la regla base de button, a.boton");
+  const campos = hojas.find((r) => /^:where\(input:not\(/.test(r.selector) && /select\)$/.test(r.selector));
+  assert.equal(valorEn(campos?.cuerpo ?? "", "min-height"), "var(--alto-control)", "la regla base de input y select");
+});
+
+test("el alto de botones y campos sale de --alto-control o --alto-chico", () => {
+  // Un control es una regla cuyo último elemento es un button, input, select, a.boton o .boton-icono (no sus ::before
+  // ni lo de adentro). Alto a mano solo en estas excepciones, a propósito:
+  const EXCEPCIONES = [
+    /\.dock (button|\.pie)/,              // los íconos del dock: 48 y 44 px, su propia medida (paso 211)
+    /\.boton-cajon/,                      // el botón del cajón: 54 y 48 px, redondo y grande
+    /\.minimapa button/,                  // los puntitos del minimapa: 20 px en la vista de lista
+    /\.asa\b/,                            // el asa del cajón: una rayita de 18 px
+    /\.anotar-boton/,                     // «Anotar» al pie del diálogo de finanzas: 44 px, el botón grande del diálogo
+    /checkbox|\.casilla input|\.calendarios input/,   // casillas: 16-20 px
+  ];
+  const control = (s) => s.split(",").some((p) => /(^|[\s>+~(])(button|input|select|a\.boton|\.boton-icono|\.srv-boton-icono)\b[^\s>+~,]*$/.test(p.trim()) && !/::/.test(p));
+  const malas = hojas.filter((r) => control(r.selector) && !EXCEPCIONES.some((e) => e.test(r.selector)) &&
+    ["height", "min-height"].some((p) => /\d+(\.\d+)?px/.test(valorEn(r.cuerpo, p) ?? "")));
+  assert.equal(malas.length, 0, `alto a mano en un control; usa var(--alto-control) o var(--alto-chico):\n${lista(malas)}`);
+});
+
+test("presionado: solo scale: var(--presionado)", () => {
+  const malas = hojas.filter((r) => /:active\b/.test(r.selector) &&
+    r.cuerpo.split(";").map((d) => d.trim()).filter(Boolean).some((d) => d.replace(/\s+/g, " ") !== "scale: var(--presionado)"));
+  assert.equal(malas.length, 0, `:active con otra cosa; el presionado es uno solo (regla de estados al inicio):\n${lista(malas)}`);
+  assert.equal(hojas.filter((r) => /:active\b/.test(r.selector)).length, 1, "un solo :active, el de la regla de estados");
+});
+
+test("desactivado: opacity var(--desactivado), salvo excepciones explicadas", () => {
+  // Excepciones con opacidad 1: la nota que viene del portal (bloqueada pero verde, no apagada), el título de un
+  // momento sin cosas (se lee igual) y la fila de un archivo protegido (se ve completa y muestra su aviso).
+  const OPACAS = /\.evaluaciones input:disabled|\.cabeza-momento:disabled|\.srv-archivo:disabled/;
+  const malas = hojas.filter((r) => /:disabled|aria-disabled/.test(r.selector) && valorEn(r.cuerpo, "opacity") &&
+    valorEn(r.cuerpo, "opacity") !== "var(--desactivado)" && !(OPACAS.test(r.selector) && valorEn(r.cuerpo, "opacity") === "1"));
+  assert.equal(malas.length, 0, `opacidad de desactivado a mano; usa var(--desactivado):\n${lista(malas)}`);
+  assert.ok(definiciones("desactivado").length && definiciones("presionado").length, "faltan --desactivado o --presionado en :root");
+});
+
+test("cargando: aria-busy deja el botón quieto, con o sin movimiento", () => {
+  const ocupados = hojas.filter((r) => /\[aria-busy="true"\]/.test(r.selector) && /button/.test(r.selector));
+  assert.ok(ocupados.some((r) => !r.dentro.length && valorEn(r.cuerpo, "pointer-events") === "none" && /cargando/.test(valorEn(r.cuerpo, "animation") ?? "")),
+    "falta la regla de cargando (aria-busy) con pointer-events: none y la animación cargando");
+  assert.ok(ocupados.some((r) => r.dentro.some((d) => /prefers-reduced-motion: reduce/.test(d)) && valorEn(r.cuerpo, "animation") === "none"),
+    "con movimiento reducido, cargando no late");
+  const base = readFileSync(new URL("../docs/js/base.js", import.meta.url), "utf8");
+  assert.match(base, /export async function ocupado\(boton, trabajo\)/, "base.js debe exportar ocupado()");
+});

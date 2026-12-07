@@ -3,7 +3,7 @@
 // Sale mientras la cuenta no haya elegido asistente (preferencias, clave «asistente»). La cuenta dueña del servidor ya
 // tiene a Martita, así que a ella no se le muestra. El primer paso no se cierra con Esc: es lo primero que hay que hacer
 // (con un nombre de las ideas es un clic). El segundo sí: conectar la IA se puede dejar para después (Ajustes → Tu IA).
-import { el, avisar, sesion } from "./base.js";
+import { el, avisar, sesion, ocupado } from "./base.js";
 import { elegirAsistente, guardarAsistente, cargarAsistente, asistente, logoDe } from "./asistente.js";
 import { tuIA } from "./ajustes.js";
 
@@ -34,9 +34,7 @@ export function mostrarBienvenida() {
     const elegir = elegirAsistente(caja, (x) => { siguiente.disabled = !x.nombre.trim(); error.textContent = ""; });
     siguiente.disabled = !elegir.valor().nombre;
     siguiente.onclick = async () => {
-      siguiente.disabled = true;
-      const fallo = await guardarAsistente(elegir.valor());
-      siguiente.disabled = false;
+      const fallo = await ocupado(siguiente, () => guardarAsistente(elegir.valor()));
       if (fallo) return (error.textContent = fallo);
       conectar();
     };

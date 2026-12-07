@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.26",
+    "fecha": "2026-12-07",
+    "titulo": "Botones y campos que responden igual en toda la web",
+    "texto": "Los botones y campos tienen el mismo alto en toda la web, más grandes en el teléfono para el dedo. Al apretar, al estar desactivados o mientras cargan se ven igual en todas partes, y lo que está guardando no se aprieta dos veces.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.25",
     "fecha": "2026-12-07",
     "titulo": "Vidrio y profundidad",
