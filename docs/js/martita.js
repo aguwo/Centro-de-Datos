@@ -334,6 +334,13 @@ function dibujarMensajes() {
     if (d !== dia) { dia = d; hijos.push(pieza("dia-" + d, nombreDelDia(d), () => el("p", { className: "chat-dia", textContent: nombreDelDia(d) }))); }
     hijos.push(pieza(f.id, firma(f), () => mensaje(f)));
   }
+  // Paso 225: Martita propuso borrar algo (el cerebro no borra sin tu «sí»): bajo su pregunta, los botones para contestarle.
+  const ultimo = ordenados().at(-1);
+  if (ultimo?.autor === "martita" && ultimo.datos?.por_confirmar?.length && Date.now() - Date.parse(ultimo.creado) < 30 * 60e3) {
+    hijos.push(pieza("confirmar-" + ultimo.id, "", () => el("div", { className: "chat-confirmar", role: "group", ariaLabel: "¿Confirmas que Martita borre esto?" },
+      el("button", { type: "button", className: "peligro", textContent: "Sí, bórralo", onclick: () => enviar("Sí, bórralo.") }),
+      el("button", { type: "button", textContent: "No, déjalo", onclick: () => enviar("No, déjalo.") }))));
+  }
   const espera = esperando()[0];
   if (espera) {
     const lento = espera.estado === "pendiente" && Date.now() - Date.parse(espera.creado) > LENTO;
@@ -363,7 +370,7 @@ function mensaje(f) {
   if (f.canal && f.canal !== "web") pie.append(el("span", { textContent: "por " + (PUERTAS[f.canal] ?? f.canal) }));
   if (suyo) {
     const hizo = herramientas(f.datos);
-    if (hizo) pie.append(el("span", { className: "hizo", textContent: hizo, title: detalle(f.datos) }));
+    if (hizo) pie.append(el("span", { className: "hizo" + (f.datos?.borrados?.length ? " borro" : ""), textContent: hizo, title: detalle(f.datos) }));
     if (!f.local) pie.append(botonDeVoz(f));
     pie.append(el("button", { type: "button", className: "copiar", textContent: "Copiar", ariaLabel: "Copiar la respuesta", onclick: () => copiar(f.texto) }));
   }
@@ -383,6 +390,7 @@ const PUERTAS = { consola: "consola", whatsapp: "WhatsApp", voz: "voz", robot: "
 const ESCRIBEN = new Set(["crear_nodo", "actualizar_nodo", "conectar_nodos", "desconectar_nodos", "mover_nodos", "anotar_registro", "editar_registro"]);
 function herramientas(datos) {
   const h = datos?.herramientas ?? [];
+  if (datos?.borrados?.length) return datos.borrados.length === 1 ? "Borró 1 cosa de tu centro de datos" : `Borró ${datos.borrados.length} cosas de tu centro de datos`;
   if (!h.length) return "";
   return h.some((n) => ESCRIBEN.has(n)) ? "Guardó en tu centro de datos" : "Revisó tu centro de datos";
 }
