@@ -24,7 +24,7 @@
 //           v.sub es el <small> al lado del título (para una cuenta o un resumen).
 //           ctx es lo que comparten las ventanas de un mismo apartado (ej. ctx.filtro: el área o proyecto elegido).
 //           ctx.cambiar({ ... }) lo cambia y redibuja todas las ventanas del apartado.
-import { el, db, datos, escribir } from "./base.js";
+import { el, db, datos, escribir, esqueleto } from "./base.js";
 import { tareasDeHoy, elTiempo, tuDia, planDeHoy } from "./hoy.js";
 import { tareasDelFiltro, areasYProyectos } from "./productividad.js";
 import { galeria, cabecera, tablero, dentro } from "./proyectos.js";
@@ -133,6 +133,10 @@ export const WIDGETS = {
   "novedades":     { titulo: "Novedades", crear: novedades }, // paso 212
   "reportes":      { titulo: "Reportes", crear: reportes }, // paso 215
 };
+
+// Paso 236: las que no usan tu grafo (el tiempo, el servidor, el flujo, Ajustes) no esperan a que llegue: tienen lo suyo.
+const SIN_GRAFO = new Set(["el-tiempo", "modo", "fondo", "barra", "vistas", "ventanas", "cuenta", "tu-ia", "tu-asistente", "novedades", "reportes"]);
+const esperaElGrafo = (id) => !SIN_GRAFO.has(id) && !/^(servidor|flujo)-/.test(id);
 
 // Las columnas de un apartado: las tuyas, si las guardaste, o las de siempre.
 // Lo guardado se revisa antes de usarlo: los widgets que no existen se saltan, las columnas vacías
@@ -301,9 +305,13 @@ export function montar(a, extra) {
       const v = el("div", { className: ["ventana vidrio", "w-" + id, w.crece && "crece", w.filtra && "filtra"].filter(Boolean).join(" ") },
         w.titulo ? el("h3", {}, w.titulo, sub) : "");
       v.sub = sub;
+      // Paso 236: mientras no llegan los datos la primera vez, un esqueleto en vez de su vacío («Nada para hoy» que
+      // después se llena). base.js lo saca al llegar.
+      if (!datos.intentado && esperaElGrafo(id)) { v.classList.add("esperando"); v.setAttribute("aria-busy", "true"); }
       // Paso 117: una pieza puesta fuera de su apartado puede no tener lo que necesita; si falla, avisa y no tumba el resto.
       try { redibujar.push(seguro(w.crear(v, ctx))); }
       catch (e) { console.error(e); v.append(el("p", { className: "nada-seccion", textContent: "Esta pieza no funciona en este apartado." })); }
+      if (v.classList.contains("esperando")) v.append(esqueleto());
       return v;
     };
     const b = ctx.editando, vistas = new Map();

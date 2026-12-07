@@ -342,3 +342,38 @@ test("cargando: aria-busy deja el botón quieto, con o sin movimiento", () => {
   const base = readFileSync(new URL("../docs/js/base.js", import.meta.url), "utf8");
   assert.match(base, /export async function ocupado\(boton, trabajo\)/, "base.js debe exportar ocupado()");
 });
+
+// Paso 236 (PR 6 del plan de DESIGN.md): vacíos y cargando.
+test("cargando: esqueleto que aparece a los 300 ms y late, quieto con movimiento reducido", () => {
+  const esq = hojas.find((r) => r.selector === ".esqueleto" && !r.dentro.length);
+  assert.ok(esq, "falta la regla .esqueleto");
+  assert.match(valorEn(esq.cuerpo, "animation") ?? "", /var\(--rapido\) var\(--pausado\) both/, "el esqueleto aparece recién a los 300 ms (--pausado de espera)");
+  assert.equal(definiciones("pausado")[0]?.trim(), ".3s", "--pausado es la espera de 300 ms del esqueleto");
+  const barra = hojas.find((r) => r.selector === ".esqueleto > span" && !r.dentro.length);
+  assert.match(valorEn(barra?.cuerpo ?? "", "background") ?? "", /^var\(--linea\)$/, "los bloques del esqueleto son de --linea");
+  assert.match(valorEn(barra?.cuerpo ?? "", "animation") ?? "", /\bcargando\b/, "los bloques laten con @keyframes cargando");
+  assert.ok(hojas.some((r) => /\.esqueleto/.test(r.selector) && r.dentro.some((d) => /prefers-reduced-motion: reduce/.test(d)) && valorEn(r.cuerpo, "animation") === "none"),
+    "con movimiento reducido, el esqueleto no late");
+  // Nada de «Cargando…» escrito en una ventana: lo que tarda muestra su esqueleto (el aviso de abajo, base.js, sale a los 300 ms).
+  const carpeta = new URL("../docs/js/", import.meta.url);
+  const malas = readdirSync(carpeta).filter((f) => f.endsWith(".js") && f !== "base.js")
+    .filter((f) => /textContent:\s*"(Cargando|Abriendo)[^"]*…"/.test(readFileSync(new URL(f, carpeta), "utf8")));
+  assert.deepEqual(malas, [], "un «Cargando…» en texto; usa esqueleto() de base.js");
+});
+
+test("vacío: una ventana que crece se encoge a su vacío entero", () => {
+  const r = hojas.find((h) => h.selector === ".columna > .crece:has(.vacio.entero)");
+  assert.ok(r && valorEn(r.cuerpo, "flex") === "none" && valorEn(r.cuerpo, "min-height") === "0", "falta .columna > .crece:has(.vacio.entero) { flex: none; min-height: 0 }");
+  const u = hojas.find((h) => h.selector === ".escena-bloques .columna > .ventana:last-child:has(.vacio.entero)");
+  assert.ok(u && valorEn(u.cuerpo, "flex") === "none", "la última ventana de un bloque también se encoge si está vacía");
+  // Cada ventana que crece (widgets.js, crece: true) tiene su vacío entero, salvo las que nunca quedan vacías.
+  const NUNCA_VACIAS = new Set(["tu-dia", "dias", "servidor-archivos"]); // una agenda con sus horas, los 7 días, el árbol del servidor
+  const js = (f) => readFileSync(new URL("../docs/js/" + f, import.meta.url), "utf8");
+  const widgets = js("widgets.js");
+  const crecen = [...widgets.matchAll(/"([\w-]+)":\s*\{[^}]*crece: true[^}]*crear: (\w+)/g)].filter(([, id]) => !NUNCA_VACIAS.has(id));
+  assert.ok(crecen.length >= 6, "no encontró las ventanas que crecen en widgets.js");
+  const fuentes = readdirSync(new URL("../docs/js/", import.meta.url)).filter((f) => f.endsWith(".js")).map(js);
+  const cuerpoDe = (fn) => { for (const t of fuentes) { const i = t.search(new RegExp(`export function ${fn}\\(`)); if (i >= 0) return t.slice(i, t.indexOf("\n}\n", i)); } return ""; };
+  const sin = crecen.filter(([, , fn]) => !/"vacio entero"|"vacio" \+ \([^)]*" entero"/.test(cuerpoDe(fn))).map(([, id]) => id);
+  assert.deepEqual(sin, [], "ventana que crece sin su vacío entero (className: \"vacio entero\")");
+});
