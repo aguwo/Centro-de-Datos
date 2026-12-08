@@ -45,6 +45,7 @@ import { novedades } from "./novedades.js";
 import { reportes } from "./reportes.js";
 import { tuAsistente } from "./asistente.js";
 import { APARTADOS } from "./apartados.js";
+import { paginaCarpeta } from "./pagina.js";
 import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeColumna, barraDeEdicion, panelDePiezas, arrastrar, conViaje, guardarEditada } from "./editar.js";
 
 export const WIDGETS = {
@@ -132,6 +133,7 @@ export const WIDGETS = {
   "tu-asistente":  { titulo: "Tu asistente", crear: tuAsistente }, // paso 145
   "novedades":     { titulo: "Novedades", crear: novedades }, // paso 212
   "reportes":      { titulo: "Reportes", crear: reportes }, // paso 215
+  "pagina-carpeta": { nombre: "Página", crear: paginaCarpeta }, // paso 249
 };
 
 // Las columnas de un apartado: las tuyas, si las guardaste, o las de siempre.
@@ -158,7 +160,7 @@ function caja() {
   for (const a of APARTADOS) {
     const suyos = [...new Set([...ids(a.columnas), ...(a.vistas ?? []).flatMap((v) => ids(v.columnas))])].filter((id) => WIDGETS[id] && !vistos.has(id));
     suyos.forEach((id) => vistos.add(id));
-    if (suyos.length) grupos.push([a.nombre, a.icono, suyos]);
+    if (suyos.length && !a.sinBoton) grupos.push([a.nombre, a.icono, suyos]); // una página no es pieza para otro apartado
   }
   const otras = Object.keys(WIDGETS).filter((id) => !vistos.has(id));
   if (otras.length) grupos.push(["Otras", "puntos", otras]);

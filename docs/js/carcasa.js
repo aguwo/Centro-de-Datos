@@ -17,6 +17,9 @@ import { iman, marcaQueViaja } from "./movimiento.js";
 import { iniciarBuscador } from "./buscador.js";
 import { botonDeMartita } from "./martita.js";
 import { asistente, logoDe } from "./asistente.js";
+import { paginas, abrirPagina, verEnArchivos, opcionesDePagina } from "./pagina.js";
+import { iconoDe } from "./formas.js";
+import { menuEn } from "./menu.js";
 
 let actual = APARTADOS[0];
 let enElEscritorio = APARTADOS.find((a) => a.lugar); // la última sección del escritorio que viste: "Escritorio" vuelve ahí
@@ -28,8 +31,12 @@ export const apartadoActual = () => actual.id;
 // Muestra un apartado y esconde los demás. Queda en la dirección (#mapa) para volver con atrás o recargar.
 // Si está en el escritorio, se ven todos los del escritorio y la cámara va hasta él.
 const ajeno = (x) => x.soloDueno && sesion.dueno === false; // paso 143: el Servidor, para otra cuenta
-export function ir(id) {
-  actual = APARTADOS.find((a) => a.id === id && !ajeno(a)) ?? APARTADOS[0];
+// Paso 249: «pagina:<id>» es el apartado de las páginas mostrando esa carpeta.
+export function ir(destino) {
+  const [id, carpeta] = destino.split(":");
+  const pagina = contextos.get("pagina");
+  if (id === "pagina" && carpeta) { pagina.carpeta = carpeta; atrasados.add(id); }
+  actual = APARTADOS.find((a) => a.id === id && !ajeno(a) && (a.id !== "pagina" || pagina.carpeta)) ?? APARTADOS[0];
   const juntos = enEscritorio(actual);
   for (const a of APARTADOS) $(a.id).classList.toggle("oculto", a !== actual && !(juntos && enEscritorio(a)));
   $("escritorio").classList.toggle("oculto", !actual.lugar);
@@ -38,7 +45,8 @@ export function ir(id) {
   pastillas();
   document.title = actual.nombre + " · Martita";
   // La dirección no se toca si trae la respuesta del inicio de sesión (#access_token=...): la lee Supabase.
-  if (location.hash.slice(1) !== actual.id && !location.hash.includes("=")) history.replaceState(null, "", "#" + actual.id);
+  const direccion = actual.id === "pagina" ? "pagina:" + pagina.carpeta : actual.id;
+  if (location.hash.slice(1) !== direccion && !location.hash.includes("=")) history.replaceState(null, "", "#" + direccion);
   for (const a of APARTADOS) if (atrasados.has(a.id) && !$(a.id).classList.contains("oculto")) dibujarApartado(a);
   if (juntos) mirar(actual.id);
   actual.alMostrar?.();
@@ -48,6 +56,8 @@ export function ir(id) {
 function marcar() {
   for (const b of $("dock").querySelectorAll("[data-apartado]")) b.setAttribute("aria-current", b.dataset.apartado === actual.id ? "page" : "false");
   for (const b of $("pastillas").children) b.setAttribute("aria-current", b.dataset.seccion === actual.id ? "page" : "false");
+  const abierta = actual.id === "pagina" && contextos.get("pagina").carpeta;
+  for (const b of $("dock").querySelectorAll("[data-pagina]")) b.setAttribute("aria-current", b.dataset.pagina === abierta ? "page" : "false");
   $("dock").querySelector("[data-escritorio]")?.setAttribute("aria-current", actual.lugar ? "page" : "false");
   for (const b of document.querySelectorAll("[data-cajon]")) b.setAttribute("aria-expanded", $(b.dataset.cajon).classList.contains("abierto"));
   moverMarca();
@@ -132,7 +142,7 @@ export function dibujarTodo() {
 // Lo nuevo que no está en tu orden va al final, y lo que va "abajo" (Ajustes), después de todo. Cada uno: { x (el apartado o cajón), clase, accion }.
 // Las secciones del escritorio también vienen (Ajustes las necesita), pero la barra no les pone botón: van en "Escritorio".
 export function entradasDeLaBarra() {
-  const lista = APARTADOS.filter((a) => !ajeno(a)).map((a) => ({ x: a, clase: "apartado", accion: () => ir(a.id) }));
+  const lista = APARTADOS.filter((a) => !ajeno(a) && !a.sinBoton).map((a) => ({ x: a, clase: "apartado", accion: () => ir(a.id) }));
   const conLugar = APARTADOS.findIndex((a) => a.lugar);
   if (conLugar >= 0) lista.splice(conLugar, 0, { x: ESCRITORIO, clase: "escritorio", accion: () => ir(enElEscritorio.id) });
   lista.push(...CAJONES.map((c) => ({ x: c, clase: "cajon", accion: () => cajon(c.id) })));
@@ -171,10 +181,18 @@ function armarDock() {
   martita.setAttribute("aria-expanded", "false");
   const retraer = el("button", { className: "retraer", textContent: "‹", title: "Retraer la barra", ariaLabel: "Retraer la barra", onclick: () => cambiar({ retraida: true }) });
   const separador = () => el("span", { className: "separador", ariaHidden: "true" });
+  // Paso 249: un botón por carpeta convertida en página, después de los apartados y con su propia rayita.
+  firmaDePaginas = firma();
+  const suyas = paginas().map((n) => {
+    const b = boton(n.titulo, iconoDe(n), () => abrirPagina(n.id));
+    b.dataset.pagina = n.id;
+    b.oncontextmenu = (e) => menuEn(e, [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n)]);
+    return b;
+  });
   // Escritorio sube junto a Martita; la rayita va después de él (o de Martita, si no hay escritorio).
   const escritorio = botones.filter((b) => b.dataset.escritorio), medio = botones.filter((b) => !b.abajo && !b.dataset.escritorio);
   $("dock").replaceChildren(el("div", { className: "marca", ariaHidden: "true" }), martita, ...escritorio, separador(),
-    ...medio, el("div", { className: "pie" }, separador(), ...botones.filter((b) => b.abajo), retraer));
+    ...medio, ...(suyas.length ? [separador(), ...suyas] : []), el("div", { className: "pie" }, separador(), ...botones.filter((b) => b.abajo), retraer));
   $("cajones").replaceChildren(...entradas.filter(({ x, clase }) => clase === "cajon" && !x.propio).map(({ x, accion }) => {
     const b = el("button", { className: "boton-cajon", title: x.nombre, ariaLabel: x.nombre, onclick: accion }, icono(x.icono));
     b.dataset.cajon = x.id;
@@ -184,6 +202,10 @@ function armarDock() {
   marcar();
   insignias();
 }
+
+// La barra se rearma solo si cambiaron las páginas (convertiste una, la renombraste o la archivaste).
+let firmaDePaginas = "";
+const firma = () => JSON.stringify(paginas().map((n) => [n.id, n.titulo, iconoDe(n)]));
 
 // Paso 120: insignias vivas. Un apartado puede traer pendiente() (apartados.js), que dice cuánto pide tu atención:
 // { n, tono, texto } o nada. Su botón muestra el número sobre el ícono (tono: "alerta" rojo, "aviso" amarillo o
@@ -318,6 +340,7 @@ export function iniciarCarcasa() {
   document.addEventListener("barra", armarDock); // cambiaste la barra en Ajustes (apariencia.js avisa)
   document.addEventListener("dueno", () => { armarDock(); if (ajeno(actual)) ir(APARTADOS[0].id); }); // paso 143
   document.addEventListener("asistente", armarDock); // paso 145: cambiaste su nombre o su logo
+  document.addEventListener("datos", () => { if (firma() !== firmaDePaginas) armarDock(); });
   document.addEventListener("datos", insignias);
   document.addEventListener("insignias", insignias); // paso 137: lo que cambia sin recargar datos (el servidor dejó de responder)
   setInterval(insignias, 10 * 60e3);

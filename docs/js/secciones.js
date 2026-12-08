@@ -1,5 +1,5 @@
-// Paso 116: las vistas por carpeta. Cada carpeta de Archivos se puede armar por secciones, de arriba hacia abajo.
-// En cada sección eliges qué muestra (sus carpetas, lo suelto, todas las tareas de adentro...: archivos.js muestrasDe)
+// Paso 116: las vistas por carpeta, por secciones de arriba hacia abajo. Desde el paso 249 se usan en las páginas (pagina.js).
+// En cada sección eliges qué muestra (sus carpetas, lo suelto, todas las tareas de adentro...: pagina.js muestrasDe)
 // y cómo se ve (eso está aquí, en COMO). Desde el paso 245 cada sección es un bloque: su receta (receta.js), sus
 // cosas (bloque.js) y el dibujo de aquí, con las piezas de piezas.js.
 // Se guardan en tu cuenta, en la tabla disposiciones (la misma de los apartados), con la llave carpeta:<id> para
@@ -159,6 +159,6 @@ export function editorDeVista(borrador, { muestras, tipo, actual, cambiar, guard
       el("button", { type: "button", className: "principal", textContent: "Solo esta carpeta", disabled: !borrador.length, onclick: () => guardar("carpeta") }),
       tipo ? el("button", { type: "button", textContent: `Todas: ${tipo}`, disabled: !borrador.length, onclick: () => guardar("tipo") }) : "",
       el("span", { className: "relleno" }),
-      actual ? el("button", { type: "button", textContent: actual.de === "tipo" ? `Quitarla de todas: ${tipo}` : "Volver a la de siempre", onclick: () => guardar(actual.de, null) }) : "",
+      actual ? el("button", { type: "button", textContent: actual.de === "tipo" ? `Quitarla de todas: ${tipo}` : "Volver a la de fábrica", onclick: () => guardar(actual.de, null) }) : "",
       el("button", { type: "button", textContent: "Cancelar", onclick: cancelar })));
 }

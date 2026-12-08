@@ -11,61 +11,26 @@
 // Paso 134: con el árbol nuevo (padre_id). La Bandeja va primero y se nota cuando tiene algo por ordenar; lo Hecho
 // se junta al final en «Terminado (n)», cerrado; y arrastrando a la orilla de algo de la misma categoría se reordena
 // (queda en nodos.orden). Soltar en el centro de una carpeta sigue siendo meterlo adentro.
-// Paso 116: cada carpeta (o todas las de una categoría) puede tener su propia vista, armada por secciones
-// (secciones.js). Aquí está qué puede mostrar cada sección (MUESTRA, muestrasDe).
+// Paso 249: las vistas por secciones (paso 116) y los bloques salieron de aquí: una carpeta se convierte en página
+// con clic derecho y ahí se arma (pagina.js). Aquí quedan Íconos, Lista y Detalles.
 // Sus tres widgets comparten el ctx del apartado (widgets.js):
 //   ctx.carpeta    el id de la carpeta abierta (nada = la raíz, «Todo»)
 //   ctx.elegidos   lo elegido (un Set de ids); ctx.ancla, donde está el cursor; ctx.desde, dónde empieza un rango
 //   ctx.atras / ctx.adelante  las carpetas por las que pasaste
 //   ctx.vista, ctx.orden, ctx.agrupar  cómo se ve (se recuerda en este navegador)
-//   ctx.editandoVista  mientras editas la vista de la carpeta (paso 116), sus secciones a medio armar
 //   arbol-carpetas        (costado) las carpetas como árbol, que se abren y cierran
 //   carpeta               la carpeta abierta: dónde está y lo que tiene
 //   propiedades-carpeta   (a la derecha) las propiedades de lo elegido, o de la carpeta abierta, para cambiarlas ahí
 import { el, datos, cajasDe, sinTildes, irA, dia, avisar, escribible, escribiendoEn, flotante } from "./base.js";
 import { mostrarPanel, formulario, editorDePropiedades, tienePropiedad } from "./panel.js";
 import { cambiar, completar, crear, mover, ordenar as guardarOrden, porQueNoVa, cabe } from "./acciones.js";
-import { corto, hoyTexto } from "./fechas.js";
+import { corto } from "./fechas.js";
 import { icono, insignia } from "./dibujos.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
-import { seccion as seccionDeVista, barraDeBloque, vistaDe, guardarVista as guardarSecciones, borrarVistaDeCarpeta, editorDeVista } from "./secciones.js";
-import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca } from "./vista-carpeta.js";
-import { armarBloque } from "./bloque.js";
+import { esPagina, abrirPagina, opcionesDePagina } from "./pagina.js";
 import { hijosDe, tipoDe, esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, colorDeCosa, cuantas, resumen,
   donde, tarjetaCarpeta, tarjetaArchivo, filaLista } from "./piezas.js";
-
-// ---------- Lo que puede mostrar una sección de una vista (paso 116) ----------
-// El título de cada una. Qué cosas trae lo dice su receta (receta.js deVistaVieja) y las busca consulta.js (paso 245).
-// Las que llevan algo después de «:» (tipo:tarea, carpeta:<id>) se arman con eso.
-const MUESTRA = {
-  carpetas: () => "Carpetas",
-  archivos: () => "Lo suelto",
-  todo: () => "Todo lo de adentro",
-  // La categoría de otra persona (proyecto compartido) no está entre las tuyas: su nombre viene en la cosa.
-  tipo: (clave) => datos.tipo.get(clave)?.nombre ?? datos.nodos.find((x) => x.tipos.clave === clave)?.tipos.nombre ?? clave,
-  carpeta: (otra) => datos.nodo.get(otra)?.titulo ?? "Otra carpeta",
-};
-function tituloDe(m) {
-  const [k, arg] = m.split(/:(.*)/);
-  return MUESTRA[k]?.(arg);
-}
-// Lo que se puede elegir en esta carpeta: lo general, cada categoría que hay adentro y cada carpeta suya.
-function muestrasDe(n) {
-  const id = n?.id ?? null, categorias = new Map(todoDentro(id).filter((x) => !esCarpeta(x)).map((x) => [x.tipos.clave, x.tipos.nombre]));
-  return [["carpetas", "Sus carpetas"], ["archivos", "Lo suelto"], ["todo", "Todo lo de adentro"],
-    ...[...categorias].map(([k, nombre]) => ["tipo:" + k, `${nombre}: todas las de adentro`]),
-    ...carpetasDe(id).map((c) => ["carpeta:" + c.id, `Lo de ${c.titulo}`])];
-}
-// Paso 248: la vista de fábrica de una carpeta, según lo que tiene adentro. En «Todo» no hay: sería el centro entero.
-function fabricaDe(n) {
-  if (!n) return null;
-  const adentro = todoDentro(n.id).filter((x) => !esCarpeta(x));
-  const claves = [...new Set(adentro.map((x) => x.tipos.clave))].sort((a, b) => (datos.tipo.get(a)?.orden ?? 99) - (datos.tipo.get(b)?.orden ?? 99));
-  return vistaDeFabrica({ carpetas: carpetasDe(n.id).length > 0, categorias: claves });
-}
-// Para empezar a editar una carpeta que no tiene vista: como se ve siempre.
-const DE_SIEMPRE = [{ muestra: "carpetas", como: "tarjetas" }, { muestra: "archivos", como: "tarjetas" }];
 
 // Si una carpeta tiene su propio apartado, se puede ir a verla completa allá.
 const SU_APARTADO = [
@@ -83,7 +48,7 @@ function entrar(ctx, id = null, historia = true) {
   if (id === desde) return;
   if (historia) { (ctx.atras ??= []).push(desde); ctx.adelante = []; }
   const venia = desde && datos.padre.get(desde) === id ? desde : null;
-  ctx.cambiar({ carpeta: id, buscar: "", editandoVista: null, elegidos: new Set(venia ? [venia] : []), ancla: venia, desde: venia });
+  ctx.cambiar({ carpeta: id, buscar: "", elegidos: new Set(venia ? [venia] : []), ancla: venia, desde: venia });
 }
 // Atrás (-1) o adelante (1) en el historial.
 function viajar(ctx, k) {
@@ -203,8 +168,7 @@ const AGRUPAR = {
   nada: { nombre: "Nada", de: () => "" },
 };
 const TERMINADO = "Terminado";
-const VISTAS = { iconos: { nombre: "Íconos", icono: "cuadricula" }, lista: { nombre: "Lista", icono: "filas" }, detalles: { nombre: "Detalles", icono: "tabla" },
-  fabrica: { nombre: "De fábrica", icono: "bloques" } };
+const VISTAS = { iconos: { nombre: "Íconos", icono: "cuadricula" }, lista: { nombre: "Lista", icono: "filas" }, detalles: { nombre: "Detalles", icono: "tabla" } };
 const GUARDADO = "archivos:vista";
 function leerVista() { try { return JSON.parse(localStorage.getItem(GUARDADO)) ?? {}; } catch { return {}; } }
 function guardarVista(ctx) { try { localStorage.setItem(GUARDADO, JSON.stringify({ vista: ctx.vista, orden: ctx.orden, agrupar: ctx.agrupar })); } catch {} }
@@ -238,6 +202,7 @@ export function arbolDeCarpetas(v, ctx) {
         icono(iconoDe(n)), el("span", { textContent: n.titulo }));
       boton.style.setProperty("--c", colorDeCarpeta(n));
       boton.dataset.destino = n.id;
+      boton.oncontextmenu = (e) => menuEn(e, opcionesDePagina(n));
       const li = el("li", {}, el("div", { className: "fila-arbol" }, flecha, boton));
       li.style.setProperty("--nivel", nivel);
       return abierto ? [li, ...subs.flatMap((s) => fila(s, nivel + 1))] : [li];
@@ -251,6 +216,7 @@ export function arbolDeCarpetas(v, ctx) {
 // ---------- La carpeta abierta ----------
 export function carpetaAbierta(v, ctx) {
   Object.assign(ctx, { vista: "iconos", agrupar: "categoria", orden: null }, leerVista());
+  if (!VISTAS[ctx.vista]) ctx.vista = "iconos"; // paso 249: «De fábrica» ahora vive en las páginas
   let armado = [], total = 0; // con qué se armó la última vez y cuántas cosas muestra
   const boton = (texto, titulo, hacer) => el("button", { className: "nav-carpeta", textContent: texto, title: titulo, ariaLabel: titulo, onclick: hacer });
   const atras = boton("←", "Atrás (Alt+←)", () => viajar(ctx, -1)), adelante = boton("→", "Adelante (Alt+→)", () => viajar(ctx, 1)), arriba = boton("↑", "Subir (Retroceso)", () => subir(ctx));
@@ -288,7 +254,7 @@ export function carpetaAbierta(v, ctx) {
   };
   arrastrable(cuerpo, ctx);
   // Reordenar (paso 134) gana sobre mover cuando cae en una orilla; solo en el orden «Normal» y sin buscar.
-  const puedeReordenar = () => !ctx.orden && !ctx.buscar?.trim() && cuerpo.dataset.vista !== "secciones";
+  const puedeReordenar = () => !ctx.orden && !ctx.buscar?.trim();
   cuerpo.addEventListener("dragover", (e) => {
     const lugar = llevando.length && puedeReordenar() ? lugarAlSoltar(e, cuerpo.dataset.vista === "iconos") : null;
     marcarLinea(lugar);
@@ -311,6 +277,7 @@ export function carpetaAbierta(v, ctx) {
     const item = itemDe(e);
     if (item && !ctx.elegidos?.has(item.dataset.id)) elegir([item.dataset.id], item.dataset.id);
     menuEn(e, item ? opcionesDe(elegidosDe(ctx)) : [
+      ...(abierta(ctx) ? [...opcionesDePagina(abierta(ctx)), "-"] : []),
       { texto: "Nuevo aquí", hacer: () => nuevoEn(abierta(ctx)) },
       ...carpetasPosibles(abierta(ctx)).map((t) => ({ texto: `Nueva carpeta: ${t.nombre}`, hacer: () => nuevaCarpeta(t.clave) })),
       ctx.cortados?.size && { texto: "Pegar aquí", atajo: "Ctrl+V", hacer: pegar },
@@ -380,6 +347,7 @@ export function carpetaAbierta(v, ctx) {
       una && { texto: esCarpeta(una) ? "Abrir" : "Abrir ficha", atajo: "Enter", hacer: () => abrir(ctx, una) },
       una && esCarpeta(una) && { texto: "Ver su ficha", hacer: () => mostrarPanel(una.id) },
       suyo && { texto: `Abrir en ${suyo[1]}`, hacer: () => suyo[2](una) },
+      ...(una && esCarpeta(una) ? opcionesDePagina(una) : []),
       porHacer.length && { texto: porHacer.length > 1 ? `Marcar ${porHacer.length} hechas` : "Marcar hecha", hacer: () => porHacer.forEach(completar) },
       una && { texto: "Renombrar", atajo: "F2", hacer: () => ctx.renombrar?.(() => cuerpo.focus()) },
       "-",
@@ -420,9 +388,7 @@ export function carpetaAbierta(v, ctx) {
   // Se arma de nuevo solo si cambió lo que se muestra (los datos, la carpeta, la búsqueda o cómo se ve). Elegir solo
   // vuelve a marcar: así el doble clic cae sobre lo mismo que el primer clic, y el teclado no pierde su lugar.
   function dibujar() {
-    const clave = [datos.nodos, datos.registros, ctx.carpeta, ctx.buscar, ctx.vista, ctx.orden?.por, ctx.orden?.al, ctx.agrupar, ctx.editandoVista, ctx.vezTabla];
-    // Paso 246: con una celda a medio escribir no se redibuja (un cambio de afuera la borraría); se hace al terminar.
-    if (ctx.carpeta === armado[2] && cuerpo.querySelector(".celda-editando")?.contains(document.activeElement)) return marcar();
+    const clave = [datos.nodos, datos.registros, ctx.carpeta, ctx.buscar, ctx.vista, ctx.orden?.por, ctx.orden?.al, ctx.agrupar];
     if (clave.some((x, i) => x !== armado[i])) { armar(); armado = clave; }
     marcar();
   }
@@ -446,6 +412,7 @@ export function carpetaAbierta(v, ctx) {
         el("small", { textContent: [n?.tipos.nombre, resumen(id)].filter(Boolean).join(" · ") })),
       el("div", { className: "acciones-carpeta" },
         suyo ? el("button", { textContent: `Abrir en ${suyo[1]} ›`, onclick: () => suyo[2](n) }) : "",
+        n && esPagina(n.id) ? el("button", { textContent: "Abrir su página ›", onclick: () => abrirPagina(n.id) }) : "",
         botonCarpeta(n),
         el("button", { className: "principal", textContent: "+ Nuevo aquí", onclick: () => nuevoEn(n) })));
     cabeza.style.setProperty("--c", colorDeCarpeta(n));
@@ -456,79 +423,26 @@ export function carpetaAbierta(v, ctx) {
     const conMenu = (nombre, dibujo, cambiado, opciones) => el("button", { className: "boton-icono" + (cambiado ? " cambiado" : ""), title: nombre, ariaLabel: nombre,
       onclick: (e) => menuEn(e, opciones.map(([texto, marcado, hacer]) => ({ texto, marcado, hacer: usar(hacer) }))) }, icono(dibujo));
     const orden = ctx.orden ?? { por: "natural" };
-    // Paso 116: con una vista propia (y sin buscar), la carpeta se arma con sus secciones; Íconos, Lista, Detalles
-    // y Agrupar son de la vista de siempre.
-    const texto = sinTildes(ctx.buscar?.trim() ?? ""), guardada = !texto && vistaDe(n);
-    const suya = guardada && { ...guardada, secciones: sumarNuevas(guardada.secciones, fabricaDe(n)) };
-    // Paso 248: sin vista propia, «De fábrica» arma la carpeta con la de sus categorías (si la elegiste).
-    const fabrica = !texto && !suya && fabricaDe(n), deFabrica = ctx.vista === "fabrica" && fabrica;
-    const porSecciones = !texto && (ctx.editandoVista || suya || deFabrica);
-    const editar = el("button", { className: "boton-icono" + (suya ? " cambiado" : ""), ariaPressed: String(!!ctx.editandoVista),
-      title: suya ? `Editar vista (${suya.de === "tipo" ? `la de todas: ${n.tipos.nombre}` : "la de esta carpeta"})` : "Editar vista", ariaLabel: "Editar vista",
-      onclick: () => ctx.cambiar({ editandoVista: ctx.editandoVista ? null : (suya?.secciones ?? (deFabrica || DE_SIEMPRE)), elegidos: new Set() }) }, icono("secciones"));
-    herramientas.replaceChildren(editar,
-      ctx.editandoVista || suya ? "" : el("div", { className: "segmento minimo", role: "group", ariaLabel: "Cómo se ve" },
-        ...Object.entries(VISTAS).filter(([k]) => k !== "fabrica" || fabrica).map(([k, v]) =>
-          el("button", { title: v.nombre, ariaLabel: v.nombre, ariaPressed: String(ctx.vista === k || (k === "iconos" && ctx.vista === "fabrica" && !fabrica)),
-            onclick: usar(() => (ctx.vista = k)) }, icono(v.icono)))),
+    const texto = sinTildes(ctx.buscar?.trim() ?? "");
+    herramientas.replaceChildren(
+      el("div", { className: "segmento minimo", role: "group", ariaLabel: "Cómo se ve" },
+        ...Object.entries(VISTAS).map(([k, v]) =>
+          el("button", { title: v.nombre, ariaLabel: v.nombre, ariaPressed: String(ctx.vista === k), onclick: usar(() => (ctx.vista = k)) }, icono(v.icono)))),
       conMenu("Ordenar", "ordenar", !!ctx.orden, [["Normal", !ctx.orden, () => (ctx.orden = null)],
         ...Object.entries(COLUMNAS).map(([k, c]) => [c.nombre + (orden.por === k ? (orden.al > 0 ? " ↑" : " ↓") : ""), orden.por === k,
           () => (ctx.orden = { por: k, al: orden.por === k ? -orden.al : 1 })])]), // elegir la misma otra vez la da vuelta
-      porSecciones ? "" : conMenu("Agrupar", "agrupar", ctx.agrupar !== "categoria", Object.entries(AGRUPAR).map(([k, a]) => [a.nombre, ctx.agrupar === k, () => (ctx.agrupar = k)])));
+      conMenu("Agrupar", "agrupar", ctx.agrupar !== "categoria", Object.entries(AGRUPAR).map(([k, a]) => [a.nombre, ctx.agrupar === k, () => (ctx.agrupar = k)])));
 
-    if (porSecciones) return porVista(n, id, suya, deFabrica);
     // Lo que se muestra: lo de esta carpeta o, buscando, lo que calza de aquí y de todo lo de adentro (con dónde está).
     const cosas = ordenar(texto ? todoDentro(id).filter((x) => sinTildes(x.titulo).includes(texto)) : hijosDe(id), ctx.orden);
     // Paso 134: lo Hecho (que no es carpeta) se junta al final en «Terminado», salvo buscando o agrupando por estado.
     const terminado = (x) => !texto && ctx.agrupar !== "estado" && x.estado === "Hecho" && !esCarpeta(x);
     const grupo = (x) => (terminado(x) ? TERMINADO : ctx.agrupar === "nada" ? "" : esCarpeta(x) ? "Carpetas" : AGRUPAR[ctx.agrupar].de(x));
     const grupos = [...Map.groupBy(cosas.filter((x) => !terminado(x)), grupo), ...Map.groupBy(cosas.filter(terminado), grupo)];
-    // Donde no hay vista de fábrica (Todo, buscando, una carpeta vacía), se ve en íconos.
-    const vista = ctx.vista === "fabrica" ? "iconos" : ctx.vista;
-    cuerpo.dataset.vista = vista;
+    cuerpo.dataset.vista = ctx.vista;
     cuerpo.replaceChildren(...(ctx.vista === "detalles" ? [detalles(grupos, texto)] : grupos.map(([g, xs]) => seccion(g, xs, texto))),
       cosas.length ? "" : el("p", { className: texto ? "vacio" : "vacio entero", textContent: texto ? "Nada con ese nombre aquí adentro." : "Esta carpeta está vacía. Crea lo primero con «+ Nuevo aquí»." }));
     total = cosas.length;
-  }
-
-  // Paso 116: la carpeta armada por secciones (las suyas o, editando, el borrador, con el editor arriba).
-  function porVista(n, id, suya, deFabrica) {
-    const secciones = ctx.editandoVista ?? suya?.secciones ?? deFabrica;
-    // Paso 248: lo que tocas en un bloque se guarda donde vive la vista (esta carpeta o su categoría). Editando, va al
-    // borrador. En la de fábrica, pasa a ser la vista de esta carpeta, y se puede deshacer.
-    const guardarCambio = (i, cambio) => {
-      // Desde la de fábrica van marcadas, para que sigan sumando lo nuevo (vista-carpeta.js sumarNuevas).
-      const nuevas = conCambio(suya || ctx.editandoVista ? secciones : secciones.map((s) => ({ ...s, fabrica: true })), i, cambio);
-      if (ctx.editandoVista) return ctx.cambiar({ editandoVista: nuevas });
-      guardarSecciones(n, suya?.de ?? "carpeta", nuevas);
-      if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: () => borrarVistaDeCarpeta(n) });
-    };
-    // Paso 245: cada sección es un bloque: su receta, sus cosas y, encima, el orden que elegiste.
-    const hoy = hoyTexto();
-    const bloques = secciones.flatMap((s, i) => {
-      const receta = recetaDe(s);
-      if (!receta) return [];
-      const b = armarBloque(receta, datos, { hoy, aqui: id });
-      const sinChips = s.filtro || s.periodo ? armarBloque(recetaDe({ muestra: s.muestra, como: s.como }), datos, { hoy, aqui: id }) : b;
-      return [{ ...b, s, i, todas: sinChips.cosas, titulo: tituloDe(s.muestra), calculo: receta.calcular, cosas: ordenar(b.cosas, ctx.orden) }];
-    });
-    const editor = ctx.editandoVista && editorDeVista(ctx.editandoVista, { muestras: muestrasDe(n), tipo: n?.tipos.nombre, actual: suya,
-      cambiar: (borrador) => ctx.cambiar({ editandoVista: borrador }),
-      guardar: (de, lista = ctx.editandoVista) => { guardarSecciones(n, de, lista && sinMarca(lista)); ctx.cambiar({ editandoVista: null }); },
-      cancelar: () => ctx.cambiar({ editandoVista: null }) });
-    cuerpo.dataset.vista = "secciones";
-    // Paso 246: al redibujar, la tabla queda desplazada donde estaba y el teclado en la misma celda.
-    const redibujar = () => ctx.cambiar({ vezTabla: (ctx.vezTabla ?? 0) + 1 });
-    const corridas = new Map([...cuerpo.querySelectorAll(".tabla-bloque")].map((x) => [x.dataset.llave, x.scrollLeft]));
-    const foco = cuerpo.contains(document.activeElement) ? document.activeElement.dataset.celda : null;
-    cuerpo.replaceChildren(editor || "", ...bloques.map((b) => {
-      const llave = `${id ?? "todo"}:${b.i}:${b.s.muestra}`, cambiar = (cambio) => guardarCambio(b.i, cambio);
-      return seccionDeVista(b.titulo, b, { llave, calculo: b.calculo, estado: b.s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar },
-        barraDeBloque(b.s, { todas: b.todas, cosas: b.cosas, llave, cambiar }));
-    }));
-    for (const x of cuerpo.querySelectorAll(".tabla-bloque")) x.scrollLeft = corridas.get(x.dataset.llave) ?? 0;
-    if (foco) [...cuerpo.querySelectorAll("[data-celda]")].find((x) => x.dataset.celda === foco)?.focus();
-    total = new Set(bloques.flatMap((b) => b.cosas.map((x) => x.id))).size;
   }
 
   // «+ Carpeta»: con una sola clase posible la crea al tiro; con varias, pregunta cuál.

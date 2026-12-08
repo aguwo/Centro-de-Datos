@@ -18,6 +18,7 @@
 //   iniciar   (opcional) se llama una vez, al empezar (para conectar sus botones y formularios)
 //   nuevo     (opcional) qué tipos se crean desde aquí con "+ Nuevo" (claves, ej. ["tarea", "evento"]). Sin lista: todos
 //   soloDueno (opcional) true: solo lo ve la cuenta dueña del servidor (paso 143)
+//   sinBoton  (opcional) true: no sale en la barra, el buscador ni Ajustes (las páginas ponen sus botones, paso 249)
 //   abajo     (opcional) true: su botón va pegado al fondo de la barra lateral y no se puede esconder (Archivos, Ajustes)
 //   lugar     (opcional) [columna, fila] en el escritorio movible (escritorio.js). Los que tienen lugar se ven
 //             juntos en el lienzo (en el teléfono, uno a la vez, deslizando de lado); los demás, a pantalla completa.
@@ -144,6 +145,9 @@ export const APARTADOS = [
     columnas: [{ ancho: 0.95, widgets: ["arbol-carpetas"] }, { ancho: 2.6, widgets: ["carpeta"] }, { ancho: 1.05, widgets: ["propiedades-carpeta"] }],
     icono: "carpeta",
   },
+  // Paso 249: una carpeta convertida en página (pagina.js). Es un solo apartado: cuál carpeta lo dice ctx.carpeta, y
+  // en la dirección queda #pagina:<id>. En la barra hay un botón por página (carcasa.js).
+  { id: "pagina", nombre: "Página", sinBoton: true, editable: false, columnas: [{ widgets: ["pagina-carpeta"] }], icono: "carpeta" },
   // Paso 137: el servidor de la casa, en vivo (servidor.js). Va a pantalla completa. A la izquierda cómo está ahora, su
   // historia y lo que más gasta; a la derecha qué corre en él. Su insignia avisa si no responde o si algo se cayó.
   {

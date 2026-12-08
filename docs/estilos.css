@@ -2229,6 +2229,11 @@ span.flecha-arbol::before { display: none; }
 .nombre-arbol.raiz .icono { color: var(--acento); }
 
 .w-carpeta { display: flex; flex-direction: column; gap: 14px; }
+/* Paso 249: una carpeta convertida en página. Su nombre va en la cabecera, así que el título del apartado sobra. */
+#pagina > h2, #pagina > .barra-apartado:empty { display: none; }
+.w-pagina-carpeta { display: flex; flex-direction: column; gap: 14px; }
+.cuerpo-pagina { display: grid; gap: 20px; align-content: start; min-width: 0; }
+.cuerpo-pagina > button { justify-self: start; }
 /* Paso 103: lo de adentro se desliza dentro de la ventana; la barra de arriba y la de estado quedan fijas */
 /* En el PC, Archivos es UNA ventana partida en tres por líneas (árbol | carpeta | propiedades), como el Explorador.
    Cada parte se desliza por su cuenta; en la carpeta, solo su contenido (la barra de arriba y la de estado quedan fijas). */
@@ -2497,7 +2502,6 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .herramientas-carpeta .boton-icono.cambiado { color: var(--acento); }
 .segmento.minimo + .boton-icono { margin-left: 6px; }
 .herramientas-carpeta .boton-icono[aria-pressed="true"] { background: var(--resalte); color: var(--texto); }
-.herramientas-carpeta > .boton-icono:first-child { margin-right: 6px; }
 /* Paso 116: una carpeta armada por secciones (secciones.js) */
 .tarjetas-seccion { display: grid; gap: 12px; }
 .fila-seccion { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
