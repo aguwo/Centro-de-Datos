@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 254, el 8 de diciembre de 2026.
+Pasos 242 a 255, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.13 · 8 de diciembre de 2026 · Los reportes, como post-its rojos en tu escritorio
+
+- Escritorio: la cuenta dueña ve los reportes sin resolver (errores e ideas) como post-its rojos. «Abrir reportes» lleva a Ajustes → Reportes, a los de todas las cuentas.
+- Su lugar se guarda en preferencias (sin SQL).
 
 ### v0.13.12 · 8 de diciembre de 2026 · Elige cómo se ordenan tus tareas y proyectos
 

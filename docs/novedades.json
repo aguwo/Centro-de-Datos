@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.13",
+    "fecha": "2026-12-08",
+    "titulo": "Los reportes, como post-its rojos en tu escritorio",
+    "texto": "La cuenta dueña ve en el escritorio los reportes sin resolver, como post-its rojos junto a los suyos. Se pueden mover y, al marcarlos arreglados en Ajustes → Reportes, desaparecen.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.12",
     "fecha": "2026-12-08",
     "titulo": "Elige cómo se ordenan tus tareas y proyectos",
