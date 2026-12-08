@@ -122,7 +122,7 @@ export function barraDeBloque(s, { todas, cosas, llave, cambiar }) {
   conAncho.classList.add("chip-ancho");
 
   const barra = el("div", { className: "barra-bloque" }, pestanas,
-    el("div", { className: "chips-bloque" }, conFiltro, conPeriodo, conCalculo, ...chipsDeResumen(s, { cosas, cols, chip, cambiar }), conAncho));
+    el("div", { className: "chips-bloque" }, conFiltro, conPeriodo, conCalculo, ...chipsDeResumen(s, { todas, chip, cambiar }), conAncho));
   // Como en la tabla: sus botones no le pasan el toque ni el teclado a la carpeta (Enter abriría la ficha).
   for (const e of ["click", "dblclick", "contextmenu", "keydown"]) barra.addEventListener(e, (ev) => {
     if (!(ev.type === "keydown" && ev.altKey)) ev.stopPropagation();
@@ -131,11 +131,12 @@ export function barraDeBloque(s, { todas, cosas, llave, cambiar }) {
 }
 
 // Paso 250: qué muestra un número o un anillo, y cómo se arma un gráfico.
-function chipsDeResumen(s, { cosas, cols, chip, cambiar }) {
-  const tipoDe = (clave) => datos.tipo.get(clave);
+// Las opciones salen de todas (sin filtro ni período), igual que el dibujo.
+function chipsDeResumen(s, { todas, chip, cambiar }) {
+  const tipoDe = (clave) => datos.tipo.get(clave), cols = columnasDe(todas, tipoDe);
   if (s.como === "numero" || s.como === "anillo") {
-    const actual = cifraDe(s, cosas, cols, tipoDe);
-    const opciones = cifrasDe(cosas, cols, tipoDe).filter((c) => s.como === "numero" || esPorcentaje(c.que));
+    const actual = cifraDe(s, todas, cols, tipoDe);
+    const opciones = cifrasDe(todas, cols, tipoDe).filter((c) => s.como === "numero" || esPorcentaje(c.que));
     if (!actual) return [];
     return [chip("cifra", nombreDeCifra(actual, cols), false, () => opciones.map((c) => ({ texto: nombreDeCifra(c, cols),
       marcado: c.que === actual.que && c.campo === actual.campo, hacer: () => cambiar({ cifra: c }) })))];

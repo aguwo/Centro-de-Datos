@@ -95,3 +95,8 @@ test("lo elegido se guarda y se lee igual; lo que no se entiende se salta", () =
     [{ muestra: "todo", como: "anillo" }]);
   for (const x of s) assert.ok(validarReceta(recetaDe(x)).ok);
 });
+
+test("un número con coma cuenta, y un bloque nuevo con una muestra que ya no está se conserva", () => {
+  assert.equal(medir({ que: "total", campo: "horas" }, [n("a", "tarea", { props: { horas: "2,5" } }), t1], tipoDe, HOY), 4.5);
+  assert.deepEqual(limpiarSecciones([{ muestra: "otra", como: "numero" }]), [{ muestra: "otra", como: "numero" }]);
+});

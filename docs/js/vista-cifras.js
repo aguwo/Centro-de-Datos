@@ -30,7 +30,7 @@ export function anillo(cosas, extra) {
 
 // Barras acostadas: el nombre, la barra y su número. Un solo color: es una sola medida.
 function barras(filas) {
-  const tope = Math.max(1, ...filas.map((f) => f.valor));
+  const tope = Math.max(0, ...filas.map((f) => f.valor)) || 1;
   return el("div", { className: "barras-bloque", role: "list" }, ...filas.map((f) => {
     const barra = el("i");
     barra.style.width = Math.max(0, (100 * f.valor) / tope) + "%";
@@ -41,8 +41,8 @@ function barras(filas) {
 
 // Barras paradas, una por mes o semana.
 function columnas({ barras: filas, sinFecha, antes }, por) {
-  const tope = Math.max(1, ...filas.map((f) => f.valor));
-  const avisos = [antes && `${antes} de antes: se ven las últimas ${TRAMOS} ${por === "mes" ? "meses" : "semanas"}`, sinFecha && `${sinFecha} sin fecha`].filter(Boolean);
+  const tope = Math.max(0, ...filas.map((f) => f.valor)) || 1;
+  const avisos = [antes && `${antes} de antes: se ven ${por === "mes" ? `los últimos ${TRAMOS} meses` : `las últimas ${TRAMOS} semanas`}`, sinFecha && `${sinFecha} sin fecha`].filter(Boolean);
   return el("div", {}, !filas.length ? nota("Nada tiene fecha.") : el("div", { className: "tiempo-bloque", role: "list" }, ...filas.map((f) => {
     const barra = el("i");
     barra.style.height = Math.max(0, (100 * f.valor) / tope) + "%";
@@ -60,7 +60,9 @@ function dona(filas) {
   const partes = [...positivas.filter(caben).map((f) => ({ ...f, color: `var(--dona-${f.lugar + 1})` })),
     ...(resto ? [{ nombre: "Otros", valor: resto, color: "var(--tenue)" }] : [])];
   const total = partes.reduce((n, p) => n + p.valor, 0);
-  if (!total) return nota("No hay nada que repartir.");
+  const negativas = filas.filter((f) => f.valor < 0).length;
+  const aviso = negativas ? nota(`${negativas === 1 ? "1 grupo negativo no se muestra" : `${negativas} grupos negativos no se muestran`} en la dona.`) : "";
+  if (!total) return aviso || nota("No hay nada que repartir.");
   const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 44 44");
   svg.setAttribute("aria-hidden", "true");
@@ -75,7 +77,7 @@ function dona(filas) {
     svg.append(c);
     desde += largo;
   }
-  return el("div", { className: "dona-bloque" }, el("div", { className: "aro-dona" }, svg, el("b", { textContent: numeroLegible(total) })),
+  return el("div", { className: "dona-bloque" }, aviso, el("div", { className: "aro-dona" }, svg, el("b", { textContent: numeroLegible(total) })),
     el("ul", {}, ...partes.map((p) => {
       const punto = el("i");
       punto.style.background = p.color;

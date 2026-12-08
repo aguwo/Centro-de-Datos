@@ -173,7 +173,9 @@ export function paginaCarpeta(v, ctx) {
     // Aquí no hay cursor de carpeta: cada cosa se alcanza con Tab.
     for (const x of cuerpo.querySelectorAll("[data-id]")) if (!x.querySelector(".abrir-forma")) x.tabIndex = 0;
     for (const x of cuerpo.querySelectorAll(".tabla-bloque")) x.scrollLeft = corridas.get(x.dataset.llave) ?? 0;
-    if (celda) [...cuerpo.querySelectorAll("[data-celda]")].find((x) => x.dataset.celda === celda)?.focus();
+    // En un bloque angosto las pestañas son un solo chip: el teclado cae ahí.
+    const marcada = (llave) => [...cuerpo.querySelectorAll("[data-celda]")].find((x) => x.dataset.celda === llave);
+    if (celda) (marcada(celda) ?? marcada(celda.replace(/\|barra\|[^|]+$/, "|barra|como")))?.focus();
     else if (cosa) cuerpo.querySelector(`[data-id="${CSS.escape(cosa)}"]`)?.focus();
   };
 }

@@ -56,7 +56,7 @@ export function limpiarSecciones(x) {
     const base = { muestra: s?.muestra, como: s?.como };
     if (!recetaDe(base)) {
       // Una muestra que ya no se entiende igual se conserva, para que el editor la muestre como «(ya no está)».
-      return typeof base.muestra === "string" && deVistaVieja({ muestra: "todo", como: base.como }) ? [base] : [];
+      return typeof base.muestra === "string" && recetaDe({ muestra: "todo", como: base.como }) ? [base] : [];
     }
     for (const k of ["periodo", "filtro", "calculo"])
       if (s[k] !== undefined && validarReceta(recetaDe({ ...base, [k]: s[k] })).ok) base[k] = s[k];

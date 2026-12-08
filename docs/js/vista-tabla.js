@@ -13,10 +13,20 @@ import { conHoraISO, horaDecimal, hoyTexto } from "./fechas.js";
 import { columnasDe, propDe, valorEn, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, NOMBRE_DE_CALCULO,
   terminoNuevo, soloElDia } from "./tabla.js";
 import { columnaDeRelacion, relacionesDe, resumenesDe, relacionNueva, nombreDeRelacion, cifraLegible } from "./resumenes.js";
-import { todoDentro } from "./piezas.js";
 
 const tipoDeClave = (clave) => datos.tipo.get(clave);
 const EN_COLUMNA = ["estado", "fecha"];
+// Como en los chips: el menú se lleva el teclado al cerrarse; vuelve al botón antes de redibujar (issue #235).
+function menuDe(e, opciones) {
+  const boton = e.currentTarget;
+  menuEn(e, opciones.map((o) => (o?.hacer ? { ...o, hacer: () => { boton.focus(); o.hacer(); } } : o)));
+}
+// Lo de adentro, a cualquier profundidad, con lo de otras personas de un proyecto compartido (datos.todos), como su avance.
+function dentroDeTodo() {
+  const hijos = Map.groupBy(datos.todos ?? datos.nodos, (x) => datos.padre.get(x.id) ?? x.padre_id);
+  const de = (id, vistos = new Set()) => (hijos.get(id) ?? []).filter((x) => !vistos.has(x.id) && vistos.add(x.id)).flatMap((x) => [x, ...de(x.id, vistos)]);
+  return de;
+}
 const corto = (t) => (t.length > 40 ? t.slice(0, 40).trimEnd() + "…" : t);
 
 // Guardar espera a que se suelte el dedo o el mouse: si tocaste otra celda, redibujar antes se comería ese toque.
@@ -67,7 +77,7 @@ const seCambiaAqui = (p, v) => p.tipo !== "dias_semana" && (v === null || v === 
 export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, llave = "", calculo, redibujar = () => {} } = {}) {
   const hoy = hoyTexto();
   // Paso 250: las columnas de relación que agregaste (lo de adentro o lo conectado), después de las propias.
-  const fuente = { dentro: todoDentro, conexiones: datos.conexiones, nodo: (id) => datos.nodo.get(id) };
+  const fuente = { dentro: dentroDeTodo(), conexiones: datos.conexiones, nodo: (id) => datos.nodo.get(id) };
   const rel = estado.rel ?? [];
   const cols = [...columnasDe(cosas, tipoDeClave, calculo), ...rel.map((r) => columnaDeRelacion(r, cosas, fuente, tipoDeClave, hoy))];
   const conRel = (nuevas, mas = {}) => () => guardarEleccion({ ...estado, ...mas, rel: nuevas });
@@ -81,7 +91,7 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
     const al = por === col ? estado.orden.al : 0;
     const texto = col.nombre + (al ? (al > 0 ? " ▴" : " ▾") : "") + (grupo === col ? " · agrupado" : "");
     if (col.clave === "_formula") return el("th", { textContent: texto, scope: "col" });
-    const boton = el("button", { type: "button", textContent: texto, ariaHasPopup: "menu", onclick: (e) => menuEn(e, [
+    const boton = el("button", { type: "button", textContent: texto, ariaHasPopup: "menu", onclick: (e) => menuDe(e, [
       { texto: "Ordenar de menor a mayor", marcado: al > 0, hacer: cambiarVista({ orden: { col: col.clave, al: 1 } }) },
       { texto: "Ordenar de mayor a menor", marcado: al < 0, hacer: cambiarVista({ orden: { col: col.clave, al: -1 } }) },
       al && { texto: "Quitar el orden", hacer: cambiarVista({ orden: null }) },
@@ -187,7 +197,7 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
   // El «+» del final: agregar una columna de relación.
   const posibles = relacionesDe(cosas, fuente).filter((p) => !rel.some((r) => r.de === p.de && r.categoria === p.categoria));
   const mas = posibles.length && rel.length < 8 && el("button", { type: "button", textContent: "+", title: "Agregar columna de relación", ariaLabel: "Agregar columna de relación", ariaHasPopup: "menu",
-    onclick: (e) => menuEn(e, posibles.map((p) => ({ texto: nombreDeRelacion(p, (c) => datos.tipo.get(c)?.nombre ?? c),
+    onclick: (e) => menuDe(e, posibles.map((p) => ({ texto: nombreDeRelacion(p, (c) => datos.tipo.get(c)?.nombre ?? c),
       hacer: conRel([...rel, relacionNueva(p, rel, tipoDeClave)]) }))) });
   if (mas) mas.dataset.celda = `${llave}|cabeza|_mas`;
 
@@ -198,7 +208,7 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
     const elegir = (k) => cambiarVista({ calculos: { ...estado.calculos, [col.clave]: k } });
     const texto = totalDe(que, col, cosas, tipoDeClave, hoy);
     const b = el("button", { type: "button", className: "total-celda" + (texto ? "" : " vacia"), textContent: texto || "Calcular", ariaHasPopup: "menu",
-      ariaLabel: `${col.nombre}: ${texto || "calcular"}`, onclick: (e) => menuEn(e, [
+      ariaLabel: `${col.nombre}: ${texto || "calcular"}`, onclick: (e) => menuDe(e, [
         ...opciones.map((k) => ({ texto: NOMBRE_DE_CALCULO[k], marcado: que === k, hacer: elegir(k) })),
         { texto: "Nada", marcado: !que, hacer: elegir("") }]) });
     b.dataset.celda = `${llave}|total|${col.clave}`;

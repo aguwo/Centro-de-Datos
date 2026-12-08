@@ -25,7 +25,8 @@ export const hechas = (cosas, tipoDe) => {
   return { hechas: de.filter((n) => n.estado === "Hecho").length, de: de.length };
 };
 const numeros = (cosas, campo) => cosas.map((n) => valorEn(n, campo))
-  .filter((v) => v !== null && v !== undefined && v !== "" && typeof v !== "boolean").map(Number).filter(Number.isFinite);
+  // Un texto con coma también es número («2,5», puede llegar por una IA), como en formulas.js.
+  .map((v) => (typeof v === "number" ? v : typeof v === "string" && /^\s*-?\d+([.,]\d+)?\s*$/.test(v) ? Number(v.replace(",", ".")) : NaN)).filter(Number.isFinite);
 
 // El número de una cifra, o null si no hay con qué calcularlo.
 export function medir({ que, campo }, cosas, tipoDe, hoy) {
