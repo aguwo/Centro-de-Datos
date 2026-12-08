@@ -30,7 +30,7 @@ import { icono, insignia } from "./dibujos.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 import { seccion as seccionDeVista, barraDeBloque, vistaDe, guardarVista as guardarSecciones, borrarVistaDeCarpeta, editorDeVista } from "./secciones.js";
-import { recetaDe, conCambio, vistaDeFabrica, completar, sinMarca } from "./vista-carpeta.js";
+import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca } from "./vista-carpeta.js";
 import { armarBloque } from "./bloque.js";
 import { hijosDe, tipoDe, esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, colorDeCosa, cuantas, resumen,
   donde, tarjetaCarpeta, tarjetaArchivo, filaLista } from "./piezas.js";
@@ -459,7 +459,7 @@ export function carpetaAbierta(v, ctx) {
     // Paso 116: con una vista propia (y sin buscar), la carpeta se arma con sus secciones; Íconos, Lista, Detalles
     // y Agrupar son de la vista de siempre.
     const texto = sinTildes(ctx.buscar?.trim() ?? ""), guardada = !texto && vistaDe(n);
-    const suya = guardada && { ...guardada, secciones: completar(guardada.secciones, fabricaDe(n)) };
+    const suya = guardada && { ...guardada, secciones: sumarNuevas(guardada.secciones, fabricaDe(n)) };
     // Paso 248: sin vista propia, «De fábrica» arma la carpeta con la de sus categorías (si la elegiste).
     const fabrica = !texto && !suya && fabricaDe(n), deFabrica = ctx.vista === "fabrica" && fabrica;
     const porSecciones = !texto && (ctx.editandoVista || suya || deFabrica);
@@ -497,7 +497,7 @@ export function carpetaAbierta(v, ctx) {
     // Paso 248: lo que tocas en un bloque se guarda donde vive la vista (esta carpeta o su categoría). Editando, va al
     // borrador. En la de fábrica, pasa a ser la vista de esta carpeta, y se puede deshacer.
     const guardarCambio = (i, cambio) => {
-      // Desde la de fábrica van marcadas, para que sigan sumando lo nuevo (vista-carpeta.js completar).
+      // Desde la de fábrica van marcadas, para que sigan sumando lo nuevo (vista-carpeta.js sumarNuevas).
       const nuevas = conCambio(suya || ctx.editandoVista ? secciones : secciones.map((s) => ({ ...s, fabrica: true })), i, cambio);
       if (ctx.editandoVista) return ctx.cambiar({ editandoVista: nuevas });
       guardarSecciones(n, suya?.de ?? "carpeta", nuevas);

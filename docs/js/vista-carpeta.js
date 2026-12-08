@@ -51,7 +51,7 @@ export function limpiarSecciones(x) {
 
 // Una vista que nació de la de fábrica (marca «fabrica») sigue sumando lo que aparece después: si no, una categoría o
 // una subcarpeta nueva no se vería en ninguna parte. Al guardarla desde el editor se quita la marca: ahí mandas tú.
-export function completar(guardadas, fabrica) {
+export function sumarNuevas(guardadas, fabrica) {
   if (!fabrica || !guardadas.some((s) => s.fabrica)) return guardadas;
   const nuevas = fabrica.filter((f) => !guardadas.some((s) => s.muestra === f.muestra));
   return [...guardadas, ...nuevas.map((s) => ({ ...s, fabrica: true }))];

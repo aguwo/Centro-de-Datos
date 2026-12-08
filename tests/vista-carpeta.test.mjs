@@ -1,7 +1,7 @@
 // Paso 248: lo que una vista de carpeta guarda (pestañas, chips y la tabla) y la vista de fábrica.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { limpiarSecciones, recetaDe, conCambio, completar, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica } from "../docs/js/vista-carpeta.js";
+import { limpiarSecciones, recetaDe, conCambio, sumarNuevas, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica } from "../docs/js/vista-carpeta.js";
 import { validarReceta } from "../docs/js/receta.js";
 
 const base = { muestra: "tipo:tarea", como: "tabla" };
@@ -64,8 +64,8 @@ test("una vista nacida de la de fábrica suma lo que aparece después; la armada
   const guardadas = [{ muestra: "tipo:tarea", como: "lista", fabrica: true }];
   assert.deepEqual(limpiarSecciones(guardadas), guardadas);
   const fabrica = vistaDeFabrica({ carpetas: true, categorias: ["tarea", "nota"] });
-  const todo = completar(guardadas, fabrica);
+  const todo = sumarNuevas(guardadas, fabrica);
   assert.deepEqual(todo.map((s) => [s.muestra, s.como]), [["tipo:tarea", "lista"], ["carpetas", "tarjetas"], ["tipo:nota", "tarjetas"]]);
   assert.ok(todo.every((s) => s.fabrica));
-  assert.deepEqual(completar(sinMarca(guardadas), fabrica), sinMarca(guardadas));
+  assert.deepEqual(sumarNuevas(sinMarca(guardadas), fabrica), sinMarca(guardadas));
 });
