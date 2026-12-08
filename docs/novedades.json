@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.5",
+    "fecha": "2026-12-08",
+    "titulo": "La tabla ya abre sus opciones",
+    "texto": "En la Tabla, al tocar Prioridad, Estado u otra casilla ya se abren las opciones.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.4",
     "fecha": "2026-12-08",
     "titulo": "La vista tabla",

@@ -114,7 +114,8 @@ export function tabla(cosas, { estado = {}, llave = "", calculo, redibujar = () 
         despues(() => (nuevo === undefined ? redibujar() : guardar(a, col.clave, col.nombre, nuevo, redibujar)));
       };
       let conTeclado = false; // en una lista, las flechas cambian el valor: ahí se guarda con Enter o al salir
-      c.onpointerdown = () => (conTeclado = false);
+      // Con llaves: devolver false desde un on… anula el toque, y la lista no se abría (paso 247).
+      c.onpointerdown = () => { conTeclado = false; };
       c.onkeydown = (e) => {
         if (e.key !== "Enter" && e.key !== "Escape") return void (conTeclado = true);
         e.preventDefault();
@@ -128,6 +129,8 @@ export function tabla(cosas, { estado = {}, llave = "", calculo, redibujar = () 
       caja.classList.add("celda-editando");
       caja.replaceChildren(c);
       c.focus();
+      // Una lista se abre con el mismo toque. Donde el navegador no deja (Safari), se abre al tocarla.
+      if (c.matches("select")) try { c.showPicker?.(); } catch {}
     }
     caja.append(boton(dice(valorEn(n, col.clave))));
     return caja;
