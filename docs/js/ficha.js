@@ -8,7 +8,7 @@
 import { el, datos, colorDe, colorDeProyecto, cajasDe, irA, escribible, escribiendoEn, avisar } from "./base.js";
 import { editorDePropiedades, tienePropiedad, formulario } from "./panel.js";
 import { cambiar, completar, reabrir, desconectar } from "./acciones.js";
-import { icono, insignia } from "./dibujos.js";
+import { insignia } from "./dibujos.js";
 import { asignar } from "./compartir.js";
 import { panelConectar, nombreRelacion } from "./conectar.js";
 import { iconoDe } from "./formas.js";

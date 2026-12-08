@@ -64,6 +64,9 @@ function limitar(c, { izq, W, H } = libre(), m = 200) {
 }
 function aplicar() {
   cam = limitar(cam);
+  // Paso 239: el escritorio no se desplaza nunca (lo mueve la cámara). Safari a veces lo corría solo (#198).
+  const vista = $("escritorio");
+  if (vista.scrollLeft || vista.scrollTop) vista.scrollTo(0, 0);
   $("mundo").style.transform = `translate(${px(cam.x)}px, ${px(cam.y)}px) scale(${cam.z})`;
   // El fondo acompaña un poco (parallax): parece que la foto está más lejos que las ventanas.
   const fondo = document.querySelector(".fondo");

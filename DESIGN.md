@@ -27,17 +27,17 @@ decisiones, el texto se lee siempre y nada se mueve ni brilla sin motivo. La cal
 
 ## Cómo se mide «profesional»
 
-Números de `diseno.sh revisar` (6-dic-2026) contra lo que usan las referencias. Cada paso del plan baja uno.
+Números de `diseno.sh revisar` contra lo que usan las referencias. «Hoy» medido el 7-dic-2026, con los seis pasos del plan unidos (paso 239): todo llega a su meta.
 
 | Qué se cuenta en el CSS | Hoy | Meta | Referencias |
 | --- | --- | --- | --- |
-| Colores distintos | 108 (con marcas y muestras) | ≤ 20 de interfaz | Linear 9 de texto · Geist 4 |
+| Colores distintos | 20 de interfaz + 34 de datos y adornos, en su escala (paso 233; antes 108 juntos) | ≤ 20 de interfaz | Linear 9 de texto · Geist 4 |
 | Tamaños de letra | 11 variables, ninguno suelto (la dona se ajusta con `clamp` entre dos; paso 228) | 11, ninguno suelto | Apple 7 · Geist 7 · Things 6 |
 | Pesos de letra | 3 + 700 en la marca (paso 228) | 3 (400, 500, 600) | Apple 2 · Geist 3 |
 | Sombras que elevan | 4 en capas + anillo de foco (paso 229; antes 10, o 32 contando anillos, `inset` y líneas, que no elevan) | 4 + anillo de foco | Things 1 · Geist ~4 |
 | Desenfoques del vidrio | 2, siguiendo a Ajustes (paso 229; antes 7 distintos) | 2 | Apple 2 · Linear 1 |
-| Duraciones de animación | 21 | 4 (+ las que se repiten) | Things 2 · Linear ~4 |
-| Cortes de pantalla | 8 | 3 | — |
+| Duraciones de animación | 0 escritas a mano: las 4 variables (paso 232; antes 21) | 4 (+ las que se repiten) | Things 2 · Linear ~4 |
+| Cortes de pantalla | 3: 520, 700 y 900 px (paso 232; antes 8) | 3 | — |
 | `:hover` fuera de `(hover: hover)` | 0 (paso 230; antes 99) | 0 | Apple · Linear · shadcn |
 | Presionado (`:active`) distintos | 1: `scale: var(--presionado)` (paso 230; antes 5) | 1 | Apple 1 · shadcn 1 |
 | Opacidades de desactivado | 1: `var(--desactivado)` + 3 con opacidad 1 a propósito (paso 230; antes 4 distintas: .3, .35, .45 y .55) | 1 | shadcn 1 · Geist 1 |
