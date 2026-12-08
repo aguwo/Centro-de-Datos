@@ -2239,7 +2239,21 @@ span.flecha-arbol::before { display: none; }
 /* Paso 249: una carpeta convertida en página. Su nombre va en la cabecera, así que el título del apartado sobra. */
 #pagina > h2, #pagina > .barra-apartado:empty { display: none; }
 .w-pagina-carpeta { display: flex; flex-direction: column; gap: 14px; }
-.cuerpo-pagina { display: grid; gap: 20px; align-content: start; min-width: 0; }
+.cuerpo-pagina { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-content: start; min-width: 0; }
+.cuerpo-pagina > * { grid-column: 1 / -1; min-width: 0; }
+.cuerpo-pagina > [data-ancho="1"] { grid-column: span 1; }
+.cuerpo-pagina > [data-ancho="2"] { grid-column: span 2; }
+.cuerpo-pagina > [data-ancho="3"] { grid-column: span 3; }
+@media (max-width: 900px) {
+  .cuerpo-pagina > :is([data-ancho="1"], [data-ancho="2"]) { grid-column: span 2; }
+  .cuerpo-pagina > [data-ancho="3"] { grid-column: 1 / -1; }
+}
+@media (max-width: 700px) {
+  .cuerpo-pagina > [data-ancho] { grid-column: 1 / -1; }
+  .cuerpo-pagina .chip-ancho { display: none; }
+}
+.vista-celular .cuerpo-pagina > [data-ancho] { grid-column: 1 / -1; }
+.vista-celular .cuerpo-pagina .chip-ancho { display: none; }
 .cuerpo-pagina > button { justify-self: start; }
 /* Paso 103: lo de adentro se desliza dentro de la ventana; la barra de arriba y la de estado quedan fijas */
 /* En el PC, Archivos es UNA ventana partida en tres por líneas (árbol | carpeta | propiedades), como el Explorador.
@@ -2514,6 +2528,40 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .fila-seccion > * { flex: 0 0 220px; scroll-snap-align: start; }
 .fila-seccion > .tarjeta-carpeta { flex-basis: 240px; min-height: 120px; }
 .nada-seccion { margin: 0; color: var(--suave); font-size: var(--letra-s); }
+/* Paso 250: los bloques que resumen (número, anillo, gráfico) son tarjetas, con sus controles abajo. */
+.grupo-carpeta.de-resumen { display: flex; flex-direction: column; padding: 12px; border: 1px solid var(--linea); border-radius: var(--radio-m); }
+.de-resumen > .barra-bloque { margin-top: auto; justify-content: flex-start; gap: 6px; }
+.numero-bloque { display: grid; }
+.numero-bloque b { font-size: var(--letra-3xl); font-weight: 600; line-height: 1.15; letter-spacing: var(--interletra-titulo); overflow-wrap: anywhere; }
+:is(.numero-bloque, .anillo-bloque) small { color: var(--suave); font-size: var(--letra-s); }
+.anillo-bloque { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.anillo-bloque .anillo-avance { width: 84px; height: 84px; }
+.anillo-bloque .anillo-avance b { font-size: var(--letra-l); }
+.barras-bloque { display: grid; gap: 6px; font-size: var(--letra-s); }
+.barras-bloque > div { display: grid; grid-template-columns: minmax(0, 8em) minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.barras-bloque > div > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barras-bloque b, .tiempo-bloque b, .dona-bloque b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.barras-bloque .carril { display: flex; height: 12px; }
+.barras-bloque .carril i { min-width: 2px; border-radius: 0 var(--radio-xs) var(--radio-xs) 0; background: var(--serie-1); }
+.tiempo-bloque { display: flex; align-items: stretch; gap: 2px; height: 160px; font-size: var(--letra-2xs); text-align: center; }
+.tiempo-bloque > div { display: flex; flex: 1; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.tiempo-bloque .carril { display: flex; flex: 1; align-items: flex-end; justify-content: center; width: 100%; border-bottom: 1px solid var(--linea); }
+.tiempo-bloque .carril i { width: min(100%, 24px); border-radius: var(--radio-xs) var(--radio-xs) 0 0; background: var(--serie-1); }
+.tiempo-bloque b { min-height: 1.4em; }
+.tiempo-bloque small { max-width: 100%; overflow: hidden; white-space: nowrap; color: var(--suave); }
+:root { --dona-1: #257de0; --dona-2: #f47230; --dona-3: #00b894; --dona-4: #f2a600; --dona-5: #ee7fac; --dona-6: #008a17; --dona-7: #6a4ce2; --dona-8: #ec4647; }
+:root[data-tema="oscuro"] { --dona-1: #338ced; --dona-2: #e76624; --dona-3: #00a888; --dona-4: #d28e05; --dona-5: #e24d8b; --dona-6: #0aac23; --dona-7: #9887ef; --dona-8: #eb6263; }
+.dona-bloque { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.aro-dona { position: relative; display: grid; place-items: center; width: 132px; height: 132px; }
+.aro-dona svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.aro-dona circle { fill: none; stroke-width: 7; }
+.aro-dona b { font-size: var(--letra-xl); }
+.dona-bloque ul { display: grid; flex: 1; gap: 4px; min-width: 9em; margin: 0; padding: 0; list-style: none; font-size: var(--letra-s); }
+.dona-bloque li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.dona-bloque li i { width: 10px; height: 10px; border-radius: var(--radio-xs); }
+.dona-bloque li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.relacionadas-celda { display: flex; flex-wrap: wrap; gap: 2px 8px; max-width: 22em; }
+.relacionadas-celda > span { cursor: pointer; text-decoration: underline; text-decoration-color: var(--linea); text-underline-offset: 3px; }
 /* Paso 248: las pestañas (cómo se ve) y los chips (filtro, período, cálculo) de un bloque. */
 .barra-bloque { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-width: 0; }
 .pestanas-bloque { display: flex; gap: 2px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }

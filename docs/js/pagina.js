@@ -14,6 +14,7 @@ import { cabe } from "./acciones.js";
 import { seccion, barraDeBloque, vistaDe, guardarVista, borrarVistaDeCarpeta, editorDeVista } from "./secciones.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas } from "./vista-carpeta.js";
 import { armarBloque } from "./bloque.js";
+import { anchoDe } from "./resumenes.js";
 import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, resumen } from "./piezas.js";
 
 // ---------- Cuáles son páginas ----------
@@ -164,13 +165,17 @@ export function paginaCarpeta(v, ctx) {
     const { celda, id: cosa } = cuerpo.contains(document.activeElement) ? document.activeElement.dataset : {};
     cuerpo.replaceChildren(editor || "", ...bloques.map((b) => {
       const llave = `${n.id}:${b.i}:${b.s.muestra}`, cambiar = (cambio) => guardarCambio(b.i, cambio);
-      return seccion(b.titulo, b, { llave, calculo: b.calculo, estado: b.s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar },
+      const bloque = seccion(b.titulo, b, { llave, s: b.s, calculo: b.calculo, estado: b.s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar },
         barraDeBloque(b.s, { todas: b.todas, cosas: b.cosas, llave, cambiar }));
+      bloque.dataset.ancho = anchoDe(b.s); // paso 250: cuántos espacios de la cuadrícula ocupa
+      return bloque;
     }), secciones || editor ? "" : el("p", { className: "vacio entero", textContent: "Esta página está vacía. Crea lo primero con «+ Nuevo aquí»." }));
     // Aquí no hay cursor de carpeta: cada cosa se alcanza con Tab.
     for (const x of cuerpo.querySelectorAll("[data-id]")) if (!x.querySelector(".abrir-forma")) x.tabIndex = 0;
     for (const x of cuerpo.querySelectorAll(".tabla-bloque")) x.scrollLeft = corridas.get(x.dataset.llave) ?? 0;
-    if (celda) [...cuerpo.querySelectorAll("[data-celda]")].find((x) => x.dataset.celda === celda)?.focus();
+    // En un bloque angosto las pestañas son un solo chip: el teclado cae ahí.
+    const marcada = (llave) => [...cuerpo.querySelectorAll("[data-celda]")].find((x) => x.dataset.celda === llave);
+    if (celda) (marcada(celda) ?? marcada(celda.replace(/\|barra\|[^|]+$/, "|barra|como")))?.focus();
     else if (cosa) cuerpo.querySelector(`[data-id="${CSS.escape(cosa)}"]`)?.focus();
   };
 }

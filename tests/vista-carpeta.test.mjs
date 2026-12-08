@@ -10,7 +10,7 @@ test("lo guardado antes del paso 248 se lee igual", () => {
   const vieja = [{ muestra: "carpetas", como: "tarjetas" }, { muestra: "archivos", como: "lista" }];
   assert.deepEqual(limpiarSecciones(vieja), vieja);
   // Una muestra que ya no se entiende se conserva (el editor la muestra «(ya no está)»); una manera que no existe, no.
-  assert.deepEqual(limpiarSecciones([{ muestra: "otra", como: "lista" }, { muestra: "todo", como: "grafico" }, null]), [{ muestra: "otra", como: "lista" }]);
+  assert.deepEqual(limpiarSecciones([{ muestra: "otra", como: "lista" }, { muestra: "todo", como: "inventada" }, null]), [{ muestra: "otra", como: "lista" }]);
   assert.deepEqual(limpiarSecciones("nada"), []);
 });
 

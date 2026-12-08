@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 249, el 8 de diciembre de 2026.
+Pasos 242 a 250, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.8 · 8 de diciembre de 2026 · Número, anillo, gráfico y columnas de relación en las páginas
+
+- En las páginas, un bloque puede verse como **Número**, **Anillo de avance** o **Gráfico** (barras por columna, en el tiempo o dona). Con sus chips eliges qué cuenta y por dónde se reparte.
+- Cada bloque ocupa 1 a 4 espacios de la página («Ancho»); número y anillo parten en 1, gráfico en 2 y el resto a todo el ancho. En el celular van enteros.
+- En la **Tabla**, el «+» del final agrega columnas de relación (lo de adentro o lo conectado), con los nombres o un resumen: cuántas, % hecho, total, promedio, mínimo o máximo.
+- Sin SQL. Las fórmulas sobre esos resúmenes y los bloques de registros quedan para después.
 
 ### v0.13.7 · 8 de diciembre de 2026 · Las vistas con bloques van en páginas
 
