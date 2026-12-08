@@ -12,10 +12,12 @@ const CUANTOS = 8;
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info" };
 
 const redondo = (x: unknown) => (typeof x === "number" && isFinite(x) ? Math.round(x * 10) / 10 : null);
-function limpio(p: any) {
+// Paso 257: su buscador manda la marca como etiqueta de su catálogo, con el idioma adelante («xx:Lider», «en:Nestlé»).
+export const marcaDe = (brands: unknown) => String([brands ?? []].flat()[0] ?? "").replace(/^[a-z]{2,3}:/, "").trim() || null;
+export function limpio(p: any) {
   const n = p.nutriments ?? {};
   return {
-    codigo: p.code, nombre: (p.product_name_es || p.product_name || "").trim(), marca: [p.brands ?? []].flat()[0] ?? null,
+    codigo: p.code, nombre: (p.product_name_es || p.product_name || "").trim(), marca: marcaDe(p.brands),
     kcal_100g: redondo(n["energy-kcal_100g"]), prot_100g: redondo(n.proteins_100g), carb_100g: redondo(n.carbohydrates_100g),
     grasa_100g: redondo(n.fat_100g), porcion_g: redondo(Number(p.serving_quantity)) || null,
   };
