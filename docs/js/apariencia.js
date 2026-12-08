@@ -8,7 +8,9 @@ import { icono } from "./dibujos.js";
 
 // Lo de siempre: cómo se ve si nunca tocaste nada. null = lo decide el modo (ej. cuánto se oscurece la foto).
 export const DE_SIEMPRE = { estilo: "ventana", tema: "auto", tono: null, fondo: "paisaje", oscurecer: null, mover: true, opacidad: 1, desenfoque: 28, radio: 16, letra: "Inter", zoom: 1, minimapa: "miniatura",
-  barra: "iconos", ocultos: [], orden: [], retraida: false, comportamiento: "fija" };
+  barra: "iconos", ocultos: [], orden: [], retraida: false, comportamiento: "fija",
+  // Paso 254: cómo se ordenan las tareas y los proyectos de Productividad (orden.js), y tu orden a mano.
+  ordenTareas: "fecha", ordenProyectos: "fecha", misTareas: [], misProyectos: [] };
 
 // Paso 240: los dos estilos de la web. «Ventana a casa» es el de vidrio sobre una foto; «Libreta» es papel y tinta,
 // sin foto ni vidrio (estilos.css, :root[data-estilo="libreta"]). Cada uno trae su color y su letra de siempre
@@ -74,7 +76,7 @@ function limpiar(x) {
   if (!BARRAS[p.barra]) p.barra = DE_SIEMPRE.barra;
   if (!MINIMAPAS[p.minimapa]) p.minimapa = DE_SIEMPRE.minimapa;
   if (!ZOOMS.includes(p.zoom)) p.zoom = DE_SIEMPRE.zoom;
-  for (const k of ["ocultos", "orden"]) p[k] = Array.isArray(p[k]) ? p[k].filter((x) => typeof x === "string") : [];
+  for (const k of ["ocultos", "orden", "misTareas", "misProyectos"]) p[k] = Array.isArray(p[k]) ? p[k].filter((x) => typeof x === "string") : [];
   return p;
 }
 const leer = (llave) => { try { return localStorage.getItem(llave); } catch { return null; } };
@@ -146,7 +148,8 @@ export function ponerFoto(cual, dataUrl) {
   if (cual === "fondo") cambiar({ fondo: dataUrl ? "propia" : elegido.fondo === "propia" ? "paisaje" : elegido.fondo });
   else aplicar();
 }
-export const volverALoDeSiempre = () => cambiar({ ...DE_SIEMPRE, estilo: elegido.estilo }); // el estilo se queda
+export const volverALoDeSiempre = () => cambiar({ ...DE_SIEMPRE, estilo: elegido.estilo, // el estilo se queda, y tu orden de Productividad (paso 254)
+  ordenTareas: elegido.ordenTareas, ordenProyectos: elegido.ordenProyectos, misTareas: elegido.misTareas, misProyectos: elegido.misProyectos });
 
 // Achica una imagen elegida a 2560 px de ancho como máximo y la devuelve como JPEG en texto (data:...).
 // Así una foto del celular de 8 MB queda en unos 300 KB, que caben en el navegador y en la base.

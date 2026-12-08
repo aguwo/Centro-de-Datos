@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.13.13",
+    "fecha": "2026-12-08",
+    "titulo": "Los reportes, como post-its rojos en tu escritorio",
+    "texto": "La cuenta dueña ve en el escritorio los reportes sin resolver, como post-its rojos junto a los suyos. Se pueden mover y, al marcarlos arreglados en Ajustes → Reportes, desaparecen.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.12",
+    "fecha": "2026-12-08",
+    "titulo": "Elige cómo se ordenan tus tareas y proyectos",
+    "texto": "En Productividad, en el escritorio, un botón «Por fecha ▾» en las tareas y en los proyectos deja elegir: por fecha, alfabético o a mi manera (arrastrando uno sobre otro). Tu elección te sigue a otros equipos.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.11",
     "fecha": "2026-12-08",
     "titulo": "Plan de hoy, post-its, Open Food Facts y tablero: cuatro arreglos",

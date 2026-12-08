@@ -207,6 +207,9 @@ export function abrirReporte() { // el error del aviso ya quedó en erroresRecie
 }
 
 const nombreDelApartado = (id) => APARTADOS.find((a) => a.id === id)?.nombre ?? id;
+// Paso 255: desde un post-it rojo se abre la lista de todas las cuentas, que es donde se cambia el estado.
+let verAlAbrir = null;
+document.addEventListener("ver-reportes", () => { verAlAbrir = "todos"; abrirMisReportes(); document.dispatchEvent(new Event("reportes")); });
 const abrirMisReportes = () => { irA("ajustes"); document.dispatchEvent(new CustomEvent("bloque", { detail: { apartado: "ajustes", bloque: "Reportes" } })); };
 
 // Sube la captura (si hay) a tu carpeta del cajón y guarda el reporte. Si el reporte no se guarda, la captura se borra.
@@ -288,13 +291,14 @@ export function reportes(v) {
   function pintar() {
     if (!todos) return lista.replaceChildren(el("p", { className: "pista", textContent: "Lo que reportes va a aparecer aquí, con su estado." }));
     const dueno = sesion.dueno === true;
+    if (verAlAbrir) { ver = verAlAbrir; verAlAbrir = null; }
     filtro.hidden = !dueno;
     verFiltro.forEach((b, i) => b.ariaPressed = String((i === 0) === (ver === "mios")));
     const yo = todos.yo;
     const visibles = todos.lista.filter((r) => ver === "todos" && dueno ? true : r.owner_id === yo);
     lista.replaceChildren(...(visibles.length
       ? [el("h4", { className: "ajuste", textContent: ver === "todos" && dueno ? "De todas las cuentas" : "Mis reportes" }),
-        ...visibles.map((r) => tarjeta(r, { ajeno: r.owner_id !== yo, dueno: dueno && ver === "todos", alGuardar: () => dibujar(true) }))]
+        ...visibles.map((r) => tarjeta(r, { ajeno: r.owner_id !== yo, dueno: dueno && ver === "todos", alGuardar: () => document.dispatchEvent(new Event("reportes")) }))]
       : [el("p", { className: "pista", textContent: ver === "todos" ? "Nadie ha reportado nada todavía." : "Todavía no has reportado nada. Lo que mandes va a aparecer aquí, con su estado." })]));
   }
   // Se traen una vez (y otra al reportar, al guardar o al saber si eres la dueña), no cada vez que llegan tus datos.

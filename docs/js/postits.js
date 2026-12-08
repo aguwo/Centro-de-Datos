@@ -5,11 +5,13 @@
 //   ✓ / ×       listo (Hecho) / soltar (archivar)
 //   Pasar a…    el formulario de siempre, con el estado en "Por hacer": al guardar sale del Inbox y deja de ser post-it
 // Los que no tienen lugar guardado se reparten solos en los bordes libres.
+// Paso 255: la cuenta dueña ve además los reportes sin resolver, en rojo (reportes-pendientes.js).
 // En pantallas angostas no hay escritorio: se ven en una fila arriba de Hoy.
 import { $, el, datos, colorDe, escribible, escribiendoEn, enLaWeb, conNodo } from "./base.js";
 import { cambiar, cambiarProps, completar, archivar, crear } from "./acciones.js";
 import { escritorioActivo, alCambiarDeModo, alrededor, centro, zoom } from "./escritorio.js";
 import { formulario } from "./panel.js";
+import { reportesPendientes, moverReporte } from "./reportes-pendientes.js";
 
 const TAMANO = { ancho: 184, alto: 150 }; // el mismo de estilos.css
 const CERCA = 120;                         // un lugar a menos de esto de otro post-it ya está ocupado
@@ -26,8 +28,10 @@ export function dibujarPostits() {
   if (escritorioActivo()) { if (c.parentElement.id !== "mundo") $("mundo").append(c); }
   else if (c.previousElementSibling?.id !== EN_CELULAR) $(EN_CELULAR).after(c);
   if (escribiendoEn(c)) return; // estás escribiendo en uno: se redibuja cuando termines
-  const lista = enInbox(), lugar = repartir(lista);
-  c.replaceChildren(...lista.map((n) => postit(n, lugar.get(n.id))));
+  // Los reportes van después, para que no le quiten el lugar a tus post-its.
+  const lista = enInbox(), reportes = reportesPendientes();
+  const lugar = repartir([...lista, ...reportes.map((r) => ({ id: r.id, props: { postit: r.lugar } }))]);
+  c.replaceChildren(...lista.map((n) => postit(n, lugar.get(n.id))), ...reportes.map((r) => deReporte(r, lugar.get(r.id))));
 }
 
 // Dónde va cada uno: el suyo si lo moviste; si no, el primer lugar libre alrededor de las secciones.
@@ -72,6 +76,19 @@ function postit(n, l) {
   return p;
 }
 
+// Un reporte: en rojo, se lee y se mueve; su estado y la respuesta se cambian en Ajustes → Reportes.
+function deReporte(r, l) {
+  const p = papel(null, l,
+    el("header", {}, el("span", { className: "tipo", textContent: (r.clase === "idea" ? "Idea" : "Error") + " · " + r.de })),
+    el("p", { className: "texto", textContent: r.que_paso, title: r.que_paso }),
+    el("button", { className: "pasar", textContent: "Abrir reportes →",
+      onclick: () => document.dispatchEvent(new CustomEvent("ver-reportes")) }));
+  p.classList.add("de-reporte");
+  p.dataset.reporte = r.id;
+  p.style.setProperty("--giro", (parseInt(r.id.slice(0, 2), 16) % 7) - 3 + "deg");
+  return p;
+}
+
 // "+ Nuevo → Post-it": uno en blanco al medio de lo que estás mirando. Al terminar de escribir queda en el Inbox.
 export function nuevoPostit() {
   const { x, y } = centro(), l = { x: Math.round(x - TAMANO.ancho / 2), y: Math.round(y - TAMANO.alto / 2) };
@@ -101,7 +118,7 @@ export function nuevoPostit() {
 let tomado = null;
 function arrastrar() {
   capa().addEventListener("pointerdown", (e) => {
-    const p = e.target.closest(".postit[data-id]");
+    const p = e.target.closest(".postit[data-id], .postit[data-reporte]");
     if (!p || !escritorioActivo() || e.button !== 0 || e.target.closest("button") || e.target === document.activeElement) return;
     e.preventDefault(); // que no seleccione texto mientras se mueve
     const x0 = parseFloat(p.style.left) || 0, y0 = parseFloat(p.style.top) || 0;
@@ -122,8 +139,9 @@ function arrastrar() {
     if (!tomado) return;
     const { p, movido, a } = tomado;
     tomado = null;
-    if (!movido) return enfocarTexto(p.querySelector(".texto"));
+    if (!movido) return p.dataset.reporte ? dibujarPostits() : enfocarTexto(p.querySelector(".texto"));
     p.classList.remove("moviendo");
+    if (p.dataset.reporte) return moverReporte(p.dataset.reporte, { x: Math.round(a.x), y: Math.round(a.y) });
     const n = datos.nodo.get(p.dataset.id); // pudo archivarse en otro equipo mientras lo movías
     if (n) cambiarProps(n, { postit: { x: Math.round(a.x), y: Math.round(a.y) } });
     else dibujarPostits();
@@ -146,4 +164,5 @@ function enfocarTexto(t) {
 export function iniciarPostits() {
   arrastrar();
   alCambiarDeModo(dibujarPostits);
+  document.addEventListener("reportes-postit", dibujarPostits);
 }

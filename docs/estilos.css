@@ -22,6 +22,7 @@
   --sans: "Inter", system-ui, sans-serif;
   --radio: 16px;
   --postit: #fbe38e; /* el papel de los post-its (se tiñe un poco con el color del tipo) */
+  --postit-reporte: #ffaaa3; /* paso 255: el de los reportes, rojo */
 }
 /* Paso 218: el sistema de diseño. Toda la web usa estas variables en vez de números sueltos (DESIGN.md explica cuándo
    usar cada una). tests/estilos.test.mjs revisa que no vuelvan los valores a mano. */
@@ -1001,6 +1002,10 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .proyectos .vacio { padding: 10px 12px; color: var(--suave); font-size: var(--letra-s); }
 /* Chips que se eligen de a uno (las áreas de Productividad). Se acomodan en varias líneas. */
 .pildoras { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; margin-bottom: 8px; border-bottom: 1px solid var(--linea); }
+/* Paso 254: el botón «Por fecha ▾» de Productividad (en las tareas va en el título de la ventana) */
+.barra-orden { display: flex; justify-content: flex-end; margin-bottom: 4px; }
+h3 > .orden { margin-left: auto; font-weight: 500; }
+.proyectos li[draggable="true"] { cursor: grab; }
 .pildoras button { padding: 5px 12px; border: 1px solid var(--linea); border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 500; white-space: nowrap; }
 @media (hover: hover) { .pildoras button:hover { border-color: var(--suave); } }
 .pildoras button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--acento) 55%, transparent); background: color-mix(in srgb, var(--acento) 16%, transparent); font-weight: 600; }
@@ -1213,6 +1218,9 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .postit .pasar { align-self: flex-start; padding: 4px 9px; border: 0; border-radius: var(--radio-xs); background: var(--negro-08); font-size: var(--letra-xs); font-weight: 600; }
 @media (hover: hover) { .postit .pasar:hover { background: var(--negro-20); } }
 .postit.sale { opacity: 0; }
+.postit.de-reporte { background: var(--postit-reporte); }
+.postit.de-reporte .texto { flex: none; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; cursor: inherit; }
+.postit.de-reporte .pasar { margin-top: auto; }
 .con-escritorio .postits { position: absolute; inset: 0; z-index: 2; display: block; padding: 0; overflow: visible; pointer-events: none; }
 .con-escritorio .postit { position: absolute; pointer-events: auto; cursor: grab; touch-action: none; transform: rotate(var(--giro)); }
 .con-escritorio .postit:focus-within { transform: none; z-index: 1; }
