@@ -6,7 +6,7 @@
 // Paso 99: el escritorio y los apartados no se confunden. En la barra (y en el dock del teléfono) el escritorio es un
 // solo botón, separado de los apartados por una rayita; en el teléfono sus secciones se recorren deslizando de lado o
 // con las pastillas de arriba. Cada sección que tiene "abre" lleva «Abrir Finanzas ›» junto a su título.
-import { $, el, sesion } from "./base.js";
+import { $, el, sesion, datos } from "./base.js";
 import { icono } from "./dibujos.js";
 import { APARTADOS, CAJONES } from "./apartados.js";
 import { iniciarEscritorio, enEscritorio, escritorioActivo, alCambiarDeModo, mirar } from "./escritorio.js";
@@ -43,7 +43,7 @@ export function ir(destino) {
   if (actual.lugar) enElEscritorio = actual;
   marcar();
   pastillas();
-  document.title = actual.nombre + " · Martita";
+  document.title = ((actual.id === "pagina" && datos.nodo.get(pagina.carpeta)?.titulo) || actual.nombre) + " · Martita";
   // La dirección no se toca si trae la respuesta del inicio de sesión (#access_token=...): la lee Supabase.
   const direccion = actual.id === "pagina" ? "pagina:" + pagina.carpeta : actual.id;
   if (location.hash.slice(1) !== direccion && !location.hash.includes("=")) history.replaceState(null, "", "#" + direccion);
@@ -186,13 +186,14 @@ function armarDock() {
   const suyas = paginas().map((n) => {
     const b = boton(n.titulo, iconoDe(n), () => abrirPagina(n.id));
     b.dataset.pagina = n.id;
+    b.title = n.titulo; // la lista se desliza: el globo de la barra quedaría cortado
     b.oncontextmenu = (e) => menuEn(e, [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n)]);
     return b;
   });
   // Escritorio sube junto a Martita; la rayita va después de él (o de Martita, si no hay escritorio).
   const escritorio = botones.filter((b) => b.dataset.escritorio), medio = botones.filter((b) => !b.abajo && !b.dataset.escritorio);
   $("dock").replaceChildren(el("div", { className: "marca", ariaHidden: "true" }), martita, ...escritorio, separador(),
-    ...medio, ...(suyas.length ? [separador(), ...suyas] : []), el("div", { className: "pie" }, separador(), ...botones.filter((b) => b.abajo), retraer));
+    ...medio, ...(suyas.length ? [separador(), el("div", { className: "paginas-barra", onscroll: () => moverMarca() }, ...suyas)] : []), el("div", { className: "pie" }, separador(), ...botones.filter((b) => b.abajo), retraer));
   $("cajones").replaceChildren(...entradas.filter(({ x, clase }) => clase === "cajon" && !x.propio).map(({ x, accion }) => {
     const b = el("button", { className: "boton-cajon", title: x.nombre, ariaLabel: x.nombre, onclick: accion }, icono(x.icono));
     b.dataset.cajon = x.id;

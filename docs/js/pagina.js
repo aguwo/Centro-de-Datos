@@ -23,7 +23,7 @@ export const paginas = () => idsDePaginas(datos.disposiciones).map((id) => datos
   .sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
 
 export const abrirPagina = (id) => irA("pagina", { carpeta: id });
-export const verEnArchivos = (id) => irA("archivos", { carpeta: id, buscar: "", editandoVista: null, elegidos: new Set() });
+export const verEnArchivos = (id) => irA("archivos", { carpeta: id, buscar: "", elegidos: new Set() });
 function ponerPagina(n) {
   const llave = llaveDePagina(n.id);
   return escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: [] }, { onConflict: "owner_id,apartado" }),
@@ -161,7 +161,7 @@ export function paginaCarpeta(v, ctx) {
     // Paso 246: al redibujar, la tabla queda desplazada donde estaba y el teclado en la misma celda.
     const redibujar = () => ctx.cambiar({});
     const corridas = new Map([...cuerpo.querySelectorAll(".tabla-bloque")].map((x) => [x.dataset.llave, x.scrollLeft]));
-    const foco = cuerpo.contains(document.activeElement) ? document.activeElement.dataset.celda : null;
+    const { celda, id: cosa } = cuerpo.contains(document.activeElement) ? document.activeElement.dataset : {};
     cuerpo.replaceChildren(editor || "", ...bloques.map((b) => {
       const llave = `${n.id}:${b.i}:${b.s.muestra}`, cambiar = (cambio) => guardarCambio(b.i, cambio);
       return seccion(b.titulo, b, { llave, calculo: b.calculo, estado: b.s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar },
@@ -170,7 +170,8 @@ export function paginaCarpeta(v, ctx) {
     // Aquí no hay cursor de carpeta: cada cosa se alcanza con Tab.
     for (const x of cuerpo.querySelectorAll("[data-id]")) if (!x.querySelector(".abrir-forma")) x.tabIndex = 0;
     for (const x of cuerpo.querySelectorAll(".tabla-bloque")) x.scrollLeft = corridas.get(x.dataset.llave) ?? 0;
-    if (foco) [...cuerpo.querySelectorAll("[data-celda]")].find((x) => x.dataset.celda === foco)?.focus();
+    if (celda) [...cuerpo.querySelectorAll("[data-celda]")].find((x) => x.dataset.celda === celda)?.focus();
+    else if (cosa) cuerpo.querySelector(`[data-id="${CSS.escape(cosa)}"]`)?.focus();
   };
 }
 

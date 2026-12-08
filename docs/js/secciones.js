@@ -4,7 +4,7 @@
 // cosas (bloque.js) y el dibujo de aquí, con las piezas de piezas.js.
 // Se guardan en tu cuenta, en la tabla disposiciones (la misma de los apartados), con la llave carpeta:<id> para
 // una carpeta o tipo:<clave> para todas las de una categoría. Una carpeta sin vista propia usa la de su categoría
-// y, si tampoco hay, la de siempre. Todo es genérico: ninguna carpeta tiene código propio, y una manera nueva de
+// y, si tampoco hay, la de fábrica. Todo es genérico: ninguna carpeta tiene código propio, y una manera nueva de
 // verse es una entrada más en COMO.
 import { el, datos, db, escribir, dia } from "./base.js";
 import { hoyTexto } from "./fechas.js";

@@ -412,7 +412,8 @@ export function carpetaAbierta(v, ctx) {
         el("small", { textContent: [n?.tipos.nombre, resumen(id)].filter(Boolean).join(" · ") })),
       el("div", { className: "acciones-carpeta" },
         suyo ? el("button", { textContent: `Abrir en ${suyo[1]} ›`, onclick: () => suyo[2](n) }) : "",
-        n && esPagina(n.id) ? el("button", { textContent: "Abrir su página ›", onclick: () => abrirPagina(n.id) }) : "",
+        // A la vista: en iPhone dejar el dedo apretado no abre el menú.
+        n ? el("button", { textContent: esPagina(n.id) ? "Abrir su página ›" : "Convertir en página", onclick: () => (esPagina(n.id) ? abrirPagina(n.id) : opcionesDePagina(n)[0].hacer()) }) : "",
         botonCarpeta(n),
         el("button", { className: "principal", textContent: "+ Nuevo aquí", onclick: () => nuevoEn(n) })));
     cabeza.style.setProperty("--c", colorDeCarpeta(n));
