@@ -8,6 +8,19 @@ Qué cambia en cada versión, en palabras simples. Cada paso es una versión: `v
 
 El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/mcp/servidor.ts`; una prueba revisa que sean iguales y que sea el primero de este archivo). Al unir el PR se pone la etiqueta git y su Release. El detalle de cada paso, con su PR y su SQL, está en [HISTORIAL.md](HISTORIAL.md). Se renumeró todo desde la v0.0.0 el 6-dic-2026 (paso 210): las versiones viejas v0.0.1 a v0.4.1 ya no existen.
 
+## v0.13 · La app se arma con bloques
+
+Pasos 242 a 242, el 8 de diciembre de 2026.
+
+- La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.0 · 8 de diciembre de 2026 · La receta de un bloque
+
+- Por dentro: la «receta» de un bloque, la forma en que se guardará cada bloque de tus páginas nuevas: de dónde salen sus datos (una carpeta, una categoría, tus gastos), cómo se ve (lista, tabla, tablero, calendario, tarjetas, fila, gráfico, número o anillo) y qué calcula (total, promedio, cuántos, %, días que faltan o una fórmula).
+- Toda receta se revisa antes de usarla, la haga quien la haga: solo lo que está en la lista, con topes (un bloque hasta 8 KB, una página hasta 30 bloques) y un mensaje simple si algo no calza. Nada se recorta sin avisar.
+- Las vistas que ya armaste por carpeta o por categoría se pueden leer como recetas, así no se pierde ninguna cuando lleguen las páginas.
+- Todavía no cambia nada de lo que ves.
+
 ## v0.12 · Finanzas para cualquiera
 
 Pasos 204 a 241, del 6 al 8 de diciembre de 2026.
