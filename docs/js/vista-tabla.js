@@ -60,15 +60,15 @@ function campoDe(p, v) {
 // Los días de la semana y lo que no es un dato simple (una lista, un objeto) se cambian en la ficha.
 const seCambiaAqui = (p, v) => p.tipo !== "dias_semana" && (v === null || v === undefined || typeof v !== "object");
 
-// estado: { orden: { col, al }, agrupar: col, calculos: { col: que } }, lo que elegiste en esta tabla.
-// llave la distingue de otras tablas; redibujar() la vuelve a armar.
-export function tabla(cosas, { estado = {}, llave = "", calculo, redibujar = () => {} } = {}) {
+// estado: { orden: { col, al }, agrupar: col, calculos: { col: que } }, lo que elegiste en esta tabla (se guarda con
+// la vista, paso 248). elegir(estado nuevo) lo guarda; llave la distingue de otras tablas; redibujar() la vuelve a armar.
+export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, llave = "", calculo, redibujar = () => {} } = {}) {
   const hoy = hoyTexto(), cols = columnasDe(cosas, tipoDeClave, calculo);
   const elegida = (clave) => cols.find((c) => c.clave === clave);
   const por = elegida(estado.orden?.col), grupo = elegida(estado.agrupar);
   const ordenadas = por ? ordenarPor(cosas, por, estado.orden.al) : cosas;
   const formula = elegida("_formula"), calculadas = formula && celdasDeFormula(formula.formula, cosas, tipoDeClave, hoy);
-  const cambiarVista = (cambio) => () => { Object.assign(estado, cambio); redibujar(); };
+  const cambiarVista = (cambio) => () => guardarEleccion({ ...estado, ...cambio });
 
   const encabezado = (col) => {
     const al = por === col ? estado.orden.al : 0;
