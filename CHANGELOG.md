@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 246, el 8 de diciembre de 2026.
+Pasos 242 a 247, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.5 · 8 de diciembre de 2026 · La tabla ya abre sus opciones
+
+- Arreglo: en la Tabla, las listas (Prioridad, Estado…) y el campo de fecha vuelven a responder al toque, y las opciones se abren con el primero.
 
 ### v0.13.4 · 8 de diciembre de 2026 · La vista tabla
 
