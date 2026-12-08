@@ -28,7 +28,7 @@ test("el peso de un bloque: 8 KB pasa el tope de peso, 8 KB + 1 no, y nada se re
   const justo = recetaDe(TOPES.bloque), pasado = recetaDe(TOPES.bloque + 1);
   assert.ok(!validarReceta(justo).errores.some((e) => e.includes("pesa")));
   assert.deepEqual(validarReceta(pasado), { ok: false, errores: ["La receta pesa 9 KB; el máximo es 8 KB."] });
-  assert.equal(pasado.titulo.length, TOPES.bloque + 1 - JSON.stringify({ ...pasado, titulo: "" }).length); // no la tocó
+  assert.equal(new TextEncoder().encode(JSON.stringify(pasado)).length, TOPES.bloque + 1); // no la tocó
 });
 
 test("una receta que no se puede pasar a JSON no se guarda", () => {
@@ -69,7 +69,7 @@ test("deVistaVieja: cada muestra de archivos.js y cada como de secciones.js", ()
 test("deVistaVieja: lo que secciones.js ya saltaba también se salta", () => {
   for (const s of [null, "carpetas", {}, { muestra: "carpetas" }, { muestra: 3, como: "lista" }, { muestra: "carpetas", como: "mosaico" },
     { muestra: "carpetas", como: "constructor" }, { muestra: "nada", como: "lista" }, { muestra: "carpeta:", como: "lista" },
-    { muestra: "tipo:", como: "lista" }, { muestra: "toString", como: "lista" }, { muestra: "tipo:" + "x".repeat(121), como: "lista" }])
+    { muestra: "tipo:", como: "lista" }, { muestra: "carpeta:aqui", como: "lista" }, { muestra: "toString", como: "lista" }, { muestra: "tipo:" + "x".repeat(121), como: "lista" }])
     assert.equal(deVistaVieja(s), null, JSON.stringify(s));
 });
 

@@ -36,12 +36,17 @@ const CLAVES_CONDICION = ["campo", "op", "valor"];
 const CLAVES_ENTRADA = ["clave", "tipo", "pregunta", "defecto"];
 const CLAVES_RANGO = ["desde", "hasta"];
 // Para estos cálculos hay que decir sobre qué campo (total de «monto», días que faltan para «fecha»).
-const CON_CAMPO = ["total", "promedio", "porcentaje"];
+const CON_CAMPO = ["total", "promedio", "porcentaje", "dias_que_faltan"];
 const UN = { categoria: "una categoría", numero: "un número", dia: "un día AAAA-MM-DD", conector: `un conector (${CONECTORES.join(", ")})` };
 
 // ---------- Ayudas ----------
 const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
-const esDia = (x) => typeof x === "string" && /^\d{4}-\d{2}-\d{2}$/.test(x) && !Number.isNaN(Date.parse(x + "T12:00:00Z"));
+// Un día que existe: el 2026-02-31 calza con la forma, pero Date lo corre al 3 de marzo.
+function esDia(x) {
+  if (typeof x !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x)) return false;
+  const [a, m, d] = x.split("-").map(Number), f = new Date(Date.UTC(a, m - 1, d));
+  return f.getUTCMonth() === m - 1 && f.getUTCDate() === d;
+}
 const ID = /^[A-Za-z0-9_-]{1,60}$/;
 const CLAVE = /^[a-z0-9_]{1,40}$/;
 const kb = (n) => `${Math.ceil(n / 1024)} KB`;
@@ -71,7 +76,7 @@ function deLista(x, lista, nombre, errores) {
 function revisarDatos(d, errores) {
   if (!esObjeto(d)) return errores.push("«datos» tiene que decir de dónde salen las cosas.");
   soloClaves(d, CLAVES_DATOS, "«datos»", errores);
-  const de = d.de ?? "cosas";
+  const de = d.de === undefined ? "cosas" : d.de; // null no es «cosas»: se rechaza
   deLista(de, ["cosas", "registros"], "«datos.de»", errores);
   if (de === "registros") {
     if (d.clase === undefined) errores.push(`Para registros falta «datos.clase». Puede ser: ${opciones(CLASES)}.`);
@@ -89,7 +94,7 @@ function revisarDatos(d, errores) {
 function revisarFiltro(f, errores) {
   if (!Array.isArray(f)) return errores.push("«datos.filtro» tiene que ser una lista de condiciones.");
   if (f.length > TOPES.condiciones) return errores.push(`El filtro tiene ${f.length} condiciones; el máximo es ${TOPES.condiciones}.`);
-  f.forEach((c, i) => {
+  Array.from(f).forEach((c, i) => {
     const n = `La condición ${i + 1}`;
     if (!esObjeto(c)) return errores.push(`${n} tiene que tener campo, op y valor.`);
     soloClaves(c, CLAVES_CONDICION, n.toLowerCase(), errores);
@@ -99,6 +104,8 @@ function revisarFiltro(f, errores) {
     if (sinValor && c.valor !== undefined) errores.push(`${n} («${c.op}») no lleva valor.`);
     if (!sinValor && OPERADORES.includes(c.op)) {
       if (c.valor === undefined) errores.push(`${n} no tiene valor.`);
+      else if ((c.op === "desde" || c.op === "hasta") && !esDia(c.valor)) errores.push(`${n} («${c.op}») necesita un día AAAA-MM-DD.`);
+      else if ((c.op === "mayor" || c.op === "menor") && !(typeof c.valor === "number" && Number.isFinite(c.valor))) errores.push(`${n} («${c.op}») necesita un número.`);
       else if (typeof c.valor === "string") texto(c.valor, `El valor de ${n.toLowerCase()}`, errores, { vacio: true });
       else if (!(typeof c.valor === "number" && Number.isFinite(c.valor)) && typeof c.valor !== "boolean" && c.valor !== null)
         errores.push(`El valor de ${n.toLowerCase()} tiene que ser texto, número, sí/no o nada.`);
@@ -132,7 +139,7 @@ function revisarEntradas(es, errores) {
   if (!Array.isArray(es)) return errores.push("«entradas» tiene que ser una lista de preguntas.");
   if (es.length > TOPES.entradas) return errores.push(`Hay ${es.length} entradas; el máximo es ${TOPES.entradas}.`);
   const vistas = new Set();
-  es.forEach((e, i) => {
+  Array.from(es).forEach((e, i) => {
     const n = `la entrada ${i + 1}`;
     if (!esObjeto(e)) return errores.push(`${n[0].toUpperCase() + n.slice(1)} tiene que tener clave y tipo.`);
     soloClaves(e, CLAVES_ENTRADA, n, errores);
@@ -171,7 +178,10 @@ export function validarReceta(r) {
   if (r.autor !== undefined) deLista(r.autor, AUTORES, "«autor»", errores);
   if (r.necesita !== undefined) {
     if (!Array.isArray(r.necesita)) errores.push("«necesita» tiene que ser una lista de conectores.");
-    else for (const c of r.necesita) deLista(c, CONECTORES, "Un conector de «necesita»", errores);
+    else {
+      for (const c of r.necesita) deLista(c, CONECTORES, "Un conector de «necesita»", errores);
+      if (new Set(r.necesita).size !== r.necesita.length) errores.push("«necesita» tiene un conector repetido.");
+    }
   }
   if (r.entradas !== undefined) revisarEntradas(r.entradas, errores);
   return { ok: !errores.length, errores };
@@ -185,7 +195,7 @@ export function validarPagina(bloques) {
   if (bloques.length > TOPES.bloques) return { ok: false, errores: [`La página tiene ${bloques.length} bloques; el máximo es ${TOPES.bloques}.`] };
   if (p > TOPES.pagina) return { ok: false, errores: [`La página pesa ${kb(p)}; el máximo es ${kb(TOPES.pagina)}.`] };
   const errores = [], ids = new Set();
-  bloques.forEach((b, i) => {
+  Array.from(bloques).forEach((b, i) => {
     for (const e of validarReceta(b).errores) errores.push(`Bloque ${i + 1}: ${e}`);
     if (typeof b?.id === "string") {
       if (ids.has(b.id)) errores.push(`Bloque ${i + 1}: el id «${b.id}» ya lo usa otro bloque.`);
@@ -210,7 +220,7 @@ const DE_MUESTRA = {
   archivos: () => ({ carpeta: "aqui", profundidad: "directo", solo: "archivos" }),
   todo: () => ({ carpeta: "aqui", profundidad: "todo", solo: "archivos" }),
   tipo: (clave) => clave && { carpeta: "aqui", profundidad: "todo", categoria: clave },
-  carpeta: (id) => id && { carpeta: id, profundidad: "directo" },
+  carpeta: (id) => id && id !== "aqui" && { carpeta: id, profundidad: "directo" }, // «aqui» es la carpeta abierta: ninguna se llama así
 };
 const COMOS_VIEJOS = ["tarjetas", "fila", "lista", "tablero", "calendario"];
 export function deVistaVieja(seccion) {
