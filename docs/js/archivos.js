@@ -3,6 +3,7 @@
 //   carpeta  lo que puede contener cosas (su tipo tiene "contiene" en la base: área, tópico, proyecto, objetivo...)
 //            o cualquier nodo al que ya le metiste algo. No hay una lista por rama: sale del árbol de la base.
 //   archivo  todo lo demás. Abrirlo muestra su ficha (el panel de siempre, panel.js).
+// Esas reglas y cómo se ve cada cosa están en piezas.js (paso 245).
 // Paso 105: el árbol crece desde aquí: arrastrar para mover (a una carpeta, al árbol o a la ruta), cortar y pegar,
 // «Mover a…» (sirve en el celular), nueva carpeta ahí mismo, y los bordes de las columnas se arrastran.
 // Paso 103: se maneja como el Explorador de Windows. Un clic elige (Ctrl suma, Shift elige un rango), doble clic abre,
@@ -11,7 +12,7 @@
 // se junta al final en «Terminado (n)», cerrado; y arrastrando a la orilla de algo de la misma categoría se reordena
 // (queda en nodos.orden). Soltar en el centro de una carpeta sigue siendo meterlo adentro.
 // Paso 116: cada carpeta (o todas las de una categoría) puede tener su propia vista, armada por secciones
-// (secciones.js). Aquí está qué puede mostrar cada sección (MUESTRA).
+// (secciones.js). Aquí está qué puede mostrar cada sección (MUESTRA, muestrasDe).
 // Sus tres widgets comparten el ctx del apartado (widgets.js):
 //   ctx.carpeta    el id de la carpeta abierta (nada = la raíz, «Todo»)
 //   ctx.elegidos   lo elegido (un Set de ids); ctx.ancla, donde está el cursor; ctx.desde, dónde empieza un rango
@@ -21,56 +22,32 @@
 //   arbol-carpetas        (costado) las carpetas como árbol, que se abren y cierran
 //   carpeta               la carpeta abierta: dónde está y lo que tiene
 //   propiedades-carpeta   (a la derecha) las propiedades de lo elegido, o de la carpeta abierta, para cambiarlas ahí
-import { el, datos, colorDe, colorDeProyecto, cajasDe, porOrden, sinTildes, irA, dia, avisar, escribible, escribiendoEn, flotante } from "./base.js";
+import { el, datos, cajasDe, sinTildes, irA, dia, avisar, escribible, escribiendoEn, flotante } from "./base.js";
 import { mostrarPanel, formulario, editorDePropiedades, tienePropiedad } from "./panel.js";
 import { cambiar, completar, crear, mover, ordenar as guardarOrden, porQueNoVa, cabe } from "./acciones.js";
-import { corto } from "./fechas.js";
+import { corto, hoyTexto } from "./fechas.js";
 import { icono, insignia } from "./dibujos.js";
-import { formaDe, iconoDe } from "./formas.js";
+import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 import { seccion as seccionDeVista, vistaDe, guardarVista as guardarSecciones, editorDeVista } from "./secciones.js";
-
-// ---------- El árbol ----------
-// Lo que hay directo dentro de cada carpeta (null = la raíz: lo que no está dentro de nada).
-// Se calcula una vez por cada carga de datos.
-let cache = { de: null, hijos: new Map() };
-function hijosDe(id = null) {
-  if (cache.de !== datos.nodos) {
-    const hijos = new Map();
-    for (const n of datos.nodos) {
-      const p = datos.padre.get(n.id) ?? null;
-      if (!hijos.has(p)) hijos.set(p, []);
-      hijos.get(p).push(n);
-    }
-    for (const lista of hijos.values()) lista.sort(enOrden);
-    cache = { de: datos.nodos, hijos };
-  }
-  return cache.hijos.get(id) ?? [];
-}
-const tipoDe = (n) => datos.tipo.get(n.tipos.clave);
-const esCarpeta = (n) => !!tipoDe(n)?.contiene || hijosDe(n.id).length > 0;
-// La Bandeja (el área donde cae lo que no tiene lugar, paso 130) va primero: es lo que hay que ordenar.
-const esBandeja = (n) => n.tipos.clave === "area" && n.titulo === "Bandeja" && !datos.padre.has(n.id);
-// Primero la Bandeja, después lo más general (áreas, luego tópicos...), el orden que elegiste (nodos.orden) y el nombre.
-const enOrden = (a, b) => esBandeja(b) - esBandeja(a) || (tipoDe(a)?.orden ?? 999) - (tipoDe(b)?.orden ?? 999) || porOrden(a, b);
-const carpetasDe = (id) => hijosDe(id).filter(esCarpeta);
-const archivosDe = (id) => hijosDe(id).filter((n) => !esCarpeta(n));
-// Todo lo que hay dentro, a cualquier profundidad (para buscar).
-const todoDentro = (id) => hijosDe(id).flatMap((n) => [n, ...todoDentro(n.id)]);
+import { deVistaVieja } from "./receta.js";
+import { armarBloque } from "./bloque.js";
+import { hijosDe, tipoDe, esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, colorDeCosa, cuantas, resumen,
+  donde, tarjetaCarpeta, tarjetaArchivo, filaLista } from "./piezas.js";
 
 // ---------- Lo que puede mostrar una sección de una vista (paso 116) ----------
-// Cada una con su título y sus cosas dentro de la carpeta id. Las que llevan algo después de «:» (tipo:tarea,
-// carpeta:<id>) se arman con eso. Si ya no existe (una carpeta borrada), la sección se salta.
+// El título de cada una. Qué cosas trae lo dice su receta (receta.js deVistaVieja) y las busca consulta.js (paso 245).
+// Las que llevan algo después de «:» (tipo:tarea, carpeta:<id>) se arman con eso.
 const MUESTRA = {
-  carpetas: { nombre: () => "Carpetas", cosas: (id) => carpetasDe(id) },
-  archivos: { nombre: () => "Lo suelto", cosas: (id) => archivosDe(id) },
-  todo: { nombre: () => "Todo lo de adentro", cosas: (id) => todoDentro(id).filter((x) => !esCarpeta(x)) },
-  tipo: { nombre: (clave) => datos.tipo.get(clave)?.nombre ?? clave, cosas: (id, clave) => todoDentro(id).filter((x) => x.tipos.clave === clave) },
-  carpeta: { nombre: (otra) => datos.nodo.get(otra)?.titulo, cosas: (_, otra) => (datos.nodo.has(otra) ? hijosDe(otra) : null) },
+  carpetas: () => "Carpetas",
+  archivos: () => "Lo suelto",
+  todo: () => "Todo lo de adentro",
+  tipo: (clave) => datos.tipo.get(clave)?.nombre ?? clave,
+  carpeta: (otra) => datos.nodo.get(otra)?.titulo ?? "Otra carpeta",
 };
-function muestra(m, id) {
-  const [k, arg] = m.split(/:(.*)/), M = MUESTRA[k], cosas = M?.cosas(id, arg);
-  return cosas && { nombre: M.nombre(arg), cosas };
+function tituloDe(m) {
+  const [k, arg] = m.split(/:(.*)/);
+  return MUESTRA[k]?.(arg);
 }
 // Lo que se puede elegir en esta carpeta: lo general, cada categoría que hay adentro y cada carpeta suya.
 function muestrasDe(n) {
@@ -81,15 +58,6 @@ function muestrasDe(n) {
 }
 // Para empezar a editar una carpeta que no tiene vista: como se ve siempre.
 const DE_SIEMPRE = [{ muestra: "carpetas", como: "tarjetas" }, { muestra: "archivos", como: "tarjetas" }];
-
-// ---------- Cómo se ve cada cosa ----------
-// Una carpeta usa el color de su proyecto o ramo (el que le elegiste, o uno suyo). Los archivos se ven con la forma
-// de su categoría (formas.js, paso 102), con el ícono y el color de su categoría.
-const colorDeCarpeta = (n) => (n ? colorDeProyecto(n.id) : "var(--acento)");
-const colorDeCosa = (n) => (esCarpeta(n) ? colorDeCarpeta(n) : colorDe(n.tipos.clave));
-// «2 carpetas · 14 cosas»
-const cuantas = (k, uno, varios) => k && `${k} ${k === 1 ? uno : varios}`;
-const resumen = (id) => [cuantas(carpetasDe(id).length, "carpeta", "carpetas"), cuantas(archivosDe(id).length, "cosa", "cosas")].filter(Boolean).join(" · ") || "Vacía";
 
 // Si una carpeta tiene su propio apartado, se puede ir a verla completa allá.
 const SU_APARTADO = [
@@ -506,15 +474,20 @@ export function carpetaAbierta(v, ctx) {
 
   // Paso 116: la carpeta armada por secciones (las suyas o, editando, el borrador, con el editor arriba).
   function porVista(n, id, suya) {
-    const ayuda = { esCarpeta, pieza: (x, estilo) => (estilo === "lista" ? filaLista(x) : esCarpeta(x) ? tarjetaCarpeta(x) : tarjetaArchivo(x)) };
-    const secciones = (ctx.editandoVista ?? suya.secciones).map((s) => ({ ...s, ...muestra(s.muestra, id) })).filter((s) => s.cosas);
+    // Paso 245: cada sección es un bloque: su receta, sus cosas y, encima, el orden que elegiste.
+    const bloques = (ctx.editandoVista ?? suya.secciones).flatMap((s) => {
+      const receta = deVistaVieja(s);
+      if (!receta) return [];
+      const b = armarBloque(receta, datos, { hoy: hoyTexto(), aqui: id });
+      return [{ ...b, titulo: tituloDe(s.muestra), cosas: ordenar(b.cosas, ctx.orden) }];
+    });
     const editor = ctx.editandoVista && editorDeVista(ctx.editandoVista, { muestras: muestrasDe(n), tipo: n?.tipos.nombre, actual: suya,
       cambiar: (borrador) => ctx.cambiar({ editandoVista: borrador }),
       guardar: (de, lista = ctx.editandoVista) => { guardarSecciones(n, de, lista); ctx.cambiar({ editandoVista: null }); },
       cancelar: () => ctx.cambiar({ editandoVista: null }) });
     cuerpo.dataset.vista = "secciones";
-    cuerpo.replaceChildren(editor || "", ...secciones.map((s) => seccionDeVista(s.nombre, ordenar(s.cosas, ctx.orden), s.como, ayuda)));
-    total = new Set(secciones.flatMap((s) => s.cosas.map((x) => x.id))).size;
+    cuerpo.replaceChildren(editor || "", ...bloques.map((b) => seccionDeVista(b.titulo, b)));
+    total = new Set(bloques.flatMap((b) => b.cosas.map((x) => x.id))).size;
   }
 
   // «+ Carpeta»: con una sola clase posible la crea al tiro; con varias, pregunta cuál.
@@ -574,32 +547,6 @@ export function carpetaAbierta(v, ctx) {
         f.style.setProperty("--c", colorDeCosa(x));
         return f;
       }))));
-  }
-  // Buscando, cada cosa dice dónde está (su caja), porque puede venir de más adentro.
-  function donde(x, buscando) {
-    return buscando ? datos.nodo.get(datos.padre.get(x.id))?.titulo : null;
-  }
-  function tarjetaCarpeta(x, buscando) {
-    const t = el("button", { className: "tarjeta-carpeta", tabIndex: -1 }, icono(iconoDe(x)), el("b", { textContent: x.titulo }),
-      el("small", { textContent: [donde(x, buscando) ?? x.tipos.nombre, resumen(x.id)].join(" · ") }));
-    t.dataset.id = x.id;
-    t.style.setProperty("--c", colorDeCarpeta(x));
-    t.classList.toggle("bandeja", esBandeja(x) && hijosDe(x.id).length > 0); // tiene cosas por ordenar: se nota
-    return t;
-  }
-  // La forma de su categoría; tocarla elige (abrir es con doble clic). Buscando, va con dónde está arriba.
-  function tarjetaArchivo(x, buscando) {
-    const forma = formaDe(x, { tocar: null }), lugar = donde(x, buscando);
-    const t = lugar ? el("div", { className: "con-lugar" }, el("small", { textContent: "En " + lugar }), forma) : forma;
-    t.dataset.id = x.id;
-    return t;
-  }
-  function filaLista(x, buscando) {
-    const f = el("button", { className: "fila-lista", tabIndex: -1, title: donde(x, buscando) ? "En " + donde(x, buscando) : "" }, icono(iconoDe(x)), el("span", { textContent: x.titulo }));
-    f.dataset.id = x.id;
-    f.classList.toggle("es-carpeta", esCarpeta(x));
-    f.style.setProperty("--c", colorDeCosa(x));
-    return f;
   }
 }
 

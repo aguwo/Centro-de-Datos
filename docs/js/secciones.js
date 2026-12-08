@@ -1,28 +1,30 @@
 // Paso 116: las vistas por carpeta. Cada carpeta de Archivos se puede armar por secciones, de arriba hacia abajo.
-// En cada sección eliges qué muestra (eso lo sabe archivos.js: sus carpetas, lo suelto, todas las tareas de
-// adentro...) y cómo se ve (eso está aquí, en COMO).
+// En cada sección eliges qué muestra (sus carpetas, lo suelto, todas las tareas de adentro...: archivos.js muestrasDe)
+// y cómo se ve (eso está aquí, en COMO). Desde el paso 245 cada sección es un bloque: su receta (receta.js), sus
+// cosas (bloque.js) y el dibujo de aquí, con las piezas de piezas.js.
 // Se guardan en tu cuenta, en la tabla disposiciones (la misma de los apartados), con la llave carpeta:<id> para
 // una carpeta o tipo:<clave> para todas las de una categoría. Una carpeta sin vista propia usa la de su categoría
 // y, si tampoco hay, la de siempre. Todo es genérico: ninguna carpeta tiene código propio, y una manera nueva de
 // verse es una entrada más en COMO.
 import { el, datos, db, escribir, dia } from "./base.js";
 import { hoyTexto } from "./fechas.js";
+import { pieza, esCarpeta } from "./piezas.js";
 
 // ---------- Cómo se ve una sección ----------
-// dibujar(cosas, { pieza, esCarpeta }): pieza(x) es la tarjeta o la forma de la cosa, y pieza(x, "lista") su fila.
+// dibujar(cosas): pieza(x) es la tarjeta o la forma de la cosa, y pieza(x, "lista") su fila.
 const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"]; // el orden de las columnas del tablero
 export const COMO = {
-  tarjetas: { nombre: "Tarjetas", dibujar: (cosas, { pieza, esCarpeta }) => el("div", { className: "tarjetas-seccion" },
+  tarjetas: { nombre: "Tarjetas", dibujar: (cosas) => el("div", { className: "tarjetas-seccion" },
     ...[cosas.filter(esCarpeta), cosas.filter((x) => !esCarpeta(x))].filter((xs) => xs.length)
       .map((xs) => el("div", { className: esCarpeta(xs[0]) ? "carpetas" : "archivos" }, ...xs.map((x) => pieza(x))))) },
-  fila: { nombre: "Fila que se desliza", dibujar: (cosas, { pieza }) => el("div", { className: "fila-seccion" }, ...cosas.map((x) => pieza(x))) },
-  lista: { nombre: "Lista", dibujar: (cosas, { pieza }) => el("div", { className: "lista-archivos" }, ...cosas.map((x) => pieza(x, "lista"))) },
+  fila: { nombre: "Fila que se desliza", dibujar: (cosas) => el("div", { className: "fila-seccion" }, ...cosas.map((x) => pieza(x))) },
+  lista: { nombre: "Lista", dibujar: (cosas) => el("div", { className: "lista-archivos" }, ...cosas.map((x) => pieza(x, "lista"))) },
   tablero: { nombre: "Tablero por estado", dibujar: tablero },
   calendario: { nombre: "Calendario", dibujar: calendario },
 };
 
 // Una columna por estado, en el orden de siempre (los estados raros al final).
-function tablero(cosas, { pieza }) {
+function tablero(cosas) {
   const grupos = Map.groupBy(cosas, (x) => x.estado ?? "Sin estado");
   const lugar = (e) => (ESTADOS.includes(e) ? ESTADOS.indexOf(e) : ESTADOS.length);
   return el("div", { className: "tablero-seccion" }, ...[...grupos.keys()].sort((a, b) => lugar(a) - lugar(b)).map((e) =>
@@ -31,7 +33,7 @@ function tablero(cosas, { pieza }) {
 
 // Cinco semanas desde el lunes de esta, con cada cosa en su día. Lo que tiene fecha fuera de ellas se cuenta abajo.
 const SEMANAS = 5;
-function calendario(cosas, { pieza }) {
+function calendario(cosas) {
   const hoy = hoyTexto(), lunes = new Date(hoy + "T12:00:00");
   lunes.setDate(lunes.getDate() - (lunes.getDay() + 6) % 7);
   const dias = Array.from({ length: SEMANAS * 7 }, (_, i) => new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + i).toLocaleDateString("sv-SE"));
@@ -44,10 +46,13 @@ function calendario(cosas, { pieza }) {
     fuera ? el("p", { className: "fuera-seccion", textContent: `${fuera} más con fecha fuera de estas ${SEMANAS} semanas` }) : "");
 }
 
-// Una sección con su título y cuántas tiene.
-export const seccion = (titulo, cosas, como, ayuda) => el("section", { className: "grupo-carpeta" },
-  el("h4", {}, titulo, el("small", { textContent: cosas.length })),
-  cosas.length ? COMO[como].dibujar(cosas, ayuda) : el("p", { className: "nada-seccion", textContent: "Nada todavía." }));
+// Un bloque ya armado (bloque.js), con su título y cuántas tiene. Si no se puede dibujar, dice por qué en su lugar.
+export function seccion(titulo, { cosas, como, problemas, avisos }) {
+  const nota = (textContent) => el("p", { className: "nada-seccion", textContent });
+  return el("section", { className: "grupo-carpeta" },
+    el("h4", {}, titulo, problemas.length ? "" : el("small", { textContent: cosas.length })),
+    ...(problemas.length ? problemas.map(nota) : [...avisos.map(nota), cosas.length ? COMO[como].dibujar(cosas) : nota("Nada todavía.")]));
+}
 
 // ---------- Dónde se guarda ----------
 const LLAVE = { carpeta: (n) => "carpeta:" + (n?.id ?? "todo"), tipo: (n) => "tipo:" + n?.tipos.clave };

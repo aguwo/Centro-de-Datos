@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 244, el 8 de diciembre de 2026.
+Pasos 242 a 245, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.3 · 8 de diciembre de 2026 · Los bloques ya se dibujan
+
+- Fase 1 · B1a: un bloque ya se dibuja desde su receta (lista, tarjetas, fila, tablero y calendario). Las vistas por carpeta de siempre pasan por ahí y se ven igual.
+- Las tarjetas y filas salieron de `archivos.js` a `piezas.js`; `bloque.js` (sin DOM) va de la receta a las cosas.
+- Si una sección apunta a una carpeta que archivaste, ahora lo dice en su lugar (antes desaparecía).
 
 ### v0.13.2 · 8 de diciembre de 2026 · La consulta de un bloque: de la receta a los datos
 

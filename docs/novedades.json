@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.3",
+    "fecha": "2026-12-08",
+    "titulo": "Los bloques ya se dibujan",
+    "texto": "Por dentro: las carpetas con vista propia ahora se dibujan con los bloques nuevos. Se ven como antes; la diferencia: si una sección apunta a una carpeta que archivaste, ahora lo dice en vez de desaparecer.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.2",
     "fecha": "2026-12-08",
     "titulo": "La consulta de un bloque: de la receta a los datos",
