@@ -1,10 +1,18 @@
 [
   {
-    "version": "0.12.35",
-    "fecha": "2026-12-07",
+    "version": "0.12.37",
+    "fecha": "2026-12-08",
     "titulo": "Safari ya muestra el escritorio",
     "texto": "En Safari (Mac, iPhone en modo escritorio o iPad), el escritorio a veces se veía vacío, solo con la foto: las ventanas quedaban fuera de la pantalla. Ahora se ven donde corresponde.",
     "importancia": "normal"
+  },
+  {
+    "version": "0.12.36",
+    "fecha": "2026-12-08",
+    "titulo": "Estilo Libreta: papel y tinta, a elección en Ajustes",
+    "texto": "Hay un estilo nuevo para la web, Libreta: papel y tinta, sin foto de fondo, con los títulos en serif y el color solo en lo importante. Se elige en Ajustes → Apariencia → Estilo, y puedes volver a «Ventana a casa» cuando quieras sin perder tu foto ni tus colores.",
+    "importancia": "destacada",
+    "foto": "novedades/v0-12-36.webp"
   },
   {
     "version": "0.12.34",

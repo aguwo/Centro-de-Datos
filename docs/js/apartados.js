@@ -182,7 +182,7 @@ export const APARTADOS = [
         const p = datos.perfiles.get(datos.yo);
         return { detalle: p?.usuario ? "@" + p.usuario : "Tu foto, tu @usuario y salir" };
       } }, { widgets: ["cuenta"] },
-      { bloque: "Apariencia", icono: "sol", inicio: true, resumen: () => ({ detalle: "Modo, color, fondo y letra" }) }, { widgets: ["modo", "fondo", "ventanas"] },
+      { bloque: "Apariencia", icono: "sol", inicio: true, resumen: () => ({ detalle: "Estilo, modo, color, fondo y letra" }) }, { widgets: ["modo", "fondo", "ventanas"] },
       { bloque: "Barra y escritorio", icono: "escritorio", resumen: () => ({ detalle: "La barra lateral y sus vistas" }) }, { widgets: ["barra", "vistas"] },
       { bloque: "Tu asistente", icono: "martita", resumen: () => ({ detalle: asistente().nombre }) }, { widgets: ["tu-asistente"] },
       { bloque: "Tu IA", icono: "red", resumen: () => ({ detalle: "Claude, ChatGPT u otra" }) }, { widgets: ["tu-ia"] },

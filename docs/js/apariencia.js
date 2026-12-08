@@ -7,9 +7,17 @@ import { db, avisar, el } from "./base.js";
 import { icono } from "./dibujos.js";
 
 // Lo de siempre: cómo se ve si nunca tocaste nada. null = lo decide el modo (ej. cuánto se oscurece la foto).
-export const DE_SIEMPRE = { tema: "auto", tono: null, fondo: "paisaje", oscurecer: null, mover: true, opacidad: 1, desenfoque: 28, radio: 16, letra: "Inter", zoom: 1, minimapa: "miniatura",
+export const DE_SIEMPRE = { estilo: "ventana", tema: "auto", tono: null, fondo: "paisaje", oscurecer: null, mover: true, opacidad: 1, desenfoque: 28, radio: 16, letra: "Inter", zoom: 1, minimapa: "miniatura",
   barra: "iconos", ocultos: [], orden: [], retraida: false, comportamiento: "fija" };
 
+// Paso 240: los dos estilos de la web. «Ventana a casa» es el de vidrio sobre una foto; «Libreta» es papel y tinta,
+// sin foto ni vidrio (estilos.css, :root[data-estilo="libreta"]). Cada uno trae su color y su letra de siempre
+// (tono y letra: los que valen mientras no elijas otros) y Libreta baja además su serif para los títulos.
+export const ESTILOS = {
+  ventana: { nombre: "Ventana a casa", detalle: "Vidrio sobre una foto", tono: "#2f7a4c", letra: "Inter" },
+  libreta: { nombre: "Libreta", detalle: "Papel y tinta, sin foto. Los títulos van en serif.", tono: "#2563a8", letra: "Instrument Sans" },
+};
+const LETRAS_DEL_ESTILO = { libreta: ["Instrument Sans", "Newsreader"] };
 export const TEMAS = { auto: "Automático", claro: "Claro", oscuro: "Oscuro" };
 // Los colores de acento (todos se leen bien con letra blanca encima). También se puede elegir cualquier otro.
 export const TONOS = { "#2f7a4c": "Verde", "#2563a8": "Azul", "#0f7a7a": "Turquesa", "#6d4bb8": "Violeta",
@@ -58,6 +66,7 @@ const FOTOS = { fondo: { local: "apariencia-foto", base: "foto-de-fondo" }, perf
 function limpiar(x) {
   const p = Object.fromEntries(Object.entries(DE_SIEMPRE).map(([k, d]) =>
     [k, x?.[k] !== undefined && (d === null ? ["string", "number"].includes(typeof x[k]) : typeof x[k] === typeof d) ? x[k] : d]));
+  if (!ESTILOS[p.estilo]) p.estilo = DE_SIEMPRE.estilo;
   if (!TEMAS[p.tema]) p.tema = DE_SIEMPRE.tema;
   if (!FONDOS[p.fondo]) p.fondo = DE_SIEMPRE.fondo;
   if (!(p.letra in LETRAS)) p.letra = DE_SIEMPRE.letra;
@@ -89,8 +98,9 @@ function aplicar() {
   const r = document.documentElement, p = elegido;
   const poner = (variable, valor, siempre) => (valor == null || valor === siempre ? r.style.removeProperty(variable) : r.style.setProperty(variable, valor));
   const tema = p.tema === "oscuro" || (p.tema === "auto" && sistemaOscuro.matches) ? "oscuro" : "claro";
-  const cambioElTema = r.dataset.tema !== tema;
+  const cambioElTema = r.dataset.tema !== tema || r.dataset.estilo !== p.estilo;
   r.dataset.tema = tema;
+  r.dataset.estilo = p.estilo;
   poner("--tono", p.tono);
   poner("--foto", cssDelFondo(p.fondo) ?? FONDOS.paisaje.css, FONDOS.paisaje.css);
   poner("--oscurecer", p.oscurecer);
@@ -105,14 +115,17 @@ function aplicar() {
   r.dataset.minimapa = p.minimapa;
   r.classList.toggle("barra-retraida", p.retraida);
   bajarLetra(LETRAS[p.letra]);
-  // El mapa lee los colores al dibujarse: si cambió el modo, que se vuelva a dibujar todo (lo atiende main.js).
+  for (const nombre of LETRAS_DEL_ESTILO[p.estilo] ?? []) bajarLetra(nombre);
+  // El mapa lee los colores al dibujarse: si cambió el modo o el estilo, que se vuelva a dibujar todo (lo atiende main.js).
   if (cambioElTema) document.dispatchEvent(new Event("apariencia"));
   document.dispatchEvent(new Event("barra")); // carcasa.js vuelve a armar la barra (botones y orden)
 }
 function bajarLetra(nombre) {
   if (!nombre || nombre === "Inter" || document.querySelector(`link[data-letra="${nombre}"]`)) return;
-  document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", dataset: { letra: nombre },
-    href: `https://fonts.googleapis.com/css2?family=${nombre.replaceAll(" ", "+")}:wght@400;500;600;700&display=swap` }));
+  const link = Object.assign(document.createElement("link"), { rel: "stylesheet",
+    href: `https://fonts.googleapis.com/css2?family=${nombre.replaceAll(" ", "+")}:wght@400;500;600;700&display=swap` });
+  link.dataset.letra = nombre; // dataset no se puede asignar entero (Object.assign falla)
+  document.head.append(link);
 }
 sistemaOscuro.addEventListener("change", aplicar); // en Automático, sigue a tu equipo cuando cambia
 aplicar();
@@ -133,7 +146,7 @@ export function ponerFoto(cual, dataUrl) {
   if (cual === "fondo") cambiar({ fondo: dataUrl ? "propia" : elegido.fondo === "propia" ? "paisaje" : elegido.fondo });
   else aplicar();
 }
-export const volverALoDeSiempre = () => cambiar(DE_SIEMPRE);
+export const volverALoDeSiempre = () => cambiar({ ...DE_SIEMPRE, estilo: elegido.estilo }); // el estilo se queda
 
 // Achica una imagen elegida a 2560 px de ancho como máximo y la devuelve como JPEG en texto (data:...).
 // Así una foto del celular de 8 MB queda en unos 300 KB, que caben en el navegador y en la base.
