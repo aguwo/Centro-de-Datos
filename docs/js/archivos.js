@@ -31,6 +31,7 @@ import { menuEn } from "./menu.js";
 import { esPagina, abrirPagina, opcionesDePagina } from "./pagina.js";
 import { hijosDe, tipoDe, esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, colorDeCosa, cuantas, resumen,
   donde, tarjetaCarpeta, tarjetaArchivo, filaLista } from "./piezas.js";
+import { CARPETA_ARRASTRADA } from "./mover-paginas.js";
 
 // Si una carpeta tiene su propio apartado, se puede ir a verla completa allá.
 const SU_APARTADO = [
@@ -105,6 +106,8 @@ function arrastrable(raiz, ctx) {
     llevando = ctx.elegidos?.has(id) ? [...ctx.elegidos] : [id];
     e.dataTransfer.effectAllowed = "move";
     e.dataTransfer.setData("text/plain", llevando.map((x) => datos.nodo.get(x)?.titulo).join("\n"));
+    // Paso 252: una sola carpeta también se puede dejar en la barra lateral, para volverla página (mover-paginas.js).
+    if (llevando.length === 1 && datos.nodo.get(llevando[0]) && esCarpeta(datos.nodo.get(llevando[0]))) e.dataTransfer.setData(CARPETA_ARRASTRADA, llevando[0]);
   });
   raiz.addEventListener("dragend", () => { llevando = []; marcarSobre(null); });
 }

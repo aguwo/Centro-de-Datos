@@ -5,7 +5,7 @@
 // Una sección guardada en disposiciones es { muestra, como } (paso 116) y, desde aquí, además lo que se elige
 // tocando: periodo, filtro (condiciones de receta.js), calculo ({ que, campo }) y tabla ({ orden: { col, al },
 // agrupar: col, calculos: { col: que } }). Lo que no está es «como siempre».
-import { deVistaVieja, validarReceta, CALCULOS } from "./receta.js";
+import { deVistaVieja, validarReceta, CALCULOS, TOPES } from "./receta.js";
 import { cifraValida, TIPOS_DE_GRAFICO } from "./resumenes.js";
 
 const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -121,6 +121,38 @@ export const NOMBRE_DE_PERIODO = { todo: "Todo", hoy: "Hoy", semana: "Esta seman
 // una en el celular no pisa las que marcaste en el computador. Su vista va aparte (carpeta:<id>), así no se pierde.
 export const llaveDePagina = (id) => "pagina:" + id;
 export const idsDePaginas = (disposiciones) => [...disposiciones.keys()].filter((k) => k.startsWith("pagina:")).map((k) => k.slice("pagina:".length));
+
+// Paso 252: el orden de la barra va en una sola fila aparte (la lista de ids). Si dos aparatos la guardan a la vez
+// se pierde un orden, nunca una página: cuáles son páginas lo sigue diciendo cada fila pagina:<id>.
+export const LLAVE_DE_ORDEN = "orden-paginas";
+// Las que tienen lugar guardado, en ese orden; las demás al final, por nombre.
+export function enSuOrden(nodos, orden = []) {
+  const lugar = new Map(orden.map((id, i) => [id, i]));
+  return [...nodos].sort((a, b) => (lugar.get(a.id) ?? Infinity) - (lugar.get(b.id) ?? Infinity) || a.titulo.localeCompare(b.titulo, "es"));
+}
+// visibles con id puesto en ese lugar (contando sin él).
+export function conPagina(visibles, id, lugar) {
+  const sin = visibles.filter((x) => x !== id);
+  sin.splice(Math.max(0, Math.min(lugar, sin.length)), 0, id);
+  return sin;
+}
+// Lo que se guarda: lo que se ve, y lo que no (archivada, o quitada de la barra) detrás de la misma que antes, para
+// que al volver quede en su lugar.
+export function ordenNuevo(orden, visibles) {
+  const seVe = new Set(visibles), nuevo = [...visibles];
+  orden.forEach((id, i) => { if (!seVe.has(id)) nuevo.splice(i ? nuevo.indexOf(orden[i - 1]) + 1 : 0, 0, id); });
+  return nuevo;
+}
+
+// ---------- Los topes de una página (paso 252) ----------
+// Los mismos de la receta (receta.js TOPES), contados sobre lo que se guarda. Nada se recorta solo: no se guarda.
+export function topeDeVista(secciones) {
+  const sobran = secciones.length - TOPES.bloques;
+  if (sobran > 0) return `Una página lleva hasta ${TOPES.bloques} bloques y esta tiene ${secciones.length}. Quita ${sobran} para guardarla.`;
+  const peso = new TextEncoder().encode(JSON.stringify(secciones)).length;
+  if (peso > TOPES.pagina) return `Esta página pesa ${Math.ceil(peso / 1024)} KB y el máximo es ${TOPES.pagina / 1024} KB. Quita algún bloque para guardarla.`;
+  return null;
+}
 
 // ---------- La vista de fábrica ----------
 // Cada categoría trae cómo se ve; la que no está aquí (también las tuyas), en lista.

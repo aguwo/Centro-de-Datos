@@ -7,7 +7,7 @@
 // y, si tampoco hay, la de fábrica. Todo es genérico: ninguna carpeta tiene código propio, y una manera nueva de
 // verse es una entrada más en COMO (y su dibujo, nombre y frase en galeria-formas.js).
 // Paso 251: la página es una grilla de bloques (grilla.js) y sus controles solo salen con «Editar página».
-import { el, datos, db, escribir, dia } from "./base.js";
+import { el, datos, db, escribir, dia, avisar } from "./base.js";
 import { hoyTexto } from "./fechas.js";
 import { pieza, esCarpeta } from "./piezas.js";
 import { tabla } from "./vista-tabla.js";
@@ -17,7 +17,7 @@ import { menuEn } from "./menu.js";
 import { columnasDe, calculosDe, totalDe, NOMBRE_DE_CALCULO } from "./tabla.js";
 import { PERIODOS } from "./receta.js";
 import { FORMAS, dibujoDe, elegirForma } from "./galeria-formas.js";
-import { limpiarSecciones, filtrosDe, mismaCondicion, alternarFiltro, nombreDeCondicion, NOMBRE_DE_PERIODO } from "./vista-carpeta.js";
+import { limpiarSecciones, topeDeVista, filtrosDe, mismaCondicion, alternarFiltro, nombreDeCondicion, NOMBRE_DE_PERIODO } from "./vista-carpeta.js";
 
 // ---------- Cómo se ve una sección ----------
 // dibujar(cosas, extra): extra es lo que la tabla necesita además (vista-tabla.js) y, desde el 251, el tamaño del bloque
@@ -188,7 +188,10 @@ export function vistaDe(n) {
 }
 // Guarda la vista para esta carpeta o para todas las de su categoría. Al guardarla para la categoría se quita la
 // propia de esta carpeta (si no, la taparía). Sin secciones, se borra: vuelve a la de siempre (o a la de su categoría).
+// Paso 252: si pasa los topes no guarda nada, avisa y devuelve false.
 export function guardarVista(n, de, secciones) {
+  const tope = secciones?.length && topeDeVista(secciones);
+  if (tope) { avisar(tope); return false; }
   if (de === "tipo") borrar(LLAVE.carpeta(n));
   const llave = LLAVE[de](n);
   if (!secciones?.length) return borrar(llave);

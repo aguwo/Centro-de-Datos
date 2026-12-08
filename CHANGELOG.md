@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 251, el 8 de diciembre de 2026.
+Pasos 242 a 252, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.10 · 8 de diciembre de 2026 · Ordena las páginas de la barra como quieras
+
+- Fase 1 · B3 (primera parte): las páginas de la barra se ordenan a mano. Arrastra una (en el celular, mantén el dedo un momento) y una línea muestra dónde cae; Esc la deja donde estaba. Con el teclado: Alt + flechas.
+- Clic derecho (o dejar el dedo apretado) en una página: Ver en Archivos, Subir, Bajar, **Nombre, ícono y color…** y Quitar de la barra, con Deshacer (vuelve a su lugar). El color tiñe su ícono.
+- Arrastra una carpeta de Archivos a la barra para volverla página, en el lugar donde la sueltes (solo con mouse).
+- Una vista admite hasta 30 bloques y 64 KB: si te pasas no se guarda nada, avisa y sigues editando.
+- Sin SQL y sin interruptor: el orden va en una fila nueva de `disposiciones` (`orden-paginas`). En otro aparato se ve al recargar.
 
 ### v0.13.9 · 8 de diciembre de 2026 · Editar página: bloques que se mueven y estiran como widgets
 

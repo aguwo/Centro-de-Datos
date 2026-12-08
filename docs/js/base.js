@@ -204,7 +204,7 @@ export const sinLoQueYaSeVe = (texto, yaSeVe) => texto.replace(/\s*\(([^()]*)\)/
 // Colores para distinguir cosas del mismo tipo (proyectos, calendarios).
 export const PALETA = ["#3b82f6", "#22c55e", "#ec4899", "#f97316", "#8b5cf6", "#14b8a6", "#ef4444", "#a16207"];
 // Sus nombres, en el mismo orden: son las opciones de la propiedad "Color" de tópicos y proyectos (paso 54).
-const NOMBRES = ["Azul", "Verde", "Rosado", "Naranjo", "Morado", "Turquesa", "Rojo", "Café"];
+export const NOMBRES = ["Azul", "Verde", "Rosado", "Naranjo", "Morado", "Turquesa", "Rojo", "Café"];
 const suyo = (id) => [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % PALETA.length;
 const elegido = (n) => NOMBRES.indexOf(n?.props?.color); // -1 si no eligió
 // Un color por proyecto o tópico. Si le elegiste uno (props.color), ese. Si no, parte de "su" color (sale de su id)

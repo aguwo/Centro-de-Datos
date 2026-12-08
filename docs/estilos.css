@@ -330,6 +330,36 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .con-escritorio .dock .paginas-barra button { flex: none; }
 :is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .paginas-barra { align-items: center; }
 :is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .paginas-barra .etiqueta { display: none; }
+/* Paso 252: ordenar las páginas arrastrando (mover-paginas.js). El color elegido tiñe solo el ícono. */
+.dock button[data-pagina] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.dock button.con-color > .icono { color: var(--c); }
+[data-barra="isla"] .con-escritorio .dock button.con-color[aria-current="page"] > .icono { color: inherit; } /* sobre el círculo de acento */
+.dock button.pagina-levantada { opacity: .35; }
+.dock.ordenando { cursor: grabbing; }
+.dock.ordenando button { cursor: grabbing; }
+/* Mientras arrastras, los globos de la barra se apagan (en las barras que los usan). */
+:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock.ordenando button .etiqueta, body:not(.con-escritorio) .dock.ordenando button .etiqueta { opacity: 0; }
+.dock.recibe { outline: 2px dashed var(--acento); outline-offset: -4px; }
+.copia-pagina { position: fixed; z-index: var(--capa-arrastre); display: flex; align-items: center; gap: var(--espacio-2); max-width: 220px; padding: var(--espacio-2) var(--espacio-3);
+  border-radius: var(--radio-m); box-shadow: var(--borde-luz), var(--sombra-l); pointer-events: none; transform: translate(14px, -50%); font-size: var(--letra-s); }
+.copia-pagina .icono { flex: none; width: 20px; height: 20px; color: var(--c, currentColor); }
+.copia-pagina span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (hover: none) { .copia-pagina { transform: translate(-50%, calc(-100% - 28px)); } } /* con el dedo, encima de él */
+.linea-paginas { position: fixed; z-index: var(--capa-arrastre); border-radius: var(--pildora); background: var(--acento); pointer-events: none; }
+.linea-paginas[data-eje="vertical"] { height: 2px; translate: 0 -1px; }
+.linea-paginas[data-eje="horizontal"] { width: 2px; translate: -1px 0; }
+/* Nombre, ícono y color de una página (apariencia-pagina.js) */
+.dialogo form.apariencia-pagina { padding: 0; } /* el margen ya lo pone la ventana */
+.apariencia-pagina .opciones-pagina { display: flex; flex-wrap: wrap; gap: var(--espacio-1); margin: 0; padding: 0; border: 0; }
+.apariencia-pagina legend { margin-bottom: var(--espacio-2); padding: 0; font-size: var(--letra-s); color: var(--suave); }
+.opcion-pagina { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radio-s); cursor: pointer; }
+.opcion-pagina input { position: absolute; inset: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.opcion-pagina .icono { width: 22px; height: 22px; }
+.opcion-pagina:has(:checked) { background: color-mix(in srgb, var(--acento) 16%, transparent); box-shadow: inset 0 0 0 2px var(--acento); }
+.opcion-pagina:has(:focus-visible) { outline: 2px solid var(--acento); outline-offset: 2px; }
+@media (hover: hover) { .opcion-pagina:hover { background: var(--resalte); } }
+.punto-color { width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
+.punto-color.sin-color { background: none; border: 2px dashed var(--suave); }
 [data-barra="isla"] .con-escritorio .dock { max-height: calc(100% - 24px); }
 .con-escritorio .dock .pie { display: flex; flex-direction: column; align-items: stretch; gap: 2px; margin-top: auto; }
 
