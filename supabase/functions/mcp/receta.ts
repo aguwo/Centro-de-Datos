@@ -12,6 +12,8 @@
 //   autor     tu | martita | claude | chatgpt | paquete · necesita: conectores (["correo"])
 //   entradas  preguntas al instalar: [{ clave, tipo: categoria | numero | dia | conector, pregunta, defecto }]
 
+import { validarFormula } from "./formulas.ts";
+
 // deno-lint-ignore no-explicit-any
 type Obj = Record<string, any>;
 export type Receta = Obj;
@@ -131,10 +133,10 @@ function revisarCalcular(c: unknown, errores: string[]) {
   deLista(c.que, CALCULOS, "«calcular.que»", errores);
   if (c.campo !== undefined) texto(c.campo, "«calcular.campo»", errores);
   else if (CON_CAMPO.includes(c.que)) errores.push(`Para «${c.que}» falta «calcular.campo».`);
-  // La fórmula se guarda como texto; qué dice lo revisa formulas.js (A2). Aquí solo el largo.
+  // La fórmula se guarda como texto y la lee formulas.ts (paso 243): el largo, los niveles, las funciones y los signos.
   if (c.que === "formula") {
     if (c.formula === undefined) errores.push("Falta la fórmula en «calcular.formula».");
-    else texto(c.formula, "La fórmula", errores, { tope: TOPES.formula });
+    else errores.push(...validarFormula(c.formula).errores);
   } else if (c.formula !== undefined) errores.push("«calcular.formula» solo va con que: «formula».");
 }
 

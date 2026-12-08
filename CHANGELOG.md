@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 242, el 8 de diciembre de 2026.
+Pasos 242 a 243, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.1 · 8 de diciembre de 2026 · Fórmulas
+
+- Por dentro: los bloques entienden fórmulas en español, como `prop("Kilos") * 2`, `si(prop("Kilos") > 50, "mucho", "poco")` o `dias_entre(hoy(), prop("Fecha"))`. Tienen cuentas, comparaciones y las funciones si, y, o, hoy, dias_entre, sumar_dias, redondear, unir y largo.
+- Si una fórmula tiene un error, se explica con palabras simples y en su celda (por ejemplo, «No se puede dividir por cero.»). Las demás celdas se siguen calculando.
+- Los cálculos de siempre (total, promedio, cuántos, % y días que faltan) ahora son fórmulas con nombre.
+- Una fórmula solo puede leer la cosa que calcula, tiene hasta 500 letras y 12 niveles de paréntesis, y nunca se ejecuta como código.
+- Todavía no cambia nada de lo que ves.
 
 ### v0.13.0 · 8 de diciembre de 2026 · La receta de un bloque
 

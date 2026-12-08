@@ -14,6 +14,8 @@
 //   autor     tu | martita | claude | chatgpt | paquete · necesita: conectores (["correo"])
 //   entradas  preguntas al instalar: [{ clave, tipo: categoria | numero | dia | conector, pregunta, defecto }]
 
+import { validarFormula } from "./formulas.js";
+
 // ---------- Topes (iguales en la web y en el MCP; ver «Plan: Fase 1 por etapas») ----------
 export const TOPES = { bloque: 8 * 1024, pagina: 64 * 1024, bloques: 30, condiciones: 20, texto: 120, formula: 500, entradas: 20 };
 
@@ -128,10 +130,10 @@ function revisarCalcular(c, errores) {
   deLista(c.que, CALCULOS, "«calcular.que»", errores);
   if (c.campo !== undefined) texto(c.campo, "«calcular.campo»", errores);
   else if (CON_CAMPO.includes(c.que)) errores.push(`Para «${c.que}» falta «calcular.campo».`);
-  // La fórmula se guarda como texto; qué dice lo revisa formulas.js (A2). Aquí solo el largo.
+  // La fórmula se guarda como texto y la lee formulas.js (paso 243): el largo, los niveles, las funciones y los signos.
   if (c.que === "formula") {
     if (c.formula === undefined) errores.push("Falta la fórmula en «calcular.formula».");
-    else texto(c.formula, "La fórmula", errores, { tope: TOPES.formula });
+    else errores.push(...validarFormula(c.formula).errores);
   } else if (c.formula !== undefined) errores.push("«calcular.formula» solo va con que: «formula».");
 }
 
