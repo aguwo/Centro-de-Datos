@@ -57,7 +57,7 @@ function botonDeOrden(cual, que, redibujar) {
   const poner = () => {
     const nombre = ORDENES[preferencia()[cual]] ?? ORDENES.fecha;
     b.textContent = nombre + " ▾";
-    b.title = `Orden de ${que}: ${nombre.toLowerCase()}` + (preferencia()[cual] === "mio" ? " (arrastra una sobre otra)" : "");
+    b.title = `Orden de ${que}: ${nombre.toLowerCase()}` + (preferencia()[cual] === "mio" ? " (arrastra una sobre otra del mismo grupo)" : "");
     b.ariaLabel = b.title;
   };
   return [b, poner];

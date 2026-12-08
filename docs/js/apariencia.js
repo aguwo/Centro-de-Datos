@@ -148,7 +148,8 @@ export function ponerFoto(cual, dataUrl) {
   if (cual === "fondo") cambiar({ fondo: dataUrl ? "propia" : elegido.fondo === "propia" ? "paisaje" : elegido.fondo });
   else aplicar();
 }
-export const volverALoDeSiempre = () => cambiar({ ...DE_SIEMPRE, estilo: elegido.estilo }); // el estilo se queda
+export const volverALoDeSiempre = () => cambiar({ ...DE_SIEMPRE, estilo: elegido.estilo, // el estilo se queda, y tu orden de Productividad (paso 254)
+  ordenTareas: elegido.ordenTareas, ordenProyectos: elegido.ordenProyectos, misTareas: elegido.misTareas, misProyectos: elegido.misProyectos });
 
 // Achica una imagen elegida a 2560 px de ancho como máximo y la devuelve como JPEG en texto (data:...).
 // Así una foto del celular de 8 MB queda en unos 300 KB, que caben en el navegador y en la base.
