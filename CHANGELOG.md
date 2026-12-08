@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 247, el 8 de diciembre de 2026.
+Pasos 242 a 248, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.6 · 8 de diciembre de 2026 · Pestañas y chips, y la tabla recuerda lo que eliges
+
+- Fase 1 · B1c: en una carpeta armada por secciones, cada una tiene pestañas (Tarjetas, Fila, Lista, Tabla, Tablero, Calendario) y chips de filtro, período y cálculo. Se guarda al tocar.
+- La Tabla guarda en tu cuenta el orden, los grupos y los totales que elegiste: siguen ahí al recargar o en otro equipo.
+- «De fábrica», junto a Íconos, Lista y Detalles: arma la carpeta según lo que tiene adentro. Si tocas algo ahí, queda como la vista de esa carpeta (con «Deshacer»).
+- Las vistas que ya tenías muestran lo mismo que antes. Si la vista es de toda una categoría, lo que elijas vale para todas sus carpetas.
+- Sin SQL: todo va en `disposiciones`. `vista-carpeta.js` (sin DOM, con pruebas) revisa lo guardado y arma la vista de fábrica.
 
 ### v0.13.5 · 8 de diciembre de 2026 · La tabla ya abre sus opciones
 

@@ -10,19 +10,23 @@ import { el, datos, db, escribir, dia } from "./base.js";
 import { hoyTexto } from "./fechas.js";
 import { pieza, esCarpeta } from "./piezas.js";
 import { tabla } from "./vista-tabla.js";
+import { menuEn } from "./menu.js";
+import { columnasDe, calculosDe, totalDe, NOMBRE_DE_CALCULO } from "./tabla.js";
+import { PERIODOS } from "./receta.js";
+import { limpiarSecciones, filtrosDe, mismaCondicion, alternarFiltro, nombreDeCondicion, NOMBRE_DE_PERIODO } from "./vista-carpeta.js";
 
 // ---------- Cómo se ve una sección ----------
 // dibujar(cosas, extra): extra es lo que la tabla necesita además (vista-tabla.js). pieza(x) es la tarjeta o la forma de la cosa, y pieza(x, "lista") su fila.
 const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"]; // el orden de las columnas del tablero
 export const COMO = {
-  tarjetas: { nombre: "Tarjetas", dibujar: (cosas) => el("div", { className: "tarjetas-seccion" },
+  tarjetas: { nombre: "Tarjetas", corto: "Tarjetas", dibujar: (cosas) => el("div", { className: "tarjetas-seccion" },
     ...[cosas.filter(esCarpeta), cosas.filter((x) => !esCarpeta(x))].filter((xs) => xs.length)
       .map((xs) => el("div", { className: esCarpeta(xs[0]) ? "carpetas" : "archivos" }, ...xs.map((x) => pieza(x))))) },
-  fila: { nombre: "Fila que se desliza", dibujar: (cosas) => el("div", { className: "fila-seccion" }, ...cosas.map((x) => pieza(x))) },
-  lista: { nombre: "Lista", dibujar: (cosas) => el("div", { className: "lista-archivos" }, ...cosas.map((x) => pieza(x, "lista"))) },
-  tabla: { nombre: "Tabla", dibujar: tabla },
-  tablero: { nombre: "Tablero por estado", dibujar: tablero },
-  calendario: { nombre: "Calendario", dibujar: calendario },
+  fila: { nombre: "Fila que se desliza", corto: "Fila", dibujar: (cosas) => el("div", { className: "fila-seccion" }, ...cosas.map((x) => pieza(x))) },
+  lista: { nombre: "Lista", corto: "Lista", dibujar: (cosas) => el("div", { className: "lista-archivos" }, ...cosas.map((x) => pieza(x, "lista"))) },
+  tabla: { nombre: "Tabla", corto: "Tabla", dibujar: tabla },
+  tablero: { nombre: "Tablero por estado", corto: "Tablero", dibujar: tablero },
+  calendario: { nombre: "Calendario", corto: "Calendario", dibujar: calendario },
 };
 
 // Una columna por estado, en el orden de siempre (los estados raros al final).
@@ -49,21 +53,67 @@ function calendario(cosas) {
 }
 
 // Un bloque ya armado (bloque.js), con su título y cuántas tiene. Si no se puede dibujar, dice por qué en su lugar.
-export function seccion(titulo, { cosas, como, problemas, avisos }, extra) {
+// barra: sus pestañas y chips (paso 248); van aunque no quede nada, para poder quitar el filtro.
+export function seccion(titulo, { cosas, como, problemas, avisos, todas }, extra, barra = "") {
   const nota = (textContent) => el("p", { className: "nada-seccion", textContent });
   return el("section", { className: "grupo-carpeta" },
     el("h4", {}, titulo, problemas.length ? "" : el("small", { textContent: cosas.length })),
-    ...(problemas.length ? problemas.map(nota) : [...avisos.map(nota), cosas.length ? COMO[como].dibujar(cosas, extra) : nota("Nada todavía.")]));
+    ...(problemas.length ? problemas.map(nota) : [barra, ...avisos.map(nota), cosas.length ? COMO[como].dibujar(cosas, extra) : nota(todas?.length ? "Nada con el filtro o el período elegido." : "Nada todavía.")]));
+}
+
+// ---------- Pestañas y chips ----------
+// Se configura tocando: las pestañas cambian cómo se ve y cada chip abre su menú (filtro, período, qué se calcula).
+// todas: lo que muestra la sección sin filtro ni período (de ahí salen las opciones). cosas: lo que quedó.
+// cambiar(cambio) guarda. llave: para devolverle el teclado al mismo botón al redibujar.
+export function barraDeBloque(s, { todas, cosas, llave, cambiar }) {
+  const cols = columnasDe(todas, (clave) => datos.tipo.get(clave));
+  const nombreDe = (clave) => cols.find((c) => c.clave === clave)?.nombre ?? clave;
+  const marcar = (boton, que) => { boton.dataset.celda = `${llave}|barra|${que}`; return boton; };
+
+  const pestanas = el("div", { className: "pestanas-bloque", role: "group", ariaLabel: "Cómo se ve" }, ...Object.entries(COMO).map(([k, c]) =>
+    marcar(el("button", { type: "button", textContent: c.corto, ariaPressed: String(s.como === k), onclick: () => s.como !== k && cambiar({ como: k }) }), k)));
+
+  const chip = (que, texto, puesto, opciones) => marcar(el("button", { type: "button", className: "chip-bloque" + (puesto ? " puesto" : ""),
+    textContent: texto, ariaHasPopup: "menu", onclick: (e) => menuEn(e, opciones()) }), que);
+
+  const filtro = s.filtro ?? [];
+  const posibles = cols.map(filtrosDe).filter((xs) => xs.length);
+  const conFiltro = posibles.length || filtro.length ? chip("filtro",
+    filtro.length ? filtro.map((c) => nombreDeCondicion(c, nombreDe(c.campo))).join(" · ") : "Filtro", filtro.length, () => [
+      filtro.length && { texto: "Quitar el filtro", hacer: () => cambiar({ filtro: null }) },
+      ...posibles.flatMap((xs) => ["-", ...xs.map((c) => ({ texto: nombreDeCondicion(c, nombreDe(c.campo)),
+        marcado: filtro.some((p) => mismaCondicion(p, c)), hacer: () => cambiar({ filtro: alternarFiltro(filtro, c) }) }))]),
+    ]) : "";
+
+  const periodo = s.periodo ?? "todo";
+  const conFecha = s.periodo !== undefined || todas.some((x) => x.fecha);
+  const conPeriodo = conFecha ? chip("periodo", periodo === "todo" ? "Período" : NOMBRE_DE_PERIODO[periodo] ?? "Entre fechas", periodo !== "todo",
+    () => PERIODOS.map((p) => ({ texto: NOMBRE_DE_PERIODO[p], marcado: periodo === p, hacer: () => cambiar({ periodo: p === "todo" ? null : p }) }))) : "";
+
+  // «Cuántas hay» ya sale en el título: aquí, totales, promedios, porcentajes y días que faltan.
+  const calculables = cols.flatMap((col) => calculosDe(col).filter((que) => que !== "cuantos").map((que) => ({ col, que })));
+  const col = cols.find((c) => c.clave === s.calculo?.campo);
+  const resultado = col ? totalDe(s.calculo.que, col, cosas, (clave) => datos.tipo.get(clave), hoyTexto()) : "";
+  const conCalculo = calculables.length || s.calculo ? chip("calculo", resultado ? `${col.nombre}: ${resultado}` : "Calcular", !!resultado, () => [
+    { texto: "Nada", marcado: !s.calculo, hacer: () => cambiar({ calculo: null }) },
+    ...calculables.map(({ col, que }) => ({ texto: `${NOMBRE_DE_CALCULO[que]}: ${col.nombre}`, marcado: s.calculo?.que === que && s.calculo.campo === col.clave,
+      hacer: () => cambiar({ calculo: { que, campo: col.clave } }) })),
+  ]) : "";
+
+  const barra = el("div", { className: "barra-bloque" }, pestanas, el("div", { className: "chips-bloque" }, conFiltro, conPeriodo, conCalculo));
+  // Como en la tabla: sus botones no le pasan el toque ni el teclado a la carpeta (Enter abriría la ficha).
+  for (const e of ["click", "dblclick", "contextmenu", "keydown"]) barra.addEventListener(e, (ev) => {
+    if (!(ev.type === "keydown" && ev.altKey)) ev.stopPropagation();
+  });
+  return barra;
 }
 
 // ---------- Dónde se guarda ----------
 const LLAVE = { carpeta: (n) => "carpeta:" + (n?.id ?? "todo"), tipo: (n) => "tipo:" + n?.tipos.clave };
-// Lo guardado se revisa: solo secciones con qué mostrar y una manera de verse que existe.
-const limpia = (x) => (Array.isArray(x) ? x.filter((s) => typeof s?.muestra === "string" && COMO[s?.como]).map(({ muestra, como }) => ({ muestra, como })) : []);
 // La vista de una carpeta y de dónde sale ({ secciones, de: "carpeta" | "tipo" }), o null: la de siempre.
 export function vistaDe(n) {
   for (const de of n ? ["carpeta", "tipo"] : ["carpeta"]) {
-    const secciones = limpia(datos.disposiciones.get(LLAVE[de](n)));
+    const secciones = limpiarSecciones(datos.disposiciones.get(LLAVE[de](n)));
     if (secciones.length) return { secciones, de };
   }
   return null;
@@ -77,6 +127,7 @@ export function guardarVista(n, de, secciones) {
   return escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: secciones }, { onConflict: "owner_id,apartado" }),
     () => datos.disposiciones.set(llave, secciones));
 }
+export const borrarVistaDeCarpeta = (n) => borrar(LLAVE.carpeta(n));
 const borrar = (llave) => datos.disposiciones.has(llave) && escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave));
 
 // ---------- Editar la vista ----------
@@ -92,7 +143,7 @@ export function editorDeVista(borrador, { muestras, tipo, actual, cambiar, guard
   return el("div", { className: "editor-vista" },
     ...borrador.map((s, i) => el("div", { className: "seccion-editada" },
       el("span", { className: "numero-seccion", textContent: i + 1 }),
-      selector("Muestra", muestras, s.muestra, (v) => con(i, { muestra: v })),
+      selector("Muestra", muestras, s.muestra, (v) => cambiar(borrador.map((x, j) => (j === i ? { muestra: v, como: x.como } : x)))),
       selector("Cómo", Object.entries(COMO).map(([k, c]) => [k, c.nombre]), s.como, (v) => con(i, { como: v })),
       el("span", { className: "mover-seccion" }, boton("↑", "Subir", () => mover(i, -1), i === 0),
         boton("↓", "Bajar", () => mover(i, 1), i === borrador.length - 1), boton("×", "Quitar", () => cambiar(borrador.filter((_, j) => j !== i)))))),

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.6",
+    "fecha": "2026-12-08",
+    "titulo": "Pestañas y chips, y la tabla recuerda lo que eliges",
+    "texto": "En una carpeta armada por secciones, cambia cómo se ve cada una con sus pestañas y filtra con sus chips. La Tabla ahora guarda el orden, los grupos y los totales. Y prueba «De fábrica», junto a Íconos y Lista.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.5",
     "fecha": "2026-12-08",
     "titulo": "La tabla ya abre sus opciones",
