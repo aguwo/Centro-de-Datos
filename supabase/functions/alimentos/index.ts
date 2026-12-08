@@ -36,7 +36,9 @@ Deno.serve(async (req) => {
   try {
     const q = String((await req.json()).q ?? "").trim().slice(0, 80).replace(/["\\:]/g, " ");
     if (q.length < 2) return Response.json([], { headers: CORS });
-    const chile = await buscar(`${q} countries_tags:"en:chile"`);
+    // Paso 253: su buscador dejó de conocer «countries_tags» y toda la búsqueda fallaba. Si vuelve a cambiar el
+    // nombre del campo, se busca igual en todo el mundo en vez de no traer nada.
+    const chile = await buscar(`${q} countries:"en:chile"`).catch(() => []);
     const todos = chile.length >= CUANTOS ? chile : [...chile, ...(await buscar(q)).filter((x: any) => !chile.some((c: any) => c.codigo === x.codigo))];
     return Response.json(todos.slice(0, CUANTOS), { headers: CORS });
   } catch (e) {

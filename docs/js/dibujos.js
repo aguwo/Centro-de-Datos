@@ -10,6 +10,7 @@
 //   anillo(fraccion, texto)     un anillo de avance de 0 a 1 con un texto al medio (ej. "54%")
 //   pastilla(nombre, texto)     una píldora con un ícono y un texto, para resúmenes y avisos
 //   moverConSuavidad(caja, cambiar)  hace el cambio y lo que tiene data-id viaja de su lugar viejo al nuevo
+//   deslizarDentro(caja, cambiar)    lo mismo para una lista: viajan sin salirse de la caja (paso 253)
 //   resorte(x, vel, meta, rigidez, dt)  un paso de un resorte suave: dónde queda x y con qué velocidad (paso 92)
 //   conResorte(dibujar)    mueve unos números hacia sus metas con resortes y dibuja cada cuadro (paso 98)
 //   curvaDeResorte(rigidez)  el mismo resorte como curva de CSS, para las transiciones (paso 98)
@@ -185,6 +186,26 @@ export function moverConSuavidad(caja, cambiar) {
   nombrar((x) => "m-" + x.dataset.id);
   const t = document.startViewTransition(() => { cambiar(); nombrar((x) => "m-" + x.dataset.id); });
   t.finished.finally(() => nombrar(() => ""));
+}
+
+// Paso 253: como moverConSuavidad, pero dentro de una lista que se desliza (Plan de hoy). View Transitions dibuja el
+// viaje por encima de todo, así que las tarjetas se salían de su ventana; aquí cada una se mueve con transform, en su
+// sitio, y la lista la corta en sus bordes. La escala (zoom de la web y del escritorio) sale de cada elemento.
+export function deslizarDentro(caja, cambiar) {
+  if (!caja.checkVisibility() || matchMedia("(prefers-reduced-motion: reduce)").matches) return cambiar();
+  const lugares = () => new Map([...caja.querySelectorAll("[data-id]")].map((x) => [x.dataset.id, x.getBoundingClientRect()]));
+  const antes = lugares(), arriba = caja.scrollTop;
+  cambiar();
+  caja.scrollTop = arriba;
+  const css = getComputedStyle(document.documentElement);
+  const duration = parseFloat(css.getPropertyValue("--lento")) * 1000 || 400; // --lento está en segundos
+  const easing = css.getPropertyValue("--suave-curva").trim() || "ease";
+  for (const x of caja.querySelectorAll("[data-id]")) {
+    const de = antes.get(x.dataset.id), a = x.getBoundingClientRect();
+    const dy = de ? (de.top - a.top) / (a.height / x.offsetHeight || 1) : 0;
+    if (!de) x.animate({ opacity: [0, getComputedStyle(x).opacity] }, { duration, easing });
+    else if (Math.abs(dy) > 1) x.animate({ transform: [`translateY(${dy}px)`, "none"] }, { duration, easing });
+  }
 }
 
 // Un paso de un resorte amortiguado justo para no pasarse ni rebotar (paso 92, sacado de la cámara del paso 91):
