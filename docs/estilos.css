@@ -223,7 +223,7 @@ main { position: fixed; inset: 0; }
    sus apartados se ven a pantalla completa como cualquier otro. */
 .escritorio, #mundo { display: contents; }
 .minimapa { display: none; }
-.con-escritorio .escritorio { display: block; position: fixed; inset: 0; overflow: hidden; /* toda la pantalla, también bajo la barra (escritorio.js centra en lo libre) */ cursor: grab; touch-action: none; }
+.con-escritorio .escritorio { display: block; position: fixed; inset: 0; overflow: clip; /* toda la pantalla, también bajo la barra (escritorio.js centra en lo libre). Paso 241: clip y no hidden: con hidden, Safari desplazaba el escritorio por su cuenta (al enfocar algo) y la cámara quedaba corrida; #198 */ cursor: grab; touch-action: none; }
 .con-escritorio .escritorio.arrastrando { cursor: grabbing; }
 .con-escritorio .escritorio.arrastrando * { user-select: none; }
 .con-escritorio #mundo { display: block; position: absolute; left: 0; top: 0; transform-origin: 0 0; }
@@ -2087,7 +2087,7 @@ dialog.flotante .opciones { max-height: 300px; }
 .grupo-anotar { display: grid; gap: 8px; }
 .grupo-anotar > b { font-size: var(--letra-s); }
 .grupo-anotar > b small { color: var(--suave); font-weight: 400; }
-.dialogo .grupo-anotar input { min-height: var(--alto-control); padding: 0 12px; background: none; border-radius: var(--radio-s); border: 1px solid var(--linea); background: none; color: inherit; font: inherit; }
+.dialogo .grupo-anotar input { min-height: var(--alto-control); padding: 0 12px; border-radius: var(--radio-s); border: 1px solid var(--linea); background: none; color: inherit; font: inherit; }
 .baldosas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .baldosas button { display: grid; justify-items: center; gap: 6px; padding: 12px 4px; border-radius: var(--radio-m); font-size: var(--letra-s); }
 .baldosas .icono { width: 20px; height: 20px; }

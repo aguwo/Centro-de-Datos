@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.12.37",
+    "fecha": "2026-12-08",
+    "titulo": "Safari ya muestra el escritorio",
+    "texto": "En Safari (Mac, iPhone en modo escritorio o iPad), el escritorio a veces se veía vacío, solo con la foto: las ventanas quedaban fuera de la pantalla. Ahora se ven donde corresponde.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.36",
     "fecha": "2026-12-08",
     "titulo": "Estilo Libreta: papel y tinta, a elección en Ajustes",
