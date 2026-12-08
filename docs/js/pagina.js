@@ -137,7 +137,7 @@ export function paginaCarpeta(v, ctx) {
     menuEn(e, esCarpeta(n) ? [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n), "-", ...opcionesDe(n)] : opcionesDe(n));
   };
   const movibles = hacerMovibles(cuerpo, { activo: editando, seccionDe: (i) => secciones[i],
-    mover: (orden, i) => mover(orden, i), tamano: (i, cambio) => tamano(i, cambio) });
+    mover: (orden, i) => mover(orden, i), tamano: (i, cambio) => tamano(i, cambio), redibujar: () => ctx.cambiar({}) });
 
   return function dibujar() {
     if (!datos.cargado || movibles.ocupado()) return;
@@ -160,11 +160,14 @@ export function paginaCarpeta(v, ctx) {
     const enEdicion = editando();
     cuerpo.classList.toggle("editando-pagina", enEdicion);
 
-    const empezar = () => { antes = actual ?? null; ctx.cambiar({ editandoVista: actual ?? DE_SIEMPRE }); };
+    const empezar = () => { antes = actual ?? DE_SIEMPRE; ctx.cambiar({ editandoVista: antes }); };
     const salir = () => { antes = null; ctx.cambiar({ editandoVista: null }); };
+    // «Listo» guarda solo para esta carpeta, aunque la vista venga de su categoría: para todas está «⋯». Sin bloques no
+    // se guarda (una vista vacía es borrarla); para eso está «Volver a la de fábrica».
     const listo = () => {
       const borrador = ctx.editandoVista;
-      if (JSON.stringify(borrador) !== JSON.stringify(antes)) guardarVista(n, suya?.de ?? "carpeta", sinMarca(borrador));
+      if (!borrador.length) return;
+      if (JSON.stringify(borrador) !== JSON.stringify(antes)) guardarVista(n, "carpeta", sinMarca(borrador));
       salir();
     };
     const muestras = muestrasDe(n);
@@ -173,7 +176,7 @@ export function paginaCarpeta(v, ctx) {
       ctx.cambiar({ editandoVista: [...secciones, { muestra, como }] });
     };
     const masOpciones = (e) => menuEn(e, [
-      { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { guardarVista(n, "tipo", sinMarca(ctx.editandoVista)); salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
+      secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { guardarVista(n, "tipo", sinMarca(ctx.editandoVista)); salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
       suya && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", hacer: () => { guardarVista(n, suya.de, null); salir(); } },
     ].filter(Boolean));
     cabeza.replaceChildren(
@@ -186,7 +189,8 @@ export function paginaCarpeta(v, ctx) {
             previa: (s) => bloqueDe(s, -1, { previa: true }) || el("p", { className: "nada-seccion", textContent: "Esto no se puede mostrar así." }) }) }),
           el("button", { textContent: "⋯", ariaLabel: "Más opciones de la vista", ariaHasPopup: "menu", onclick: masOpciones }),
           el("button", { textContent: "Volver a como estaba", onclick: salir }),
-          el("button", { className: "principal", textContent: "Listo", onclick: listo }))
+          el("button", { className: "principal", textContent: "Listo", onclick: listo, disabled: !secciones.length,
+            title: secciones.length ? "" : "Suma un bloque, o vuelve a como estaba" }))
         : el("div", { className: "acciones-carpeta" },
           el("button", { textContent: "Editar página", onclick: empezar }),
           el("button", { textContent: "⋯", ariaLabel: "Más de esta página", ariaHasPopup: "menu",

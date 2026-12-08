@@ -36,7 +36,9 @@ function deslizable(x) {
 // cuerpo: la grilla (.cuerpo-pagina). Sus bloques son los hijos .grupo-carpeta con data-i (su lugar en la lista).
 // activo(): si se está editando. seccionDe(i): la receta del bloque i. Guardan: mover(orden, i) con el orden nuevo
 // (los data-i, de arriba abajo; i es el que se movió) y tamano(i, cambio).
-export function hacerMovibles(cuerpo, { activo, seccionDe, mover, tamano }) {
+// redibujar: cuando se suelta sin cambio o se cancela (el navegador corta el gesto, o Esc). Mientras se arrastra no se
+// redibuja (pagina.js mira ocupado), así que también trae lo que haya cambiado afuera y devuelve el orden de antes.
+export function hacerMovibles(cuerpo, { activo, seccionDe, mover, tamano, redibujar }) {
   let ocupado = false, alzado = false;
   const bloqueDe = (t) => { const b = t.closest?.(".grupo-carpeta"); return b?.parentElement === cuerpo ? b : null; };
 
@@ -102,29 +104,35 @@ export function hacerMovibles(cuerpo, { activo, seccionDe, mover, tamano }) {
       if (!fantasma && lejos) { if (dedo) terminar(); else empezar(); } // con el dedo, moverse antes de tiempo es deslizar
     };
     const terminar = (fin) => {
-      if (fin && fin.pointerId !== e.pointerId) return;
+      if (fin?.pointerId !== undefined && fin.pointerId !== e.pointerId) return;
       clearTimeout(espera);
       removeEventListener("pointermove", moverse);
       removeEventListener("pointerup", terminar);
       removeEventListener("pointercancel", terminar);
+      removeEventListener("keydown", tecla, true);
       if (!fantasma) return;
       cancelAnimationFrame(cuadro);
+      const cancelado = fin?.type === "pointercancel" || fin?.type === "keydown";
       alzado = false;
       const listo = () => {
         fantasma.remove();
         bloque.classList.remove("bloque-hueco");
         cuerpo.classList.remove("arrastrando");
         ocupado = false;
-        if (aqui !== desde) mover(orden.map((b) => Number(b.dataset.i)), Number(bloque.dataset.i));
+        if (aqui !== desde && !cancelado) mover(orden.map((b) => Number(b.dataset.i)), Number(bloque.dataset.i));
+        else redibujar();
       };
-      if (quieto()) return listo();
+      if (quieto() || cancelado) return listo();
       // La copia aterriza en el hueco y recién ahí se guarda.
       const de = fantasma.getBoundingClientRect(), a = bloque.getBoundingClientRect();
       const [tx, ty] = fantasma.style.translate.split(" ").map((v) => parseFloat(v) || 0);
       fantasma.animate([{ translate: `${tx}px ${ty}px` }, { translate: `${tx + enLaWeb(a.left - de.left)}px ${ty + enLaWeb(a.top - de.top)}px`, transform: "none" }],
         { duration: 200, easing: "cubic-bezier(.22,.8,.24,1)", fill: "forwards" }).finished.then(listo, listo);
     };
+    // Esc suelta el bloque donde estaba.
+    const tecla = (k) => { if (k.key === "Escape" && fantasma) { k.preventDefault(); k.stopPropagation(); terminar(k); } };
     if (dedo) espera = setTimeout(empezar, MANTENER);
+    addEventListener("keydown", tecla, true);
     addEventListener("pointermove", moverse);
     addEventListener("pointerup", terminar);
     addEventListener("pointercancel", terminar);
@@ -160,6 +168,7 @@ export function hacerMovibles(cuerpo, { activo, seccionDe, mover, tamano }) {
       ocupado = false; alzado = false;
       if (fin.type === "pointerup" && (ahora.w !== antes.w || ahora.h !== antes.h)) return tamano(i, cambioDeTamano(s, ahora, g.cols));
       bloque.style.gridColumn = bloque.style.gridRow = "";
+      redibujar();
     };
     addEventListener("pointermove", moverse);
     addEventListener("pointerup", soltar);

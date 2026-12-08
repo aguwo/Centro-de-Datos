@@ -69,7 +69,9 @@ export function elegirForma(boton, { actual, elegir }) {
     g.remove();
     removeEventListener("pointerdown", fuera, true);
     abierta = null;
-    if (volver && boton.isConnected) boton.focus();
+    // Si la página se redibujó con la galería abierta, el botón es otro: se busca por su lugar (data-celda).
+    const de = boton.dataset.celda, ahora = boton.isConnected ? boton : de && [...document.querySelectorAll("[data-celda]")].find((x) => x.dataset.celda === de);
+    if (volver && ahora) ahora.focus();
   };
   const alElegir = (como) => { cerrar(); if (como !== actual) elegir(como); };
   const g = el("div", { className: "galeria-chica vidrio" + (hoja ? " hoja" : ""), role: "dialog", ariaLabel: "Cambiar la forma del bloque" },
@@ -101,7 +103,9 @@ export function galeriaNueva({ muestras, previa, agregar }) {
   const opciones = el("div", { className: "opciones-forma" });
   const pintarOpciones = () => opciones.replaceChildren(...deFamilia(familia).map((c) => opcion(c, { marcada: c === como,
     alMirar: mostrar, alElegir: (c2) => { como = c2; pintarOpciones(); mostrar(); opciones.querySelector(`[data-como="${c2}"]`)?.focus(); } })));
+  // Al salir el puntero o el foco de las formas, la vista previa vuelve a la marcada (es la que se agrega).
   opciones.onpointerleave = () => mostrar();
+  opciones.addEventListener("focusout", (e) => { if (!opciones.contains(e.relatedTarget)) mostrar(); });
   const segmento = el("div", { className: "segmento-forma", role: "group", ariaLabel: "Qué quieres ver" }, ...Object.entries(FAMILIAS).map(([f, texto]) =>
     el("button", { type: "button", textContent: texto, ariaPressed: String(f === familia), onclick: (e) => {
       if (f === familia) return;
