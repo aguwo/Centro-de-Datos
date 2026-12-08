@@ -32,7 +32,7 @@ import { menuEn } from "./menu.js";
 import { seccion as seccionDeVista, vistaDe, guardarVista as guardarSecciones, editorDeVista } from "./secciones.js";
 import { deVistaVieja } from "./receta.js";
 import { armarBloque } from "./bloque.js";
-import { hijosDe, esCarpeta, enOrden, carpetasDe, archivosDe, todoDentro, colorDeCarpeta, colorDeCosa, cuantas, resumen,
+import { hijosDe, tipoDe, esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, colorDeCosa, cuantas, resumen,
   donde, tarjetaCarpeta, tarjetaArchivo, filaLista } from "./piezas.js";
 
 // ---------- Lo que puede mostrar una sección de una vista (paso 116) ----------

@@ -23,14 +23,14 @@ export function hijosDe(id = null) {
   }
   return cache.hijos.get(id) ?? [];
 }
-const tipoDe = (n) => datos.tipo.get(n.tipos.clave);
+export const tipoDe = (n) => datos.tipo.get(n.tipos.clave);
 export const esCarpeta = (n) => !!tipoDe(n)?.contiene || hijosDe(n.id).length > 0;
 // La Bandeja (el área donde cae lo que no tiene lugar, paso 130) va primero: es lo que hay que ordenar.
 const esBandeja = (n) => n.tipos.clave === "area" && n.titulo === "Bandeja" && !datos.padre.has(n.id);
 // Primero la Bandeja, después lo más general (áreas, luego tópicos...), el orden que elegiste (nodos.orden) y el nombre.
 export const enOrden = (a, b) => esBandeja(b) - esBandeja(a) || (tipoDe(a)?.orden ?? 999) - (tipoDe(b)?.orden ?? 999) || porOrden(a, b);
 export const carpetasDe = (id) => hijosDe(id).filter(esCarpeta);
-export const archivosDe = (id) => hijosDe(id).filter((n) => !esCarpeta(n));
+const archivosDe = (id) => hijosDe(id).filter((n) => !esCarpeta(n));
 // Todo lo que hay dentro, a cualquier profundidad (para buscar).
 export const todoDentro = (id) => hijosDe(id).flatMap((n) => [n, ...todoDentro(n.id)]);
 

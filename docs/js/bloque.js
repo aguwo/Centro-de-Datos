@@ -4,7 +4,7 @@
 //   armarBloque(receta, fuente, { hoy, aqui })  → { como, cosas, problemas, avisos }
 //     cosas      los nodos que muestra, en el orden de la consulta
 //     problemas  por qué no se dibuja (receta mala, carpeta archivada, algo que todavía no se dibuja): cosas vacía
-//     avisos     se dibuja, pero ojo (una categoría que no tienes)
+//     avisos     quedó vacío y puede que sea por algo (una categoría que no tienes)
 import { validarReceta } from "./receta.js";
 import { consultar } from "./consulta.js";
 
@@ -19,5 +19,7 @@ export function armarBloque(receta, fuente, { hoy, aqui } = {}) {
   if (receta.datos.de === "registros") return no(["Los bloques de registros todavía no se pueden dibujar."]);
   const r = consultar(receta.datos, fuente, { hoy, aqui });
   if (!r.ok) return no(r.errores);
-  return { como: receta.como, cosas: r.filas.map((f) => f.nodo), problemas: [], avisos: r.avisos };
+  // Un aviso solo si quedó vacío: en un proyecto compartido hay cosas de categorías que no son tuyas, y se ven igual.
+  const cosas = r.filas.map((f) => f.nodo);
+  return { como: receta.como, cosas, problemas: [], avisos: cosas.length ? [] : r.avisos };
 }

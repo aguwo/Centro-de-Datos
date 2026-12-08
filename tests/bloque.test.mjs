@@ -44,6 +44,12 @@ test("una categoría que no tienes avisa y queda vacía", () => {
   assert.match(b.avisos[0], /No tienes la categoría/);
 });
 
+test("una categoría que no es tuya pero está (proyecto compartido) no avisa nada", () => {
+  const sinTarea = { ...fuente, tipos: tipos.filter((t) => t.clave !== "tarea") };
+  const b = armarBloque(deVistaVieja({ muestra: "tipo:tarea", como: "lista" }), sinTarea, { hoy: "2026-12-08", aqui: "casa" });
+  assert.deepEqual([b.cosas.length, b.avisos], [2, []]);
+});
+
 test("lo que todavía no se dibuja lo dice, y una receta mala no revienta", () => {
   const datos = { carpeta: "aqui" };
   for (const como of COMOS) {
