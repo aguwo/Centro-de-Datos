@@ -9,6 +9,7 @@
 // Paso 138: subproyectos. Un proyecto dentro de otro (padre_id, paso 130) no sale suelto en la galería: sale dentro de
 // su proyecto, en «Subproyectos», con su misma tarjeta. Las tareas de un subproyecto cuentan también en el de arriba
 // (el tablero dice de cuál es cada una); las notas, solo en el proyecto donde están.
+// Paso 256: en un proyecto compartido, cada tarjeta del tablero dice a quién le toca la tarea.
 // Los widgets no saben de proyectos más allá de MUESTRA: otra vista puede reusarlos con otro tipo.
 import { el, datos, dia, hora, colorDe, colorDeProyecto, cajasDe, areaDe, proyectoDe, dentroDe, escribible, escribiendoEn, sinTildes, conNodo, rolEn, nombreDe } from "./base.js";
 import { botonCompartir, invitaciones } from "./compartir.js";
@@ -320,7 +321,9 @@ function enTablero(ts, caja, ctx) {
       el("span", { className: "m" },
         t.props?.prioridad ? el("b", { className: "alta", textContent: t.props.prioridad }) : "",
         d ? el("span", { className: !terminada(t) && d < hoy ? "alerta" : "", textContent: (d === hoy ? "hoy" : corto(d)) + (hora(t.fecha) ? " · " + hora(t.fecha) : "") }) : "",
-        donde ? el("span", { textContent: donde }) : ""));
+        donde ? el("span", { textContent: donde }) : "",
+        // Paso 256: en un proyecto compartido, a quién le toca (se elige en su ficha, «Le toca a»); sin asignar, nada.
+        t.compartido_en && t.asignado_a ? el("span", { title: "Le toca a", textContent: t.asignado_a === datos.yo ? "tú" : nombreDe(t.asignado_a) }) : ""));
     b.dataset.id = t.id; // así moverConSuavidad la reconoce antes y después de redibujar
     b.ondragstart = (e) => { e.dataTransfer.setData("text/plain", t.id); b.classList.add("arrastrando"); };
     b.ondragend = () => b.classList.remove("arrastrando");

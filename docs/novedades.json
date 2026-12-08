@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.14",
+    "fecha": "2026-12-08",
+    "titulo": "De quién es cada tarea en un proyecto compartido",
+    "texto": "En un proyecto compartido, las tarjetas del tablero de Proyectos dicen a quién le toca cada tarea (lo eliges en su ficha, «Le toca a»).",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.13",
     "fecha": "2026-12-08",
     "titulo": "Los reportes, como post-its rojos en tu escritorio",
