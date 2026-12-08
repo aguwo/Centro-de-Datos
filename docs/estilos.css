@@ -329,7 +329,6 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .con-escritorio .dock .paginas-barra button { flex: none; }
 :is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .paginas-barra { align-items: center; }
 :is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .paginas-barra .etiqueta { display: none; }
-[data-barra="isla"] .con-escritorio .dock { max-height: calc(100% - 24px); }
 .con-escritorio .dock .pie { display: flex; flex-direction: column; align-items: stretch; gap: 2px; margin-top: auto; }
 
 /* Solo íconos e Isla: el nombre sale como globo al pasar el mouse */
@@ -411,7 +410,7 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 [data-barra="flotante"] .con-escritorio .dock .marca::before { display: none; }
 /* Isla: una píldora corta, al centro de la altura */
 [data-barra="isla"] .con-escritorio { --barra: 84px; }
-[data-barra="isla"] .con-escritorio .dock { --medio: -50%; top: 50%; bottom: auto; left: 14px; width: 58px; padding: 8px 6px; gap: 4px;
+[data-barra="isla"] .con-escritorio .dock { --medio: -50%; max-height: calc(100% - 24px); top: 50%; bottom: auto; left: 14px; width: 58px; padding: 8px 6px; gap: 4px;
   border-radius: var(--radio-l); border-width: 1px; box-shadow: var(--borde-luz), var(--sombra); }
 [data-barra="isla"] .con-escritorio .dock button { border-radius: 50%; aspect-ratio: 1; padding: 0; }
 [data-barra="isla"] .con-escritorio .dock button[aria-current="page"] { color: var(--sobre-acento); }
