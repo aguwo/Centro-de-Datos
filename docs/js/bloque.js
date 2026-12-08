@@ -1,0 +1,23 @@
+// Paso 245 (Fase 1, B1a): de la receta a lo que un bloque dibuja. Revisa la receta (receta.js), busca sus cosas
+// (consulta.js) y dice, en palabras simples, lo que no se puede. Sin DOM: el dibujo está en secciones.js.
+//
+//   armarBloque(receta, fuente, { hoy, aqui })  → { como, cosas, problemas, avisos }
+//     cosas      los nodos que muestra, en el orden de la consulta
+//     problemas  por qué no se dibuja (receta mala, carpeta archivada, algo que todavía no se dibuja): cosas vacía
+//     avisos     se dibuja, pero ojo (una categoría que no tienes)
+import { validarReceta } from "./receta.js";
+import { consultar } from "./consulta.js";
+
+// Las maneras de verse que ya se dibujan. Tabla llega en B1b; número, anillo, gráfico y registros, en B2.
+export const SE_DIBUJAN = ["tarjetas", "fila", "lista", "tablero", "calendario"];
+
+export function armarBloque(receta, fuente, { hoy, aqui } = {}) {
+  const no = (problemas) => ({ como: null, cosas: [], problemas, avisos: [] });
+  const v = validarReceta(receta);
+  if (!v.ok) return no(v.errores);
+  if (!SE_DIBUJAN.includes(receta.como)) return no([`La vista «${receta.como}» todavía no se puede dibujar.`]);
+  if (receta.datos.de === "registros") return no(["Los bloques de registros todavía no se pueden dibujar."]);
+  const r = consultar(receta.datos, fuente, { hoy, aqui });
+  if (!r.ok) return no(r.errores);
+  return { como: receta.como, cosas: r.filas.map((f) => f.nodo), problemas: [], avisos: r.avisos };
+}
