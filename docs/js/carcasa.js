@@ -6,7 +6,7 @@
 // Paso 99: el escritorio y los apartados no se confunden. En la barra (y en el dock del teléfono) el escritorio es un
 // solo botón, separado de los apartados por una rayita; en el teléfono sus secciones se recorren deslizando de lado o
 // con las pastillas de arriba. Cada sección que tiene "abre" lleva «Abrir Finanzas ›» junto a su título.
-import { $, el, sesion, datos, NOMBRES } from "./base.js";
+import { $, el, sesion, datos, rolEn, NOMBRES } from "./base.js";
 import { icono } from "./dibujos.js";
 import { APARTADOS, CAJONES } from "./apartados.js";
 import { iniciarEscritorio, enEscritorio, escritorioActivo, alCambiarDeModo, mirar } from "./escritorio.js";
@@ -20,7 +20,6 @@ import { asistente, logoDe } from "./asistente.js";
 import { paginas, abrirPagina, verEnArchivos, ponerEnLugar, dejarDeSer } from "./pagina.js";
 import { hacerOrdenables } from "./mover-paginas.js";
 import { editarPagina } from "./apariencia-pagina.js";
-import { soloLectura } from "./acciones.js";
 import { colorDeCarpeta } from "./piezas.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
@@ -241,7 +240,7 @@ function menuDePagina(id, e) {
     i > 0 && { texto: "Subir", hacer: () => llevarPagina(id, i - 1) },
     i < todas.length - 1 && { texto: "Bajar", hacer: () => llevarPagina(id, i + 1) },
     "-",
-    !soloLectura(n) && { texto: "Nombre, ícono y color…", hacer: () => editarPagina(n) },
+    rolEn(n) !== "lector" && { texto: "Nombre, ícono y color…", hacer: () => editarPagina(n) },
     { texto: "Quitar de la barra", hacer: () => dejarDeSer(n) },
   ]);
 }

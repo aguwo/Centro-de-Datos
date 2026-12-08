@@ -1,6 +1,6 @@
 // Paso 252: el nombre, el ícono y el color de una página, desde el clic derecho en la barra. Son los de su carpeta
 // (titulo, props.icono y props.color), así que se ven igual en Archivos y en el resto de la web.
-import { el, flotante, PALETA, NOMBRES } from "./base.js";
+import { el, datos, flotante, PALETA, NOMBRES } from "./base.js";
 import { icono } from "./dibujos.js";
 import { aparienciaDe } from "./formas.js";
 import { cambiar } from "./acciones.js";
@@ -36,11 +36,12 @@ export function editarPagina(n) {
     e.preventDefault();
     const titulo = nombre.value.trim();
     if (!titulo) return nombre.focus();
-    const props = { ...n.props, icono: form.elements.icono.value, color: form.elements.color.value };
+    const ahora = datos.nodo.get(n.id) ?? n; // lo que cambió mientras la ventana estaba abierta se respeta
+    const props = { ...ahora.props, icono: form.elements.icono.value, color: form.elements.color.value };
     for (const k of ["icono", "color"]) if (!props[k]) delete props[k];
     d.close();
-    const igual = titulo === n.titulo && props.icono === n.props?.icono && props.color === n.props?.color;
-    if (!igual) cambiar(n, { titulo, props });
+    const igual = titulo === ahora.titulo && props.icono === ahora.props?.icono && props.color === ahora.props?.color;
+    if (!igual) cambiar(ahora, { titulo, props });
   };
   nombre.focus();
   nombre.select();

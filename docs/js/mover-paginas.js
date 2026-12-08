@@ -127,7 +127,9 @@ export function hacerOrdenables(dock, { mover, menu, recibir, alTerminar }) {
         marcar(null);
       }
       // Con el dedo, un toque un poco largo sigue siendo un toque: el clic se traga solo si hubo arrastre o menú.
-      if (movido || pideMenu) tragarClic();
+      // Con Esc el botón sigue apretado: el clic que hay que tragar sale recién al soltarlo.
+      if (fin?.type === "keydown") addEventListener("pointerup", tragarClic, { capture: true, once: true });
+      else if (movido || pideMenu) tragarClic();
       const estaba = !!copia;
       ocupado = false; alzado = false;
       if (donde) mover(id, donde.lugar);
@@ -146,7 +148,14 @@ export function hacerOrdenables(dock, { mover, menu, recibir, alTerminar }) {
   });
 
   // ---- Una carpeta de Archivos (arrastrar y soltar del navegador: solo con mouse) ----
-  const soltarArchivos = () => { dock.classList.remove("recibe"); marcar(null); };
+  const soltarArchivos = () => { dock.classList.remove("recibe", "por-arrastre"); marcar(null); };
+  // Con la barra escondida (retraída, «Se esconde sola» o la del teléfono), sale al llevar la carpeta a su borde:
+  // durante este arrastre no llegan los eventos de puntero que normalmente la asoman.
+  addEventListener("dragover", (e) => {
+    if (!e.dataTransfer.types.includes(CARPETA_ARRASTRADA)) return;
+    if (vertical() ? e.clientX < 40 : e.clientY > innerHeight - 60) dock.classList.add("por-arrastre");
+    else if (!cerca({ x: e.clientX, y: e.clientY })) dock.classList.remove("por-arrastre");
+  });
   dock.addEventListener("dragover", (e) => {
     if (!e.dataTransfer.types.includes(CARPETA_ARRASTRADA)) return;
     e.preventDefault();
@@ -154,7 +163,7 @@ export function hacerOrdenables(dock, { mover, menu, recibir, alTerminar }) {
     dock.classList.add("recibe");
     marcar(huecoEn({ x: e.clientX, y: e.clientY }));
   });
-  dock.addEventListener("dragleave", (e) => { if (!dock.contains(e.relatedTarget)) soltarArchivos(); });
+  dock.addEventListener("dragleave", (e) => { if (!dock.contains(e.relatedTarget)) { dock.classList.remove("recibe"); marcar(null); } });
   addEventListener("dragend", soltarArchivos);
   dock.addEventListener("drop", (e) => {
     const id = e.dataTransfer.getData(CARPETA_ARRASTRADA);

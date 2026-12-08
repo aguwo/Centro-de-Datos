@@ -340,6 +340,10 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 /* Mientras arrastras, los globos de la barra se apagan (en las barras que los usan). */
 :is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock.ordenando button .etiqueta, body:not(.con-escritorio) .dock.ordenando button .etiqueta { opacity: 0; }
 .dock.recibe { outline: 2px dashed var(--acento); outline-offset: -4px; }
+/* Escondida y con una carpeta en su borde: sale (le gana a retraída, «Se esconde sola» y el dock del teléfono). */
+body .dock.dock.por-arrastre { transform: translateX(-50%); }
+body.con-escritorio .dock.dock.por-arrastre { --fuera: 0px; transform: translate(0, var(--medio, 0)); }
+body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none; }
 .copia-pagina { position: fixed; z-index: var(--capa-arrastre); display: flex; align-items: center; gap: var(--espacio-2); max-width: 220px; padding: var(--espacio-2) var(--espacio-3);
   border-radius: var(--radio-m); box-shadow: var(--borde-luz), var(--sombra-l); pointer-events: none; transform: translate(14px, -50%); font-size: var(--letra-s); }
 .copia-pagina .icono { flex: none; width: 20px; height: 20px; color: var(--c, currentColor); }

@@ -63,7 +63,7 @@ export const cambiar = (n, cambios) => !soloLectura(n) && escribir(nodos().updat
 });
 // Paso 156: en un proyecto compartido donde eres lector, la base no deja cambiar nada (no da error: no cambia nada).
 // Se avisa antes, para que no parezca que se guardó.
-export function soloLectura(n) {
+function soloLectura(n) {
   if (rolEn(n) !== "lector") return false;
   avisar("En este proyecto eres lector: puedes mirar, pero no cambiar.");
   return true;
