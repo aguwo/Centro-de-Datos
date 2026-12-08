@@ -224,7 +224,7 @@ const DE_MUESTRA = {
   tipo: (clave) => clave && { carpeta: "aqui", profundidad: "todo", categoria: clave },
   carpeta: (id) => id && id !== "aqui" && { carpeta: id, profundidad: "directo" }, // «aqui» es la carpeta abierta: ninguna se llama así
 };
-const COMOS_VIEJOS = ["tarjetas", "fila", "lista", "tablero", "calendario"];
+const COMOS_VIEJOS = ["tarjetas", "fila", "lista", "tabla", "tablero", "calendario"]; // «tabla»: paso 246
 export function deVistaVieja(seccion) {
   if (!esObjeto(seccion) || typeof seccion.muestra !== "string" || !COMOS_VIEJOS.includes(seccion.como)) return null;
   const i = seccion.muestra.indexOf(":"), k = i < 0 ? seccion.muestra : seccion.muestra.slice(0, i), arg = i < 0 ? "" : seccion.muestra.slice(i + 1);

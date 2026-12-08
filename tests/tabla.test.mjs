@@ -1,0 +1,67 @@
+// Paso 246 (B1b): columnas, orden, grupos y totales de la vista tabla.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { columnasDe, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, propDe } from "../docs/js/tabla.js";
+import { deVistaVieja } from "../docs/js/receta.js";
+
+const tipos = new Map([
+  ["tarea", { propiedades: [{ clave: "estado", nombre: "Estado", tipo: "estado" }, { clave: "fecha", nombre: "Fecha", tipo: "fecha" },
+    { clave: "horas", nombre: "Horas", tipo: "numero" }, { clave: "prioridad", nombre: "Prioridad", tipo: "seleccion", opciones: ["Alta", "Media", "Baja"] },
+    { clave: "lista", nombre: "Lista", tipo: "booleano" }, { clave: "secreto", nombre: "Secreto", tipo: "texto", oculta: true }] }],
+  ["nota", { propiedades: [] }],
+]);
+const tipoDe = (c) => tipos.get(c);
+const cosa = (titulo, extra = {}, props = {}, clave = "tarea") => ({ id: titulo, titulo, tipos: { clave, nombre: clave }, props, ...extra });
+const regar = cosa("regar", { estado: "Hecho", fecha: "2026-12-10" }, { horas: 2, prioridad: "Baja", lista: true });
+const pintar = cosa("pintar", { estado: "Por hacer" }, { horas: 10, prioridad: "Alta" });
+const barrer = cosa("barrer", { fecha: "2026-12-09T15:00:00+00:00" });
+const cosas = [regar, pintar, barrer];
+const cols = columnasDe(cosas, tipoDe);
+const col = (clave) => cols.find((c) => c.clave === clave);
+const ids = (xs) => xs.map((x) => x.id);
+
+test("con una categoría salen sus propiedades; con varias, solo lo común", () => {
+  assert.deepEqual(cols.map((c) => c.clave), ["_titulo", "estado", "fecha", "horas", "prioridad", "lista"]);
+  assert.deepEqual(columnasDe([regar, cosa("idea", {}, {}, "nota")], tipoDe).map((c) => c.clave), ["_titulo", "_categoria", "estado", "fecha"]);
+  assert.equal(propDe(cosa("idea", {}, {}, "nota"), "estado", tipoDe), undefined); // esa celda no se cambia
+});
+
+test("ordena según el tipo y deja lo vacío al final en los dos sentidos", () => {
+  assert.deepEqual(ids(ordenarPor(cosas, col("horas"))), ["regar", "pintar", "barrer"]); // 2 antes que 10
+  assert.deepEqual(ids(ordenarPor(cosas, col("horas"), -1)), ["pintar", "regar", "barrer"]);
+  assert.deepEqual(ids(ordenarPor(cosas, col("prioridad"))), ["pintar", "regar", "barrer"]); // el orden de las opciones
+  assert.deepEqual(ids(ordenarPor(cosas, col("estado"))), ["pintar", "regar", "barrer"]);
+  assert.deepEqual(ids(ordenarPor(cosas, col("fecha"))), ["barrer", "regar", "pintar"]);
+  assert.deepEqual(ids(ordenarPor(cosas, col("_titulo"), -1)), ["regar", "pintar", "barrer"]);
+});
+
+test("agrupa en el orden de la columna, sin desordenar lo de adentro", () => {
+  assert.deepEqual(agrupar(cosas, col("estado")).map(([g, xs]) => [g, ids(xs)]), [["Por hacer", ["pintar"]], ["Hecho", ["regar"]], ["Sin estado", ["barrer"]]]);
+  assert.deepEqual(agrupar(cosas, col("lista")).map(([g, xs]) => [g, ids(xs)]), [["Lista: No", ["pintar", "barrer"]], ["Lista: Sí", ["regar"]]]);
+});
+
+test("los totales usan los cálculos de las fórmulas", () => {
+  const total = (que, clave) => totalDe(que, col(clave), cosas, tipoDe, "2026-12-08");
+  assert.equal(total("total", "horas"), "Total 12");
+  assert.equal(total("promedio", "horas"), "Promedio 6");
+  assert.equal(total("cuantos", "estado"), "Cuántos 2");
+  assert.equal(total("porcentaje", "lista"), "Porcentaje 33 %");
+  assert.equal(total("dias_que_faltan", "fecha"), "Faltan 1 día");
+  assert.equal(total("", "horas"), "");
+  assert.deepEqual(calculosDe(col("_titulo")), []);
+  assert.equal(calculoDeSiempre(col("horas")), "total");
+  assert.equal(calculoDeSiempre(col("estado")), "");
+  assert.equal(calculoDeSiempre(col("horas"), { que: "promedio", campo: "Horas" }), "promedio"); // lo que dice la receta
+});
+
+test("una fórmula en la receta es una columna más, con el error en su celda", () => {
+  const calculo = { que: "formula", formula: 'prop("Horas") * 2' };
+  assert.equal(columnasDe(cosas, tipoDe, calculo).at(-1).clave, "_formula");
+  const celdas = celdasDeFormula(calculo.formula, [regar, barrer, cosa("mal", {}, { horas: "mucho" })], tipoDe, "2026-12-08");
+  assert.deepEqual([celdas.get("regar"), celdas.get("barrer")], [{ texto: "4", error: false }, { texto: "", error: false }]);
+  assert.equal(celdas.get("mal").error, true);
+});
+
+test("una vista por carpeta puede ser una tabla", () => {
+  assert.equal(deVistaVieja({ muestra: "tipo:tarea", como: "tabla" }).como, "tabla");
+});

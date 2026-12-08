@@ -1,0 +1,111 @@
+// Paso 246 (Fase 1, B1b): las cuentas de la vista tabla: qué columnas lleva, cómo se ordena, cómo se agrupa y qué
+// dice el total de cada columna (con los cálculos de formulas.js). Sin DOM: el dibujo está en vista-tabla.js.
+//
+// Una columna es { clave, nombre, tipo, opciones? }. «_titulo», «_categoria» y «_formula» no son propiedades.
+import { analizar, calcular, cosaDe, diaDe, evaluar, CALCULOS_HECHOS } from "./formulas.js";
+
+const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"];
+const EN_COLUMNA = ["estado", "fecha"]; // viven en el nodo; el resto, en props (como panel.js)
+export const valorEn = (n, clave) => (clave === "_titulo" ? n.titulo : clave === "_categoria" ? n.tipos?.nombre
+  : EN_COLUMNA.includes(clave) ? n[clave] : n.props?.[clave]);
+
+// La propiedad de ESA cosa para esa columna (su categoría manda), o nada: ahí la celda no se puede cambiar.
+export const propDe = (n, clave, tipoDe) => tipoDe(n.tipos?.clave)?.propiedades?.find((p) => p.clave === clave && !p.oculta);
+
+const plano = (t) => String(t).normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+// Con una sola categoría, todas sus propiedades. Con varias, solo lo que comparten casi todas (categoría, estado y
+// fecha): si no, saldría una tabla de decenas de columnas casi vacías.
+export function columnasDe(cosas, tipoDe, calculo) {
+  const claves = [...new Set(cosas.map((n) => n.tipos?.clave))];
+  const deTipo = (c) => (tipoDe(c)?.propiedades ?? []).filter((p) => !p.oculta);
+  const cols = [{ clave: "_titulo", nombre: "Nombre", tipo: "titulo" }];
+  if (claves.length === 1) cols.push(...deTipo(claves[0]).map(({ clave, nombre, tipo, opciones }) => ({ clave, nombre, tipo, opciones })));
+  else {
+    cols.push({ clave: "_categoria", nombre: "Categoría", tipo: "texto" });
+    for (const [clave, nombre, tipo] of [["estado", "Estado", "estado"], ["fecha", "Fecha", "fecha"]]) {
+      const p = claves.flatMap(deTipo).find((x) => x.clave === clave);
+      if (p) cols.push({ clave, nombre: p.nombre, tipo: p.tipo });
+      else if (cosas.some((n) => n[clave])) cols.push({ clave, nombre, tipo });
+    }
+  }
+  if (calculo?.que === "formula") cols.push({ clave: "_formula", nombre: "Fórmula", tipo: "formula", formula: calculo.formula });
+  return cols;
+}
+
+const vacio = (v) => v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
+// Con qué se compara una celda: un número (estados y opciones, en su orden) o un texto. null = vacía (va al final).
+function peso(n, col) {
+  const v = valorEn(n, col.clave);
+  if (col.tipo === "booleano") return v ? 1 : 0; // sin marcar es «No»: la casilla se ve así
+  if (vacio(v)) return null;
+  if (col.tipo === "estado" || col.tipo === "seleccion") {
+    const lista = col.tipo === "estado" ? ESTADOS : col.opciones ?? [], i = lista.indexOf(v);
+    return i < 0 ? lista.length : i;
+  }
+  if (col.tipo === "numero" && Number.isFinite(Number(v))) return Number(v);
+  if (col.tipo === "fecha" || col.tipo === "fecha_hora") return (diaDe(v) ?? "") + String(v);
+  return String(v);
+}
+function comparar(a, b, col) {
+  const x = peso(a, col), y = peso(b, col);
+  if (x === null || y === null) return (x === null) - (y === null);
+  const r = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "es", { numeric: true });
+  return r || String(valorEn(a, col.clave)).localeCompare(String(valorEn(b, col.clave)), "es", { numeric: true });
+}
+// al: 1 de menor a mayor, -1 al revés. Las vacías quedan al final en los dos sentidos; los empates, como venían.
+export function ordenarPor(cosas, col, al = 1) {
+  return [...cosas].sort((a, b) => (peso(a, col) === null || peso(b, col) === null ? comparar(a, b, col) : al * comparar(a, b, col)));
+}
+
+// El nombre del grupo de una cosa.
+function grupoDe(n, col) {
+  const v = valorEn(n, col.clave);
+  if (col.tipo === "booleano") return `${col.nombre}: ${v ? "Sí" : "No"}`;
+  if (vacio(v)) return `Sin ${col.nombre.toLowerCase()}`;
+  if (col.tipo === "fecha" || col.tipo === "fecha_hora") return diaDe(v)?.split("-").reverse().join("-") ?? String(v);
+  return String(v);
+}
+// [[nombre, cosas]], en el orden de la columna (los sin valor al final); dentro de cada grupo, como venían.
+export function agrupar(cosas, col) {
+  return [...Map.groupBy(ordenarPor(cosas, col), (n) => grupoDe(n, col))]
+    .map(([nombre, xs]) => [nombre, cosas.filter((n) => xs.includes(n))]);
+}
+
+// ---------- Los totales ----------
+// Qué se puede calcular en una columna, según su tipo, y qué sale sin elegir nada.
+export function calculosDe(col) {
+  if (col.clave.startsWith("_")) return [];
+  if (col.tipo === "numero") return ["total", "promedio", "cuantos"];
+  if (col.tipo === "booleano") return ["porcentaje", "cuantos"];
+  if (col.tipo === "fecha" || col.tipo === "fecha_hora") return ["dias_que_faltan", "cuantos"];
+  return ["cuantos"];
+}
+export function calculoDeSiempre(col, calculo) {
+  const suyo = calculo?.campo && [col.clave, col.nombre].some((x) => plano(x) === plano(calculo.campo));
+  if (suyo && calculosDe(col).includes(calculo.que)) return calculo.que;
+  return col.tipo === "numero" ? "total" : col.tipo === "booleano" ? "porcentaje" : "";
+}
+export const NOMBRE_DE_CALCULO = Object.fromEntries(Object.entries(CALCULOS_HECHOS).map(([k, c]) => [k, c.nombre]));
+
+export const numeroLegible = (x) => x.toLocaleString("es-CL", { maximumFractionDigits: 2 });
+// El texto del total de una columna («Total 1.200»), o "" si no se calcula.
+export function totalDe(que, col, cosas, tipoDe, hoy) {
+  if (!calculosDe(col).includes(que)) return "";
+  const leidas = cosas.map((n) => cosaDe(n, tipoDe(n.tipos?.clave)?.propiedades));
+  const { junto } = calcular({ que, campo: col.clave }, leidas, { hoy });
+  const valor = junto === null ? "—" : que === "porcentaje" ? `${Math.round(junto)} %`
+    : que === "dias_que_faltan" ? (junto === 0 ? "hoy" : junto === 1 ? "1 día" : `${numeroLegible(junto)} días`) : numeroLegible(junto);
+  return `${que === "dias_que_faltan" ? "Faltan" : NOMBRE_DE_CALCULO[que]} ${valor}`;
+}
+
+// La columna «Fórmula»: lo que dice cada celda. Un error es de esa celda y se ve en ella.
+export function celdasDeFormula(formula, cosas, tipoDe, hoy) {
+  const a = analizar(formula);
+  return new Map(cosas.map((n) => {
+    const r = evaluar(a, cosaDe(n, tipoDe(n.tipos?.clave)?.propiedades), { hoy });
+    const texto = !r.ok ? r.error : r.valor === null ? "" : typeof r.valor === "boolean" ? (r.valor ? "Sí" : "No")
+      : typeof r.valor === "number" ? numeroLegible(r.valor) : String(r.valor);
+    return [n.id, { texto, error: !r.ok }];
+  }));
+}

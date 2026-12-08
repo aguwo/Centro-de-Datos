@@ -2504,6 +2504,33 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .fila-seccion > * { flex: 0 0 220px; scroll-snap-align: start; }
 .fila-seccion > .tarjeta-carpeta { flex-basis: 240px; min-height: 120px; }
 .nada-seccion { margin: 0; color: var(--suave); font-size: var(--letra-s); }
+/* Paso 246: la vista tabla. Si no cabe, se desplaza ella de lado, no la página (min-width: 0 dentro de la grilla). */
+.tabla-bloque { min-width: 0; max-width: 100%; overflow-x: auto; }
+.tabla-de-bloque th, .tabla-de-bloque td { text-align: left; white-space: nowrap; }
+.tabla-de-bloque thead th:not(:has(button)) { padding: 6px 10px; font-size: var(--letra-xs); color: var(--suave); }
+.tabla-de-bloque td { font-variant-numeric: tabular-nums; }
+/* Lo largo se corta en su contenido, no en la celda: con max-width y overflow en la celda las columnas se aplastan. */
+.tabla-de-bloque td > span, .tabla-de-bloque .valor-celda { display: inline-block; max-width: 32ch; overflow: hidden; text-overflow: ellipsis; vertical-align: middle; }
+.tabla-de-bloque .nombre-detalle > span { max-width: 32ch; overflow: hidden; text-overflow: ellipsis; }
+.tabla-de-bloque td.de-numero { text-align: right; }
+.tabla-de-bloque tfoot td { border-top-color: var(--linea); color: var(--suave); font-size: var(--letra-s); }
+.tabla-de-bloque :is(.valor-celda, .total-celda) { min-width: var(--alto-control); padding: 2px 4px; border: 0; background: none; text-align: inherit; font: inherit; font-weight: 400; color: inherit; }
+.tabla-de-bloque .valor-celda.vacia { color: var(--suave); }
+.tabla-de-bloque .total-celda.vacia { opacity: 0; }
+.tabla-de-bloque .total-celda.vacia:focus-visible { opacity: 1; }
+.tabla-de-bloque .celda-tabla :is(input, select) { width: 100%; min-width: 120px; padding: 2px 6px; border: 1px solid var(--linea); border-radius: var(--radio-xs); background: var(--vidrio-fuerte); color: var(--texto); font: inherit; }
+.tabla-de-bloque .con-lapiz { display: flex; align-items: center; gap: 6px; }
+.tabla-de-bloque .con-lapiz .nombre-detalle { min-width: 0; cursor: default; border-radius: var(--radio-xs); padding: 2px 4px; }
+.tabla-de-bloque .nombre-detalle[aria-selected="true"] { background: color-mix(in srgb, var(--acento) 16%, transparent); }
+.tabla-de-bloque .lapiz-celda { padding: 0 6px; border: 0; background: none; color: var(--suave); opacity: 0; }
+.tabla-de-bloque .lapiz-celda:focus-visible { opacity: 1; }
+.tabla-de-bloque .error-celda { color: var(--suave); font-style: italic; }
+@media (hover: hover) {
+  .tabla-de-bloque :is(.valor-celda, .total-celda):hover { background: var(--resalte); }
+  .tabla-de-bloque tfoot:hover .total-celda.vacia, .tabla-de-bloque tr:hover .lapiz-celda { opacity: 1; }
+}
+@media (hover: none) { .tabla-de-bloque .total-celda.vacia, .tabla-de-bloque .lapiz-celda { opacity: 1; } }
+@media (max-width: 520px) { .tabla-de-bloque .nombre-detalle > span { max-width: 16ch; } }
 .tablero-seccion { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(200px, 1fr); gap: 12px; overflow-x: auto; align-items: start; }
 .columna-seccion { display: grid; gap: 2px; padding: 10px; border-radius: var(--radio-m); background: color-mix(in srgb, var(--texto) 5%, transparent); }
 .columna-seccion h5 { display: flex; gap: 6px; align-items: baseline; margin: 0 0 6px 8px; font-size: var(--letra-s); font-weight: 600; }

@@ -18,7 +18,7 @@ const propiedadesDe = (clave) => todasDe(clave).filter((p) => !p.oculta);
 const valorDe = (n, p) => (EN_COLUMNA.includes(p.clave) ? n[p.clave] : n.props?.[p.clave]);
 
 // Cómo se lee un valor: fechas como 22-10-2026 (con hora si tiene), Sí/No, números y textos tal cual.
-function legible(p, v) {
+export function legible(p, v) {
   if (v === null || v === undefined || v === "") return null;
   if (p.tipo === "fecha" || p.tipo === "fecha_hora") return [dia(v)?.split("-").reverse().join("-"), hora(v)].filter(Boolean).join(" ");
   if (p.tipo === "booleano") return v ? "Sí" : "No";
@@ -32,7 +32,7 @@ export const camposDe = (n) => propiedadesDe(n.tipos.clave)
 export const tienePropiedad = (n, clave) => todasDe(n.tipos.clave).some((p) => p.clave === clave);
 
 // El control del formulario para una propiedad, según su tipo, ya con el valor actual.
-function control(p, v) {
+export function control(p, v) {
   const lista = (opciones) => {
     const s = el("select", {}, el("option", { value: "", textContent: "—" }), ...opciones.map((o) => el("option", { value: o, textContent: o })));
     s.value = v ?? "";
@@ -103,7 +103,7 @@ function elegirDias(v) {
 const leerDias = (c) => [...c.querySelectorAll("button")].flatMap((b, i) => (b.getAttribute("aria-pressed") === "true" ? [i] : []));
 
 // Lo contrario: del control al valor que se guarda (vacío = null, que borra la propiedad).
-function leer(p, c) {
+export function leer(p, c) {
   if (p.tipo === "booleano") return c.checked;
   if (p.tipo === "fecha") return leerDiaYHora(c);
   if (p.tipo === "dias_semana") return textoDeDias(leerDias(c));

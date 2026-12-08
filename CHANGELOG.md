@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 245, el 8 de diciembre de 2026.
+Pasos 242 a 246, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.4 · 8 de diciembre de 2026 · La vista tabla
+
+- Fase 1 · B1b: la vista «Tabla» (en Archivos, «Editar vista»). Tocar el encabezado ordena o agrupa; abajo, totales por columna (suma, promedio, cuántos, %, días que faltan); cada celda se cambia ahí mismo, con «Deshacer».
+- `tabla.js` (sin DOM, con pruebas) hace las cuentas y `vista-tabla.js` la dibuja. El orden, los grupos y los totales elegidos se recuerdan mientras navegas (guardarlos llega en B1c).
+- `receta.js` y `mcp/receta.ts` aceptan «tabla» en las vistas por carpeta (la función `mcp` se publica a mano).
+- Arreglo: «Deshacer» ya no desaparece al instante (cada recarga de datos borraba el aviso, también al archivar o mover).
 
 ### v0.13.3 · 8 de diciembre de 2026 · Los bloques ya se dibujan
 

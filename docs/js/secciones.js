@@ -9,9 +9,10 @@
 import { el, datos, db, escribir, dia } from "./base.js";
 import { hoyTexto } from "./fechas.js";
 import { pieza, esCarpeta } from "./piezas.js";
+import { tabla } from "./vista-tabla.js";
 
 // ---------- Cómo se ve una sección ----------
-// dibujar(cosas): pieza(x) es la tarjeta o la forma de la cosa, y pieza(x, "lista") su fila.
+// dibujar(cosas, extra): extra es lo que la tabla necesita además (vista-tabla.js). pieza(x) es la tarjeta o la forma de la cosa, y pieza(x, "lista") su fila.
 const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"]; // el orden de las columnas del tablero
 export const COMO = {
   tarjetas: { nombre: "Tarjetas", dibujar: (cosas) => el("div", { className: "tarjetas-seccion" },
@@ -19,6 +20,7 @@ export const COMO = {
       .map((xs) => el("div", { className: esCarpeta(xs[0]) ? "carpetas" : "archivos" }, ...xs.map((x) => pieza(x))))) },
   fila: { nombre: "Fila que se desliza", dibujar: (cosas) => el("div", { className: "fila-seccion" }, ...cosas.map((x) => pieza(x))) },
   lista: { nombre: "Lista", dibujar: (cosas) => el("div", { className: "lista-archivos" }, ...cosas.map((x) => pieza(x, "lista"))) },
+  tabla: { nombre: "Tabla", dibujar: tabla },
   tablero: { nombre: "Tablero por estado", dibujar: tablero },
   calendario: { nombre: "Calendario", dibujar: calendario },
 };
@@ -47,11 +49,11 @@ function calendario(cosas) {
 }
 
 // Un bloque ya armado (bloque.js), con su título y cuántas tiene. Si no se puede dibujar, dice por qué en su lugar.
-export function seccion(titulo, { cosas, como, problemas, avisos }) {
+export function seccion(titulo, { cosas, como, problemas, avisos }, extra) {
   const nota = (textContent) => el("p", { className: "nada-seccion", textContent });
   return el("section", { className: "grupo-carpeta" },
     el("h4", {}, titulo, problemas.length ? "" : el("small", { textContent: cosas.length })),
-    ...(problemas.length ? problemas.map(nota) : [...avisos.map(nota), cosas.length ? COMO[como].dibujar(cosas) : nota("Nada todavía.")]));
+    ...(problemas.length ? problemas.map(nota) : [...avisos.map(nota), cosas.length ? COMO[como].dibujar(cosas, extra) : nota("Nada todavía.")]));
 }
 
 // ---------- Dónde se guarda ----------
