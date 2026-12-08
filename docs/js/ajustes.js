@@ -1,6 +1,6 @@
 // El apartado Ajustes (paso 53): sus widgets. Cada control cambia una preferencia de apariencia.js
 // y la web cambia al tiro (este mismo apartado, con sus ventanas de vidrio, sirve de vista previa).
-//   modo      claro, oscuro o automático (como tu equipo) y el color de acento
+//   modo      el estilo (Ventana a casa o Libreta, paso 240), claro, oscuro o automático y el color de acento
 //   fondo     el fondo de pantalla: tu paisaje, un degradado o una foto tuya, y cuánto se oscurece
 //   barra     la barra lateral (paso 55): uno de cinco estilos, qué botones muestra y en qué orden
 //   vistas    cómo se ve cada sección del escritorio infinito que tiene varias vistas (paso 81, ej. Salud), el minimapa y si el fondo se mueve
@@ -14,7 +14,7 @@ import { VERSION, CAMBIOS } from "./version.js";
 import { entradasDeLaBarra, dibujarTodo } from "./carcasa.js";
 import { APARTADOS } from "./apartados.js";
 import { selectorDeVistas, disposicionDe } from "./widgets.js";
-import { preferencia, cambiar, TEMAS, TONOS, FONDOS, BARRAS, COMPORTAMIENTOS, LETRAS, cssDelFondo, ZOOMS, MINIMAPAS, tuFoto, tuCara, ponerFoto, achicar, volverALoDeSiempre } from "./apariencia.js";
+import { preferencia, cambiar, ESTILOS, TEMAS, TONOS, FONDOS, BARRAS, COMPORTAMIENTOS, LETRAS, cssDelFondo, ZOOMS, MINIMAPAS, tuFoto, tuCara, ponerFoto, achicar, volverALoDeSiempre } from "./apariencia.js";
 
 // Las ventanas de Ajustes se ponen al día juntas: un cambio en una (ej. el modo) se ve en las otras.
 const ponerAlDia = new Set();
@@ -46,17 +46,24 @@ function deslizador(nombre, campo, { min, max, paso, mostrar, extremos }) {
 const titulo = (texto) => el("h4", { className: "ajuste", textContent: texto });
 
 export function modo(v) {
+  // Paso 240: el estilo cambia toda la web; cada opción con un dibujito de cómo se ve una ventana.
+  const estilos = opciones("estilo", Object.fromEntries(Object.entries(ESTILOS).map(([k, e]) => [k, e.nombre])), (valor) => [
+    el("i", { className: "muestra-estilo " + valor }, el("b"), el("b"), el("b")), el("span", { textContent: ESTILOS[valor].nombre })], "estilos");
+  const detalle = el("p", { className: "pista" });
   const temas = opciones("tema", TEMAS, (valor, nombre) => [el("i", { className: "muestra-tema " + valor }), el("span", { textContent: nombre })], "temas");
   const tonos = opciones("tono", TONOS, (valor) => [el("i", { style: `background:${valor}` })], "tonos");
   const otro = el("input", { type: "color", title: "Otro color", oninput: () => elegir({ tono: otro.value }) });
   tonos.append(el("label", { className: "otro-tono", title: "Otro color" }, otro));
-  v.append(titulo("Modo"), temas, el("p", { className: "pista", textContent: "Automático sigue a tu equipo: claro de día, oscuro de noche si lo tienes así." }),
+  v.append(titulo("Estilo"), estilos, detalle, titulo("Modo"), temas, el("p", { className: "pista", textContent: "Automático sigue a tu equipo: claro de día, oscuro de noche si lo tienes así." }),
     titulo("Color"), tonos);
   return conPonerAlDia(() => {
     const p = preferencia();
+    estilos.marcar(p.estilo);
+    detalle.textContent = ESTILOS[p.estilo].detalle;
     temas.marcar(p.tema);
-    tonos.marcar(p.tono ?? "#2f7a4c");
-    otro.value = p.tono ?? "#2f7a4c";
+    const deSiempre = ESTILOS[p.estilo].tono; // el color que trae el estilo mientras no elijas otro
+    tonos.marcar(p.tono ?? deSiempre);
+    otro.value = p.tono ?? deSiempre;
     otro.parentElement.ariaPressed = String(!!p.tono && !TONOS[p.tono]);
   });
 }
@@ -72,9 +79,11 @@ export function fondo(v) {
   const oscurecer = deslizador("Oscurecer el fondo", "oscurecer", { min: 0, max: 0.8, paso: 0.05, mostrar: (x) => Math.round(x * 100) + " %" });
   const auto = el("button", { type: "button", className: "chico", textContent: "Como el modo", onclick: () => elegir({ oscurecer: null }) });
   oscurecer.querySelector("span").append(auto);
-  v.append(tiles, subir, oscurecer);
+  const soloVentana = el("p", { className: "pista", textContent: "Libreta no usa foto de fondo. Lo que elijas aquí se ve al volver a «Ventana a casa»." });
+  v.append(soloVentana, tiles, subir, oscurecer);
   return conPonerAlDia(() => {
     const p = preferencia();
+    soloVentana.hidden = p.estilo !== "libreta";
     const tile = (id, nombre, extra = "") => {
       const b = el("button", { type: "button", className: "fondo-tile", ariaPressed: String(p.fondo === id), onclick: () => elegir({ fondo: id }) },
         el("span", { textContent: nombre }), extra);
@@ -191,11 +200,16 @@ export function ventanas(v) {
     el("button", { type: "button", className: "de-siempre", textContent: "Volver a como venía", onclick: () => { volverALoDeSiempre(); for (const f of ponerAlDia) f(); } }));
   return conPonerAlDia(() => {
     const p = preferencia();
+    opacidad.hidden = desenfoque.hidden = p.estilo === "libreta"; // Libreta es papel: no hay vidrio que ajustar
     opacidad.poner(p.opacidad);
     desenfoque.poner(p.desenfoque);
     radio.poner(p.radio);
     zoom.marcar(p.zoom);
     letras.marcar(p.letra);
+    // «Inter» es la letra de siempre: en Libreta, la de siempre es otra (la del estilo), y el botón lo dice.
+    const deSiempre = letras.querySelector('[data-valor="Inter"]'), nombre = ESTILOS[p.estilo].letra;
+    deSiempre.title = deSiempre.lastChild.textContent = nombre;
+    deSiempre.firstChild.style.fontFamily = `"${nombre}", system-ui`;
   });
 }
 

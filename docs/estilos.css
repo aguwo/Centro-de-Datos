@@ -65,7 +65,7 @@
   --capa-dock: 10; --capa-menu: 12; --capa-aviso: 20; --capa-menu-contextual: 30; --capa-arrastre: 100;
   /* Colores que no son de la interfaz: marcas, dibujos de muestra y adornos. No usarlos para otra cosa. */
   --marca-claude: #d97757; --marca-chatgpt: #10a37f; --marca-gemini-1: #4285f4; --marca-gemini-2: #9b72cb; --marca-gemini-3: #d96570;
-  --muestra-claro: #eef3ef; --muestra-claro-2: #cfe0d4; --muestra-oscuro: #121c18; --muestra-oscuro-1: #2a3a33; --muestra-oscuro-2: #3d5a49;
+  --muestra-claro: #eef3ef; --muestra-claro-2: #cfe0d4; --muestra-papel: #f5f4f1; --muestra-tinta: #1d1c1a; --muestra-oscuro: #121c18; --muestra-oscuro-1: #2a3a33; --muestra-oscuro-2: #3d5a49;
   --arcoiris-1: #e5484d; --arcoiris-2: #f5a524; --arcoiris-3: #46a758; --arcoiris-4: #0090ff; --arcoiris-5: #8e4ec6;
   --oro: #d9a531; --oro-oscuro: #b08a2e; --oro-claro: #f7d774; --sobre-oro: #3d2a00;
   --entreno-base: #1d4ed8; --verde-listo: #22c55e; --ahorro: #d97706;
@@ -238,7 +238,7 @@ main { position: fixed; inset: 0; }
 .minimapa button > span { display: none; }
 /* Miniatura: rectángulos de borde fino; el tuyo, relleno */
 :root[data-minimapa="miniatura"] .minimapa button { border-color: var(--blanco-40); box-shadow: var(--sombra-s); }
-@media (hover: hover) { :root[data-minimapa="miniatura"] .minimapa button:hover { border-color: var(--blanco-80); background: var(--blanco-12); } }
+@media (hover: hover) { :root[data-minimapa="miniatura"] .minimapa button:not([aria-current="page"]):hover { border-color: var(--blanco-80); background: var(--blanco-12); } }
 :root[data-minimapa="miniatura"] .minimapa button[aria-current="page"] { background: var(--blanco-90); border-color: var(--blanco); }
 /* Puntos (y Punto con nombre): un punto chico al centro de cada sección; el tuyo, blanco con un anillo fino */
 :root:is([data-minimapa="puntos"], [data-minimapa="nombre"]) .minimapa button::after { content: ""; position: absolute; left: 50%; top: 50%;
@@ -3280,3 +3280,93 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 @media (prefers-reduced-motion: reduce) {
   .reportar *, .reportar *::before, .reportar *::after, .rep-hero * { animation: none !important; transition: none !important; }
 }
+
+/* ==========================================================================================================
+   Paso 240 · Estilo «Libreta» (Ajustes → Estilo; apariencia.js pone data-estilo en el <html>). DESIGN.md, «Libreta».
+   Papel y tinta: una página gris tibia, hojas blancas con una línea fina, sin foto ni vidrio. Lo que lleva color son
+   los gráficos (el día, la plata, el tiempo) y el acento, que por defecto es azul tinta. El título de cada página va
+   en una serif (Newsreader); el resto en Instrument Sans. La firma: el elegido de la barra lleva una raya de margen,
+   como la de un cuaderno contable. Todo lo de Ajustes que el usuario cambió (color, letra, esquinas) sigue mandando:
+   va en el style del <html>, que pesa más que estas reglas.
+   ========================================================================================================== */
+:root[data-estilo="libreta"] {
+  --texto: #1d1c1a; --suave: #57534c; --tenue: #736e65; --linea: rgb(29 28 26 / .09); --borde: rgb(29 28 26 / .11);
+  --tinte: 255 255 255; --vidrio: rgb(var(--tinte)); --vidrio-fuerte: rgb(var(--tinte)); --vidrio-fino: var(--vidrio-fuerte); /* hojas sólidas: Vidrio no las cambia */
+  --luz: transparent; --sombra: 0 1px 2px rgb(40 36 30 / .05), 0 4px 14px rgb(40 36 30 / .05);
+  --tono: #2563a8; --cielo: #f5f4f1; --fondo: #f5f4f1;
+  --resalte: color-mix(in srgb, var(--texto) 8%, transparent);
+  --sans: "Instrument Sans", system-ui, sans-serif; --serif: "Newsreader", Georgia, serif;
+  --interletra-rotulo: 0; --curva-rebote: var(--curva);
+}
+:root[data-estilo="libreta"][data-tema="oscuro"] {
+  --texto: #ecebe7; --suave: #aaa69e; --tenue: #8c887f; --linea: rgb(255 255 255 / .08); --borde: rgb(255 255 255 / .09);
+  --tinte: 30 29 27; --vidrio-fuerte: color-mix(in srgb, rgb(var(--tinte)) 92%, #fff); /* menús y diálogos: un escalón más claro que la hoja */
+  --sombra: 0 1px 2px rgb(0 0 0 / .3), 0 6px 20px rgb(0 0 0 / .25);
+  --cielo: #151514; --fondo: #151514;
+}
+/* Sin foto: la página es el color de --cielo (el del body). Sin desenfoque en ningún lado. */
+:root[data-estilo="libreta"] .fondo { display: none; }
+:root[data-estilo="libreta"] :is(.vidrio, .vidrio-fino, .abrir-apartado, .pastillas button, .revisar, .boton-cajon, .tarjeta-proyecto .portada > .como,
+  #martita, #cal-cuerpo .agenda-cab, #cal-cuerpo .agenda-todo, .dia-semana, .fondo-bloque, .tarjeta-bloque, .con-escritorio #archivos .columnas,
+  dialog.bienvenida::backdrop, dialog.novedades-ventana::backdrop, dialog.reportar::backdrop) { backdrop-filter: none; -webkit-backdrop-filter: none; }
+/* Lo que iba sobre la foto ahora va sobre el papel: tinta, sin sombra. */
+:root[data-estilo="libreta"] :is(.sobre-foto, .columna > h2) { color: var(--texto); text-shadow: none; }
+:root[data-estilo="libreta"] .columna > h2 { color: var(--suave); font-size: var(--letra-s); font-weight: 500; }
+/* La letra: los títulos de página en la serif, en 400; los demás títulos en 500 (la jerarquía va por tamaño, no por peso). */
+:root[data-estilo="libreta"] :is(.cabeza-apartado > h2, .apartado > h2.sobre-foto, .titulo-pagina, .saludo h1, .titulo-bloque) { font-family: var(--serif); font-weight: 400; letter-spacing: 0; }
+:root[data-estilo="libreta"] .cabeza-apartado > h2 { font-size: var(--letra-4xl); }
+:root[data-estilo="libreta"] :is(h1, h2, h3, h4, h5, h6, th, .ventana > h3, button.principal) { font-weight: 500; }
+/* Rótulos en minúscula normal: sin MAYÚSCULAS ni letras separadas (--interletra-rotulo es 0 arriba). */
+:root[data-estilo="libreta"] :is(.columna > h2, .grupos h4, .hechas summary, .cal-lado h3, #panel h3, .proyectos .sueltos, .rotulo, .pieza h4,
+  .postit .tipo, .evaluaciones th, .que-viene h4, h4.ajuste, .tarjeta-semana .texto small, .dia-semana .cabeza span, .dia-semana h4, .punto-dia small,
+  .sobre-titulo, .detalles-archivos tr.grupo th, .grupo-carpeta h4, .cuerpo-ficha h3, .calendario-seccion > b, .lista-piezas h5, .srv-datos dt,
+  .srv-sub, .srv-archivo.cabeza, .asis-premium) { text-transform: none; }
+:root[data-estilo="libreta"] h4.ajuste { font-size: var(--letra-s); font-weight: 500; }
+/* Las ventanas: hojas con un poco más de aire. */
+:root[data-estilo="libreta"] .ventana { padding: var(--espacio-5); }
+/* La barra: del color de la página, separada por una línea; el elegido, con la raya de margen del color de acento. */
+:root[data-estilo="libreta"] .con-escritorio .dock { background: var(--cielo); }
+:root[data-estilo="libreta"] .con-escritorio .dock button[aria-current="page"] { color: var(--acento); }
+:root[data-estilo="libreta"] .con-escritorio .dock .marca { background: color-mix(in srgb, var(--acento) 8%, transparent); }
+:root[data-estilo="libreta"] .con-escritorio .dock .marca::before { display: block; width: 2px; border-radius: 0; background: var(--acento); }
+/* El minimapa, en tinta: sin blancos ni sombras. */
+:root[data-estilo="libreta"] .minimapa button { color: var(--suave); text-shadow: none; }
+:root[data-estilo="libreta"][data-minimapa="miniatura"] .minimapa button { border-color: color-mix(in srgb, var(--texto) 30%, transparent); box-shadow: none; }
+:root[data-estilo="libreta"][data-minimapa="miniatura"] .minimapa button[aria-current="page"] { background: var(--acento-fondo); border-color: var(--acento-fondo); }
+:root[data-estilo="libreta"]:is([data-minimapa="puntos"], [data-minimapa="nombre"]) .minimapa button::after { background: color-mix(in srgb, var(--texto) 30%, transparent); box-shadow: none; }
+:root[data-estilo="libreta"][data-minimapa="puntos"] .minimapa button[aria-current="page"]::after { background: var(--acento-fondo); box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento) 16%, transparent); }
+:root[data-estilo="libreta"][data-minimapa="nombre"] .minimapa button[aria-current="page"]::after { background: var(--acento-fondo); }
+:root[data-estilo="libreta"][data-minimapa="nombre"] .minimapa::after { color: var(--suave); text-transform: none; text-shadow: none; }
+:root[data-estilo="libreta"][data-minimapa="lista"] .con-escritorio .minimapa { border-left-color: var(--linea); }
+:root[data-estilo="libreta"][data-minimapa="lista"] .minimapa button { color: var(--suave); text-transform: none; text-shadow: none; }
+:root[data-estilo="libreta"][data-minimapa="lista"] .minimapa button[aria-current="page"] { color: var(--texto); }
+:root[data-estilo="libreta"][data-minimapa="lista"] .minimapa::before { background: var(--acento); }
+@media (hover: hover) {
+  :root[data-estilo="libreta"][data-minimapa="miniatura"] .minimapa button:hover { border-color: var(--suave); background: color-mix(in srgb, var(--texto) 8%, transparent); }
+  :root[data-estilo="libreta"]:is([data-minimapa="puntos"], [data-minimapa="nombre"]) .minimapa button:not([aria-current="page"]):hover::after { background: var(--suave); }
+  :root[data-estilo="libreta"][data-minimapa="lista"] .minimapa button:hover { color: var(--texto); }
+}
+/* Movimiento: sin rebote (--curva-rebote es la curva normal), el revelado sube apenas sin desenfoque, y el logo de carga
+   solo respira (sin brillo). */
+:root[data-estilo="libreta"] .revela { animation-name: revelar-libreta; }
+@keyframes revelar-libreta { from { opacity: 0; translate: 0 6px; } }
+:root[data-estilo="libreta"] .logo-carga { -webkit-mask-image: none; mask-image: none; animation: carga-respira calc(var(--ciclo) * .8) ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  :root[data-estilo="libreta"] .revela { animation-name: fundido; }
+  :root[data-estilo="libreta"] .logo-carga { animation: none; }
+}
+/* Ajustes: el dibujito de cada estilo (una ventana chica: título y dos líneas). */
+.estilos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.estilos button { display: grid; gap: 6px; justify-items: center; padding: 10px 8px; border-radius: var(--radio-m); background: var(--vidrio-fuerte); }
+.estilos button[aria-pressed="true"] { outline: 2px solid var(--acento-fondo); outline-offset: 1px; }
+.muestra-estilo { position: relative; display: grid; align-content: start; gap: 5px; width: 100%; height: 52px; padding: 9px 10px; border-radius: var(--radio-s);
+  border: 1px solid var(--linea); overflow: hidden; }
+.muestra-estilo b { display: block; height: 5px; border-radius: var(--pildora); background: var(--muestra-tinta); }
+.muestra-estilo b:first-child { width: 55%; height: 7px; }
+.muestra-estilo b:nth-child(2) { width: 80%; opacity: .45; }
+.muestra-estilo b:nth-child(3) { width: 65%; opacity: .45; }
+.muestra-estilo.ventana { background: url(fondo.jpg) 50% 34% / 170% auto; }
+.muestra-estilo.ventana::before { content: ""; position: absolute; inset: 6px; border-radius: var(--radio-xs); background: var(--blanco-60); z-index: 0; }
+.muestra-estilo.ventana b { position: relative; z-index: 1; }
+.muestra-estilo.libreta { background: var(--muestra-papel); }
+.muestra-estilo.libreta b:first-child { background: var(--muestra-tinta); border-radius: 0; height: 8px; }

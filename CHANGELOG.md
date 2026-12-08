@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.12 · Finanzas para cualquiera
 
-Pasos 204 a 238, el 6 y el 7 de diciembre de 2026.
+Pasos 204 a 240, el 6 y el 7 de diciembre de 2026.
 
 - Finanzas sirve a cualquiera: por semana, mes o año, presupuestos con su período, y la plata que tienes es la de tus cuentas.
 - Clic derecho en todo para editar o borrar gastos, ingresos, comidas y pesadas.
@@ -24,6 +24,11 @@ Pasos 204 a 238, el 6 y el 7 de diciembre de 2026.
 - Tu IA gasta menos al usar el centro de datos: busca con extractos, edita un trozo de una nota y responde corto.
 - Servidor → Flujo: cómo se usa Claude Code en el servidor y dónde se van los tokens.
 - Flujo muestra las sesiones más caras, y las vistas elegidas reciben solas sus ventanas nuevas.
+
+### v0.12.36 · 8 de diciembre de 2026 · Estilo Libreta: papel y tinta, a elección en Ajustes
+
+- Nuevo estilo **Libreta**, para elegir en Ajustes → Apariencia → Estilo, al lado de «Ventana a casa». Es papel y tinta, sin foto ni vidrio. Los títulos van en serif y los rótulos sin mayúsculas. El color va solo en lo que importa: el botón principal, lo elegido y los gráficos. La barra lateral marca dónde estás con una línea al margen, como en un cuaderno. Funciona en claro y oscuro. Cambiar de estilo no borra tu foto, tu color ni tu letra, y «Volver a como venía» deja el estilo que elegiste.
+- Arreglo: elegir en Ajustes una letra que no fuera Inter daba un error y no se cargaba.
 
 ### v0.12.34 · 7 de diciembre de 2026 · Al entrar, un saludo; y el logo de tu asistente mientras algo carga
 

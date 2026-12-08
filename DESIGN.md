@@ -25,6 +25,27 @@ decisiones, el texto se lee siempre y nada se mueve ni brilla sin motivo. La cal
 - **Lo chico está terminado.** Estados de cada botón, vacíos que dicen qué hacer, números que no bailan, bordes que
   calzan. Eso es lo que separa «funciona» de «se ve hecho por profesionales».
 
+## El otro estilo: «Libreta» (paso 240)
+
+Se elige en Ajustes → Apariencia → Estilo (`data-estilo="libreta"` en `<html>`). Salió de una pasada con la skill unslop:
+
+- **Producto.** Un centro de datos personal: notas, agenda, proyectos, salud y plata de una persona, con su asistente.
+- **Carácter.** Ordenado, tranquilo, un poco cálido.
+- **Mundo.** Una libreta de papel con tinta: neutros de papel (`#f5f4f1`) y tinta (`#1d1c1a`), y en oscuro, carbón (`#151514`).
+- **Momentos.** Los títulos en serif (Newsreader) y los gráficos. El color va ahí y en lo elegido, no en el cromo.
+- **Firma.** La línea al margen: el elegido en la barra lleva una línea de acento de 2px a la izquierda, como el margen
+  de un cuaderno. Solo ahí.
+
+Reglas propias de Libreta:
+
+- Sin foto y sin vidrio: superficies opacas, `backdrop-filter: none` y una sombra de dos capas muy suave.
+- La letra de la interfaz es Instrument Sans; la serif se usa solo en los títulos de página, apartado y bloque, a 400.
+- Rótulos en tipo oración (sin mayúsculas ni interletra), títulos y botones principales a 500.
+- El acento por defecto es tinta azul (`#2563a8`) y la letra, Instrument Sans. Si la persona eligió otro color o letra, manda lo suyo;
+  Inter cuenta como «la de siempre», así que en Libreta se ve Instrument Sans (no se puede pedir Inter en Libreta).
+- Todo vive en un solo bloque al final de `estilos.css`. Para sumar algo nuevo, primero se hace para «Ventana a casa»
+  y solo si se ve mal en Libreta se agrega su arreglo en ese bloque.
+
 ## Cómo se mide «profesional»
 
 Números de `diseno.sh revisar` (6-dic-2026) contra lo que usan las referencias. Cada paso del plan baja uno.

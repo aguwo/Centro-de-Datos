@@ -122,7 +122,7 @@ export const WIDGETS = {
   "flujo-sesiones": { titulo: "Sesiones", crear: sesionesFlujo }, // paso 223; últimas o más caras desde el 235
   "flujo-numeros": { titulo: "La semana en números", crear: numerosFlujo },
   "flujo-herramientas": { titulo: "Lo que más llena el contexto", crear: herramientasFlujo },
-  "modo":          { titulo: "Modo y color", crear: modo },
+  "modo":          { titulo: "Estilo y color", crear: modo },
   "fondo":         { titulo: "Fondo de pantalla", crear: fondo },
   "barra":         { titulo: "Barra lateral", crear: barra },
   "vistas":        { titulo: "Escritorio infinito", crear: vistas },
