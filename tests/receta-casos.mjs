@@ -115,8 +115,10 @@ export const CASOS = [
   ["pregunta de 121", con({ entradas: [{ clave: "a", tipo: "numero", pregunta: largo(121) }] }), false],
   ["20 condiciones", conDatos({ filtro: Array.from({ length: 20 }, (_, i) => cond(i)) }), true],
   ["21 condiciones", conDatos({ filtro: Array.from({ length: 21 }, (_, i) => cond(i)) }), false],
-  ["fórmula de 500", con({ calcular: { que: "formula", formula: largo(500) } }), true],
-  ["fórmula de 501", con({ calcular: { que: "formula", formula: largo(501) } }), false],
+  ["fórmula de 500", con({ calcular: { que: "formula", formula: "1" + "+1".repeat(249) + " " } }), true],
+  ["fórmula de 501", con({ calcular: { que: "formula", formula: "1" + "+1".repeat(249) + "  " } }), false],
+  ["fórmula que no se entiende", con({ calcular: { que: "formula", formula: 'prop("Kilos") *' } }), false],
+  ["fórmula con función desconocida", con({ calcular: { que: "formula", formula: 'eval("1")' } }), false],
   ["20 entradas", con({ entradas: Array.from({ length: 20 }, (_, i) => ({ clave: "e" + i, tipo: "numero" })) }), true],
   ["21 entradas", con({ entradas: Array.from({ length: 21 }, (_, i) => ({ clave: "e" + i, tipo: "numero" })) }), false],
 ];
