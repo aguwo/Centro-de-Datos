@@ -2,7 +2,7 @@
 // (los dibuja postits.js). Se traen al entrar, al reportar o cambiar uno, y al volver a la pestaña. Al marcarlos
 // «Arreglado» o «No se arregla» en Ajustes → Reportes dejan de salir. Dónde pegaste cada uno queda en
 // preferencias, clave «postits-reportes»: { id: { x, y } } (la tabla reportes no deja guardar eso).
-import { db, sesion, nombreDe } from "./base.js";
+import { db, sesion, nombreDe, avisar } from "./base.js";
 
 const PENDIENTES = ["nuevo", "visto", "en_arreglo"];
 const CLAVE = "postits-reportes";
@@ -15,7 +15,7 @@ async function traer() {
   let filas = [], donde = {};
   if (sesion.dueno === true) {
     const [r, p] = await Promise.all([
-      db.from("reportes").select("id, owner_id, clase, que_paso, estado").in("estado", PENDIENTES).order("creado").limit(30),
+      db.from("reportes").select("id, owner_id, clase, que_paso, estado").in("estado", PENDIENTES).order("creado", { ascending: false }).limit(30),
       db.from("preferencias").select("valor").eq("clave", CLAVE).maybeSingle(),
     ]);
     if (r.error || p.error) return; // sin conexión (o sin el SQL 0045): queda lo que había
@@ -31,8 +31,10 @@ async function traer() {
 export async function moverReporte(id, lugar) {
   // Solo se guardan los lugares de los que siguen pendientes: así no crece para siempre.
   lugares = Object.fromEntries(lista.map((r) => [r.id, r.id === id ? lugar : lugares[r.id]]).filter(([, l]) => l));
+  vuelta++; // lo que venga en camino traería el lugar viejo
   document.dispatchEvent(new Event("reportes-postit"));
-  await db.from("preferencias").upsert({ clave: CLAVE, valor: lugares, actualizado: new Date().toISOString() }, { onConflict: "owner_id,clave" });
+  const { error } = await db.from("preferencias").upsert({ clave: CLAVE, valor: lugares, actualizado: new Date().toISOString() }, { onConflict: "owner_id,clave" });
+  if (error) avisar("No se pudo guardar dónde quedó: " + error.message);
 }
 
 document.addEventListener("dueno", traer);
