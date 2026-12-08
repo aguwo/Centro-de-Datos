@@ -176,11 +176,12 @@ export function areasYProyectos(v, ctx) {
     // Paso 254: en «a mi manera» se arrastran para ordenarlos.
     if (preferencia().ordenProyectos === "mio") {
       li.draggable = true;
-      li.ondragstart = (e) => { e.stopPropagation(); e.dataTransfer.setData("text/plain", p.id); };
+      // Con un tipo propio: así un proyecto arrastrado no cae en un día, en Tu día ni en una carpeta (esos leen texto).
+      li.ondragstart = (e) => { e.stopPropagation(); e.dataTransfer.setData("application/x-orden", p.id); };
       const soltarTarea = li.ondrop;
       li.ondrop = (e) => {
-        const id = e.dataTransfer.getData("text/plain");
-        if (!LISTADOS.includes(datos.nodo.get(id)?.tipos.clave)) return soltarTarea(e);
+        const id = e.dataTransfer.getData("application/x-orden");
+        if (!id) return soltarTarea(e);
         e.preventDefault(); e.stopPropagation();
         li.classList.remove("soltar");
         acomodar("misProyectos", proyectosDeAhora, DE_PROYECTO, id, p.id, () => ctx.cambiar({}));
