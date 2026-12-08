@@ -11,6 +11,7 @@
 //              Los subproyectos (un proyecto, tópico o ramo dentro de otro) van debajo del suyo, con sangría.
 //   tareas     las del filtro, por grupo (atrasadas, hoy, próximas, sin fecha; las hechas, plegadas).
 //              "Agregar tarea" entiende fechas escritas ("dentista mañana 10:00") y deja la tarea en lo elegido.
+//   orden      (paso 254) en cada ventana se elige: por fecha, alfabético o a mi manera (arrastrando una sobre otra).
 // Lo del Inbox no aparece aquí: son los post-its (postits.js).
 import { el, datos, dia, cajasDe, areaDe, areasEnOrden, proyectoDe, colorDe, colorDeProyecto, irA, conNodo } from "./base.js";
 import { hoyTexto, corto } from "./fechas.js";
@@ -18,6 +19,9 @@ import { cambiar, mover, ordenar } from "./acciones.js";
 import { listaDeTareas, seccion, porFecha, agregarTarea } from "./tareas.js";
 import { esObjetivo, aportesDe, comoVa } from "./objetivos.js";
 import { anidar } from "./arbol.js";
+import { ORDENES, comparador, moverEn } from "./orden.js";
+import { menuEn } from "./menu.js";
+import { preferencia, cambiar as preferir } from "./apariencia.js";
 
 const LISTADOS = ["proyecto", "topico", "ramo"]; // lo que aparece bajo cada área (paso 36b: los ramos también; paso 110: son su propia categoría)
 const TODAS = "todas", SIN = "sin"; // los filtros que no son un proyecto ni un área
@@ -40,6 +44,31 @@ function resumen(id) {
 }
 const cuenta = (r) => [r.atrasadas && `${r.atrasadas} atrasada${r.atrasadas > 1 ? "s" : ""}`, `${r.hechas} de ${r.total}`].filter(Boolean).join(" · ");
 
+// ---------- el orden (paso 254) ----------
+const DE_TAREA = (n) => ({ id: n.id, nombre: n.titulo, fecha: n.fecha });
+const DE_PROYECTO = (p) => ({ id: p.id, nombre: p.nombre, fecha: p.proxima?.fecha });
+const ordenDeTareas = () => comparador(preferencia().ordenTareas, preferencia().misTareas, DE_TAREA);
+
+// El botón que dice cómo están ordenadas y deja elegir otra forma. cual = "ordenTareas" o "ordenProyectos".
+function botonDeOrden(cual, que, redibujar) {
+  const b = el("button", { type: "button", className: "pildora orden", ariaHasPopup: "menu",
+    onclick: (e) => menuEn(e, Object.entries(ORDENES).map(([id, texto]) => ({ texto, marcado: preferencia()[cual] === id,
+      hacer: () => { preferir({ [cual]: id }); redibujar(); } }))) });
+  const poner = () => {
+    const nombre = ORDENES[preferencia()[cual]] ?? ORDENES.fecha;
+    b.textContent = nombre + " ▾";
+    b.title = `Orden de ${que}: ${nombre.toLowerCase()}` + (preferencia()[cual] === "mio" ? " (arrastra una sobre otra)" : "");
+    b.ariaLabel = b.title;
+  };
+  return [b, poner];
+}
+// Soltar «id» sobre «sobre» en «a mi manera»: se guarda el orden de todas, con esa en su puesto nuevo.
+function acomodar(lista, cosas, de, id, sobre, redibujar) {
+  const ids = [...cosas].sort(comparador("mio", preferencia()[lista], de)).map((x) => x.id);
+  preferir({ [lista]: moverEn(ids, id, sobre).slice(0, 600) });
+  redibujar();
+}
+
 // ---------- tareas ----------
 export function tareasDelFiltro(v, ctx) {
   // Agregar: queda por hacer, con la fecha que hayas escrito, y dentro de lo que tengas elegido.
@@ -48,11 +77,22 @@ export function tareasDelFiltro(v, ctx) {
   const abrir = el("button", { className: "abrir", textContent: "Abrir ↗", title: "Ver y editar todo en Proyectos",
     onclick: () => irA("proyectos", { caja: filtroDe(ctx) }) });
   const lista = el("div", { className: "desliza grupos" });
-  v.querySelector("h3").append(abrir);
+  const [orden, ponerOrden] = botonDeOrden("ordenTareas", "las tareas", () => ctx.cambiar({}));
+  v.querySelector("h3").append(orden, abrir);
   v.append(form, vista, lista);
+  // Arrastrar una tarea sobre otra (solo en «a mi manera»). El resto de lo que se puede soltar sigue igual.
+  const encima = (e) => preferencia().ordenTareas === "mio" && e.target.closest(".tareas li[data-id]");
+  lista.ondragover = (e) => { if (encima(e)) e.preventDefault(); };
+  lista.ondrop = (e) => {
+    const li = encima(e), id = e.dataTransfer.getData("text/plain");
+    if (!li || datos.nodo.get(id)?.tipos.clave !== "tarea") return;
+    e.preventDefault();
+    acomodar("misTareas", deTipo("tarea").filter((n) => n.estado !== "Hecho"), DE_TAREA, id, li.dataset.id, () => ctx.cambiar({}));
+  };
 
   return () => {
-    const f = filtroDe(ctx), hoy = hoyTexto(), ts = de(f), abiertas = ts.filter((n) => n.estado !== "Hecho").sort(porFecha);
+    ponerOrden();
+    const f = filtroDe(ctx), hoy = hoyTexto(), ts = de(f).sort(ordenDeTareas()), abiertas = ts.filter((n) => n.estado !== "Hecho");
     v.sub.textContent = `${nombreDe(f)} · ${cuenta(resumen(f))}`;
     abrir.hidden = datos.nodo.get(f)?.tipos.clave !== "proyecto"; // Proyectos muestra solo proyectos
     campo.placeholder = enCaja(f) ? `Agregar tarea a ${nombreDe(f)}…` : "Agregar tarea…";
@@ -74,7 +114,9 @@ export function tareasDelFiltro(v, ctx) {
 export function areasYProyectos(v, ctx) {
   const chips = el("div", { className: "pildoras", role: "group", ariaLabel: "Áreas" });
   const lista = el("ul", { className: "desliza proyectos" });
-  v.append(chips, lista);
+  const [orden, ponerOrden] = botonDeOrden("ordenProyectos", "los proyectos", () => ctx.cambiar({}));
+  let proyectosDeAhora = []; // para ordenarlos a mano
+  v.append(chips, el("div", { className: "barra-orden" }, orden), lista);
   let primera = TODAS; // el primer chip: lo que se ve si no has elegido nada
   const areaElegida = () => ctx.area ?? primera;
   const elegir = (filtro, area = areaElegida()) => ctx.cambiar({ filtro, area });
@@ -131,15 +173,31 @@ export function areasYProyectos(v, ctx) {
       title: "No le queda nada pendiente: marcarlo como hecho", onclick: () => cambiar(p.nodo, { estado: "Hecho" }) }));
     recibir(li, p);
     conNodo(li, p.nodo); // paso 166
+    // Paso 254: en «a mi manera» se arrastran para ordenarlos.
+    if (preferencia().ordenProyectos === "mio") {
+      li.draggable = true;
+      li.ondragstart = (e) => { e.stopPropagation(); e.dataTransfer.setData("text/plain", p.id); };
+      const soltarTarea = li.ondrop;
+      li.ondrop = (e) => {
+        const id = e.dataTransfer.getData("text/plain");
+        if (!LISTADOS.includes(datos.nodo.get(id)?.tipos.clave)) return soltarTarea(e);
+        e.preventDefault(); e.stopPropagation();
+        li.classList.remove("soltar");
+        acomodar("misProyectos", proyectosDeAhora, DE_PROYECTO, id, p.id, () => ctx.cambiar({}));
+      };
+    }
     if (hijos.length) li.append(el("ul", { className: "subproyectos", ariaLabel: `Dentro de ${p.nombre}` }, ...hijos));
     return li;
   };
 
   return () => {
     const fila = (n) => ({ id: n.id, nombre: n.titulo, nodo: n, ...resumen(n.id) });
+    ponerOrden();
     const proyectos = LISTADOS.flatMap(deTipo).filter((p) => p.estado !== "Hecho").map(fila)
-      .sort((a, b) => (a.proxima?.fecha ?? "9").localeCompare(b.proxima?.fecha ?? "9") || a.nombre.localeCompare(b.nombre, "es"));
-    const objetivos = datos.nodos.filter(esObjetivo).sort((a, b) => (a.fecha ?? "9").localeCompare(b.fecha ?? "9") || a.titulo.localeCompare(b.titulo, "es"));
+      .sort(comparador(preferencia().ordenProyectos, preferencia().misProyectos, DE_PROYECTO));
+    proyectosDeAhora = proyectos;
+    // Los objetivos siguen el mismo criterio (a mano no se arrastran: quedan por fecha).
+    const objetivos = datos.nodos.filter(esObjetivo).sort(comparador(preferencia().ordenProyectos, [], DE_TAREA));
     // Las áreas que tienen proyectos u objetivos activos, o tareas pendientes, en tu orden; Todas y Sin proyecto, al final.
     const areas = areasEnOrden().map(fila).filter((a) => a.abiertas || [...proyectos, ...objetivos].some((p) => areaDe(p.id) === a.id));
     const filas = [...areas, ...[TODAS, SIN].map((id) => ({ id, nombre: NOMBRE[id], ...resumen(id) }))];

@@ -45,6 +45,7 @@ function fila(n, { prioridad, atrasada, conFecha, sinCaja, lleno }) {
       boton("Mañana", () => cambiar(n, { fecha: sinHoraISO(sumarDias(hoy, 1)) })),
       boton("Soltar", () => archivar(n), "Archivarla: deja de aparecer, pero se puede recuperar")) : "");
   li.ondragstart = (e) => e.dataTransfer.setData("text/plain", n.id);
+  li.dataset.id = n.id; // paso 254: para ordenarlas a mano en Productividad
   return conNodo(li, n);
 }
 // "Agregar tarea" (Productividad, Proyectos): entiende fechas escritas ("dentista mañana 10:00"), muestra abajo
