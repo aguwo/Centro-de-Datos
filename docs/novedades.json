@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.7",
+    "fecha": "2026-12-08",
+    "titulo": "Las vistas con bloques van en páginas",
+    "texto": "Haz clic derecho en una carpeta y elige «Convertir en página»: queda en la barra lateral y ahí la armas con secciones, pestañas, chips y tabla. Las vistas que ya tenías aparecen en su página. En Archivos quedan Íconos, Lista y Detalles.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.6",
     "fecha": "2026-12-08",
     "titulo": "Pestañas y chips, y la tabla recuerda lo que eliges",

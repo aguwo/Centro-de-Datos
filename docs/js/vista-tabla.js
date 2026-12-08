@@ -1,6 +1,6 @@
 // Paso 246 (Fase 1, B1b): el dibujo de un bloque «tabla». Tocar un encabezado ordena o agrupa por esa columna, abajo
 // van los totales y cada celda se cambia ahí mismo (con «Deshacer»). Las cuentas están en tabla.js.
-// El nombre lleva data-id, así en Archivos se elige, se abre y tiene su menú como cualquier cosa; el resto de la
+// El nombre lleva data-id, así dentro de una página se elige, se abre y tiene su menú como cualquier cosa; el resto de la
 // tabla no deja pasar el toque ni el teclado a la carpeta.
 import { el, datos, dia, avisar, rolEn, sinHora } from "./base.js";
 import { cambiar, cambiarProps } from "./acciones.js";

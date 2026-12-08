@@ -90,6 +90,12 @@ export function nombreDeCondicion(c, nombre) {
 
 export const NOMBRE_DE_PERIODO = { todo: "Todo", hoy: "Hoy", semana: "Esta semana", mes: "Este mes", año: "Este año" };
 
+// ---------- Las páginas (paso 249) ----------
+// Una carpeta es página si hay una fila pagina:<id> en disposiciones. Es una fila por página (no una lista): marcar
+// una en el celular no pisa las que marcaste en el computador. Su vista va aparte (carpeta:<id>), así no se pierde.
+export const llaveDePagina = (id) => "pagina:" + id;
+export const idsDePaginas = (disposiciones) => [...disposiciones.keys()].filter((k) => k.startsWith("pagina:")).map((k) => k.slice("pagina:".length));
+
 // ---------- La vista de fábrica ----------
 // Cada categoría trae cómo se ve; la que no está aquí (también las tuyas), en lista.
 const DE_FABRICA = { tarea: "tablero", evento: "calendario", nota: "tarjetas", planta: "tarjetas", receta: "tarjetas", cuenta: "tarjetas",

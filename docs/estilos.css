@@ -323,6 +323,13 @@ body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0
 .con-escritorio .dock .etiqueta kbd { display: none; } /* el atajo, solo donde hay globo (abajo) */
 /* El pie: su rayita, Archivos y Ajustes uno sobre otro y el botón para retraer la barra; pegado abajo del todo (paso 124) */
 .pie { display: contents; }
+/* Paso 249: las páginas, en su propia lista: si no caben, se desliza ella y Archivos y Ajustes quedan a la vista */
+.paginas-barra { display: contents; }
+.con-escritorio .dock .paginas-barra { display: flex; flex-direction: column; align-items: stretch; gap: 2px; flex: 0 1 auto; min-height: 48px; overflow-y: auto; scrollbar-width: none; }
+.con-escritorio .dock .paginas-barra button { flex: none; }
+:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .paginas-barra { align-items: center; }
+:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .paginas-barra .etiqueta { display: none; }
+[data-barra="isla"] .con-escritorio .dock { max-height: calc(100% - 24px); }
 .con-escritorio .dock .pie { display: flex; flex-direction: column; align-items: stretch; gap: 2px; margin-top: auto; }
 
 /* Solo íconos e Isla: el nombre sale como globo al pasar el mouse */
@@ -2229,6 +2236,11 @@ span.flecha-arbol::before { display: none; }
 .nombre-arbol.raiz .icono { color: var(--acento); }
 
 .w-carpeta { display: flex; flex-direction: column; gap: 14px; }
+/* Paso 249: una carpeta convertida en página. Su nombre va en la cabecera, así que el título del apartado sobra. */
+#pagina > h2, #pagina > .barra-apartado:empty { display: none; }
+.w-pagina-carpeta { display: flex; flex-direction: column; gap: 14px; }
+.cuerpo-pagina { display: grid; gap: 20px; align-content: start; min-width: 0; }
+.cuerpo-pagina > button { justify-self: start; }
 /* Paso 103: lo de adentro se desliza dentro de la ventana; la barra de arriba y la de estado quedan fijas */
 /* En el PC, Archivos es UNA ventana partida en tres por líneas (árbol | carpeta | propiedades), como el Explorador.
    Cada parte se desliza por su cuenta; en la carpeta, solo su contenido (la barra de arriba y la de estado quedan fijas). */
@@ -2496,8 +2508,6 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .segmento.minimo .icono, .herramientas-carpeta .boton-icono .icono { width: 18px; height: 18px; }
 .herramientas-carpeta .boton-icono.cambiado { color: var(--acento); }
 .segmento.minimo + .boton-icono { margin-left: 6px; }
-.herramientas-carpeta .boton-icono[aria-pressed="true"] { background: var(--resalte); color: var(--texto); }
-.herramientas-carpeta > .boton-icono:first-child { margin-right: 6px; }
 /* Paso 116: una carpeta armada por secciones (secciones.js) */
 .tarjetas-seccion { display: grid; gap: 12px; }
 .fila-seccion { display: flex; gap: 12px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }

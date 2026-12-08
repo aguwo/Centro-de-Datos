@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 248, el 8 de diciembre de 2026.
+Pasos 242 a 249, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.7 · 8 de diciembre de 2026 · Las vistas con bloques van en páginas
+
+- Clic derecho en una carpeta → «Convertir en página»: queda en la barra lateral y ahí se arma con secciones, pestañas, chips, tabla y vista de fábrica. «Dejar de ser página» la saca de la barra.
+- En Archivos quedan solo Íconos, Lista y Detalles. Salen «Editar vista», «De fábrica» y los bloques.
+- Las vistas por carpeta o categoría que ya tenías no se borran: aparecen al convertir la carpeta en página. La vista guardada de «Todo» (la raíz) ya no se muestra, porque «Todo» no es una carpeta.
+- Sin SQL: cada página es una fila `pagina:<id>` en `disposiciones`. Adelanta parte de B3; la tabla `paginas` queda para después.
 
 ### v0.13.6 · 8 de diciembre de 2026 · Pestañas y chips, y la tabla recuerda lo que eliges
 

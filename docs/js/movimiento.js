@@ -71,7 +71,7 @@ export function marcaQueViaja(caja, { elegido = (b) => b.getAttribute("aria-curr
     if (!b) return;
     const primera = !m.style.getPropertyValue("--w");
     if (primera) m.style.transition = "none";
-    for (const [k, n] of Object.entries({ x: b.offsetLeft, y: b.offsetTop, w: b.offsetWidth, h: b.offsetHeight })) m.style.setProperty("--" + k, n + "px");
+    for (const [k, n] of Object.entries({ x: b.offsetLeft, y: b.offsetTop - (b.closest(".paginas-barra")?.scrollTop ?? 0), w: b.offsetWidth, h: b.offsetHeight })) m.style.setProperty("--" + k, n + "px");
     if (primera) { m.offsetWidth; m.style.transition = ""; } // se dibuja en su lugar y desde ahí ya viaja
   };
 }
