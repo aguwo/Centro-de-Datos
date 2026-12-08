@@ -14,7 +14,6 @@ const ALTO_DE_SIEMPRE = { numero: 1, anillo: 1, tabla: 3, tablero: 3, calendario
 export const MINIMO = { tabla: 2, tablero: 2, calendario: 2 };
 export const anchoDe = (s) => Math.max(s.ancho ?? DE_SIEMPRE[s.como] ?? 4, MINIMO[s.como] ?? 1);
 export const altoDe = (s) => Math.max(s.alto ?? ALTO_DE_SIEMPRE[s.como] ?? 2, MINIMO[s.como] ?? 1);
-export const NOMBRE_DE_ANCHO = { 1: "Un cuarto", 2: "La mitad", 3: "Tres cuartos", 4: "Todo el ancho" };
 
 // ---------- Las cifras ----------
 export const QUE = ["cuantos", "hecho", "total", "promedio", "min", "max", "porcentaje", "dias_que_faltan"];

@@ -10,9 +10,18 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 250, el 8 de diciembre de 2026.
+Pasos 242 a 251, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.9 · 8 de diciembre de 2026 · Editar página: bloques que se mueven y estiran como widgets
+
+- Fase 1 · B2b: la página es una grilla de bloques que fluye, como los widgets del celular: 4 columnas en el PC y 2 en el celular, con el mismo orden.
+- **Editar página** muestra las esquinas y los controles (afuera solo quedan los chips que elegiste). Arrastra un bloque para moverlo, o estíralo desde la esquina: ancho de 1 a 4 y alto de 1 a 3, con la medida a la vista. En el celular hay que mantener el dedo un momento antes de arrastrar. Con el teclado: flechas mueven, Mayús + flechas cambian el tamaño.
+- **Listo** guarda; **Volver a como estaba** deshace todo lo que cambiaste mientras editabas.
+- El botón de forma de cada bloque abre una galería con un dibujo y para qué sirve cada forma, separada en «Cada cosa» y «Un resumen» (en el celular sale desde abajo). **+ Bloque** muestra cómo quedará antes de agregarlo.
+- Tabla, tablero y calendario miden al menos 2 × 2. «Fila» pasa a ser Tarjetas de alto 1. En el celular, ancho 1–2 es media pantalla y 3–4 la pantalla entera.
+- Sale el editor de lista de «Editar vista» de las páginas (con sus pestañas y el chip «Ancho»): todo eso se hace ahora en el bloque. Sin SQL: el alto se guarda junto al ancho en `disposiciones`.
 
 ### v0.13.8 · 8 de diciembre de 2026 · Número, anillo, gráfico y columnas de relación en las páginas
 

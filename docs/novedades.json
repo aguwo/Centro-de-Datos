@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.9",
+    "fecha": "2026-12-08",
+    "titulo": "Editar página: bloques que se mueven y estiran como widgets",
+    "texto": "En una página, «Editar página» deja arrastrar los bloques para moverlos y estirarlos desde la esquina (ancho de 1 a 4 y alto de 1 a 3). El botón de forma de cada bloque abre una galería con dibujos y para qué sirve cada forma; «+ Bloque» muestra cómo quedará antes de agregarlo. «Listo» guarda y «Volver a como estaba» deshace todo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.8",
     "fecha": "2026-12-08",
     "titulo": "Número, anillo, gráfico y columnas de relación en las páginas",
