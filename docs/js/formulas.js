@@ -41,7 +41,7 @@ const CON_HORA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\
 export const ZONA = "America/Santiago";
 // El día de un texto AAAA-MM-DD, o null si no es un día que existe. Una fecha guardada con hora es su día en Chile;
 // a medianoche UTC es «sin hora» (como las de Notion) y vale ese día. La misma regla que diaDe en mcp/dias.ts.
-function diaDe(x) {
+export function diaDe(x) {
   if (typeof x !== "string") return null;
   if (CON_HORA.test(x)) {
     const f = new Date(x);
@@ -271,7 +271,7 @@ function dia(v, para) {
   return diaDe(v) ?? falla(`${cual(v)} no es un día AAAA-MM-DD${para ? ` (en ${para})` : ""}.`);
 }
 const siEs = (v) => v === true || (typeof v === "number" && v !== 0) || (typeof v === "string" && v !== "");
-function igual(a, b) {
+export function igual(a, b) {
   if (typeof a === "string" && typeof b === "string") return plano(a) === plano(b) || a === b;
   if (typeof a === "number" && typeof b === "string" && NUMERO_TEXTO.test(b)) return a === numero(b);
   if (typeof b === "number" && typeof a === "string" && NUMERO_TEXTO.test(a)) return b === numero(a);

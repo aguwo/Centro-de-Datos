@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.2",
+    "fecha": "2026-12-08",
+    "titulo": "La consulta de un bloque: de la receta a los datos",
+    "texto": "Por dentro: cada bloque ya sabe qué cosas mostrar: las de una carpeta, una categoría o unas fechas, con filtros como «prioridad es alta», y con lo que cada una tiene conectado. Usa solo lo que ya está cargado. Todavía no cambia nada de lo que ves.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.1",
     "fecha": "2026-12-08",
     "titulo": "Fórmulas",
