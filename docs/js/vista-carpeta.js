@@ -1,7 +1,7 @@
 // Paso 248 (Fase 1, B1c): lo que una vista de carpeta guarda y la vista de fábrica. Sin DOM: se prueba en
 // tests/vista-carpeta.test.mjs.
 //
-// Desde el paso 250 también: ancho (1 a 4), cifra, grafico y tabla.rel (resumenes.js).
+// Desde el paso 250 también: ancho (1 a 4), cifra, grafico y tabla.rel (resumenes.js); desde el 251, alto (1 a 3).
 // Una sección guardada en disposiciones es { muestra, como } (paso 116) y, desde aquí, además lo que se elige
 // tocando: periodo, filtro (condiciones de receta.js), calculo ({ que, campo }) y tabla ({ orden: { col, al },
 // agrupar: col, calculos: { col: que } }). Lo que no está es «como siempre».
@@ -53,7 +53,9 @@ function tablaLimpia(t) {
 export function limpiarSecciones(x) {
   if (!Array.isArray(x)) return [];
   return x.flatMap((s) => {
-    const base = { muestra: s?.muestra, como: s?.como };
+    // Paso 251: la fila que se desliza ya no es una forma aparte: es tarjetas de alto 1.
+    const fila = s?.como === "fila";
+    const base = { muestra: s?.muestra, como: fila ? "tarjetas" : s?.como };
     if (!recetaDe(base)) {
       // Una muestra que ya no se entiende igual se conserva, para que el editor la muestre como «(ya no está)».
       return typeof base.muestra === "string" && recetaDe({ muestra: "todo", como: base.como }) ? [base] : [];
@@ -62,6 +64,8 @@ export function limpiarSecciones(x) {
       if (s[k] !== undefined && validarReceta(recetaDe({ ...base, [k]: s[k] })).ok) base[k] = s[k];
     if (s.fabrica === true) base.fabrica = true;
     if ([1, 2, 3, 4].includes(s.ancho)) base.ancho = s.ancho;
+    if ([1, 2, 3].includes(s.alto)) base.alto = s.alto;
+    else if (fila) base.alto = 1;
     if (cifraValida(s.cifra)) base.cifra = sinHuecos({ que: s.cifra.que, campo: s.cifra.campo });
     const grafico = graficoLimpio(s.grafico);
     if (grafico) base.grafico = grafico;

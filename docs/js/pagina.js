@@ -11,10 +11,13 @@ import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { mostrarPanel, formulario } from "./panel.js";
 import { cabe } from "./acciones.js";
-import { seccion, barraDeBloque, vistaDe, guardarVista, borrarVistaDeCarpeta, editorDeVista } from "./secciones.js";
+import { seccion, barraDeBloque, vistaDe, guardarVista, borrarVistaDeCarpeta } from "./secciones.js";
+import { FORMAS, galeriaNueva } from "./galeria-formas.js";
+import { hacerMovibles, rejilla } from "./mover-bloques.js";
+import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas } from "./vista-carpeta.js";
 import { armarBloque } from "./bloque.js";
-import { anchoDe } from "./resumenes.js";
+import { anchoDe, altoDe } from "./resumenes.js";
 import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, resumen } from "./piezas.js";
 
 // ---------- Cuáles son páginas ----------
@@ -82,34 +85,62 @@ const DE_SIEMPRE = [{ muestra: "carpetas", como: "tarjetas" }, { muestra: "archi
 
 // ---------- La página (widget "pagina-carpeta") ----------
 // ctx.carpeta: de qué carpeta es (la pone la barra o la dirección, #pagina:<id>). ctx.editandoVista: el borrador.
+// Paso 251 (B2b): la página es una grilla de bloques que fluye (4 columnas; 2 en el celular). Con «Editar página»
+// aparecen los controles de cada bloque, se arrastran para moverlos y se estiran desde la esquina; «Listo» guarda y
+// «Volver a como estaba» descarta. Fuera de ese modo los bloques no se mueven.
+const claveDe = new WeakMap(); // cada sección del borrador, una clave fija (para animar al moverla)
+let claves = 0;
+const clave = (s) => { if (!claveDe.has(s)) claveDe.set(s, "b" + ++claves); return claveDe.get(s); };
+
 export function paginaCarpeta(v, ctx) {
   const cabeza = el("div", { className: "cabeza-carpeta" });
   const cuerpo = el("div", { className: "cuerpo-pagina" });
-  v.append(cabeza, cuerpo);
+  const anuncio = el("p", { className: "para-lector", ariaLive: "polite" });
+  v.append(cabeza, cuerpo, anuncio);
   let armada; // la carpeta que se dibujó la vez anterior
+  let antes = null; // cómo estaba la vista al empezar a editar
+  let enfocar = null; // el bloque (su lugar) que se queda con el teclado después de redibujar
+  let secciones = []; // las del último dibujo
+  let mover = () => {}, tamano = () => {}; // los pone cada dibujo (dependen de la carpeta)
+  const editando = () => !!ctx.editandoVista;
 
   // Un toque abre: una carpeta, su página (o Archivos, si no es página); lo demás, su ficha.
   const abrir = (x) => x && (!esCarpeta(x) ? mostrarPanel(x.id) : esPagina(x.id) ? abrirPagina(x.id) : verEnArchivos(x.id));
   const nodoDe = (e) => { const item = e.target.closest("[data-id]"); return item && { item, n: datos.nodo.get(item.dataset.id) }; };
   cuerpo.onclick = (e) => {
+    if (editando()) return; // editando, el contenido no se abre (los bloques se mueven)
     const t = nodoDe(e), b = e.target.closest("button");
     // Los botones propios de una forma (marcar hecha, anotar...) hacen lo suyo.
     if (t && !(b && b !== t.item && !b.matches(".abrir-forma"))) abrir(t.n);
   };
   cuerpo.onkeydown = (e) => {
-    if (e.key !== "Enter" || e.target.matches("button, input, select, textarea") || !e.target.dataset.id) return;
+    const bloque = e.target.parentElement === cuerpo && e.target.matches(".grupo-carpeta") ? e.target : null;
+    if (editando() && bloque && e.key.startsWith("Arrow") && !e.altKey && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      const i = Number(bloque.dataset.i);
+      if (e.shiftKey) return tamano(i, tamanoConTecla(secciones[i], e.key, rejilla(cuerpo).cols), true);
+      const j = i + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1);
+      if (j < 0 || j >= secciones.length) return;
+      const orden = secciones.map((_, k) => k);
+      orden.splice(j, 0, ...orden.splice(i, 1));
+      return mover(orden, i, true);
+    }
+    if (editando() || e.key !== "Enter" || e.target.matches("button, input, select, textarea") || !e.target.dataset.id) return;
     e.preventDefault();
     abrir(datos.nodo.get(e.target.dataset.id));
   };
   v.oncontextmenu = (e) => {
     if (e.target.closest("input, textarea, select")) return;
+    if (editando() && cuerpo.contains(e.target)) return e.preventDefault(); // mantener el dedo levanta el bloque
     const n = nodoDe(e)?.n;
     if (!n) return;
     menuEn(e, esCarpeta(n) ? [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n), "-", ...opcionesDe(n)] : opcionesDe(n));
   };
+  const movibles = hacerMovibles(cuerpo, { activo: editando, seccionDe: (i) => secciones[i],
+    mover: (orden, i) => mover(orden, i), tamano: (i, cambio) => tamano(i, cambio), redibujar: () => ctx.cambiar({}) });
 
   return function dibujar() {
-    if (!datos.cargado) return;
+    if (!datos.cargado || movibles.ocupado()) return;
     const n = datos.nodo.get(ctx.carpeta);
     if (ctx.carpeta !== armada) ctx.editandoVista = null;
     // Con una celda a medio escribir no se redibuja (un cambio de afuera la borraría).
@@ -124,59 +155,111 @@ export function paginaCarpeta(v, ctx) {
 
     const guardada = vistaDe(n), fabrica = fabricaDe(n);
     const suya = guardada && { ...guardada, secciones: sumarNuevas(guardada.secciones, fabrica) };
-    const secciones = ctx.editandoVista ?? suya?.secciones ?? fabrica;
+    const actual = suya?.secciones ?? fabrica;
+    secciones = ctx.editandoVista ?? actual ?? [];
+    const enEdicion = editando();
+    cuerpo.classList.toggle("editando-pagina", enEdicion);
 
+    const empezar = () => { antes = actual ?? DE_SIEMPRE; ctx.cambiar({ editandoVista: antes }); };
+    const salir = () => { antes = null; ctx.cambiar({ editandoVista: null }); };
+    // «Listo» guarda solo para esta carpeta, aunque la vista venga de su categoría: para todas está «⋯». Sin bloques no
+    // se guarda (una vista vacía es borrarla); para eso está «Volver a la de fábrica».
+    const listo = () => {
+      const borrador = ctx.editandoVista;
+      if (!borrador.length) return;
+      if (JSON.stringify(borrador) !== JSON.stringify(antes)) guardarVista(n, "carpeta", sinMarca(borrador));
+      salir();
+    };
+    const muestras = muestrasDe(n);
+    const agregar = ({ muestra, como }) => {
+      enfocar = secciones.length;
+      ctx.cambiar({ editandoVista: [...secciones, { muestra, como }] });
+    };
+    const masOpciones = (e) => menuEn(e, [
+      secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { guardarVista(n, "tipo", sinMarca(ctx.editandoVista)); salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
+      suya && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", hacer: () => { guardarVista(n, suya.de, null); salir(); } },
+    ].filter(Boolean));
     cabeza.replaceChildren(
       insignia(iconoDe(n), colorDeCarpeta(n), "grande"),
-      el("div", { className: "nombre-carpeta" }, el("h3", { textContent: n.titulo }), el("small", { textContent: [n.tipos.nombre, resumen(n.id)].join(" · ") })),
-      el("div", { className: "acciones-carpeta" },
-        el("button", { textContent: "Editar vista", ariaPressed: String(!!ctx.editandoVista),
-          onclick: () => ctx.cambiar({ editandoVista: ctx.editandoVista ? null : (suya?.secciones ?? fabrica ?? DE_SIEMPRE) }) }),
-        el("button", { textContent: "⋯", ariaLabel: "Más de esta página", ariaHasPopup: "menu",
-          onclick: (e) => menuEn(e, [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n)]) }),
-        el("button", { className: "principal", textContent: "+ Nuevo aquí", onclick: () => nuevoEn(n) })));
+      el("div", { className: "nombre-carpeta" }, el("h3", { textContent: n.titulo }),
+        el("small", { textContent: enEdicion ? "Editando: arrastra un bloque para moverlo o estíralo desde la esquina" : [n.tipos.nombre, resumen(n.id)].join(" · ") })),
+      enEdicion
+        ? el("div", { className: "acciones-carpeta" },
+          el("button", { textContent: "+ Bloque", onclick: () => galeriaNueva({ muestras, agregar,
+            previa: (s) => bloqueDe(s, -1, { previa: true }) || el("p", { className: "nada-seccion", textContent: "Esto no se puede mostrar así." }) }) }),
+          el("button", { textContent: "⋯", ariaLabel: "Más opciones de la vista", ariaHasPopup: "menu", onclick: masOpciones }),
+          el("button", { textContent: "Volver a como estaba", onclick: salir }),
+          el("button", { className: "principal", textContent: "Listo", onclick: listo, disabled: !secciones.length,
+            title: secciones.length ? "" : "Suma un bloque, o vuelve a como estaba" }))
+        : el("div", { className: "acciones-carpeta" },
+          el("button", { textContent: "Editar página", onclick: empezar }),
+          el("button", { textContent: "⋯", ariaLabel: "Más de esta página", ariaHasPopup: "menu",
+            onclick: (e) => menuEn(e, [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n)]) }),
+          el("button", { className: "principal", textContent: "+ Nuevo aquí", onclick: () => nuevoEn(n) })));
 
     // Paso 248: lo que tocas en un bloque se guarda donde vive la vista (esta carpeta o su categoría). Editando, va al
     // borrador. En la de fábrica, pasa a ser la vista de esta carpeta, y se puede deshacer.
     const guardarCambio = (i, cambio) => {
       // Desde la de fábrica van marcadas, para que sigan sumando lo nuevo (vista-carpeta.js sumarNuevas).
-      const nuevas = conCambio(suya || ctx.editandoVista ? secciones : secciones.map((s) => ({ ...s, fabrica: true })), i, cambio);
-      if (ctx.editandoVista) return ctx.cambiar({ editandoVista: nuevas });
+      const nuevas = conCambio(suya || enEdicion ? secciones : secciones.map((s) => ({ ...s, fabrica: true })), i, cambio);
+      if (enEdicion) return ctx.cambiar({ editandoVista: nuevas });
       guardarVista(n, suya?.de ?? "carpeta", nuevas);
       if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: () => borrarVistaDeCarpeta(n) });
     };
+    // Moverlo y estirarlo (con el puntero o el teclado) solo pasa editando: va al borrador.
+    mover = (orden, i, conTeclado) => {
+      const nuevas = orden.map((k) => secciones[k]);
+      const j = nuevas.indexOf(secciones[i]);
+      if (conTeclado) { enfocar = j; anuncio.textContent = `Bloque en el lugar ${j + 1} de ${nuevas.length}`; }
+      ctx.cambiar({ editandoVista: nuevas });
+    };
+    tamano = (i, cambio, conTeclado) => {
+      if (!cambio) return;
+      if (conTeclado) enfocar = i;
+      const nuevas = conCambio(secciones, i, cambio);
+      const { w, h } = medidaEn(rejilla(cuerpo).cols, nuevas[i]);
+      anuncio.textContent = `${w} de ancho por ${h} de alto`;
+      ctx.cambiar({ editandoVista: nuevas });
+    };
+
     // Paso 245: cada sección es un bloque: su receta y sus cosas.
     const hoy = hoyTexto();
-    const bloques = (secciones ?? []).flatMap((s, i) => {
+    const redibujar = () => ctx.cambiar({});
+    function bloqueDe(s, i, { previa } = {}) {
       const receta = recetaDe(s);
-      if (!receta) return [];
+      if (!receta) return null;
       const b = armarBloque(receta, datos, { hoy, aqui: n.id });
       const sinChips = s.filtro || s.periodo ? armarBloque(recetaDe({ muestra: s.muestra, como: s.como }), datos, { hoy, aqui: n.id }) : b;
-      return [{ ...b, s, i, todas: sinChips.cosas, titulo: tituloDe(s.muestra), calculo: receta.calcular,
-        cosas: [...b.cosas].sort((x, y) => esCarpeta(y) - esCarpeta(x) || enOrden(x, y)) }];
-    });
-    const editor = ctx.editandoVista && editorDeVista(ctx.editandoVista, { muestras: muestrasDe(n), tipo: n.tipos.nombre, actual: suya,
-      cambiar: (borrador) => ctx.cambiar({ editandoVista: borrador }),
-      guardar: (de, lista = ctx.editandoVista) => { guardarVista(n, de, lista && sinMarca(lista)); ctx.cambiar({ editandoVista: null }); },
-      cancelar: () => ctx.cambiar({ editandoVista: null }) });
+      const cosas = [...b.cosas].sort((x, y) => esCarpeta(y) - esCarpeta(x) || enOrden(x, y));
+      const llave = `${n.id}:${i}:${s.muestra}`, cambiar = (cambio) => guardarCambio(i, cambio);
+      const barra = previa ? "" : barraDeBloque(s, { todas: sinChips.cosas, cosas, llave, cambiar,
+        editando: enEdicion && { muestras, quitar: () => { enfocar = Math.min(i, secciones.length - 2); ctx.cambiar({ editandoVista: secciones.filter((_, k) => k !== i) }); } } });
+      const bloque = seccion(tituloDe(s.muestra), { ...b, cosas, todas: sinChips.cosas },
+        { llave, s, calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s) }, barra);
+      Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s) });
+      if (enEdicion && !previa) {
+        bloque.tabIndex = 0;
+        bloque.ariaLabel = `${tituloDe(s.muestra)}, ${FORMAS[s.como]?.nombre ?? ""}. Flechas para moverlo, Mayús y flechas para cambiar su tamaño`;
+        bloque.querySelector(".dibujo-bloque")?.setAttribute("inert", "");
+        bloque.append(el("button", { type: "button", className: "esquina-bloque", tabIndex: -1, ariaHidden: "true", title: "Estirar" }));
+      }
+      return bloque;
+    }
+
     // Paso 246: al redibujar, la tabla queda desplazada donde estaba y el teclado en la misma celda.
-    const redibujar = () => ctx.cambiar({});
     const corridas = new Map([...cuerpo.querySelectorAll(".tabla-bloque")].map((x) => [x.dataset.llave, x.scrollLeft]));
     const { celda, id: cosa } = cuerpo.contains(document.activeElement) ? document.activeElement.dataset : {};
-    cuerpo.replaceChildren(editor || "", ...bloques.map((b) => {
-      const llave = `${n.id}:${b.i}:${b.s.muestra}`, cambiar = (cambio) => guardarCambio(b.i, cambio);
-      const bloque = seccion(b.titulo, b, { llave, s: b.s, calculo: b.calculo, estado: b.s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar },
-        barraDeBloque(b.s, { todas: b.todas, cosas: b.cosas, llave, cambiar }));
-      bloque.dataset.ancho = anchoDe(b.s); // paso 250: cuántos espacios de la cuadrícula ocupa
-      return bloque;
-    }), secciones || editor ? "" : el("p", { className: "vacio entero", textContent: "Esta página está vacía. Crea lo primero con «+ Nuevo aquí»." }));
-    // Aquí no hay cursor de carpeta: cada cosa se alcanza con Tab.
-    for (const x of cuerpo.querySelectorAll("[data-id]")) if (!x.querySelector(".abrir-forma")) x.tabIndex = 0;
+    const bloques = secciones.map((s, i) => bloqueDe(s, i)).filter(Boolean);
+    cuerpo.replaceChildren(...bloques, bloques.length ? "" : el("p", { className: "vacio entero",
+      textContent: enEdicion ? "Sin bloques. Suma uno con «+ Bloque»." : "Esta página está vacía. Crea lo primero con «+ Nuevo aquí»." }));
+    // Aquí no hay cursor de carpeta: cada cosa se alcanza con Tab (editando, los bloques mismos).
+    if (!enEdicion) for (const x of cuerpo.querySelectorAll("[data-id]")) if (!x.querySelector(".abrir-forma")) x.tabIndex = 0;
     for (const x of cuerpo.querySelectorAll(".tabla-bloque")) x.scrollLeft = corridas.get(x.dataset.llave) ?? 0;
-    // En un bloque angosto las pestañas son un solo chip: el teclado cae ahí.
     const marcada = (llave) => [...cuerpo.querySelectorAll("[data-celda]")].find((x) => x.dataset.celda === llave);
-    if (celda) (marcada(celda) ?? marcada(celda.replace(/\|barra\|[^|]+$/, "|barra|como")))?.focus();
+    if (enfocar !== null) cuerpo.querySelector(`:scope > [data-i="${enfocar}"]`)?.focus();
+    else if (celda) (marcada(celda) ?? marcada(celda.replace(/\|barra\|[^|]+$/, "|barra|forma")))?.focus();
     else if (cosa) cuerpo.querySelector(`[data-id="${CSS.escape(cosa)}"]`)?.focus();
+    enfocar = null;
   };
 }
 

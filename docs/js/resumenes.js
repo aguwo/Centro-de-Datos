@@ -6,11 +6,14 @@
 import { calcular, cosaDe, diaDe } from "./formulas.js";
 import { agrupar, numeroLegible, valorEn } from "./tabla.js";
 
-// ---------- El ancho ----------
-// Cuántos de los 4 espacios de la cuadrícula ocupa un bloque: el suyo si lo elegiste, o el de su tipo.
+// ---------- El tamaño ----------
+// Cuántos de los 4 espacios de la cuadrícula ocupa un bloque (ancho 1–4) y cuántas filas (alto 1–3, paso 251): el suyo
+// si lo elegiste, o el de su forma. Tabla, tablero y calendario necesitan al menos 2 × 2: más chicos no se leen.
 const DE_SIEMPRE = { numero: 1, anillo: 1, grafico: 2 };
-export const anchoDe = (s) => s.ancho ?? DE_SIEMPRE[s.como] ?? 4;
-export const NOMBRE_DE_ANCHO = { 1: "Un cuarto", 2: "La mitad", 3: "Tres cuartos", 4: "Todo el ancho" };
+const ALTO_DE_SIEMPRE = { numero: 1, anillo: 1, tabla: 3, tablero: 3, calendario: 3 };
+export const MINIMO = { tabla: 2, tablero: 2, calendario: 2 };
+export const anchoDe = (s) => Math.max(s.ancho ?? DE_SIEMPRE[s.como] ?? 4, MINIMO[s.como] ?? 1);
+export const altoDe = (s) => Math.max(s.alto ?? ALTO_DE_SIEMPRE[s.como] ?? 2, MINIMO[s.como] ?? 1);
 
 // ---------- Las cifras ----------
 export const QUE = ["cuantos", "hecho", "total", "promedio", "min", "max", "porcentaje", "dias_que_faltan"];
