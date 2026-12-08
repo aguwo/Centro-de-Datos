@@ -15,16 +15,34 @@ import { seccion, barraDeBloque, vistaDe, guardarVista, borrarVistaDeCarpeta } f
 import { FORMAS, galeriaNueva } from "./galeria-formas.js";
 import { hacerMovibles, rejilla } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
-import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas } from "./vista-carpeta.js";
+import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
+  LLAVE_DE_ORDEN, enSuOrden, conPagina, ordenNuevo } from "./vista-carpeta.js";
 import { armarBloque } from "./bloque.js";
+import { TOPES } from "./receta.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, resumen } from "./piezas.js";
 
 // ---------- Cuáles son páginas ----------
 export const esPagina = (id) => datos.disposiciones.has(llaveDePagina(id));
-// Las que van en la barra, por nombre. Una carpeta archivada no sale (si la recuperas, vuelve).
-export const paginas = () => idsDePaginas(datos.disposiciones).map((id) => datos.nodo.get(id)).filter(Boolean)
-  .sort((a, b) => a.titulo.localeCompare(b.titulo, "es"));
+// Las que van en la barra, en tu orden (paso 252) o por nombre. Una carpeta archivada no sale (si la recuperas, vuelve).
+export const paginas = () => enSuOrden(idsDePaginas(datos.disposiciones).map((id) => datos.nodo.get(id)).filter(Boolean),
+  datos.disposiciones.get(LLAVE_DE_ORDEN));
+// Guarda el orden de la barra. visibles: los ids de las páginas que se ven, ya como quedan.
+function ordenar(visibles) {
+  const orden = ordenNuevo(datos.disposiciones.get(LLAVE_DE_ORDEN) ?? [], visibles);
+  return escribir(db.from("disposiciones").upsert({ apartado: LLAVE_DE_ORDEN, columnas: orden }, { onConflict: "owner_id,apartado" }),
+    () => datos.disposiciones.set(LLAVE_DE_ORDEN, orden));
+}
+// Pone la carpeta en ese lugar de la barra (contando sin ella). Si no era página, la convierte (se puede deshacer).
+export function ponerEnLugar(id, lugar) {
+  const n = datos.nodo.get(id);
+  if (!n || !esCarpeta(n)) return;
+  const nueva = !esPagina(id);
+  if (nueva) ponerPagina(n);
+  const visibles = paginas().map((p) => p.id), quedan = conPagina(visibles, id, lugar);
+  if (quedan.join() !== visibles.join()) ordenar(quedan);
+  if (nueva) avisar(`«${n.titulo}» está en la barra`, { texto: "Deshacer", hacer: () => quitarPagina(n) });
+}
 
 export const abrirPagina = (id) => irA("pagina", { carpeta: id });
 export const verEnArchivos = (id) => irA("archivos", { carpeta: id, buscar: "", elegidos: new Set() });
@@ -41,7 +59,7 @@ function convertir(n) {
   ponerPagina(n);
   abrirPagina(n.id);
 }
-function dejarDeSer(n) {
+export function dejarDeSer(n) {
   const estabaAhi = location.hash === "#pagina:" + n.id;
   quitarPagina(n);
   if (estabaAhi) verEnArchivos(n.id);
@@ -167,7 +185,8 @@ export function paginaCarpeta(v, ctx) {
     const listo = () => {
       const borrador = ctx.editandoVista;
       if (!borrador.length) return;
-      if (JSON.stringify(borrador) !== JSON.stringify(antes)) guardarVista(n, "carpeta", sinMarca(borrador));
+      // Si no se pudo guardar (un tope), se sigue editando: el borrador no se pierde.
+      if (JSON.stringify(borrador) !== JSON.stringify(antes) && guardarVista(n, "carpeta", sinMarca(borrador)) === false) return;
       salir();
     };
     const muestras = muestrasDe(n);
@@ -176,7 +195,7 @@ export function paginaCarpeta(v, ctx) {
       ctx.cambiar({ editandoVista: [...secciones, { muestra, como }] });
     };
     const masOpciones = (e) => menuEn(e, [
-      secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { guardarVista(n, "tipo", sinMarca(ctx.editandoVista)); salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
+      secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { if (guardarVista(n, "tipo", sinMarca(ctx.editandoVista)) === false) return; salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
       suya && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", hacer: () => { guardarVista(n, suya.de, null); salir(); } },
     ].filter(Boolean));
     cabeza.replaceChildren(
@@ -185,7 +204,8 @@ export function paginaCarpeta(v, ctx) {
         el("small", { textContent: enEdicion ? "Editando: arrastra un bloque para moverlo o estíralo desde la esquina" : [n.tipos.nombre, resumen(n.id)].join(" · ") })),
       enEdicion
         ? el("div", { className: "acciones-carpeta" },
-          el("button", { textContent: "+ Bloque", onclick: () => galeriaNueva({ muestras, agregar,
+          el("button", { textContent: "+ Bloque", disabled: secciones.length >= TOPES.bloques,
+            title: secciones.length >= TOPES.bloques ? `Una página lleva hasta ${TOPES.bloques} bloques` : "", onclick: () => galeriaNueva({ muestras, agregar,
             previa: (s) => bloqueDe(s, -1, { previa: true }) || el("p", { className: "nada-seccion", textContent: "Esto no se puede mostrar así." }) }) }),
           el("button", { textContent: "⋯", ariaLabel: "Más opciones de la vista", ariaHasPopup: "menu", onclick: masOpciones }),
           el("button", { textContent: "Volver a como estaba", onclick: salir }),
@@ -203,7 +223,7 @@ export function paginaCarpeta(v, ctx) {
       // Desde la de fábrica van marcadas, para que sigan sumando lo nuevo (vista-carpeta.js sumarNuevas).
       const nuevas = conCambio(suya || enEdicion ? secciones : secciones.map((s) => ({ ...s, fabrica: true })), i, cambio);
       if (enEdicion) return ctx.cambiar({ editandoVista: nuevas });
-      guardarVista(n, suya?.de ?? "carpeta", nuevas);
+      if (guardarVista(n, suya?.de ?? "carpeta", nuevas) === false) return;
       if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: () => borrarVistaDeCarpeta(n) });
     };
     // Moverlo y estirarlo (con el puntero o el teclado) solo pasa editando: va al borrador.

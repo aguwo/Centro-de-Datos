@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.10",
+    "fecha": "2026-12-08",
+    "titulo": "Ordena las páginas de la barra como quieras",
+    "texto": "Arrastra las páginas de la barra para ordenarlas (en el celular, mantén el dedo; con el teclado, Alt y flechas). Con clic derecho puedes subirlas, bajarlas, cambiarles el nombre, ícono y color, o quitarlas. También puedes soltar una carpeta de Archivos en la barra para volverla página.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.9",
     "fecha": "2026-12-08",
     "titulo": "Editar página: bloques que se mueven y estiran como widgets",

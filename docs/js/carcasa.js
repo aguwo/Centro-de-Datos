@@ -6,7 +6,7 @@
 // Paso 99: el escritorio y los apartados no se confunden. En la barra (y en el dock del teléfono) el escritorio es un
 // solo botón, separado de los apartados por una rayita; en el teléfono sus secciones se recorren deslizando de lado o
 // con las pastillas de arriba. Cada sección que tiene "abre" lleva «Abrir Finanzas ›» junto a su título.
-import { $, el, sesion, datos } from "./base.js";
+import { $, el, sesion, datos, rolEn, NOMBRES } from "./base.js";
 import { icono } from "./dibujos.js";
 import { APARTADOS, CAJONES } from "./apartados.js";
 import { iniciarEscritorio, enEscritorio, escritorioActivo, alCambiarDeModo, mirar } from "./escritorio.js";
@@ -17,7 +17,10 @@ import { iman, marcaQueViaja } from "./movimiento.js";
 import { iniciarBuscador } from "./buscador.js";
 import { botonDeMartita } from "./martita.js";
 import { asistente, logoDe } from "./asistente.js";
-import { paginas, abrirPagina, verEnArchivos, opcionesDePagina } from "./pagina.js";
+import { paginas, abrirPagina, verEnArchivos, ponerEnLugar, dejarDeSer } from "./pagina.js";
+import { hacerOrdenables } from "./mover-paginas.js";
+import { editarPagina } from "./apariencia-pagina.js";
+import { colorDeCarpeta } from "./piezas.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 
@@ -159,6 +162,10 @@ const atajo = (n) => (EN_MAC ? "⌥" : "Alt ") + n; // cómo se lee en el globo
 // y lo que va "abajo" (Archivos y Ajustes) al pie, con el botón para retraerla. Los cajones (Calendario) no van en la
 // barra: tienen su botón redondo abajo a la derecha, sobre «+ Nuevo» (y el buscador también los encuentra).
 function armarDock() {
+  if (ordenables?.ocupado()) { firmaDePaginas = ""; return; } // se rearma al soltar
+  // Rearmarla no te saca de la página donde está el teclado ni devuelve la lista arriba.
+  const conFoco = $("dock").contains(document.activeElement) ? document.activeElement.dataset.pagina : null;
+  const corrida = $("dock").querySelector(".paginas-barra")?.scrollTop ?? 0;
   const { ocultos } = preferencia();
   let puesto = 0; // los atajos cuentan lo que se ve: sin lo escondido
   const entradas = entradasDeLaBarra().filter(({ x }) => !x.lugar);
@@ -187,7 +194,10 @@ function armarDock() {
     const b = boton(n.titulo, iconoDe(n), () => abrirPagina(n.id));
     b.dataset.pagina = n.id;
     b.title = n.titulo; // la lista se desliza: el globo de la barra quedaría cortado
-    b.oncontextmenu = (e) => menuEn(e, [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n)]);
+    // Paso 252: el color que le elegiste tiñe su ícono (sin elegir, va como los demás).
+    if (NOMBRES.includes(n.props?.color)) { b.classList.add("con-color"); b.style.setProperty("--c", colorDeCarpeta(n)); }
+    b.oncontextmenu = (e) => menuDePagina(n.id, e);
+    b.setAttribute("aria-description", "Alt y flechas para moverla");
     return b;
   });
   // Escritorio sube junto a Martita; la rayita va después de él (o de Martita, si no hay escritorio).
@@ -200,13 +210,60 @@ function armarDock() {
     b.setAttribute("aria-expanded", "false");
     return b;
   }));
+  const lista = $("dock").querySelector(".paginas-barra");
+  if (lista) lista.scrollTop = corrida;
+  if (conFoco) enfocarPagina(conFoco);
   marcar();
   insignias();
 }
 
+// ---------- Ordenar las páginas (paso 252) ----------
+let ordenables; // el arrastre (mover-paginas.js)
+const anuncio = el("p", { className: "para-lector", ariaLive: "polite" });
+const enfocarPagina = (id) => $("dock").querySelector(`[data-pagina="${CSS.escape(id)}"]`)?.focus();
+// Con el teclado o el menú: la lleva a ese lugar, el teclado se queda en ella y se dice dónde quedó.
+function llevarPagina(id, lugar) {
+  const n = paginas();
+  if (lugar < 0 || lugar >= n.length) return;
+  ponerEnLugar(id, lugar);
+  enfocarPagina(id);
+  anuncio.textContent = `«${datos.nodo.get(id)?.titulo}» en el lugar ${lugar + 1} de ${n.length}`;
+}
+function menuDePagina(id, e) {
+  const n = datos.nodo.get(id), todas = paginas(), i = todas.findIndex((p) => p.id === id);
+  if (!n) return;
+  const boton = $("dock").querySelector(`[data-pagina="${CSS.escape(id)}"]`);
+  const punto = e.preventDefault ? e : { ...e, target: boton, preventDefault() {} };
+  menuEn(punto, [
+    { texto: "Ver en Archivos", hacer: () => verEnArchivos(id) },
+    "-",
+    i > 0 && { texto: "Subir", hacer: () => llevarPagina(id, i - 1) },
+    i < todas.length - 1 && { texto: "Bajar", hacer: () => llevarPagina(id, i + 1) },
+    "-",
+    rolEn(n) !== "lector" && { texto: "Nombre, ícono y color…", hacer: () => editarPagina(n) },
+    { texto: "Quitar de la barra", hacer: () => dejarDeSer(n) },
+  ]);
+}
+function ordenarPaginas() {
+  const dock = $("dock");
+  document.body.append(anuncio);
+  ordenables = hacerOrdenables(dock, { mover: ponerEnLugar, recibir: ponerEnLugar, menu: menuDePagina,
+    alTerminar: () => { if (firma() !== firmaDePaginas) armarDock(); } });
+  // Alt + flechas sobre una página: ↑ ↓ en la barra del computador, ← → también en la del teléfono.
+  dock.addEventListener("keydown", (e) => {
+    const id = e.target.dataset?.pagina;
+    if (!id || !e.altKey || e.ctrlKey || e.metaKey) return;
+    const echado = getComputedStyle(dock).flexDirection !== "column";
+    const paso = { ArrowUp: -1, ArrowDown: 1, ...(echado && { ArrowLeft: -1, ArrowRight: 1 }) }[e.key];
+    if (!paso) return;
+    e.preventDefault();
+    llevarPagina(id, paginas().findIndex((p) => p.id === id) + paso);
+  });
+}
+
 // La barra se rearma solo si cambiaron las páginas (convertiste una, la renombraste o la archivaste).
 let firmaDePaginas = "";
-const firma = () => JSON.stringify(paginas().map((n) => [n.id, n.titulo, iconoDe(n)]));
+const firma = () => JSON.stringify(paginas().map((n) => [n.id, n.titulo, iconoDe(n), n.props?.color]));
 
 // Paso 120: insignias vivas. Un apartado puede traer pendiente() (apartados.js), que dice cuánto pide tu atención:
 // { n, tono, texto } o nada. Su botón muestra el número sobre el ícono (tono: "alerta" rojo, "aviso" amarillo o
@@ -334,6 +391,7 @@ export function iniciarCarcasa() {
   }
   montarApartados();
   armarDock();
+  ordenarPaginas();
   armarPastillas();
   alCambiarDeModo(pastillas); // se ven solo en el teléfono
   new ResizeObserver(pastillas).observe($("pastillas")); // al aparecer la app (entraste) o girar el teléfono, la elegida vuelve al medio
