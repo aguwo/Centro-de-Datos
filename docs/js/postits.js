@@ -80,7 +80,9 @@ export function nuevoPostit() {
   let creado = null;
   const guardar = async (titulo) => {
     if (creado) {
-      const n = datos.nodo.get(await creado);
+      const id = await creado;
+      if (!id) return; // no se guardó: no se redibuja, para no borrar lo escrito
+      const n = datos.nodo.get(id);
       return n && titulo && titulo !== n.titulo ? cambiar(n, { titulo }) : dibujarPostits();
     }
     if (!titulo) return p.remove();
