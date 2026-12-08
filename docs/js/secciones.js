@@ -10,6 +10,8 @@ import { el, datos, db, escribir, dia } from "./base.js";
 import { hoyTexto } from "./fechas.js";
 import { pieza, esCarpeta } from "./piezas.js";
 import { tabla } from "./vista-tabla.js";
+import { numero, anillo as vistaAnillo, grafico } from "./vista-cifras.js";
+import { anchoDe, NOMBRE_DE_ANCHO, cifraDe, cifrasDe, nombreDeCifra, esPorcentaje, graficoDe, columnasParaRepartir, TIPOS_DE_GRAFICO, POR_TIEMPO } from "./resumenes.js";
 import { menuEn } from "./menu.js";
 import { columnasDe, calculosDe, totalDe, NOMBRE_DE_CALCULO } from "./tabla.js";
 import { PERIODOS } from "./receta.js";
@@ -27,6 +29,10 @@ export const COMO = {
   tabla: { nombre: "Tabla", corto: "Tabla", dibujar: tabla },
   tablero: { nombre: "Tablero por estado", corto: "Tablero", dibujar: tablero },
   calendario: { nombre: "Calendario", corto: "Calendario", dibujar: calendario },
+  // Paso 250: las que resumen. Van como tarjeta (con borde) y sus controles abajo. vacio: se dibujan igual sin cosas.
+  numero: { nombre: "Número", corto: "Número", dibujar: numero, resume: true, vacio: true },
+  anillo: { nombre: "Anillo de avance", corto: "Anillo", dibujar: vistaAnillo, resume: true, vacio: true },
+  grafico: { nombre: "Gráfico", corto: "Gráfico", dibujar: grafico, resume: true },
 };
 
 // Una columna por estado, en el orden de siempre (los estados raros al final).
@@ -58,9 +64,11 @@ function calendario(cosas) {
 // barra: sus pestañas y chips (paso 248); van aunque no quede nada, para poder quitar el filtro.
 export function seccion(titulo, { cosas, como, problemas, avisos, todas }, extra, barra = "") {
   const nota = (textContent) => el("p", { className: "nada-seccion", textContent });
-  return el("section", { className: "grupo-carpeta" },
-    el("h4", {}, titulo, problemas.length ? "" : el("small", { textContent: cosas.length })),
-    ...(problemas.length ? problemas.map(nota) : [barra, ...avisos.map(nota), cosas.length ? COMO[como].dibujar(cosas, extra) : nota(todas?.length ? "Nada con el filtro o el período elegido." : "Nada todavía.")]));
+  const { resume, vacio } = COMO[como] ?? {};
+  const dibujo = () => (cosas.length || vacio ? COMO[como].dibujar(cosas, { ...extra, todas: todas ?? cosas }) : nota(todas?.length ? "Nada con el filtro o el período elegido." : "Nada todavía."));
+  return el("section", { className: "grupo-carpeta" + (resume ? " de-resumen" : "") },
+    el("h4", {}, titulo, problemas.length || resume ? "" : el("small", { textContent: cosas.length })),
+    ...(problemas.length ? problemas.map(nota) : resume ? [...avisos.map(nota), dibujo(), barra] : [barra, ...avisos.map(nota), dibujo()]));
 }
 
 // ---------- Pestañas y chips ----------
@@ -72,15 +80,19 @@ export function barraDeBloque(s, { todas, cosas, llave, cambiar }) {
   const nombreDe = (clave) => cols.find((c) => c.clave === clave)?.nombre ?? clave;
   const marcar = (boton, que) => { boton.dataset.celda = `${llave}|barra|${que}`; return boton; };
 
-  const pestanas = el("div", { className: "pestanas-bloque", role: "group", ariaLabel: "Cómo se ve" }, ...Object.entries(COMO).map(([k, c]) =>
-    marcar(el("button", { type: "button", textContent: c.corto, ariaPressed: String(s.como === k), onclick: () => s.como !== k && cambiar({ como: k }) }), k)));
-
   const chip = (que, texto, puesto, opciones) => marcar(el("button", { type: "button", className: "chip-bloque" + (puesto ? " puesto" : ""),
     textContent: texto, ariaHasPopup: "menu", onclick: (e) => {
       // El menú se lleva el teclado al cerrarse: vuelve al chip antes de redibujar, para quedar en el mismo.
       const chip = e.currentTarget;
       menuEn(e, opciones().map((o) => (o?.hacer ? { ...o, hacer: () => { chip.focus(); o.hacer(); } } : o)));
     } }), que);
+
+  // En un bloque angosto las pestañas no caben: son un chip con la lista.
+  const ancho = anchoDe(s);
+  const pestanas = ancho < 4
+    ? chip("como", `${COMO[s.como].corto} ▾`, false, () => Object.entries(COMO).map(([k, c]) => ({ texto: c.nombre, marcado: s.como === k, hacer: () => s.como !== k && cambiar({ como: k }) })))
+    : el("div", { className: "pestanas-bloque", role: "group", ariaLabel: "Cómo se ve" }, ...Object.entries(COMO).map(([k, c]) =>
+      marcar(el("button", { type: "button", textContent: c.corto, ariaPressed: String(s.como === k), onclick: () => s.como !== k && cambiar({ como: k }) }), k)));
 
   const filtro = s.filtro ?? [];
   const posibles = cols.map(filtrosDe).filter((xs) => xs.length);
@@ -97,21 +109,51 @@ export function barraDeBloque(s, { todas, cosas, llave, cambiar }) {
     () => PERIODOS.map((p) => ({ texto: NOMBRE_DE_PERIODO[p], marcado: periodo === p, hacer: () => cambiar({ periodo: p === "todo" ? null : p }) }))) : "";
 
   // «Cuántas hay» ya sale en el título: aquí, totales, promedios, porcentajes y días que faltan.
-  const calculables = cols.flatMap((col) => calculosDe(col).filter((que) => que !== "cuantos").map((que) => ({ col, que })));
+  const calculables = COMO[s.como].resume ? [] : cols.flatMap((col) => calculosDe(col).filter((que) => que !== "cuantos").map((que) => ({ col, que })));
   const col = cols.find((c) => c.clave === s.calculo?.campo);
   const resultado = col ? totalDe(s.calculo.que, col, cosas, (clave) => datos.tipo.get(clave), hoyTexto()) : "";
-  const conCalculo = calculables.length || s.calculo ? chip("calculo", resultado ? `${col.nombre}: ${resultado}` : "Calcular", !!resultado, () => [
+  const conCalculo = !COMO[s.como].resume && (calculables.length || s.calculo) ? chip("calculo", resultado ? `${col.nombre}: ${resultado}` : "Calcular", !!resultado, () => [
     { texto: "Nada", marcado: !s.calculo, hacer: () => cambiar({ calculo: null }) },
     ...calculables.map(({ col, que }) => ({ texto: `${NOMBRE_DE_CALCULO[que]}: ${col.nombre}`, marcado: s.calculo?.que === que && s.calculo.campo === col.clave,
       hacer: () => cambiar({ calculo: { que, campo: col.clave } }) })),
   ]) : "";
 
-  const barra = el("div", { className: "barra-bloque" }, pestanas, el("div", { className: "chips-bloque" }, conFiltro, conPeriodo, conCalculo));
+  const conAncho = chip("ancho", `Ancho ${ancho}/4`, false, () => [1, 2, 3, 4].map((a) => ({ texto: NOMBRE_DE_ANCHO[a], marcado: ancho === a, hacer: () => cambiar({ ancho: a }) })));
+  conAncho.classList.add("chip-ancho");
+
+  const barra = el("div", { className: "barra-bloque" }, pestanas,
+    el("div", { className: "chips-bloque" }, conFiltro, conPeriodo, conCalculo, ...chipsDeResumen(s, { cosas, cols, chip, cambiar }), conAncho));
   // Como en la tabla: sus botones no le pasan el toque ni el teclado a la carpeta (Enter abriría la ficha).
   for (const e of ["click", "dblclick", "contextmenu", "keydown"]) barra.addEventListener(e, (ev) => {
     if (!(ev.type === "keydown" && ev.altKey)) ev.stopPropagation();
   });
   return barra;
+}
+
+// Paso 250: qué muestra un número o un anillo, y cómo se arma un gráfico.
+function chipsDeResumen(s, { cosas, cols, chip, cambiar }) {
+  const tipoDe = (clave) => datos.tipo.get(clave);
+  if (s.como === "numero" || s.como === "anillo") {
+    const actual = cifraDe(s, cosas, cols, tipoDe);
+    const opciones = cifrasDe(cosas, cols, tipoDe).filter((c) => s.como === "numero" || esPorcentaje(c.que));
+    if (!actual) return [];
+    return [chip("cifra", nombreDeCifra(actual, cols), false, () => opciones.map((c) => ({ texto: nombreDeCifra(c, cols),
+      marcado: c.que === actual.que && c.campo === actual.campo, hacer: () => cambiar({ cifra: c }) })))];
+  }
+  if (s.como !== "grafico") return [];
+  const g = graficoDe(s, cols);
+  const poner = (cambio) => () => cambiar({ grafico: { tipo: g.tipo, por: g.por, que: g.que, ...(g.campo && { campo: g.campo }), ...cambio } });
+  const tipo = chip("tipo", TIPOS_DE_GRAFICO[g.tipo], false, () => Object.entries(TIPOS_DE_GRAFICO).map(([k, texto]) =>
+    // «por» no es lo mismo en el tiempo (mes) que por columna: al cambiar de tipo vuelve a lo de siempre.
+    ({ texto, marcado: g.tipo === k, hacer: poner({ tipo: k, por: (k === "tiempo") === (g.tipo === "tiempo") ? g.por : undefined }) })));
+  const porNombre = g.tipo === "tiempo" ? POR_TIEMPO[g.por] : `Por ${g.col.nombre.toLowerCase()}`;
+  const por = chip("por", porNombre, false, () => (g.tipo === "tiempo" ? Object.entries(POR_TIEMPO) : columnasParaRepartir(cols).map((c) => [c.clave, `Por ${c.nombre.toLowerCase()}`]))
+    .map(([k, texto]) => ({ texto, marcado: g.por === k, hacer: poner({ por: k }) })));
+  const sumables = cols.filter((c) => c.tipo === "numero");
+  const que = sumables.length ? chip("que", g.que === "total" ? `Suma ${sumables.find((c) => c.clave === g.campo).nombre}` : "Cuenta", false, () => [
+    { texto: "Contar cosas", marcado: g.que === "cuantos", hacer: poner({ que: "cuantos", campo: undefined }) },
+    ...sumables.map((c) => ({ texto: `Sumar ${c.nombre}`, marcado: g.campo === c.clave, hacer: poner({ que: "total", campo: c.clave }) }))]) : "";
+  return [tipo, por, que];
 }
 
 // ---------- Dónde se guarda ----------
@@ -149,7 +191,7 @@ export function editorDeVista(borrador, { muestras, tipo, actual, cambiar, guard
   return el("div", { className: "editor-vista" },
     ...borrador.map((s, i) => el("div", { className: "seccion-editada" },
       el("span", { className: "numero-seccion", textContent: i + 1 }),
-      selector("Muestra", muestras, s.muestra, (v) => cambiar(borrador.map((x, j) => (j === i ? { muestra: v, como: x.como } : x)))),
+      selector("Muestra", muestras, s.muestra, (v) => cambiar(borrador.map((x, j) => (j === i ? { muestra: v, como: x.como, ...(x.ancho && { ancho: x.ancho }) } : x)))),
       selector("Cómo", Object.entries(COMO).map(([k, c]) => [k, c.nombre]), s.como, (v) => con(i, { como: v })),
       el("span", { className: "mover-seccion" }, boton("↑", "Subir", () => mover(i, -1), i === 0),
         boton("↓", "Bajar", () => mover(i, 1), i === borrador.length - 1), boton("×", "Quitar", () => cambiar(borrador.filter((_, j) => j !== i)))))),

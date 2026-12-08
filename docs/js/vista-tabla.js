@@ -12,6 +12,8 @@ import { colorDeCosa } from "./piezas.js";
 import { conHoraISO, horaDecimal, hoyTexto } from "./fechas.js";
 import { columnasDe, propDe, valorEn, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, NOMBRE_DE_CALCULO,
   terminoNuevo, soloElDia } from "./tabla.js";
+import { columnaDeRelacion, relacionesDe, resumenesDe, relacionNueva, nombreDeRelacion, cifraLegible } from "./resumenes.js";
+import { todoDentro } from "./piezas.js";
 
 const tipoDeClave = (clave) => datos.tipo.get(clave);
 const EN_COLUMNA = ["estado", "fecha"];
@@ -63,7 +65,12 @@ const seCambiaAqui = (p, v) => p.tipo !== "dias_semana" && (v === null || v === 
 // estado: { orden: { col, al }, agrupar: col, calculos: { col: que } }, lo que elegiste en esta tabla (se guarda con
 // la vista, paso 248). elegir(estado nuevo) lo guarda; llave la distingue de otras tablas; redibujar() la vuelve a armar.
 export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, llave = "", calculo, redibujar = () => {} } = {}) {
-  const hoy = hoyTexto(), cols = columnasDe(cosas, tipoDeClave, calculo);
+  const hoy = hoyTexto();
+  // Paso 250: las columnas de relación que agregaste (lo de adentro o lo conectado), después de las propias.
+  const fuente = { dentro: todoDentro, conexiones: datos.conexiones, nodo: (id) => datos.nodo.get(id) };
+  const rel = estado.rel ?? [];
+  const cols = [...columnasDe(cosas, tipoDeClave, calculo), ...rel.map((r) => columnaDeRelacion(r, cosas, fuente, tipoDeClave, hoy))];
+  const conRel = (nuevas, mas = {}) => () => guardarEleccion({ ...estado, ...mas, rel: nuevas });
   const elegida = (clave) => cols.find((c) => c.clave === clave);
   const por = elegida(estado.orden?.col), grupo = elegida(estado.agrupar);
   const ordenadas = por ? ordenarPor(cosas, por, estado.orden.al) : cosas;
@@ -81,6 +88,10 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
       "-",
       col.clave !== "_titulo" && grupo !== col && { texto: "Agrupar por esto", hacer: cambiarVista({ agrupar: col.clave }) },
       grupo && { texto: "Quitar los grupos", hacer: cambiarVista({ agrupar: null }) },
+      ...(col.rel ? ["-", ...resumenesDe(col, cosas, tipoDeClave).map((r) => ({ texto: r.nombre, marcado: col.que === r.que && (r.campo === undefined || col.rel.campo === r.campo),
+        hacer: conRel(rel.map((x) => (x.id === col.rel.id ? { ...x, que: r.que, campo: r.campo } : x))) })),
+      "-", { texto: "Quitar la columna", hacer: conRel(rel.filter((x) => x.id !== col.rel.id),
+        { ...(al && { orden: null }), ...(grupo === col && { agrupar: null }) }) }] : []),
     ]) });
     boton.dataset.celda = `${llave}|cabeza|${col.clave}`;
     return el("th", { scope: "col", ariaSort: al ? (al > 0 ? "ascending" : "descending") : "none" }, boton);
@@ -150,6 +161,15 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
 
   const celda = (n, col) => {
     if (col.clave === "_titulo") return celdaDeNombre(n);
+    if (col.rel) {
+      if (col.que !== "nombres") { const v = col.valor(n); return el("span", { textContent: v === null ? "" : cifraLegible(col.que, v) }); }
+      // Cada nombre se abre como cualquier cosa de la página (lleva su data-id).
+      return el("span", { className: "relacionadas-celda" }, ...col.suyas(n).map((x) => {
+        const s = el("span", { textContent: x.titulo });
+        s.dataset.id = x.id;
+        return s;
+      }));
+    }
     if (col.clave === "_categoria") return el("span", { textContent: n.tipos.nombre });
     if (col.clave === "_formula") { const r = calculadas.get(n.id); return el("span", { className: r.error ? "error-celda" : "", textContent: r.texto }); }
     const p = propDe(n, col.clave, tipoDeClave), v = valorEn(n, col.clave);
@@ -163,6 +183,13 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
     return editable(n, col, p, (texto, abrir) => el("button", { type: "button", className: "valor-celda" + (texto ? "" : " vacia"), textContent: texto || "—",
       ariaLabel: `${col.nombre} de ${n.titulo}: ${texto || "vacío"}. Cambiar`, onclick: abrir }));
   };
+
+  // El «+» del final: agregar una columna de relación.
+  const posibles = relacionesDe(cosas, fuente).filter((p) => !rel.some((r) => r.de === p.de && r.categoria === p.categoria));
+  const mas = posibles.length && rel.length < 8 && el("button", { type: "button", textContent: "+", title: "Agregar columna de relación", ariaLabel: "Agregar columna de relación", ariaHasPopup: "menu",
+    onclick: (e) => menuEn(e, posibles.map((p) => ({ texto: nombreDeRelacion(p, (c) => datos.tipo.get(c)?.nombre ?? c),
+      hacer: conRel([...rel, relacionNueva(p, rel, tipoDeClave)]) }))) });
+  if (mas) mas.dataset.celda = `${llave}|cabeza|_mas`;
 
   const total = (col) => {
     const opciones = calculosDe(col);
@@ -178,15 +205,15 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
     return b;
   };
 
-  const fila = (n) => el("tr", {}, ...cols.map((col) => el("td", { className: col.tipo === "numero" ? "de-numero" : "" }, celda(n, col))));
+  const fila = (n) => el("tr", {}, ...cols.map((col) => el("td", { className: col.tipo === "numero" ? "de-numero" : "" }, celda(n, col))), mas ? el("td") : "");
   const cuerpos = (grupo ? agrupar(ordenadas, grupo) : [[null, ordenadas]]).map(([nombre, xs]) => el("tbody", {},
-    nombre === null ? "" : el("tr", { className: "grupo" }, el("th", { colSpan: cols.length, scope: "rowgroup", textContent: `${nombre} · ${xs.length}` })),
+    nombre === null ? "" : el("tr", { className: "grupo" }, el("th", { colSpan: cols.length + (mas ? 1 : 0), scope: "rowgroup", textContent: `${nombre} · ${xs.length}` })),
     ...xs.map(fila)));
   const pie = el("tfoot", {}, el("tr", {}, ...cols.map((col, i) => el("td", { className: col.tipo === "numero" ? "de-numero" : "" },
-    i ? total(col) : el("span", { textContent: `${cosas.length} ${cosas.length === 1 ? "cosa" : "cosas"}` })))));
+    i ? total(col) : el("span", { textContent: `${cosas.length} ${cosas.length === 1 ? "cosa" : "cosas"}` }))), mas ? el("td") : ""));
 
   const caja = el("div", { className: "tabla-bloque" },
-    el("table", { className: "detalles-archivos tabla-de-bloque" }, el("thead", {}, el("tr", {}, ...cols.map(encabezado))), ...cuerpos, pie));
+    el("table", { className: "detalles-archivos tabla-de-bloque" }, el("thead", {}, el("tr", {}, ...cols.map(encabezado), mas ? el("th", { className: "mas-columna" }, mas) : "")), ...cuerpos, pie));
   caja.dataset.llave = llave;
   // Solo el nombre es «la cosa» para la carpeta; botones y campos hacen lo suyo (si no, Enter abriría la ficha).
   const esDeLaCarpeta = (e) => e.target.closest("[data-id]") && !e.target.closest("button, input, select");

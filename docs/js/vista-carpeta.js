@@ -1,22 +1,37 @@
 // Paso 248 (Fase 1, B1c): lo que una vista de carpeta guarda y la vista de fábrica. Sin DOM: se prueba en
 // tests/vista-carpeta.test.mjs.
 //
+// Desde el paso 250 también: ancho (1 a 4), cifra, grafico y tabla.rel (resumenes.js).
 // Una sección guardada en disposiciones es { muestra, como } (paso 116) y, desde aquí, además lo que se elige
 // tocando: periodo, filtro (condiciones de receta.js), calculo ({ que, campo }) y tabla ({ orden: { col, al },
 // agrupar: col, calculos: { col: que } }). Lo que no está es «como siempre».
 import { deVistaVieja, validarReceta, CALCULOS } from "./receta.js";
+import { cifraValida, TIPOS_DE_GRAFICO } from "./resumenes.js";
 
 const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const esColumna = (x) => typeof x === "string" && x.length > 0 && x.length <= 60;
 
 // La receta de una sección, o null si no se entiende (como deVistaVieja).
+// Paso 250: número, anillo y gráfico no existían en las vistas de antes (deVistaVieja no las conoce, y así el MCP
+// no cambia): lo que muestran se arma igual y se les pone su manera de verse.
+const NUEVAS = ["numero", "anillo", "grafico"];
 export function recetaDe(s) {
-  const r = deVistaVieja(s);
+  const nueva = NUEVAS.includes(s?.como);
+  const r = deVistaVieja(nueva ? { ...s, como: "lista" } : s);
   if (!r) return null;
+  if (nueva) r.como = s.como;
   if (s.periodo !== undefined) r.datos.periodo = s.periodo;
   if (s.filtro !== undefined) r.datos.filtro = s.filtro;
   if (s.calculo !== undefined) r.calcular = s.calculo;
   return r;
+}
+
+const sinHuecos = (x) => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined));
+function graficoLimpio(g) {
+  if (!esObjeto(g)) return undefined;
+  const limpio = sinHuecos({ tipo: Object.hasOwn(TIPOS_DE_GRAFICO, g.tipo) ? g.tipo : undefined, por: esColumna(g.por) ? g.por : undefined,
+    que: g.que === "total" || g.que === "cuantos" ? g.que : undefined, campo: esColumna(g.campo) ? g.campo : undefined });
+  return Object.keys(limpio).length ? limpio : undefined;
 }
 
 function tablaLimpia(t) {
@@ -27,6 +42,9 @@ function tablaLimpia(t) {
   // "" es «Nada»: también se guarda, si no el total de siempre volvería solo.
   const calculos = Object.entries(esObjeto(t.calculos) ? t.calculos : {}).filter(([col, que]) => esColumna(col) && (que === "" || CALCULOS.includes(que)));
   if (calculos.length) limpia.calculos = Object.fromEntries(calculos);
+  const rel = (Array.isArray(t.rel) ? t.rel : []).filter((r) => Number.isInteger(r?.id) && esColumna(r.de)
+    && (r.categoria === undefined || esColumna(r.categoria)) && (r.que === "nombres" || cifraValida(r))).slice(0, 8);
+  if (rel.length) limpia.rel = rel.map(({ id, de, categoria, que, campo }) => sinHuecos({ id, de, categoria, que, campo }));
   return Object.keys(limpia).length ? limpia : undefined;
 }
 
@@ -36,13 +54,17 @@ export function limpiarSecciones(x) {
   if (!Array.isArray(x)) return [];
   return x.flatMap((s) => {
     const base = { muestra: s?.muestra, como: s?.como };
-    if (!deVistaVieja(base)) {
+    if (!recetaDe(base)) {
       // Una muestra que ya no se entiende igual se conserva, para que el editor la muestre como «(ya no está)».
       return typeof base.muestra === "string" && deVistaVieja({ muestra: "todo", como: base.como }) ? [base] : [];
     }
     for (const k of ["periodo", "filtro", "calculo"])
       if (s[k] !== undefined && validarReceta(recetaDe({ ...base, [k]: s[k] })).ok) base[k] = s[k];
     if (s.fabrica === true) base.fabrica = true;
+    if ([1, 2, 3, 4].includes(s.ancho)) base.ancho = s.ancho;
+    if (cifraValida(s.cifra)) base.cifra = sinHuecos({ que: s.cifra.que, campo: s.cifra.campo });
+    const grafico = graficoLimpio(s.grafico);
+    if (grafico) base.grafico = grafico;
     const tabla = tablaLimpia(s.tabla);
     if (tabla) base.tabla = tabla;
     return [base];

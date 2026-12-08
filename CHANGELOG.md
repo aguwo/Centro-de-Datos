@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 249, el 8 de diciembre de 2026.
+Pasos 242 a 250, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.8 · 8 de diciembre de 2026 · Número, anillo, gráfico y columnas de relación en las páginas
+
+- TODO(paso): contar el cambio
 
 ### v0.13.7 · 8 de diciembre de 2026 · Las vistas con bloques van en páginas
 

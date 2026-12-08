@@ -35,8 +35,10 @@ export function columnasDe(cosas, tipoDe, calculo) {
 
 const vacio = (v) => v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
 // Con qué se compara una celda: un número (estados y opciones, en su orden) o un texto. null = vacía (va al final).
+// Una columna de relación (resumenes.js) trae su propio valor.
+const enColumna = (n, col) => (col.valor ? col.valor(n) : valorEn(n, col.clave));
 function peso(n, col) {
-  const v = valorEn(n, col.clave);
+  const v = enColumna(n, col);
   if (col.tipo === "booleano") return v ? 1 : 0; // sin marcar es «No»: la casilla se ve así
   if (vacio(v)) return null;
   if (col.tipo === "estado" || col.tipo === "seleccion") {
@@ -51,7 +53,7 @@ function comparar(a, b, col) {
   const x = peso(a, col), y = peso(b, col);
   if (x === null || y === null) return (x === null) - (y === null);
   const r = typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "es", { numeric: true });
-  return r || String(valorEn(a, col.clave)).localeCompare(String(valorEn(b, col.clave)), "es", { numeric: true });
+  return r || String(enColumna(a, col)).localeCompare(String(enColumna(b, col)), "es", { numeric: true });
 }
 // al: 1 de menor a mayor, -1 al revés. Las vacías quedan al final en los dos sentidos; los empates, como venían.
 export function ordenarPor(cosas, col, al = 1) {
@@ -60,7 +62,7 @@ export function ordenarPor(cosas, col, al = 1) {
 
 // El nombre del grupo de una cosa.
 function grupoDe(n, col) {
-  const v = valorEn(n, col.clave);
+  const v = enColumna(n, col);
   if (col.tipo === "booleano") return `${col.nombre}: ${v ? "Sí" : "No"}`;
   if (vacio(v)) return `Sin ${col.nombre.toLowerCase()}`;
   if (col.tipo === "fecha" || col.tipo === "fecha_hora") return diaDe(v)?.split("-").reverse().join("-") ?? String(v);

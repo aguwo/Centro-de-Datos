@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.8",
+    "fecha": "2026-12-08",
+    "titulo": "Número, anillo, gráfico y columnas de relación en las páginas",
+    "texto": "En una página, cada bloque puede verse como Número, Anillo de avance o Gráfico (barras, dona o en el tiempo), y con «Ancho» eliges cuánto ocupa. En la Tabla, el «+» del final agrega lo que hay adentro o lo conectado, con su resumen.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.7",
     "fecha": "2026-12-08",
     "titulo": "Las vistas con bloques van en páginas",

@@ -8,8 +8,8 @@
 import { validarReceta } from "./receta.js";
 import { consultar } from "./consulta.js";
 
-// Las maneras de verse que ya se dibujan. Número, anillo, gráfico y registros, en B2.
-export const SE_DIBUJAN = ["tarjetas", "fila", "lista", "tabla", "tablero", "calendario"];
+// Las maneras de verse que ya se dibujan. Los registros (gastos, hábitos…), en un paso aparte.
+export const SE_DIBUJAN = ["tarjetas", "fila", "lista", "tabla", "tablero", "calendario", "numero", "anillo", "grafico"];
 
 export function armarBloque(receta, fuente, { hoy, aqui } = {}) {
   const no = (problemas) => ({ como: null, cosas: [], problemas, avisos: [] });
