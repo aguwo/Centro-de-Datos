@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 243, el 8 de diciembre de 2026.
+Pasos 242 a 244, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.2 · 8 de diciembre de 2026 · La consulta de un bloque: de la receta a los datos
+
+- Por dentro: cada bloque sabe qué mostrar. Con su receta junta las cosas de una carpeta (solo lo de ese nivel o todo lo de adentro), de una categoría o de un período (hoy, esta semana, este mes, este año o unas fechas), y les aplica filtros como «prioridad es alta», «horas mayor que 2» o «etiquetas contiene examen». También sirve con tus registros: gastos, hábitos, asistencia.
+- Cada cosa trae lo que tiene conectado, para que los bloques muestren las relaciones solas.
+- Un evento que se repite aparece en el período si ocurre algún día de ese período.
+- Usa solo lo que la web ya cargó, sin pedir nada nuevo a la base. Si un período pide registros más viejos de los que se cargan, avisa en vez de mostrar menos sin decir nada.
+- Todavía no cambia nada de lo que ves.
 
 ### v0.13.1 · 8 de diciembre de 2026 · Fórmulas
 

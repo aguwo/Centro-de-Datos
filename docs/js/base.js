@@ -99,6 +99,9 @@ export const datos = {
   conexiones: [],
   padre: new Map(),       // id -> id de la carpeta donde está (nodos.padre_id, paso 130)
   registros: [],          // lo que pasó en los últimos DIAS_REGISTROS días (hábitos, comida, riegos...), más toda la asistencia y la plata, del más viejo al más nuevo
+  // Paso 244: con esto la consulta de un bloque (consulta.js) avisa si un período pide registros que no se trajeron.
+  registrosDesde: null,   // el primer día (AAAA-MM-DD) desde el que los registros están completos
+  registrosDeSiempre: [], // las clases que se traen enteras, sin mirar la fecha (DE_SIEMPRE)
   disposiciones: new Map(), // id del apartado -> sus columnas de widgets, si las cambiaste (paso 34b)
   // Paso 156: proyectos compartidos. nodos son los que van en TUS listas (Hoy, Tareas, calendario...); todos, además,
   // las tareas y eventos de un proyecto compartido que le tocan a otra persona (el proyecto los muestra igual).
@@ -274,6 +277,10 @@ async function leerTodo(enfocarId) {
   // Paso 130: cada nodo guarda su carpeta. Si la carpeta está archivada, queda en la raíz (igual que la vista arbol).
   datos.padre = new Map(nodos.data.filter((n) => datos.nodo.has(n.padre_id)).map((n) => [n.id, n.padre_id]));
   datos.registros = registros.data;
+  // Se pidieron desde una hora de ese día (en UTC): ese día puede venir a medias, así que completos desde el siguiente.
+  // Vale para la última carga: si la pestaña queda abierta días sin recargar, el corte es el de esa carga.
+  datos.registrosDesde = new Date(Date.parse(desde) + 864e5).toISOString().slice(0, 10);
+  datos.registrosDeSiempre = DE_SIEMPRE.split(",");
   datos.cargado = true;
   // Si la tabla todavía no existe (falta pegar el SQL 8), no pasa nada: se usa la disposición de siempre.
   datos.disposiciones = new Map((disposiciones.data ?? []).map((d) => [d.apartado, d.columnas]));
