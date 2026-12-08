@@ -42,11 +42,21 @@ export function limpiarSecciones(x) {
     }
     for (const k of ["periodo", "filtro", "calculo"])
       if (s[k] !== undefined && validarReceta(recetaDe({ ...base, [k]: s[k] })).ok) base[k] = s[k];
+    if (s.fabrica === true) base.fabrica = true;
     const tabla = tablaLimpia(s.tabla);
     if (tabla) base.tabla = tabla;
     return [base];
   });
 }
+
+// Una vista que nació de la de fábrica (marca «fabrica») sigue sumando lo que aparece después: si no, una categoría o
+// una subcarpeta nueva no se vería en ninguna parte. Al guardarla desde el editor se quita la marca: ahí mandas tú.
+export function completar(guardadas, fabrica) {
+  if (!fabrica || !guardadas.some((s) => s.fabrica)) return guardadas;
+  const nuevas = fabrica.filter((f) => !guardadas.some((s) => s.muestra === f.muestra));
+  return [...guardadas, ...nuevas.map((s) => ({ ...s, fabrica: true }))];
+}
+export const sinMarca = (secciones) => secciones.map(({ fabrica, ...s }) => s);
 
 // La sección i con ese cambio. Un valor vacío quita la clave.
 export function conCambio(secciones, i, cambio) {

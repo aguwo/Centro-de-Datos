@@ -45,11 +45,13 @@ function calendario(cosas) {
   const dias = Array.from({ length: SEMANAS * 7 }, (_, i) => new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + i).toLocaleDateString("sv-SE"));
   const porDia = Map.groupBy(cosas.filter((x) => dia(x.fecha)), (x) => dia(x.fecha));
   const fuera = [...porDia.keys()].filter((d) => d < dias[0] || d > dias.at(-1)).reduce((k, d) => k + porDia.get(d).length, 0);
+  const sinFecha = cosas.filter((x) => !dia(x.fecha)).length;
   return el("div", {}, el("div", { className: "calendario-seccion" },
     ...["lu", "ma", "mi", "ju", "vi", "sá", "do"].map((d) => el("b", { textContent: d })),
     ...dias.map((d) => el("div", { className: "dia-seccion" + (d === hoy ? " hoy" : d < hoy ? " pasado" : "") },
       el("small", { textContent: Number(d.slice(8)) }), ...(porDia.get(d) ?? []).map((x) => pieza(x, "lista"))))),
-    fuera ? el("p", { className: "fuera-seccion", textContent: `${fuera} más con fecha fuera de estas ${SEMANAS} semanas` }) : "");
+    fuera ? el("p", { className: "fuera-seccion", textContent: `${fuera} más con fecha fuera de estas ${SEMANAS} semanas` }) : "",
+    sinFecha ? el("p", { className: "fuera-seccion", textContent: `${sinFecha} sin fecha: se ven en Lista o Tabla` }) : "");
 }
 
 // Un bloque ya armado (bloque.js), con su título y cuántas tiene. Si no se puede dibujar, dice por qué en su lugar.
@@ -74,7 +76,11 @@ export function barraDeBloque(s, { todas, cosas, llave, cambiar }) {
     marcar(el("button", { type: "button", textContent: c.corto, ariaPressed: String(s.como === k), onclick: () => s.como !== k && cambiar({ como: k }) }), k)));
 
   const chip = (que, texto, puesto, opciones) => marcar(el("button", { type: "button", className: "chip-bloque" + (puesto ? " puesto" : ""),
-    textContent: texto, ariaHasPopup: "menu", onclick: (e) => menuEn(e, opciones()) }), que);
+    textContent: texto, ariaHasPopup: "menu", onclick: (e) => {
+      // El menú se lleva el teclado al cerrarse: vuelve al chip antes de redibujar, para quedar en el mismo.
+      const chip = e.currentTarget;
+      menuEn(e, opciones().map((o) => (o?.hacer ? { ...o, hacer: () => { chip.focus(); o.hacer(); } } : o)));
+    } }), que);
 
   const filtro = s.filtro ?? [];
   const posibles = cols.map(filtrosDe).filter((xs) => xs.length);

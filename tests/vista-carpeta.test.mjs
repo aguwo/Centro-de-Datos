@@ -1,7 +1,7 @@
 // Paso 248: lo que una vista de carpeta guarda (pestañas, chips y la tabla) y la vista de fábrica.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { limpiarSecciones, recetaDe, conCambio, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica } from "../docs/js/vista-carpeta.js";
+import { limpiarSecciones, recetaDe, conCambio, completar, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica } from "../docs/js/vista-carpeta.js";
 import { validarReceta } from "../docs/js/receta.js";
 
 const base = { muestra: "tipo:tarea", como: "tabla" };
@@ -58,4 +58,14 @@ test("la vista de fábrica: carpetas primero y cada categoría a su manera", () 
   assert.deepEqual(v.map((s) => s.como), ["tarjetas", "tablero", "calendario", "lista", "lista"]);
   assert.deepEqual(limpiarSecciones(v), v);
   assert.equal(vistaDeFabrica({ carpetas: false, categorias: [] }), null);
+});
+
+test("una vista nacida de la de fábrica suma lo que aparece después; la armada en el editor, no", () => {
+  const guardadas = [{ muestra: "tipo:tarea", como: "lista", fabrica: true }];
+  assert.deepEqual(limpiarSecciones(guardadas), guardadas);
+  const fabrica = vistaDeFabrica({ carpetas: true, categorias: ["tarea", "nota"] });
+  const todo = completar(guardadas, fabrica);
+  assert.deepEqual(todo.map((s) => [s.muestra, s.como]), [["tipo:tarea", "lista"], ["carpetas", "tarjetas"], ["tipo:nota", "tarjetas"]]);
+  assert.ok(todo.every((s) => s.fabrica));
+  assert.deepEqual(completar(sinMarca(guardadas), fabrica), sinMarca(guardadas));
 });
