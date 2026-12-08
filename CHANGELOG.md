@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 255, el 8 de diciembre de 2026.
+Pasos 242 a 256, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.14 · 8 de diciembre de 2026 · De quién es cada tarea en un proyecto compartido
+
+- Proyectos: en un proyecto compartido, cada tarjeta del tablero dice a quién le toca la tarea («tú» si eres tú). Se elige en su ficha, «Le toca a»; si no tiene a nadie, no dice nada.
+- Sin SQL.
 
 ### v0.13.13 · 8 de diciembre de 2026 · Los reportes, como post-its rojos en tu escritorio
 
