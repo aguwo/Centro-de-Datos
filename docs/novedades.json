@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.0",
+    "fecha": "2026-12-08",
+    "titulo": "La receta de un bloque",
+    "texto": "Por dentro: la base para que pronto puedas armar tus páginas con bloques (listas, tablas, tableros, números). Todavía no cambia nada de lo que ves.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.12.37",
     "fecha": "2026-12-08",
     "titulo": "Safari ya muestra el escritorio",
