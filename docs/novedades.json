@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.11",
+    "fecha": "2026-12-08",
+    "titulo": "Plan de hoy, post-its, Open Food Facts y tablero: cuatro arreglos",
+    "texto": "En Plan de hoy, las tarjetas ya no se salen de su ventana al marcarlas. Los post-its no se duplican al guardar ni saltan a otro lugar al moverlos. Buscar alimentos en Open Food Facts vuelve a funcionar. En el tablero, las tareas mantienen su tamaño y la columna se desliza.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.10",
     "fecha": "2026-12-08",
     "titulo": "Ordena las páginas de la barra como quieras",

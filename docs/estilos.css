@@ -739,7 +739,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .caja:checked { background: var(--acento-fondo); border-color: var(--acento-fondo); }
 .caja:checked::after { content: ""; width: 4px; height: 8px; border: solid var(--sobre-acento); border-width: 0 2px 2px 0; transform: translateY(-1px) rotate(45deg); }
 /* Paso 94: Plan de hoy (hoy.js), la otra vista de Hoy. Arriba la semana en anillos; abajo una tarjeta por tarea.
-   Al marcarla, el ✓ se pone verde con un saltito, la tarjeta se apaga y después viaja al final (moverConSuavidad). */
+   Al marcarla, el ✓ se pone verde con un saltito, la tarjeta se apaga y después viaja al final (deslizarDentro). */
 .semana-anillos { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; margin-bottom: 18px; }
 .dia-anillo { display: grid; justify-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
 .dia-anillo small { min-width: 22px; padding: 0 6px; border-radius: var(--pildora); color: var(--suave); font-size: var(--letra-xs); font-weight: 600; }
@@ -1172,7 +1172,7 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .tablero { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 10px; align-items: start; overflow-x: auto; padding: 6px 0 4px; }
 .columna-estado { display: flex; flex-direction: column; gap: 6px; min-height: 120px; padding: 8px; border-radius: var(--radio-m); background: color-mix(in srgb, var(--texto) 5%, transparent); }
 .columna-estado header { display: flex; justify-content: space-between; padding: 2px 4px 4px; }
-.columna-estado .tarjetas-estado { display: grid; gap: 6px; align-content: start; max-height: min(56vh, 480px); overflow-y: auto; margin-right: -4px; padding-right: 4px; }
+.columna-estado .tarjetas-estado { display: grid; grid-auto-rows: max-content; gap: 6px; align-content: start; max-height: min(56vh, 480px); overflow-y: auto; margin-right: -4px; padding-right: 4px; }
 .tarjeta.arrastrando { opacity: .4; }
 /* Paso 60: cuando una tarea cambia de columna viaja hasta su lugar nuevo (dibujos.js: moverConSuavidad).
    El resto de la página no se anima: solo lo que tiene nombre de viaje (m-…). */

@@ -13,7 +13,7 @@ import { dibujarAgenda, delDia } from "./agenda.js";
 import { habitosDelDia, tocarHabito, cuentaDe } from "./salud.js";
 import { dibujarClima } from "./clima.js";
 import { mostrarPanel, formulario } from "./panel.js";
-import { insignia, anillo, icono, elegir, moverConSuavidad } from "./dibujos.js";
+import { insignia, anillo, icono, elegir, deslizarDentro } from "./dibujos.js";
 import { listaDeTareas, seccion, esPrioridad, porFecha } from "./tareas.js";
 import { avisosDeDatos } from "./frescura.js";
 
@@ -83,7 +83,7 @@ function cadaMinuto(v, dibujar) {
 
 // Paso 94: Plan de hoy, la otra vista de Hoy (se elige en Ajustes). Arriba tu semana: cada día es un anillo con cuánto
 // de lo de ese día está hecho. Abajo lo de hoy (y lo atrasado) en tarjetas: al marcar una se apaga y baja al final
-// mientras las demás suben (moverConSuavidad); desmarcarla la devuelve a su lugar.
+// mientras las demás suben (deslizarDentro); desmarcarla la devuelve a su lugar.
 // Paso 96: es una sola lista con TODO lo de hoy, no solo tareas: tus tareas, los hábitos que te tocan y tus eventos
 // (las clases también). Lo que tiene hora va en orden de hora; un evento que ya terminó se apaga y baja solo.
 const QUIETO = matchMedia("(prefers-reduced-motion: reduce)");
@@ -159,7 +159,7 @@ export function planDeHoy(v) {
       : [el("p", { className: "vacio entero", textContent: "Nada para hoy. Toca «Agregar» para planear algo." })]));
     // Si solo cambió el orden o el estado, las tarjetas viajan a su lugar nuevo; si no, se dibuja directo.
     const nueva = plan.map((x) => x.n.id + x.hecha + x.meta.join()).join(); // meta: así un hábito que pasa de 2/8 a 3/8 se redibuja
-    if (firma && nueva !== firma && plan.length) moverConSuavidad(lista, pintar); else pintar();
+    if (firma && nueva !== firma && plan.length) deslizarDentro(lista, pintar); else pintar();
     firma = nueva;
   };
   cadaMinuto(v, dibujar); // así un evento que termina se apaga y baja solo

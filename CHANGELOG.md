@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 252, el 8 de diciembre de 2026.
+Pasos 242 a 253, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.11 · 8 de diciembre de 2026 · Plan de hoy, post-its, Open Food Facts y tablero: cuatro arreglos
+
+- Plan de hoy: al marcar o desmarcar, las tarjetas se mueven dentro de su lista (antes se dibujaban por encima de todo).
+- Post-its: uno nuevo se guarda una sola vez, y moverlo ya no pierde su lugar si la web se redibuja a medio camino.
+- Open Food Facts: su buscador cambió el nombre de un campo y toda búsqueda fallaba. La función `alimentos` hay que publicarla aparte (`supabase functions deploy alimentos`).
+- Tablero: con muchas tareas, en Firefox las tarjetas se aplastaban.
 
 ### v0.13.10 · 8 de diciembre de 2026 · Ordena las páginas de la barra como quieras
 

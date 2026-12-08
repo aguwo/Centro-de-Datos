@@ -22,6 +22,7 @@ const ordenables = () => datos.tipos.filter((t) => t.propiedades?.some((p) => p.
 
 export function dibujarPostits() {
   const c = capa();
+  if (tomado) return; // paso 253: redibujar a medio arrastre dejaba el que llevas fuera de la página y perdía su lugar
   if (escritorioActivo()) { if (c.parentElement.id !== "mundo") $("mundo").append(c); }
   else if (c.previousElementSibling?.id !== EN_CELULAR) $(EN_CELULAR).after(c);
   if (escribiendoEn(c)) return; // estás escribiendo en uno: se redibuja cuando termines
@@ -74,38 +75,64 @@ function postit(n, l) {
 // "+ Nuevo → Post-it": uno en blanco al medio de lo que estás mirando. Al terminar de escribir queda en el Inbox.
 export function nuevoPostit() {
   const { x, y } = centro(), l = { x: Math.round(x - TAMANO.ancho / 2), y: Math.round(y - TAMANO.alto / 2) };
+  // Paso 253: «terminar de escribir» puede llegar dos veces (cambias de ventana y vuelves) y salían dos iguales.
+  // Se crea una sola vez; lo que sigas escribiendo cambia ese mismo.
+  let creado = null;
+  const guardar = async (titulo) => {
+    if (creado) {
+      const n = datos.nodo.get(await creado);
+      return n && titulo && titulo !== n.titulo ? cambiar(n, { titulo }) : dibujarPostits();
+    }
+    if (!titulo) return p.remove();
+    creado = crear("tarea", { titulo, estado: "Inbox", props: { postit: l } }, { enfocar: false });
+    if (!(await creado)) creado = null; // no se guardó: el papel queda con lo escrito para intentarlo de nuevo
+  };
   const p = papel(null, l, el("header", {}, el("span", { className: "tipo", textContent: "Post-it" })),
-    escribible("p", "", (titulo) => (titulo ? crear("tarea", { titulo, estado: "Inbox", props: { postit: l } }, { enfocar: false }) : p.remove()), "texto"));
+    escribible("p", "", guardar, "texto"));
   capa().append(p);
   p.querySelector(".texto").focus();
 }
 
 // Arrastrar (solo en el escritorio). Un toque sin moverse es para escribir: pone el cursor en el texto.
+// Paso 253: el lugar se saca de cuánto moviste el puntero (no de dónde esté el elemento al soltar), y si el navegador
+// corta el arrastre, el post-it vuelve a donde estaba en vez de quedar pegado al puntero.
+let tomado = null;
 function arrastrar() {
-  let t = null;
   capa().addEventListener("pointerdown", (e) => {
     const p = e.target.closest(".postit[data-id]");
     if (!p || !escritorioActivo() || e.button !== 0 || e.target.closest("button") || e.target === document.activeElement) return;
     e.preventDefault(); // que no seleccione texto mientras se mueve
-    t = { p, x: e.clientX, y: e.clientY, x0: p.offsetLeft, y0: p.offsetTop, movido: false };
+    const x0 = parseFloat(p.style.left) || 0, y0 = parseFloat(p.style.top) || 0;
+    tomado = { p, x: e.clientX, y: e.clientY, x0, y0, a: { x: x0, y: y0 }, movido: false };
     p.setPointerCapture(e.pointerId);
   });
   capa().addEventListener("pointermove", (e) => {
-    if (!t) return;
-    const dx = enLaWeb(e.clientX - t.x) / zoom(), dy = enLaWeb(e.clientY - t.y) / zoom();
-    if (!t.movido && Math.hypot(dx, dy) < 4) return;
-    t.movido = true;
-    t.p.classList.add("moviendo");
-    Object.assign(t.p.style, { left: t.x0 + dx + "px", top: t.y0 + dy + "px" });
+    if (!tomado) return;
+    if (!(e.buttons & 1)) return soltar(); // se soltó fuera y no nos llegó el aviso
+    const dx = enLaWeb(e.clientX - tomado.x) / zoom(), dy = enLaWeb(e.clientY - tomado.y) / zoom();
+    if (!tomado.movido && Math.hypot(dx, dy) < 4) return;
+    tomado.movido = true;
+    tomado.a = { x: tomado.x0 + dx, y: tomado.y0 + dy };
+    tomado.p.classList.add("moviendo");
+    Object.assign(tomado.p.style, { left: tomado.a.x + "px", top: tomado.a.y + "px" });
   });
   capa().addEventListener("pointerup", () => {
-    if (!t) return;
-    const { p, movido } = t;
-    t = null;
+    if (!tomado) return;
+    const { p, movido, a } = tomado;
+    tomado = null;
     if (!movido) return enfocarTexto(p.querySelector(".texto"));
     p.classList.remove("moviendo");
-    cambiarProps(datos.nodo.get(p.dataset.id), { postit: { x: Math.round(p.offsetLeft), y: Math.round(p.offsetTop) } });
+    const n = datos.nodo.get(p.dataset.id); // pudo archivarse en otro equipo mientras lo movías
+    if (n) cambiarProps(n, { postit: { x: Math.round(a.x), y: Math.round(a.y) } });
+    else dibujarPostits();
   });
+  capa().addEventListener("pointercancel", soltar);
+  capa().addEventListener("lostpointercapture", soltar); // después de un pointerup normal ya no hay nada tomado
+}
+function soltar() {
+  if (!tomado) return;
+  tomado = null;
+  dibujarPostits(); // cada uno vuelve a su lugar guardado
 }
 // El cursor al final del texto.
 function enfocarTexto(t) {
