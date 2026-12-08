@@ -1,7 +1,7 @@
 // Paso 246 (B1b): columnas, orden, grupos y totales de la vista tabla.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { columnasDe, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, propDe } from "../docs/js/tabla.js";
+import { columnasDe, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, propDe, terminoNuevo, soloElDia } from "../docs/js/tabla.js";
 import { deVistaVieja } from "../docs/js/receta.js";
 
 const tipos = new Map([
@@ -64,4 +64,19 @@ test("una fórmula en la receta es una columna más, con el error en su celda", 
 
 test("una vista por carpeta puede ser una tabla", () => {
   assert.equal(deVistaVieja({ muestra: "tipo:tarea", como: "tabla" }).como, "tabla");
+});
+
+test("cambiar una fecha corre el término solo si los dos tienen hora", () => {
+  const inicio = "2026-12-10T15:00:00+00:00", fin = "2026-12-10T16:30:00+00:00";
+  assert.equal(terminoNuevo(inicio, "2026-12-12T18:00:00.000Z", fin), "2026-12-12T19:30:00.000Z"); // la hora nueva vale
+  assert.equal(terminoNuevo("2026-12-01", "2026-12-05", "2026-12-20"), undefined); // Inicio y Fin de un proyecto
+  assert.equal(terminoNuevo("2026-12-01T00:00:00+00:00", "2026-12-05", fin), undefined);
+  assert.equal(terminoNuevo(inicio, null, fin), undefined);
+});
+
+test("algo de todo el día no pasa a ser de las 00:00", () => {
+  assert.equal(soloElDia("2026-12-10T00:00:00+00:00", "2026-12-21T00:00"), "2026-12-21");
+  assert.equal(soloElDia(null, "2026-12-21T00:00"), "2026-12-21");
+  assert.equal(soloElDia(null, "2026-12-21T09:00"), null);
+  assert.equal(soloElDia("2026-12-10T15:00:00+00:00", "2026-12-21T00:00"), null);
 });

@@ -72,6 +72,18 @@ export function agrupar(cosas, col) {
     .map(([nombre, xs]) => [nombre, cosas.filter((n) => xs.includes(n))]);
 }
 
+// ---------- Lo que se escribe al cambiar una fecha ----------
+// ¿Tiene hora? Un día solo, o la medianoche UTC en que se guarda, es «sin hora» (como sinHora de base.js).
+export const conHora = (f) => typeof f === "string" && f.includes("T") && !(new Date(f).getUTCHours() === 0 && new Date(f).getUTCMinutes() === 0);
+// Algo con hora de inicio y de término se corre entero: el término nuevo, o nada si no se toca. Los días sueltos
+// (Inicio y Fin de un proyecto, Fecha y Hasta de una tarea) son independientes, como en la ficha.
+export function terminoNuevo(antes, nuevo, fin) {
+  if (![antes, nuevo, fin].every(conHora)) return undefined;
+  return new Date(Date.parse(fin) + Date.parse(nuevo) - Date.parse(antes)).toISOString();
+}
+// El campo de día y hora muestra 00:00 en lo de todo el día: si no tenía hora y sigue así, se guarda solo el día.
+export const soloElDia = (antes, escrito) => (!conHora(antes) && escrito.endsWith("T00:00") ? escrito.slice(0, 10) : null);
+
 // ---------- Los totales ----------
 // Qué se puede calcular en una columna, según su tipo, y qué sale sin elegir nada.
 export function calculosDe(col) {

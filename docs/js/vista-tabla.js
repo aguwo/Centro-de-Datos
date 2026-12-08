@@ -3,14 +3,15 @@
 // El nombre lleva data-id, así en Archivos se elige, se abre y tiene su menú como cualquier cosa; el resto de la
 // tabla no deja pasar el toque ni el teclado a la carpeta.
 import { el, datos, dia, avisar, rolEn, sinHora } from "./base.js";
-import { cambiar, cambiarProps, moverA } from "./acciones.js";
+import { cambiar, cambiarProps } from "./acciones.js";
 import { control, leer, legible } from "./panel.js";
 import { menuEn } from "./menu.js";
 import { icono } from "./dibujos.js";
 import { iconoDe } from "./formas.js";
 import { colorDeCosa } from "./piezas.js";
 import { conHoraISO, horaDecimal, hoyTexto } from "./fechas.js";
-import { columnasDe, propDe, valorEn, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, NOMBRE_DE_CALCULO } from "./tabla.js";
+import { columnasDe, propDe, valorEn, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, NOMBRE_DE_CALCULO,
+  terminoNuevo, soloElDia } from "./tabla.js";
 
 const tipoDeClave = (clave) => datos.tipo.get(clave);
 const EN_COLUMNA = ["estado", "fecha"];
@@ -35,11 +36,11 @@ function guardar(n, clave, nombre, nuevo, redibujar) {
   const antes = valorEn(actual(), clave) ?? null, fin = actual().props?.fecha_fin;
   const poner = (v) => (clave === "_titulo" ? cambiar(actual(), { titulo: v })
     : EN_COLUMNA.includes(clave) ? cambiar(actual(), { [clave]: v }) : cambiarProps(actual(), { [clave]: v }));
-  // Cambiar el día de algo con hora de término la corre junto (moverA), y deshacer devuelve las dos.
-  const conTermino = clave === "fecha" && nuevo && antes && fin;
-  const r = conTermino ? moverA(actual(), dia(antes), dia(nuevo)) : poner(nuevo);
+  const termino = clave === "fecha" ? terminoNuevo(antes, nuevo, fin) : undefined;
+  const conTermino = (fecha, fecha_fin) => cambiar(actual(), { fecha, props: { ...actual().props, fecha_fin } });
+  const r = termino ? conTermino(nuevo, termino) : poner(nuevo);
   if (r === false) return redibujar(); // solo lectura: acciones.js ya avisó
-  const deshacer = () => (conTermino ? cambiar(actual(), { fecha: antes, props: { ...actual().props, fecha_fin: fin } }) : poner(antes));
+  const deshacer = () => (termino ? conTermino(antes, fin) : poner(antes));
   r.then((bien) => bien && avisar(`${nombre} de «${corto(actual().titulo)}» cambiado`, { texto: "Deshacer", hacer: deshacer }));
 }
 
@@ -53,6 +54,7 @@ function campoDe(p, v) {
   }
   if (p.tipo === "hora") { const c = el("input", { type: "time", value: v ?? "" }); return [c, () => c.value || null]; }
   const c = control(p, v);
+  if (p.tipo === "fecha_hora") return [c, () => (c.value && soloElDia(v, c.value)) || leer(p, c)];
   return [c, () => leer(p, c)];
 }
 // Los días de la semana y lo que no es un dato simple (una lista, un objeto) se cambian en la ficha.
@@ -111,14 +113,17 @@ export function tabla(cosas, { estado = {}, llave = "", calculo, redibujar = () 
         if (volver) botonDe(b).focus();
         despues(() => (nuevo === undefined ? redibujar() : guardar(a, col.clave, col.nombre, nuevo, redibujar)));
       };
+      let conTeclado = false; // en una lista, las flechas cambian el valor: ahí se guarda con Enter o al salir
+      c.onpointerdown = () => (conTeclado = false);
       c.onkeydown = (e) => {
-        if (e.key !== "Enter" && e.key !== "Escape") return;
+        if (e.key !== "Enter" && e.key !== "Escape") return void (conTeclado = true);
         e.preventDefault();
         e.stopPropagation();
         terminar(e.key === "Enter", true);
       };
-      c.onblur = () => terminar(true);
-      if (c.matches("select")) c.onchange = () => terminar(true, document.activeElement === c);
+      // Cambiar de ventana también «sale» del campo, pero sigue siendo el activo: no se guarda a medias.
+      c.onblur = () => document.activeElement !== c && terminar(true);
+      if (c.matches("select")) c.onchange = () => !conTeclado && terminar(true, document.activeElement === c);
       c.dataset.celda = clave;
       caja.classList.add("celda-editando");
       caja.replaceChildren(c);
@@ -182,6 +187,8 @@ export function tabla(cosas, { estado = {}, llave = "", calculo, redibujar = () 
   caja.dataset.llave = llave;
   // Solo el nombre es «la cosa» para la carpeta; botones y campos hacen lo suyo (si no, Enter abriría la ficha).
   const esDeLaCarpeta = (e) => e.target.closest("[data-id]") && !e.target.closest("button, input, select");
-  for (const e of ["click", "dblclick", "contextmenu", "keydown"]) caja.addEventListener(e, (ev) => { if (!esDeLaCarpeta(ev)) ev.stopPropagation(); });
+  for (const e of ["click", "dblclick", "contextmenu", "keydown"]) caja.addEventListener(e, (ev) => {
+    if (!esDeLaCarpeta(ev) && !(ev.type === "keydown" && ev.altKey)) ev.stopPropagation(); // Alt+1…9 y Alt+flechas siguen
+  });
   return caja;
 }
