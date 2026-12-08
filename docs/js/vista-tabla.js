@@ -1,0 +1,194 @@
+// Paso 246 (Fase 1, B1b): el dibujo de un bloque «tabla». Tocar un encabezado ordena o agrupa por esa columna, abajo
+// van los totales y cada celda se cambia ahí mismo (con «Deshacer»). Las cuentas están en tabla.js.
+// El nombre lleva data-id, así en Archivos se elige, se abre y tiene su menú como cualquier cosa; el resto de la
+// tabla no deja pasar el toque ni el teclado a la carpeta.
+import { el, datos, dia, avisar, rolEn, sinHora } from "./base.js";
+import { cambiar, cambiarProps } from "./acciones.js";
+import { control, leer, legible } from "./panel.js";
+import { menuEn } from "./menu.js";
+import { icono } from "./dibujos.js";
+import { iconoDe } from "./formas.js";
+import { colorDeCosa } from "./piezas.js";
+import { conHoraISO, horaDecimal, hoyTexto } from "./fechas.js";
+import { columnasDe, propDe, valorEn, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, NOMBRE_DE_CALCULO,
+  terminoNuevo, soloElDia } from "./tabla.js";
+
+const tipoDeClave = (clave) => datos.tipo.get(clave);
+const EN_COLUMNA = ["estado", "fecha"];
+const corto = (t) => (t.length > 40 ? t.slice(0, 40).trimEnd() + "…" : t);
+
+// Guardar espera a que se suelte el dedo o el mouse: si tocaste otra celda, redibujar antes se comería ese toque.
+let apretado = false;
+if (typeof addEventListener === "function") {
+  addEventListener("pointerdown", () => (apretado = true), true);
+  for (const e of ["pointerup", "pointercancel"]) addEventListener(e, () => (apretado = false), true);
+}
+function despues(hacer) {
+  if (!apretado) return setTimeout(hacer);
+  const ya = () => { removeEventListener("pointerup", ya, true); removeEventListener("pointercancel", ya, true); setTimeout(hacer); };
+  addEventListener("pointerup", ya, true);
+  addEventListener("pointercancel", ya, true);
+}
+
+// Cambia un dato de una cosa y ofrece deshacerlo. Guarda con lo de siempre (acciones.js).
+function guardar(n, clave, nombre, nuevo, redibujar) {
+  const actual = () => datos.nodo.get(n.id) ?? n;
+  const antes = valorEn(actual(), clave) ?? null, fin = actual().props?.fecha_fin;
+  const poner = (v) => (clave === "_titulo" ? cambiar(actual(), { titulo: v })
+    : EN_COLUMNA.includes(clave) ? cambiar(actual(), { [clave]: v }) : cambiarProps(actual(), { [clave]: v }));
+  const termino = clave === "fecha" ? terminoNuevo(antes, nuevo, fin) : undefined;
+  const conTermino = (fecha, fecha_fin) => cambiar(actual(), { fecha, props: { ...actual().props, fecha_fin } });
+  const r = termino ? conTermino(nuevo, termino) : poner(nuevo);
+  if (r === false) return redibujar(); // solo lectura: acciones.js ya avisó
+  const deshacer = () => (termino ? conTermino(antes, fin) : poner(antes));
+  r.then((bien) => bien && avisar(`${nombre} de «${corto(actual().titulo)}» cambiado`, { texto: "Deshacer", hacer: deshacer }));
+}
+
+// El campo para cambiar una celda y cómo se lee lo escrito.
+function campoDe(p, v) {
+  if (p.tipo === "titulo") { const c = el("input", { value: v ?? "" }); return [c, () => c.value.trim() || undefined]; }
+  // Un día con hora conserva su hora (la hora se cambia en la ficha).
+  if (p.tipo === "fecha") {
+    const c = el("input", { type: "date", value: dia(v) ?? "" }), conHora = !!v && !sinHora(new Date(v));
+    return [c, () => (!c.value ? null : conHora ? conHoraISO(c.value, horaDecimal(v)) : c.value)];
+  }
+  if (p.tipo === "hora") { const c = el("input", { type: "time", value: v ?? "" }); return [c, () => c.value || null]; }
+  const c = control(p, v);
+  if (p.tipo === "fecha_hora") return [c, () => (c.value && soloElDia(v, c.value)) || leer(p, c)];
+  return [c, () => leer(p, c)];
+}
+// Los días de la semana y lo que no es un dato simple (una lista, un objeto) se cambian en la ficha.
+const seCambiaAqui = (p, v) => p.tipo !== "dias_semana" && (v === null || v === undefined || typeof v !== "object");
+
+// estado: { orden: { col, al }, agrupar: col, calculos: { col: que } }, lo que elegiste en esta tabla.
+// llave la distingue de otras tablas; redibujar() la vuelve a armar.
+export function tabla(cosas, { estado = {}, llave = "", calculo, redibujar = () => {} } = {}) {
+  const hoy = hoyTexto(), cols = columnasDe(cosas, tipoDeClave, calculo);
+  const elegida = (clave) => cols.find((c) => c.clave === clave);
+  const por = elegida(estado.orden?.col), grupo = elegida(estado.agrupar);
+  const ordenadas = por ? ordenarPor(cosas, por, estado.orden.al) : cosas;
+  const formula = elegida("_formula"), calculadas = formula && celdasDeFormula(formula.formula, cosas, tipoDeClave, hoy);
+  const cambiarVista = (cambio) => () => { Object.assign(estado, cambio); redibujar(); };
+
+  const encabezado = (col) => {
+    const al = por === col ? estado.orden.al : 0;
+    const texto = col.nombre + (al ? (al > 0 ? " ▴" : " ▾") : "") + (grupo === col ? " · agrupado" : "");
+    if (col.clave === "_formula") return el("th", { textContent: texto, scope: "col" });
+    const boton = el("button", { type: "button", textContent: texto, ariaHasPopup: "menu", onclick: (e) => menuEn(e, [
+      { texto: "Ordenar de menor a mayor", marcado: al > 0, hacer: cambiarVista({ orden: { col: col.clave, al: 1 } }) },
+      { texto: "Ordenar de mayor a menor", marcado: al < 0, hacer: cambiarVista({ orden: { col: col.clave, al: -1 } }) },
+      al && { texto: "Quitar el orden", hacer: cambiarVista({ orden: null }) },
+      "-",
+      col.clave !== "_titulo" && grupo !== col && { texto: "Agrupar por esto", hacer: cambiarVista({ agrupar: col.clave }) },
+      grupo && { texto: "Quitar los grupos", hacer: cambiarVista({ agrupar: null }) },
+    ]) });
+    boton.dataset.celda = `${llave}|cabeza|${col.clave}`;
+    return el("th", { scope: "col", ariaSort: al ? (al > 0 ? "ascending" : "descending") : "none" }, boton);
+  };
+
+  // Una celda que se cambia: un botón con lo que dice; al tocarlo queda el campo. Enter o salir guarda; Escape no.
+  function editable(n, col, p, mostrar) {
+    const caja = el("div", { className: "celda-tabla" });
+    const clave = `${llave}|${n.id}|${col.clave}`;
+    // El botón de la celda (en el nombre, el lápiz): lleva la marca para devolverle el teclado al redibujar.
+    const botonDe = (x) => (x.matches("button") ? x : x.querySelector("button"));
+    const boton = (texto) => {
+      const b = mostrar(texto, () => abrir());
+      botonDe(b).dataset.celda = clave;
+      return b;
+    };
+    const dice = (v) => (col.clave === "_titulo" ? v ?? "" : legible(p, v) ?? "");
+    function abrir() {
+      const a = datos.nodo.get(n.id) ?? n, v = valorEn(a, col.clave);
+      const [c, escrito] = campoDe(p, v), inicial = c.value;
+      c.ariaLabel = `${col.nombre} de ${a.titulo}`;
+      let listo = false;
+      const terminar = (seGuarda, volver) => {
+        if (listo) return;
+        listo = true;
+        const nuevo = seGuarda && c.value !== inicial && !c.validity?.badInput ? escrito() : undefined;
+        caja.classList.remove("celda-editando");
+        const b = boton(dice(nuevo === undefined ? v : nuevo));
+        caja.replaceChildren(b);
+        if (volver) botonDe(b).focus();
+        despues(() => (nuevo === undefined ? redibujar() : guardar(a, col.clave, col.nombre, nuevo, redibujar)));
+      };
+      let conTeclado = false; // en una lista, las flechas cambian el valor: ahí se guarda con Enter o al salir
+      c.onpointerdown = () => (conTeclado = false);
+      c.onkeydown = (e) => {
+        if (e.key !== "Enter" && e.key !== "Escape") return void (conTeclado = true);
+        e.preventDefault();
+        e.stopPropagation();
+        terminar(e.key === "Enter", true);
+      };
+      // Cambiar de ventana también «sale» del campo, pero sigue siendo el activo: no se guarda a medias.
+      c.onblur = () => document.activeElement !== c && terminar(true);
+      if (c.matches("select")) c.onchange = () => !conTeclado && terminar(true, document.activeElement === c);
+      c.dataset.celda = clave;
+      caja.classList.add("celda-editando");
+      caja.replaceChildren(c);
+      c.focus();
+    }
+    caja.append(boton(dice(valorEn(n, col.clave))));
+    return caja;
+  }
+
+  const celdaDeNombre = (n) => {
+    const cosa = (texto) => {
+      const s = el("span", { className: "nombre-detalle" }, icono(iconoDe(n)), el("span", { textContent: texto }));
+      s.dataset.id = n.id;
+      s.style.setProperty("--c", colorDeCosa(n));
+      return s;
+    };
+    if (rolEn(n) === "lector") return cosa(n.titulo);
+    return editable(n, cols[0], { tipo: "titulo" }, (texto, abrir) => el("div", { className: "con-lapiz" }, cosa(texto),
+      el("button", { type: "button", className: "lapiz-celda", textContent: "✎", title: "Cambiar el nombre", ariaLabel: `Cambiar el nombre de ${texto}`, onclick: abrir })));
+  };
+
+  const celda = (n, col) => {
+    if (col.clave === "_titulo") return celdaDeNombre(n);
+    if (col.clave === "_categoria") return el("span", { textContent: n.tipos.nombre });
+    if (col.clave === "_formula") { const r = calculadas.get(n.id); return el("span", { className: r.error ? "error-celda" : "", textContent: r.texto }); }
+    const p = propDe(n, col.clave, tipoDeClave), v = valorEn(n, col.clave);
+    if (!p || rolEn(n) === "lector" || !seCambiaAqui(p, v)) return el("span", { textContent: p ? legible(p, v) ?? "" : v ?? "" });
+    if (p.tipo === "booleano") {
+      const c = el("input", { type: "checkbox", className: "check", checked: !!v, ariaLabel: `${col.nombre} de ${n.titulo}`,
+        onchange: () => guardar(n, col.clave, col.nombre, c.checked, redibujar) });
+      c.dataset.celda = `${llave}|${n.id}|${col.clave}`;
+      return c;
+    }
+    return editable(n, col, p, (texto, abrir) => el("button", { type: "button", className: "valor-celda" + (texto ? "" : " vacia"), textContent: texto || "—",
+      ariaLabel: `${col.nombre} de ${n.titulo}: ${texto || "vacío"}. Cambiar`, onclick: abrir }));
+  };
+
+  const total = (col) => {
+    const opciones = calculosDe(col);
+    if (!opciones.length) return "";
+    const que = estado.calculos?.[col.clave] ?? calculoDeSiempre(col, calculo);
+    const elegir = (k) => cambiarVista({ calculos: { ...estado.calculos, [col.clave]: k } });
+    const texto = totalDe(que, col, cosas, tipoDeClave, hoy);
+    const b = el("button", { type: "button", className: "total-celda" + (texto ? "" : " vacia"), textContent: texto || "Calcular", ariaHasPopup: "menu",
+      ariaLabel: `${col.nombre}: ${texto || "calcular"}`, onclick: (e) => menuEn(e, [
+        ...opciones.map((k) => ({ texto: NOMBRE_DE_CALCULO[k], marcado: que === k, hacer: elegir(k) })),
+        { texto: "Nada", marcado: !que, hacer: elegir("") }]) });
+    b.dataset.celda = `${llave}|total|${col.clave}`;
+    return b;
+  };
+
+  const fila = (n) => el("tr", {}, ...cols.map((col) => el("td", { className: col.tipo === "numero" ? "de-numero" : "" }, celda(n, col))));
+  const cuerpos = (grupo ? agrupar(ordenadas, grupo) : [[null, ordenadas]]).map(([nombre, xs]) => el("tbody", {},
+    nombre === null ? "" : el("tr", { className: "grupo" }, el("th", { colSpan: cols.length, scope: "rowgroup", textContent: `${nombre} · ${xs.length}` })),
+    ...xs.map(fila)));
+  const pie = el("tfoot", {}, el("tr", {}, ...cols.map((col, i) => el("td", { className: col.tipo === "numero" ? "de-numero" : "" },
+    i ? total(col) : el("span", { textContent: `${cosas.length} ${cosas.length === 1 ? "cosa" : "cosas"}` })))));
+
+  const caja = el("div", { className: "tabla-bloque" },
+    el("table", { className: "detalles-archivos tabla-de-bloque" }, el("thead", {}, el("tr", {}, ...cols.map(encabezado))), ...cuerpos, pie));
+  caja.dataset.llave = llave;
+  // Solo el nombre es «la cosa» para la carpeta; botones y campos hacen lo suyo (si no, Enter abriría la ficha).
+  const esDeLaCarpeta = (e) => e.target.closest("[data-id]") && !e.target.closest("button, input, select");
+  for (const e of ["click", "dblclick", "contextmenu", "keydown"]) caja.addEventListener(e, (ev) => {
+    if (!esDeLaCarpeta(ev) && !(ev.type === "keydown" && ev.altKey)) ev.stopPropagation(); // Alt+1…9 y Alt+flechas siguen
+  });
+  return caja;
+}

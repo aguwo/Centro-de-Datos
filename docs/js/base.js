@@ -285,7 +285,9 @@ async function leerTodo(enfocarId) {
   // Si la tabla todavía no existe (falta pegar el SQL 8), no pasa nada: se usa la disposición de siempre.
   datos.disposiciones = new Map((disposiciones.data ?? []).map((d) => [d.apartado, d.columnas]));
 
-  avisar(nodos.data.length ? "" : "Todavía no tienes nodos. Crea el primero con «+ Nuevo».");
+  // Paso 246: un aviso con botón («Deshacer», «Reportar») no se borra al recargar: antes duraba menos de un segundo.
+  if (!nodos.data.length) avisar("Todavía no tienes nodos. Crea el primero con «+ Nuevo».");
+  else if (!$("mensaje").querySelector("button")) avisar("");
   document.dispatchEvent(new CustomEvent("datos", { detail: { enfocarId } }));
   yaLlegaron();
 }

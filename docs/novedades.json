@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.4",
+    "fecha": "2026-12-08",
+    "titulo": "La vista tabla",
+    "texto": "En Archivos, «Editar vista» ahora tiene «Tabla». Toca el título de una columna para ordenar o agrupar, mira los totales abajo y cambia cualquier dato en su celda (con «Deshacer»).",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.3",
     "fecha": "2026-12-08",
     "titulo": "Los bloques ya se dibujan",

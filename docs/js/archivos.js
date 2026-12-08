@@ -411,7 +411,9 @@ export function carpetaAbierta(v, ctx) {
   // Se arma de nuevo solo si cambió lo que se muestra (los datos, la carpeta, la búsqueda o cómo se ve). Elegir solo
   // vuelve a marcar: así el doble clic cae sobre lo mismo que el primer clic, y el teclado no pierde su lugar.
   function dibujar() {
-    const clave = [datos.nodos, datos.registros, ctx.carpeta, ctx.buscar, ctx.vista, ctx.orden?.por, ctx.orden?.al, ctx.agrupar, ctx.editandoVista];
+    const clave = [datos.nodos, datos.registros, ctx.carpeta, ctx.buscar, ctx.vista, ctx.orden?.por, ctx.orden?.al, ctx.agrupar, ctx.editandoVista, ctx.vezTabla];
+    // Paso 246: con una celda a medio escribir no se redibuja (un cambio de afuera la borraría); se hace al terminar.
+    if (ctx.carpeta === armado[2] && cuerpo.querySelector(".celda-editando")?.contains(document.activeElement)) return marcar();
     if (clave.some((x, i) => x !== armado[i])) { armar(); armado = clave; }
     marcar();
   }
@@ -479,14 +481,24 @@ export function carpetaAbierta(v, ctx) {
       const receta = deVistaVieja(s);
       if (!receta) return [];
       const b = armarBloque(receta, datos, { hoy: hoyTexto(), aqui: id });
-      return [{ ...b, titulo: tituloDe(s.muestra), cosas: ordenar(b.cosas, ctx.orden) }];
+      return [{ ...b, titulo: tituloDe(s.muestra), muestra: s.muestra, calculo: receta.calcular, cosas: ordenar(b.cosas, ctx.orden) }];
     });
     const editor = ctx.editandoVista && editorDeVista(ctx.editandoVista, { muestras: muestrasDe(n), tipo: n?.tipos.nombre, actual: suya,
       cambiar: (borrador) => ctx.cambiar({ editandoVista: borrador }),
       guardar: (de, lista = ctx.editandoVista) => { guardarSecciones(n, de, lista); ctx.cambiar({ editandoVista: null }); },
       cancelar: () => ctx.cambiar({ editandoVista: null }) });
     cuerpo.dataset.vista = "secciones";
-    cuerpo.replaceChildren(editor || "", ...bloques.map((b) => seccionDeVista(b.titulo, b)));
+    // Paso 246: lo que elegiste en cada tabla (orden, grupos, totales) se recuerda mientras navegas. Al redibujar, la
+    // tabla queda desplazada donde estaba y el teclado en la misma celda.
+    const redibujar = () => ctx.cambiar({ vezTabla: (ctx.vezTabla ?? 0) + 1 });
+    const corridas = new Map([...cuerpo.querySelectorAll(".tabla-bloque")].map((x) => [x.dataset.llave, x.scrollLeft]));
+    const foco = cuerpo.contains(document.activeElement) ? document.activeElement.dataset.celda : null;
+    cuerpo.replaceChildren(editor || "", ...bloques.map((b, i) => {
+      const llave = `${id ?? "todo"}:${i}:${b.muestra}`;
+      return seccionDeVista(b.titulo, b, { llave, calculo: b.calculo, estado: ((ctx.tablas ??= {})[llave] ??= {}), redibujar });
+    }));
+    for (const x of cuerpo.querySelectorAll(".tabla-bloque")) x.scrollLeft = corridas.get(x.dataset.llave) ?? 0;
+    if (foco) [...cuerpo.querySelectorAll("[data-celda]")].find((x) => x.dataset.celda === foco)?.focus();
     total = new Set(bloques.flatMap((b) => b.cosas.map((x) => x.id))).size;
   }
 
