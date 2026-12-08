@@ -380,3 +380,16 @@ test("vacío: una ventana que crece se encoge a su vacío entero si hay algo deb
   const sin = crecen.filter(([, , fn]) => !/"vacio entero"|"vacio" \+ \([^)]*" entero"/.test(cuerpoDe(fn))).map(([, id]) => id);
   assert.deepEqual(sin, [], "ventana que crece sin su vacío entero (className: \"vacio entero\")");
 });
+
+// Paso 240: Libreta. Object.assign(el, { dataset: … }) lanza TypeError (dataset es solo lectura); así fallaba
+// cualquier letra distinta de Inter. Y que ningún archivo vuelva a hacerlo.
+test("libreta: estilos conocidos y nada asigna dataset entero con Object.assign", () => {
+  const dir = new URL("../docs/js/", import.meta.url);
+  for (const f of readdirSync(dir).filter((n) => n.endsWith(".js"))) {
+    const js = readFileSync(new URL(f, dir), "utf8");
+    assert.doesNotMatch(js, /Object\.assign\([^;]*\bdataset\s*:/, `${f}: usa el.dataset.x = … en vez de Object.assign`);
+  }
+  const ap = readFileSync(new URL("../docs/js/apariencia.js", import.meta.url), "utf8");
+  assert.match(ap, /estilo: "ventana"/, "el estilo por defecto es Ventana a casa");
+  assert.match(css, /:root\[data-estilo="libreta"\]/, "el bloque de Libreta existe");
+});

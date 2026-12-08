@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.12.36",
+    "fecha": "2026-12-08",
+    "titulo": "Estilo Libreta: papel y tinta, a elección en Ajustes",
+    "texto": "Hay un estilo nuevo para la web, Libreta: papel y tinta, sin foto de fondo, con los títulos en serif y el color solo en lo importante. Se elige en Ajustes → Apariencia → Estilo, y puedes volver a «Ventana a casa» cuando quieras sin perder tu foto ni tus colores.",
+    "importancia": "destacada",
+    "foto": "novedades/v0-12-36.webp"
+  },
+  {
     "version": "0.12.34",
     "fecha": "2026-12-07",
     "titulo": "Al entrar, un saludo; y el logo de tu asistente mientras algo carga",
