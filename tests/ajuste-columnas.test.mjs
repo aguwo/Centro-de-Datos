@@ -76,3 +76,8 @@ test("las tarjetas usan el mismo ajuste que la tabla («_res:<clave>»)", () => 
   assert.deepEqual(vistos.map((r) => r.def.nombre), ["Faltas", "ASISTENCIA", "PROXIMA"]);
   assert.equal(rs[3].def.nombre, "FALTAS", "no cambia lo de la categoría");
 });
+
+test("un nombre heredado (constructor, toString) no reemplaza el de siempre", () => {
+  const [c] = conAjuste([{ clave: "constructor", nombre: "Constructor" }], { nombres: {} });
+  assert.equal(c.nombre, "Constructor");
+});

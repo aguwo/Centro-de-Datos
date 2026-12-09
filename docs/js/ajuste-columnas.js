@@ -32,7 +32,7 @@ export function conAjuste(cols, a) {
   const { orden = [], ocultas = [], nombres = {} } = a ?? {};
   const lugar = (c) => (c.clave === FIJA ? -1 : orden.includes(c.clave) ? orden.indexOf(c.clave) : orden.length);
   // sort es estable: las que no tienen lugar guardado quedan al final, en su orden de siempre.
-  return [...cols].sort((x, y) => lugar(x) - lugar(y)).map((c) => ({ ...c, deSiempre: c.nombre, nombre: nombres[c.clave] ?? c.nombre,
+  return [...cols].sort((x, y) => lugar(x) - lugar(y)).map((c) => ({ ...c, deSiempre: c.nombre, nombre: Object.hasOwn(nombres, c.clave) ? nombres[c.clave] : c.nombre,
     oculta: c.clave !== FIJA && ocultas.includes(c.clave) }));
 }
 export const visibles = (cols, a) => conAjuste(cols, a).filter((c) => !c.oculta);

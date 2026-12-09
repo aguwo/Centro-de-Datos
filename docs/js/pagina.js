@@ -262,10 +262,11 @@ export function paginaCarpeta(v, ctx) {
       if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: () => borrarVistaDeCarpeta(n) });
     };
     // Paso 263: el ajuste de las columnas va dentro de tabla (con el orden y los grupos). Sin nada, tabla se va.
-    ajustarColumnas = (i, columnas) => {
+    ajustarColumnas = (i, columnas, mas = {}) => {
       if (!secciones[i]) return; // una muestra de la galería no se guarda
       const resto = { ...secciones[i].tabla };
       delete resto.columnas;
+      for (const [k, v] of Object.entries(mas)) if (v == null) delete resto[k]; else resto[k] = v;
       const tabla = columnas ? { ...resto, columnas } : resto;
       guardarCambio(i, { tabla: Object.keys(tabla).length ? tabla : null });
     };
@@ -299,7 +300,7 @@ export function paginaCarpeta(v, ctx) {
         editando: enEdicion && { muestras, quitar: () => { enfocar = Math.min(i, secciones.length - 2); ctx.cambiar({ editandoVista: secciones.filter((_, k) => k !== i) }); } } });
       const bloque = seccion((s.titulo ?? tituloDe(s.muestra)), { ...b, cosas, todas: sinChips.cosas },
         { llave, s, calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s),
-          ajustar: (columnas) => ajustarColumnas(i, columnas), titulo: s.titulo ?? tituloDe(s.muestra) }, barra);
+          ajustar: previa ? false : (columnas, mas) => ajustarColumnas(i, columnas, mas), titulo: s.titulo ?? tituloDe(s.muestra) }, barra);
       Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s) });
       if (enEdicion && !previa) {
         bloque.tabIndex = 0;

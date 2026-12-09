@@ -131,6 +131,7 @@ if (typeof addEventListener === "function") {
     if (Date.now() > tragar || !e.isTrusted) return;
     e.preventDefault();
     e.stopImmediatePropagation();
+    if (e.type === "click") tragar = 0; // el toque al soltar ya pasó
   };
   addEventListener("contextmenu", ignorar, true);
   addEventListener("click", ignorar, true);
@@ -148,7 +149,7 @@ export function presionLarga(caja) {
       reloj = null;
       if (!blanco.isConnected) return;
       blanco.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x0, clientY: y0, button: 2 }));
-      tragar = Date.now() + 1000;
+      tragar = Date.now() + 10000; // aunque el dedo siga apretado un rato
     }, ESPERA);
   });
   caja.addEventListener("pointermove", (e) => { if (reloj && Math.hypot(e.clientX - x0, e.clientY - y0) > TEMBLOR) parar(); });
