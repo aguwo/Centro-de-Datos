@@ -19,6 +19,7 @@ Pasos 242 a 258, el 8 de diciembre de 2026.
 - Páginas (Fase 1, B4a): al convertir en página una carpeta con ramos del semestre (clic derecho en Universidad → «Convertir en página»), su vista de fábrica es la Universidad hecha de recetas: tus ramos, lo que viene (tabla por fecha), las próximas evaluaciones (calendario) y las tareas pendientes de cada ramo. La Universidad de antes no cambia.
 - Recetas: período nuevo «De hoy en adelante» (`desde_hoy`), también en el MCP. Una sección puede quedarse con una sola categoría (`categoria`) y llevar título propio (`titulo`).
 - Diferencias con la de antes: «Lo que viene» no trae las tareas atrasadas (están en las tareas de su ramo), no se corta en 8 y mira la carpeta (también lo de ramos de otros semestres que estén adentro).
+- Límite conocido: si guardas la vista (al tocar un bloque o con «Listo»), queda con el semestre y los ramos de ese día; al cambiar de semestre, «Volver a la de fábrica» la arma de nuevo. Una carpeta que ya tenía su vista guardada de fábrica y tiene ramos del semestre suma estos bloques nuevos. «Usarla en todas las carpetas» copia también los bloques de cada ramo.
 - La función `mcp` se publica aparte (`supabase functions deploy mcp`). Sin SQL.
 
 ### v0.13.15 · 8 de diciembre de 2026 · Las marcas de los alimentos, sin «xx:»
