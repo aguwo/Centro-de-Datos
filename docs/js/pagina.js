@@ -140,6 +140,7 @@ export function paginaCarpeta(v, ctx) {
   let enfocar = null; // el bloque (su lugar) que se queda con el teclado después de redibujar
   let secciones = []; // las del último dibujo
   let mover = () => {}, tamano = () => {}; // los pone cada dibujo (dependen de la carpeta)
+  let ajustarColumnas = () => {}; // paso 263: el panel «Ajustar» queda abierto entre dibujos; guarda con lo del último
   const editando = () => !!ctx.editandoVista;
 
   // Un toque abre: una carpeta, su página (o su subpágina, paso 259; o Archivos, si no cuelga de ninguna página); lo
@@ -174,7 +175,11 @@ export function paginaCarpeta(v, ctx) {
     if (editando() && cuerpo.contains(e.target)) return e.preventDefault(); // mantener el dedo levanta el bloque
     const n = nodoDe(e)?.n;
     if (!n) return;
-    menuEn(e, esCarpeta(n) ? [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n), "-", ...opcionesDe(n)] : opcionesDe(n));
+    // Paso 263: en una tabla o unas tarjetas, también lo de la columna (o la propiedad de la tarjeta) donde se hizo.
+    // Sobre una propiedad de la tarjeta va primero: es lo que se apuntó.
+    const ajuste = e.target.closest("[data-ajustable]")?.opcionesDeAjuste?.(e.target) ?? [];
+    const suyas = esCarpeta(n) ? [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n), "-", ...opcionesDe(n)] : opcionesDe(n);
+    menuEn(e, e.target.closest(".resumen[data-col]") ? [...ajuste, "-", ...suyas] : [...suyas, "-", ...ajuste]);
   };
   const movibles = hacerMovibles(cuerpo, { activo: editando, seccionDe: (i) => secciones[i],
     mover: (orden, i) => mover(orden, i), tamano: (i, cambio) => tamano(i, cambio), redibujar: () => ctx.cambiar({}) });
@@ -256,6 +261,15 @@ export function paginaCarpeta(v, ctx) {
       if (guardarVista(n, suya?.de ?? "carpeta", nuevas) === false) return;
       if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: () => borrarVistaDeCarpeta(n) });
     };
+    // Paso 263: el ajuste de las columnas va dentro de tabla (con el orden y los grupos). Sin nada, tabla se va.
+    ajustarColumnas = (i, columnas, mas = {}) => {
+      if (!secciones[i]) return; // una muestra de la galería no se guarda
+      const resto = { ...secciones[i].tabla };
+      delete resto.columnas;
+      for (const [k, v] of Object.entries(mas)) if (v == null) delete resto[k]; else resto[k] = v;
+      const tabla = columnas ? { ...resto, columnas } : resto;
+      guardarCambio(i, { tabla: Object.keys(tabla).length ? tabla : null });
+    };
     // Moverlo y estirarlo (con el puntero o el teclado) solo pasa editando: va al borrador.
     mover = (orden, i, conTeclado) => {
       const nuevas = orden.map((k) => secciones[k]);
@@ -285,7 +299,8 @@ export function paginaCarpeta(v, ctx) {
       const barra = previa ? "" : barraDeBloque(s, { todas: sinChips.cosas, cosas, llave, cambiar,
         editando: enEdicion && { muestras, quitar: () => { enfocar = Math.min(i, secciones.length - 2); ctx.cambiar({ editandoVista: secciones.filter((_, k) => k !== i) }); } } });
       const bloque = seccion((s.titulo ?? tituloDe(s.muestra)), { ...b, cosas, todas: sinChips.cosas },
-        { llave, s, calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s) }, barra);
+        { llave, s, calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s),
+          ajustar: previa ? false : (columnas, mas) => ajustarColumnas(i, columnas, mas), titulo: s.titulo ?? tituloDe(s.muestra) }, barra);
       Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s) });
       if (enEdicion && !previa) {
         bloque.tabIndex = 0;

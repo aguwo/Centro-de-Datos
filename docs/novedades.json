@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.13.21",
+    "fecha": "2026-12-09",
+    "titulo": "Ajustar vistas, parte 1",
+    "texto": "Con clic derecho (o dejando el dedo apretado en el celular) sobre una columna, una celda o una tarjeta puedes cambiarle el nombre, esconderla o moverla. «Más opciones…» abre un panel con todas las columnas de esa vista.",
+    "importancia": "destacada",
+    "foto": "novedades/v0-13-21.webp"
+  },
+  {
     "version": "0.13.19",
     "fecha": "2026-12-09",
     "titulo": "Propiedades de resumen en las categorías (nota, asistencia, próxima evaluación)",

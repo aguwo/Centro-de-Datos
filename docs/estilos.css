@@ -3662,3 +3662,21 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .resumenes-tarjeta .larga .resumen-valor b { grid-column: 1 / -1; justify-self: start; white-space: normal; }
 .tabla-de-bloque td .resumen-valor { align-items: flex-end; }
 .dato-resumen dd .resumen-valor { align-items: flex-start; }
+
+/* Paso 263: ajustar las columnas de una vista. El nombre se cambia en un campo encima del título (ajustar.js renombrarAqui). */
+.renombrar-aqui { position: fixed; z-index: var(--capa-menu-contextual); box-sizing: border-box; padding: 2px 8px; border: 1px solid var(--acento); border-radius: var(--radio-xs);
+  background: var(--vidrio-fuerte); color: var(--texto); box-shadow: var(--anillo), var(--sombra-m); font: inherit; font-size: var(--letra-s); }
+/* En el celular, mantener el dedo abre el menú de la columna: sin el menú del navegador ni texto pintado. */
+@media (hover: none) { :is(.tabla-de-bloque td, .tabla-de-bloque th, [data-ajustable] .resumen) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+/* El panel «Ajustar»: sus partes como pestañas y, en Propiedades, una fila por columna. */
+.pestanas-ajustar { justify-self: start; }
+.pestanas-ajustar button[aria-selected="true"] { background: var(--vidrio-fuerte); box-shadow: var(--sombra-s); font-weight: 600; }
+.parte-ajustar { display: grid; gap: var(--espacio-3); }
+.parte-ajustar:focus { outline: none; }
+.ajustar-columnas { display: grid; gap: var(--espacio-1); max-height: min(420px, 55dvh); margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.ajustar-columnas li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--espacio-2); padding: var(--espacio-1) var(--espacio-2); border-radius: var(--radio-s); }
+.ajustar-columnas li:focus-within { background: var(--resalte); }
+.ajustar-columnas li.oculta input:not([type="checkbox"]) { color: var(--suave); }
+.ajustar-columnas li.oculta input::placeholder { color: var(--tenue); }
+.ajustar-columnas button.chico { min-width: var(--alto-control); min-height: var(--alto-control); }
+.pie-ajustar { display: flex; justify-content: flex-end; }

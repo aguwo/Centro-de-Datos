@@ -6,6 +6,7 @@ import { el, datos, colorDe, colorDeProyecto, porOrden } from "./base.js";
 import { icono, portada } from "./dibujos.js";
 import { formaDe, iconoDe } from "./formas.js";
 import { resumenesDeCosa, valorDibujado } from "./resumen-vista.js";
+import { resumenesConAjuste, claveDeResumen } from "./ajuste-columnas.js";
 
 // ---------- El árbol ----------
 // Lo que hay directo dentro de cada carpeta (null = la raíz: lo que no está dentro de nada).
@@ -48,16 +49,21 @@ export const resumen = (id) => [cuantas(carpetasDe(id).length, "carpeta", "carpe
 export const donde = (x, buscando) => (buscando ? datos.nodo.get(datos.padre.get(x.id))?.titulo : null);
 
 // Paso 261: lo que su categoría resume (nota, asistencia, % hecho…), hasta 3, bajo el nombre. Sin resúmenes, nada.
+// Paso 263: con el ajuste de la vista (ajuste-columnas.js): los escondidos no van, y van en su orden y con su nombre.
 const EN_TARJETA = 3;
-function resumenesDeTarjeta(x) {
-  const rs = resumenesDeCosa(x).slice(0, EN_TARJETA);
+function resumenesDeTarjeta(x, ajuste) {
+  const rs = resumenesConAjuste(resumenesDeCosa(x), ajuste).slice(0, EN_TARJETA);
   // Spans, no una lista: la tarjeta es un botón y ahí solo cabe texto corrido.
-  return rs.length ? el("span", { className: "resumenes-tarjeta" }, ...rs.map((r) => el("span", { className: "resumen" + (r.tono ? " alerta" : "") + (r.cual ? " larga" : "") },
-    el("small", { textContent: r.def.nombre }), valorDibujado(r, { conSub: false })))) : null;
+  const uno = (r) => {
+    const s = el("span", { className: "resumen" + (r.tono ? " alerta" : "") + (r.cual ? " larga" : "") }, el("small", { textContent: r.def.nombre }), valorDibujado(r, { conSub: false }));
+    s.dataset.col = claveDeResumen(r.def.clave); // su clic derecho es el de esa columna (paso 263)
+    return s;
+  };
+  return rs.length ? el("span", { className: "resumenes-tarjeta" }, ...rs.map(uno)) : null;
 }
 // Con resúmenes la carpeta lleva portada: su ícono (el suyo o el de su categoría) con el color de su carpeta, y su foto si tiene.
-export function tarjetaCarpeta(x, buscando) {
-  const resumenes = resumenesDeTarjeta(x);
+export function tarjetaCarpeta(x, buscando, ajuste) {
+  const resumenes = resumenesDeTarjeta(x, ajuste);
   const cabeza = resumenes ? portada(iconoDe(x), colorDeCarpeta(x), "lisa", x.props?.portada) : icono(iconoDe(x));
   const nombre = el("b", { textContent: x.titulo }), detalle = el("small", { textContent: [donde(x, buscando) ?? x.tipos.nombre, resumen(x.id)].join(" · ") });
   const t = el("button", { className: "tarjeta-carpeta" + (resumenes ? " con-resumenes" : ""), tabIndex: -1 }, cabeza,
@@ -81,5 +87,5 @@ export function filaLista(x, buscando) {
   f.style.setProperty("--c", colorDeCosa(x));
   return f;
 }
-// La pieza que usa un bloque: su tarjeta (o su forma), o con "lista" su fila.
-export const pieza = (x, estilo) => (estilo === "lista" ? filaLista(x) : esCarpeta(x) ? tarjetaCarpeta(x) : tarjetaArchivo(x));
+// La pieza que usa un bloque: su tarjeta (o su forma), o con "lista" su fila. ajuste: el de las columnas de la vista (paso 263).
+export const pieza = (x, estilo, ajuste) => (estilo === "lista" ? filaLista(x) : esCarpeta(x) ? tarjetaCarpeta(x, false, ajuste) : tarjetaArchivo(x));

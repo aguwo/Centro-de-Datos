@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 261, el 8 de diciembre de 2026.
+Pasos 242 a 263, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.21 · 9 de diciembre de 2026 · Ajustar vistas, parte 1
+
+- Cada vista (tabla y tarjetas) se ajusta sola: clic derecho en el título de una columna, en una celda o en una tarjeta (en el celular, dejar el dedo apretado; con teclado, la tecla de menú o Mayús+F10) da «Cambiar el nombre», «Esconder», «Mover a la izquierda/derecha» y «Más opciones…».
+- «Más opciones…» abre el panel «Ajustar» en Propiedades: mostrar o esconder, cambiar el nombre y ordenar cada columna, y «Volver a las de siempre». Se guarda en la vista (`columnas: { orden, ocultas, nombres }`), junto al orden y los grupos; sin SQL.
 
 ### v0.13.19 · 9 de diciembre de 2026 · Propiedades de resumen en las categorías (nota, asistencia, próxima evaluación)
 
