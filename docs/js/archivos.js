@@ -21,7 +21,7 @@
 //   arbol-carpetas        (costado) las carpetas como árbol, que se abren y cierran
 //   carpeta               la carpeta abierta: dónde está y lo que tiene
 //   propiedades-carpeta   (a la derecha) las propiedades de lo elegido, o de la carpeta abierta, para cambiarlas ahí
-import { el, datos, cajasDe, sinTildes, irA, dia, escribible, escribiendoEn } from "./base.js";
+import { el, datos, cajasDe, sinTildes, irA, dia, escribible, escribiendoEn, rolEn } from "./base.js";
 import { mostrarPanel, formulario, editorDePropiedades } from "./panel.js";
 import { cambiar, crear, ordenar as guardarOrden, cabe, archivarConDeshacer } from "./acciones.js";
 import { corto } from "./fechas.js";
@@ -330,7 +330,7 @@ export function carpetaAbierta(v, ctx) {
       renombrar: () => ctx.renombrar?.(() => cuerpo.focus()),
       abrir: [carpeta && { texto: "Entrar en la carpeta", atajo: "Enter", hacer: () => entrar(ctx, n.id) },
         suyo && { texto: `Abrir en ${suyo[1]}`, hacer: () => suyo[2](n) }],
-      organizar: [cortarlo,
+      organizar: rolEn(n) === "lector" ? [] : [cortarlo,
         carpeta && ctx.cortados?.size && { texto: "Pegar dentro", atajo: "Ctrl+V", hacer: () => pegar(n.id) },
         carpeta && { texto: "Nuevo aquí", hacer: () => nuevoEn(n) }],
     });

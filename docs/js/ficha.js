@@ -100,7 +100,7 @@ function dibujar() {
         onclick: () => { conectando = conectando ? null : {}; dibujar(); } })),
     conectando ? panelConectar(n, conectando, { listo: () => { conectando = null; dibujar(); } }) : "",
     grafo(n, directas),
-    el("small", { className: "vacio", textContent: "Toca algo para abrir su ficha · arrástralo para moverlo · rueda o + − para acercar · clic derecho para ver su menú" }));
+    el("small", { className: "vacio", textContent: "Toca algo para abrir su ficha · arrástralo para moverlo · rueda o + − para acercar · clic derecho o dedo apretado para ver su menú" }));
 
   dialogo.replaceChildren(cabeza, el("div", { className: "cuerpo-ficha" }, izquierda, derecha));
 }
@@ -167,7 +167,7 @@ function grafo(n, directas) {
         onclick: () => abrirFicha(x.nodo.id, true),
         oncontextmenu: (e) => menuEn(e, opcionesDe(x.nodo, {
           abrirComo: () => abrirFicha(x.nodo.id, true),
-          organizar: (x.cs ?? []).map((c) => ({ texto: `Quitar la conexión «${relacion(c.relacion)}»`, hacer: () => desconectar(c) })),
+          organizar: rolEn(x.nodo) === "lector" ? [] : (x.cs ?? []).map((c) => ({ texto: `Quitar la conexión «${relacion(c.relacion)}»`, hacer: () => desconectar(c) })),
         })) }, insignia(iconoDe(x.nodo), colorDeNodo(x.nodo), x.suave ? "chica" : ""), el("span", { textContent: x.nodo.titulo }));
     piezas.set(pieza, x);
     ubicarla(pieza, x);

@@ -320,6 +320,7 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
     if (lugar.matches("th")) return conAjustes && menuEn(ev, conFoco(menuDeTitulo(col, aqui), aqui));
     const n = datos.nodo.get(lugar.closest("tr").dataset.fila);
     if (n) menuEn(ev, opcionesDe(n, { vista: caja.opcionesDeAjuste(ev.target) }));
+    else if (conAjustes) menuEn(ev, conFoco(delTitulo(col, aqui), aqui)); // la fila de totales: lo de la columna
   });
   return caja;
 }

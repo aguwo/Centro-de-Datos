@@ -50,7 +50,8 @@ export function menuDeCosa(h, hacer, lugar = {}) {
 }
 
 // Varias cosas elegidas (Archivos): lo que se puede hacer con todas a la vez, en los mismos grupos.
-export function menuDeVarias({ cuantas, porHacer }, hacer, lugar = {}) {
+export function menuDeVarias({ cuantas, porHacer, puede = true }, hacer, lugar = {}) {
+  if (!puede) return []; // lector: nada de esto le sirve
   return enGrupos(
     [porHacer && { texto: porHacer > 1 ? `Marcar ${porHacer} como hechas` : "Marcar como hecha", hacer: hacer.completar }],
     [{ texto: "Mover a…", hacer: hacer.mover }, ...(lugar.organizar ?? [])],

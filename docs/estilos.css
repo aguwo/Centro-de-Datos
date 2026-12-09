@@ -3686,7 +3686,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .renombrar-aqui { position: fixed; z-index: var(--capa-menu-contextual); box-sizing: border-box; padding: 2px 8px; border: 1px solid var(--acento); border-radius: var(--radio-xs);
   background: var(--vidrio-fuerte); color: var(--texto); box-shadow: var(--anillo), var(--sombra-m); font: inherit; font-size: var(--letra-s); }
 /* En el celular, mantener el dedo abre el menú de la columna: sin el menú del navegador ni texto pintado. */
-@media (hover: none) { :is(.tabla-de-bloque td, .tabla-de-bloque th, [data-ajustable] .resumen, [data-nodo], [data-id], [data-registro]):not(.chat-msg, .postit) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+@media (hover: none) { :is(.tabla-de-bloque td, .tabla-de-bloque th, [data-ajustable] .resumen, [data-nodo], [data-registro], .cuerpo-pagina [data-id], .cuerpo-carpeta [data-id], .nombre-arbol, button.nodo-grafo):not(.postit) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 /* El panel «Ajustar»: sus partes como pestañas y, en Propiedades, una fila por columna. */
 .pestanas-ajustar { justify-self: start; }
 .pestanas-ajustar button[aria-selected="true"] { background: var(--vidrio-fuerte); box-shadow: var(--sombra-s); font-weight: 600; }

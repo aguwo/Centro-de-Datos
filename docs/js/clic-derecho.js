@@ -77,7 +77,7 @@ export function opcionesDe(n, lugar = {}) {
 
 export function opcionesDeVarias(sel, lugar) {
   const porHacer = sel.filter((n) => tienePropiedad(n, "estado") && n.estado !== "Hecho");
-  return menuDeVarias({ cuantas: sel.length, porHacer: porHacer.length }, {
+  return menuDeVarias({ cuantas: sel.length, porHacer: porHacer.length, puede: sel.every((n) => rolEn(n) !== "lector") }, {
     completar: () => porHacer.forEach(completar),
     mover: () => moverAEleccion(sel.map((n) => n.id)),
     archivar: () => archivarConDeshacer(sel),

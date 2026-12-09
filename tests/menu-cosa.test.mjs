@@ -64,6 +64,7 @@ test("lo que se repite solo salta el día visto, y archivar avisa que son todas 
 test("varias elegidas", () => {
   assert.deepEqual(textos(menuDeVarias({ cuantas: 3, porHacer: 2 }, hacer, { organizar: [op("Cortar")] })),
     ["Marcar 2 como hechas", "-", "Mover a…", "Cortar", "-", "Archivar 3"]);
+  assert.deepEqual(menuDeVarias({ cuantas: 3, porHacer: 2, puede: false }, hacer), []);
 });
 
 test("un verbo por acción: los nombres viejos no vuelven", () => {

@@ -18,6 +18,7 @@ Pasos 242 a 264, el 8 de diciembre de 2026.
 
 - El menú de una cosa es uno solo en toda la web (páginas, Archivos, la ficha, la barra lateral, tus listas) y siempre en el mismo orden: Abrir · Marcar como hecha y «Fecha ▸» · Cambiar el nombre, Mover a…, Conectar con…, Ícono y color…, Convertir en página · Copiar el nombre o el enlace · lo de esta vista · Archivar, al final, en rojo y con Deshacer.
 - Se abre con clic derecho, dejando el dedo apretado, con Mayús+F10 o con el botón «⋯» de cada cosa.
+- «Fecha ▸» ofrece Hoy, Mañana y Próxima semana, contados desde hoy (antes «Pasar al día siguiente» contaba desde la fecha que ya tenía).
 - Nuevo: «Copiar el enlace», que abre esa cosa.
 - Una sola palabra por acción: «Archivar» (antes también «Borrar», «Soltar» y «Eliminar»), «Abrir», «Marcar como hecha», «Cambiar categoría…», «Restaurar columnas». Un registro (un gasto, una comida) dice «Borrar para siempre…» y pregunta antes.
 

@@ -9,6 +9,7 @@ import { preferencia, cambiar, ZOOMS } from "./apariencia.js";
 
 export function menuEn(e, opciones) {
   e.preventDefault();
+  if (!opciones.some((o) => o && o !== "-")) return; // nada que ofrecer: ni una caja vacía
   document.querySelector(".menu-contextual")?.remove();
   const antes = document.activeElement;
   const m = el("div", { className: "menu-contextual vidrio", role: "menu" });
@@ -78,9 +79,10 @@ export const botonMas = () => el("span", { className: "mas-cosa", ariaHidden: "t
 // se ignoran, para que salga un solo menú. El toque al soltar se ignora aunque caiga en el menú (sale bajo el dedo): si
 // no, elegiría su primera opción. Un toque nuevo ya cuenta.
 const ESPERA = 550, TEMBLOR = 10;
-const CON_MENU = "[data-nodo], [data-id], [data-registro], th[data-col], td[data-col]";
-// La barra (mover-paginas.js) y los bloques en edición tienen su propio dedo apretado; en lo que se arrastra
-// (calendario, agenda: movimiento.js) apretar es levantarlo.
+// Un data-id a secas no basta (los mensajes del chat y las listas de Ajustes también lo llevan).
+const CON_MENU = "[data-nodo], [data-registro], .cuerpo-pagina [data-id], .cuerpo-carpeta [data-id], th[data-col], td[data-col], .nombre-arbol:not(.raiz), button.nodo-grafo";
+// La barra (mover-paginas.js), los bloques en edición y lo que se arrastra (calendario, agenda: movimiento.js)
+// tienen su propio dedo apretado.
 const SIN_MENU = "input, select, textarea, [contenteditable], .celda-editando, .mas-cosa, #dock, .editando-pagina, .editando, .arrastrable";
 if (typeof document !== "undefined") {
   let tragar = 0, reloj = null, x0 = 0, y0 = 0;
