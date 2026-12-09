@@ -1,7 +1,7 @@
 // Paso 248: lo que una vista de carpeta guarda (pestañas, chips y la tabla) y la vista de fábrica.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { limpiarSecciones, recetaDe, conCambio, sumarNuevas, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica, llaveDePagina, idsDePaginas, caminoDePagina } from "../docs/js/vista-carpeta.js";
+import { limpiarSecciones, recetaDe, conCambio, sumarNuevas, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica, llaveDePagina, idsDePaginas, caminoDePagina, paraFiltrar, operadoresDe, condicionDe } from "../docs/js/vista-carpeta.js";
 import { validarReceta } from "../docs/js/receta.js";
 
 const base = { muestra: "tipo:tarea", como: "tabla" };
@@ -185,4 +185,24 @@ test("la Universidad de recetas cuenta lo mismo que la de antes", () => {
   assert.deepEqual(evaluaciones, ["c1", "c2", "e5"]);
   assert.deepEqual(tareas1, ["t1", "t2"]);
   assert.deepEqual(tareas2, ["t5"]);
+});
+
+test("paso 265: las condiciones de «Mostrar solo» son recetas válidas y se vuelven a leer", () => {
+  const cols = [{ clave: "_titulo", tipo: "titulo" }, { clave: "_categoria", tipo: "texto" }, { clave: "nota", tipo: "numero" }, { clave: "fecha", tipo: "fecha" }, { clave: "listo", tipo: "booleano" }, { clave: "_res:x", tipo: "numero" }];
+  assert.deepEqual(paraFiltrar(cols).map((c) => c.clave), ["_titulo", "nota", "fecha", "listo"]);
+  const filtro = paraFiltrar(cols).flatMap((c) => operadoresDe(c).map(([op]) => condicionDe(c, op, c.tipo === "fecha" ? "2026-12-09" : "5")));
+  for (const c of filtro) {
+    const [leida] = limpiarSecciones([{ muestra: "todo", como: "lista", filtro: [c] }]);
+    assert.deepEqual(leida.filtro, [c], JSON.stringify(c));
+  }
+  assert.equal(condicionDe(cols[2], "mayor", "4,5").valor, 4.5);
+  assert.equal(condicionDe(cols[2], "mayor", "abc"), null);
+  assert.equal(condicionDe(cols[0], "contiene", "  "), null);
+});
+
+test("paso 265: filtrar por el nombre y por un número encuentra lo que dice", () => {
+  const nodos = [{ id: "a", titulo: "Prueba uno", props: { nota: 6 }, tipos: { clave: "evento" } }, { id: "b", titulo: "Control", props: { nota: 3 }, tipos: { clave: "evento" } }];
+  const ids = (c) => consultar({ de: "cosas", filtro: [c] }, { nodos, tipos: [], conexiones: [] }, { hoy: "2026-12-09" }).filas.map((f) => f.id);
+  assert.deepEqual(ids(condicionDe({ clave: "_titulo", tipo: "titulo" }, "contiene", "prueba")), ["a"]);
+  assert.deepEqual(ids(condicionDe({ clave: "nota", tipo: "numero" }, "menor", "4")), ["b"]);
 });

@@ -2,7 +2,7 @@
 //   cada paso (cada PR) sube el PARCHE · MENOR al empezar una etapa · MAYOR (1.0.0) cuando se abra a más gente.
 // Desde el paso 210 hay una versión por paso, desde la v0.0.0 (ver HISTORIAL.md). Cada PR la sube y la cuenta en CHANGELOG.md. El agente (supabase/functions/mcp/servidor.ts) repite el número:
 // tests/version.test.mjs revisa que los dos y el CHANGELOG digan lo mismo.
-export const VERSION = "0.13.22";
+export const VERSION = "0.13.23";
 export const CAMBIOS = "https://github.com/aguwo/Centro-de-Datos/blob/main/CHANGELOG.md";
 
 // Paso 212: comparar versiones («0.12.8»): negativo si a es más vieja que b. Lo usan las novedades (novedades.js).

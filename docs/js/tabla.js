@@ -47,6 +47,23 @@ export function columnasDe(cosas, tipoDe, calculo) {
   return cols;
 }
 
+// Paso 265: todo lo que una vista puede mostrar. Con varias categorías, además de lo común, las propiedades y resúmenes
+// de cada una (grupo: el nombre de su categoría, para listarlas así en «Ajustar»); no se ven salvo que se pidan.
+// Una clave repetida entre categorías sale una vez: la celda lee la de cada cosa.
+// seVeSola(col): si se ve sin haberla elegido (en una tabla, las de siempre; en tarjetas, solo los resúmenes).
+export function columnasDeVista(cosas, tipoDe, { calculo, seVeSola = () => true } = {}) {
+  const claves = [...new Set(cosas.map((n) => n.tipos?.clave))];
+  const base = columnasDe(cosas, tipoDe, calculo).map((c) => ({ ...c, porDefecto: seVeSola(c) }));
+  if (claves.length < 2) return base;
+  const vistas = new Set(base.map((c) => c.clave));
+  const extras = claves.flatMap((k) => {
+    const grupo = tipoDe(k)?.nombre ?? k;
+    return columnasDe(cosas.filter((n) => n.tipos?.clave === k), tipoDe).filter((c) => !vistas.has(c.clave) && vistas.add(c.clave))
+      .map((c) => ({ ...c, grupo, porDefecto: false }));
+  });
+  return [...base, ...extras];
+}
+
 const vacio = (v) => v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);
 // Con qué se compara una celda: un número (estados y opciones, en su orden) o un texto. null = vacía (va al final).
 // Una columna de relación (resumenes.js) trae su propio valor.
