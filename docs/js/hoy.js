@@ -6,6 +6,7 @@
 //                  hábitos y eventos) en una lista de tarjetas que bajan al marcarlas
 // Todo se calcula de los datos cargados y se escribe con acciones.js; el tiempo real redibuja.
 // Cómo se arma una ventana con estas funciones: widgets.js.
+import { botonMas } from "./menu.js";
 import { el, datos, dia, hora, colorDe, colorDeSuCaja, dentroDe, conNodo } from "./base.js";
 import { hoyTexto, lunes, sumarDias, corto, sinHoraISO, hhmm, aHora, horaDecimal } from "./fechas.js";
 import { agendar, moverA, completar, reabrir } from "./acciones.js";
@@ -175,7 +176,7 @@ export function planDeHoy(v) {
       el("div", { className: "que" },
         el("a", { className: "nombre", textContent: n.titulo, title: n.titulo, onclick: () => mostrarPanel(n.id) }),
         el("span", { className: "meta" + (x.atrasada ? " atrasada" : "") }, icono(simbolo), el("span", { textContent: textos.filter(Boolean).join(" · ") }))),
-      caja || (x.ahora ? el("span", { className: "en-curso", textContent: "Ahora" }) : ""));
+      caja || (x.ahora ? el("span", { className: "en-curso", textContent: "Ahora" }) : ""), botonMas());
     li.dataset.id = n.id;
     conNodo(li, n, hoyTexto()); // en Hoy, lo que se repite es el de hoy
     li.ondragstart = (e) => e.dataTransfer.setData("text/plain", n.id);

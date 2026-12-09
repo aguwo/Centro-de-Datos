@@ -65,7 +65,7 @@ function quitarPagina(n) {
   const llave = llaveDePagina(n.id);
   return escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave));
 }
-function convertir(n) {
+export function convertirEnPagina(n) {
   ponerPagina(n);
   abrirPagina(n.id);
 }
@@ -75,11 +75,6 @@ export function dejarDeSer(n) {
   if (estabaAhi) verEnArchivos(n.id);
   avisar(`«${n.titulo}» ya no está en la barra`, { texto: "Deshacer", hacer: () => ponerPagina(n) });
 }
-// Lo que el clic derecho de una carpeta ofrece sobre su página (Archivos, la barra y la propia página).
-export const opcionesDePagina = (n) => (esPagina(n.id)
-  ? [location.hash !== "#pagina:" + n.id && { texto: "Abrir su página", hacer: () => abrirPagina(n.id) }, { texto: "Dejar de ser página", hacer: () => dejarDeSer(n) }]
-  : [{ texto: "Convertir en página", hacer: () => convertir(n) }]);
-
 // ---------- Lo que puede mostrar una sección de una vista (paso 116) ----------
 // El título de cada una. Qué cosas trae lo dice su receta (receta.js deVistaVieja) y las busca consulta.js (paso 245).
 // Las que llevan algo después de «:» (tipo:tarea, carpeta:<id>) se arman con eso.
@@ -175,11 +170,8 @@ export function paginaCarpeta(v, ctx) {
     if (editando() && cuerpo.contains(e.target)) return e.preventDefault(); // mantener el dedo levanta el bloque
     const n = nodoDe(e)?.n;
     if (!n) return;
-    // Paso 263: en una tabla o unas tarjetas, también lo de la columna (o la propiedad de la tarjeta) donde se hizo.
-    // Sobre una propiedad de la tarjeta va primero: es lo que se apuntó.
-    const ajuste = e.target.closest("[data-ajustable]")?.opcionesDeAjuste?.(e.target) ?? [];
-    const suyas = esCarpeta(n) ? [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n), "-", ...opcionesDe(n)] : opcionesDe(n);
-    menuEn(e, e.target.closest(".resumen[data-col]") ? [...ajuste, "-", ...suyas] : [...suyas, "-", ...ajuste]);
+    // Paso 264: el menú de la cosa; en una tabla o unas tarjetas, «Esta vista» trae lo de la columna donde se hizo.
+    menuEn(e, opcionesDe(n, { vista: e.target.closest("[data-ajustable]")?.opcionesDeAjuste?.(e.target) }));
   };
   const movibles = hacerMovibles(cuerpo, { activo: editando, seccionDe: (i) => secciones[i],
     mover: (orden, i) => mover(orden, i), tamano: (i, cambio) => tamano(i, cambio), redibujar: () => ctx.cambiar({}) });
@@ -249,7 +241,7 @@ export function paginaCarpeta(v, ctx) {
         : el("div", { className: "acciones-carpeta" },
           el("button", { textContent: "Editar página", onclick: empezar }),
           el("button", { textContent: "⋯", ariaLabel: "Más de esta página", ariaHasPopup: "menu",
-            onclick: (e) => menuEn(e, [{ texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }, ...opcionesDePagina(n)]) }),
+            onclick: (e) => menuEn(e, opcionesDe(n)) }),
           el("button", { className: "principal", textContent: "+ Nuevo aquí", onclick: () => nuevoEn(n) })));
 
     // Paso 248: lo que tocas en un bloque se guarda donde vive la vista (esta carpeta o su categoría). Editando, va al

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.22",
+    "fecha": "2026-12-09",
+    "titulo": "Un solo menú para tus cosas",
+    "texto": "El menú de cada cosa es el mismo en toda la web y en el mismo orden: abrir, marcar y fecha, organizar, copiar y, al final, archivar (con Deshacer). Se abre con clic derecho, dejando el dedo apretado o con el botón ⋯.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.21",
     "fecha": "2026-12-09",
     "titulo": "Ajustar vistas, parte 1",

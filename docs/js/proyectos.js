@@ -170,7 +170,7 @@ export function cabecera(v, ctx) {
       } }) : "",
       n.tipos.clave === "proyecto" ? botonCompartir(n) : "",
       el("button", { textContent: "Editar todo", onclick: editar }),
-      puedeTerminar ? el("button", { textContent: terminada(n) ? "Reabrir" : "✓ Terminar",
+      puedeTerminar ? el("button", { textContent: terminada(n) ? "Volver a abrir" : "✓ Marcar como hecha",
         onclick: () => cambiar(n, { estado: terminada(n) ? "En curso" : "Hecho" }) }) : "");
     // Dónde está (área › ramo...) y sus datos como fichas; tocar una abre el formulario completo.
     // Los enlaces ya van como botón y la portada se ve arriba: no se repiten como ficha.
@@ -325,6 +325,7 @@ function enTablero(ts, caja, ctx) {
         // Paso 256: en un proyecto compartido, a quién le toca (se elige en su ficha, «Le toca a»); sin asignar, nada.
         t.compartido_en && t.asignado_a ? el("span", { title: "Le toca a", textContent: t.asignado_a === datos.yo ? "tú" : nombreDe(t.asignado_a) }) : ""));
     b.dataset.id = t.id; // así moverConSuavidad la reconoce antes y después de redibujar
+    conNodo(b, t); // paso 264: su menú, como en todas partes
     b.ondragstart = (e) => { e.dataTransfer.setData("text/plain", t.id); b.classList.add("arrastrando"); };
     b.ondragend = () => b.classList.remove("arrastrando");
     return b;

@@ -5,7 +5,8 @@
 // Cada fila se puede arrastrar a una agenda ("Tu día") para reservarle una hora.
 import { el, avisar, datos, dia, hora, dentroDe, proyectoDe, colorDeProyecto, conNodo } from "./base.js";
 import { hoyTexto, sumarDias, corto, sinHoraISO, hhmm, leerFecha, fechaLeida } from "./fechas.js";
-import { cambiar, cambiarProps, completar, reabrir, archivar, crear } from "./acciones.js";
+import { cambiar, cambiarProps, completar, reabrir, archivarConDeshacer, crear } from "./acciones.js";
+import { botonMas } from "./menu.js";
 import { mostrarPanel } from "./panel.js";
 
 export const MAX_PRIORIDADES = 3;
@@ -43,7 +44,8 @@ function fila(n, { prioridad, atrasada, conFecha, sinCaja, lleno }) {
     atrasada ? el("span", { className: "acciones-fila" },
       boton("Hoy", () => cambiar(n, { fecha: sinHoraISO(hoy) })),
       boton("Mañana", () => cambiar(n, { fecha: sinHoraISO(sumarDias(hoy, 1)) })),
-      boton("Soltar", () => archivar(n), "Archivarla: deja de aparecer, pero se puede recuperar")) : "");
+      boton("Archivar", () => archivarConDeshacer([n]), "Deja de aparecer, pero se puede recuperar")) : "",
+    botonMas());
   li.ondragstart = (e) => e.dataTransfer.setData("text/plain", n.id);
   li.dataset.id = n.id; // paso 254: para ordenarlas a mano en Productividad
   return conNodo(li, n);

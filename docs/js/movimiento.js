@@ -127,19 +127,23 @@ new MutationObserver((cambios) => {
 // arrastrable(cosa, { mover, soltar, desplaza }): hace que algo se pueda agarrar y llevar a otra parte.
 //   Con el mouse empieza al moverlo unos px; con el dedo, al dejarlo apretado un momento (así deslizar sigue siendo
 //   desplazar la página). Un toque sin arrastrar sigue siendo un clic normal.
+//   Con el dedo, apretar y soltar sin moverlo abre su menú (paso 264).
 //   mover(p) se llama mientras se arrastra y soltar(p) al soltar. p = { x, y, arriba }: dónde está el puntero y dónde
 //   quedaría el borde de arriba de lo agarrado (para que no salte a la punta del puntero).
 //   desplaza: la caja con barra que se desplaza sola cuando el puntero se acerca a su borde de arriba o de abajo.
-const UMBRAL = 5, ESPERA_DEDO = 350, BORDE = 50; // px para que cuente como arrastre; ms apretando con el dedo; px del borde
+const UMBRAL = 5, ESPERA_DEDO = 350, PARA_MENU = 550, BORDE = 50; // px para que cuente como arrastre; ms apretando con el dedo; px del borde
 export function arrastrable(cosa, { mover, soltar, desplaza }) {
   let arrastrando = false;
+  cosa.classList.add("arrastrable"); // apretar es levantarla, no abrir su menú (menu.js)
   // Mientras se arrastra con el dedo, la página no se desplaza ni sale el menú de mantener apretado.
   cosa.addEventListener("touchmove", (t) => arrastrando && t.preventDefault(), { passive: false });
-  cosa.addEventListener("contextmenu", (e) => e.pointerType !== "mouse" && e.preventDefault());
+  cosa.addEventListener("contextmenu", (e) => e.isTrusted && e.pointerType !== "mouse" && e.preventDefault());
   cosa.addEventListener("pointerdown", (e) => {
     if (e.button > 0) return;
     const inicio = { x: e.clientX, y: e.clientY }, dedo = e.pointerType !== "mouse";
     let listo = false; // ¿ya puede desplazar la caja? (ver abajo)
+    const cuando = Date.now();
+    let movido = false;
     const agarre = e.clientY - cosa.getBoundingClientRect().top;
     const punto = (m) => ({ x: m.clientX, y: m.clientY, arriba: m.clientY - agarre });
     const empezar = () => { arrastrando = true; cosa.classList.add("moviendo"); document.body.classList.add("arrastrando-algo"); if (dedo) navigator.vibrate?.(12); };
@@ -148,6 +152,7 @@ export function arrastrable(cosa, { mover, soltar, desplaza }) {
       const lejos = Math.hypot(m.clientX - inicio.x, m.clientY - inicio.y) > UMBRAL;
       if (!arrastrando) return lejos && (dedo ? terminar() : empezar()); // con el dedo, moverse antes de tiempo es desplazar
       m.preventDefault();
+      movido ||= lejos;
       if (desplaza) {
         // Recién se desplaza después de haber salido de los bordes (si se agarró algo pegado a un borde, no se va solo).
         const r = desplaza.getBoundingClientRect(), arriba = m.clientY < r.top + BORDE, abajo = m.clientY > r.bottom - BORDE;
@@ -169,7 +174,9 @@ export function arrastrable(cosa, { mover, soltar, desplaza }) {
       const sinClic = (c) => { c.stopPropagation(); c.preventDefault(); };
       addEventListener("click", sinClic, { capture: true, once: true });
       setTimeout(() => removeEventListener("click", sinClic, { capture: true }), 0);
-      soltar?.(m?.type === "pointerup" ? punto(m) : null); // null: se canceló
+      const pideMenu = dedo && !movido && m?.type === "pointerup" && Date.now() - cuando >= PARA_MENU;
+      if (pideMenu) cosa.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: inicio.x, clientY: inicio.y, button: 2 }));
+      soltar?.(m?.type === "pointerup" && !pideMenu ? punto(m) : null); // null: se canceló
     };
     addEventListener("pointermove", alMover);
     addEventListener("pointerup", terminar);

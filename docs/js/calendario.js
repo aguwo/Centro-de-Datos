@@ -9,7 +9,7 @@
 import { $, el, datos, dia, sinHora, PALETA, areaDe, colorDeSuCaja, sinLoQueYaSeVe, conNodo } from "./base.js";
 import { hoyTexto, sumarDias, lunes, sinHoraISO, conHoraISO, horaDecimal, hhmm, aHora, esDia } from "./fechas.js";
 import { delDiaCon, dibujarAgenda, conDia } from "./agenda.js";
-import { crear, cambiar, cambiarProps, archivar, moverA } from "./acciones.js";
+import { crear, cambiar, cambiarProps, archivarConDeshacer, moverA } from "./acciones.js";
 import { arrastrable } from "./movimiento.js";
 import { mostrarPanel } from "./panel.js";
 
@@ -188,9 +188,9 @@ function iniciarEditor() {
   x.todo.onchange = x.repite.onchange = ajustar;
   x.fecha.onchange = () => ponerRepite(x.repite.value);
   f.querySelector(".cancelar").onclick = () => dlg.close();
-  // Eliminar = archivar (se puede recuperar). Si se repite, pregunta: solo este día o todos.
+  // «Archivar» (se puede recuperar). Si se repite, pregunta: solo este día o todos.
   f.querySelector(".eliminar").onclick = () => {
-    if (!abierto.n.props?.repite) return dlg.close(), archivar(abierto.n);
+    if (!abierto.n.props?.repite) return dlg.close(), archivarConDeshacer([abierto.n]);
     f.querySelector(".eliminar").hidden = true;
     f.querySelector(".eliminar-cual").hidden = false;
   };
@@ -199,7 +199,7 @@ function iniciarEditor() {
     dlg.close();
     cambiarProps(n, { excepto: excepto.join(",") });
   };
-  f.querySelector(".todos").onclick = () => { dlg.close(); archivar(abierto.n); };
+  f.querySelector(".todos").onclick = () => { dlg.close(); archivarConDeshacer([abierto.n]); };
 }
 
 // ---------- El cajón ----------

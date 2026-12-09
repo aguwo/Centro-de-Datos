@@ -65,7 +65,7 @@ panel.js         el formulario para crear o editar, y las propiedades de los tip
 nuevo.js         el botón «+ Nuevo»: qué se crea según el apartado
 conectar.js      conectar dos cosas como una frase («está bloqueada por»)
 compartir.js     compartir un proyecto con otras cuentas por su @usuario
-acciones.js      lo que la web le cambia a tus datos (completar, posponer, soltar, agendar…)
+acciones.js      lo que la web le cambia a tus datos (completar, posponer, archivar, agendar…)
 menu.js          el menú del clic derecho (o del dedo apretado)
 clic-derecho.js  qué ofrece ese menú sobre cada cosa
 buscador.js      el buscador que se abre con la barra espaciadora
@@ -74,7 +74,7 @@ semana.js        Esta semana: tus 7 días de un vistazo
 agenda.js        la agenda por horas (un día o varios); la usan Hoy y el calendario
 calendario.js    el cajón del calendario (día, semana, mes) y su editor de eventos
 revision.js      la revisión de la noche, paso a paso (agregar un paso = un objeto en PASOS)
-tareas.js        la lista de tareas (✓, ☆, Hoy/Mañana/Soltar) que comparten Hoy y Proyectos
+tareas.js        la lista de tareas (✓, ☆, Hoy/Mañana/Archivar) que comparten Hoy y Proyectos
 productividad.js tus proyectos y sus tareas
 proyectos.js     la galería de Proyectos, la cabecera, el tablero y lo de adentro
 objetivos.js     cómo se mide cada objetivo (cuánto llevas, si vas atrasado)

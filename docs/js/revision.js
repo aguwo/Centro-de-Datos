@@ -14,7 +14,7 @@
 // Al cerrarse esas ventanas, la revisión mira si quedó anotado y sigue.
 import { $, el, datos, dia, hora, dentroDe, flotante } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, sinHoraISO, corto, ocurreEl } from "./fechas.js";
-import { cambiar, cambiarProps, completar, archivar, anotar } from "./acciones.js";
+import { cambiar, cambiarProps, completar, archivarConDeshacer, anotar } from "./acciones.js";
 import { MAX_PRIORIDADES, porFecha } from "./tareas.js";
 import { habitosDelDia, tocarHabito, comidasDe, MOMENTOS, agregarA, objetivoDePeso, pesoActual } from "./salud.js";
 import { anotar as anotarPlata, plata } from "./finanzas.js";
@@ -88,7 +88,7 @@ export const PASOS = [
       ["Hecha", () => { completar(n); listo(n, "hecha"); }],
       ["Mañana", () => { cambiar(n, { fecha: sinHoraISO(sumarDias(d, 1)) }); listo(n, "movida"); }],
       [otroDia(n, d, listo)],
-      ["Soltar", () => { archivar(n); listo(n, "soltada"); }])),
+      ["Archivar", () => { archivarConDeshacer([n]); listo(n, "soltada"); }])),
   },
   {
     titulo: "Asistencia", pregunta: "¿Fuiste a estas clases?",
@@ -153,7 +153,7 @@ export const PASOS = [
       ["Mañana", () => { cambiar(n, { estado: "Por hacer", fecha: sinHoraISO(sumarDias(d, 1)) }); listo(n, "ordenada"); }],
       ["Algún día", () => { cambiar(n, { estado: "Por hacer" }); listo(n, "ordenada"); }],
       ["Hecha", () => { cambiar(n, { estado: "Hecho" }); listo(n, "ordenada"); }],
-      ["Soltar", () => { archivar(n); listo(n, "ordenada"); }])),
+      ["Archivar", () => { archivarConDeshacer([n]); listo(n, "ordenada"); }])),
   },
   {
     titulo: "Mañana", pregunta: `Elige hasta ${MAX_PRIORIDADES} prioridades para mañana.`,

@@ -2,13 +2,13 @@
 // pegado alrededor de las secciones del escritorio, para que lo veas mientras lo usas y lo ordenes.
 //   arrastrar   lo mueve; su lugar queda guardado en props.postit = { x, y } (en el mundo del escritorio)
 //   tocar       escribes encima y cambia el título (Enter guarda, Escape deshace)
-//   ✓ / ×       listo (Hecho) / soltar (archivar)
+//   ✓ / ×       listo (Hecho) / archivar
 //   Pasar a…    el formulario de siempre, con el estado en "Por hacer": al guardar sale del Inbox y deja de ser post-it
 // Los que no tienen lugar guardado se reparten solos en los bordes libres.
 // Paso 255: la cuenta dueña ve además los reportes sin resolver, en rojo (reportes-pendientes.js).
 // En pantallas angostas no hay escritorio: se ven en una fila arriba de Hoy.
 import { $, el, datos, colorDe, escribible, escribiendoEn, enLaWeb, conNodo } from "./base.js";
-import { cambiar, cambiarProps, completar, archivar, crear } from "./acciones.js";
+import { cambiar, cambiarProps, completar, archivarConDeshacer, crear } from "./acciones.js";
 import { escritorioActivo, alCambiarDeModo, alrededor, centro, zoom } from "./escritorio.js";
 import { formulario } from "./panel.js";
 import { reportesPendientes, moverReporte } from "./reportes-pendientes.js";
@@ -68,7 +68,7 @@ function postit(n, l) {
     el("header", {},
       el("span", { className: "tipo", textContent: n.tipos.nombre }),
       boton("✓", "Listo", sale(completar)),
-      boton("×", "Soltar (se archiva)", sale(archivar))),
+      boton("×", "Archivar", sale((x) => archivarConDeshacer([x])))),
     escribible("p", n.titulo, (t) => (t && t !== n.titulo ? cambiar(n, { titulo: t }) : dibujarPostits()), "texto"),
     boton(`Pasar a ${n.tipos.nombre.toLowerCase()} →`, "Ponerle fecha, proyecto y lo demás", () =>
       formulario(n, { tipos: ordenables(), valores: { estado: "Por hacer" } }), "pasar"));

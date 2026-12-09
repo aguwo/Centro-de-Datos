@@ -101,8 +101,14 @@ export function moverA(n, de, a, h) {
   return cambiar(n, { fecha, props });
 }
 export const reabrir = (n) => cambiar(n, { estado: "Por hacer" });
-// Soltar = archivar: deja de aparecer, pero se puede recuperar (el agente sabe hacerlo).
-export const archivar = (n) => cambiar(n, { archivado: true });
+// Archivar no borra: deja de verse y se puede recuperar. Siempre sale «Deshacer» un rato.
+export function archivarConDeshacer(cosas) {
+  const sel = cosas.filter((n) => rolEn(n) !== "lector");
+  if (!sel.length) return cosas.length && soloLectura(cosas[0]);
+  for (const n of sel) cambiar(n, { archivado: true });
+  avisar(sel.length > 1 ? `${sel.length} cosas archivadas` : `«${sel[0].titulo}» archivado`,
+    { texto: "Deshacer", hacer: () => sel.forEach((n) => cambiar(n, { archivado: false })) });
+}
 
 // Anotar un registro (fila = { clase, nodo_id, fecha?, ... }) o borrarlo, al instante.
 // El id se inventa aquí (como lo haría la base) para poder borrarlo aunque la base todavía no conteste.

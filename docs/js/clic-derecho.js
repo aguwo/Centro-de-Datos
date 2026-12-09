@@ -1,42 +1,87 @@
 // Paso 127: clic derecho (o dejar el dedo apretado) sobre una tarea, un evento o cualquier cosa tuya, en cualquier parte
 // de la web: sale un menú con lo que se le puede hacer. Cada vista solo marca sus elementos con conNodo(elemento, n, d)
-// (base.js); el menú es uno solo y ofrece lo que sirve según lo que es: si tiene estado, terminarla; si tiene fecha,
-// moverla; si se repite, saltarse solo ese día. Una opción nueva es una línea en opcionesDe.
-import { datos, avisar, dia, sinHora } from "./base.js";
-import { hoyTexto, sumarDias, sinHoraISO } from "./fechas.js";
+// (base.js).
+// Paso 264: el menú de una cosa es uno solo (menu-cosa.js dice qué sale y en qué orden; aquí, qué hace cada opción).
+// Quien lo muestra en un lugar especial (Archivos, la ficha, la barra, un bloque) usa opcionesDe y suma lo suyo.
+import { el, datos, avisar, dia, sinHora, flotante, rolEn } from "./base.js";
+import { hoyTexto, sinHoraISO } from "./fechas.js";
 import { menuEn } from "./menu.js";
-import { completar, reabrir, cambiar, cambiarProps, moverA } from "./acciones.js";
-import { mostrarPanel, formulario, tienePropiedad } from "./panel.js";
+import { completar, reabrir, cambiar, cambiarProps, moverA, archivarConDeshacer } from "./acciones.js";
+import { mostrarPanel, tienePropiedad } from "./panel.js";
 import { editar as editarEvento } from "./calendario.js";
-import { abrirFicha } from "./ficha.js";
+import { abrirFicha, cerrarFicha, fichaAbierta } from "./ficha.js";
 import { opcionesDeRegistro } from "./editar-registro.js";
+import { menuDeCosa, menuDeVarias } from "./menu-cosa.js";
+import { esCarpeta } from "./piezas.js";
+import { esPagina, abrirPagina, convertirEnPagina, dejarDeSer, verEnArchivos } from "./pagina.js";
+import { editarApariencia } from "./apariencia-pagina.js";
+import { moverAEleccion } from "./mover-a.js";
 
-// Borrar = archivar (deja de verse, pero se recupera con «Deshacer» o pidiéndoselo al agente).
-const borrar = (n) => { cambiar(n, { archivado: true }); avisar(`«${n.titulo}» borrado`, { texto: "Deshacer", hacer: () => cambiar(n, { archivado: false }) }); };
+const copiar = (texto, aviso) => navigator.clipboard?.writeText(texto).then(() => avisar(aviso), () => avisar("No se pudo copiar."));
+// El enlace abre su página, si lo es; si no, su ficha (carcasa.js, «#cosa:<id>»).
+const enlaceDe = (n) => `${location.origin}${location.pathname}#${esPagina(n.id) ? "pagina" : "cosa"}:${n.id}`;
+// Ir a otra parte de la web: si la ficha está abierta, se cierra (si no, taparía a donde vas).
+const yendo = (hacer) => () => { cerrarFicha(); hacer(); };
 
-// d: el día en que se vio (solo importa en lo que se repite: cuál de todas las veces).
-export function opcionesDe(n, d) {
-  const hoy = hoyTexto(), seRepite = !!n.props?.repite, evento = n.tipos.clave === "evento";
-  const de = n.fecha && dia(n.fecha); // lo que se repite se mueve entero desde su primera vez (moverA)
-  const conFecha = !!de && !seRepite, conHora = conFecha && !sinHora(new Date(n.fecha));
-  const hecha = n.estado === "Hecho";
-  return [
-    { texto: "Abrir", hacer: () => mostrarPanel(n.id) },
-    { texto: "Editar…", hacer: () => (evento ? editarEvento(n, { d: d ?? de ?? hoy }) : formulario(n)) },
-    "-",
-    tienePropiedad(n, "estado") && (hecha ? { texto: "Volver a abrir", hacer: () => reabrir(n) } : { texto: "Marcar como hecha", hacer: () => completar(n) }),
-    conFecha && de !== hoy && { texto: "Mover a hoy", hacer: () => moverA(n, de, hoy) },
-    conFecha && { texto: "Pasar al día siguiente", hacer: () => moverA(n, de, sumarDias(de, 1)) },
-    conFecha && { texto: "Pasar a la próxima semana", hacer: () => moverA(n, de, sumarDias(de, 7)) },
-    conHora && { texto: "Quitar la hora (todo el día)", hacer: () => moverA(n, de, de, null) },
-    !de && tienePropiedad(n, "fecha") && { texto: "Poner para hoy", hacer: () => cambiar(n, { fecha: sinHoraISO(hoy) }) },
-    seRepite && d && { texto: "Saltar solo este día", hacer: () => cambiarProps(n, { excepto: [...(n.props.excepto?.split(",") ?? []), d].join(",") }) },
-    "-",
-    { texto: "Conectar con…", hacer: () => abrirFicha(n.id, false, { conectarYa: true }) }, // paso 159
-    { texto: "Copiar el nombre", hacer: () => navigator.clipboard?.writeText(n.titulo).then(() => avisar("Nombre copiado")) },
-    "-",
-    { texto: seRepite ? "Borrar (todas las veces)" : "Borrar", hacer: () => borrar(n) },
-  ];
+function cambiarNombre(n) {
+  const nombre = el("input", { value: n.titulo, maxLength: 200, required: true, ariaLabel: "Nombre" });
+  const form = el("form", { className: "apariencia-pagina" }, nombre, el("div", { className: "fila" }, el("button", { className: "principal", textContent: "Guardar" })));
+  const d = flotante("Cambiar el nombre", form);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const titulo = nombre.value.trim();
+    if (!titulo) return nombre.focus();
+    d.close();
+    const ahora = datos.nodo.get(n.id) ?? n;
+    if (titulo !== ahora.titulo) cambiar(ahora, { titulo });
+  };
+  nombre.focus();
+  nombre.select();
+}
+
+// lugar: lo que cambia según dónde se muestra. d: el día en que se vio (solo importa en lo que se repite).
+// abrirComo: otra manera de «Abrir»; null = no se ofrece (ya está abierta). enArchivos: ahí no va «Ver en Archivos».
+// renombrar: otra manera de cambiar el nombre. abrir, organizar, vista: sus opciones, cada una en su grupo.
+export function opcionesDe(n, lugar = {}) {
+  const hoy = hoyTexto(), de = n.fecha ? dia(n.fecha) : null, carpeta = esCarpeta(n);
+  const h = {
+    hoy, de, diaVisto: lugar.d, conHora: !!de && !sinHora(new Date(n.fecha)), seRepite: !!n.props?.repite,
+    tieneFecha: tienePropiedad(n, "fecha"), tieneEstado: tienePropiedad(n, "estado"), hecha: n.estado === "Hecho",
+    carpeta, pagina: carpeta && esPagina(n.id), puede: rolEn(n) !== "lector",
+  };
+  const hacer = {
+    abrir: lugar.abrirComo === null ? null : lugar.abrirComo ?? (() => mostrarPanel(n.id)),
+    completar: () => completar(n),
+    reabrir: () => reabrir(n),
+    ponerFecha: (d) => cambiar(n, { fecha: sinHoraISO(d) }),
+    moverA: (d) => moverA(n, de, d),
+    quitarHora: () => moverA(n, de, de, null),
+    saltarDia: () => cambiarProps(n, { excepto: [...(n.props.excepto?.split(",") ?? []), lugar.d].join(",") }),
+    editarEvento: n.tipos.clave === "evento" ? () => editarEvento(n, { d: lugar.d ?? de ?? hoy }) : null,
+    renombrar: lugar.renombrar ?? (() => cambiarNombre(n)),
+    mover: () => moverAEleccion([n.id]),
+    conectar: () => abrirFicha(n.id, fichaAbierta(), { conectarYa: true }), // paso 159
+    apariencia: () => editarApariencia(n),
+    convertir: yendo(() => convertirEnPagina(n)),
+    dejarDeSer: () => dejarDeSer(n),
+    copiarNombre: () => copiar(n.titulo, "Nombre copiado"),
+    copiarEnlace: () => copiar(enlaceDe(n), "Enlace copiado"),
+    archivar: () => archivarConDeshacer([n]),
+  };
+  return menuDeCosa(h, hacer, { ...lugar, abrir: [
+    h.pagina && location.hash !== "#pagina:" + n.id && { texto: "Abrir su página", hacer: yendo(() => abrirPagina(n.id)) },
+    carpeta && !lugar.enArchivos && { texto: "Ver en Archivos", hacer: yendo(() => verEnArchivos(n.id)) },
+    ...(lugar.abrir ?? []),
+  ] });
+}
+
+export function opcionesDeVarias(sel, lugar) {
+  const porHacer = sel.filter((n) => tienePropiedad(n, "estado") && n.estado !== "Hecho");
+  return menuDeVarias({ cuantas: sel.length, porHacer: porHacer.length, puede: sel.every((n) => rolEn(n) !== "lector") }, {
+    completar: () => porHacer.forEach(completar),
+    mover: () => moverAEleccion(sel.map((n) => n.id)),
+    archivar: () => archivarConDeshacer(sel),
+  }, lugar);
 }
 
 // Un solo oído para toda la web (las cosas y, desde el paso 166, los registros). Si ya hay otro menú (Archivos tiene el suyo) o se hizo en un campo para escribir,
@@ -47,5 +92,5 @@ document.addEventListener("contextmenu", (e) => {
   // Paso 166: un registro (un gasto, una comida...) gana si está dentro de la cosa (o si no hay cosa).
   const y = e.target.closest?.("[data-registro]"), r = y && datos.registros.find((z) => z.id === y.dataset.registro);
   if (r && (!x || x.contains(y))) menuEn(e, opcionesDeRegistro(r));
-  else if (n) menuEn(e, opcionesDe(n, x.dataset.dia));
+  else if (n) menuEn(e, opcionesDe(n, { d: x.dataset.dia }));
 });
