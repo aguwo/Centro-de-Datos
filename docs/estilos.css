@@ -3597,6 +3597,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 :root[data-estilo="libreta"] #pagina :is(.nombre-carpeta small, .migas-pagina) { color: var(--suave); text-shadow: none; }
 #pagina .acciones-carpeta > button:not(.principal) { background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--borde-luz), var(--sombra); }
 /* Cada bloque ya es una ventana (la regla de los bloques, más arriba); en Libreta, con el aire de sus ventanas. */
+.grupo-carpeta.fantasma { box-shadow: var(--borde-luz), var(--sombra-l); } /* la copia que se arrastra sigue levantada */
 :root[data-estilo="libreta"] :is(.cuerpo-pagina > .grupo-carpeta, .grupo-carpeta.bloque-alzado, .previa-forma > .grupo-carpeta) { padding: var(--espacio-5); }
 /* El título del bloque como el de una ventana: normal, no un rótulo gris en mayúsculas. */
 :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .grupo-carpeta h4, .grupo-carpeta.bloque-alzado h4 {
@@ -3606,38 +3607,38 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 :is(.cuerpo-pagina, .previa-forma) .barra-bloque .chip-bloque.puesto { padding: 0 var(--espacio-2); min-height: 0; background: none; border: 1px solid var(--linea); color: var(--suave); font-size: var(--letra-xs); }
 .editando-pagina .barra-bloque .chip-bloque.puesto { background: color-mix(in srgb, var(--acento) 16%, transparent); border-color: transparent; color: var(--texto); font-size: var(--letra-s); }
 /* Las tarjetas de una página, como las de los ramos: una banda de color arriba, el ícono encima de la banda y el nombre fuerte.
-   Solo en una página: en Archivos siguen siendo carpetas con pestaña. */
-.cuerpo-pagina .tarjeta-carpeta { margin-top: 0; gap: var(--espacio-1); padding: calc(56px + var(--espacio-6)) var(--espacio-4) var(--espacio-4); overflow: hidden;
+   Solo en una página (y en su copia al arrastrar y la vista previa): en Archivos siguen siendo carpetas con pestaña. */
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tarjeta-carpeta { margin-top: 0; gap: var(--espacio-1); padding: calc(56px + var(--espacio-6)) var(--espacio-4) var(--espacio-4); overflow: hidden;
   border-radius: var(--radio); background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--borde-luz), var(--sombra); }
-.cuerpo-pagina .tarjeta-carpeta::before { left: 0; top: 0; width: 100%; height: 56px; border: 0; border-radius: 0; background: color-mix(in srgb, var(--c) 30%, var(--vidrio-fuerte)); }
-.cuerpo-pagina .tarjeta-carpeta > .icono { position: absolute; left: var(--espacio-4); top: calc(56px - 17px); width: 34px; height: 34px; padding: var(--espacio-2);
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tarjeta-carpeta::before { left: 0; top: 0; width: 100%; height: 56px; border: 0; border-radius: 0; background: color-mix(in srgb, var(--c) 30%, var(--vidrio-fuerte)); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tarjeta-carpeta > .icono { position: absolute; left: var(--espacio-4); top: calc(56px - 17px); width: 34px; height: 34px; padding: var(--espacio-2);
   border-radius: var(--radio-s); color: var(--blanco); background: var(--c); box-shadow: var(--sombra-m); }
-.cuerpo-pagina .tarjeta-carpeta b { font-size: var(--letra-l); font-weight: 600; letter-spacing: var(--interletra-titulo); }
-.cuerpo-pagina .carpetas { padding: var(--espacio-1) var(--espacio-1) var(--espacio-3); } /* que no se corte la sombra al deslizarse */
-@media (hover: hover) { .cuerpo-pagina .tarjeta-carpeta:hover { box-shadow: var(--borde-luz), var(--sombra-l); } }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tarjeta-carpeta b { font-size: var(--letra-l); font-weight: 600; letter-spacing: var(--interletra-titulo); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .carpetas { padding: var(--espacio-1) var(--espacio-1) var(--espacio-3); } /* que no se corte la sombra al deslizarse */
+@media (hover: hover) { :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tarjeta-carpeta:hover { box-shadow: var(--borde-luz), var(--sombra-l); } }
 /* La cabecera, como la de un ramo fijo: la banda lisa de color a lo ancho, arriba, con la insignia montada; abajo los datos en baldosas. */
-.cuerpo-pagina .cabecera-bloque { grid-template-columns: 1fr; grid-template-rows: 84px minmax(0, 1fr); gap: var(--espacio-3); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .cabecera-bloque { grid-template-columns: 1fr; grid-template-rows: 84px minmax(0, 1fr); gap: var(--espacio-3); }
 /* Sin relleno en el bloque: la banda toca los bordes (lo de adentro se desliza y recortaría un margen negativo). */
 .cuerpo-pagina > .grupo-carpeta:has(> .dibujo-bloque > .cabecera-bloque):not(:has(> .barra-bloque)) { padding: 0; overflow: hidden; }
-.cuerpo-pagina .portada.de-cabecera { height: auto; min-height: 0; overflow: visible; border-radius: 0; background: color-mix(in srgb, var(--c) 30%, var(--vidrio-fuerte)); }
-.cuerpo-pagina .portada.de-cabecera .dibujo { display: none; }
-.cuerpo-pagina .portada.de-cabecera > .insignia { left: var(--espacio-5); bottom: calc(var(--espacio-5) * -1); }
-.cuerpo-pagina .datos-cabecera { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--espacio-3) var(--espacio-4); padding: var(--espacio-4) var(--espacio-5) var(--espacio-4); }
-.cuerpo-pagina .tipo-cabecera { grid-column: 1; align-self: center; font-size: var(--letra-s); color: var(--suave); }
-.cuerpo-pagina .editar-cosa { grid-column: 2; grid-row: 1; margin: 0; }
-.cuerpo-pagina .datos-cosa { grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--espacio-3); }
-.cuerpo-pagina .datos-cosa > div { display: flex; flex-direction: column; gap: var(--espacio-1); min-width: 0; padding: var(--espacio-3) var(--espacio-4);
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .portada.de-cabecera { height: auto; min-height: 0; overflow: visible; border-radius: 0; background: color-mix(in srgb, var(--c) 30%, var(--vidrio-fuerte)); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .portada.de-cabecera .dibujo { display: none; }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .portada.de-cabecera > .insignia { left: var(--espacio-5); bottom: calc(var(--espacio-5) * -1); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cabecera { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--espacio-3) var(--espacio-4); padding: var(--espacio-4) var(--espacio-5) var(--espacio-4); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tipo-cabecera { grid-column: 1; align-self: center; font-size: var(--letra-s); color: var(--suave); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .editar-cosa { grid-column: 2; grid-row: 1; margin: 0; }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa { grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--espacio-3); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa > div { display: flex; flex-direction: column; gap: var(--espacio-1); min-width: 0; padding: var(--espacio-3) var(--espacio-4);
   border: 1px solid var(--linea); border-radius: var(--radio-m); }
-.cuerpo-pagina .datos-cosa dd { font-size: var(--letra-l); font-weight: 600; font-variant-numeric: tabular-nums; }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa dd { font-size: var(--letra-l); font-weight: 600; font-variant-numeric: tabular-nums; }
 /* La tabla como la de Evaluaciones: encabezado chico y gris con una línea; cada fila separada por una línea. */
-.cuerpo-pagina .tabla-de-bloque { width: 100%; border-collapse: collapse; }
-.cuerpo-pagina .tabla-de-bloque thead th { border-bottom: 1px solid var(--linea); }
-.cuerpo-pagina .tabla-de-bloque thead th > button { padding: 0 var(--espacio-2) var(--espacio-2) 0; font-size: var(--letra-xs); font-weight: 600; color: var(--suave); }
-.cuerpo-pagina .tabla-de-bloque td { padding: var(--espacio-2) var(--espacio-2) var(--espacio-2) 0; border-bottom: 1px solid var(--linea); }
-.cuerpo-pagina .tabla-de-bloque tbody tr:last-child td { border-bottom: 0; }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque { width: 100%; border-collapse: collapse; }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque thead th { border-bottom: 1px solid var(--linea); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque thead th > button { padding: 0 var(--espacio-2) var(--espacio-2) 0; font-size: var(--letra-xs); font-weight: 600; color: var(--suave); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque td { padding: var(--espacio-2) var(--espacio-2) var(--espacio-2) 0; border-bottom: 1px solid var(--linea); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque tbody tr:last-child td { border-bottom: 0; }
 /* Los íconos de las filas (tabla y lista), en una insignia chica de su color, como en la fija. */
-.cuerpo-pagina :is(.nombre-detalle, .fila-lista) > .icono { flex: none; box-sizing: content-box; width: 15px; height: 15px; padding: 5px; border-radius: var(--radio-s);
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) :is(.nombre-detalle, .fila-lista) > .icono { flex: none; box-sizing: content-box; width: 15px; height: 15px; padding: 5px; border-radius: var(--radio-s);
   color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
-.cuerpo-pagina .nombre-detalle { display: inline-flex; align-items: center; gap: var(--espacio-3); }
-.cuerpo-pagina .fila-lista { gap: var(--espacio-3); padding: var(--espacio-2); }
-@media (max-width: 700px) { .cuerpo-pagina .cabecera-bloque { grid-template-rows: 72px minmax(0, 1fr); } .cuerpo-pagina .datos-cosa { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .nombre-detalle { display: inline-flex; align-items: center; gap: var(--espacio-3); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .fila-lista { gap: var(--espacio-3); padding: var(--espacio-2); }
+@media (max-width: 700px) { :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .cabecera-bloque { grid-template-rows: 72px minmax(0, 1fr); } :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
