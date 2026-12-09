@@ -16,12 +16,11 @@ import { FORMAS, galeriaNueva } from "./galeria-formas.js";
 import { hacerMovibles, rejilla } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
-  LLAVE_DE_ORDEN, enSuOrden, conPagina, ordenNuevo } from "./vista-carpeta.js";
+  LLAVE_DE_ORDEN, enSuOrden, conPagina, ordenNuevo, caminoDePagina } from "./vista-carpeta.js";
 import { armarBloque } from "./bloque.js";
 import { TOPES } from "./receta.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, resumen } from "./piezas.js";
-import { semestreActual } from "./universidad.js";
 
 // ---------- Cuáles son páginas ----------
 export const esPagina = (id) => datos.disposiciones.has(llaveDePagina(id));
@@ -46,6 +45,16 @@ export function ponerEnLugar(id, lugar) {
 }
 
 export const abrirPagina = (id) => irA("pagina", { carpeta: id });
+// Paso 259: las subpáginas. Una carpeta que cuelga de una página se abre como página hija (la dirección queda
+// #pagina:<hija>, y atrás del navegador vuelve). Su camino va de la página hasta ella; sin página arriba, null.
+export const caminoDe = (id) => caminoDePagina(id, { padreDe: (x) => datos.padre.get(x) ?? null, esPagina });
+export function abrirSubpagina(id) {
+  const desde = location.hash.slice(1);
+  if (desde !== "pagina:" + id) history.pushState({ desde }, "", "#pagina:" + id);
+  abrirPagina(id);
+}
+// «← Volver»: si llegaste desde la de arriba, es atrás del navegador; si no (un enlace, recargar), ir a ella.
+const volverA = (id) => (history.state?.desde === "pagina:" + id ? history.back() : abrirSubpagina(id));
 export const verEnArchivos = (id) => irA("archivos", { carpeta: id, buscar: "", elegidos: new Set() });
 function ponerPagina(n) {
   const llave = llaveDePagina(n.id);
@@ -75,6 +84,7 @@ export const opcionesDePagina = (n) => (esPagina(n.id)
 // El título de cada una. Qué cosas trae lo dice su receta (receta.js deVistaVieja) y las busca consulta.js (paso 245).
 // Las que llevan algo después de «:» (tipo:tarea, carpeta:<id>) se arman con eso.
 const MUESTRA = {
+  esta: () => "Esta carpeta",
   carpetas: () => "Carpetas",
   archivos: () => "Lo suelto",
   todo: () => "Todo lo de adentro",
@@ -89,7 +99,7 @@ function tituloDe(m) {
 // Lo que se puede elegir en esta carpeta: lo general, cada categoría que hay adentro y cada carpeta suya.
 function muestrasDe(n) {
   const categorias = new Map(todoDentro(n.id).filter((x) => !esCarpeta(x)).map((x) => [x.tipos.clave, x.tipos.nombre]));
-  return [["carpetas", "Sus carpetas"], ["archivos", "Lo suelto"], ["todo", "Todo lo de adentro"],
+  return [["carpetas", "Sus carpetas"], ["archivos", "Lo suelto"], ["todo", "Todo lo de adentro"], ["esta", "Esta carpeta (su cabecera, sus notas)"],
     ...[...categorias].map(([k, nombre]) => ["tipo:" + k, `${nombre}: todas las de adentro`]),
     ...carpetasDe(n.id).map((c) => ["carpeta:" + c.id, `Lo de ${c.titulo}`])];
 }
@@ -102,12 +112,11 @@ function conLasPuestas(muestras, secciones) {
 }
 // Paso 248: la vista de fábrica de una carpeta, según lo que tiene adentro.
 function fabricaDe(n) {
-  const adentro = todoDentro(n.id).filter((x) => !esCarpeta(x));
-  const claves = [...new Set(adentro.map((x) => x.tipos.clave))].sort((a, b) => (datos.tipo.get(a)?.orden ?? 99) - (datos.tipo.get(b)?.orden ?? 99));
-  // Paso 258: con ramos del semestre adentro, la Universidad de recetas (el semestre es el de toda la U, como allá).
-  const semestre = semestreActual();
-  const ramos = todoDentro(n.id).filter((x) => x.tipos.clave === "ramo" && semestre && x.props?.semestre === semestre).sort(enOrden);
-  return vistaDeFabrica({ carpetas: carpetasDe(n.id).length > 0, categorias: claves, universidad: { semestre, ramos } });
+  const cosas = todoDentro(n.id).filter((x) => !esCarpeta(x));
+  const claves = [...new Set(cosas.map((x) => x.tipos.clave))].sort((a, b) => (datos.tipo.get(a)?.orden ?? 99) - (datos.tipo.get(b)?.orden ?? 99));
+  // Paso 259: y las carpetas de adentro, por si alguna categoría trae su fábrica (un ramo, la carpeta de los ramos).
+  const carpetas = todoDentro(n.id).filter(esCarpeta).sort(enOrden).map((c) => ({ id: c.id, titulo: c.titulo, clave: c.tipos.clave, props: c.props }));
+  return vistaDeFabrica({ carpetas: carpetasDe(n.id).length > 0, categorias: claves, clave: n.tipos.clave, adentro: carpetas });
 }
 // Para empezar a editar una carpeta vacía.
 const DE_SIEMPRE = [{ muestra: "carpetas", como: "tarjetas" }, { muestra: "archivos", como: "tarjetas" }];
@@ -133,8 +142,10 @@ export function paginaCarpeta(v, ctx) {
   let mover = () => {}, tamano = () => {}; // los pone cada dibujo (dependen de la carpeta)
   const editando = () => !!ctx.editandoVista;
 
-  // Un toque abre: una carpeta, su página (o Archivos, si no es página); lo demás, su ficha.
-  const abrir = (x) => x && (!esCarpeta(x) ? mostrarPanel(x.id) : esPagina(x.id) ? abrirPagina(x.id) : verEnArchivos(x.id));
+  // Un toque abre: una carpeta, su página (o su subpágina, paso 259; o Archivos, si no cuelga de ninguna página); lo
+  // demás, su ficha.
+  // Siempre con su entrada en el historial: el atrás vuelve a esta página, también si la tocada es otra página.
+  const abrir = (x) => x && (!esCarpeta(x) ? mostrarPanel(x.id) : caminoDe(x.id) ? abrirSubpagina(x.id) : verEnArchivos(x.id));
   const nodoDe = (e) => { const item = e.target.closest("[data-id]"); return item && { item, n: datos.nodo.get(item.dataset.id) }; };
   cuerpo.onclick = (e) => {
     if (editando()) return; // editando, el contenido no se abre (los bloques se mueven)
@@ -175,7 +186,8 @@ export function paginaCarpeta(v, ctx) {
     // Con una celda a medio escribir no se redibuja (un cambio de afuera la borraría).
     else if (cuerpo.querySelector(".celda-editando")?.contains(document.activeElement)) return;
     armada = ctx.carpeta;
-    if (!n || !esPagina(n.id)) {
+    const camino = n && caminoDe(n.id);
+    if (!camino) {
       cabeza.replaceChildren();
       return cuerpo.replaceChildren(el("p", { className: "vacio entero", textContent: "Esta página ya no está. Haz clic derecho en una carpeta de Archivos para convertirla en página." }),
         el("button", { textContent: "Ir a Archivos", onclick: () => irA("archivos") }));
@@ -209,7 +221,14 @@ export function paginaCarpeta(v, ctx) {
       secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { if (guardarVista(n, "tipo", sinMarca(ctx.editandoVista)) === false) return; salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
       suya && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", hacer: () => { guardarVista(n, suya.de, null); salir(); } },
     ].filter(Boolean));
-    cabeza.replaceChildren(
+    // Paso 259: en una subpágina, arriba «← Volver» y el camino desde la página (cada una se puede tocar). Editando
+    // quedan apagados: salir de la página bota el borrador sin preguntar.
+    const arriba = camino.slice(0, -1).map((id) => datos.nodo.get(id)).filter(Boolean);
+    const migas = arriba.length ? el("nav", { className: "migas-pagina ruta-carpeta", ariaLabel: "Dónde estás" },
+      el("button", { type: "button", className: "volver-pagina", textContent: "← Volver", disabled: enEdicion, onclick: () => volverA(arriba.at(-1).id) }),
+      ...arriba.flatMap((x) => [el("button", { type: "button", textContent: x.titulo, disabled: enEdicion, onclick: () => abrirSubpagina(x.id) }), el("span", { ariaHidden: "true", textContent: "›" })]),
+      el("b", { ariaCurrent: "page", textContent: n.titulo })) : "";
+    cabeza.replaceChildren(migas,
       insignia(iconoDe(n), colorDeCarpeta(n), "grande"),
       el("div", { className: "nombre-carpeta" }, el("h3", { textContent: n.titulo }),
         el("small", { textContent: enEdicion ? "Editando: arrastra un bloque para moverlo o estíralo desde la esquina" : [n.tipos.nombre, resumen(n.id)].join(" · ") })),

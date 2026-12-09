@@ -1,7 +1,7 @@
 // Paso 248: lo que una vista de carpeta guarda (pestañas, chips y la tabla) y la vista de fábrica.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { limpiarSecciones, recetaDe, conCambio, sumarNuevas, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica, llaveDePagina, idsDePaginas } from "../docs/js/vista-carpeta.js";
+import { limpiarSecciones, recetaDe, conCambio, sumarNuevas, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica, llaveDePagina, idsDePaginas, caminoDePagina } from "../docs/js/vista-carpeta.js";
 import { validarReceta } from "../docs/js/receta.js";
 
 const base = { muestra: "tipo:tarea", como: "tabla" };
@@ -51,6 +51,11 @@ test("el filtro: una condición por columna; tocar la puesta la quita", () => {
   assert.equal(nombreDeCondicion(si, "Activa"), "Activa: Sí");
   assert.equal(nombreDeCondicion(no, "Activa"), "Activa: No");
   assert.equal(nombreDeCondicion(estado[2], "Estado"), "Estado: En curso");
+  // Paso 259: en palabras, no con el nombre del operador.
+  assert.equal(nombreDeCondicion({ campo: "repite", op: "vacio" }, "Se repite"), "Se repite: vacío");
+  assert.equal(nombreDeCondicion({ campo: "nota", op: "con_valor" }, "Nota"), "Nota: con valor");
+  assert.equal(nombreDeCondicion({ campo: "Estado", op: "no_es", valor: "Hecho" }, "Estado"), "Estado no es Hecho");
+  assert.equal(nombreDeCondicion({ campo: "semestre", op: "ultimo" }, "Semestre"), "Semestre: el último");
 });
 
 test("la vista de fábrica: carpetas primero y cada categoría a su manera", () => {
@@ -91,14 +96,51 @@ test("una sección puede quedarse con una categoría y tener título propio", ()
   assert.deepEqual(limpiarSecciones([{ ...base, periodo: "desde_hoy" }]), [{ ...base, periodo: "desde_hoy" }]);
 });
 
-test("la Universidad de fábrica: ramos del semestre, lo que viene, evaluaciones y tareas de cada ramo", () => {
-  const v = vistaDeFabrica({ carpetas: true, categorias: ["tarea", "evento"], universidad: { semestre: "2026-2", ramos: [{ id: "r1", titulo: "Cálculo" }, { id: "r2", titulo: "Física" }] } });
-  assert.deepEqual(v.map((s) => s.titulo), ["Tus ramos", "Lo que viene", "Próximas evaluaciones", "Tareas de Cálculo", "Tareas de Física"]);
+const ramo = (id, titulo, semestre) => ({ id, titulo, clave: "ramo", props: semestre ? { semestre } : {} });
+
+test("una carpeta con ramos adentro: ramos del último semestre, lo que viene, evaluaciones y tareas de cada ramo", () => {
+  const adentro = [ramo("r0", "Álgebra", "2026-1"), ramo("r1", "Cálculo", "2026-2"), { id: "x", titulo: "Otra", clave: "area", props: {} }, ramo("r2", "Física", "2026-2")];
+  const v = vistaDeFabrica({ carpetas: true, categorias: ["tarea", "evento"], clave: "area", adentro });
+  assert.deepEqual(v.slice(0, 5).map((s) => s.titulo), ["Tus ramos", "Lo que viene", "Próximas evaluaciones", "Tareas de Cálculo", "Tareas de Física"]);
+  // Después, lo de siempre sin tareas ni eventos (ya salen arriba): la carpeta no pierde sus otras secciones.
+  assert.deepEqual(v.slice(5), vistaDeFabrica({ carpetas: true, categorias: [] }));
   assert.deepEqual(limpiarSecciones(v), v); // se guarda tal cual
   for (const s of v) assert.ok(validarReceta(recetaDe(s)).ok, s.titulo);
-  // Sin ramos del semestre, la de siempre.
-  assert.deepEqual(vistaDeFabrica({ carpetas: true, categorias: ["tarea"], universidad: { semestre: undefined, ramos: [] } }),
-    vistaDeFabrica({ carpetas: true, categorias: ["tarea"] }));
+  // «Tus ramos» no fija el semestre: lo elige la consulta con «el último».
+  assert.deepEqual(v[0].filtro, [{ campo: "semestre", op: "ultimo" }]);
+  // Semestres que no son texto ordenable al revés: 2026-10 va después de 2026-9.
+  const tareas = (adentro) => vistaDeFabrica({ categorias: [], clave: "area", adentro }).filter((s) => s.categoria === "tarea").map((s) => s.titulo);
+  assert.deepEqual(tareas([ramo("a", "A", "2026-9"), ramo("b", "B", "2026-10")]), ["Tareas de B"]);
+  // Igual que el filtro «el último» de consulta.js: números como números y sin mayúsculas.
+  assert.deepEqual(tareas([ramo("a", "A", "1,9"), ramo("b", "B", "1,10")]), ["Tareas de A"]);
+  assert.deepEqual(tareas([ramo("a", "A", "2026-II"), ramo("b", "B", "2026-ii")]), ["Tareas de A", "Tareas de B"]);
+  // Ramos sin semestre: sin tareas por ramo, pero sigue siendo la vista de ramos.
+  assert.deepEqual(tareas([ramo("a", "A")]), []);
+  assert.equal(vistaDeFabrica({ categorias: [], clave: "area", adentro: [ramo("a", "A")] })[0].titulo, "Tus ramos");
+  // Sin ramos adentro, la de siempre (con o sin clave).
+  assert.deepEqual(vistaDeFabrica({ carpetas: true, categorias: ["tarea"], clave: "area", adentro: [] }), vistaDeFabrica({ carpetas: true, categorias: ["tarea"] }));
+});
+
+test("un ramo se abre con su cabecera, evaluaciones, tareas, syllabus y lo demás; manda aunque tenga ramos adentro", () => {
+  const v = vistaDeFabrica({ carpetas: true, categorias: ["tarea", "evento", "nota"], clave: "ramo", adentro: [ramo("r9", "Otro", "2026-2")] });
+  assert.deepEqual(v.slice(0, 4).map((s) => [s.muestra, s.como, s.titulo]), [
+    ["esta", "cabecera", "El ramo"], ["tipo:evento", "tabla", "Evaluaciones"], ["tipo:tarea", "lista", "Tareas"], ["esta", "notas", "Syllabus"]]);
+  assert.ok(!v.slice(4).some((s) => s.muestra === "tipo:tarea" || s.muestra === "tipo:evento"), "tareas y eventos no se repiten");
+  assert.deepEqual(limpiarSecciones(v), v);
+  for (const s of v) assert.ok(validarReceta(recetaDe(s)).ok, s.titulo);
+  // Una clave que no es fábrica (ni algo heredado de Object) da la de siempre.
+  for (const clave of ["area", "toString", "__proto__"]) assert.deepEqual(vistaDeFabrica({ categorias: ["tarea"], clave }), vistaDeFabrica({ categorias: ["tarea"] }));
+});
+
+test("caminoDePagina: de la página más cercana hasta la carpeta, o null", () => {
+  const padres = { p: null, a: "p", b: "a", q: "b", c: "q", suelta: null, x: "suelta", ciclo1: "ciclo2", ciclo2: "ciclo1" };
+  const paginas = new Set(["p", "q"]);
+  const camino = (id) => caminoDePagina(id, { padreDe: (x) => padres[x] ?? null, esPagina: (x) => paginas.has(x) });
+  assert.deepEqual(camino("p"), ["p"]);
+  assert.deepEqual(camino("b"), ["p", "a", "b"]);
+  assert.deepEqual(camino("c"), ["q", "c"]); // la página más cercana
+  assert.equal(camino("x"), null);
+  assert.equal(camino("ciclo1"), null); // no se cuelga
 });
 
 // Lo mismo que cuenta la Universidad de antes (universidad.js) en un centro chico, con todo lo que la hace distinta.
@@ -127,7 +169,9 @@ test("la Universidad de recetas cuenta lo mismo que la de antes", () => {
     nodo("t6", "tarea", "viejo", { fecha: "2026-12-12", estado: "Por hacer" }),
   ];
   const fuente = { tipo: new Map(TIPOS.map((t) => [t.clave, t])), nodos: NODOS, todos: NODOS, conexiones: [], registros: [] };
-  const v = vistaDeFabrica({ carpetas: true, categorias: [], universidad: { semestre: "2026-2", ramos: [{ id: "r1", titulo: "r1" }, { id: "r2", titulo: "r2" }] } });
+  const adentro = NODOS.filter((n) => n.padre_id).map((n) => ({ id: n.id, titulo: n.titulo, clave: n.tipos.clave, props: n.props }))
+    .filter((n) => n.clave === "ramo" || n.clave === "area");
+  const v = vistaDeFabrica({ carpetas: true, categorias: [], clave: "area", adentro });
   const ids = (s) => {
     const r = consultar(recetaDe(s).datos, fuente, { hoy: HOY, aqui: "u" });
     assert.ok(r.ok, r.errores?.join(" "));

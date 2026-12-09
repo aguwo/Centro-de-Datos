@@ -110,6 +110,16 @@ export const CASOS = [
     { carpeta: "a1", categoria: "tarea", periodo: "mes", filtro: [{ campo: "horas", op: "menor", valor: 10 }] }, { hoy: HOY }, ["t1", "t2"]],
   ["sin: lo de la Bandeja queda fuera con un filtro", { solo: "archivos", filtro: [{ campo: "Fecha", op: "con_valor" }] }, {}, sin("b", "t4", "a0", "p1", "a1", "r1", "n1", "x1")],
 
+  // Paso 259: el último valor de un campo (el semestre que va) y la carpeta misma.
+  ["el último: la fecha más tardía", { categoria: "tarea", filtro: [{ campo: "Fecha", op: "ultimo" }] }, {}, ["t2"]],
+  ["el último: números como números («1,5» < 3)", { filtro: [{ campo: "Horas", op: "ultimo" }] }, {}, ["t1"]],
+  ["el último, después de las otras condiciones", { filtro: [{ campo: "Prioridad", op: "es", valor: "baja" }, { campo: "Horas", op: "ultimo" }] }, {}, ["t2"]],
+  ["el último de un campo que nadie tiene: nada", { filtro: [{ campo: "Semestre", op: "ultimo" }] }, {}, []],
+  ["el último en registros", { de: "registros", clase: "asistencia", filtro: [{ campo: "Fecha", op: "ultimo" }] }, {}, ["as2"]],
+  ["solo esta: la carpeta misma", { carpeta: "r1", solo: "esta" }, {}, ["r1"]],
+  ["solo esta, la abierta", { carpeta: "aqui", solo: "esta" }, { aqui: "a1" }, ["a1"]],
+  ["solo esta desde la raíz: nada", { solo: "esta" }, {}, []],
+
   ["registros de una clase, del más viejo al más nuevo", { de: "registros", clase: "asistencia" }, {}, ["as1", "as2"]],
   ["registros de un ramo (el registro cuelga de la carpeta misma)", { de: "registros", clase: "asistencia", carpeta: "r1" }, {}, ["as1", "as2"]],
   ["registros dentro de un área", { de: "registros", clase: "asistencia", carpeta: "a1" }, {}, ["as1", "as2"]],
