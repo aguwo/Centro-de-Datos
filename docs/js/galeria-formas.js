@@ -7,7 +7,7 @@
 // Los dibujos se arman con el DOM (sin innerHTML) y toman el color del texto (currentColor).
 import { el, enLaWeb, flotante } from "./base.js";
 
-export const FAMILIAS = { cosas: "Cada cosa", resumen: "Un resumen" };
+export const FAMILIAS = { cosas: "Cada cosa", resumen: "Un resumen", ficha: "La carpeta misma" };
 export const FORMAS = {
   lista: { nombre: "Lista", frase: "Para revisar una por una", familia: "cosas" },
   tarjetas: { nombre: "Tarjetas", frase: "Para verlas grandes y a la vista", familia: "cosas" },
@@ -17,6 +17,9 @@ export const FORMAS = {
   numero: { nombre: "Número", frase: "Cuánto o cuántos, en grande", familia: "resumen" },
   anillo: { nombre: "Avance", frase: "Cómo vas hacia una meta", familia: "resumen" },
   grafico: { nombre: "Gráfico", frase: "En qué se reparte o cómo cambia", familia: "resumen" },
+  // Paso 259: muestran la carpeta de la página (o la primera cosa de lo que muestran).
+  cabecera: { nombre: "Cabecera", frase: "Su portada y sus datos", familia: "ficha" },
+  notas: { nombre: "Notas", frase: "Su texto: el syllabus, la descripción", familia: "ficha" },
 };
 export const familiaDe = (como) => FORMAS[como]?.familia ?? "cosas";
 const deFamilia = (f) => Object.keys(FORMAS).filter((k) => FORMAS[k].familia === f);
@@ -45,6 +48,8 @@ const DIBUJOS = {
     svg("circle", { cx: 40, cy: 25, r: 16, fill: "none", stroke: "currentColor", "stroke-width": 6, "stroke-dasharray": "72 101", "stroke-linecap": "round", transform: "rotate(-90 40 25)" })],
   grafico: () => [...[14, 26, 18, 32].map((h, k) => caja(14 + 14 * k, 43 - h, 10, h, k === 3 ? {} : suave)),
     svg("line", { x1: 8, x2: 72, y1: 43.5, y2: 43.5, ...borde })],
+  cabecera: () => [caja(4, 6, 30, 38), ...[0, 1, 2].flatMap((k) => [caja(40, 9 + 12 * k, 14, 3, { class: "tenue" }), caja(40, 14 + 12 * k, [30, 22, 26][k], 4, suave)])],
+  notas: () => [caja(4, 6, 72, 38, borde), ...[0, 1, 2, 3].map((k) => caja(10, 13 + 7 * k, [58, 52, 60, 34][k], 3, suave))],
 };
 export const dibujoDe = (como) => svg("svg", { viewBox: "0 0 80 50", class: "dibujo-forma", "aria-hidden": "true", fill: "currentColor" }, ...(DIBUJOS[como]?.() ?? []));
 
@@ -110,6 +115,8 @@ export function galeriaNueva({ muestras, previa, agregar }) {
     el("button", { type: "button", textContent: texto, ariaPressed: String(f === familia), onclick: (e) => {
       if (f === familia) return;
       familia = f; como = deFamilia(f)[0];
+      // Paso 259: las de la carpeta misma muestran «esta carpeta».
+      if (f === "ficha" && muestras.some(([v]) => v === "esta")) muestra = elegirMuestra.value = "esta";
       for (const b of segmento.children) b.ariaPressed = String(b === e.currentTarget);
       pintarOpciones(); mostrar();
     } })));

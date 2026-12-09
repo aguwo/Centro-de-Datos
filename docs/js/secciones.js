@@ -12,6 +12,7 @@ import { hoyTexto } from "./fechas.js";
 import { pieza, esCarpeta } from "./piezas.js";
 import { tabla } from "./vista-tabla.js";
 import { numero, anillo as vistaAnillo, grafico } from "./vista-cifras.js";
+import { cabecera, notas } from "./vista-cosa.js";
 import { anchoDe, altoDe, MINIMO, cifraDe, cifrasDe, nombreDeCifra, esPorcentaje, graficoDe, columnasParaRepartir, TIPOS_DE_GRAFICO, POR_TIEMPO } from "./resumenes.js";
 import { menuEn } from "./menu.js";
 import { columnasDe, calculosDe, totalDe, NOMBRE_DE_CALCULO } from "./tabla.js";
@@ -36,6 +37,9 @@ export const COMO = {
   numero: { dibujar: numero, resume: true, vacio: true },
   anillo: { dibujar: vistaAnillo, resume: true, vacio: true },
   grafico: { dibujar: grafico, resume: true },
+  // Paso 259: las de una sola cosa (vista-cosa.js). La cabecera no lleva título: es la portada de la página.
+  cabecera: { dibujar: cabecera, sinTitulo: true },
+  notas: { dibujar: notas, sinCuenta: true },
 };
 
 // Una columna por estado, en el orden de siempre (los estados raros al final).
@@ -69,10 +73,10 @@ function calendario(cosas, extra) {
 // Paso 251: el dibujo va en su propio espacio (.dibujo-bloque), que se desliza si no cabe en el tamaño del bloque.
 export function seccion(titulo, { cosas, como, problemas, avisos, todas }, extra, barra = "") {
   const nota = (textContent) => el("p", { className: "nada-seccion", textContent });
-  const forma = COMO[como] ?? COMO.tarjetas, { resume, vacio } = forma;
+  const forma = COMO[como] ?? COMO.tarjetas, { resume, vacio, sinTitulo, sinCuenta } = forma;
   const dibujo = () => el("div", { className: "dibujo-bloque" }, cosas.length || vacio ? forma.dibujar(cosas, { ...extra, todas: todas ?? cosas }) : nota(todas?.length ? "Nada con el filtro o el período elegido." : "Nada todavía."));
-  return el("section", { className: "grupo-carpeta" + (resume ? " de-resumen" : "") },
-    el("h4", {}, titulo, problemas.length || resume ? "" : el("small", { textContent: cosas.length })),
+  return el("section", { className: "grupo-carpeta" + (resume ? " de-resumen" : "") + (sinTitulo ? " sin-titulo" : ""), ariaLabel: sinTitulo ? titulo : null },
+    sinTitulo && !problemas.length ? "" : el("h4", {}, titulo, problemas.length || resume || sinCuenta ? "" : el("small", { textContent: cosas.length })),
     ...(problemas.length ? problemas.map(nota) : resume ? [...avisos.map(nota), dibujo(), barra] : [barra, ...avisos.map(nota), dibujo()]));
 }
 

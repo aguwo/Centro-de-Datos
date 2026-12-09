@@ -13,8 +13,8 @@ const esColumna = (x) => typeof x === "string" && x.length > 0 && x.length <= 60
 
 // La receta de una sección, o null si no se entiende (como deVistaVieja).
 // Paso 250: número, anillo y gráfico no existían en las vistas de antes (deVistaVieja no las conoce, y así el MCP
-// no cambia): lo que muestran se arma igual y se les pone su manera de verse.
-const NUEVAS = ["numero", "anillo", "grafico"];
+// no cambia): lo que muestran se arma igual y se les pone su manera de verse. Paso 259: también cabecera y notas.
+const NUEVAS = ["numero", "anillo", "grafico", "cabecera", "notas"];
 export function recetaDe(s) {
   const nueva = NUEVAS.includes(s?.como);
   const r = deVistaVieja(nueva ? { ...s, como: "lista" } : s);
@@ -117,8 +117,12 @@ export function alternarFiltro(filtro = [], condicion) {
 export function nombreDeCondicion(c, nombre) {
   if (c.valor === true) return `${nombre}: ${c.op === "no_es" ? "No" : "Sí"}`;
   if (c.op === "es") return `${nombre}: ${c.valor}`;
-  return `${nombre} ${c.op.replace("_", " ")}${c.valor === undefined ? "" : ` ${c.valor}`}`;
+  if (c.op === "ultimo") return `${nombre}: el último`;
+  if (c.op === "vacio") return `${nombre}: vacío`;
+  if (c.op === "con_valor") return `${nombre}: con valor`;
+  return `${nombre} ${PALABRA_DE_OP[c.op] ?? c.op}${c.valor === undefined ? "" : ` ${c.valor}`}`;
 }
+const PALABRA_DE_OP = { no_es: "no es", mayor: "mayor que", menor: "menor que", desde: "desde", hasta: "hasta", contiene: "contiene" };
 
 export const NOMBRE_DE_PERIODO = { todo: "Todo", hoy: "Hoy", semana: "Esta semana", mes: "Este mes", año: "Este año", desde_hoy: "De hoy en adelante" };
 
@@ -166,24 +170,67 @@ const DE_FABRICA = { tarea: "tablero", evento: "calendario", nota: "tarjetas", p
   ejercicio: "tabla", alimento: "tabla", suscripcion: "tabla", recurso: "tabla", objetivo: "tabla" };
 // carpetas: si hay carpetas adentro. categorias: las claves de lo que no es carpeta, en su orden.
 // Sin nada que mostrar, null.
-// Paso 258 (B4a): con ramos del semestre adentro, la Universidad hecha de recetas: tus ramos, lo que viene, las
-// próximas evaluaciones (sin las clases que se repiten ni lo que ya tiene nota) y las tareas pendientes de cada ramo.
-// universidad: { semestre, ramos: [{ id, titulo }] } (los ramos del semestre que están adentro).
-export function vistaDeFabrica({ carpetas, categorias, universidad }) {
-  if (universidad?.ramos.length) return vistaDeUniversidad(universidad);
+// Paso 259: además, la categoría de la carpeta misma (clave) y las carpetas que tiene adentro a cualquier profundidad
+// (adentro: [{ id, titulo, clave, props }], en su orden). Si alguna categoría tiene su fábrica (FABRICAS), manda esa.
+export function vistaDeFabrica({ carpetas, categorias, clave, adentro = [] }) {
+  const propia = Object.hasOwn(FABRICAS, clave) && FABRICAS[clave].propia;
+  if (propia) return propia({ carpetas, categorias });
+  for (const [k, f] of Object.entries(FABRICAS)) {
+    const suyas = adentro.filter((c) => c.clave === k);
+    if (f.reune && suyas.length) return f.reune(suyas);
+  }
+  return deSiempre({ carpetas, categorias });
+}
+function deSiempre({ carpetas, categorias }) {
   const secciones = [...(carpetas ? [{ muestra: "carpetas", como: "tarjetas" }] : []),
     ...categorias.map((c) => ({ muestra: "tipo:" + c, como: Object.hasOwn(DE_FABRICA, c) ? DE_FABRICA[c] : "lista" }))];
   return secciones.length ? secciones : null;
 }
 
+// ---------- Fábricas por categoría (paso 259) ----------
+// Una categoría puede traer cómo se ve la página de una carpeta suya (propia) y la de una carpeta que tiene carpetas
+// suyas adentro (reune). Son solo bloques: lo mismo se puede armar a mano con «Editar página». La Universidad (paso
+// 258) quedó así: un Ramo y la carpeta que reúne ramos.
 const SIN_REPETIR = { campo: "repite", op: "vacio" }, SIN_NOTA = { campo: "nota", op: "vacio" };
 const PENDIENTE = [{ campo: "Estado", op: "no_es", valor: "Hecho" }, { campo: "Estado", op: "no_es", valor: "Inbox" }];
-function vistaDeUniversidad({ semestre, ramos }) {
-  return [
-    { muestra: "tipo:ramo", como: "tarjetas", titulo: "Tus ramos", filtro: [{ campo: "semestre", op: "es", valor: semestre }] },
-    { muestra: "todo", como: "tabla", titulo: "Lo que viene", periodo: "desde_hoy", filtro: [SIN_REPETIR, SIN_NOTA, ...PENDIENTE],
-      tabla: { orden: { col: "fecha", al: 1 } } },
-    { muestra: "tipo:evento", como: "calendario", titulo: "Próximas evaluaciones", periodo: "desde_hoy", filtro: [SIN_REPETIR, SIN_NOTA] },
-    ...ramos.map((r) => ({ muestra: "carpeta:" + r.id, categoria: "tarea", como: "lista", titulo: ("Tareas de " + r.titulo).slice(0, TOPES.texto), filtro: PENDIENTE })),
-  ];
+// El valor más reciente de un campo entre varias (el semestre que va), como «ultimo» en consulta.js.
+const mayor = (a, b) => String(a).localeCompare(String(b), "es", { numeric: true }) > 0;
+function lasUltimas(cosas, campo) {
+  const vs = cosas.map((c) => c.props?.[campo]).filter((v) => v !== undefined && v !== null && v !== "");
+  if (!vs.length) return [];
+  const ultimo = vs.reduce((a, b) => (mayor(b, a) ? b : a));
+  return cosas.filter((c) => c.props?.[campo] === ultimo);
+}
+const FABRICAS = {
+  ramo: {
+    // Como el ramo de la Universidad de antes: arriba el ramo, sus evaluaciones, lo pendiente, el syllabus y el resto.
+    propia: ({ carpetas, categorias }) => [
+      { muestra: "esta", como: "cabecera", titulo: "El ramo", ancho: 4 },
+      { muestra: "tipo:evento", como: "tabla", titulo: "Evaluaciones", filtro: [SIN_REPETIR], tabla: { orden: { col: "fecha", al: 1 } }, ancho: 4 },
+      { muestra: "tipo:tarea", como: "lista", titulo: "Tareas", filtro: PENDIENTE, ancho: 2 },
+      { muestra: "esta", como: "notas", titulo: "Syllabus", ancho: 2 },
+      ...(deSiempre({ carpetas, categorias: categorias.filter((c) => c !== "tarea" && c !== "evento") }) ?? []),
+    ],
+    // Tus ramos (los del último semestre), lo que viene, las próximas evaluaciones y las tareas de cada ramo.
+    reune: (ramos) => [
+      { muestra: "tipo:ramo", como: "tarjetas", titulo: "Tus ramos", filtro: [{ campo: "semestre", op: "ultimo" }] },
+      { muestra: "todo", como: "tabla", titulo: "Lo que viene", periodo: "desde_hoy", filtro: [SIN_REPETIR, SIN_NOTA, ...PENDIENTE],
+        tabla: { orden: { col: "fecha", al: 1 } } },
+      { muestra: "tipo:evento", como: "calendario", titulo: "Próximas evaluaciones", periodo: "desde_hoy", filtro: [SIN_REPETIR, SIN_NOTA] },
+      ...lasUltimas(ramos, "semestre").map((r) => ({ muestra: "carpeta:" + r.id, categoria: "tarea", como: "lista",
+        titulo: ("Tareas de " + r.titulo).slice(0, TOPES.texto), filtro: PENDIENTE })),
+    ],
+  },
+};
+
+// ---------- Subpáginas (paso 259) ----------
+// Una carpeta que cuelga de una página se abre como página hija. El camino va de la página más cercana hacia arriba
+// hasta la carpeta (las dos incluidas); si no cuelga de ninguna, null (se abre en Archivos).
+export function caminoDePagina(id, { padreDe, esPagina }) {
+  const camino = [];
+  for (let x = id; x && camino.length < 100 && !camino.includes(x); x = padreDe(x)) {
+    camino.unshift(x);
+    if (esPagina(x)) return camino;
+  }
+  return null;
 }

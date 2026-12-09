@@ -3568,3 +3568,20 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .muestra-estilo.ventana b { position: relative; z-index: 1; }
 .muestra-estilo.libreta { background: var(--muestra-papel); }
 .muestra-estilo.libreta b:first-child { background: var(--muestra-tinta); border-radius: 0; height: 8px; }
+
+/* Paso 259 (B4b): subpáginas y las formas de una sola cosa (vista-cosa.js). */
+.migas-pagina { flex-basis: 100%; }
+.migas-pagina .volver-pagina { margin-right: var(--espacio-2); color: var(--texto); font-weight: 600; }
+.grupo-carpeta.sin-titulo { gap: 0; }
+.cabecera-bloque { display: grid; grid-template-columns: minmax(140px, 280px) 1fr; gap: var(--espacio-4); height: 100%; min-height: 0; }
+.portada.de-cabecera { height: 100%; min-height: 96px; overflow: hidden; border-radius: var(--radio-m); }
+.portada.de-cabecera > .insignia { left: var(--espacio-4); bottom: var(--espacio-4); }
+.datos-cabecera { display: flex; flex-direction: column; gap: var(--espacio-2); min-width: 0; overflow: auto; }
+.tipo-cabecera { margin: 0; font-size: var(--letra-xs); color: var(--tenue); letter-spacing: var(--interletra-rotulo); }
+.datos-cosa { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--espacio-3) var(--espacio-4); margin: 0; }
+.datos-cosa dt { font-size: var(--letra-xs); color: var(--suave); }
+.datos-cosa dd { margin: 0; font-size: var(--letra-m); color: var(--texto); overflow-wrap: anywhere; }
+.editar-cosa { align-self: flex-start; margin-top: auto; }
+.notas-bloque { display: flex; flex-direction: column; gap: var(--espacio-3); }
+.texto-notas { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--letra-m); line-height: 1.55; color: var(--texto); max-width: 70ch; }
+@media (max-width: 700px) { .cabecera-bloque { grid-template-columns: 1fr; grid-template-rows: 72px auto; gap: var(--espacio-3); } .portada.de-cabecera { min-height: 0; } }

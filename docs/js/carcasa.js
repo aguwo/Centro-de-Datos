@@ -17,7 +17,7 @@ import { iman, marcaQueViaja } from "./movimiento.js";
 import { iniciarBuscador } from "./buscador.js";
 import { botonDeMartita } from "./martita.js";
 import { asistente, logoDe } from "./asistente.js";
-import { paginas, abrirPagina, verEnArchivos, ponerEnLugar, dejarDeSer } from "./pagina.js";
+import { paginas, abrirPagina, verEnArchivos, ponerEnLugar, dejarDeSer, caminoDe } from "./pagina.js";
 import { hacerOrdenables } from "./mover-paginas.js";
 import { editarPagina } from "./apariencia-pagina.js";
 import { colorDeCarpeta } from "./piezas.js";
@@ -59,7 +59,9 @@ export function ir(destino) {
 function marcar() {
   for (const b of $("dock").querySelectorAll("[data-apartado]")) b.setAttribute("aria-current", b.dataset.apartado === actual.id ? "page" : "false");
   for (const b of $("pastillas").children) b.setAttribute("aria-current", b.dataset.seccion === actual.id ? "page" : "false");
-  const abierta = actual.id === "pagina" && contextos.get("pagina").carpeta;
+  // Paso 259: en una subpágina, la marcada es la página de la que cuelga.
+  const carpeta = actual.id === "pagina" && contextos.get("pagina").carpeta;
+  const abierta = carpeta && (caminoDe(carpeta)?.[0] ?? carpeta);
   for (const b of $("dock").querySelectorAll("[data-pagina]")) b.setAttribute("aria-current", b.dataset.pagina === abierta ? "page" : "false");
   $("dock").querySelector("[data-escritorio]")?.setAttribute("aria-current", actual.lugar ? "page" : "false");
   for (const b of document.querySelectorAll("[data-cajon]")) b.setAttribute("aria-expanded", $(b.dataset.cajon).classList.contains("abierto"));

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.17",
+    "fecha": "2026-12-08",
+    "titulo": "Subpáginas y la ficha de un ramo en bloques",
+    "texto": "En una página, al tocar una carpeta (por ejemplo un ramo) se abre ahí mismo como página hija, con «← Volver» y el camino arriba; el botón atrás del navegador también vuelve. Hay dos formas nuevas de bloque para la carpeta misma: «Cabecera» (su portada y sus datos) y «Notas» (su texto, como el syllabus). Un ramo convertido en página ya trae cabecera, evaluaciones, tareas pendientes y syllabus, y «Tus ramos» muestra solo los del último semestre.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.16",
     "fecha": "2026-12-08",
     "titulo": "Universidad con recetas",
