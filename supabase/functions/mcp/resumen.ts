@@ -226,31 +226,31 @@ function calcularDe(def: Definicion, nodos: (Obj | null)[], cosas: Obj[], p: any
   return calcular({ que: def.que, campo: def.campo, peso: def.peso, escala: def.escala, meta: def.meta }, cosas, { hoy });
 }
 
-function decir(def: Definicion, r: Obj, nodo: Obj, nodos: (Obj | null)[]): Resultado {
+function decir(def: Definicion, r: Obj, nodo: Obj, nodos: (Obj | null)[], cosas: Obj[]): Resultado {
   const vacio: Resultado = { valor: null, texto: "—", sub: null, tono: null, cual: null };
   const junto = r.junto ?? null;
   if (def.que === "promedio_ponderado") {
     const d = r.detalle, [min, max] = def.escala ?? [null, null];
     if (junto === null) return { ...vacio, sub: "Sin notas todavía" };
     const sub = d.sin_peso ? `Falta la ponderación de ${d.sin_peso}`
-      : d.necesitas === null ? "Todo evaluado"
+      : d.necesitas === null ? (d.falta > 0 ? null : "Todo evaluado")
       : max !== null && d.necesitas > max ? `Ni con ${nf(max, 1)} llegas a ${nf(def.meta, 1)}`
       : min !== null && d.necesitas <= min ? `Llegas a ${nf(def.meta, 1)} aunque te saques un ${nf(min, 1)}`
       : `Necesitas ${nf(d.necesitas, 1)} en lo que falta`;
-    const alerta = (def.meta !== undefined && junto < def.meta) || (max !== null && d.necesitas !== null && d.necesitas > max);
+    const alerta = (def.meta !== undefined && Math.round(junto * 10) / 10 < def.meta) || (max !== null && d.necesitas !== null && d.necesitas > max);
     return { valor: junto, texto: nf(junto, 1), sub, tono: alerta ? "alerta" : null, cual: null };
   }
   if (def.que === "proxima") {
     if (junto === null || r.cual === null) return { ...vacio, sub: "Nada pendiente con fecha" };
     const n = nodos[r.cual];
     return { valor: junto, texto: n ? `${n.titulo} · ${cuandoFalta(junto)}` : cuandoFalta(junto), sub: null, tono: null,
-      cual: n ? { id: n.id, titulo: n.titulo, dia: diaDe(n.fecha) } : null };
+      cual: n ? { id: n.id, titulo: n.titulo, dia: diaDe(campoDe(cosas[r.cual], def.campo)) } : null };
   }
   if (junto === null) return vacio;
   // El mínimo de esta cosa (su propiedad, si tiene un número) o el de la definición.
   const suyo = def.minimo?.prop !== undefined ? aNumero(nodo.props?.[def.minimo.prop]) : null;
   const minimo = suyo ?? def.minimo?.valor ?? null;
-  const bajo = minimo !== null && junto < minimo;
+  const bajo = minimo !== null && Math.round(junto) < minimo; // se compara lo que se ve («75 %»), no el 74,6 de atrás
   return { valor: junto, texto: legible(def.que, junto), sub: minimo !== null ? `Mínimo ${nf(minimo)} %` : null, tono: bajo ? "alerta" : null, cual: null };
 }
 
@@ -276,7 +276,7 @@ export function valorDe(def: Definicion, nodo: Obj, { fuente, hoy }: { fuente: O
   const p = preparar(fuente);
   const { nodos, cosas } = reunir(def, nodo, p, fuente);
   const r = calcularDe(def, nodos, cosas, p, hoy);
-  const hecho: Resultado = r.errores?.length ? { valor: null, texto: "—", sub: r.errores[0], tono: null, cual: null } : decir(def, r, nodo, nodos);
+  const hecho: Resultado = r.errores?.length ? { valor: null, texto: "—", sub: r.errores[0], tono: null, cual: null } : decir(def, r, nodo, nodos, cosas);
   porCosa.set(nodo.id, hecho);
   return hecho;
 }

@@ -469,7 +469,8 @@ export function calcular(calc, cosas, { hoy } = {}) {
     junto = cual === null ? null : dias[cual];
     extra.cual = cual;
   } else if (f.juntar === "ponderado") {
-    const pesos = lista.map((c) => { const r = evaluar(analizar(conProp(calc.peso)), c, { hoy }); return r.ok ? r.valor : null; });
+    const ap = analizar(conProp(calc.peso));
+    const pesos = lista.map((c) => { const r = evaluar(ap, c, { hoy }); return r.ok ? r.valor : null; });
     const r = ponderar(celdas.map((c) => (c.ok ? c.valor : null)), pesos, { escala: calc.escala, meta: calc.meta });
     junto = r.junto;
     extra.detalle = r.detalle;

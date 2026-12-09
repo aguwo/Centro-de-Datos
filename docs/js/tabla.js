@@ -33,7 +33,7 @@ export function columnasDe(cosas, tipoDe, calculo) {
   if (claves.length === 1) {
     cols.push(...deTipo(claves[0]).map(({ clave, nombre, tipo, opciones }) => ({ clave, nombre, tipo, opciones })));
     // Paso 261: lo que esa categoría resume (nota, asistencia…): números, salvo la más próxima, que dice cuál es.
-    cols.push(...resumenes.defs(claves[0]).map((d) => ({ clave: DE_RESUMEN + d.clave, nombre: d.nombre, tipo: d.que === "proxima" ? "texto" : "numero", resumen: d })));
+    cols.push(...resumenes.defs(claves[0]).map((d) => ({ clave: DE_RESUMEN + d.clave, nombre: d.nombre, tipo: "numero", resumen: d })));
   }
   else {
     cols.push({ clave: "_categoria", nombre: "Categoría", tipo: "texto" });

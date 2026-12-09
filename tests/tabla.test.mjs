@@ -92,7 +92,7 @@ test("las propiedades de resumen son columnas que se ordenan y se miden como cua
     const tipoDe = (c) => ({ nombre: c, propiedades: [] });
     const ramos = ["a", "b", "c"].map((id) => ({ id, titulo: id, props: {}, tipos: { clave: "ramo", nombre: "Ramo" } }));
     const cols = columnasDe(ramos, tipoDe);
-    assert.deepEqual(cols.slice(1).map((c) => [c.clave, c.tipo]), [["_res:nota", "numero"], ["_res:prox", "texto"]]);
+    assert.deepEqual(cols.slice(1).map((c) => [c.clave, c.tipo]), [["_res:nota", "numero"], ["_res:prox", "numero"]]);
     assert.equal(esDeResumen("_res:nota"), true);
     assert.equal(esDeResumen("nota"), false);
     assert.equal(valorEn(ramos[0], "_res:nota"), 5.5);

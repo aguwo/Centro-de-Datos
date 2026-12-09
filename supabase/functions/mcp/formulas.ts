@@ -490,7 +490,8 @@ export function calcular(calc: unknown, cosas: unknown, { hoy }: { hoy?: string 
     extra.cual = cual;
   } else if (f.juntar === "ponderado") {
     const c = calc as Calcular;
-    const pesos = lista.map((x) => { const r = evaluar(analizar(conProp(c.peso)), x, { hoy }); return r.ok ? r.valor : null; });
+    const ap = analizar(conProp(c.peso));
+    const pesos = lista.map((x) => { const r = evaluar(ap, x, { hoy }); return r.ok ? r.valor : null; });
     const r = ponderar(celdas.map((x) => (x.ok ? x.valor : null)), pesos, { escala: c.escala, meta: c.meta });
     junto = r.junto;
     extra.detalle = r.detalle;

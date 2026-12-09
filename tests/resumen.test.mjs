@@ -67,6 +67,17 @@ test("nota: bajo la meta es alerta, y si ni con 7 se llega, también", () => {
   assert.equal(nada.tono, "alerta");
 });
 
+test("sin meta y con cosas por evaluar no dice «Todo evaluado»; el tono mira lo que se ve", () => {
+  const sinMeta = { ...NOTA, meta: undefined };
+  delete sinMeta.meta;
+  const r = valorDe(sinMeta, NODO.r1, ctx());
+  assert.equal(r.sub, null);
+  const f = fuente();
+  for (const id of ["c3"]) en(f, id).props = { nota: 5, peso: 40 };
+  assert.equal(valorDe(sinMeta, en(f, "r1"), ctx(f)).sub, "Todo evaluado");
+  assert.equal(valorDe(PROXIMA, NODO.r1, ctx()).cual.dia, "2026-12-09");
+});
+
 test("asistencia: el porcentaje de sus registros, contra el mínimo del ramo (o 75 si no lo tiene)", () => {
   const a = valorDe(ASISTENCIA, NODO.r1, ctx()); // 1, 0, "1", 1: el «1» escrito como texto cuenta; el hábito no es asistencia
   assert.equal(a.valor, 75);

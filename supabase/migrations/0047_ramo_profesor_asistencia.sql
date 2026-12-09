@@ -32,6 +32,7 @@ set props = n.props || jsonb_build_object('asistencia_minima', ((regexp_match(n.
 from public.tipos t
 where t.id = n.tipo_id and t.clave = 'ramo'
   and not n.props ? 'asistencia_minima'
-  and n.contenido ~* 'asistencia m[ií]nima:\s*\d+\s*%';
+  and n.contenido ~* 'asistencia m[ií]nima:\s*\d+\s*%'
+  and ((regexp_match(n.contenido, 'asistencia m[ií]nima:\s*(\d+)\s*%', 'i'))[1])::numeric between 1 and 100; -- «800%» es un error de tipeo
 
 commit;

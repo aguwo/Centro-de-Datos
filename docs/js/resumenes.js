@@ -62,7 +62,7 @@ export function nombreDeCifra({ que, campo }, cols) {
 // Lo que se puede elegir con estas cosas y sus columnas (tabla.js columnasDe).
 export function cifrasDe(cosas, cols, tipoDe) {
   // Paso 261: los resúmenes de la categoría (nota, asistencia…) también se pueden promediar, sumar o comparar.
-  const de = (tipo, ques) => cols.filter((c) => (!c.clave.startsWith("_") || esDeResumen(c.clave)) && tipo.includes(c.tipo)).flatMap((c) => ques.map((que) => ({ que, campo: c.clave })));
+  const de = (tipo, ques) => cols.filter((c) => (!c.clave.startsWith("_") || (esDeResumen(c.clave) && c.resumen?.que !== "proxima")) && tipo.includes(c.tipo)).flatMap((c) => ques.map((que) => ({ que, campo: c.clave })));
   return [{ que: "cuantos" }, ...(cosas.some((n) => conEstado(n, tipoDe)) ? [{ que: "hecho" }] : []),
     ...de(["numero"], ["total", "promedio", "min", "max"]), ...de(["booleano"], ["porcentaje"]), ...de(["fecha", "fecha_hora"], ["dias_que_faltan"])];
 }
