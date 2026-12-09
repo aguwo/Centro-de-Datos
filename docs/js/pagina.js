@@ -13,6 +13,7 @@ import { mostrarPanel, formulario } from "./panel.js";
 import { cabe } from "./acciones.js";
 import { seccion, barraDeBloque, vistaDe, guardarVista, borrarVistaDeCarpeta, columnasDelBloque } from "./secciones.js";
 import { abrirAjustar } from "./ajustar.js";
+import { columnasDeRelacion } from "./vista-tabla.js";
 import { FORMAS, galeriaNueva } from "./galeria-formas.js";
 import { hacerMovibles, rejilla } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
@@ -276,10 +277,13 @@ export function paginaCarpeta(v, ctx) {
       const info = (x) => {
         const receta = recetaDe({ muestra: x.muestra, como: x.como, categoria: x.categoria });
         const todas = receta ? [...armarBloque(receta, datos, { hoy: hoyTexto(), aqui: n.id }).cosas] : [];
-        return { titulo: x.titulo ?? tituloDe(x.muestra), todas, cols: columnasDelBloque(x.como, todas, x.calculo) };
+        const rel = x.como === "tabla" ? columnasDeRelacion(x.tabla?.rel, todas) : [];
+        return { titulo: x.titulo ?? tituloDe(x.muestra), todas, cols: [...columnasDelBloque(x.como, todas, x.calculo), ...rel] };
       };
       // guardarCambio es el del último dibujo: se pide de nuevo cada vez.
-      abrirAjustar({ s, info, parte, foco, cambiar: (cambio) => guardar(i, cambio) });
+      // Con el panel abierto se puede ir atrás a otra página: ahí no se guarda nada, se cierra.
+      const carpeta = n.id;
+      const d = abrirAjustar({ s, info, parte, foco, cambiar: (cambio) => (ctx.carpeta === carpeta ? guardar(i, cambio) : d.close()) });
     };
     guardar = guardarCambio;
     // Moverlo y estirarlo (con el puntero o el teclado) solo pasa editando: va al borrador.

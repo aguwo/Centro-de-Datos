@@ -28,6 +28,10 @@ function menuDe(e, opciones) {
   menuEn(e, opciones.map((o) => (o?.hacer ? { ...o, hacer: () => { boton.focus(); o.hacer(); } } : o)));
 }
 // Lo de adentro, a cualquier profundidad, con lo de otras personas de un proyecto compartido (datos.todos), como su avance.
+export function columnasDeRelacion(rel = [], cosas) {
+  const fuente = { dentro: dentroDeTodo(), conexiones: datos.conexiones, nodo: (id) => datos.nodo.get(id) };
+  return rel.map((r) => columnaDeRelacion(r, cosas, fuente, tipoDeClave, hoyTexto()));
+}
 function dentroDeTodo() {
   const hijos = Map.groupBy(datos.todos ?? datos.nodos, (x) => datos.padre.get(x.id) ?? x.padre_id);
   const de = (id, vistos = new Set()) => (hijos.get(id) ?? []).filter((x) => !vistos.has(x.id) && vistos.add(x.id)).flatMap((x) => [x, ...de(x.id, vistos)]);
@@ -90,13 +94,13 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
   // Paso 250: las columnas de relación que agregaste (lo de adentro o lo conectado), después de las propias.
   const fuente = { dentro: dentroDeTodo(), conexiones: datos.conexiones, nodo: (id) => datos.nodo.get(id) };
   const rel = estado.rel ?? [];
-  const base = [...columnasDeVista(cosas, tipoDeClave, { calculo }), ...rel.map((r) => columnaDeRelacion(r, cosas, fuente, tipoDeClave, hoy))];
+  const base = [...columnasDeVista(cosas, tipoDeClave, { calculo }), ...columnasDeRelacion(rel, cosas)];
   // Paso 263: en el orden elegido y con su nombre; las escondidas no se dibujan. Esconder la columna por la que se ordena
   // o se agrupa quita el orden o los grupos (si no, no quedaría ningún título para verlo ni quitarlo).
   const ajuste = estado.columnas, todas = conAjuste(base, ajuste), cols = todas.filter((c) => !c.oculta);
   const conAjustes = ajustar !== false;
   const guardarAjuste = (columnas) => {
-    const ocultas = columnas?.ocultas ?? [], mas = {};
+    const ocultas = conAjuste(base, columnas).filter((c) => c.oculta).map((c) => c.clave), mas = {};
     if (estado.orden?.col && ocultas.includes(estado.orden.col)) mas.orden = null;
     if (estado.agrupar && ocultas.includes(estado.agrupar)) mas.agrupar = null;
     return ajustar ? ajustar(columnas, mas) : guardarEleccion({ ...estado, ...mas, columnas });

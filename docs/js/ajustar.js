@@ -85,7 +85,7 @@ export function abrirAjustar({ s: inicial, cambiar, info, parte = "propiedades",
   };
   // En una tabla, esconder la columna del orden o de los grupos los quita (no quedaría título donde verlo).
   const ponerColumnas = (columnas, enfocar) => {
-    const ocultas = s.como === "tabla" ? columnas?.ocultas ?? [] : [];
+    const ocultas = s.como === "tabla" ? conAjuste(info(s).cols, columnas).filter((c) => c.oculta).map((c) => c.clave) : [];
     ponerEnTabla({ columnas, ...(ocultas.includes(s.tabla?.orden?.col) && { orden: null }), ...(ocultas.includes(s.tabla?.agrupar) && { agrupar: null }) }, enfocar);
   };
 

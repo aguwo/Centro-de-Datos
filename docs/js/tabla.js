@@ -51,15 +51,16 @@ export function columnasDe(cosas, tipoDe, calculo) {
 // de cada una (grupo: el nombre de su categoría, para listarlas así en «Ajustar»); no se ven salvo que se pidan.
 // Una clave repetida entre categorías sale una vez: la celda lee la de cada cosa.
 // seVeSola(col): si se ve sin haberla elegido (en una tabla, las de siempre; en tarjetas, solo los resúmenes).
-export function columnasDeVista(cosas, tipoDe, { calculo, seVeSola = () => true } = {}) {
+export function columnasDeVista(cosas, tipoDe, { calculo, seVeSola } = {}) {
   const claves = [...new Set(cosas.map((n) => n.tipos?.clave))];
-  const base = columnasDe(cosas, tipoDe, calculo).map((c) => ({ ...c, porDefecto: seVeSola(c) }));
+  const base = columnasDe(cosas, tipoDe, calculo).map((c) => ({ ...c, porDefecto: seVeSola ? seVeSola(c) : true }));
   if (claves.length < 2) return base;
   const vistas = new Set(base.map((c) => c.clave));
   const extras = claves.flatMap((k) => {
     const grupo = tipoDe(k)?.nombre ?? k;
     return columnasDe(cosas.filter((n) => n.tipos?.clave === k), tipoDe).filter((c) => !vistas.has(c.clave) && vistas.add(c.clave))
-      .map((c) => ({ ...c, grupo, porDefecto: false }));
+      // Un resumen que en esta forma se ve solo (en tarjetas) también, aunque venga de una categoría entre varias.
+      .map((c) => ({ ...c, grupo, porDefecto: !!(seVeSola && esDeResumen(c.clave) && seVeSola(c)) }));
   });
   return [...base, ...extras];
 }

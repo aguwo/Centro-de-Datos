@@ -60,7 +60,9 @@ export function columnasDelBloque(como, cosas, calculo) {
 function textoDe(x, col) {
   if (col.resumen) return resultadoDe(x, col)?.texto ?? "";
   if (col.clave === "_categoria") return x.tipos.nombre;
-  const v = valorEn(x, col.clave), p = propDe(x, col.clave, (k) => datos.tipo.get(k));
+  const v = valorEn(x, col.clave);
+  // Si su categoría no define esa propiedad (una fecha suelta), se lee según la columna.
+  const p = propDe(x, col.clave, (k) => datos.tipo.get(k)) ?? (col.tipo === "fecha" || col.tipo === "fecha_hora" ? col : null);
   return (p ? legible(p, v) : typeof v === "object" ? "" : String(v ?? "")) ?? "";
 }
 // La pieza de cada cosa con las propiedades elegidas debajo. La tarjeta de una carpeta ya dibuja sus resúmenes.
@@ -156,7 +158,8 @@ export function seccion(titulo, { cosas, como, problemas, avisos, todas }, extra
 // editando: { muestras, quitar } (muestras: [[valor, nombre]]), o nada si no se está editando.
 export function barraDeBloque(s, { todas, cosas, llave, cambiar, editando }) {
   const cols = columnasDe(todas, (clave) => datos.tipo.get(clave));
-  const nombreDe = (clave) => cols.find((c) => c.clave === (clave === "Título" ? FIJA : clave))?.nombre ?? clave;
+  const conNombre = columnasDeVista(todas, (clave) => datos.tipo.get(clave)); // también las de cada categoría
+  const nombreDe = (clave) => conNombre.find((c) => c.clave === (clave === "Título" ? FIJA : clave))?.nombre ?? clave;
   const marcar = (boton, que) => { boton.dataset.celda = `${llave}|barra|${que}`; return boton; };
 
   const chip = (que, texto, puesto, opciones) => marcar(el("button", { type: "button", className: "chip-bloque" + (puesto ? " puesto" : ""),
