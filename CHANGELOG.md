@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 259, el 8 de diciembre de 2026.
+Pasos 242 a 260, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.18 · 8 de diciembre de 2026 · Las páginas se ven como widgets, igual que la Universidad fija
+
+- Páginas (Fase 1, B4b): solo el aspecto, para que una página se vea como la Universidad fija. Lo que muestra cada bloque (filtros, columnas, cálculos) no cambia.
+- Sin el marco grande: los bloques flotan sobre el fondo y cada uno es una ventana (vidrio fuerte, borde con luz y sombra). El título de la página va grande, sobre la foto (en Libreta, en la serif); el título de cada bloque, como el de una ventana, y los filtros puestos, discretos.
+- Las tarjetas de una página son como las de los ramos: banda de color arriba, ícono montado y nombre fuerte (en Archivos siguen siendo carpetas con pestaña). La «Cabecera» lleva la banda lisa a lo ancho con la insignia, y sus datos en baldosas. La tabla y las listas, como Evaluaciones: líneas entre filas e íconos en una insignia chica.
 
 ### v0.13.17 · 8 de diciembre de 2026 · Subpáginas y la ficha de un ramo en bloques
 

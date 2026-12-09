@@ -2302,8 +2302,8 @@ span.flecha-arbol::before { display: none; }
 .vista-celular .cuerpo-pagina > [data-ancho-celular="2"] { grid-column: span 2; }
 /* Cada bloque es una tarjeta (también la copia que se arrastra y la vista previa de la galería). */
 :is(.cuerpo-pagina > .grupo-carpeta, .grupo-carpeta.bloque-alzado, .previa-forma > .grupo-carpeta) {
-  position: relative; display: flex; flex-direction: column; gap: var(--espacio-2); min-height: 0; padding: var(--espacio-3);
-  border: 1px solid var(--linea); border-radius: var(--radio-m); background: none; }
+  position: relative; display: flex; flex-direction: column; gap: var(--espacio-2); min-height: 0; padding: var(--espacio-4) var(--espacio-5);
+  border: 1px solid var(--borde); border-radius: var(--radio); background: var(--vidrio-fuerte); box-shadow: var(--borde-luz), var(--sombra); } /* paso 260: una ventana, como .w-ramo .ventana */
 :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .grupo-carpeta > :not(.dibujo-bloque) { flex: none; }
 .dibujo-bloque { flex: 1; min-height: 0; overflow: auto; }
 /* Lo que cambia con el tamaño: un número o un anillo de una fila pierden lo que sobra. */
@@ -3585,3 +3585,60 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .notas-bloque { display: flex; flex-direction: column; gap: var(--espacio-3); }
 .texto-notas { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--letra-m); line-height: 1.55; color: var(--texto); max-width: 70ch; }
 @media (max-width: 700px) { .cabecera-bloque { grid-template-columns: 1fr; grid-template-rows: 72px auto; gap: var(--espacio-3); } .portada.de-cabecera { min-height: 0; } }
+/* Paso 260 (B4b): las páginas se ven como widgets, igual que la Universidad fija. Solo el aspecto: lo que muestran no cambia.
+   El marco grande se va (los bloques flotan sobre el fondo, como las ventanas de la fija) y cada bloque es una ventana. */
+#pagina .w-pagina-carpeta { padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; gap: var(--espacio-5); }
+/* La cabeza queda sobre la foto: el título como el de la fija (letra grande, blanca con sombra; en Libreta, tinta y serif). */
+#pagina .cabeza-carpeta { gap: var(--espacio-2) var(--espacio-3); }
+#pagina .nombre-carpeta h3 { font-size: var(--letra-3xl); font-weight: 600; letter-spacing: var(--interletra-grande); }
+#pagina :is(.nombre-carpeta h3, .nombre-carpeta small, .migas-pagina, .migas-pagina b, .migas-pagina .volver-pagina) { color: var(--blanco); text-shadow: 0 1px 12px var(--negro-45); }
+:root[data-estilo="libreta"] #pagina .nombre-carpeta h3 { font-family: var(--serif); font-weight: 400; letter-spacing: 0; }
+:root[data-estilo="libreta"] #pagina :is(.nombre-carpeta h3, .migas-pagina b, .migas-pagina .volver-pagina) { color: var(--texto); text-shadow: none; }
+:root[data-estilo="libreta"] #pagina :is(.nombre-carpeta small, .migas-pagina) { color: var(--suave); text-shadow: none; }
+#pagina .acciones-carpeta > button:not(.principal) { background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--borde-luz), var(--sombra); }
+/* Cada bloque ya es una ventana (la regla de los bloques, más arriba); en Libreta, con el aire de sus ventanas. */
+.grupo-carpeta.fantasma { box-shadow: var(--borde-luz), var(--sombra-l); } /* la copia que se arrastra sigue levantada */
+:root[data-estilo="libreta"] :is(.cuerpo-pagina > .grupo-carpeta, .grupo-carpeta.bloque-alzado, .previa-forma > .grupo-carpeta) { padding: var(--espacio-5); }
+/* El título del bloque como el de una ventana: normal, no un rótulo gris en mayúsculas. */
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .grupo-carpeta h4, .grupo-carpeta.bloque-alzado h4 {
+  justify-content: space-between; font-size: var(--letra-m); font-weight: 600; letter-spacing: normal; text-transform: none; color: var(--texto); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .grupo-carpeta h4 small, .grupo-carpeta.bloque-alzado h4 small { color: var(--suave); font-weight: 500; font-size: var(--letra-s); font-variant-numeric: tabular-nums; }
+/* Los filtros puestos, discretos: texto chico y tenue; se encienden al pasar o al editar. */
+:is(.cuerpo-pagina, .previa-forma) .barra-bloque .chip-bloque.puesto { padding: 0 var(--espacio-2); min-height: 0; background: none; border: 1px solid var(--linea); color: var(--suave); font-size: var(--letra-xs); }
+.editando-pagina .barra-bloque .chip-bloque.puesto { background: color-mix(in srgb, var(--acento) 16%, transparent); border-color: transparent; color: var(--texto); font-size: var(--letra-s); }
+/* Las tarjetas de una página, como las de los ramos: una banda de color arriba, el ícono encima de la banda y el nombre fuerte.
+   Solo en una página (y en su copia al arrastrar y la vista previa): en Archivos siguen siendo carpetas con pestaña. */
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tarjeta-carpeta { margin-top: 0; gap: var(--espacio-1); padding: calc(56px + var(--espacio-6)) var(--espacio-4) var(--espacio-4); overflow: hidden;
+  border-radius: var(--radio); background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--borde-luz), var(--sombra); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tarjeta-carpeta::before { left: 0; top: 0; width: 100%; height: 56px; border: 0; border-radius: 0; background: color-mix(in srgb, var(--c) 30%, var(--vidrio-fuerte)); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tarjeta-carpeta > .icono { position: absolute; left: var(--espacio-4); top: calc(56px - 17px); width: 34px; height: 34px; padding: var(--espacio-2);
+  border-radius: var(--radio-s); color: var(--blanco); background: var(--c); box-shadow: var(--sombra-m); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tarjeta-carpeta b { font-size: var(--letra-l); font-weight: 600; letter-spacing: var(--interletra-titulo); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .carpetas { padding: var(--espacio-1) var(--espacio-1) var(--espacio-3); } /* que no se corte la sombra al deslizarse */
+@media (hover: hover) { :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tarjeta-carpeta:hover { box-shadow: var(--borde-luz), var(--sombra-l); } }
+/* La cabecera, como la de un ramo fijo: la banda lisa de color a lo ancho, arriba, con la insignia montada; abajo los datos en baldosas. */
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .cabecera-bloque { grid-template-columns: 1fr; grid-template-rows: 84px minmax(0, 1fr); gap: var(--espacio-3); }
+/* Sin relleno en el bloque: la banda toca los bordes (lo de adentro se desliza y recortaría un margen negativo). */
+.cuerpo-pagina > .grupo-carpeta:has(> .dibujo-bloque > .cabecera-bloque):not(:has(> .barra-bloque)) { padding: 0; overflow: hidden; }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .portada.de-cabecera { height: auto; min-height: 0; overflow: visible; border-radius: 0; background: color-mix(in srgb, var(--c) 30%, var(--vidrio-fuerte)); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .portada.de-cabecera .dibujo { display: none; }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .portada.de-cabecera > .insignia { left: var(--espacio-5); bottom: calc(var(--espacio-5) * -1); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cabecera { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--espacio-3) var(--espacio-4); padding: var(--espacio-4) var(--espacio-5) var(--espacio-4); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tipo-cabecera { grid-column: 1; align-self: center; font-size: var(--letra-s); color: var(--suave); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .editar-cosa { grid-column: 2; grid-row: 1; margin: 0; }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa { grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: var(--espacio-3); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa > div { display: flex; flex-direction: column; gap: var(--espacio-1); min-width: 0; padding: var(--espacio-3) var(--espacio-4);
+  border: 1px solid var(--linea); border-radius: var(--radio-m); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa dd { font-size: var(--letra-l); font-weight: 600; font-variant-numeric: tabular-nums; }
+/* La tabla como la de Evaluaciones: encabezado chico y gris con una línea; cada fila separada por una línea. */
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque { width: 100%; border-collapse: collapse; }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque thead th { border-bottom: 1px solid var(--linea); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque thead th > button { padding: 0 var(--espacio-2) var(--espacio-2) 0; font-size: var(--letra-xs); font-weight: 600; color: var(--suave); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque td { padding: var(--espacio-2) var(--espacio-2) var(--espacio-2) 0; border-bottom: 1px solid var(--linea); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque tbody tr:last-child td { border-bottom: 0; }
+/* Los íconos de las filas (tabla y lista), en una insignia chica de su color, como en la fija. */
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) :is(.nombre-detalle, .fila-lista) > .icono { flex: none; box-sizing: content-box; width: 15px; height: 15px; padding: 5px; border-radius: var(--radio-s);
+  color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .nombre-detalle { display: inline-flex; align-items: center; gap: var(--espacio-3); }
+:is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .fila-lista { gap: var(--espacio-3); padding: var(--espacio-2); }
+@media (max-width: 700px) { :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .cabecera-bloque { grid-template-rows: 72px minmax(0, 1fr); } :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.18",
+    "fecha": "2026-12-08",
+    "titulo": "Las páginas se ven como widgets, igual que la Universidad fija",
+    "texto": "Las páginas hechas con bloques ahora se ven como la Universidad: cada bloque es una ventana sobre el fondo, las tarjetas tienen su banda de color y la cabecera de un ramo muestra sus datos en baldosas. Lo que muestran no cambió.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.17",
     "fecha": "2026-12-08",
     "titulo": "Subpáginas y la ficha de un ramo en bloques",
