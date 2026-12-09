@@ -36,9 +36,11 @@ export function guardarResumenes(clave, lista) {
 
 // ---------- El dibujo ----------
 // El valor de un resumen con su frase de apoyo; en alerta se pinta de alerta (con el texto, no solo con el color).
-export function valorDibujado(r) {
-  return el("span", { className: "resumen-valor" + (r.tono ? " " + r.tono : "") }, el("b", { textContent: r.texto }),
-    r.sub ? el("small", { textContent: r.sub }) : "");
+// conSub: false en un lugar chico (una tarjeta): la frase queda como ayuda al pasar encima, y solo se ve sola si hay alerta.
+export function valorDibujado(r, { conSub = true } = {}) {
+  const t = el("span", { className: "resumen-valor" + (r.tono ? " " + r.tono : ""), title: r.sub ?? "" }, el("b", { textContent: r.texto }),
+    r.sub && (conSub || r.tono) ? el("small", { textContent: r.sub }) : "");
+  return t;
 }
 // Las filas de un resumen para una lista de datos (dt, dd), como las propiedades de la ficha.
 export const filasDeResumenes = (n) => resumenesDeCosa(n).flatMap((r) => [el("dt", { textContent: r.def.nombre }), el("dd", {}, valorDibujado(r))]);

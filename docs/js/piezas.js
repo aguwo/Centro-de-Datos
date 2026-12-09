@@ -52,8 +52,8 @@ const EN_TARJETA = 3;
 function resumenesDeTarjeta(x) {
   const rs = resumenesDeCosa(x).slice(0, EN_TARJETA);
   // Spans, no una lista: la tarjeta es un botón y ahí solo cabe texto corrido.
-  return rs.length ? el("span", { className: "resumenes-tarjeta" }, ...rs.map((r) => el("span", { className: "resumen" + (r.tono ? " alerta" : "") },
-    el("small", { textContent: r.def.nombre }), valorDibujado(r)))) : null;
+  return rs.length ? el("span", { className: "resumenes-tarjeta" }, ...rs.map((r) => el("span", { className: "resumen" + (r.tono ? " alerta" : "") + (r.cual ? " larga" : "") },
+    el("small", { textContent: r.def.nombre }), valorDibujado(r, { conSub: false })))) : null;
 }
 // Con resúmenes la carpeta lleva portada: su ícono (el suyo o el de su categoría) con el color de su carpeta, y su foto si tiene.
 export function tarjetaCarpeta(x, buscando) {
