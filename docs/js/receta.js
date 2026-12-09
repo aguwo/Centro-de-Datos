@@ -22,13 +22,14 @@ export const TOPES = { bloque: 8 * 1024, pagina: 64 * 1024, bloques: 30, condici
 // ---------- La lista cerrada ----------
 // «fila» (la fila que se desliza) no estaba en el plan, pero ya existe en las vistas por carpeta (secciones.js):
 // está para que deVistaVieja no pierda ninguna.
-export const COMOS = ["lista", "tabla", "tablero", "calendario", "tarjetas", "fila", "grafico", "numero", "anillo"];
+// Paso 259: «cabecera» (una cosa en grande con sus datos) y «notas» (su texto, plegable).
+export const COMOS = ["lista", "tabla", "tablero", "calendario", "tarjetas", "fila", "grafico", "numero", "anillo", "cabecera", "notas"];
 export const CALCULOS = ["total", "promedio", "cuantos", "porcentaje", "dias_que_faltan", "formula"];
 export const AUTORES = ["tu", "martita", "claude", "chatgpt", "paquete"];
 export const CONECTORES = ["correo"];
 export const TIPOS_DE_ENTRADA = ["categoria", "numero", "dia", "conector"];
 export const CLASES = ["gasto", "ingreso", "transferencia", "habito", "medida", "comida", "riego", "asistencia"];
-export const OPERADORES = ["es", "no_es", "mayor", "menor", "desde", "hasta", "contiene", "vacio", "con_valor"];
+export const OPERADORES = ["es", "no_es", "mayor", "menor", "desde", "hasta", "contiene", "vacio", "con_valor", "ultimo"];
 export const PERIODOS = ["hoy", "semana", "mes", "año", "desde_hoy", "todo"];
 
 const CLAVES = ["id", "titulo", "datos", "como", "calcular", "version", "origen", "autor", "necesita", "entradas"];
@@ -88,7 +89,7 @@ function revisarDatos(d, errores) {
   // carpeta: el id de una carpeta, o «aqui» (la carpeta donde se abre el bloque). Sin carpeta: todo el centro.
   if (d.carpeta !== undefined) texto(d.carpeta, "«datos.carpeta»", errores);
   if (d.profundidad !== undefined) deLista(d.profundidad, ["directo", "todo"], "«datos.profundidad»", errores);
-  if (d.solo !== undefined) deLista(d.solo, ["carpetas", "archivos"], "«datos.solo»", errores);
+  if (d.solo !== undefined) deLista(d.solo, ["carpetas", "archivos", "esta"], "«datos.solo»", errores);
   if (d.filtro !== undefined) revisarFiltro(d.filtro, errores);
   if (d.periodo !== undefined) revisarPeriodo(d.periodo, errores);
 }
@@ -102,7 +103,7 @@ function revisarFiltro(f, errores) {
     soloClaves(c, CLAVES_CONDICION, n.toLowerCase(), errores);
     texto(c.campo, `El campo de ${n.toLowerCase()}`, errores);
     deLista(c.op, OPERADORES, `El op de ${n.toLowerCase()}`, errores);
-    const sinValor = c.op === "vacio" || c.op === "con_valor";
+    const sinValor = c.op === "vacio" || c.op === "con_valor" || c.op === "ultimo";
     if (sinValor && c.valor !== undefined) errores.push(`${n} («${c.op}») no lleva valor.`);
     if (!sinValor && OPERADORES.includes(c.op)) {
       if (c.valor === undefined) errores.push(`${n} no tiene valor.`);
@@ -216,12 +217,14 @@ export function validarPagina(bloques) {
 //   todo           todo lo de adentro           → aqui, todo, solo archivos
 //   tipo:<clave>   esa categoría, a fondo       → aqui, todo, categoría
 //   carpeta:<id>   lo de otra carpeta           → esa carpeta, directo
+//   esta           la carpeta abierta misma     → aqui, solo esta (paso 259)
 // Devuelve una receta válida, o null si la sección no se entiende (la misma que limpia() en secciones.js salta).
 const DE_MUESTRA = {
   carpetas: () => ({ carpeta: "aqui", profundidad: "directo", solo: "carpetas" }),
   archivos: () => ({ carpeta: "aqui", profundidad: "directo", solo: "archivos" }),
   todo: () => ({ carpeta: "aqui", profundidad: "todo", solo: "archivos" }),
   tipo: (clave) => clave && { carpeta: "aqui", profundidad: "todo", categoria: clave },
+  esta: () => ({ carpeta: "aqui", solo: "esta" }), // paso 259: la carpeta abierta misma (su cabecera, sus notas)
   carpeta: (id) => id && id !== "aqui" && { carpeta: id, profundidad: "directo" }, // «aqui» es la carpeta abierta: ninguna se llama así
 };
 const COMOS_VIEJOS = ["tarjetas", "fila", "lista", "tabla", "tablero", "calendario"]; // «tabla»: paso 246

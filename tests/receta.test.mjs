@@ -19,7 +19,7 @@ test("las maneras de verse son las del plan más «fila» (la de las vistas viej
 
 test("los mensajes son simples y dicen qué se puede", () => {
   assert.deepEqual(validarReceta({ datos: {}, como: "mosaico" }).errores,
-    ["«como» no puede ser «mosaico». Puede ser: lista, tabla, tablero, calendario, tarjetas, fila, grafico, numero, anillo."]);
+    ["«como» no puede ser «mosaico». Puede ser: lista, tabla, tablero, calendario, tarjetas, fila, grafico, numero, anillo, cabecera, notas."]);
   assert.deepEqual(validarReceta({ datos: {}, como: "lista", color: "rojo" }).errores, ["«color» no va en una receta."]);
   assert.deepEqual(validarReceta({ datos: {}, como: "lista", titulo: "a".repeat(121) }).errores, ["El título tiene 121 letras; el máximo es 120."]);
 });

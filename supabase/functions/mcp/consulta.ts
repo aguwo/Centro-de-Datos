@@ -134,6 +134,7 @@ function cumple(cosa: Cosa, { campo: nombre, op, valor }: Condicion): boolean {
     case "menor": return alguno((x) => numeroDe(x) !== null && numeroDe(x)! < (valor as number));
     case "desde": return alguno((x) => { const d = diaDe(x); return !!d && d >= (valor as string); });
     case "hasta": return alguno((x) => { const d = diaDe(x); return !!d && d <= (valor as string); });
+    case "ultimo": return true; // se mira después, entre todas (alUltimo)
     case "contiene": {
       if (simple(valor) === null) return false;
       const buscado = plano(String(valor));
@@ -141,6 +142,21 @@ function cumple(cosa: Cosa, { campo: nombre, op, valor }: Condicion): boolean {
     }
   }
   return false;
+}
+
+// Paso 259: «ultimo» deja las que tienen el valor más reciente de ese campo (el semestre que va, el último año…),
+// entre las que pasan lo demás. Números como números; textos en orden natural («2026-2» va después de «2026-1»).
+const mas = (a: unknown, b: unknown): boolean => (numeroDe(a) !== null && numeroDe(b) !== null ? numeroDe(a)! > numeroDe(b)! : String(a).localeCompare(String(b), "es", { numeric: true }) > 0);
+function alUltimo(filas: Fila[], filtro: Condicion[]): Fila[] {
+  let quedan = filas;
+  for (const { campo: nombre } of filtro.filter((c) => c.op === "ultimo")) {
+    const valor = (f: Fila) => { const v = simple(campo(f.cosa, nombre)); return typeof v === "boolean" ? null : v; };
+    const vs = quedan.map(valor).filter((v) => v !== null);
+    if (!vs.length) return [];
+    const mayor = vs.reduce((a, b) => (mas(b, a) ? b : a));
+    quedan = quedan.filter((f) => valor(f) !== null && igual(valor(f), mayor));
+  }
+  return quedan;
 }
 
 // ---------- La cosa de un registro ----------
@@ -184,7 +200,9 @@ export function consultar(datos: any, fuente: any, { hoy, aqui }: { hoy?: string
     desde = datos.carpeta;
   }
   const directo = datos.profundidad === "directo";
-  const universo = directo ? hijosDe(p, desde) : todoDentro(p, desde);
+  // Paso 259: «solo esta» es la carpeta misma (lo que dibujan la cabecera y las notas de una subpágina).
+  const esta = datos.solo === "esta";
+  const universo = esta ? (desde === null || !p.porId.has(desde) ? [] : [p.porId.get(desde)!]) : directo ? hijosDe(p, desde) : todoDentro(p, desde);
   if (datos.categoria !== undefined && p.tipo.size && !p.tipo.has(datos.categoria)) avisos.push(`No tienes la categoría «${datos.categoria}».`);
   const filtro: Condicion[] = datos.filtro ?? [];
 
@@ -203,7 +221,7 @@ export function consultar(datos: any, fuente: any, { hoy, aqui }: { hoy?: string
       if (!filtro.every((c) => cumple(cosa, c))) continue;
       filas.push({ id: n.id, nodo: n, cosa, conectadas: p.conectadas.get(n.id) ?? [] });
     }
-    return { ok: true, errores: [], avisos, de, filas };
+    return { ok: true, errores: [], avisos, de, filas: alUltimo(filas, filtro) };
   }
 
   // Registros: los de esa clase cuyo nodo está en la carpeta (o es la carpeta: la asistencia de un ramo). Desde la
@@ -222,5 +240,5 @@ export function consultar(datos: any, fuente: any, { hoy, aqui }: { hoy?: string
     if (!filtro.every((c) => cumple(cosa, c))) continue;
     filas.push({ id: r.id, registro: r, cosa, conectadas: conectadasDeRegistro(r, p) });
   }
-  return { ok: true, errores: [], avisos, de, filas };
+  return { ok: true, errores: [], avisos, de, filas: alUltimo(filas, filtro) };
 }

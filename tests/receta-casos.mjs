@@ -6,7 +6,7 @@ const conDatos = (extra) => ({ ...base, datos: { ...base.datos, ...extra } });
 const cond = (i) => ({ campo: "estado", op: "es", valor: "Hecho " + i });
 const largo = (n) => "a".repeat(n);
 
-export const COMOS = ["lista", "tabla", "tablero", "calendario", "tarjetas", "fila", "grafico", "numero", "anillo"];
+export const COMOS = ["lista", "tabla", "tablero", "calendario", "tarjetas", "fila", "grafico", "numero", "anillo", "cabecera", "notas"];
 
 export const CASOS = [
   // Cada manera de verse
@@ -58,6 +58,9 @@ export const CASOS = [
     { campo: "titulo", op: "contiene", valor: "" }, { campo: "fecha", op: "vacio" }, { campo: "fecha", op: "con_valor" },
     { campo: "listo", op: "es", valor: true }, { campo: "padre", op: "es", valor: null }] }), true],
   ["filtro no es lista", conDatos({ filtro: { campo: "estado" } }), false],
+  ["el último (paso 259)", conDatos({ filtro: [{ campo: "semestre", op: "ultimo" }] }), true],
+  ["el último con valor", conDatos({ filtro: [{ campo: "semestre", op: "ultimo", valor: "2026-2" }] }), false],
+  ["solo esta (paso 259)", conDatos({ solo: "esta" }), true],
   ["condición sin valor", conDatos({ filtro: [{ campo: "estado", op: "es" }] }), false],
   ["vacio con valor", conDatos({ filtro: [{ campo: "estado", op: "vacio", valor: 1 }] }), false],
   ["op raro", conDatos({ filtro: [{ campo: "estado", op: "like", valor: "%" }] }), false],
