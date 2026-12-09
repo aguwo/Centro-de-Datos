@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.13.23",
+    "fecha": "2026-12-09",
+    "titulo": "Ajustar cualquier vista",
+    "texto": "Cada bloque de una página tiene un «⋯» con «Ajustar la vista»: elige qué propiedades se ven (también en tarjetas y listas), muestra solo lo que quieras y ordénalo.",
+    "importancia": "destacada",
+    "foto": "novedades/v0-13-23.webp"
+  },
+  {
     "version": "0.13.22",
     "fecha": "2026-12-09",
     "titulo": "Un solo menú para tus cosas",

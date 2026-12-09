@@ -3698,3 +3698,32 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .ajustar-columnas li.oculta input::placeholder { color: var(--tenue); }
 .ajustar-columnas button.chico { min-width: var(--alto-control); min-height: var(--alto-control); }
 .pie-ajustar { display: flex; justify-content: flex-end; }
+/* Paso 265: las seis partes. */
+.dialogo-ajustar .parte-ajustar { max-height: min(520px, 60dvh); overflow-y: auto; align-content: start; }
+.pestanas-ajustar { flex-wrap: wrap; max-width: 100%; }
+.pestanas-ajustar button { padding-inline: var(--espacio-2); }
+.lista-ajustar { display: grid; gap: var(--espacio-2); }
+.lista-ajustar h4 { margin: 0; font-size: var(--letra-xs); color: var(--suave); }
+.lista-ajustar .ajustar-columnas { max-height: none; overflow: visible; }
+.formas-ajustar { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--espacio-2); }
+.formas-ajustar [aria-pressed="true"] { border-color: var(--acento); box-shadow: var(--anillo); }
+.fila-ajustar { display: grid; grid-template-columns: 1fr 1fr; gap: var(--espacio-3); }
+.campo-ajustar { display: grid; gap: var(--espacio-1); font-size: var(--letra-s); }
+.nueva-condicion { display: grid; gap: var(--espacio-2); margin: 0; padding: var(--espacio-3) 0 0; border-top: 1px solid var(--linea); }
+.nueva-condicion > button { justify-self: end; }
+.condiciones-ajustar { display: grid; gap: var(--espacio-1); margin: 0; padding: 0; list-style: none; }
+.condiciones-ajustar li { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-2); }
+.condiciones-ajustar button.chico { min-width: var(--alto-control); min-height: var(--alto-control); }
+/* El «⋯» del bloque, al final de su título. Con mouse aparece al pasar por el bloque. */
+.grupo-carpeta h4 .mas-bloque { margin: calc(var(--espacio-1) * -1) 0 calc(var(--espacio-1) * -1) auto; align-self: center; min-width: 28px; min-height: 28px; padding: 0; border: 0; border-radius: var(--radio-xs); background: none; color: var(--suave); font: inherit; letter-spacing: 0; }
+@media (hover: hover) { .grupo-carpeta h4 .mas-bloque { opacity: 0; } .grupo-carpeta:hover h4 .mas-bloque, .grupo-carpeta h4 .mas-bloque:focus-visible { opacity: 1; } .grupo-carpeta h4 .mas-bloque:hover { background: var(--resalte); color: var(--texto); } }
+/* Las propiedades elegidas, bajo cada cosa. */
+.datos-pieza { display: flex; flex-wrap: wrap; gap: 0 var(--espacio-3); min-width: 0; font-size: var(--letra-xs); font-weight: 400; text-align: left; }
+.datos-pieza > span { display: flex; gap: var(--espacio-1); min-width: 0; overflow-wrap: anywhere; }
+.datos-pieza small { color: var(--suave); }
+.fila-lista.con-datos { flex-wrap: wrap; }
+.fila-lista.con-datos > .datos-pieza { flex-basis: 100%; padding-left: var(--espacio-6); }
+.forma.con-datos { flex-wrap: wrap; }
+.forma.con-datos > .datos-pieza { flex-basis: 100%; }
+.con-lugar.con-datos > .datos-pieza { padding: 0 var(--espacio-2); }
+.tarjeta-carpeta.con-resumenes > .datos-pieza { padding: 0 var(--espacio-4) var(--espacio-3); }

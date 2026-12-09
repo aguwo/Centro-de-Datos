@@ -4,7 +4,7 @@
 // Desde el paso 250 también: ancho (1 a 4), cifra, grafico y tabla.rel (resumenes.js); desde el 251, alto (1 a 3).
 // Una sección guardada en disposiciones es { muestra, como } (paso 116) y, desde aquí, además lo que se elige
 // tocando: periodo, filtro (condiciones de receta.js), calculo ({ que, campo }) y tabla ({ orden: { col, al },
-// agrupar: col, calculos: { col: que }, columnas: { orden, ocultas, nombres } (paso 263) }). Lo que no está es «como siempre».
+// agrupar: col, calculos: { col: que }, columnas: { orden, ocultas, puestas (paso 265), nombres } (paso 263) }). Lo que no está es «como siempre».
 import { deVistaVieja, validarReceta, CALCULOS, TOPES } from "./receta.js";
 import { cifraValida, TIPOS_DE_GRAFICO } from "./resumenes.js";
 import { esMayorQue } from "./consulta.js";
@@ -129,6 +129,31 @@ export function nombreDeCondicion(c, nombre) {
   return `${nombre} ${PALABRA_DE_OP[c.op] ?? c.op}${c.valor === undefined ? "" : ` ${c.valor}`}`;
 }
 const PALABRA_DE_OP = { no_es: "no es", mayor: "mayor que", menor: "menor que", desde: "desde", hasta: "hasta", contiene: "contiene" };
+
+// ---------- «Mostrar solo», en el panel «Ajustar» (paso 265) ----------
+// Por qué se puede filtrar: las propiedades y el nombre (los resúmenes y la fórmula se calculan después de filtrar).
+export const paraFiltrar = (cols) => cols.filter((c) => c.clave === "_titulo" || !c.clave.startsWith("_"));
+const CON_Y_SIN = [["vacio", "está vacío"], ["con_valor", "tiene algo"]];
+// [[op, cómo se dice]]. En sí/no, «si» y «no» ya traen su valor.
+export function operadoresDe(col) {
+  if (col.tipo === "booleano") return [["si", "es Sí"], ["no", "es No"]];
+  if (col.tipo === "estado" || col.tipo === "seleccion") return [["es", "es"], ["no_es", "no es"], ...CON_Y_SIN];
+  if (col.tipo === "numero") return [["es", "es"], ["mayor", "es mayor que"], ["menor", "es menor que"], ...CON_Y_SIN];
+  if (col.tipo === "fecha" || col.tipo === "fecha_hora") return [["desde", "es desde"], ["hasta", "es hasta"], ["es", "es"], ...CON_Y_SIN];
+  return [["contiene", "contiene"], ["es", "es"], ["no_es", "no es"], ...CON_Y_SIN];
+}
+export const pideValor = (op) => !["si", "no", "vacio", "con_valor"].includes(op);
+// La condición de receta.js, o null si falta el valor.
+export function condicionDe(col, op, escrito = "") {
+  const campo = col.clave === "_titulo" ? "Título" : col.clave;
+  if (op === "si" || op === "no") return { campo, op: op === "si" ? "es" : "no_es", valor: true };
+  if (!pideValor(op)) return { campo, op };
+  const texto = String(escrito).trim();
+  if (!texto) return null;
+  if (col.tipo !== "numero") return { campo, op, valor: texto };
+  const valor = Number(texto.replace(",", "."));
+  return Number.isFinite(valor) ? { campo, op, valor } : null;
+}
 
 export const NOMBRE_DE_PERIODO = { todo: "Todo", hoy: "Hoy", semana: "Esta semana", mes: "Este mes", año: "Este año", desde_hoy: "De hoy en adelante" };
 

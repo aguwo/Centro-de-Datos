@@ -10,17 +10,17 @@
 import { el, datos, db, escribir, dia, avisar } from "./base.js";
 import { hoyTexto } from "./fechas.js";
 import { pieza, esCarpeta } from "./piezas.js";
+import { legible } from "./panel.js";
 import { tabla } from "./vista-tabla.js";
 import { numero, anillo as vistaAnillo, grafico } from "./vista-cifras.js";
 import { cabecera, notas } from "./vista-cosa.js";
 import { anchoDe, altoDe, MINIMO, cifraDe, cifrasDe, nombreDeCifra, esPorcentaje, graficoDe, columnasParaRepartir, TIPOS_DE_GRAFICO, POR_TIEMPO } from "./resumenes.js";
 import { menuEn } from "./menu.js";
-import { columnasDe, calculosDe, totalDe, NOMBRE_DE_CALCULO } from "./tabla.js";
+import { columnasDe, columnasDeVista, calculosDe, totalDe, valorEn, propDe, resultadoDe, ordenarPor, esDeResumen, NOMBRE_DE_CALCULO } from "./tabla.js";
 import { PERIODOS } from "./receta.js";
 import { FORMAS, dibujoDe, elegirForma } from "./galeria-formas.js";
-import { resumenesDeCategoria } from "./resumen-vista.js";
-import { conAjuste, claveDeResumen } from "./ajuste-columnas.js";
-import { deEstaVista, abrirAjustar } from "./ajustar.js";
+import { conAjuste, FIJA } from "./ajuste-columnas.js";
+import { deEstaVista, CON_PROPIEDADES } from "./ajustar.js";
 import { limpiarSecciones, topeDeVista, filtrosDe, mismaCondicion, alternarFiltro, nombreDeCondicion, NOMBRE_DE_PERIODO } from "./vista-carpeta.js";
 
 // ---------- Cómo se ve una sección ----------
@@ -30,12 +30,12 @@ const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"]; // el 
 export const COMO = {
   // Paso 251: la fila que se desliza ya no es una forma aparte: son tarjetas de alto 1.
   tarjetas: { dibujar: (cosas, extra) => {
-    const ajuste = extra?.estado?.columnas, una = (x) => pieza(x, undefined, ajuste);
-    return tarjetasAjustables(extra?.alto === 1 ? el("div", { className: "fila-seccion" }, ...cosas.map(una)) : el("div", { className: "tarjetas-seccion" },
+    const ajuste = extra?.estado?.columnas, una = conDatos("tarjetas", cosas, extra, (x) => pieza(x, undefined, ajuste));
+    return extra?.alto === 1 ? el("div", { className: "fila-seccion" }, ...cosas.map(una)) : el("div", { className: "tarjetas-seccion" },
       ...[cosas.filter(esCarpeta), cosas.filter((x) => !esCarpeta(x))].filter((xs) => xs.length)
-        .map((xs) => el("div", { className: esCarpeta(xs[0]) ? "carpetas" : "archivos" }, ...xs.map(una)))), cosas, extra);
+        .map((xs) => el("div", { className: esCarpeta(xs[0]) ? "carpetas" : "archivos" }, ...xs.map(una))));
   } },
-  lista: { dibujar: (cosas) => el("div", { className: "lista-archivos" }, ...cosas.map((x) => pieza(x, "lista"))) },
+  lista: { dibujar: (cosas, extra) => el("div", { className: "lista-archivos" }, ...cosas.map(conDatos("lista", cosas, extra))) },
   tabla: { dibujar: tabla },
   tablero: { dibujar: tablero },
   calendario: { dibujar: calendario },
@@ -48,12 +48,61 @@ export const COMO = {
   notas: { dibujar: notas, sinCuenta: true },
 };
 
+// ---------- Las propiedades de cada cosa (paso 265) ----------
+// En tarjetas se ven solos los resúmenes de las carpetas (como desde el 261); todo lo demás se elige en «Ajustar».
+export function columnasDelBloque(como, cosas, calculo) {
+  const conResumen = new Set(cosas.filter(esCarpeta).map((x) => x.tipos.clave));
+  const seVeSola = como === "tabla" ? undefined : (c) => como === "tarjetas" && esDeResumen(c.clave) && conResumen.size > 0;
+  const cols = columnasDeVista(cosas, (k) => datos.tipo.get(k), { calculo: como === "tabla" ? calculo : undefined, seVeSola });
+  return como === "tabla" ? cols : cols.filter((c) => c.clave !== "_formula");
+}
+// El texto de una propiedad de una cosa, o "".
+function textoDe(x, col) {
+  if (col.resumen) return resultadoDe(x, col)?.texto ?? "";
+  if (col.clave === "_categoria") return x.tipos.nombre;
+  const v = valorEn(x, col.clave);
+  // Si su categoría no define esa propiedad (una fecha suelta), se lee según la columna.
+  const p = propDe(x, col.clave, (k) => datos.tipo.get(k)) ?? (col.tipo === "fecha" || col.tipo === "fecha_hora" ? col : null);
+  return (p ? legible(p, v) : typeof v === "object" ? "" : String(v ?? "")) ?? "";
+}
+// La pieza de cada cosa con las propiedades elegidas debajo. La tarjeta de una carpeta ya dibuja sus resúmenes.
+// Su menú, en «Esta vista», trae lo de la propiedad donde se hizo clic (pagina.js lo pide con opcionesDeAjuste).
+function conDatos(como, cosas, extra, hacer = (x) => pieza(x, "lista")) {
+  const cols = columnasDelBloque(como, extra?.todas ?? cosas), ajuste = extra?.estado?.columnas;
+  const elegidas = conAjuste(cols, ajuste).filter((c) => !c.oculta && c.clave !== FIJA);
+  return (x) => {
+    const t = hacer(x), yaVan = como === "tarjetas" && esCarpeta(x);
+    // Un resumen que «se ve solo» es de las carpetas: en lo que no es carpeta no aparece sin pedirlo.
+    const suyas = elegidas.filter((c) => !(como === "tarjetas" && c.resumen && (yaVan || c.porDefecto))).map((c) => [c, textoDe(x, c)]).filter(([, v]) => v);
+    if (!suyas.length) return t;
+    t.classList.add("con-datos");
+    t.append(el("span", { className: "datos-pieza" }, ...suyas.map(([c, v]) => {
+      const d = el("span", {}, el("small", { textContent: c.nombre }), el("span", { textContent: v }));
+      d.dataset.col = c.clave;
+      return d;
+    })));
+    return t;
+  };
+}
+// El «Esta vista» de una forma que no es tabla (la tabla pone el suyo).
+function ajustable(caja, como, cosas, { estado, ajustar, abrirPanel, todas }) {
+  if (!ajustar) return caja;
+  const cols = columnasDelBloque(como, todas ?? cosas), ajuste = estado?.columnas;
+  caja.dataset.ajustable = "";
+  caja.opcionesDeAjuste = (x) => {
+    const r = x.closest?.("[data-col]"), col = r && conAjuste(cols, ajuste).find((c) => c.clave === r.dataset.col);
+    return deEstaVista(col, { cols, ajuste, guardar: ajustar, aqui: r, lados: ["antes", "después"] }, abrirPanel, "Propiedad");
+  };
+  return caja;
+}
+
 // Una columna por estado, en el orden de siempre (los estados raros al final).
-function tablero(cosas) {
+function tablero(cosas, extra) {
+  const una = conDatos("tablero", cosas, extra);
   const grupos = Map.groupBy(cosas, (x) => x.estado ?? "Sin estado");
   const lugar = (e) => (ESTADOS.includes(e) ? ESTADOS.indexOf(e) : ESTADOS.length);
   return el("div", { className: "tablero-seccion" }, ...[...grupos.keys()].sort((a, b) => lugar(a) - lugar(b)).map((e) =>
-    el("div", { className: "columna-seccion" }, el("h5", {}, e, el("small", { textContent: grupos.get(e).length })), ...grupos.get(e).map((x) => pieza(x, "lista")))));
+    el("div", { className: "columna-seccion" }, el("h5", {}, e, el("small", { textContent: grupos.get(e).length })), ...grupos.get(e).map(una))));
 }
 
 // Desde el lunes de esta semana, con cada cosa en su día: 2 semanas en un bloque de alto 2 y 4 en uno de alto 3
@@ -63,35 +112,16 @@ function calendario(cosas, extra) {
   const hoy = hoyTexto(), lunes = new Date(hoy + "T12:00:00");
   lunes.setDate(lunes.getDate() - (lunes.getDay() + 6) % 7);
   const dias = Array.from({ length: SEMANAS * 7 }, (_, i) => new Date(lunes.getFullYear(), lunes.getMonth(), lunes.getDate() + i).toLocaleDateString("sv-SE"));
+  const una = conDatos("calendario", cosas, extra);
   const porDia = Map.groupBy(cosas.filter((x) => dia(x.fecha)), (x) => dia(x.fecha));
   const fuera = [...porDia.keys()].filter((d) => d < dias[0] || d > dias.at(-1)).reduce((k, d) => k + porDia.get(d).length, 0);
   const sinFecha = cosas.filter((x) => !dia(x.fecha)).length;
   return el("div", {}, el("div", { className: "calendario-seccion" },
     ...["lu", "ma", "mi", "ju", "vi", "sá", "do"].map((d) => el("b", { textContent: d })),
     ...dias.map((d) => el("div", { className: "dia-seccion" + (d === hoy ? " hoy" : d < hoy ? " pasado" : "") },
-      el("small", { textContent: Number(d.slice(8)) }), ...(porDia.get(d) ?? []).map((x) => pieza(x, "lista"))))),
+      el("small", { textContent: Number(d.slice(8)) }), ...(porDia.get(d) ?? []).map(una)))),
     fuera ? el("p", { className: "fuera-seccion", textContent: `${fuera} más con fecha fuera de estas ${SEMANAS} semanas` }) : "",
     sinFecha ? el("p", { className: "fuera-seccion", textContent: `${sinFecha} sin fecha: se ven en Lista o Tabla` }) : "");
-}
-
-// Paso 263: lo que muestran las tarjetas de carpeta (sus resúmenes: nota, asistencia…) se ajusta como las columnas de
-// una tabla (las mismas claves «_res:…»). Van en el grupo «Esta vista» del menú de la tarjeta; sobre un resumen, con
-// lo de ese. pagina.js pide estas opciones con opcionesDeAjuste.
-function tarjetasAjustables(caja, cosas, { estado, ajustar, titulo = "las tarjetas" } = {}) {
-  if (!ajustar) return caja;
-  const ajuste = estado?.columnas, vistas = new Set(), cols = [];
-  for (const x of cosas.filter(esCarpeta)) for (const d of resumenesDeCategoria(x.tipos.clave)) {
-    const clave = claveDeResumen(d.clave);
-    if (!vistas.has(clave)) { vistas.add(clave); cols.push({ clave, nombre: d.nombre }); }
-  }
-  if (!cols.length) return caja;
-  const panel = (foco) => abrirAjustar({ titulo, cols, ajuste, guardar: ajustar, foco });
-  caja.dataset.ajustable = "";
-  caja.opcionesDeAjuste = (x) => {
-    const r = x.closest?.(".resumen[data-col]"), col = r && conAjuste(cols, ajuste).find((c) => c.clave === r.dataset.col);
-    return deEstaVista(col, { cols, ajuste, guardar: ajustar, aqui: r, lados: ["arriba", "abajo"] }, panel, "Resumen");
-  };
-  return caja;
 }
 
 // Un bloque ya armado (bloque.js), con su título y cuántas tiene. Si no se puede dibujar, dice por qué en su lugar.
@@ -100,9 +130,22 @@ function tarjetasAjustables(caja, cosas, { estado, ajustar, titulo = "las tarjet
 export function seccion(titulo, { cosas, como, problemas, avisos, todas }, extra, barra = "") {
   const nota = (textContent) => el("p", { className: "nada-seccion", textContent });
   const forma = COMO[como] ?? COMO.tarjetas, { resume, vacio, sinTitulo, sinCuenta } = forma;
-  const dibujo = () => el("div", { className: "dibujo-bloque" }, cosas.length || vacio ? forma.dibujar(cosas, { ...extra, todas: todas ?? cosas }) : nota(todas?.length ? "Nada con el filtro o el período elegido." : "Nada todavía."));
+  const con = { ...extra, todas: todas ?? cosas };
+  // Paso 265: en el orden elegido en «Ajustar» (la tabla ordena sola).
+  const col = como !== "tabla" && CON_PROPIEDADES.includes(como) && extra?.estado?.orden
+    && columnasDelBloque(como, con.todas).find((c) => c.clave === extra.estado.orden.col);
+  const ordenadas = col ? ordenarPor(cosas, col, extra.estado.orden.al) : cosas;
+  const dibujada = () => {
+    const x = forma.dibujar(ordenadas, con);
+    return como !== "tabla" && CON_PROPIEDADES.includes(como) ? ajustable(x, como, ordenadas, con) : x;
+  };
+  const dibujo = () => el("div", { className: "dibujo-bloque" }, cosas.length || vacio ? dibujada() : nota(todas?.length ? "Nada con el filtro o el período elegido." : "Nada todavía."));
+  // Paso 265: «⋯» del bloque, también cuando quedó vacío (si el filtro lo escondió todo, por aquí se quita).
+  const mas = extra?.menu && el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${titulo}»`, title: "Ajustar este bloque",
+    ariaHasPopup: "menu", onclick: (e) => { e.stopPropagation(); extra.menu(e); } });
+  if (mas) mas.dataset.celda = `${extra.llave}|barra|mas`;
   return el("section", { className: "grupo-carpeta" + (resume ? " de-resumen" : "") + (sinTitulo ? " sin-titulo" : ""), ariaLabel: sinTitulo ? titulo : null },
-    sinTitulo && !problemas.length ? "" : el("h4", {}, titulo, problemas.length || resume || sinCuenta ? "" : el("small", { textContent: cosas.length })),
+    sinTitulo && !problemas.length ? "" : el("h4", {}, titulo, problemas.length || resume || sinCuenta ? "" : el("small", { textContent: cosas.length }), mas || ""),
     ...(problemas.length ? problemas.map(nota) : resume ? [...avisos.map(nota), dibujo(), barra] : [barra, ...avisos.map(nota), dibujo()]));
 }
 
@@ -115,7 +158,8 @@ export function seccion(titulo, { cosas, como, problemas, avisos, todas }, extra
 // editando: { muestras, quitar } (muestras: [[valor, nombre]]), o nada si no se está editando.
 export function barraDeBloque(s, { todas, cosas, llave, cambiar, editando }) {
   const cols = columnasDe(todas, (clave) => datos.tipo.get(clave));
-  const nombreDe = (clave) => cols.find((c) => c.clave === clave)?.nombre ?? clave;
+  const conNombre = columnasDeVista(todas, (clave) => datos.tipo.get(clave)); // también las de cada categoría
+  const nombreDe = (clave) => conNombre.find((c) => c.clave === (clave === "Título" ? FIJA : clave))?.nombre ?? clave;
   const marcar = (boton, que) => { boton.dataset.celda = `${llave}|barra|${que}`; return boton; };
 
   const chip = (que, texto, puesto, opciones) => marcar(el("button", { type: "button", className: "chip-bloque" + (puesto ? " puesto" : ""),

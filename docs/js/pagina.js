@@ -11,7 +11,9 @@ import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { mostrarPanel, formulario } from "./panel.js";
 import { cabe } from "./acciones.js";
-import { seccion, barraDeBloque, vistaDe, guardarVista, borrarVistaDeCarpeta } from "./secciones.js";
+import { seccion, barraDeBloque, vistaDe, guardarVista, borrarVistaDeCarpeta, columnasDelBloque } from "./secciones.js";
+import { abrirAjustar } from "./ajustar.js";
+import { columnasDeRelacion } from "./vista-tabla.js";
 import { FORMAS, galeriaNueva } from "./galeria-formas.js";
 import { hacerMovibles, rejilla } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
@@ -136,6 +138,11 @@ export function paginaCarpeta(v, ctx) {
   let secciones = []; // las del último dibujo
   let mover = () => {}, tamano = () => {}; // los pone cada dibujo (dependen de la carpeta)
   let ajustarColumnas = () => {}; // paso 263: el panel «Ajustar» queda abierto entre dibujos; guarda con lo del último
+  let guardar = () => {}; // el guardarCambio del último dibujo
+  let abrirPanel = () => {}; // paso 265: (i, parte, foco), con las secciones del último dibujo
+  // Lo que ofrece un bloque entero: su «⋯» y el clic derecho fuera de las cosas.
+  const delBloque = (i) => [{ texto: "Ajustar la vista…", hacer: () => abrirPanel(i, "diseno") },
+    { texto: "Mostrar solo…", hacer: () => abrirPanel(i, "mostrar-solo") }, { texto: "Ordenar…", hacer: () => abrirPanel(i, "ordenar") }];
   const editando = () => !!ctx.editandoVista;
 
   // Un toque abre: una carpeta, su página (o su subpágina, paso 259; o Archivos, si no cuelga de ninguna página); lo
@@ -168,10 +175,11 @@ export function paginaCarpeta(v, ctx) {
   v.oncontextmenu = (e) => {
     if (e.target.closest("input, textarea, select")) return;
     if (editando() && cuerpo.contains(e.target)) return e.preventDefault(); // mantener el dedo levanta el bloque
-    const n = nodoDe(e)?.n;
-    if (!n) return;
-    // Paso 264: el menú de la cosa; en una tabla o unas tarjetas, «Esta vista» trae lo de la columna donde se hizo.
-    menuEn(e, opcionesDe(n, { vista: e.target.closest("[data-ajustable]")?.opcionesDeAjuste?.(e.target) }));
+    const n = nodoDe(e)?.n, i = e.target.closest(".grupo-carpeta[data-i]")?.dataset.i;
+    if (!n) return i !== undefined && cuerpo.contains(e.target) ? menuEn(e, delBloque(Number(i))) : undefined;
+    // Paso 264: el menú de la cosa. Paso 265: en todo bloque, «Esta vista» (con lo de la propiedad donde se hizo clic).
+    const suyas = e.target.closest("[data-ajustable]")?.opcionesDeAjuste?.(e.target);
+    menuEn(e, opcionesDe(n, { vista: suyas?.length ? suyas : i === undefined ? undefined : [{ texto: "Ajustar la vista…", hacer: () => abrirPanel(Number(i)) }] }));
   };
   const movibles = hacerMovibles(cuerpo, { activo: editando, seccionDe: (i) => secciones[i],
     mover: (orden, i) => mover(orden, i), tamano: (i, cambio) => tamano(i, cambio), redibujar: () => ctx.cambiar({}) });
@@ -262,6 +270,22 @@ export function paginaCarpeta(v, ctx) {
       const tabla = columnas ? { ...resto, columnas } : resto;
       guardarCambio(i, { tabla: Object.keys(tabla).length ? tabla : null });
     };
+    abrirPanel = (i, parte, foco) => {
+      const s = secciones[i];
+      if (!s) return;
+      // Las columnas salen de lo que muestra sin filtro ni período, para que no cambien al filtrar.
+      const info = (x) => {
+        const receta = recetaDe({ muestra: x.muestra, como: x.como, categoria: x.categoria });
+        const todas = receta ? [...armarBloque(receta, datos, { hoy: hoyTexto(), aqui: n.id }).cosas] : [];
+        const rel = x.como === "tabla" ? columnasDeRelacion(x.tabla?.rel, todas) : [];
+        return { titulo: x.titulo ?? tituloDe(x.muestra), todas, cols: [...columnasDelBloque(x.como, todas, x.calculo), ...rel] };
+      };
+      // guardarCambio es el del último dibujo: se pide de nuevo cada vez.
+      // Con el panel abierto se puede ir atrás a otra página: ahí no se guarda nada, se cierra.
+      const carpeta = n.id;
+      const d = abrirAjustar({ s, info, parte, foco, cambiar: (cambio) => (ctx.carpeta === carpeta ? guardar(i, cambio) : d.close()) });
+    };
+    guardar = guardarCambio;
     // Moverlo y estirarlo (con el puntero o el teclado) solo pasa editando: va al borrador.
     mover = (orden, i, conTeclado) => {
       const nuevas = orden.map((k) => secciones[k]);
@@ -292,7 +316,8 @@ export function paginaCarpeta(v, ctx) {
         editando: enEdicion && { muestras, quitar: () => { enfocar = Math.min(i, secciones.length - 2); ctx.cambiar({ editandoVista: secciones.filter((_, k) => k !== i) }); } } });
       const bloque = seccion((s.titulo ?? tituloDe(s.muestra)), { ...b, cosas, todas: sinChips.cosas },
         { llave, s, calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s),
-          ajustar: previa ? false : (columnas, mas) => ajustarColumnas(i, columnas, mas), titulo: s.titulo ?? tituloDe(s.muestra) }, barra);
+          ajustar: previa ? false : (columnas, mas) => ajustarColumnas(i, columnas, mas),
+          abrirPanel: (parte, foco) => abrirPanel(i, parte, foco), menu: previa || enEdicion ? null : (e) => menuEn(e, delBloque(i)) }, barra);
       Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s) });
       if (enEdicion && !previa) {
         bloque.tabIndex = 0;

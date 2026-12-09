@@ -1,6 +1,7 @@
 // Paso 263: cómo se ven las columnas de una vista (tabla o tarjetas): su orden, cuáles se esconden y otro nombre.
 // Se guarda por vista, con el orden y los grupos (tabla.columnas de la sección, paso 248):
-//   { orden: [clave], ocultas: [clave], nombres: { clave: "otro nombre" } }
+//   { orden: [clave], ocultas: [clave], puestas: [clave], nombres: { clave: "otro nombre" } }
+// Paso 265: una columna con porDefecto: false (una propiedad en una tarjeta) no se ve salvo que esté en «puestas».
 // Lo que no está es «como siempre». Una columna nueva (una propiedad o un resumen que aparece después) se suma al final;
 // una que ya no está se salta, pero su ajuste queda por si vuelve. El nombre («_titulo») va siempre primero y no se esconde:
 // es por donde se abre cada cosa. Sin DOM: se prueba en tests/ajuste-columnas.test.mjs.
@@ -19,9 +20,11 @@ export function ajusteLimpio(a) {
   const nombres = Object.entries(esObjeto(a.nombres) ? a.nombres : {})
     .filter(([c, n]) => esClave(c) && typeof n === "string" && n.trim()).slice(0, MAXIMO)
     .map(([c, n]) => [c, n.trim().slice(0, LARGO_NOMBRE)]);
+  const puestas = claves(a.puestas).filter((c) => c !== FIJA);
   const limpio = {};
   if (orden.length) limpio.orden = orden;
   if (ocultas.length) limpio.ocultas = ocultas;
+  if (puestas.length) limpio.puestas = puestas;
   if (nombres.length) limpio.nombres = Object.fromEntries(nombres);
   return Object.keys(limpio).length ? limpio : undefined;
 }
@@ -29,22 +32,26 @@ export function ajusteLimpio(a) {
 // Todas las columnas en el orden elegido, cada una con su nombre (el de siempre en deSiempre) y si está oculta.
 // cols: [{ clave, nombre, ... }] (tabla.js). Devuelve copias: lo demás de cada columna sigue igual.
 export function conAjuste(cols, a) {
-  const { orden = [], ocultas = [], nombres = {} } = a ?? {};
+  const { orden = [], ocultas = [], puestas = [], nombres = {} } = a ?? {};
   const lugar = (c) => (c.clave === FIJA ? -1 : orden.includes(c.clave) ? orden.indexOf(c.clave) : orden.length);
   // sort es estable: las que no tienen lugar guardado quedan al final, en su orden de siempre.
   return [...cols].sort((x, y) => lugar(x) - lugar(y)).map((c) => ({ ...c, deSiempre: c.nombre, nombre: Object.hasOwn(nombres, c.clave) ? nombres[c.clave] : c.nombre,
-    oculta: c.clave !== FIJA && ocultas.includes(c.clave) }));
+    oculta: c.clave !== FIJA && (c.porDefecto === false ? !puestas.includes(c.clave) : ocultas.includes(c.clave)) }));
 }
 export const visibles = (cols, a) => conAjuste(cols, a).filter((c) => !c.oculta);
 
 // Cada cambio devuelve el ajuste nuevo (sin lo vacío), listo para guardar; undefined es «como siempre».
 const sinVacio = (a) => ajusteLimpio(a);
 
-export function esconder(a, clave) {
+// porDefecto: si la columna se ve sin haber elegido nada. Esconder una que no, solo la saca de «puestas» (así una tarjeta
+// no le esconde la columna a la tabla, si el bloque cambia de forma).
+const sin = (xs, clave) => (xs ?? []).filter((c) => c !== clave);
+export function esconder(a, clave, porDefecto = true) {
   if (clave === FIJA) return sinVacio(a);
-  return sinVacio({ ...a, ocultas: [...(a?.ocultas ?? []).filter((c) => c !== clave), clave] });
+  return sinVacio({ ...a, puestas: sin(a?.puestas, clave), ...(porDefecto && { ocultas: [...sin(a?.ocultas, clave), clave] }) });
 }
-export const mostrar = (a, clave) => sinVacio({ ...a, ocultas: (a?.ocultas ?? []).filter((c) => c !== clave) });
+export const mostrar = (a, clave, porDefecto = true) =>
+  sinVacio({ ...a, ocultas: sin(a?.ocultas, clave), ...(!porDefecto && { puestas: [...sin(a?.puestas, clave), clave] }) });
 
 // Un nombre vacío o igual al de siempre vuelve al de siempre.
 export function renombrar(a, clave, nombre, deSiempre) {
@@ -57,7 +64,7 @@ export function renombrar(a, clave, nombre, deSiempre) {
 // Mover una columna un lugar (paso -1 a la izquierda, 1 a la derecha) entre las que se ven: salta las ocultas.
 // El nombre no se mueve ni se pasa por encima. Se guarda el orden de todas (también las ocultas), sin el nombre.
 export function mover(a, cols, clave, paso) {
-  const todas = conAjuste(cols, a).map((c) => c.clave), ocultas = new Set(a?.ocultas ?? []);
+  const con = conAjuste(cols, a), todas = con.map((c) => c.clave), ocultas = new Set(con.filter((c) => c.oculta).map((c) => c.clave));
   const i = todas.indexOf(clave);
   if (i < 0 || clave === FIJA) return sinVacio(a);
   let j = i + paso;

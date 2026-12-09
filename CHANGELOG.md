@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 264, el 8 de diciembre de 2026.
+Pasos 242 a 265, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.23 · 9 de diciembre de 2026 · Ajustar cualquier vista
+
+- Cada bloque de una página tiene un «⋯» con **Ajustar la vista**, y también se llega con clic derecho. El panel es el mismo en todas las formas, con seis partes: Diseño, Propiedades, Mostrar solo, Ordenar, Agrupar y Abrir en.
+- **Propiedades**: tarjetas, listas, «Por etapa» y calendario muestran las que elijas. En una tabla con varias categorías puedes sumar las de cada una.
+- **Mostrar solo**: condiciones sobre cualquier propiedad (contiene, es, mayor que, desde una fecha…) y el período.
+- **Ordenar** funciona en todas las formas que muestran cosa por cosa.
+- Agrupar en otras formas que la tabla, y elegir dónde se abre la ficha, llegan en el paso siguiente.
 
 ### v0.13.22 · 9 de diciembre de 2026 · Un solo menú para tus cosas
 

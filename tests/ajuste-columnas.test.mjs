@@ -81,3 +81,21 @@ test("un nombre heredado (constructor, toString) no reemplaza el de siempre", ()
   const [c] = conAjuste([{ clave: "constructor", nombre: "Constructor" }], { nombres: {} });
   assert.equal(c.nombre, "Constructor");
 });
+
+test("paso 265: una propiedad que no se ve sola se pide en «puestas», y quitarla no la esconde en la tabla", () => {
+  const cols = [{ clave: "_titulo", nombre: "Nombre", porDefecto: false }, { clave: "nota", nombre: "Nota", porDefecto: false }, { clave: "_res:prom", nombre: "Promedio", porDefecto: true }];
+  const ven = (a) => visibles(cols, a).map((c) => c.clave);
+  assert.deepEqual(ven(undefined), ["_titulo", "_res:prom"]);
+  const con = mostrar(undefined, "nota", false);
+  assert.deepEqual(con, { puestas: ["nota"] });
+  assert.deepEqual(ven(con), ["_titulo", "nota", "_res:prom"]);
+  assert.equal(esconder(con, "nota", false), undefined);
+  assert.deepEqual(ven(esconder(con, "_res:prom", true)), ["_titulo", "nota"]);
+  // Mostrarla en tarjetas también la saca de las escondidas de la tabla.
+  assert.deepEqual(mostrar({ ocultas: ["nota"] }, "nota", false), { puestas: ["nota"] });
+});
+
+test("paso 265: «puestas» y el orden sobreviven a guardar y volver a leer", () => {
+  const s = { muestra: "todo", como: "tarjetas", tabla: { orden: { col: "nota", al: -1 }, columnas: { puestas: ["nota"] } } };
+  assert.deepEqual(limpiarSecciones(JSON.parse(JSON.stringify([s]))), [s]);
+});

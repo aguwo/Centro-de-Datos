@@ -1,7 +1,7 @@
 // Paso 246 (B1b): columnas, orden, grupos y totales de la vista tabla.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { columnasDe, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, propDe, terminoNuevo, soloElDia } from "../docs/js/tabla.js";
+import { usarResumenes, columnasDe, columnasDeVista, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, propDe, terminoNuevo, soloElDia } from "../docs/js/tabla.js";
 import { deVistaVieja } from "../docs/js/receta.js";
 
 const tipos = new Map([
@@ -108,4 +108,23 @@ test("las propiedades de resumen son columnas que se ordenan y se miden como cua
   } finally {
     usarResumenes({ defs: () => [], resultado: () => null });
   }
+});
+
+test("paso 265: con varias categorías, las propiedades de cada una se pueden pedir, agrupadas", () => {
+  const tipos = { a: { nombre: "Libro", propiedades: [{ clave: "autor", nombre: "Autor", tipo: "texto" }, { clave: "anio", nombre: "Año", tipo: "numero" }] },
+    b: { nombre: "Disco", propiedades: [{ clave: "autor", nombre: "Autor", tipo: "texto" }, { clave: "sello", nombre: "Sello", tipo: "texto" }] } };
+  const cosas = [{ id: "1", titulo: "x", tipos: { clave: "a" } }, { id: "2", titulo: "y", tipos: { clave: "b" } }];
+  const cols = columnasDeVista(cosas, (k) => tipos[k]);
+  assert.deepEqual(cols.filter((c) => c.porDefecto).map((c) => c.clave), ["_titulo", "_categoria"]);
+  assert.deepEqual(cols.filter((c) => c.grupo).map((c) => [c.grupo, c.clave]), [["Libro", "autor"], ["Libro", "anio"], ["Disco", "sello"]]);
+  assert.ok(columnasDeVista([cosas[0]], (k) => tipos[k]).every((c) => c.porDefecto && !c.grupo));
+});
+
+test("paso 265: con varias categorías, un resumen que se ve solo en tarjetas se puede esconder", () => {
+  usarResumenes({ defs: (k) => (k === "a" ? [{ clave: "nota", nombre: "Nota" }] : []), resultado: () => null });
+  const cosas = [{ id: "1", tipos: { clave: "a" } }, { id: "2", tipos: { clave: "b" } }];
+  const res = (opciones) => columnasDeVista(cosas, () => ({ propiedades: [] }), opciones).find((c) => c.clave === "_res:nota");
+  assert.equal(res({ seVeSola: (c) => c.clave.startsWith("_res:") }).porDefecto, true);
+  assert.equal(res().porDefecto, false); // en la tabla se pide
+  usarResumenes({ defs: () => [], resultado: () => null });
 });

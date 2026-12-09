@@ -10,13 +10,13 @@ import { icono } from "./dibujos.js";
 import { iconoDe } from "./formas.js";
 import { colorDeCosa } from "./piezas.js";
 import { conHoraISO, horaDecimal, hoyTexto } from "./fechas.js";
-import { columnasDe, propDe, valorEn, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, NOMBRE_DE_CALCULO,
+import { columnasDeVista, propDe, valorEn, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, NOMBRE_DE_CALCULO,
   terminoNuevo, soloElDia, resultadoDe } from "./tabla.js";
 import { resumenesDeCategoria, hayFilaPropia, guardarResumenes, valorDibujado } from "./resumen-vista.js";
 import { resumenDeColumna, conResumen } from "./resumen.js";
 import { columnaDeRelacion, relacionesDe, resumenesDe, relacionNueva, nombreDeRelacion, cifraLegible } from "./resumenes.js";
 import { conAjuste } from "./ajuste-columnas.js";
-import { opcionesDeColumna, deEstaVista, abrirAjustar } from "./ajustar.js";
+import { opcionesDeColumna, deEstaVista } from "./ajustar.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { botonMas } from "./menu.js";
 
@@ -28,6 +28,10 @@ function menuDe(e, opciones) {
   menuEn(e, opciones.map((o) => (o?.hacer ? { ...o, hacer: () => { boton.focus(); o.hacer(); } } : o)));
 }
 // Lo de adentro, a cualquier profundidad, con lo de otras personas de un proyecto compartido (datos.todos), como su avance.
+export function columnasDeRelacion(rel = [], cosas) {
+  const fuente = { dentro: dentroDeTodo(), conexiones: datos.conexiones, nodo: (id) => datos.nodo.get(id) };
+  return rel.map((r) => columnaDeRelacion(r, cosas, fuente, tipoDeClave, hoyTexto()));
+}
 function dentroDeTodo() {
   const hijos = Map.groupBy(datos.todos ?? datos.nodos, (x) => datos.padre.get(x.id) ?? x.padre_id);
   const de = (id, vistos = new Set()) => (hijos.get(id) ?? []).filter((x) => !vistos.has(x.id) && vistos.add(x.id)).flatMap((x) => [x, ...de(x.id, vistos)]);
@@ -84,19 +88,19 @@ const seCambiaAqui = (p, v) => p.tipo !== "dias_semana" && (v === null || v === 
 // estado: { orden: { col, al }, agrupar: col, calculos: { col: que } }, lo que elegiste en esta tabla (se guarda con
 // la vista, paso 248). elegir(estado nuevo) lo guarda; llave la distingue de otras tablas; redibujar() la vuelve a armar.
 // Paso 263: estado.columnas es el ajuste de las columnas (ajuste-columnas.js); ajustar(columnas) lo guarda con el estado
-// de ese momento (el panel «Ajustar» sigue abierto mientras la tabla se redibuja) y titulo es el del bloque.
-export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, llave = "", calculo, redibujar = () => {}, ajustar, titulo = "la tabla" } = {}) {
+// de ese momento. abrirPanel(parte, clave) abre «Ajustar» (paso 265).
+export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, llave = "", calculo, redibujar = () => {}, ajustar, abrirPanel = () => {} } = {}) {
   const hoy = hoyTexto();
   // Paso 250: las columnas de relación que agregaste (lo de adentro o lo conectado), después de las propias.
   const fuente = { dentro: dentroDeTodo(), conexiones: datos.conexiones, nodo: (id) => datos.nodo.get(id) };
   const rel = estado.rel ?? [];
-  const base = [...columnasDe(cosas, tipoDeClave, calculo), ...rel.map((r) => columnaDeRelacion(r, cosas, fuente, tipoDeClave, hoy))];
+  const base = [...columnasDeVista(cosas, tipoDeClave, { calculo }), ...columnasDeRelacion(rel, cosas)];
   // Paso 263: en el orden elegido y con su nombre; las escondidas no se dibujan. Esconder la columna por la que se ordena
   // o se agrupa quita el orden o los grupos (si no, no quedaría ningún título para verlo ni quitarlo).
   const ajuste = estado.columnas, todas = conAjuste(base, ajuste), cols = todas.filter((c) => !c.oculta);
   const conAjustes = ajustar !== false;
   const guardarAjuste = (columnas) => {
-    const ocultas = columnas?.ocultas ?? [], mas = {};
+    const ocultas = conAjuste(base, columnas).filter((c) => c.oculta).map((c) => c.clave), mas = {};
     if (estado.orden?.col && ocultas.includes(estado.orden.col)) mas.orden = null;
     if (estado.agrupar && ocultas.includes(estado.agrupar)) mas.agrupar = null;
     return ajustar ? ajustar(columnas, mas) : guardarEleccion({ ...estado, ...mas, columnas });
@@ -133,7 +137,6 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
 
   // Paso 263: lo de cada columna (cambiar el nombre, esconder, mover, «Más opciones…»). Al esconderla, el teclado pasa
   // al título de al lado, que sigue ahí después de redibujar.
-  const abrirPanel = (foco) => abrirAjustar({ titulo, cols: base, ajuste, guardar: guardarAjuste, foco });
   const paraColumna = (col, aqui) => ({ cols: base, ajuste, guardar: guardarAjuste, aqui,
     antesDeEsconder: () => {
       const i = cols.indexOf(col), vecina = cols[i + 1] ?? cols[i - 1];
@@ -141,7 +144,7 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
     } });
   // entre: lo que va entre lo de la columna y «Más opciones…» (lo de su categoría).
   const delTitulo = (col, aqui, entre = []) => [...(conAjustes ? opcionesDeColumna(col, paraColumna(col, aqui)) : []), ...(entre.length ? ["-", ...entre] : []),
-    ...(conAjustes ? ["-", { texto: "Más opciones…", hacer: () => abrirPanel(col.clave) }] : [])];
+    ...(conAjustes ? ["-", { texto: "Más opciones…", hacer: () => abrirPanel("propiedades", col.clave) }] : [])];
   const encabezado = (col) => {
     const al = por === col ? estado.orden.al : 0;
     const texto = col.nombre + (al ? (al > 0 ? " ▴" : " ▾") : "") + (grupo === col ? " · agrupado" : "");
