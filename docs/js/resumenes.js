@@ -4,7 +4,7 @@
 // Una cifra es { que, campo }. Un gráfico es { tipo: barras | tiempo | dona, por, que: cuantos | total, campo }.
 // Una columna de relación es { id, de: "adentro" | "<relación>" | "entra:<relación>", categoria?, que, campo? }.
 import { calcular, cosaDe, diaDe } from "./formulas.js";
-import { agrupar, numeroLegible, valorEn } from "./tabla.js";
+import { agrupar, numeroLegible, valorEn, esDeResumen } from "./tabla.js";
 
 // ---------- El tamaño ----------
 // Cuántos de los 4 espacios de la cuadrícula ocupa un bloque (ancho 1–4) y cuántas filas (alto 1–3, paso 251): el suyo
@@ -61,7 +61,8 @@ export function nombreDeCifra({ que, campo }, cols) {
 }
 // Lo que se puede elegir con estas cosas y sus columnas (tabla.js columnasDe).
 export function cifrasDe(cosas, cols, tipoDe) {
-  const de = (tipo, ques) => cols.filter((c) => !c.clave.startsWith("_") && tipo.includes(c.tipo)).flatMap((c) => ques.map((que) => ({ que, campo: c.clave })));
+  // Paso 261: los resúmenes de la categoría (nota, asistencia…) también se pueden promediar, sumar o comparar.
+  const de = (tipo, ques) => cols.filter((c) => (!c.clave.startsWith("_") || esDeResumen(c.clave)) && tipo.includes(c.tipo)).flatMap((c) => ques.map((que) => ({ que, campo: c.clave })));
   return [{ que: "cuantos" }, ...(cosas.some((n) => conEstado(n, tipoDe)) ? [{ que: "hecho" }] : []),
     ...de(["numero"], ["total", "promedio", "min", "max"]), ...de(["booleano"], ["porcentaje"]), ...de(["fecha", "fecha_hora"], ["dias_que_faltan"])];
 }

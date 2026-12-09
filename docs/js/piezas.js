@@ -3,8 +3,9 @@
 //   carpeta  lo que puede contener cosas (su tipo tiene "contiene") o cualquier nodo al que ya le metiste algo.
 //   archivo  todo lo demás.
 import { el, datos, colorDe, colorDeProyecto, porOrden } from "./base.js";
-import { icono } from "./dibujos.js";
+import { icono, portada } from "./dibujos.js";
 import { formaDe, iconoDe } from "./formas.js";
+import { resumenesDeCosa, valorDibujado } from "./resumen-vista.js";
 
 // ---------- El árbol ----------
 // Lo que hay directo dentro de cada carpeta (null = la raíz: lo que no está dentro de nada).
@@ -46,9 +47,21 @@ export const resumen = (id) => [cuantas(carpetasDe(id).length, "carpeta", "carpe
 // Buscando, cada cosa dice dónde está (su caja), porque puede venir de más adentro.
 export const donde = (x, buscando) => (buscando ? datos.nodo.get(datos.padre.get(x.id))?.titulo : null);
 
+// Paso 261: lo que su categoría resume (nota, asistencia, % hecho…), hasta 3, bajo el nombre. Sin resúmenes, nada.
+const EN_TARJETA = 3;
+function resumenesDeTarjeta(x) {
+  const rs = resumenesDeCosa(x).slice(0, EN_TARJETA);
+  // Spans, no una lista: la tarjeta es un botón y ahí solo cabe texto corrido.
+  return rs.length ? el("span", { className: "resumenes-tarjeta" }, ...rs.map((r) => el("span", { className: "resumen" + (r.tono ? " alerta" : "") },
+    el("small", { textContent: r.def.nombre }), valorDibujado(r)))) : null;
+}
+// Con resúmenes la carpeta lleva portada: su ícono (el suyo o el de su categoría) con el color de su carpeta, y su foto si tiene.
 export function tarjetaCarpeta(x, buscando) {
-  const t = el("button", { className: "tarjeta-carpeta", tabIndex: -1 }, icono(iconoDe(x)), el("b", { textContent: x.titulo }),
-    el("small", { textContent: [donde(x, buscando) ?? x.tipos.nombre, resumen(x.id)].join(" · ") }));
+  const resumenes = resumenesDeTarjeta(x);
+  const cabeza = resumenes ? portada(iconoDe(x), colorDeCarpeta(x), "lisa", x.props?.portada) : icono(iconoDe(x));
+  const nombre = el("b", { textContent: x.titulo }), detalle = el("small", { textContent: [donde(x, buscando) ?? x.tipos.nombre, resumen(x.id)].join(" · ") });
+  const t = el("button", { className: "tarjeta-carpeta" + (resumenes ? " con-resumenes" : ""), tabIndex: -1 }, cabeza,
+    ...(resumenes ? [el("span", { className: "cuerpo-tarjeta" }, nombre, detalle, resumenes)] : [nombre, detalle]));
   t.dataset.id = x.id;
   t.style.setProperty("--c", colorDeCarpeta(x));
   t.classList.toggle("bandeja", esBandeja(x) && hijosDe(x.id).length > 0); // tiene cosas por ordenar: se nota
