@@ -19,7 +19,7 @@ Pasos 242 a 259, el 8 de diciembre de 2026.
 - Páginas (Fase 1, B4b): una carpeta que cuelga de una página se abre como página hija (`#pagina:<id>`), no en Archivos. Arriba lleva el camino desde la página y «← Volver»; el atrás del navegador también vuelve. En la barra lateral queda marcada la página de la que cuelga. Sirve para cualquier carpeta.
 - Formas nuevas para la carpeta misma (origen «Esta carpeta», `solo: "esta"`): «Cabecera» (portada y datos, con «Editar datos») y «Notas» (su texto, con «Editar»).
 - Filtro nuevo «el último» (`op: "ultimo"`): deja solo las cosas con el valor más alto de un campo (el último semestre). También en el MCP.
-- Vistas de fábrica por categoría: un ramo trae su cabecera, evaluaciones (tabla por fecha, sin las que se repiten), tareas pendientes, syllabus y lo demás. Una carpeta con ramos adentro trae «Tus ramos» con «el último» semestre, lo que viene, las próximas evaluaciones y las tareas de cada ramo del último semestre. La Universidad ya no está escrita aparte en el código de las páginas.
+- Vistas de fábrica por categoría: un ramo trae su cabecera, evaluaciones (tabla por fecha, sin las que se repiten), tareas pendientes, syllabus y lo demás. Una carpeta con ramos adentro trae «Tus ramos» con «el último» semestre, lo que viene, las próximas evaluaciones, las tareas de cada ramo del último semestre y, debajo, sus otras secciones de siempre. Mientras editas la página, el camino de arriba queda apagado (salir botaría el borrador). La Universidad ya no está escrita aparte en el código de las páginas.
 - Las notas largas se desplazan dentro de su bloque (las filas de la página tienen alto fijo).
 - La función `mcp` se publica aparte (`supabase functions deploy mcp`). Sin SQL.
 

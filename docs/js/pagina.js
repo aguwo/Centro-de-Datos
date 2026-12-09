@@ -144,7 +144,8 @@ export function paginaCarpeta(v, ctx) {
 
   // Un toque abre: una carpeta, su página (o su subpágina, paso 259; o Archivos, si no cuelga de ninguna página); lo
   // demás, su ficha.
-  const abrir = (x) => x && (!esCarpeta(x) ? mostrarPanel(x.id) : esPagina(x.id) ? abrirPagina(x.id) : caminoDe(x.id) ? abrirSubpagina(x.id) : verEnArchivos(x.id));
+  // Siempre con su entrada en el historial: el atrás vuelve a esta página, también si la tocada es otra página.
+  const abrir = (x) => x && (!esCarpeta(x) ? mostrarPanel(x.id) : caminoDe(x.id) ? abrirSubpagina(x.id) : verEnArchivos(x.id));
   const nodoDe = (e) => { const item = e.target.closest("[data-id]"); return item && { item, n: datos.nodo.get(item.dataset.id) }; };
   cuerpo.onclick = (e) => {
     if (editando()) return; // editando, el contenido no se abre (los bloques se mueven)
@@ -220,11 +221,12 @@ export function paginaCarpeta(v, ctx) {
       secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { if (guardarVista(n, "tipo", sinMarca(ctx.editandoVista)) === false) return; salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
       suya && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", hacer: () => { guardarVista(n, suya.de, null); salir(); } },
     ].filter(Boolean));
-    // Paso 259: en una subpágina, arriba «← Volver» y el camino desde la página (cada una se puede tocar).
+    // Paso 259: en una subpágina, arriba «← Volver» y el camino desde la página (cada una se puede tocar). Editando
+    // quedan apagados: salir de la página bota el borrador sin preguntar.
     const arriba = camino.slice(0, -1).map((id) => datos.nodo.get(id)).filter(Boolean);
     const migas = arriba.length ? el("nav", { className: "migas-pagina ruta-carpeta", ariaLabel: "Dónde estás" },
-      el("button", { type: "button", className: "volver-pagina", textContent: "← Volver", onclick: () => volverA(arriba.at(-1).id) }),
-      ...arriba.flatMap((x) => [el("button", { type: "button", textContent: x.titulo, onclick: () => abrirSubpagina(x.id) }), el("span", { ariaHidden: "true", textContent: "›" })]),
+      el("button", { type: "button", className: "volver-pagina", textContent: "← Volver", disabled: enEdicion, onclick: () => volverA(arriba.at(-1).id) }),
+      ...arriba.flatMap((x) => [el("button", { type: "button", textContent: x.titulo, disabled: enEdicion, onclick: () => abrirSubpagina(x.id) }), el("span", { ariaHidden: "true", textContent: "›" })]),
       el("b", { ariaCurrent: "page", textContent: n.titulo })) : "";
     cabeza.replaceChildren(migas,
       insignia(iconoDe(n), colorDeCarpeta(n), "grande"),

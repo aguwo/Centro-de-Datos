@@ -101,15 +101,22 @@ const ramo = (id, titulo, semestre) => ({ id, titulo, clave: "ramo", props: seme
 test("una carpeta con ramos adentro: ramos del último semestre, lo que viene, evaluaciones y tareas de cada ramo", () => {
   const adentro = [ramo("r0", "Álgebra", "2026-1"), ramo("r1", "Cálculo", "2026-2"), { id: "x", titulo: "Otra", clave: "area", props: {} }, ramo("r2", "Física", "2026-2")];
   const v = vistaDeFabrica({ carpetas: true, categorias: ["tarea", "evento"], clave: "area", adentro });
-  assert.deepEqual(v.map((s) => s.titulo), ["Tus ramos", "Lo que viene", "Próximas evaluaciones", "Tareas de Cálculo", "Tareas de Física"]);
+  assert.deepEqual(v.slice(0, 5).map((s) => s.titulo), ["Tus ramos", "Lo que viene", "Próximas evaluaciones", "Tareas de Cálculo", "Tareas de Física"]);
+  // Después, lo de siempre sin tareas ni eventos (ya salen arriba): la carpeta no pierde sus otras secciones.
+  assert.deepEqual(v.slice(5), vistaDeFabrica({ carpetas: true, categorias: [] }));
   assert.deepEqual(limpiarSecciones(v), v); // se guarda tal cual
   for (const s of v) assert.ok(validarReceta(recetaDe(s)).ok, s.titulo);
   // «Tus ramos» no fija el semestre: lo elige la consulta con «el último».
   assert.deepEqual(v[0].filtro, [{ campo: "semestre", op: "ultimo" }]);
   // Semestres que no son texto ordenable al revés: 2026-10 va después de 2026-9.
-  assert.deepEqual(vistaDeFabrica({ categorias: [], clave: "area", adentro: [ramo("a", "A", "2026-9"), ramo("b", "B", "2026-10")] }).slice(3).map((s) => s.titulo), ["Tareas de B"]);
+  const tareas = (adentro) => vistaDeFabrica({ categorias: [], clave: "area", adentro }).filter((s) => s.categoria === "tarea").map((s) => s.titulo);
+  assert.deepEqual(tareas([ramo("a", "A", "2026-9"), ramo("b", "B", "2026-10")]), ["Tareas de B"]);
+  // Igual que el filtro «el último» de consulta.js: números como números y sin mayúsculas.
+  assert.deepEqual(tareas([ramo("a", "A", "1,9"), ramo("b", "B", "1,10")]), ["Tareas de A"]);
+  assert.deepEqual(tareas([ramo("a", "A", "2026-II"), ramo("b", "B", "2026-ii")]), ["Tareas de A", "Tareas de B"]);
   // Ramos sin semestre: sin tareas por ramo, pero sigue siendo la vista de ramos.
-  assert.deepEqual(vistaDeFabrica({ categorias: [], clave: "area", adentro: [ramo("a", "A")] }).map((s) => s.titulo), ["Tus ramos", "Lo que viene", "Próximas evaluaciones"]);
+  assert.deepEqual(tareas([ramo("a", "A")]), []);
+  assert.equal(vistaDeFabrica({ categorias: [], clave: "area", adentro: [ramo("a", "A")] })[0].titulo, "Tus ramos");
   // Sin ramos adentro, la de siempre (con o sin clave).
   assert.deepEqual(vistaDeFabrica({ carpetas: true, categorias: ["tarea"], clave: "area", adentro: [] }), vistaDeFabrica({ carpetas: true, categorias: ["tarea"] }));
 });

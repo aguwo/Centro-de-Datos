@@ -173,6 +173,8 @@ function cumple(cosa, { campo: nombre, op, valor }) {
 // Paso 259: «ultimo» deja las que tienen el valor más reciente de ese campo (el semestre que va, el último año…),
 // entre las que pasan lo demás. Números como números; textos en orden natural («2026-2» va después de «2026-1»).
 const mas = (a, b) => (numeroDe(a) !== null && numeroDe(b) !== null ? numeroDe(a) > numeroDe(b) : String(a).localeCompare(String(b), "es", { numeric: true }) > 0);
+// Para que las vistas de fábrica elijan «el último» igual que el filtro (vista-carpeta.js, lasUltimas).
+export { mas as esMayorQue };
 function alUltimo(filas, filtro) {
   let quedan = filas;
   for (const { campo: nombre } of filtro.filter((c) => c.op === "ultimo")) {

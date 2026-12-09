@@ -7,6 +7,8 @@
 // agrupar: col, calculos: { col: que } }). Lo que no está es «como siempre».
 import { deVistaVieja, validarReceta, CALCULOS, TOPES } from "./receta.js";
 import { cifraValida, TIPOS_DE_GRAFICO } from "./resumenes.js";
+import { esMayorQue } from "./consulta.js";
+import { igual } from "./formulas.js";
 
 const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const esColumna = (x) => typeof x === "string" && x.length > 0 && x.length <= 60;
@@ -177,7 +179,7 @@ export function vistaDeFabrica({ carpetas, categorias, clave, adentro = [] }) {
   if (propia) return propia({ carpetas, categorias });
   for (const [k, f] of Object.entries(FABRICAS)) {
     const suyas = adentro.filter((c) => c.clave === k);
-    if (f.reune && suyas.length) return f.reune(suyas);
+    if (f.reune && suyas.length) return f.reune(suyas, { carpetas, categorias });
   }
   return deSiempre({ carpetas, categorias });
 }
@@ -193,13 +195,13 @@ function deSiempre({ carpetas, categorias }) {
 // 258) quedó así: un Ramo y la carpeta que reúne ramos.
 const SIN_REPETIR = { campo: "repite", op: "vacio" }, SIN_NOTA = { campo: "nota", op: "vacio" };
 const PENDIENTE = [{ campo: "Estado", op: "no_es", valor: "Hecho" }, { campo: "Estado", op: "no_es", valor: "Inbox" }];
-// El valor más reciente de un campo entre varias (el semestre que va), como «ultimo» en consulta.js.
-const mayor = (a, b) => String(a).localeCompare(String(b), "es", { numeric: true }) > 0;
+// El valor más reciente de un campo entre varias (el semestre que va), con la misma comparación que «ultimo» en consulta.js.
 function lasUltimas(cosas, campo) {
-  const vs = cosas.map((c) => c.props?.[campo]).filter((v) => v !== undefined && v !== null && v !== "");
+  const valor = (c) => { const v = c.props?.[campo]; return typeof v === "number" || (typeof v === "string" && v !== "") ? v : null; };
+  const vs = cosas.map(valor).filter((v) => v !== null);
   if (!vs.length) return [];
-  const ultimo = vs.reduce((a, b) => (mayor(b, a) ? b : a));
-  return cosas.filter((c) => c.props?.[campo] === ultimo);
+  const ultimo = vs.reduce((a, b) => (esMayorQue(b, a) ? b : a));
+  return cosas.filter((c) => valor(c) !== null && igual(valor(c), ultimo));
 }
 const FABRICAS = {
   ramo: {
@@ -211,14 +213,16 @@ const FABRICAS = {
       { muestra: "esta", como: "notas", titulo: "Syllabus", ancho: 2 },
       ...(deSiempre({ carpetas, categorias: categorias.filter((c) => c !== "tarea" && c !== "evento") }) ?? []),
     ],
-    // Tus ramos (los del último semestre), lo que viene, las próximas evaluaciones y las tareas de cada ramo.
-    reune: (ramos) => [
+    // Tus ramos (los del último semestre), lo que viene, las próximas evaluaciones, las tareas de cada ramo y, después,
+    // lo de siempre (sin tareas ni eventos, que ya salen arriba): la carpeta no pierde sus otras secciones.
+    reune: (ramos, { carpetas, categorias }) => [
       { muestra: "tipo:ramo", como: "tarjetas", titulo: "Tus ramos", filtro: [{ campo: "semestre", op: "ultimo" }] },
       { muestra: "todo", como: "tabla", titulo: "Lo que viene", periodo: "desde_hoy", filtro: [SIN_REPETIR, SIN_NOTA, ...PENDIENTE],
         tabla: { orden: { col: "fecha", al: 1 } } },
       { muestra: "tipo:evento", como: "calendario", titulo: "Próximas evaluaciones", periodo: "desde_hoy", filtro: [SIN_REPETIR, SIN_NOTA] },
       ...lasUltimas(ramos, "semestre").map((r) => ({ muestra: "carpeta:" + r.id, categoria: "tarea", como: "lista",
         titulo: ("Tareas de " + r.titulo).slice(0, TOPES.texto), filtro: PENDIENTE })),
+      ...(deSiempre({ carpetas, categorias: categorias.filter((c) => c !== "tarea" && c !== "evento") }) ?? []),
     ],
   },
 };
