@@ -86,6 +86,9 @@ export const CASOS = [
   ["un rango de un día que el evento se salta", { periodo: { desde: "2026-12-09", hasta: "2026-12-09" } }, {}, []],
   ["un rango abierto hacia adelante", { periodo: { desde: "2026-12-16" } }, {}, ["t2", "e1"]],
   ["un rango abierto hacia atrás: el primer día del evento", { periodo: { hasta: "2026-09-30" } }, {}, ["e1"]],
+  ["de hoy en adelante: lo de hoy, lo que viene y el evento que sigue repitiéndose", { periodo: "desde_hoy" }, { hoy: HOY }, ["t3", "t1", "t2", "e1"]],
+  ["de hoy en adelante, la última vez que el evento se repite", { periodo: "desde_hoy" }, { hoy: "2026-12-30" }, ["e1"]],
+  ["de hoy en adelante, cuando el evento ya no se repite", { periodo: "desde_hoy" }, { hoy: "2026-12-31" }, []],
   ["después de que el evento deja de repetirse", { periodo: { desde: "2027-01-01" } }, {}, []],
   ["es: sin mayúsculas", { filtro: [{ campo: "prioridad", op: "es", valor: "alta" }] }, {}, ["t1"]],
   ["es: por el nombre del campo", { filtro: [{ campo: "Prioridad", op: "es", valor: "BAJA" }] }, {}, ["t2"]],
@@ -127,6 +130,7 @@ export const CASOS = [
   ["una carpeta que ya no está", { carpeta: "zzz" }, {}, { error: "ya no está" }],
   ["la carpeta abierta ya no está", { carpeta: "aqui" }, { aqui: "zzz" }, { error: "ya no está" }],
   ["un período relativo sin hoy", { periodo: "semana" }, {}, { error: "qué día es hoy" }],
+  ["de hoy en adelante sin hoy", { periodo: "desde_hoy" }, {}, { error: "qué día es hoy" }],
   ["un período relativo con un hoy raro", { periodo: "hoy" }, { hoy: "mañana" }, { error: "qué día es hoy" }],
   ["solo no va con registros", { de: "registros", clase: "habito", solo: "carpetas" }, {}, { error: "datos.solo" }],
 ];

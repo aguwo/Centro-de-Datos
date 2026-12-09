@@ -146,7 +146,7 @@ function botonDeForma(s, { marcar, cambiar }) {
 function chipDeMuestra(s, { chip, cambiar, muestras }) {
   const nombre = muestras.find(([v]) => v === s.muestra)?.[1] ?? "(ya no está)";
   return chip("muestra", nombre, false, () => muestras.map(([v, texto]) => ({ texto, marcado: v === s.muestra,
-    hacer: () => v !== s.muestra && cambiar({ muestra: v, filtro: null, periodo: null, calculo: null, cifra: null, grafico: null, tabla: null }) })));
+    hacer: () => v !== s.muestra && cambiar({ muestra: v, filtro: null, periodo: null, calculo: null, cifra: null, grafico: null, tabla: null, categoria: null, titulo: null }) })));
 }
 
 // Paso 250: qué muestra un número o un anillo, y cómo se arma un gráfico.

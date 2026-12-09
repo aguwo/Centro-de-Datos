@@ -41,6 +41,7 @@ export const CASOS = [
   ["carpeta vacía", conDatos({ carpeta: "  " }), false],
   ["categoría numérica", conDatos({ categoria: 3 }), false],
   ["período hoy", conDatos({ periodo: "hoy" }), true],
+  ["período de hoy en adelante", conDatos({ periodo: "desde_hoy" }), true],
   ["período rango", conDatos({ periodo: { desde: "2026-12-01", hasta: "2026-12-31" } }), true],
   ["período solo desde", conDatos({ periodo: { desde: "2026-12-01" } }), true],
   ["período al revés", conDatos({ periodo: { desde: "2026-12-31", hasta: "2026-12-01" } }), false],

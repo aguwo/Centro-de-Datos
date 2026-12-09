@@ -103,6 +103,7 @@ function rango(periodo: unknown, hoy: string): Rango | null {
   if (typeof periodo === "object" && periodo !== null) { const r = periodo as Obj; return [r.desde ?? null, r.hasta ?? null]; }
   const [a, m] = hoy.split("-").map(Number);
   if (periodo === "hoy") return [hoy, hoy];
+  if (periodo === "desde_hoy") return [hoy, null]; // paso 258: lo que viene (de hoy en adelante, sin fin)
   if (periodo === "semana") { const lunes = masDias(hoy, -((new Date(msDe(hoy)).getUTCDay() + 6) % 7)); return [lunes, masDias(lunes, 6)]; }
   if (periodo === "mes") return [`${hoy.slice(0, 7)}-01`, new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10)];
   return [`${a}-01-01`, `${a}-12-31`]; // año

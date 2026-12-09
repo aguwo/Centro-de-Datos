@@ -23,6 +23,12 @@ export function recetaDe(s) {
   if (s.periodo !== undefined) r.datos.periodo = s.periodo;
   if (s.filtro !== undefined) r.datos.filtro = s.filtro;
   if (s.calculo !== undefined) r.calcular = s.calculo;
+  // Paso 258: solo una categoría de lo que se muestra (en otra carpeta, también lo de sus subcarpetas) y un título propio.
+  if (s.categoria !== undefined) {
+    r.datos.categoria = s.categoria;
+    if (r.datos.carpeta !== "aqui") r.datos.profundidad = "todo";
+  }
+  if (s.titulo !== undefined) r.titulo = s.titulo;
   return r;
 }
 
@@ -60,7 +66,7 @@ export function limpiarSecciones(x) {
       // Una muestra que ya no se entiende igual se conserva, para que el editor la muestre como «(ya no está)».
       return typeof base.muestra === "string" && recetaDe({ muestra: "todo", como: base.como }) ? [base] : [];
     }
-    for (const k of ["periodo", "filtro", "calculo"])
+    for (const k of ["periodo", "filtro", "calculo", "categoria", "titulo"])
       if (s[k] !== undefined && validarReceta(recetaDe({ ...base, [k]: s[k] })).ok) base[k] = s[k];
     if (s.fabrica === true) base.fabrica = true;
     if ([1, 2, 3, 4].includes(s.ancho)) base.ancho = s.ancho;
@@ -114,7 +120,7 @@ export function nombreDeCondicion(c, nombre) {
   return `${nombre} ${c.op.replace("_", " ")}${c.valor === undefined ? "" : ` ${c.valor}`}`;
 }
 
-export const NOMBRE_DE_PERIODO = { todo: "Todo", hoy: "Hoy", semana: "Esta semana", mes: "Este mes", año: "Este año" };
+export const NOMBRE_DE_PERIODO = { todo: "Todo", hoy: "Hoy", semana: "Esta semana", mes: "Este mes", año: "Este año", desde_hoy: "De hoy en adelante" };
 
 // ---------- Las páginas (paso 249) ----------
 // Una carpeta es página si hay una fila pagina:<id> en disposiciones. Es una fila por página (no una lista): marcar
@@ -160,8 +166,24 @@ const DE_FABRICA = { tarea: "tablero", evento: "calendario", nota: "tarjetas", p
   ejercicio: "tabla", alimento: "tabla", suscripcion: "tabla", recurso: "tabla", objetivo: "tabla" };
 // carpetas: si hay carpetas adentro. categorias: las claves de lo que no es carpeta, en su orden.
 // Sin nada que mostrar, null.
-export function vistaDeFabrica({ carpetas, categorias }) {
+// Paso 258 (B4a): con ramos del semestre adentro, la Universidad hecha de recetas: tus ramos, lo que viene, las
+// próximas evaluaciones (sin las clases que se repiten ni lo que ya tiene nota) y las tareas pendientes de cada ramo.
+// universidad: { semestre, ramos: [{ id, titulo }] } (los ramos del semestre que están adentro).
+export function vistaDeFabrica({ carpetas, categorias, universidad }) {
+  if (universidad?.ramos.length) return vistaDeUniversidad(universidad);
   const secciones = [...(carpetas ? [{ muestra: "carpetas", como: "tarjetas" }] : []),
     ...categorias.map((c) => ({ muestra: "tipo:" + c, como: Object.hasOwn(DE_FABRICA, c) ? DE_FABRICA[c] : "lista" }))];
   return secciones.length ? secciones : null;
+}
+
+const SIN_REPETIR = { campo: "repite", op: "vacio" }, SIN_NOTA = { campo: "nota", op: "vacio" };
+const PENDIENTE = [{ campo: "Estado", op: "no_es", valor: "Hecho" }, { campo: "Estado", op: "no_es", valor: "Inbox" }];
+function vistaDeUniversidad({ semestre, ramos }) {
+  return [
+    { muestra: "tipo:ramo", como: "tarjetas", titulo: "Tus ramos", filtro: [{ campo: "semestre", op: "es", valor: semestre }] },
+    { muestra: "todo", como: "tabla", titulo: "Lo que viene", periodo: "desde_hoy", filtro: [SIN_REPETIR, SIN_NOTA, ...PENDIENTE],
+      tabla: { orden: { col: "fecha", al: 1 } } },
+    { muestra: "tipo:evento", como: "calendario", titulo: "Próximas evaluaciones", periodo: "desde_hoy", filtro: [SIN_REPETIR, SIN_NOTA] },
+    ...ramos.map((r) => ({ muestra: "carpeta:" + r.id, categoria: "tarea", como: "lista", titulo: ("Tareas de " + r.titulo).slice(0, TOPES.texto), filtro: PENDIENTE })),
+  ];
 }
