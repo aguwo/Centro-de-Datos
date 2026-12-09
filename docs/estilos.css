@@ -2392,10 +2392,9 @@ span.flecha-arbol::before { display: none; }
 .w-propiedades-carpeta .acciones { display: flex; flex-wrap: wrap; gap: 8px; }
 .w-propiedades-carpeta .listo { display: none; }
 /* El menú del clic derecho (menu.js) */
-.menu-contextual { position: fixed; z-index: var(--capa-menu-contextual); min-width: 210px; display: grid; padding: 5px; border-radius: var(--radio-m); } /* vidrio grueso (arriba) */
+.menu-contextual { position: fixed; z-index: var(--capa-menu-contextual); min-width: 210px; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; display: grid; padding: 5px; border-radius: var(--radio-m); } /* vidrio grueso (arriba); paso 264: el de una carpeta es largo, se desliza */
 /* Paso 222: dentro de una ventana modal (la ficha) el menú va como popover, en la capa de arriba: sin el centrado ni los colores que el navegador le pone a un popover */
 .menu-contextual[popover] { inset: auto; margin: 0; color: var(--texto); }
-.menu-contextual { max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; } /* paso 264: el de una carpeta es largo */
 .menu-contextual button { display: flex; justify-content: space-between; gap: 18px; padding: 7px 10px; border: 0; border-radius: var(--radio-xs); text-align: left; font-weight: 400; }
 .menu-contextual button:focus-visible { background: color-mix(in srgb, var(--acento) 16%, transparent); outline: none; }
 @media (hover: hover) { .menu-contextual button:hover { background: color-mix(in srgb, var(--acento) 16%, transparent); outline: none; } }
