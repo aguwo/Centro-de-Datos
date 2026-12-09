@@ -207,7 +207,7 @@ const FABRICAS = {
   ramo: {
     // Como el ramo de la Universidad de antes: arriba el ramo, sus evaluaciones, lo pendiente, el syllabus y el resto.
     propia: ({ carpetas, categorias }) => [
-      { muestra: "esta", como: "cabecera", titulo: "El ramo", ancho: 4 },
+      { muestra: "esta", como: "cabecera", titulo: "El ramo", ancho: 4, alto: 3 },
       { muestra: "tipo:evento", como: "tabla", titulo: "Evaluaciones", filtro: [SIN_REPETIR], tabla: { orden: { col: "fecha", al: 1 } }, ancho: 4 },
       { muestra: "tipo:tarea", como: "lista", titulo: "Tareas", filtro: PENDIENTE, ancho: 2 },
       { muestra: "esta", como: "notas", titulo: "Syllabus", ancho: 2 },
@@ -216,7 +216,7 @@ const FABRICAS = {
     // Tus ramos (los del último semestre), lo que viene, las próximas evaluaciones, las tareas de cada ramo y, después,
     // lo de siempre (sin tareas ni eventos, que ya salen arriba): la carpeta no pierde sus otras secciones.
     reune: (ramos, { carpetas, categorias }) => [
-      { muestra: "tipo:ramo", como: "tarjetas", titulo: "Tus ramos", filtro: [{ campo: "semestre", op: "ultimo" }] },
+      { muestra: "tipo:ramo", como: "tarjetas", titulo: "Tus ramos", filtro: [{ campo: "semestre", op: "ultimo" }], alto: 3 },
       { muestra: "todo", como: "tabla", titulo: "Lo que viene", periodo: "desde_hoy", filtro: [SIN_REPETIR, SIN_NOTA, ...PENDIENTE],
         tabla: { orden: { col: "fecha", al: 1 } } },
       { muestra: "tipo:evento", como: "calendario", titulo: "Próximas evaluaciones", periodo: "desde_hoy", filtro: [SIN_REPETIR, SIN_NOTA] },

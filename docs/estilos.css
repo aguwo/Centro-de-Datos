@@ -3642,3 +3642,23 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .nombre-detalle { display: inline-flex; align-items: center; gap: var(--espacio-3); }
 :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .fila-lista { gap: var(--espacio-3); padding: var(--espacio-2); }
 @media (max-width: 700px) { :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .cabecera-bloque { grid-template-rows: 72px minmax(0, 1fr); } :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } }
+
+/* Paso 261: las propiedades de resumen (nota, asistencia, % hecho…): en la ficha, la cabecera, la tabla y las tarjetas. */
+.resumen-valor { display: inline-flex; flex-direction: column; min-width: 0; font-variant-numeric: tabular-nums; }
+.resumen-valor b { font-weight: 600; }
+.resumen-valor small { color: var(--suave); font-size: var(--letra-s); font-weight: 400; }
+.resumen-valor.alerta b { color: var(--alerta); }
+.tarjeta-carpeta.con-resumenes { margin-top: 0; padding: 0; overflow: hidden; border-radius: var(--radio); justify-items: stretch; gap: 0; }
+.tarjeta-carpeta.con-resumenes::before { display: none; }
+.tarjeta-carpeta.con-resumenes .portada { height: 64px; }
+.tarjeta-carpeta .cuerpo-tarjeta { display: grid; gap: 6px; padding: 26px 14px 14px; }
+.resumenes-tarjeta { display: grid; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--linea); }
+/* Cada resumen: lo que es a la izquierda, su valor a la derecha y, abajo, la frase de apoyo (cuánto necesitas, el mínimo). */
+.resumenes-tarjeta .resumen { display: grid; grid-template-columns: auto 1fr; align-items: baseline; column-gap: 10px; min-width: 0; }
+.resumenes-tarjeta .resumen > small { color: var(--suave); font-size: var(--letra-s); }
+.resumenes-tarjeta .resumen-valor { display: contents; }
+.resumenes-tarjeta .resumen-valor b { justify-self: end; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--letra-m); }
+.resumenes-tarjeta .resumen-valor small { grid-column: 1 / -1; }
+.resumenes-tarjeta .larga .resumen-valor b { grid-column: 1 / -1; justify-self: start; white-space: normal; }
+.tabla-de-bloque td .resumen-valor { align-items: flex-end; }
+.dato-resumen dd .resumen-valor { align-items: flex-start; }

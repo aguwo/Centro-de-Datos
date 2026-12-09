@@ -4,6 +4,7 @@ import { el, datos } from "./base.js";
 import { hoyTexto } from "./fechas.js";
 import { anillo as aro } from "./dibujos.js";
 import { columnasDe, numeroLegible } from "./tabla.js";
+import "./resumen-vista.js"; // paso 261: así los resúmenes de la categoría (columnas «_res:») se saben calcular
 import { cifraDe, medir, cifraLegible, nombreDeCifra, hechas, graficoDe, porColumna, enElTiempo, TRAMOS } from "./resumenes.js";
 
 const tipoDe = (clave) => datos.tipo.get(clave);

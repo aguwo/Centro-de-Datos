@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 260, el 8 de diciembre de 2026.
+Pasos 242 a 261, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.19 · 9 de diciembre de 2026 · Propiedades de resumen en las categorías (nota, asistencia, próxima evaluación)
+
+- Una categoría puede tener propiedades de resumen: se calculan al dibujar con lo que hay adentro (o conectado, o sus registros), no se escriben ni se guardan. Sirven para cualquier categoría: el ramo trae su nota (promedio ponderado, escala 1–7, meta 4; peso 0 es formativa y las notas que faltan no cuentan), su asistencia (contra la asistencia mínima de cada ramo) y su próxima evaluación; un proyecto puede mostrar el % de tareas hechas.
+- Se ven en la ficha, las tarjetas, la tabla, la cabecera y los números. En la tabla, una columna de relación se guarda como propiedad con «Guardar como propiedad» (con «Deshacer»); las definiciones son de tu cuenta.
+- SQL 0047: el Ramo trae «Profesor» y «Asistencia mínima (%)» como propiedades (y las lee del syllabus donde estén). Hay que pegarlo después de unir.
 
 ### v0.13.18 · 8 de diciembre de 2026 · Las páginas se ven como widgets, igual que la Universidad fija
 

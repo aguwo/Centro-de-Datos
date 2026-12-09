@@ -11,7 +11,9 @@ import { iconoDe } from "./formas.js";
 import { colorDeCosa } from "./piezas.js";
 import { conHoraISO, horaDecimal, hoyTexto } from "./fechas.js";
 import { columnasDe, propDe, valorEn, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, NOMBRE_DE_CALCULO,
-  terminoNuevo, soloElDia } from "./tabla.js";
+  terminoNuevo, soloElDia, resultadoDe } from "./tabla.js";
+import { resumenesDeCategoria, hayFilaPropia, guardarResumenes, valorDibujado } from "./resumen-vista.js";
+import { resumenDeColumna, conResumen } from "./resumen.js";
 import { columnaDeRelacion, relacionesDe, resumenesDe, relacionNueva, nombreDeRelacion, cifraLegible } from "./resumenes.js";
 
 const tipoDeClave = (clave) => datos.tipo.get(clave);
@@ -87,6 +89,29 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
   const formula = elegida("_formula"), calculadas = formula && celdasDeFormula(formula.formula, cosas, tipoDeClave, hoy);
   const cambiarVista = (cambio) => () => guardarEleccion({ ...estado, ...cambio });
 
+  // Paso 261: las propiedades de resumen son de la categoría; con una sola categoría en la tabla se pueden guardar y quitar aquí.
+  const claves = [...new Set(cosas.map((n) => n.tipos?.clave))], deCategoria = claves.length === 1 ? claves[0] : null;
+  const nombreDeCategoria = deCategoria && (tipoDeClave(deCategoria)?.nombre ?? deCategoria);
+  // Una columna de relación pasa a ser una propiedad de la categoría: se calcula para cada cosa y se ve en la ficha, las
+  // tarjetas, la cabecera y los números. La columna se va de la lista de relaciones (ahora es una propiedad).
+  const guardarComoPropiedad = (col) => async () => {
+    const antes = resumenesDeCategoria(deCategoria), conFila = hayFilaPropia(deCategoria);
+    const def = resumenDeColumna(col.rel, col.nombre, antes), r = def && conResumen(antes, def);
+    if (!r) return void avisar("Esta columna solo lista nombres: no hay nada que calcular.");
+    if (!r.ok) return void avisar(r.error);
+    if (!r.repetida && !(await guardarResumenes(deCategoria, r.lista))) return;
+    const sinColumna = { ...estado, rel: rel.filter((x) => x.id !== col.rel.id), ...(por === col && { orden: null }), ...(grupo === col && { agrupar: null }) };
+    guardarEleccion(sinColumna);
+    avisar(r.repetida ? `«${col.nombre}» ya era una propiedad de ${nombreDeCategoria}.` : `«${col.nombre}» ahora es una propiedad de ${nombreDeCategoria}: se ve en la ficha, las tarjetas y la tabla.`,
+      r.repetida ? undefined : { texto: "Deshacer", hacer: async () => { await guardarResumenes(deCategoria, conFila ? antes : null); guardarEleccion({ ...estado }); } });
+  };
+  const quitarPropiedad = (col) => async () => {
+    const antes = resumenesDeCategoria(deCategoria), conFila = hayFilaPropia(deCategoria);
+    if (!(await guardarResumenes(deCategoria, antes.filter((d) => d.clave !== col.resumen.clave)))) return;
+    guardarEleccion({ ...estado, ...(por === col && { orden: null }), ...(grupo === col && { agrupar: null }) });
+    avisar(`«${col.nombre}» ya no es una propiedad de ${nombreDeCategoria}.`, { texto: "Deshacer", hacer: () => guardarResumenes(deCategoria, conFila ? antes : null) });
+  };
+
   const encabezado = (col) => {
     const al = por === col ? estado.orden.al : 0;
     const texto = col.nombre + (al ? (al > 0 ? " ▴" : " ▾") : "") + (grupo === col ? " · agrupado" : "");
@@ -101,7 +126,10 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
       ...(col.rel ? ["-", ...resumenesDe(col, cosas, tipoDeClave).map((r) => ({ texto: r.nombre, marcado: col.que === r.que && (r.campo === undefined || col.rel.campo === r.campo),
         hacer: conRel(rel.map((x) => (x.id === col.rel.id ? { ...x, que: r.que, campo: r.campo } : x))) })),
       "-", { texto: "Quitar la columna", hacer: conRel(rel.filter((x) => x.id !== col.rel.id),
-        { ...(al && { orden: null }), ...(grupo === col && { agrupar: null }) }) }] : []),
+        { ...(al && { orden: null }), ...(grupo === col && { agrupar: null }) }) },
+      ...(col.que !== "nombres" && deCategoria ? [{ texto: `Guardar como propiedad de ${nombreDeCategoria}`, hacer: guardarComoPropiedad(col) }] : [])] : []),
+      ...(col.resumen && deCategoria ? ["-", { texto: `Quitar de las propiedades de ${nombreDeCategoria}`, hacer: quitarPropiedad(col) },
+        hayFilaPropia(deCategoria) && { texto: "Volver a las de siempre", hacer: async () => { await guardarResumenes(deCategoria, null); guardarEleccion({ ...estado }); } }] : []),
     ]) });
     boton.dataset.celda = `${llave}|cabeza|${col.clave}`;
     return el("th", { scope: "col", ariaSort: al ? (al > 0 ? "ascending" : "descending") : "none" }, boton);
@@ -181,6 +209,7 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
       }));
     }
     if (col.clave === "_categoria") return el("span", { textContent: n.tipos.nombre });
+    if (col.resumen) { const r = resultadoDe(n, col); return r ? valorDibujado(r) : el("span"); }
     if (col.clave === "_formula") { const r = calculadas.get(n.id); return el("span", { className: r.error ? "error-celda" : "", textContent: r.texto }); }
     const p = propDe(n, col.clave, tipoDeClave), v = valorEn(n, col.clave);
     if (!p || rolEn(n) === "lector" || !seCambiaAqui(p, v)) return el("span", { textContent: p ? legible(p, v) ?? "" : v ?? "" });

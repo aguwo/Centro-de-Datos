@@ -65,17 +65,19 @@ test("cosaDe deja leer solo lo de ese nodo: sus campos por clave y por nombre, T
 });
 
 test("los cálculos ya hechos son fórmulas con nombre", () => {
-  assert.deepEqual(Object.keys(f.CALCULOS_HECHOS), ["total", "promedio", "cuantos", "porcentaje", "dias_que_faltan"]);
+  assert.deepEqual(Object.keys(f.CALCULOS_HECHOS), ["total", "promedio", "cuantos", "porcentaje", "dias_que_faltan", "proxima", "promedio_ponderado"]);
   assert.deepEqual(f.formulaDe({ que: "total", campo: "Kilos" }), { formula: 'prop("Kilos")', juntar: "suma" });
   assert.deepEqual(f.formulaDe({ que: "cuantos" }), { formula: "1", juntar: "cuantos" });
   assert.deepEqual(f.formulaDe({ que: "dias_que_faltan", campo: "Fecha" }), { formula: 'dias_entre(hoy(), prop("Fecha"))', juntar: "proximo" });
   assert.deepEqual(f.formulaDe({ que: "total", campo: 'a"b\\' }), { formula: 'prop("a\\"b\\\\")', juntar: "suma" });
   assert.equal(f.evaluar(f.formulaDe({ que: "total", campo: 'a"b\\' }).formula, { 'a"b\\': 4 }, { hoy: HOY }).valor, 4);
   assert.deepEqual(f.formulaDe({ que: "formula", formula: "1+1" }), { formula: "1+1", juntar: null });
+  assert.deepEqual(f.formulaDe({ que: "promedio_ponderado", campo: "nota", peso: "peso" }), { formula: 'prop("nota")', juntar: "ponderado" });
+  assert.equal(f.formulaDe({ que: "promedio_ponderado", campo: "nota" }), null); // sin peso no hay con qué ponderar
   for (const mal of [null, "total", {}, { que: "total" }, { que: "toString", campo: "x" }, { que: "cuantos", campo: 3 }, { que: "formula" }])
     assert.equal(f.formulaDe(mal), null, JSON.stringify(mal));
   // Cada cálculo ya hecho, con todos los campos posibles, es una fórmula que se lee.
-  for (const que of Object.keys(f.CALCULOS_HECHOS)) assert.equal(f.validarFormula(f.formulaDe({ que, campo: "Kilos" }).formula).ok, true, que);
+  for (const que of Object.keys(f.CALCULOS_HECHOS)) assert.equal(f.validarFormula(f.formulaDe({ que, campo: "Kilos", peso: "Kilos" }).formula).ok, true, que);
 });
 
 test("calcular: una celda por cosa, el número junto y el error en su celda", () => {
@@ -97,6 +99,57 @@ test("calcular: una celda por cosa, el número junto y el error en su celda", ()
   assert.deepEqual(c({ que: "nada" }).errores, ["No se entiende qué calcular."]);
   assert.equal(f.calcular({ que: "promedio", campo: "x" }, [], { hoy: HOY }).junto, null);
   assert.equal(f.calcular({ que: "dias_que_faltan", campo: "Fecha" }, [{ Fecha: "2020-01-01" }], { hoy: HOY }).junto, null);
+});
+
+// Paso 261: el promedio ponderado. Las mismas reglas de notas.js (la Universidad de antes), una por una.
+test("ponderar: peso 0 es formativa, las notas que faltan no entran y sin peso no se pondera", () => {
+  const p = (notas, pesos, o = { escala: [1, 7], meta: 4 }) => f.ponderar(notas, pesos, o);
+  // Todo con peso: promedio de lo que tiene nota, y lo que necesitas en lo que falta (4 × 100 − 6 × 40) / 60 = 2,67.
+  const a = p([6, null, 5], [40, 60, 0]);
+  assert.equal(a.junto, 6);
+  assert.deepEqual(a.detalle, { con_nota: 1, sin_nota: 1, formativas: 1, sin_peso: 0, fuera_de_escala: 0, peso_total: 100, peso_evaluado: 40, falta: 60, necesitas: (4 * 100 - 6 * 40) / 60 });
+  assert.equal(p([5, 3], [50, 50]).junto, 4);
+  assert.equal(p([5, 3], [50, 50]).detalle.necesitas, null); // ya no falta nada
+  assert.equal(p([6, 4], [75, 25]).junto, 5.5);
+  // Ni con la nota máxima en lo que falta se llega a la meta: necesitas pasa de 7.
+  assert.equal(p([1, null], [80, 20]).detalle.necesitas, 16);
+  // Una evaluación sin peso: promedio simple de las notas, sin «necesitas».
+  const b = p([6, 4, null], [50, null, 50]);
+  assert.equal(b.junto, 5);
+  assert.equal(b.detalle.sin_peso, 1);
+  assert.equal(b.detalle.necesitas, null);
+  assert.equal(p([6], ["x"]).detalle.sin_peso, 1); // un texto que no es número tampoco es peso
+  assert.equal(p([6], [-10]).detalle.sin_peso, 1); // ni uno negativo
+  // Pesos y notas escritos con coma (llegan de una IA): también son números.
+  assert.equal(p(["6,0", "4,0"], ["50", "50"]).junto, 5);
+  // Nada con nota (o todo formativo): no hay promedio.
+  assert.equal(p([null, null], [50, 50]).junto, null);
+  assert.equal(p([7, 7], [0, 0]).junto, null);
+  assert.equal(p([], []).junto, null);
+  // Una nota fuera de la escala (un 70 por un 7,0) no entra y se cuenta aparte; sin escala, todo cuenta.
+  const c = p([70, 5], [50, 50]);
+  assert.equal(c.junto, 5);
+  assert.equal(c.detalle.fuera_de_escala, 1);
+  assert.equal(p([70, 5], [50, 50], {}).junto, 37.5);
+  assert.equal(p([5], [100], { escala: [7, 1] }).junto, 5); // una escala al revés no se usa
+  // Sin meta no hay «necesitas».
+  assert.equal(p([6, null], [50, 50], { escala: [1, 7] }).detalle.necesitas, null);
+});
+
+test("calcular: promedio ponderado y la más próxima traen su detalle y cuál es", () => {
+  const ev = [{ nota: 6, peso: 40, Fecha: "2026-11-01" }, { nota: null, peso: 60, Fecha: "2026-12-20" }, { nota: null, peso: 0, Fecha: "2026-12-10" }, { nota: 5, peso: 0, Fecha: null }];
+  const r = f.calcular({ que: "promedio_ponderado", campo: "nota", peso: "peso", escala: [1, 7], meta: 4 }, ev, { hoy: HOY });
+  assert.equal(r.junto, 6);
+  assert.equal(r.detalle.formativas, 2);
+  assert.equal(r.detalle.falta, 60);
+  // El peso se busca por nombre o por clave, como cualquier prop().
+  assert.equal(f.calcular({ que: "promedio_ponderado", campo: "Nota", peso: "Peso" }, [{ Nota: 4, Peso: 1 }, { Nota: 6, Peso: 3 }], { hoy: HOY }).junto, 5.5);
+  // La más próxima: de hoy en adelante, la primera si dos caen el mismo día; lo pasado no cuenta.
+  const prox = f.calcular({ que: "proxima", campo: "Fecha" }, ev, { hoy: HOY });
+  assert.deepEqual([prox.junto, prox.cual], [2, 2]);
+  assert.deepEqual(f.calcular({ que: "proxima", campo: "Fecha" }, [{ Fecha: "2026-12-10" }, { Fecha: "2026-12-10" }], { hoy: HOY }).cual, 0);
+  const pasada = f.calcular({ que: "proxima", campo: "Fecha" }, [{ Fecha: "2020-01-01" }, {}], { hoy: HOY });
+  assert.deepEqual([pasada.junto, pasada.cual], [null, null]);
 });
 
 test("nunca eval ni Function: el código no los usa", () => {

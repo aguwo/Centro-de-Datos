@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.19",
+    "fecha": "2026-12-09",
+    "titulo": "Propiedades de resumen en las categorías (nota, asistencia, próxima evaluación)",
+    "texto": "Cada categoría puede tener propiedades que se calculan solas con lo que hay adentro: la nota de un ramo, su asistencia o el avance de un proyecto. Se ven en la ficha, las tarjetas, la tabla, la cabecera y los números, y una columna de la tabla se guarda como propiedad desde su menú.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.18",
     "fecha": "2026-12-08",
     "titulo": "Las páginas se ven como widgets, igual que la Universidad fija",

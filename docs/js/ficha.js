@@ -13,6 +13,7 @@ import { asignar } from "./compartir.js";
 import { panelConectar, nombreRelacion } from "./conectar.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
+import { filasDeResumenes } from "./resumen-vista.js";
 
 let dialogo, actual = null, antes = []; // la ventana, el id que muestra y las fichas por las que pasaste (para «‹»)
 let conectando = null; // con «+ Conectar» abierto: lo que llevas (conectar.js: texto, con, relacion, alReves, otra)
@@ -80,8 +81,11 @@ function dibujar() {
   // Las notas se guardan al salir del cuadro.
   const notas = el("textarea", { className: "notas-ficha", value: n.contenido ?? "", placeholder: "Notas, ideas, enlaces…", ariaLabel: "Notas",
     onchange: () => cambiar(n, { contenido: notas.value.trim() || null }) });
+  // Paso 261: lo que su categoría resume (nota, asistencia, % hecho…): se calcula, no se escribe.
+  const resumenes = filasDeResumenes(n);
   const izquierda = el("section", { className: "datos-ficha" },
     el("h3", { textContent: "Propiedades" }), asignar(n), editorDePropiedades([n]),
+    ...(resumenes.length ? [el("h3", { textContent: "Resúmenes" }), el("dl", { className: "propiedades resumenes-ficha" }, ...resumenes)] : []),
     el("h3", { textContent: "Notas" }), notas,
     el("small", { className: "vacio", textContent: "Todo se guarda solo al cambiarlo · Esc cierra" }));
 

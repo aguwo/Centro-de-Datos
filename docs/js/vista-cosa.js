@@ -8,17 +8,19 @@ import { portada } from "./dibujos.js";
 import { iconoDe } from "./formas.js";
 import { colorDeCosa } from "./piezas.js";
 import { camposDe, mostrarPanel } from "./panel.js";
+import { resumenesDeCosa, valorDibujado } from "./resumen-vista.js";
 
 const editar = (n, texto) => el("button", { type: "button", className: "editar-cosa", textContent: texto, onclick: () => mostrarPanel(n.id) });
 
 export function cabecera([n]) {
-  const datos = camposDe(n);
+  const datos = camposDe(n), resumenes = resumenesDeCosa(n); // paso 261: y lo que su categoría resume
   const tapa = portada(iconoDe(n), colorDeCosa(n), "de-cabecera", n.props?.portada);
   return el("div", { className: "cabecera-bloque" }, tapa,
     el("div", { className: "datos-cabecera" },
       el("p", { className: "tipo-cabecera" }, n.tipos.nombre),
-      datos.length
-        ? el("dl", { className: "datos-cosa" }, ...datos.map((d) => el("div", {}, el("dt", { textContent: d.nombre }), el("dd", { textContent: d.valor }))))
+      datos.length || resumenes.length
+        ? el("dl", { className: "datos-cosa" }, ...datos.map((d) => el("div", {}, el("dt", { textContent: d.nombre }), el("dd", { textContent: d.valor }))),
+          ...resumenes.map((r) => el("div", { className: "dato-resumen" }, el("dt", { textContent: r.def.nombre }), el("dd", {}, valorDibujado(r)))))
         : el("p", { className: "nada-seccion", textContent: "Sin datos todavía." }),
       editar(n, datos.length ? "Editar datos" : "Agregar datos")));
 }

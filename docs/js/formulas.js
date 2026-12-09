@@ -380,6 +380,8 @@ export function cosaDe(nodo, propiedades = []) {
 //   cuantos           cuántas cosas hay (con campo: cuántas lo tienen lleno)
 //   porcentaje        qué parte de las cosas tiene campo en sí (marcado, un número distinto de 0, un texto), de 0 a 100
 //   dias_que_faltan   dias_entre(hoy(), prop(campo)) en cada cosa; junto: lo que falta para la más próxima (0 = hoy)
+//   proxima           lo mismo, y además cuál es: cual = su lugar en la lista (la primera si dos caen el mismo día)
+//   promedio_ponderado  prop(campo) con su peso prop(peso) en cada cosa (paso 261; las reglas, junto a ponderar)
 // «formula» es la que escribe la persona: una celda por cosa, sin juntar.
 const conProp = (campo) => `prop("${String(campo).replace(/["\\]/g, "\\$&")}")`;
 export const CALCULOS_HECHOS = {
@@ -388,6 +390,8 @@ export const CALCULOS_HECHOS = {
   cuantos: { nombre: "Cuántos", formula: (campo) => (campo === undefined ? "1" : conProp(campo)), juntar: "cuantos" },
   porcentaje: { nombre: "Porcentaje", formula: conProp, juntar: "porcentaje" },
   dias_que_faltan: { nombre: "Días que faltan", formula: (campo) => `dias_entre(hoy(), ${conProp(campo)})`, juntar: "proximo" },
+  proxima: { nombre: "Más próxima", formula: (campo) => `dias_entre(hoy(), ${conProp(campo)})`, juntar: "proxima" },
+  promedio_ponderado: { nombre: "Promedio ponderado", formula: conProp, juntar: "ponderado" },
 };
 
 // La fórmula de un «calcular» de receta ({ que, campo, formula }) y cómo se junta. null si no se entiende.
@@ -398,11 +402,49 @@ export function formulaDe(calcular) {
   const h = CALCULOS_HECHOS[calcular.que];
   if (calcular.que !== "cuantos" && typeof calcular.campo !== "string") return null;
   if (calcular.campo !== undefined && typeof calcular.campo !== "string") return null;
+  if (calcular.que === "promedio_ponderado" && typeof calcular.peso !== "string") return null;
   return { formula: h.formula(calcular.campo), juntar: h.juntar };
+}
+
+// Paso 261: el promedio ponderado de notas (escala chilena 1–7, meta 4) con la misma regla de la Universidad (notas.js).
+// notas y pesos van en el mismo orden: una nota (o nada) y su peso, en % o como sea (solo importa lo que pesa uno frente a otro).
+//   peso 0            formativa: se ve pero no cuenta (formativas)
+//   nota que falta    no entra al promedio y su peso queda por evaluar (sin_nota)
+//   nota fuera de la escala (un 9 en una escala 1–7)   no entra (fuera_de_escala); un error de tipeo no sube el promedio
+//   peso que falta    si a una evaluación que cuenta le falta el peso (o no es un número mayor que 0), no se puede ponderar:
+//                     el promedio es el simple de las notas y no se calcula lo que necesitas (sin_peso dice cuántas)
+//   nada con nota     junto es null
+// necesitas: el promedio que hay que sacar en lo que falta para llegar a la meta; null si no hay meta o no falta nada.
+const esNum = (x) => typeof x === "number" && Number.isFinite(x);
+const comoNumero = (v) => (esNum(v) ? v : typeof v === "string" && NUMERO_TEXTO.test(v) ? Number(v.replace(",", ".")) : null);
+export function ponderar(notas, pesos, { escala, meta } = {}) {
+  const [min, max] = Array.isArray(escala) && escala.length === 2 && escala.every(esNum) && escala[0] < escala[1] ? escala : [-Infinity, Infinity];
+  const objetivo = esNum(meta) ? meta : null;
+  const d = { con_nota: 0, sin_nota: 0, formativas: 0, sin_peso: 0, fuera_de_escala: 0, peso_total: 0, peso_evaluado: 0, falta: 0, necesitas: null };
+  const buenas = []; // [nota, peso | null] de lo que cuenta y tiene nota
+  notas.forEach((v, i) => {
+    const peso = comoNumero(pesos[i]), nota = comoNumero(v);
+    if (peso === 0) { d.formativas++; return; }
+    const conPeso = peso !== null && peso > 0;
+    if (!conPeso) d.sin_peso++;
+    else d.peso_total += peso;
+    if (nota === null) { d.sin_nota++; return; }
+    if (nota < min || nota > max) { d.fuera_de_escala++; d.sin_nota++; return; }
+    d.con_nota++;
+    buenas.push([nota, conPeso ? peso : null]);
+    if (conPeso) d.peso_evaluado += peso;
+  });
+  if (!buenas.length) return { junto: null, detalle: d };
+  if (d.sin_peso) return { junto: buenas.reduce((s, [n]) => s + n, 0) / buenas.length, detalle: d };
+  const puntos = buenas.reduce((s, [n, p]) => s + n * p, 0);
+  d.falta = d.peso_total - d.peso_evaluado;
+  if (objetivo !== null && d.falta > 0) d.necesitas = (objetivo * d.peso_total - puntos) / d.falta;
+  return { junto: puntos / d.peso_evaluado, detalle: d };
 }
 
 // Calcula un «calcular» para una lista de cosas: { celdas: [{ ok, valor } | { ok: false, error }], junto, errores }.
 // junto es el número del bloque (null si no se junta o no hay con qué). errores: si la fórmula misma no se lee.
+// Paso 261: «proxima» suma cual (qué cosa de la lista es, o null) y «promedio_ponderado» (con peso, escala y meta) suma detalle (ponderar).
 export function calcular(calc, cosas, { hoy } = {}) {
   const f = formulaDe(calc);
   if (!f) return { celdas: [], junto: null, errores: ["No se entiende qué calcular."] };
@@ -418,5 +460,20 @@ export function calcular(calc, cosas, { hoy } = {}) {
   else if (f.juntar === "cuantos") junto = buenas.filter((v) => v !== null).length;
   else if (f.juntar === "porcentaje") junto = lista.length ? (100 * buenas.filter(siEs).length) / lista.length : null;
   else if (f.juntar === "proximo") { const futuros = nums.filter((n) => n >= 0); junto = futuros.length ? Math.min(...futuros) : null; }
-  return { celdas, junto, errores: [] };
+  const extra = {};
+  if (f.juntar === "proxima") {
+    // El lugar de la primera con el día más cercano (de hoy en adelante).
+    const dias = celdas.map((c) => (c.ok ? comoNumero(c.valor) : null));
+    let cual = null;
+    dias.forEach((n, i) => { if (n !== null && n >= 0 && (cual === null || n < dias[cual])) cual = i; });
+    junto = cual === null ? null : dias[cual];
+    extra.cual = cual;
+  } else if (f.juntar === "ponderado") {
+    const ap = analizar(conProp(calc.peso));
+    const pesos = lista.map((c) => { const r = evaluar(ap, c, { hoy }); return r.ok ? r.valor : null; });
+    const r = ponderar(celdas.map((c) => (c.ok ? c.valor : null)), pesos, { escala: calc.escala, meta: calc.meta });
+    junto = r.junto;
+    extra.detalle = r.detalle;
+  }
+  return { celdas, junto, errores: [], ...extra };
 }

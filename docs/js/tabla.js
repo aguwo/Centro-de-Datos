@@ -6,8 +6,18 @@ import { analizar, calcular, cosaDe, diaDe, evaluar, CALCULOS_HECHOS } from "./f
 
 const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"];
 const EN_COLUMNA = ["estado", "fecha"]; // viven en el nodo; el resto, en props (como panel.js)
+// Paso 261: las propiedades de resumen (resumen.js) se calculan con datos que este archivo no ve (la base, el día de hoy):
+// resumen-vista.js le dice cómo con usarResumenes({ defs(categoría), resultado(cosa, clave) }). Sin eso no hay ninguna.
+// Una columna «_res:<clave>» se ordena, agrupa y mide como cualquier otra, con el número del resumen.
+let resumenes = { defs: () => [], resultado: () => null };
+export const usarResumenes = (r) => { resumenes = r; };
+const DE_RESUMEN = "_res:";
+export const esDeResumen = (clave) => typeof clave === "string" && clave.startsWith(DE_RESUMEN);
 export const valorEn = (n, clave) => (clave === "_titulo" ? n.titulo : clave === "_categoria" ? n.tipos?.nombre
+  : esDeResumen(clave) ? resumenes.resultado(n, clave.slice(DE_RESUMEN.length))?.valor ?? null
   : EN_COLUMNA.includes(clave) ? n[clave] : n.props?.[clave]);
+// Lo que dice el resumen de esa cosa en esa columna ({ valor, texto, sub, tono, cual }), o null.
+export const resultadoDe = (n, col) => (col.resumen ? resumenes.resultado(n, col.resumen.clave) : null);
 
 // La propiedad de ESA cosa para esa columna (su categoría manda), o nada: ahí la celda no se puede cambiar.
 export const propDe = (n, clave, tipoDe) => tipoDe(n.tipos?.clave)?.propiedades?.find((p) => p.clave === clave && !p.oculta);
@@ -20,7 +30,11 @@ export function columnasDe(cosas, tipoDe, calculo) {
   const claves = [...new Set(cosas.map((n) => n.tipos?.clave))];
   const deTipo = (c) => (tipoDe(c)?.propiedades ?? []).filter((p) => !p.oculta);
   const cols = [{ clave: "_titulo", nombre: "Nombre", tipo: "titulo" }];
-  if (claves.length === 1) cols.push(...deTipo(claves[0]).map(({ clave, nombre, tipo, opciones }) => ({ clave, nombre, tipo, opciones })));
+  if (claves.length === 1) {
+    cols.push(...deTipo(claves[0]).map(({ clave, nombre, tipo, opciones }) => ({ clave, nombre, tipo, opciones })));
+    // Paso 261: lo que esa categoría resume (nota, asistencia…): números, salvo la más próxima, que dice cuál es.
+    cols.push(...resumenes.defs(claves[0]).map((d) => ({ clave: DE_RESUMEN + d.clave, nombre: d.nombre, tipo: "numero", resumen: d })));
+  }
   else {
     cols.push({ clave: "_categoria", nombre: "Categoría", tipo: "texto" });
     for (const [clave, nombre, tipo] of [["estado", "Estado", "estado"], ["fecha", "Fecha", "fecha"]]) {

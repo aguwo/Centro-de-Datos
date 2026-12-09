@@ -80,3 +80,32 @@ test("algo de todo el día no pasa a ser de las 00:00", () => {
   assert.equal(soloElDia(null, "2026-12-21T09:00"), null);
   assert.equal(soloElDia("2026-12-10T15:00:00+00:00", "2026-12-21T00:00"), null);
 });
+
+// Paso 261: las propiedades de resumen entran a la tabla como columnas «_res:<clave>»: se ordenan, se agrupan y los números las miden.
+test("las propiedades de resumen son columnas que se ordenan y se miden como cualquier otra", async () => {
+  const { usarResumenes, columnasDe, valorEn, ordenarPor, esDeResumen } = await import("../docs/js/tabla.js");
+  const { medir, cifrasDe } = await import("../docs/js/resumenes.js");
+  const valores = { a: 5.5, b: 3.2, c: null };
+  const defs = [{ clave: "nota", nombre: "Nota", que: "promedio_ponderado" }, { clave: "prox", nombre: "Próxima", que: "proxima" }];
+  usarResumenes({ defs: (c) => (c === "ramo" ? defs : []), resultado: (n, clave) => (clave === "nota" ? { valor: valores[n.id], texto: String(valores[n.id]) } : null) });
+  try {
+    const tipoDe = (c) => ({ nombre: c, propiedades: [] });
+    const ramos = ["a", "b", "c"].map((id) => ({ id, titulo: id, props: {}, tipos: { clave: "ramo", nombre: "Ramo" } }));
+    const cols = columnasDe(ramos, tipoDe);
+    assert.deepEqual(cols.slice(1).map((c) => [c.clave, c.tipo]), [["_res:nota", "numero"], ["_res:prox", "numero"]]);
+    assert.equal(esDeResumen("_res:nota"), true);
+    assert.equal(esDeResumen("nota"), false);
+    assert.equal(valorEn(ramos[0], "_res:nota"), 5.5);
+    assert.equal(valorEn(ramos[0], "_res:prox"), null);
+    assert.deepEqual(ordenarPor(ramos, cols[1], 1).map((n) => n.id), ["b", "a", "c"]); // lo vacío al final
+    assert.deepEqual(ordenarPor(ramos, cols[1], -1).map((n) => n.id), ["a", "b", "c"]);
+    // Los números: el promedio de la nota de los ramos. Con varias categorías no hay columnas de resumen (cada una tiene las suyas).
+    assert.equal(medir({ que: "promedio", campo: "_res:nota" }, ramos, tipoDe, "2026-12-08"), (5.5 + 3.2) / 2);
+    assert.ok(cifrasDe(ramos, cols, tipoDe).some((c) => c.que === "max" && c.campo === "_res:nota"));
+    assert.ok(!cifrasDe(ramos, cols, tipoDe).some((c) => c.campo === "_res:prox"));
+    const mezcla = [...ramos, { id: "z", titulo: "z", props: {}, tipos: { clave: "tarea", nombre: "Tarea" } }];
+    assert.ok(!columnasDe(mezcla, tipoDe).some((c) => c.clave.startsWith("_res:")));
+  } finally {
+    usarResumenes({ defs: () => [], resultado: () => null });
+  }
+});

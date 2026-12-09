@@ -175,6 +175,10 @@ function cumple(cosa, { campo: nombre, op, valor }) {
 const mas = (a, b) => (numeroDe(a) !== null && numeroDe(b) !== null ? numeroDe(a) > numeroDe(b) : String(a).localeCompare(String(b), "es", { numeric: true }) > 0);
 // Para que las vistas de fábrica elijan «el último» igual que el filtro (vista-carpeta.js, lasUltimas).
 export { mas as esMayorQue };
+// Paso 261: lo que resumen.js (las propiedades de resumen de una categoría) necesita para juntar lo de una carpeta con
+// lo mismo que ve consultar: la fuente preparada, lo de adentro, un campo por su nombre, una condición del filtro y la
+// cosa de un registro.
+export { preparar, todoDentro, cumple, cosaDeRegistro, numeroDe, campo as campoDe };
 function alUltimo(filas, filtro) {
   let quedan = filas;
   for (const { campo: nombre } of filtro.filter((c) => c.op === "ultimo")) {
