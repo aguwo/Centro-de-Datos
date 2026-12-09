@@ -21,6 +21,7 @@ import { armarBloque } from "./bloque.js";
 import { TOPES } from "./receta.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, resumen } from "./piezas.js";
+import { semestreActual } from "./universidad.js";
 
 // ---------- Cuáles son páginas ----------
 export const esPagina = (id) => datos.disposiciones.has(llaveDePagina(id));
@@ -92,11 +93,21 @@ function muestrasDe(n) {
     ...[...categorias].map(([k, nombre]) => ["tipo:" + k, `${nombre}: todas las de adentro`]),
     ...carpetasDe(n.id).map((c) => ["carpeta:" + c.id, `Lo de ${c.titulo}`])];
 }
+// Paso 258: más lo que ya muestran sus bloques aunque no esté en la lista (los ramos de la Universidad, que son
+// carpetas, o una carpeta más adentro); una carpeta que ya no existe sigue saliendo «(ya no está)».
+function conLasPuestas(muestras, secciones) {
+  const existe = (m) => !m.startsWith("carpeta:") || datos.nodo.has(m.slice("carpeta:".length));
+  const puestas = [...new Set(secciones.map((s) => s.muestra))].filter((m) => typeof m === "string" && !muestras.some(([v]) => v === m) && existe(m) && tituloDe(m));
+  return [...muestras, ...puestas.map((m) => [m, tituloDe(m)])];
+}
 // Paso 248: la vista de fábrica de una carpeta, según lo que tiene adentro.
 function fabricaDe(n) {
   const adentro = todoDentro(n.id).filter((x) => !esCarpeta(x));
   const claves = [...new Set(adentro.map((x) => x.tipos.clave))].sort((a, b) => (datos.tipo.get(a)?.orden ?? 99) - (datos.tipo.get(b)?.orden ?? 99));
-  return vistaDeFabrica({ carpetas: carpetasDe(n.id).length > 0, categorias: claves });
+  // Paso 258: con ramos del semestre adentro, la Universidad de recetas (el semestre es el de toda la U, como allá).
+  const semestre = semestreActual();
+  const ramos = todoDentro(n.id).filter((x) => x.tipos.clave === "ramo" && semestre && x.props?.semestre === semestre).sort(enOrden);
+  return vistaDeFabrica({ carpetas: carpetasDe(n.id).length > 0, categorias: claves, universidad: { semestre, ramos } });
 }
 // Para empezar a editar una carpeta vacía.
 const DE_SIEMPRE = [{ muestra: "carpetas", como: "tarjetas" }, { muestra: "archivos", como: "tarjetas" }];
@@ -189,7 +200,7 @@ export function paginaCarpeta(v, ctx) {
       if (JSON.stringify(borrador) !== JSON.stringify(antes) && guardarVista(n, "carpeta", sinMarca(borrador)) === false) return;
       salir();
     };
-    const muestras = muestrasDe(n);
+    const muestras = conLasPuestas(muestrasDe(n), secciones);
     const agregar = ({ muestra, como }) => {
       enfocar = secciones.length;
       ctx.cambiar({ editandoVista: [...secciones, { muestra, como }] });
@@ -249,17 +260,17 @@ export function paginaCarpeta(v, ctx) {
       const receta = recetaDe(s);
       if (!receta) return null;
       const b = armarBloque(receta, datos, { hoy, aqui: n.id });
-      const sinChips = s.filtro || s.periodo ? armarBloque(recetaDe({ muestra: s.muestra, como: s.como }), datos, { hoy, aqui: n.id }) : b;
+      const sinChips = s.filtro || s.periodo ? armarBloque(recetaDe({ muestra: s.muestra, como: s.como, categoria: s.categoria }), datos, { hoy, aqui: n.id }) : b;
       const cosas = [...b.cosas].sort((x, y) => esCarpeta(y) - esCarpeta(x) || enOrden(x, y));
       const llave = `${n.id}:${i}:${s.muestra}`, cambiar = (cambio) => guardarCambio(i, cambio);
       const barra = previa ? "" : barraDeBloque(s, { todas: sinChips.cosas, cosas, llave, cambiar,
         editando: enEdicion && { muestras, quitar: () => { enfocar = Math.min(i, secciones.length - 2); ctx.cambiar({ editandoVista: secciones.filter((_, k) => k !== i) }); } } });
-      const bloque = seccion(tituloDe(s.muestra), { ...b, cosas, todas: sinChips.cosas },
+      const bloque = seccion((s.titulo ?? tituloDe(s.muestra)), { ...b, cosas, todas: sinChips.cosas },
         { llave, s, calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s) }, barra);
       Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s) });
       if (enEdicion && !previa) {
         bloque.tabIndex = 0;
-        bloque.ariaLabel = `${tituloDe(s.muestra)}, ${FORMAS[s.como]?.nombre ?? ""}. Flechas para moverlo, Mayús y flechas para cambiar su tamaño`;
+        bloque.ariaLabel = `${(s.titulo ?? tituloDe(s.muestra))}, ${FORMAS[s.como]?.nombre ?? ""}. Flechas para moverlo, Mayús y flechas para cambiar su tamaño`;
         bloque.querySelector(".dibujo-bloque")?.setAttribute("inert", "");
         bloque.append(el("button", { type: "button", className: "esquina-bloque", tabIndex: -1, ariaHidden: "true", title: "Estirar" }));
       }

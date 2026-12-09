@@ -32,7 +32,7 @@ export const CONECTORES = ["correo"];
 export const TIPOS_DE_ENTRADA = ["categoria", "numero", "dia", "conector"];
 export const CLASES = ["gasto", "ingreso", "transferencia", "habito", "medida", "comida", "riego", "asistencia"];
 export const OPERADORES = ["es", "no_es", "mayor", "menor", "desde", "hasta", "contiene", "vacio", "con_valor"];
-export const PERIODOS = ["hoy", "semana", "mes", "año", "todo"];
+export const PERIODOS = ["hoy", "semana", "mes", "año", "desde_hoy", "todo"];
 
 const CLAVES = ["id", "titulo", "datos", "como", "calcular", "version", "origen", "autor", "necesita", "entradas"];
 const CLAVES_DATOS = ["de", "clase", "categoria", "carpeta", "profundidad", "solo", "filtro", "periodo"];

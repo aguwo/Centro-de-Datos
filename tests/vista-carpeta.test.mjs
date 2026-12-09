@@ -74,3 +74,71 @@ test("las páginas salen de sus propias filas; la vista de la carpeta no cuenta 
   const d = new Map([[llaveDePagina("a"), []], ["carpeta:b", []], ["hoy", []], ["apartado:pagina", []]]);
   assert.deepEqual(idsDePaginas(d), ["a"]);
 });
+
+// ---------- Paso 258 (B4a): la Universidad de recetas ----------
+import { consultar } from "../docs/js/consulta.js";
+
+test("una sección puede quedarse con una categoría y tener título propio", () => {
+  const s = { muestra: "carpeta:r1", categoria: "tarea", como: "lista", titulo: "Tareas de Cálculo" };
+  assert.deepEqual(limpiarSecciones([s]), [s]);
+  const r = recetaDe(s);
+  assert.ok(validarReceta(r).ok);
+  assert.deepEqual([r.datos.carpeta, r.datos.profundidad, r.datos.categoria, r.titulo], ["r1", "todo", "tarea", "Tareas de Cálculo"]);
+  // En la carpeta abierta no cambia la profundidad de la muestra.
+  assert.equal(recetaDe({ muestra: "carpetas", como: "lista", categoria: "ramo" }).datos.profundidad, "directo");
+  // Lo que no sirve se salta sin perder la sección.
+  assert.deepEqual(limpiarSecciones([{ ...s, categoria: 3, titulo: "x".repeat(500) }]), [{ muestra: "carpeta:r1", como: "lista" }]);
+  assert.deepEqual(limpiarSecciones([{ ...base, periodo: "desde_hoy" }]), [{ ...base, periodo: "desde_hoy" }]);
+});
+
+test("la Universidad de fábrica: ramos del semestre, lo que viene, evaluaciones y tareas de cada ramo", () => {
+  const v = vistaDeFabrica({ carpetas: true, categorias: ["tarea", "evento"], universidad: { semestre: "2026-2", ramos: [{ id: "r1", titulo: "Cálculo" }, { id: "r2", titulo: "Física" }] } });
+  assert.deepEqual(v.map((s) => s.titulo), ["Tus ramos", "Lo que viene", "Próximas evaluaciones", "Tareas de Cálculo", "Tareas de Física"]);
+  assert.deepEqual(limpiarSecciones(v), v); // se guarda tal cual
+  for (const s of v) assert.ok(validarReceta(recetaDe(s)).ok, s.titulo);
+  // Sin ramos del semestre, la de siempre.
+  assert.deepEqual(vistaDeFabrica({ carpetas: true, categorias: ["tarea"], universidad: { semestre: undefined, ramos: [] } }),
+    vistaDeFabrica({ carpetas: true, categorias: ["tarea"] }));
+});
+
+// Lo mismo que cuenta la Universidad de antes (universidad.js) en un centro chico, con todo lo que la hace distinta.
+test("la Universidad de recetas cuenta lo mismo que la de antes", () => {
+  const HOY = "2026-12-08";
+  const TIPOS = [["area", ["*"]], ["ramo", ["*"]], ["tarea", null], ["evento", null], ["nota", null]]
+    .map(([clave, contiene], orden) => ({ clave, nombre: clave, orden, contiene, propiedades: [] }));
+  const nodo = (id, clave, padre_id, mas = {}) => ({ id, titulo: id, tipos: { clave, nombre: clave }, padre_id, estado: null, fecha: null, props: {}, ...mas });
+  const NODOS = [
+    nodo("u", "area", null),
+    nodo("r1", "ramo", "u", { props: { semestre: "2026-2" } }),
+    nodo("r2", "ramo", "u", { props: { semestre: "2026-2" } }),
+    nodo("viejo", "ramo", "u", { props: { semestre: "2026-1" } }),
+    nodo("unidad", "area", "r2"), // las cosas de un ramo pueden estar más adentro
+    nodo("clase", "evento", "r1", { fecha: "2026-09-01", props: { repite: "Cada semana" } }),
+    nodo("c1", "evento", "r1", { fecha: "2026-12-10" }),
+    nodo("c2", "evento", "unidad", { fecha: "2026-12-15" }),
+    nodo("c3", "evento", "r1", { fecha: "2026-12-09", props: { nota: 5.5 } }), // ya tiene nota
+    nodo("c4", "evento", "r1", { fecha: "2026-11-20" }), // pasó, sin nota
+    nodo("e5", "evento", "viejo", { fecha: "2026-12-11" }),
+    nodo("t1", "tarea", "r1", { fecha: "2026-12-12", estado: "Por hacer" }),
+    nodo("t2", "tarea", "r1", { fecha: "2026-12-01", estado: "En curso" }), // atrasada
+    nodo("t3", "tarea", "r2", { fecha: "2026-12-13", estado: "Hecho" }),
+    nodo("t4", "tarea", "unidad", { estado: "Inbox", fecha: "2026-12-14" }),
+    nodo("t5", "tarea", "unidad", { estado: "Por hacer" }), // sin fecha
+    nodo("t6", "tarea", "viejo", { fecha: "2026-12-12", estado: "Por hacer" }),
+  ];
+  const fuente = { tipo: new Map(TIPOS.map((t) => [t.clave, t])), nodos: NODOS, todos: NODOS, conexiones: [], registros: [] };
+  const v = vistaDeFabrica({ carpetas: true, categorias: [], universidad: { semestre: "2026-2", ramos: [{ id: "r1", titulo: "r1" }, { id: "r2", titulo: "r2" }] } });
+  const ids = (s) => {
+    const r = consultar(recetaDe(s).datos, fuente, { hoy: HOY, aqui: "u" });
+    assert.ok(r.ok, r.errores?.join(" "));
+    return r.filas.map((f) => f.id).sort();
+  };
+  const [ramos, viene, evaluaciones, tareas1, tareas2] = v.map(ids);
+  assert.deepEqual(ramos, ["r1", "r2"]);
+  // Como allá: evaluaciones sin nota desde hoy y tareas pendientes con fecha. Distinto: la atrasada (t2) no está
+  // (sí en las tareas de su ramo), y aquí sale lo del ramo viejo (e5, t6) que está en la misma carpeta.
+  assert.deepEqual(viene, ["c1", "c2", "e5", "t1", "t6"]);
+  assert.deepEqual(evaluaciones, ["c1", "c2", "e5"]);
+  assert.deepEqual(tareas1, ["t1", "t2"]);
+  assert.deepEqual(tareas2, ["t5"]);
+});

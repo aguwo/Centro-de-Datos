@@ -33,7 +33,7 @@
 //   solo         «carpetas» o «archivos», con la regla de archivos.js: es carpeta lo que su tipo dice que
 //                contiene cosas, o lo que ya tiene algo adentro. Solo para cosas.
 //   categoria    la clave de su tipo (tarea, planta…). En registros, la del nodo del registro.
-//   periodo      hoy · semana (lunes a domingo) · mes · año · todo · { desde, hasta }, contra su Fecha. Lo que no
+//   periodo      hoy · semana (lunes a domingo) · mes · año · desde_hoy (de hoy en adelante) · todo · { desde, hasta }, contra su Fecha. Lo que no
 //                tiene fecha no entra. Un evento que se repite entra si ocurre algún día del período.
 //   filtro       todas las condiciones a la vez, contra los campos de la cosa (los mismos que lee prop()):
 //                es, no_es (como = y ≠ de las fórmulas: sin mayúsculas ni tildes; un día calza con una fecha con hora de ese día), mayor, menor (números),
@@ -128,6 +128,7 @@ function rango(periodo, hoy) {
   if (typeof periodo === "object") return [periodo.desde ?? null, periodo.hasta ?? null];
   const [a, m] = hoy.split("-").map(Number);
   if (periodo === "hoy") return [hoy, hoy];
+  if (periodo === "desde_hoy") return [hoy, null]; // paso 258: lo que viene (de hoy en adelante, sin fin)
   if (periodo === "semana") { const lunes = masDias(hoy, -((new Date(msDe(hoy)).getUTCDay() + 6) % 7)); return [lunes, masDias(lunes, 6)]; }
   if (periodo === "mes") return [`${hoy.slice(0, 7)}-01`, new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10)];
   return [`${a}-01-01`, `${a}-12-31`]; // año

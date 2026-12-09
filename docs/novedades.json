@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.16",
+    "fecha": "2026-12-08",
+    "titulo": "Universidad con recetas",
+    "texto": "Si conviertes en página tu carpeta Universidad (clic derecho → «Convertir en página»), se arma sola con tus ramos del semestre, lo que viene, las próximas evaluaciones y las tareas pendientes de cada ramo. Cada parte se puede editar como cualquier bloque. La Universidad de siempre sigue igual.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.15",
     "fecha": "2026-12-08",
     "titulo": "Las marcas de los alimentos, sin «xx:»",
