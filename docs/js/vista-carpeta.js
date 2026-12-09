@@ -4,11 +4,12 @@
 // Desde el paso 250 también: ancho (1 a 4), cifra, grafico y tabla.rel (resumenes.js); desde el 251, alto (1 a 3).
 // Una sección guardada en disposiciones es { muestra, como } (paso 116) y, desde aquí, además lo que se elige
 // tocando: periodo, filtro (condiciones de receta.js), calculo ({ que, campo }) y tabla ({ orden: { col, al },
-// agrupar: col, calculos: { col: que } }). Lo que no está es «como siempre».
+// agrupar: col, calculos: { col: que }, columnas: { orden, ocultas, nombres } (paso 263) }). Lo que no está es «como siempre».
 import { deVistaVieja, validarReceta, CALCULOS, TOPES } from "./receta.js";
 import { cifraValida, TIPOS_DE_GRAFICO } from "./resumenes.js";
 import { esMayorQue } from "./consulta.js";
 import { igual } from "./formulas.js";
+import { ajusteLimpio } from "./ajuste-columnas.js";
 
 const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const esColumna = (x) => typeof x === "string" && x.length > 0 && x.length <= 60;
@@ -53,6 +54,9 @@ function tablaLimpia(t) {
   const rel = (Array.isArray(t.rel) ? t.rel : []).filter((r) => Number.isInteger(r?.id) && esColumna(r.de)
     && (r.categoria === undefined || esColumna(r.categoria)) && (r.que === "nombres" || cifraValida(r))).slice(0, 8);
   if (rel.length) limpia.rel = rel.map(({ id, de, categoria, que, campo }) => sinHuecos({ id, de, categoria, que, campo }));
+  // Paso 263: el orden, las ocultas y los nombres de las columnas (ajuste-columnas.js), también en tarjetas.
+  const columnas = ajusteLimpio(t.columnas);
+  if (columnas) limpia.columnas = columnas;
   return Object.keys(limpia).length ? limpia : undefined;
 }
 

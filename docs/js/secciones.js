@@ -18,6 +18,9 @@ import { menuEn } from "./menu.js";
 import { columnasDe, calculosDe, totalDe, NOMBRE_DE_CALCULO } from "./tabla.js";
 import { PERIODOS } from "./receta.js";
 import { FORMAS, dibujoDe, elegirForma } from "./galeria-formas.js";
+import { resumenesDeCategoria } from "./resumen-vista.js";
+import { conAjuste, claveDeResumen } from "./ajuste-columnas.js";
+import { opcionesDeColumna, abrirAjustar, presionLarga } from "./ajustar.js";
 import { limpiarSecciones, topeDeVista, filtrosDe, mismaCondicion, alternarFiltro, nombreDeCondicion, NOMBRE_DE_PERIODO } from "./vista-carpeta.js";
 
 // ---------- Cómo se ve una sección ----------
@@ -26,9 +29,12 @@ import { limpiarSecciones, topeDeVista, filtrosDe, mismaCondicion, alternarFiltr
 const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"]; // el orden de las columnas del tablero
 export const COMO = {
   // Paso 251: la fila que se desliza ya no es una forma aparte: son tarjetas de alto 1.
-  tarjetas: { dibujar: (cosas, extra) => (extra?.alto === 1 ? el("div", { className: "fila-seccion" }, ...cosas.map((x) => pieza(x))) : el("div", { className: "tarjetas-seccion" },
-    ...[cosas.filter(esCarpeta), cosas.filter((x) => !esCarpeta(x))].filter((xs) => xs.length)
-      .map((xs) => el("div", { className: esCarpeta(xs[0]) ? "carpetas" : "archivos" }, ...xs.map((x) => pieza(x)))))) },
+  tarjetas: { dibujar: (cosas, extra) => {
+    const ajuste = extra?.estado?.columnas, una = (x) => pieza(x, undefined, ajuste);
+    return tarjetasAjustables(extra?.alto === 1 ? el("div", { className: "fila-seccion" }, ...cosas.map(una)) : el("div", { className: "tarjetas-seccion" },
+      ...[cosas.filter(esCarpeta), cosas.filter((x) => !esCarpeta(x))].filter((xs) => xs.length)
+        .map((xs) => el("div", { className: esCarpeta(xs[0]) ? "carpetas" : "archivos" }, ...xs.map(una)))), cosas, extra);
+  } },
   lista: { dibujar: (cosas) => el("div", { className: "lista-archivos" }, ...cosas.map((x) => pieza(x, "lista"))) },
   tabla: { dibujar: tabla },
   tablero: { dibujar: tablero },
@@ -66,6 +72,28 @@ function calendario(cosas, extra) {
       el("small", { textContent: Number(d.slice(8)) }), ...(porDia.get(d) ?? []).map((x) => pieza(x, "lista"))))),
     fuera ? el("p", { className: "fuera-seccion", textContent: `${fuera} más con fecha fuera de estas ${SEMANAS} semanas` }) : "",
     sinFecha ? el("p", { className: "fuera-seccion", textContent: `${sinFecha} sin fecha: se ven en Lista o Tabla` }) : "");
+}
+
+// Paso 263: lo que muestran las tarjetas de carpeta (sus resúmenes: nota, asistencia…) se ajusta como las columnas de
+// una tabla (las mismas claves «_res:…»). Clic derecho sobre un resumen: lo de ese; en el resto de la tarjeta, al final
+// de su menú, «Ajustar la vista…». pagina.js pide estas opciones con opcionesDeAjuste.
+function tarjetasAjustables(caja, cosas, { estado, ajustar, titulo = "las tarjetas" } = {}) {
+  if (!ajustar) return caja;
+  const ajuste = estado?.columnas, vistas = new Set(), cols = [];
+  for (const x of cosas.filter(esCarpeta)) for (const d of resumenesDeCategoria(x.tipos.clave)) {
+    const clave = claveDeResumen(d.clave);
+    if (!vistas.has(clave)) { vistas.add(clave); cols.push({ clave, nombre: d.nombre }); }
+  }
+  if (!cols.length) return caja;
+  const panel = (foco) => abrirAjustar({ titulo, cols, ajuste, guardar: ajustar, foco });
+  caja.dataset.ajustable = "";
+  caja.opcionesDeAjuste = (x) => {
+    const r = x.closest?.(".resumen[data-col]"), col = r && conAjuste(cols, ajuste).find((c) => c.clave === r.dataset.col);
+    if (!col) return [{ texto: "Ajustar la vista…", hacer: () => panel() }];
+    return opcionesDeColumna(col, { cols, ajuste, guardar: ajustar, ajustar: () => panel(col.clave), aqui: r, conNombre: true, lados: ["arriba", "abajo"] });
+  };
+  presionLarga(caja);
+  return caja;
 }
 
 // Un bloque ya armado (bloque.js), con su título y cuántas tiene. Si no se puede dibujar, dice por qué en su lugar.

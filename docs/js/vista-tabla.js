@@ -15,6 +15,8 @@ import { columnasDe, propDe, valorEn, ordenarPor, agrupar, calculosDe, calculoDe
 import { resumenesDeCategoria, hayFilaPropia, guardarResumenes, valorDibujado } from "./resumen-vista.js";
 import { resumenDeColumna, conResumen } from "./resumen.js";
 import { columnaDeRelacion, relacionesDe, resumenesDe, relacionNueva, nombreDeRelacion, cifraLegible } from "./resumenes.js";
+import { conAjuste } from "./ajuste-columnas.js";
+import { opcionesDeColumna, abrirAjustar, presionLarga } from "./ajustar.js";
 
 const tipoDeClave = (clave) => datos.tipo.get(clave);
 const EN_COLUMNA = ["estado", "fecha"];
@@ -29,6 +31,8 @@ function dentroDeTodo() {
   const de = (id, vistos = new Set()) => (hijos.get(id) ?? []).filter((x) => !vistos.has(x.id) && vistos.add(x.id)).flatMap((x) => [x, ...de(x.id, vistos)]);
   return de;
 }
+// Lo mismo cuando el menú sale con clic derecho: el teclado vuelve a donde se abrió antes de hacer lo elegido.
+const conFoco = (opciones, x) => opciones.map((o) => (o?.hacer ? { ...o, hacer: () => { x.focus?.(); o.hacer(); } } : o));
 const corto = (t) => (t.length > 40 ? t.slice(0, 40).trimEnd() + "…" : t);
 
 // Guardar espera a que se suelte el dedo o el mouse: si tocaste otra celda, redibujar antes se comería ese toque.
@@ -76,14 +80,20 @@ const seCambiaAqui = (p, v) => p.tipo !== "dias_semana" && (v === null || v === 
 
 // estado: { orden: { col, al }, agrupar: col, calculos: { col: que } }, lo que elegiste en esta tabla (se guarda con
 // la vista, paso 248). elegir(estado nuevo) lo guarda; llave la distingue de otras tablas; redibujar() la vuelve a armar.
-export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, llave = "", calculo, redibujar = () => {} } = {}) {
+// Paso 263: estado.columnas es el ajuste de las columnas (ajuste-columnas.js); ajustar(columnas) lo guarda con el estado
+// de ese momento (el panel «Ajustar» sigue abierto mientras la tabla se redibuja) y titulo es el del bloque.
+export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, llave = "", calculo, redibujar = () => {}, ajustar, titulo = "la tabla" } = {}) {
   const hoy = hoyTexto();
   // Paso 250: las columnas de relación que agregaste (lo de adentro o lo conectado), después de las propias.
   const fuente = { dentro: dentroDeTodo(), conexiones: datos.conexiones, nodo: (id) => datos.nodo.get(id) };
   const rel = estado.rel ?? [];
-  const cols = [...columnasDe(cosas, tipoDeClave, calculo), ...rel.map((r) => columnaDeRelacion(r, cosas, fuente, tipoDeClave, hoy))];
+  const base = [...columnasDe(cosas, tipoDeClave, calculo), ...rel.map((r) => columnaDeRelacion(r, cosas, fuente, tipoDeClave, hoy))];
+  // Paso 263: en el orden elegido y con su nombre; las escondidas no se dibujan, pero se puede seguir ordenando o
+  // agrupando por ellas (elegida las busca en todas).
+  const ajuste = estado.columnas, todas = conAjuste(base, ajuste), cols = todas.filter((c) => !c.oculta);
+  const guardarAjuste = ajustar ?? ((columnas) => guardarEleccion({ ...estado, columnas }));
   const conRel = (nuevas, mas = {}) => () => guardarEleccion({ ...estado, ...mas, rel: nuevas });
-  const elegida = (clave) => cols.find((c) => c.clave === clave);
+  const elegida = (clave) => todas.find((c) => c.clave === clave);
   const por = elegida(estado.orden?.col), grupo = elegida(estado.agrupar);
   const ordenadas = por ? ordenarPor(cosas, por, estado.orden.al) : cosas;
   const formula = elegida("_formula"), calculadas = formula && celdasDeFormula(formula.formula, cosas, tipoDeClave, hoy);
@@ -112,11 +122,31 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
     avisar(`«${col.nombre}» ya no es una propiedad de ${nombreDeCategoria}.`, { texto: "Deshacer", hacer: () => guardarResumenes(deCategoria, conFila ? antes : null) });
   };
 
+  // Paso 263: lo de cada columna (cambiar el nombre, esconder, mover, «Más opciones…»). Al esconderla, el teclado pasa
+  // al título de al lado, que sigue ahí después de redibujar.
+  const abrirPanel = (foco) => abrirAjustar({ titulo, cols: base, ajuste, guardar: guardarAjuste, foco });
+  const opcionesDe = (col, aqui, conNombre) => opcionesDeColumna(col, { cols: base, ajuste, guardar: guardarAjuste, aqui, conNombre,
+    ajustar: () => abrirPanel(col.clave),
+    antesDeEsconder: () => {
+      const i = cols.indexOf(col), vecina = cols[i + 1] ?? cols[i - 1];
+      caja.querySelector(`th[data-col="${CSS.escape(vecina.clave)}"] button`)?.focus();
+    } });
   const encabezado = (col) => {
     const al = por === col ? estado.orden.al : 0;
     const texto = col.nombre + (al ? (al > 0 ? " ▴" : " ▾") : "") + (grupo === col ? " · agrupado" : "");
-    if (col.clave === "_formula") return el("th", { textContent: texto, scope: "col" });
-    const boton = el("button", { type: "button", textContent: texto, ariaHasPopup: "menu", onclick: (e) => menuDe(e, [
+    const conCol = (th) => { th.dataset.col = col.clave; return th; };
+    // La fórmula no se ordena: su título es un botón solo para lo del paso 263.
+    if (col.clave === "_formula") {
+      const b = el("button", { type: "button", textContent: texto, ariaHasPopup: "menu", onclick: (e) => menuDe(e, opcionesDe(col, b)) });
+      b.dataset.celda = `${llave}|cabeza|${col.clave}`;
+      return conCol(el("th", { scope: "col" }, b));
+    }
+    const boton = el("button", { type: "button", textContent: texto, ariaHasPopup: "menu", onclick: (e) => menuDe(e, menuDeTitulo(col, boton, al)) });
+    boton.dataset.celda = `${llave}|cabeza|${col.clave}`;
+    return conCol(el("th", { scope: "col", ariaSort: al ? (al > 0 ? "ascending" : "descending") : "none" }, boton));
+  };
+  // El mismo menú con clic y con clic derecho: ordenar, agrupar, lo de la relación o la propiedad, y lo del paso 263.
+  const menuDeTitulo = (col, boton, al = por === col ? estado.orden.al : 0) => col.clave === "_formula" ? opcionesDe(col, boton) : [
       { texto: "Ordenar de menor a mayor", marcado: al > 0, hacer: cambiarVista({ orden: { col: col.clave, al: 1 } }) },
       { texto: "Ordenar de mayor a menor", marcado: al < 0, hacer: cambiarVista({ orden: { col: col.clave, al: -1 } }) },
       al && { texto: "Quitar el orden", hacer: cambiarVista({ orden: null }) },
@@ -130,10 +160,8 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
       ...(col.que !== "nombres" && deCategoria ? [{ texto: `Guardar como propiedad de ${nombreDeCategoria}`, hacer: guardarComoPropiedad(col) }] : [])] : []),
       ...(col.resumen && deCategoria ? ["-", { texto: `Quitar de las propiedades de ${nombreDeCategoria}`, hacer: quitarPropiedad(col) },
         hayFilaPropia(deCategoria) && { texto: "Volver a las de siempre", hacer: async () => { await guardarResumenes(deCategoria, null); guardarEleccion({ ...estado }); } }] : []),
-    ]) });
-    boton.dataset.celda = `${llave}|cabeza|${col.clave}`;
-    return el("th", { scope: "col", ariaSort: al ? (al > 0 ? "ascending" : "descending") : "none" }, boton);
-  };
+      "-", ...opcionesDe(col, boton),
+    ];
 
   // Una celda que se cambia: un botón con lo que dice; al tocarlo queda el campo. Enter o salir guarda; Escape no.
   function editable(n, col, p, mostrar) {
@@ -193,7 +221,7 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
       return s;
     };
     if (rolEn(n) === "lector") return cosa(n.titulo);
-    return editable(n, cols[0], { tipo: "titulo" }, (texto, abrir) => el("div", { className: "con-lapiz" }, cosa(texto),
+    return editable(n, todas[0], { tipo: "titulo" }, (texto, abrir) => el("div", { className: "con-lapiz" }, cosa(texto),
       el("button", { type: "button", className: "lapiz-celda", textContent: "✎", title: "Cambiar el nombre", ariaLabel: `Cambiar el nombre de ${texto}`, onclick: abrir })));
   };
 
@@ -244,20 +272,36 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
     return b;
   };
 
-  const fila = (n) => el("tr", {}, ...cols.map((col) => el("td", { className: col.tipo === "numero" ? "de-numero" : "" }, celda(n, col))), mas ? el("td") : "");
+  const td = (col, ...hijos) => { const x = el("td", { className: col.tipo === "numero" ? "de-numero" : "" }, ...hijos); x.dataset.col = col.clave; return x; };
+  const fila = (n) => el("tr", {}, ...cols.map((col) => td(col, celda(n, col))), mas ? el("td") : "");
   const cuerpos = (grupo ? agrupar(ordenadas, grupo) : [[null, ordenadas]]).map(([nombre, xs]) => el("tbody", {},
     nombre === null ? "" : el("tr", { className: "grupo" }, el("th", { colSpan: cols.length + (mas ? 1 : 0), scope: "rowgroup", textContent: `${nombre} · ${xs.length}` })),
     ...xs.map(fila)));
-  const pie = el("tfoot", {}, el("tr", {}, ...cols.map((col, i) => el("td", { className: col.tipo === "numero" ? "de-numero" : "" },
+  const pie = el("tfoot", {}, el("tr", {}, ...cols.map((col, i) => td(col,
     i ? total(col) : el("span", { textContent: `${cosas.length} ${cosas.length === 1 ? "cosa" : "cosas"}` }))), mas ? el("td") : ""));
 
-  const caja = el("div", { className: "tabla-bloque" },
-    el("table", { className: "detalles-archivos tabla-de-bloque" }, el("thead", {}, el("tr", {}, ...cols.map(encabezado), mas ? el("th", { className: "mas-columna" }, mas) : "")), ...cuerpos, pie));
+  const caja = el("div", { className: "tabla-bloque" });
+  caja.append(el("table", { className: "detalles-archivos tabla-de-bloque" }, el("thead", {}, el("tr", {}, ...cols.map(encabezado), mas ? el("th", { className: "mas-columna" }, mas) : "")), ...cuerpos, pie));
   caja.dataset.llave = llave;
+  caja.dataset.ajustable = "";
+  // Lo de la columna de esa celda, con su nombre (para el menú de la cosa, en pagina.js).
+  caja.opcionesDeAjuste = (x) => {
+    const lugar = x.closest?.("td[data-col]"), col = lugar && elegida(lugar.dataset.col);
+    return col ? conFoco(opcionesDe(col, lugar.querySelector("[data-id], button") ?? lugar, true), x) : [];
+  };
   // Solo el nombre es «la cosa» para la carpeta; botones y campos hacen lo suyo (si no, Enter abriría la ficha).
   const esDeLaCarpeta = (e) => e.target.closest("[data-id]") && !e.target.closest("button, input, select");
   for (const e of ["click", "dblclick", "contextmenu", "keydown"]) caja.addEventListener(e, (ev) => {
     if (!esDeLaCarpeta(ev) && !(ev.type === "keydown" && ev.altKey)) ev.stopPropagation(); // Alt+1…9 y Alt+flechas siguen
   });
+  // Paso 263: clic derecho en un título o una celda: lo de su columna. En el nombre de una cosa sale su menú de siempre,
+  // con esto al final (pagina.js lo pide con opcionesDeAjuste).
+  caja.addEventListener("contextmenu", (ev) => {
+    const lugar = ev.target.closest("th[data-col], td[data-col]"), col = lugar && elegida(lugar.dataset.col);
+    if (!col || esDeLaCarpeta(ev) || ev.target.closest("input, select, .celda-editando")) return;
+    const aqui = lugar.querySelector("button") ?? lugar;
+    menuEn(ev, conFoco(lugar.matches("th") ? menuDeTitulo(col, aqui) : opcionesDe(col, aqui, true), aqui));
+  });
+  presionLarga(caja);
   return caja;
 }
