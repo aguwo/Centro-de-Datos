@@ -22,6 +22,13 @@ export function borrar(r) {
   }) });
 }
 
+// Paso 264: un registro no se archiva, se borra: se pregunta antes.
+function borrarPreguntando(r, antes) {
+  if (!confirm(`¿Borrar para siempre «${resumen(r)}»?`)) return;
+  antes?.();
+  borrar(r);
+}
+
 export function editar(r) {
   const cuerpo = el("form", { className: "editar-registro" });
   const d = flotante("Editar " + (NOMBRES[r.clase] ?? "registro"), cuerpo);
@@ -43,7 +50,7 @@ export function editar(r) {
     hacia ? campo("Hacia", hacia) : "",
     campo("Día", elDia),
     el("div", { className: "botones" },
-      el("button", { type: "button", textContent: "Borrar", onclick: () => { d.close(); borrar(r); } }),
+      el("button", { type: "button", textContent: "Borrar para siempre…", onclick: () => borrarPreguntando(r, () => d.close()) }),
       el("button", { className: "principal", type: "submit", textContent: "Guardar" })));
   cuerpo.onsubmit = (e) => {
     e.preventDefault();
@@ -66,5 +73,5 @@ export const opcionesDeRegistro = (r) => [
   { texto: "Editar…", hacer: () => editar(r) },
   { texto: "Copiar", hacer: () => navigator.clipboard?.writeText(resumen(r)).then(() => avisar("Copiado")) },
   "-",
-  { texto: "Borrar", hacer: () => borrar(r) },
+  { texto: "Borrar para siempre…", peligro: true, hacer: () => borrarPreguntando(r) },
 ];

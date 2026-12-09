@@ -5,6 +5,7 @@
 import { el, datos, colorDe, colorDeProyecto, porOrden } from "./base.js";
 import { icono, portada } from "./dibujos.js";
 import { formaDe, iconoDe } from "./formas.js";
+import { botonMas } from "./menu.js";
 import { resumenesDeCosa, valorDibujado } from "./resumen-vista.js";
 import { resumenesConAjuste, claveDeResumen } from "./ajuste-columnas.js";
 
@@ -67,7 +68,7 @@ export function tarjetaCarpeta(x, buscando, ajuste) {
   const cabeza = resumenes ? portada(iconoDe(x), colorDeCarpeta(x), "lisa", x.props?.portada) : icono(iconoDe(x));
   const nombre = el("b", { textContent: x.titulo }), detalle = el("small", { textContent: [donde(x, buscando) ?? x.tipos.nombre, resumen(x.id)].join(" · ") });
   const t = el("button", { className: "tarjeta-carpeta" + (resumenes ? " con-resumenes" : ""), tabIndex: -1 }, cabeza,
-    ...(resumenes ? [el("span", { className: "cuerpo-tarjeta" }, nombre, detalle, resumenes)] : [nombre, detalle]));
+    ...(resumenes ? [el("span", { className: "cuerpo-tarjeta" }, nombre, detalle, resumenes)] : [nombre, detalle]), botonMas());
   t.dataset.id = x.id;
   t.style.setProperty("--c", colorDeCarpeta(x));
   t.classList.toggle("bandeja", esBandeja(x) && hijosDe(x.id).length > 0); // tiene cosas por ordenar: se nota
@@ -78,10 +79,11 @@ export function tarjetaArchivo(x, buscando) {
   const forma = formaDe(x, { tocar: null }), lugar = donde(x, buscando);
   const t = lugar ? el("div", { className: "con-lugar" }, el("small", { textContent: "En " + lugar }), forma) : forma;
   t.dataset.id = x.id;
+  t.append(botonMas());
   return t;
 }
 export function filaLista(x, buscando) {
-  const f = el("button", { className: "fila-lista", tabIndex: -1, title: donde(x, buscando) ? "En " + donde(x, buscando) : "" }, icono(iconoDe(x)), el("span", { textContent: x.titulo }));
+  const f = el("button", { className: "fila-lista", tabIndex: -1, title: donde(x, buscando) ? "En " + donde(x, buscando) : "" }, icono(iconoDe(x)), el("span", { textContent: x.titulo }), botonMas());
   f.dataset.id = x.id;
   f.classList.toggle("es-carpeta", esCarpeta(x));
   f.style.setProperty("--c", colorDeCosa(x));

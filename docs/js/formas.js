@@ -39,7 +39,7 @@ const FORMAS = {
   // Lo que tiene estado: un círculo para marcarlo hecho (o volver a abrirlo) y cuándo toca.
   check(n) {
     const hecha = n.estado === "Hecho", d = dia(n.fecha);
-    const boton = el("button", { className: "marcar", ariaPressed: String(hecha), title: hecha ? "Volver a abrir" : "Marcar hecho",
+    const boton = el("button", { className: "marcar", ariaPressed: String(hecha), title: hecha ? "Volver a abrir" : "Marcar como hecha",
       onclick: () => (hecha ? reabrir(n) : completar(n)) }, hecha ? icono("si") : "");
     const m = marco(n, "check", boton, nombre(n, [!hecha && d && cuando(d), n.estado].filter(Boolean).join(" · ")));
     m.classList.toggle("hecha", hecha);

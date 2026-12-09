@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 263, el 8 de diciembre de 2026.
+Pasos 242 a 264, el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.22 · 9 de diciembre de 2026 · Un solo menú para tus cosas
+
+- El menú de una cosa es uno solo en toda la web (páginas, Archivos, la ficha, la barra lateral, tus listas) y siempre en el mismo orden: Abrir · Marcar como hecha y «Fecha ▸» · Cambiar el nombre, Mover a…, Conectar con…, Ícono y color…, Convertir en página · Copiar el nombre o el enlace · lo de esta vista · Archivar, al final, en rojo y con Deshacer.
+- Se abre con clic derecho, dejando el dedo apretado, con Mayús+F10 o con el botón «⋯» de cada cosa.
+- Nuevo: «Copiar el enlace», que abre esa cosa.
+- Una sola palabra por acción: «Archivar» (antes también «Borrar», «Soltar» y «Eliminar»), «Abrir», «Marcar como hecha», «Cambiar categoría…», «Restaurar columnas». Un registro (un gasto, una comida) dice «Borrar para siempre…» y pregunta antes.
 
 ### v0.13.21 · 9 de diciembre de 2026 · Ajustar vistas, parte 1
 

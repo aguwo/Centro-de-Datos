@@ -133,6 +133,7 @@ new MutationObserver((cambios) => {
 const UMBRAL = 5, ESPERA_DEDO = 350, BORDE = 50; // px para que cuente como arrastre; ms apretando con el dedo; px del borde
 export function arrastrable(cosa, { mover, soltar, desplaza }) {
   let arrastrando = false;
+  cosa.classList.add("arrastrable"); // apretar es levantarla, no abrir su menú (menu.js)
   // Mientras se arrastra con el dedo, la página no se desplaza ni sale el menú de mantener apretado.
   cosa.addEventListener("touchmove", (t) => arrastrando && t.preventDefault(), { passive: false });
   cosa.addEventListener("contextmenu", (e) => e.pointerType !== "mouse" && e.preventDefault());

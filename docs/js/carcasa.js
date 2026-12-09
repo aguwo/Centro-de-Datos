@@ -6,7 +6,8 @@
 // Paso 99: el escritorio y los apartados no se confunden. En la barra (y en el dock del teléfono) el escritorio es un
 // solo botón, separado de los apartados por una rayita; en el teléfono sus secciones se recorren deslizando de lado o
 // con las pastillas de arriba. Cada sección que tiene "abre" lleva «Abrir Finanzas ›» junto a su título.
-import { $, el, sesion, datos, rolEn, NOMBRES } from "./base.js";
+import { $, el, sesion, datos, avisar, NOMBRES } from "./base.js";
+import { mostrarPanel } from "./panel.js";
 import { icono } from "./dibujos.js";
 import { APARTADOS, CAJONES } from "./apartados.js";
 import { iniciarEscritorio, enEscritorio, escritorioActivo, alCambiarDeModo, mirar } from "./escritorio.js";
@@ -17,9 +18,9 @@ import { iman, marcaQueViaja } from "./movimiento.js";
 import { iniciarBuscador } from "./buscador.js";
 import { botonDeMartita } from "./martita.js";
 import { asistente, logoDe } from "./asistente.js";
-import { paginas, abrirPagina, verEnArchivos, ponerEnLugar, dejarDeSer, caminoDe } from "./pagina.js";
+import { paginas, abrirPagina, ponerEnLugar, caminoDe } from "./pagina.js";
 import { hacerOrdenables } from "./mover-paginas.js";
-import { editarPagina } from "./apariencia-pagina.js";
+import { opcionesDe } from "./clic-derecho.js";
 import { colorDeCarpeta } from "./piezas.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
@@ -35,8 +36,17 @@ export const apartadoActual = () => actual.id;
 // Si está en el escritorio, se ven todos los del escritorio y la cámara va hasta él.
 const ajeno = (x) => x.soloDueno && sesion.dueno === false; // paso 143: el Servidor, para otra cuenta
 // Paso 249: «pagina:<id>» es el apartado de las páginas mostrando esa carpeta.
+let porAbrir = null; // paso 264: la cosa de un enlace «#cosa:<id>», hasta que lleguen los datos
+function abrirLoDelEnlace() {
+  if (!porAbrir || !datos.cargado) return;
+  const id = porAbrir;
+  porAbrir = null;
+  if (datos.nodo.has(id)) mostrarPanel(id);
+  else avisar("Eso ya no está (o no es tuyo).");
+}
 export function ir(destino) {
-  const [id, carpeta] = destino.split(":");
+  let [id, carpeta] = destino.split(":");
+  if (id === "cosa" && carpeta) { porAbrir = carpeta; id = actual.id; carpeta = id === "pagina" ? contextos.get("pagina").carpeta : undefined; }
   const pagina = contextos.get("pagina");
   if (id === "pagina" && carpeta) { pagina.carpeta = carpeta; atrasados.add(id); }
   actual = APARTADOS.find((a) => a.id === id && !ajeno(a) && (a.id !== "pagina" || pagina.carpeta)) ?? APARTADOS[0];
@@ -53,6 +63,7 @@ export function ir(destino) {
   for (const a of APARTADOS) if (atrasados.has(a.id) && !$(a.id).classList.contains("oculto")) dibujarApartado(a);
   if (juntos) mirar(actual.id);
   actual.alMostrar?.();
+  abrirLoDelEnlace();
 }
 
 // En la barra: cuál es el apartado donde estás y qué cajón está abierto.
@@ -139,6 +150,7 @@ function dibujarApartado(a) {
   (redibujar.get(a.id) ?? a.dibujar)();
 }
 export function dibujarTodo() {
+  abrirLoDelEnlace();
   for (const a of APARTADOS) $(a.id).classList.contains("oculto") ? atrasados.add(a.id) : dibujarApartado(a);
   for (const c of CAJONES) c.dibujar();
 }
@@ -236,15 +248,10 @@ function menuDePagina(id, e) {
   if (!n) return;
   const boton = $("dock").querySelector(`[data-pagina="${CSS.escape(id)}"]`);
   const punto = e.preventDefault ? e : { ...e, target: boton, preventDefault() {} };
-  menuEn(punto, [
-    { texto: "Ver en Archivos", hacer: () => verEnArchivos(id) },
-    "-",
-    i > 0 && { texto: "Subir", hacer: () => llevarPagina(id, i - 1) },
-    i < todas.length - 1 && { texto: "Bajar", hacer: () => llevarPagina(id, i + 1) },
-    "-",
-    rolEn(n) !== "lector" && { texto: "Nombre, ícono y color…", hacer: () => editarPagina(n) },
-    { texto: "Quitar de la barra", hacer: () => dejarDeSer(n) },
-  ]);
+  menuEn(punto, opcionesDe(n, { vista: [
+    i > 0 && { texto: "Subir en la barra", hacer: () => llevarPagina(id, i - 1) },
+    i < todas.length - 1 && { texto: "Bajar en la barra", hacer: () => llevarPagina(id, i + 1) },
+  ] }));
 }
 function ordenarPaginas() {
   const dock = $("dock");

@@ -1,11 +1,11 @@
 // Paso 104: la ficha de cualquier cosa. Una ventana grande, encima de todo, que reemplaza al panel viejo en toda la web.
 //   arriba     su ícono, su nombre (se cambia escribiendo encima), su categoría y dónde está; lo típico (marcarla hecha),
-//              abrirla en Archivos y «⋯» (cambiar categoría, archivar)
+//              verla en Archivos y «⋯» (su menú, con «Cambiar categoría…»)
 //   izquierda  sus propiedades y sus notas. Todo se guarda solo al cambiarlo, sin botón Guardar.
 //   derecha    su grafo: ella al centro, lo conectado directo alrededor (con flecha y relación) y, más suave, lo conectado
 //              a eso. Tocar algo abre su ficha (con «‹» se vuelve); clic derecho, quitar la conexión. «+ Conectar» agrega una.
 // Se abre con abrirFicha(id) (panel.js la usa en mostrarPanel, así todos los botones de la web la abren igual).
-import { el, datos, colorDe, colorDeProyecto, cajasDe, irA, escribible, escribiendoEn, avisar } from "./base.js";
+import { el, datos, colorDe, colorDeProyecto, cajasDe, irA, escribible, escribiendoEn, rolEn } from "./base.js";
 import { editorDePropiedades, tienePropiedad, formulario } from "./panel.js";
 import { cambiar, completar, reabrir, desconectar } from "./acciones.js";
 import { insignia } from "./dibujos.js";
@@ -13,6 +13,7 @@ import { asignar } from "./compartir.js";
 import { panelConectar, nombreRelacion } from "./conectar.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
+import { opcionesDe } from "./clic-derecho.js";
 import { filasDeResumenes } from "./resumen-vista.js";
 
 let dialogo, actual = null, antes = []; // la ventana, el id que muestra y las fichas por las que pasaste (para «‹»)
@@ -42,6 +43,8 @@ export function refrescarFicha() {
   if (!escribiendoEn(dialogo)) dibujar();
 }
 const cerrar = () => dialogo?.close();
+export const cerrarFicha = cerrar;
+export const fichaAbierta = () => !!dialogo?.open;
 
 function crear() {
   const d = el("dialog", { className: "ficha vidrio", tabIndex: -1, onclose: () => { actual = null; antes = []; },
@@ -65,16 +68,17 @@ function dibujar() {
       escribible("h2", n.titulo, (t) => t && t !== n.titulo && cambiar(n, { titulo: t })),
       el("p", {}, el("span", { className: "chip", textContent: n.tipos.nombre }), donde.length ? " en " : "", ...donde)),
     el("div", { className: "acciones-ficha" },
-      tienePropiedad(n, "estado") ? el("button", { className: hecha ? "" : "principal", textContent: hecha ? "Volver a abrir" : "✓ Marcar hecha",
+      tienePropiedad(n, "estado") ? el("button", { className: hecha ? "" : "principal", textContent: hecha ? "Volver a abrir" : "✓ Marcar como hecha",
         onclick: () => (hecha ? reabrir(n) : completar(n)) }) : "",
-      el("button", { textContent: "Abrir en Archivos", onclick: () => {
+      el("button", { textContent: "Ver en Archivos", onclick: () => {
         cerrar();
         irA("archivos", { carpeta: caja ?? null, buscar: "", elegidos: new Set([n.id]), ancla: n.id, desde: n.id });
       } }),
-      el("button", { textContent: "⋯", title: "Más", ariaLabel: "Más", onclick: (e) => menuEn(e, [
-        { texto: "Cambiar categoría o conexiones…", hacer: () => { cerrar(); formulario(n, { tipos: datos.tipos.map((t) => t.clave) }); } },
-        { texto: "Archivar", hacer: () => archivarla(n) },
-      ]) }),
+      el("button", { textContent: "⋯", title: "Más", ariaLabel: "Más", ariaHasPopup: "menu", onclick: (e) => menuEn(e, opcionesDe(n, {
+        abrirComo: null, // ya está abierta
+        renombrar: () => { const t = dialogo.querySelector(".nombre-ficha h2"); t.focus(); getSelection().selectAllChildren(t); },
+        organizar: rolEn(n) === "lector" ? [] : [{ texto: "Cambiar categoría…", hacer: () => { cerrar(); formulario(n, { tipos: datos.tipos.map((t) => t.clave) }); } }],
+      })) }),
       el("button", { className: "cerrar", textContent: "×", title: "Cerrar (Esc)", ariaLabel: "Cerrar", onclick: cerrar })));
   cabeza.querySelector(".chip").style.setProperty("--c", colorDe(n.tipos.clave));
 
@@ -96,16 +100,9 @@ function dibujar() {
         onclick: () => { conectando = conectando ? null : {}; dibujar(); } })),
     conectando ? panelConectar(n, conectando, { listo: () => { conectando = null; dibujar(); } }) : "",
     grafo(n, directas),
-    el("small", { className: "vacio", textContent: "Toca algo para abrir su ficha · arrástralo para moverlo · rueda o + − para acercar · clic derecho para quitar la conexión" }));
+    el("small", { className: "vacio", textContent: "Toca algo para abrir su ficha · arrástralo para moverlo · rueda o + − para acercar · clic derecho para ver su menú" }));
 
   dialogo.replaceChildren(cabeza, el("div", { className: "cuerpo-ficha" }, izquierda, derecha));
-}
-
-// Archivar no borra: deja de verse y se puede recuperar. Igual sale «Deshacer» un rato.
-function archivarla(n) {
-  cambiar(n, { archivado: true });
-  cerrar();
-  avisar(`«${n.titulo}» archivado`, { texto: "Deshacer", hacer: () => cambiar(n, { archivado: false }) });
 }
 
 // ---------- El grafo ----------
@@ -168,10 +165,10 @@ function grafo(n, directas) {
     const pieza = x.ella ? el("div", { className: "nodo-grafo ella" }, insignia(iconoDe(n), colorDeNodo(n), "grande"), el("span", { textContent: n.titulo }))
       : el("button", { className: "nodo-grafo" + (x.suave ? " suave" : ""), title: `${x.nodo.titulo} · ${x.nodo.tipos.nombre}`,
         onclick: () => abrirFicha(x.nodo.id, true),
-        oncontextmenu: (e) => menuEn(e, [
-          { texto: "Abrir su ficha", hacer: () => abrirFicha(x.nodo.id, true) },
-          ...(x.cs ?? []).map((c) => ({ texto: `Quitar «${relacion(c.relacion)}»`, hacer: () => desconectar(c) })),
-        ]) }, insignia(iconoDe(x.nodo), colorDeNodo(x.nodo), x.suave ? "chica" : ""), el("span", { textContent: x.nodo.titulo }));
+        oncontextmenu: (e) => menuEn(e, opcionesDe(x.nodo, {
+          abrirComo: () => abrirFicha(x.nodo.id, true),
+          organizar: (x.cs ?? []).map((c) => ({ texto: `Quitar la conexión «${relacion(c.relacion)}»`, hacer: () => desconectar(c) })),
+        })) }, insignia(iconoDe(x.nodo), colorDeNodo(x.nodo), x.suave ? "chica" : ""), el("span", { textContent: x.nodo.titulo }));
     piezas.set(pieza, x);
     ubicarla(pieza, x);
   }

@@ -2394,12 +2394,31 @@ span.flecha-arbol::before { display: none; }
 /* El menú del clic derecho (menu.js) */
 .menu-contextual { position: fixed; z-index: var(--capa-menu-contextual); min-width: 210px; display: grid; padding: 5px; border-radius: var(--radio-m); } /* vidrio grueso (arriba) */
 /* Paso 222: dentro de una ventana modal (la ficha) el menú va como popover, en la capa de arriba: sin el centrado ni los colores que el navegador le pone a un popover */
-.menu-contextual[popover] { inset: auto; margin: 0; color: var(--texto); overflow: visible; }
+.menu-contextual[popover] { inset: auto; margin: 0; color: var(--texto); }
+.menu-contextual { max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; } /* paso 264: el de una carpeta es largo */
 .menu-contextual button { display: flex; justify-content: space-between; gap: 18px; padding: 7px 10px; border: 0; border-radius: var(--radio-xs); text-align: left; font-weight: 400; }
 .menu-contextual button:focus-visible { background: color-mix(in srgb, var(--acento) 16%, transparent); outline: none; }
 @media (hover: hover) { .menu-contextual button:hover { background: color-mix(in srgb, var(--acento) 16%, transparent); outline: none; } }
 .menu-contextual kbd { font: inherit; font-size: var(--letra-xs); color: var(--suave); }
 .menu-contextual hr { width: calc(100% - 12px); margin: 4px 6px; border: 0; border-top: 1px solid var(--linea); }
+/* Paso 264: archivar (y borrar) en rojo; las opciones con sublista, con su flecha; arriba de la sublista, cómo volver. */
+.menu-contextual button.peligro { color: var(--alerta); }
+.menu-contextual .con-sub::after { content: "›"; color: var(--suave); }
+.menu-contextual .volver-menu { justify-content: flex-start; gap: var(--espacio-2); font-weight: 600; }
+.menu-contextual .volver-menu::before { content: "‹"; }
+/* El «⋯» de cada cosa. Con mouse sale al pasar por encima; en pantallas táctiles está siempre. */
+.mas-cosa { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: auto; border-radius: var(--radio-xs); color: var(--suave); line-height: 1; cursor: pointer; }
+.mas-cosa::before { content: "⋯"; }
+.tarjeta-carpeta > .mas-cosa { position: absolute; top: 4px; right: 4px; }
+.tarjeta-carpeta.con-resumenes > .mas-cosa { background: var(--vidrio-fuerte); }
+.fila-lista .mas-cosa { height: 20px; }
+.nombre-detalle .mas-cosa { height: 20px; }
+:is(.dia-seccion, .previa-forma, .editando-pagina, .bloque-alzado) .mas-cosa { display: none; }
+@media (hover: hover) {
+  .mas-cosa { opacity: 0; }
+  :is(.tarjeta-carpeta, .forma, .con-lugar, .fila-lista, tr, li, [data-id]):is(:hover, :focus-visible, .cursor) .mas-cosa { opacity: 1; }
+  .mas-cosa:hover { background: var(--resalte); color: var(--texto); }
+}
 #mensaje button { margin-left: 10px; padding: 3px 10px; font-weight: 600; color: var(--acento); }
 .grupo-carpeta { display: grid; gap: 10px; }
 .grupo-carpeta h4 { display: flex; align-items: baseline; gap: 8px; margin: 0; font-size: var(--letra-xs); font-weight: 600; letter-spacing: var(--interletra-rotulo); text-transform: uppercase; color: var(--suave); }
@@ -3667,7 +3686,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .renombrar-aqui { position: fixed; z-index: var(--capa-menu-contextual); box-sizing: border-box; padding: 2px 8px; border: 1px solid var(--acento); border-radius: var(--radio-xs);
   background: var(--vidrio-fuerte); color: var(--texto); box-shadow: var(--anillo), var(--sombra-m); font: inherit; font-size: var(--letra-s); }
 /* En el celular, mantener el dedo abre el menú de la columna: sin el menú del navegador ni texto pintado. */
-@media (hover: none) { :is(.tabla-de-bloque td, .tabla-de-bloque th, [data-ajustable] .resumen) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
+@media (hover: none) { :is(.tabla-de-bloque td, .tabla-de-bloque th, [data-ajustable] .resumen, [data-nodo], [data-id], [data-registro]):not(.chat-msg, .postit) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; } }
 /* El panel «Ajustar»: sus partes como pestañas y, en Propiedades, una fila por columna. */
 .pestanas-ajustar { justify-self: start; }
 .pestanas-ajustar button[aria-selected="true"] { background: var(--vidrio-fuerte); box-shadow: var(--sombra-s); font-weight: 600; }

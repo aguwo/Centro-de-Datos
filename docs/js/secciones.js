@@ -20,7 +20,7 @@ import { PERIODOS } from "./receta.js";
 import { FORMAS, dibujoDe, elegirForma } from "./galeria-formas.js";
 import { resumenesDeCategoria } from "./resumen-vista.js";
 import { conAjuste, claveDeResumen } from "./ajuste-columnas.js";
-import { opcionesDeColumna, abrirAjustar, presionLarga } from "./ajustar.js";
+import { deEstaVista, abrirAjustar } from "./ajustar.js";
 import { limpiarSecciones, topeDeVista, filtrosDe, mismaCondicion, alternarFiltro, nombreDeCondicion, NOMBRE_DE_PERIODO } from "./vista-carpeta.js";
 
 // ---------- Cómo se ve una sección ----------
@@ -75,8 +75,8 @@ function calendario(cosas, extra) {
 }
 
 // Paso 263: lo que muestran las tarjetas de carpeta (sus resúmenes: nota, asistencia…) se ajusta como las columnas de
-// una tabla (las mismas claves «_res:…»). Clic derecho sobre un resumen: lo de ese; en el resto de la tarjeta, al final
-// de su menú, «Ajustar la vista…». pagina.js pide estas opciones con opcionesDeAjuste.
+// una tabla (las mismas claves «_res:…»). Van en el grupo «Esta vista» del menú de la tarjeta; sobre un resumen, con
+// lo de ese. pagina.js pide estas opciones con opcionesDeAjuste.
 function tarjetasAjustables(caja, cosas, { estado, ajustar, titulo = "las tarjetas" } = {}) {
   if (!ajustar) return caja;
   const ajuste = estado?.columnas, vistas = new Set(), cols = [];
@@ -89,10 +89,8 @@ function tarjetasAjustables(caja, cosas, { estado, ajustar, titulo = "las tarjet
   caja.dataset.ajustable = "";
   caja.opcionesDeAjuste = (x) => {
     const r = x.closest?.(".resumen[data-col]"), col = r && conAjuste(cols, ajuste).find((c) => c.clave === r.dataset.col);
-    if (!col) return [{ texto: "Ajustar la vista…", hacer: () => panel() }];
-    return opcionesDeColumna(col, { cols, ajuste, guardar: ajustar, ajustar: () => panel(col.clave), aqui: r, conNombre: true, lados: ["arriba", "abajo"] });
+    return deEstaVista(col, { cols, ajuste, guardar: ajustar, aqui: r, lados: ["arriba", "abajo"] }, panel, "Resumen");
   };
-  presionLarga(caja);
   return caja;
 }
 

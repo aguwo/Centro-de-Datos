@@ -21,15 +21,17 @@
 //   arbol-carpetas        (costado) las carpetas como árbol, que se abren y cierran
 //   carpeta               la carpeta abierta: dónde está y lo que tiene
 //   propiedades-carpeta   (a la derecha) las propiedades de lo elegido, o de la carpeta abierta, para cambiarlas ahí
-import { el, datos, cajasDe, sinTildes, irA, dia, avisar, escribible, escribiendoEn, flotante } from "./base.js";
-import { mostrarPanel, formulario, editorDePropiedades, tienePropiedad } from "./panel.js";
-import { cambiar, completar, crear, mover, ordenar as guardarOrden, porQueNoVa, cabe } from "./acciones.js";
+import { el, datos, cajasDe, sinTildes, irA, dia, escribible, escribiendoEn } from "./base.js";
+import { mostrarPanel, formulario, editorDePropiedades } from "./panel.js";
+import { cambiar, crear, ordenar as guardarOrden, cabe, archivarConDeshacer } from "./acciones.js";
 import { corto } from "./fechas.js";
 import { icono, insignia } from "./dibujos.js";
 import { iconoDe } from "./formas.js";
-import { menuEn } from "./menu.js";
-import { esPagina, abrirPagina, opcionesDePagina } from "./pagina.js";
-import { hijosDe, tipoDe, esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, colorDeCosa, cuantas, resumen,
+import { menuEn, botonMas } from "./menu.js";
+import { esPagina, abrirPagina, convertirEnPagina, dejarDeSer } from "./pagina.js";
+import { opcionesDe, opcionesDeVarias } from "./clic-derecho.js";
+import { moverCosas } from "./mover-a.js";
+import { hijosDe, esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, colorDeCosa, cuantas, resumen,
   donde, tarjetaCarpeta, tarjetaArchivo, filaLista } from "./piezas.js";
 import { CARPETA_ARRASTRADA } from "./mover-paginas.js";
 
@@ -65,34 +67,6 @@ const abrir = (ctx, n) => (esCarpeta(n) ? entrar(ctx, n.id) : mostrarPanel(n.id)
 const elegidosDe = (ctx) => [...(ctx.elegidos ?? [])].map((id) => datos.nodo.get(id)).filter(Boolean);
 
 // ---------- Mover y crear carpetas (paso 105) ----------
-// Mover varias cosas a una carpeta (null = afuera de todo). Lo que no puede ir ahí se salta y se dice por qué.
-// Sale «Deshacer», que devuelve cada una a donde estaba.
-function moverA(ids, destino_id) {
-  const nodos = ids.map((id) => datos.nodo.get(id)).filter((n) => n && (datos.padre.get(n.id) ?? null) !== destino_id);
-  const van = nodos.filter((n) => !porQueNoVa(n, destino_id)), no = nodos.map((n) => porQueNoVa(n, destino_id)).filter(Boolean);
-  if (!van.length) return no.length && avisar(no[0]);
-  const antes = new Map(van.map((n) => [n, datos.padre.get(n.id) ?? null]));
-  for (const n of van) mover(n, destino_id);
-  const donde = destino_id ? `«${datos.nodo.get(destino_id).titulo}»` : "Todo";
-  avisar((van.length > 1 ? `${van.length} cosas movidas a ${donde}` : `«${van[0].titulo}» movido a ${donde}`) + (no.length ? ` · ${no.length} no: ${no[0]}` : ""),
-    { texto: "Deshacer", hacer: () => antes.forEach((p, n) => mover(n, p)) });
-}
-// «Mover a…»: una ventana con todas las carpetas (con su camino) y un buscador. Sirve también en el celular.
-function moverAEleccion(ids) {
-  const camino = (n) => [...cajasDe(n.id).reverse().map((id) => datos.nodo.get(id).titulo), n.titulo].join(" › ");
-  const carpetas = datos.nodos.filter((n) => tipoDe(n)?.contiene).map((n) => ({ n, camino: camino(n) })).sort((a, b) => a.camino.localeCompare(b.camino, "es"));
-  const buscar = el("input", { type: "search", placeholder: "Buscar carpeta…", ariaLabel: "Buscar carpeta" }), lista = el("ul", { className: "candidatos" });
-  const opcion = (id, titulo, dibujo) => el("li", {}, el("button", { onclick: () => { d.close(); moverA(ids, id); } }, dibujo, el("span", { textContent: titulo })));
-  const llenar = () => {
-    const t = sinTildes(buscar.value.trim());
-    lista.replaceChildren(t ? "" : opcion(null, "Todo (afuera de todo)", insignia("carpeta", "var(--acento)", "chica")),
-      ...carpetas.filter((c) => sinTildes(c.camino).includes(t)).slice(0, 60).map((c) => opcion(c.n.id, c.camino, insignia(iconoDe(c.n), colorDeCarpeta(c.n), "chica"))));
-  };
-  buscar.oninput = llenar;
-  llenar();
-  const d = flotante(ids.length > 1 ? `Mover ${ids.length} cosas a…` : `Mover «${datos.nodo.get(ids[0])?.titulo}» a…`, el("div", { className: "mover-a" }, buscar, lista));
-  buscar.focus();
-}
 // Las clases de carpeta que se pueden crear dentro de n: las que n acepta adentro (tipo.contiene). En la raíz, áreas.
 const carpetasPosibles = (n) => datos.tipos.filter((t) => t.contiene && (n ? cabe(t.clave, n.id) : t.clave === "area"));
 
@@ -124,7 +98,7 @@ function soltable(raiz) {
     const d = destinoDe(e);
     if (!d || !llevando.length) return;
     e.preventDefault();
-    moverA(llevando, d.dataset.destino || null);
+    moverCosas(llevando, d.dataset.destino || null);
     llevando = [];
     marcarSobre(null);
   });
@@ -205,7 +179,7 @@ export function arbolDeCarpetas(v, ctx) {
         icono(iconoDe(n)), el("span", { textContent: n.titulo }));
       boton.style.setProperty("--c", colorDeCarpeta(n));
       boton.dataset.destino = n.id;
-      boton.oncontextmenu = (e) => menuEn(e, opcionesDePagina(n));
+      boton.oncontextmenu = (e) => menuEn(e, opcionesDe(n, { enArchivos: true, abrir: [{ texto: "Entrar en la carpeta", hacer: () => entrar(ctx, n.id) }] }));
       const li = el("li", {}, el("div", { className: "fila-arbol" }, flecha, boton));
       li.style.setProperty("--nivel", nivel);
       return abierto ? [li, ...subs.flatMap((s) => fila(s, nivel + 1))] : [li];
@@ -279,8 +253,11 @@ export function carpetaAbierta(v, ctx) {
   cuerpo.oncontextmenu = (e) => {
     const item = itemDe(e);
     if (item && !ctx.elegidos?.has(item.dataset.id)) elegir([item.dataset.id], item.dataset.id);
-    menuEn(e, item ? opcionesDe(elegidosDe(ctx)) : [
-      ...(abierta(ctx) ? [...opcionesDePagina(abierta(ctx)), "-"] : []),
+    menuEn(e, item ? menuDeElegidos(elegidosDe(ctx)) : [
+      ...(!abierta(ctx) ? [] : esPagina(ctx.carpeta)
+        ? [{ texto: "Abrir su página", hacer: () => abrirPagina(ctx.carpeta) }, { texto: "Dejar de ser página", hacer: () => dejarDeSer(abierta(ctx)) }]
+        : [{ texto: "Convertir en página", hacer: () => convertirEnPagina(abierta(ctx)) }]),
+      "-",
       { texto: "Nuevo aquí", hacer: () => nuevoEn(abierta(ctx)) },
       ...carpetasPosibles(abierta(ctx)).map((t) => ({ texto: `Nueva carpeta: ${t.nombre}`, hacer: () => nuevaCarpeta(t.clave) })),
       ctx.cortados?.size && { texto: "Pegar aquí", atajo: "Ctrl+V", hacer: pegar },
@@ -343,31 +320,26 @@ export function carpetaAbierta(v, ctx) {
   }
 
   // ---- Lo que se hace con lo elegido ----
-  function opcionesDe(sel) {
-    const una = sel.length === 1 ? sel[0] : null, suyo = una && SU_APARTADO.find(([es]) => es(una));
-    const porHacer = sel.filter((n) => tienePropiedad(n, "estado") && n.estado !== "Hecho");
-    return [
-      una && { texto: esCarpeta(una) ? "Abrir" : "Abrir ficha", atajo: "Enter", hacer: () => abrir(ctx, una) },
-      una && esCarpeta(una) && { texto: "Ver su ficha", hacer: () => mostrarPanel(una.id) },
-      suyo && { texto: `Abrir en ${suyo[1]}`, hacer: () => suyo[2](una) },
-      ...(una && esCarpeta(una) ? opcionesDePagina(una) : []),
-      porHacer.length && { texto: porHacer.length > 1 ? `Marcar ${porHacer.length} hechas` : "Marcar hecha", hacer: () => porHacer.forEach(completar) },
-      una && { texto: "Renombrar", atajo: "F2", hacer: () => ctx.renombrar?.(() => cuerpo.focus()) },
-      "-",
-      { texto: "Cortar", atajo: "Ctrl+X", hacer: () => cortar(sel) },
-      una && esCarpeta(una) && ctx.cortados?.size && { texto: "Pegar dentro", atajo: "Ctrl+V", hacer: () => pegar(una.id) },
-      { texto: "Mover a…", hacer: () => moverAEleccion(sel.map((n) => n.id)) },
-      "-",
-      una && esCarpeta(una) && { texto: "Nuevo aquí", hacer: () => nuevoEn(una) },
-      "-",
-      { texto: sel.length > 1 ? `Archivar ${sel.length}` : "Archivar", atajo: "Supr", hacer: () => archivarTodo(sel) },
-    ];
+  // El menú de siempre (clic-derecho.js, paso 264), más lo de un explorador: entrar, cortar, pegar y crear adentro.
+  function menuDeElegidos(sel) {
+    const cortarlo = { texto: "Cortar", atajo: "Ctrl+X", hacer: () => cortar(sel) };
+    if (sel.length !== 1) return opcionesDeVarias(sel, { organizar: [cortarlo], atajoDeArchivar: "Supr" });
+    const [n] = sel, carpeta = esCarpeta(n), suyo = SU_APARTADO.find(([es]) => es(n));
+    return opcionesDe(n, {
+      enArchivos: true, atajoDeAbrir: carpeta ? null : "Enter", atajoDeNombre: "F2", atajoDeArchivar: "Supr",
+      renombrar: () => ctx.renombrar?.(() => cuerpo.focus()),
+      abrir: [carpeta && { texto: "Entrar en la carpeta", atajo: "Enter", hacer: () => entrar(ctx, n.id) },
+        suyo && { texto: `Abrir en ${suyo[1]}`, hacer: () => suyo[2](n) }],
+      organizar: [cortarlo,
+        carpeta && ctx.cortados?.size && { texto: "Pegar dentro", atajo: "Ctrl+V", hacer: () => pegar(n.id) },
+        carpeta && { texto: "Nuevo aquí", hacer: () => nuevoEn(n) }],
+    });
   }
   // Cortar marca lo elegido (se ve más suave); pegar lo mueve a la carpeta abierta (o a la que digas).
   function cortar(sel) { if (sel.length) ctx.cambiar({ cortados: new Set(sel.map((n) => n.id)) }); }
   function pegar(destino_id = ctx.carpeta ?? null) {
     if (!ctx.cortados?.size) return;
-    moverA([...ctx.cortados], destino_id);
+    moverCosas([...ctx.cortados], destino_id);
     ctx.cambiar({ cortados: null });
   }
   // Nueva carpeta en la abierta: se crea con nombre «Nueva carpeta», queda elegida y se escribe su nombre encima (como F2).
@@ -378,13 +350,10 @@ export function carpetaAbierta(v, ctx) {
     elegir([id], id);
     ctx.renombrar?.(() => cuerpo.focus());
   }
-  // Archivar no borra: deja de verse y se puede recuperar. Igual sale «Deshacer» un rato.
   function archivarTodo(sel) {
     if (!sel.length) return;
-    for (const n of sel) cambiar(n, { archivado: true });
+    archivarConDeshacer(sel);
     elegir([]);
-    avisar(sel.length > 1 ? `${sel.length} cosas archivadas` : `«${sel[0].titulo}» archivado`,
-      { texto: "Deshacer", hacer: () => sel.forEach((n) => cambiar(n, { archivado: false })) });
   }
 
   // ---- Dibujar ----
@@ -416,7 +385,7 @@ export function carpetaAbierta(v, ctx) {
       el("div", { className: "acciones-carpeta" },
         suyo ? el("button", { textContent: `Abrir en ${suyo[1]} ›`, onclick: () => suyo[2](n) }) : "",
         // A la vista: en iPhone dejar el dedo apretado no abre el menú.
-        n ? el("button", { textContent: esPagina(n.id) ? "Abrir su página ›" : "Convertir en página", onclick: () => (esPagina(n.id) ? abrirPagina(n.id) : opcionesDePagina(n)[0].hacer()) }) : "",
+        n ? el("button", { textContent: esPagina(n.id) ? "Abrir su página ›" : "Convertir en página", onclick: () => (esPagina(n.id) ? abrirPagina(n.id) : convertirEnPagina(n)) }) : "",
         botonCarpeta(n),
         el("button", { className: "principal", textContent: "+ Nuevo aquí", onclick: () => nuevoEn(n) })));
     cabeza.style.setProperty("--c", colorDeCarpeta(n));
@@ -498,7 +467,7 @@ export function carpetaAbierta(v, ctx) {
       g ? el("tr", { className: "grupo" }, el("th", { colSpan: 4, textContent: `${g} · ${xs.length}` })) : "",
       ...xs.map((x) => {
         const f = el("tr", {}, el("td", {}, el("span", { className: "nombre-detalle" }, icono(iconoDe(x)), el("span", { textContent: x.titulo }),
-          donde(x, buscando) ? el("small", { textContent: "En " + donde(x, buscando) }) : "")),
+          donde(x, buscando) ? el("small", { textContent: "En " + donde(x, buscando) }) : "", botonMas())),
         el("td", { textContent: esCarpeta(x) ? `Carpeta · ${resumen(x.id)}` : x.tipos.nombre }),
         el("td", {}, x.estado ? el("span", { className: "pastilla-estado", textContent: x.estado }) : ""),
         el("td", { textContent: dia(x.fecha) ? corto(dia(x.fecha)) : "" }));
@@ -537,7 +506,7 @@ export function propiedadesCarpeta(v, ctx) {
       editorDePropiedades(nodos),
       sel.length > 1 ? el("small", { className: "vacio", textContent: `Lo que cambies aquí se aplica a las ${sel.length}.` }) : "",
       el("div", { className: "acciones" },
-        una ? el("button", { textContent: "Abrir ficha", title: "Sus notas y conexiones", onclick: () => mostrarPanel(una.id) }) : "",
+        una ? el("button", { textContent: "Abrir", title: "Sus notas y conexiones", onclick: () => mostrarPanel(una.id) }) : "",
         sel.length ? el("button", { className: "listo", textContent: "Listo", onclick: () => ctx.cambiar({ elegidos: new Set() }) }) : ""));
   };
   function titulo(t) { return el("h3", { textContent: t }); }

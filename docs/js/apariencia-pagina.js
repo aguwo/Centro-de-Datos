@@ -1,4 +1,4 @@
-// Paso 252: el nombre, el ícono y el color de una página, desde el clic derecho en la barra. Son los de su carpeta
+// Paso 252: el nombre, el ícono y el color de una carpeta («Ícono y color…» de su menú, paso 264). Son los de la carpeta
 // (titulo, props.icono y props.color), así que se ven igual en Archivos y en el resto de la web.
 import { el, datos, flotante, PALETA, NOMBRES } from "./base.js";
 import { icono } from "./dibujos.js";
@@ -11,7 +11,7 @@ const PARA_ELEGIR = { carpeta: "Carpeta", libro: "Libro", lista: "Lista", calend
   monedas: "Monedas", persona: "Persona", trabajo: "Documento", web: "Ventana", chip: "Chip", lab: "Laboratorio", hoja: "Hoja",
   dialogo: "Conversación", caja: "Caja", bus: "Bus" };
 
-export function editarPagina(n) {
+export function editarApariencia(n) {
   const nombre = el("input", { value: n.titulo, maxLength: 120, required: true, ariaLabel: "Nombre" });
   // Un grupo de opciones: radios de verdad (se recorren con las flechas), vestidos de botón.
   const opcion = (grupo, valor, elegido, etiqueta, dibujo) => {
@@ -31,7 +31,7 @@ export function editarPagina(n) {
     grupo("Color", opcion("color", "", !color, "El de siempre", punto()),
       ...NOMBRES.map((c, i) => opcion("color", c, color === c, c, punto(PALETA[i])))),
     el("div", { className: "fila" }, el("button", { className: "principal", textContent: "Guardar" })));
-  const d = flotante("Cambiar página", form);
+  const d = flotante("Ícono y color", form);
   form.onsubmit = (e) => {
     e.preventDefault();
     const titulo = nombre.value.trim();
