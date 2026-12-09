@@ -139,7 +139,9 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
       const i = cols.indexOf(col), vecina = cols[i + 1] ?? cols[i - 1];
       caja.querySelector(`th[data-col="${CSS.escape(vecina.clave)}"] button`)?.focus();
     } });
-  const delTitulo = (col, aqui) => !conAjustes ? [] : [...opcionesDeColumna(col, paraColumna(col, aqui)), "-", { texto: "Más opciones…", hacer: () => abrirPanel(col.clave) }];
+  // entre: lo que va entre lo de la columna y «Más opciones…» (lo de su categoría).
+  const delTitulo = (col, aqui, entre = []) => [...(conAjustes ? opcionesDeColumna(col, paraColumna(col, aqui)) : []), ...(entre.length ? ["-", ...entre] : []),
+    ...(conAjustes ? ["-", { texto: "Más opciones…", hacer: () => abrirPanel(col.clave) }] : [])];
   const encabezado = (col) => {
     const al = por === col ? estado.orden.al : 0;
     const texto = col.nombre + (al ? (al > 0 ? " ▴" : " ▾") : "") + (grupo === col ? " · agrupado" : "");
@@ -168,10 +170,10 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
       "-", { texto: "Quitar la columna", hacer: conRel(rel.filter((x) => x.id !== col.rel.id),
         { ...(al && { orden: null }), ...(grupo === col && { agrupar: null }) }) },
       ...(col.que !== "nombres" && deCategoria ? [{ texto: `Guardar como propiedad de ${nombreDeCategoria}`, hacer: guardarComoPropiedad(col) }] : [])] : []),
-      ...(col.resumen && deCategoria ? ["-", { texto: "Propiedad de la categoría", sub: [
+      "-",
+      ...delTitulo(col, boton, col.resumen && deCategoria ? [{ texto: "Propiedad de la categoría", sub: [
         { texto: `Quitar de las propiedades de ${nombreDeCategoria}`, hacer: quitarPropiedad(col) },
         hayFilaPropia(deCategoria) && { texto: `Restaurar los resúmenes de «${nombreDeCategoria}»`, hacer: async () => { await guardarResumenes(deCategoria, null); guardarEleccion({ ...estado }); } }] }] : []),
-      ...(conAjustes ? ["-", ...delTitulo(col, boton)] : []),
     ];
 
   // Una celda que se cambia: un botón con lo que dice; al tocarlo queda el campo. Enter o salir guarda; Escape no.
