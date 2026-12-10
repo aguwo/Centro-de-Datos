@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 270, desde el 8 de diciembre de 2026.
+Pasos 242 a 271, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.29 · 10 de diciembre de 2026 · Botones para aprobar lo que Martita propone
+
+- Cuando Martita quiere correr un comando en el servidor o hacerle un encargo a Claude Code, bajo su pregunta salen los botones para decirle que sí o que no (antes solo salían para borrar).
+- La segunda confirmación de una instalación se sigue escribiendo a mano.
 
 ### v0.13.28 · 10 de diciembre de 2026 · Martita por Instagram
 
