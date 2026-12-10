@@ -10,7 +10,7 @@ for f in tests/stub_supabase.sql $(ls supabase/migrations/*.sql | grep -v 0019_e
   supabase/migrations/0035_aislamiento.sql tests/prueba_aislamiento.sql \
   supabase/migrations/0039_proyectos_compartidos.sql tests/prueba_compartidos.sql \
   supabase/migrations/0041_conexiones_compartidas.sql tests/prueba_conexiones_compartidas.sql supabase/migrations/0043_finanzas_por_periodo.sql \
-  tests/prueba_martita.sql tests/prueba_martita_voz.sql supabase/migrations/0033_dueno_del_servidor.sql tests/prueba_dueno_servidor.sql \
+  supabase/migrations/0048_martita_instagram.sql tests/prueba_martita.sql tests/prueba_martita_voz.sql supabase/migrations/0033_dueno_del_servidor.sql tests/prueba_dueno_servidor.sql \
   supabase/migrations/0044_novedades.sql tests/prueba_novedades.sql \
   supabase/migrations/0045_reportes.sql tests/prueba_reportes.sql \
   supabase/migrations/0046_servidor_flujo.sql tests/prueba_servidor_flujo.sql tests/prueba_ramo.sql; do
