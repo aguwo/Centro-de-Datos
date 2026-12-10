@@ -5,3 +5,7 @@ project_id = "centro-de-datos"
 # El servidor MCP valida el token por su cuenta para poder responder 401 con los
 # metadatos OAuth que necesita Claude para iniciar sesión.
 verify_jwt = false
+
+[functions.instagram]
+# La llama Meta, que no tiene sesión: la función comprueba la firma de cada aviso.
+verify_jwt = false

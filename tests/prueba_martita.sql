@@ -58,6 +58,16 @@ do $$ declare n int; begin
   end;
 end $$;
 reset role;
+-- Paso 270: entra por Instagram, y un aviso repetido de Meta no se guarda dos veces.
+do $$ begin
+  insert into martita_mensajes (owner_id, canal, autor, texto, id_externo) values ('11111111-1111-1111-1111-111111111111', 'instagram', 'agustin', 'por instagram', 'mid-1');
+  begin
+    insert into martita_mensajes (owner_id, canal, autor, texto, id_externo) values ('11111111-1111-1111-1111-111111111111', 'instagram', 'agustin', 'por instagram', 'mid-1');
+    raise exception 'se guardó dos veces el mismo aviso';
+  exception when unique_violation then null;
+  end;
+  delete from martita_mensajes where id_externo = 'mid-1';
+end $$;
 do $$ begin
   assert exists (select from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'martita_mensajes'),
     'martita_mensajes debería estar en tiempo real';

@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 265, el 8 de diciembre de 2026.
+Pasos 242 a 270, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.28 · 10 de diciembre de 2026 · Martita por Instagram
+
+- Instagram queda como otra puerta de Martita: una función nueva (`instagram`) recibe los mensajes de su cuenta, comprueba la firma de Meta, acepta solo los del dueño del servidor y los deja en el buzón.
+- Hay que aplicar el SQL `0048` y publicar la función para activarlo; sin eso no cambia nada.
 
 ### v0.13.23 · 9 de diciembre de 2026 · Ajustar cualquier vista
 

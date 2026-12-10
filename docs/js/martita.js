@@ -390,7 +390,7 @@ function mensaje(f) {
   x.setAttribute("aria-label", suyo ? "Martita dice" : "Tú dices");
   return x;
 }
-const PUERTAS = { consola: "consola", whatsapp: "WhatsApp", voz: "voz", robot: "el robot", timer: "su cuenta", sistema: "el sistema" };
+const PUERTAS = { consola: "consola", whatsapp: "WhatsApp", instagram: "Instagram", voz: "voz", robot: "el robot", timer: "su cuenta", sistema: "el sistema" };
 
 // Qué hizo Martita para responder, en palabras: si cambió algo de tu centro de datos se dice; si solo leyó, también.
 const ESCRIBEN = new Set(["crear_nodo", "actualizar_nodo", "conectar_nodos", "desconectar_nodos", "mover_nodos", "anotar_registro", "editar_registro"]);

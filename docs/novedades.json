@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.28",
+    "fecha": "2026-12-10",
+    "titulo": "Martita por Instagram",
+    "texto": "Martita queda preparada para que le escribas por Instagram. Se activa cuando su cuenta quede conectada.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.23",
     "fecha": "2026-12-09",
     "titulo": "Ajustar cualquier vista",
