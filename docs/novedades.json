@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.29",
+    "fecha": "2026-12-10",
+    "titulo": "Botones para aprobar lo que Martita propone",
+    "texto": "Cuando Martita quiere correr un comando o encargar algo, abajo salen los botones para decirle que sí o que no.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.28",
     "fecha": "2026-12-10",
     "titulo": "Martita por Instagram",

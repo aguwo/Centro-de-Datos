@@ -29,6 +29,7 @@ import { faltaRevisar, abrirRevision } from "./revision.js";
 import { conectarServidor, enLinea } from "./servidor.js";
 import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
+import { botonesDe } from "./aprobar.js";
 
 // ---------- Avisos ----------
 const AVISOS = [
@@ -339,12 +340,11 @@ function dibujarMensajes() {
     if (d !== dia) { dia = d; hijos.push(pieza("dia-" + d, nombreDelDia(d), () => el("p", { className: "chat-dia", textContent: nombreDelDia(d) }))); }
     hijos.push(pieza(f.id, firma(f), () => mensaje(f)));
   }
-  // Paso 225: Martita propuso borrar algo (el cerebro no borra sin tu «sí»): bajo su pregunta, los botones para contestarle.
-  const ultimo = ordenados().at(-1);
-  if (ultimo?.autor === "martita" && ultimo.datos?.por_confirmar?.length && Date.now() - Date.parse(ultimo.creado) < 30 * 60e3) {
-    hijos.push(pieza("confirmar-" + ultimo.id, "", () => el("div", { className: "chat-confirmar", role: "group", ariaLabel: "¿Confirmas que Martita borre esto?" },
-      el("button", { type: "button", className: "peligro", textContent: "Sí, bórralo", onclick: () => enviar("Sí, bórralo.") }),
-      el("button", { type: "button", textContent: "No, déjalo", onclick: () => enviar("No, déjalo.") }))));
+  // Pasos 225 y 271: Martita espera tu «sí» (borrar, un comando o un encargo): bajo su pregunta, los botones (aprobar.js).
+  const ultimo = ordenados().at(-1), pide = botonesDe(ultimo);
+  if (pide) {
+    hijos.push(pieza("confirmar-" + ultimo.id, "", () => el("div", { className: "chat-confirmar", role: "group", ariaLabel: pide.pregunta },
+      ...pide.botones.map((b) => el("button", { type: "button", className: b.peligro ? "peligro" : "", textContent: b.texto, onclick: () => enviar(b.manda) })))));
   }
   const espera = esperando()[0];
   if (espera) {
