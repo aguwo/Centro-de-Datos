@@ -73,7 +73,7 @@ export function wiki(v) {
     zonaMapa.hidden = !mapa;
     if (!mapa) return;
     if (!mapa.piezas.some((p) => p.nombre === elegida)) elegida = null;
-    plano.replaceChildren(lineas, ...mapa.niveles.map((n) => {
+    plano.replaceChildren(lineas, ...mapa.niveles.map((n, i) => {
       const fila = el("div", { className: "wiki-nivel" }, el("span", { className: "wiki-rotulo", textContent: n.nombre }),
         el("div", { className: "wiki-piezas" }, ...n.piezas.map((p) => {
           const b = el("button", { type: "button", className: "wiki-pieza" + (p.donde === "planeado" ? " planeado" : ""), onclick: () => elegir(p.nombre) },
@@ -81,6 +81,10 @@ export function wiki(v) {
           b.dataset.pieza = p.nombre;
           return b;
         })));
+      // Paso 273: cada nivel es un tramo de la pirámide; el ancho de su borde de arriba y de abajo, en %.
+      const borde = (k) => 40 + (60 * k) / mapa.niveles.length + "%";
+      fila.style.setProperty("--arriba", borde(i));
+      fila.style.setProperty("--abajo", borde(i + 1));
       return fila;
     }));
     // Una línea por pareja; se crean una vez, así encenderlas y apagarlas se ve suave.

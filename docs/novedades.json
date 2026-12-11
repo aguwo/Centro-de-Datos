@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.31",
+    "fecha": "2026-12-11",
+    "titulo": "La Wiki muestra la pirámide",
+    "texto": "El mapa de la Wiki ahora se ve como una pirámide: arriba tú y abajo la base que sostiene todo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.30",
     "fecha": "2026-12-11",
     "titulo": "La Wiki: cómo funciona todo, en un apartado",

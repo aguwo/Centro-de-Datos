@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 272, desde el 8 de diciembre de 2026.
+Pasos 242 a 273, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.31 · 11 de diciembre de 2026 · La Wiki muestra la pirámide
+
+- El mapa de la Wiki se ve como una pirámide: cada nivel es un tramo, más ancho hacia la base.
 
 ### v0.13.30 · 11 de diciembre de 2026 · La Wiki: cómo funciona todo, en un apartado
 

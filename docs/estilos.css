@@ -3734,16 +3734,20 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .wiki-arriba { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .wiki-abajo { grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); border-top: 1px solid var(--linea); padding-top: var(--espacio-6); }
 .wiki-arriba[hidden], .wiki-abajo[hidden] { display: none; }
-.wiki-mapa { position: relative; display: flex; flex-direction: column; gap: var(--espacio-7); padding-block: var(--espacio-2); isolation: isolate; }
+.wiki-mapa { position: relative; display: flex; flex-direction: column; gap: var(--espacio-1); isolation: isolate; }
 .wiki-mapa svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 0; pointer-events: none; }
 .wiki-mapa path { fill: none; stroke: var(--tenue); stroke-width: 1.5; opacity: .4; transition: opacity var(--normal) var(--curva), stroke var(--normal) var(--curva); }
 .wiki-mapa path.planeada { stroke-dasharray: 3 5; }
 .wiki-mapa.con-elegida path { opacity: .08; }
 .wiki-mapa.con-elegida path.activa { opacity: 1; stroke: var(--acento); stroke-width: 2.5; }
-.wiki-nivel { position: relative; z-index: 1; display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: var(--espacio-3); align-items: center; }
-.wiki-rotulo { font-size: var(--letra-xs); color: var(--suave); }
-.wiki-piezas { display: flex; justify-content: space-evenly; gap: var(--espacio-3); }
-.wiki-pieza { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 0 1 11rem; min-width: 0;
+/* Paso 273: la pirámide. El tramo va detrás de las líneas (::before) y las piezas, delante. */
+.wiki-nivel { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-2); padding-block: var(--espacio-2) var(--espacio-4); position: relative; }
+.wiki-nivel::before { content: ""; position: absolute; inset: 0; z-index: var(--capa-fondo); background: var(--linea);
+  clip-path: polygon(calc(50% - var(--arriba) / 2) 0, calc(50% + var(--arriba) / 2) 0, calc(50% + var(--abajo) / 2) 100%, calc(50% - var(--abajo) / 2) 100%); }
+.wiki-nivel:last-child::before { background: color-mix(in srgb, var(--acento) 16%, transparent); }
+.wiki-rotulo { position: relative; z-index: 1; font-size: var(--letra-xs); color: var(--suave); }
+.wiki-piezas { display: flex; justify-content: center; gap: var(--espacio-2); width: calc((var(--arriba) + var(--abajo)) / 2 - var(--espacio-4)); }
+.wiki-pieza { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; flex: 0 1 11rem; min-width: 0;
   min-height: var(--alto-control); padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s);
   background: var(--vidrio-fuerte); color: var(--texto); box-shadow: var(--sombra-s); font: inherit; text-align: center; cursor: pointer;
   transition: opacity var(--normal) var(--curva), border-color var(--normal) var(--curva), scale var(--rapido) var(--curva); }
@@ -3792,8 +3796,6 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 @media (max-width: 700px) {
   .w-wiki { padding: var(--espacio-4); }
   .wiki-abajo { grid-template-columns: minmax(0, 1fr); }
-  .wiki-nivel { grid-template-columns: minmax(0, 1fr); gap: var(--espacio-1); }
-  .wiki-rotulo { justify-self: start; }
   .wiki-pieza small { display: none; }
   .wiki-pieza { flex: 1 1 0; padding-inline: var(--espacio-1); }
 }
