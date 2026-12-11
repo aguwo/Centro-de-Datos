@@ -16,7 +16,7 @@ Pasos 242 a 273, desde el 8 de diciembre de 2026.
 
 ### v0.13.31 · 11 de diciembre de 2026 · La Wiki muestra la pirámide
 
-- El mapa de la Wiki se ve como una pirámide: cada nivel es un tramo, más ancho hacia la base.
+- El mapa de la Wiki se ve como una pirámide: cada nivel es un tramo, más ancho hacia la base. Las conexiones son flechas rectas.
 
 ### v0.13.30 · 11 de diciembre de 2026 · La Wiki: cómo funciona todo, en un apartado
 
