@@ -42,6 +42,7 @@ import { iniciarMartita, dibujarMartita, alAbrirMartita } from "./martita.js";
 import { asistente } from "./asistente.js";
 import { datos } from "./base.js";
 import { VERSION } from "./version.js";
+import { carpetaWiki } from "./wiki-datos.js";
 
 export const APARTADOS = [
   {
@@ -148,6 +149,12 @@ export const APARTADOS = [
   // Paso 249: una carpeta convertida en página (pagina.js). Es un solo apartado: cuál carpeta lo dice ctx.carpeta, y
   // en la dirección queda #pagina:<id>. En la barra hay un botón por página (carcasa.js).
   { id: "pagina", nombre: "Página", sinBoton: true, editable: false, columnas: [{ widgets: ["pagina-carpeta"] }], icono: "carpeta" },
+  // Paso 272: cómo funciona todo lo tuyo (wiki.js). Su botón sale solo si tienes una carpeta «Wiki» con notas.
+  {
+    id: "wiki", nombre: "Wiki", editable: false, nuevo: ["nota"], columnas: [{ widgets: ["wiki"] }],
+    get sinBoton() { return !carpetaWiki(datos.nodos); },
+    icono: "libro",
+  },
   // Paso 137: el servidor de la casa, en vivo (servidor.js). Va a pantalla completa. A la izquierda cómo está ahora, su
   // historia y lo que más gasta; a la derecha qué corre en él. Su insignia avisa si no responde o si algo se cayó.
   {

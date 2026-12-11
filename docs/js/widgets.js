@@ -46,6 +46,7 @@ import { reportes } from "./reportes.js";
 import { tuAsistente } from "./asistente.js";
 import { APARTADOS } from "./apartados.js";
 import { paginaCarpeta } from "./pagina.js";
+import { wiki } from "./wiki.js";
 import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeColumna, barraDeEdicion, panelDePiezas, arrastrar, conViaje, guardarEditada } from "./editar.js";
 
 export const WIDGETS = {
@@ -134,6 +135,7 @@ export const WIDGETS = {
   "novedades":     { titulo: "Novedades", crear: novedades }, // paso 212
   "reportes":      { titulo: "Reportes", crear: reportes }, // paso 215
   "pagina-carpeta": { nombre: "Página", crear: paginaCarpeta }, // paso 249
+  "wiki":          { nombre: "Wiki", crear: wiki }, // paso 272
 };
 
 // Las columnas de un apartado: las tuyas, si las guardaste, o las de siempre.

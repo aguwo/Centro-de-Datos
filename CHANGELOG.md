@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 271, desde el 8 de diciembre de 2026.
+Pasos 242 a 272, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.30 · 11 de diciembre de 2026 · La Wiki: cómo funciona todo, en un apartado
+
+- Apartado nuevo **Wiki** en la barra. Sale solo si tienes en Archivos una carpeta llamada «Wiki» con notas.
+- Índice con buscador y la página abierta al lado; «Editar» abre la nota.
+- Si una página trae dos tablas (Pieza · Nivel · Dónde · En corto, y De · A · Por dónde · Qué viaja), arriba sale un mapa: toca una pieza para ver con quién habla y su ficha (la sección con su nombre).
 
 ### v0.13.29 · 10 de diciembre de 2026 · Botones para aprobar lo que Martita propone
 
