@@ -73,7 +73,7 @@ export function wiki(v) {
     zonaMapa.hidden = !mapa;
     if (!mapa) return;
     if (!mapa.piezas.some((p) => p.nombre === elegida)) elegida = null;
-    plano.replaceChildren(lineas, ...mapa.niveles.map((n) => {
+    plano.replaceChildren(lineas, ...mapa.niveles.map((n, i) => {
       const fila = el("div", { className: "wiki-nivel" }, el("span", { className: "wiki-rotulo", textContent: n.nombre }),
         el("div", { className: "wiki-piezas" }, ...n.piezas.map((p) => {
           const b = el("button", { type: "button", className: "wiki-pieza" + (p.donde === "planeado" ? " planeado" : ""), onclick: () => elegir(p.nombre) },
@@ -81,6 +81,10 @@ export function wiki(v) {
           b.dataset.pieza = p.nombre;
           return b;
         })));
+      // Paso 273: cada nivel es un tramo de la pirámide; el ancho de su borde de arriba y de abajo, en %.
+      const borde = (k) => 40 + (60 * k) / mapa.niveles.length + "%";
+      fila.style.setProperty("--arriba", borde(i));
+      fila.style.setProperty("--abajo", borde(i + 1));
       return fila;
     }));
     // Una línea por pareja; se crean una vez, así encenderlas y apagarlas se ve suave.
@@ -128,29 +132,35 @@ export function wiki(v) {
     detalle.replaceChildren(caja);
   }
 
-  // Las líneas van de centro a centro, por detrás de las piezas. Se miden en la pantalla, así sirven en cualquier ancho.
-  // Si entre las dos hay otra fila, la línea rodea por fuera: pasando por detrás de una pieza parecería conectada a ella.
+  // Flechas rectas, de la orilla de una pieza a la orilla de la otra, por detrás de las demás. Se miden en la
+  // pantalla, así sirven en cualquier ancho. Dos de la misma fila se unen por debajo, para no cruzar a la del medio.
   function trazar() {
     if (!mapa || !plano.clientWidth) return;
     const base = plano.getBoundingClientRect();
     const cajas = new Map([...plano.querySelectorAll(".wiki-pieza")].map((b) => {
-      const r = b.getBoundingClientRect(), x = r.left - base.left;
-      const fila = mapa.niveles.findIndex((n) => n.piezas.some((p) => p.nombre === b.dataset.pieza));
-      return [b.dataset.pieza, { x: x + r.width / 2, y: r.top - base.top + r.height / 2, izq: x, der: x + r.width, fila }];
+      const r = b.getBoundingClientRect(), w = r.width / 2, h = r.height / 2;
+      return [b.dataset.pieza, { x: r.left - base.left + w, y: r.top - base.top + h, w, h }];
     }));
     for (const { l, de, a } of trazos) {
-      const [p, q] = [cajas.get(de), cajas.get(a)].sort((m, n) => m.fila - n.fila);
-      const medio = (p.y + q.y) / 2;
-      let d;
-      if (p.fila === q.fila) d = `M${p.x},${p.y}Q${(p.x + q.x) / 2},${p.y - 80} ${q.x},${q.y}`;
-      else if (q.fila - p.fila === 1) d = `M${p.x},${p.y}C${p.x},${medio} ${q.x},${medio} ${q.x},${q.y}`;
-      else {
-        // Por el lado de la pieza que no ocupa todo el ancho.
-        const angosta = p.der - p.izq < q.der - q.izq ? p : q;
-        const borde = angosta.x < base.width / 2 + 1 ? angosta.izq - 40 : angosta.der + 40;
-        d = `M${p.x},${p.y}C${borde},${p.y} ${borde},${q.y} ${q.x},${q.y}`;
+      const p = cajas.get(de), q = cajas.get(a);
+      let desde, antes, hasta, linea;
+      if (Math.abs(p.y - q.y) < 8) {
+        const abajo = Math.max(p.y + p.h, q.y + q.h) + 12;
+        desde = [p.x, p.y + p.h];
+        antes = [q.x, abajo];
+        hasta = [q.x, q.y + q.h];
+        linea = `M${desde}V${abajo}H${q.x}L${hasta}`;
+      } else {
+        const dx = q.x - p.x, dy = q.y - p.y;
+        const orilla = (c) => Math.min(c.w / Math.abs(dx), c.h / Math.abs(dy)); // qué parte del camino queda dentro
+        desde = antes = [p.x + dx * orilla(p), p.y + dy * orilla(p)];
+        hasta = [q.x - dx * orilla(q), q.y - dy * orilla(q)];
+        linea = `M${desde}L${hasta}`;
       }
-      l.setAttribute("d", d);
+      // La punta: dos trazos cortos hacia atrás desde donde llega.
+      const angulo = Math.atan2(hasta[1] - antes[1], hasta[0] - antes[0]);
+      const ala = (giro) => [hasta[0] - 8 * Math.cos(angulo + giro), hasta[1] - 8 * Math.sin(angulo + giro)];
+      l.setAttribute("d", `${linea}M${ala(0.5)}L${hasta}L${ala(-0.5)}`);
       l.classList.toggle("activa", de === elegida || a === elegida);
     }
   }
