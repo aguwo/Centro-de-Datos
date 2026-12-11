@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.30",
+    "fecha": "2026-12-11",
+    "titulo": "La Wiki: cómo funciona todo, en un apartado",
+    "texto": "Si tienes en Archivos una carpeta llamada «Wiki» con notas, ahora aparece su apartado en la barra: un índice con buscador y, si una nota trae las tablas de piezas y conexiones, un mapa que puedes tocar.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.29",
     "fecha": "2026-12-10",
     "titulo": "Botones para aprobar lo que Martita propone",

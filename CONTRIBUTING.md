@@ -27,6 +27,10 @@ Cada paso es una versión. Vive en `docs/js/version.js`, con la forma `vMAYOR.ME
 - Cuenta el cambio en [CHANGELOG.md](CHANGELOG.md), en palabras simples, con un `### vX.Y.Z · fecha · título` dentro de su etapa (`## v0.N · nombre`), y agrega su fila a [HISTORIAL.md](HISTORIAL.md) con su versión, su PR y su SQL.
 - Al unir el PR se pone la etiqueta `vX.Y.Z` en ese merge de `main` y se crea su Release en GitHub con el texto del CHANGELOG (en el servidor: `gh release create`).
 
+## La Wiki
+
+Quien cambie cómo funciona algo actualiza su página de la Wiki en el mismo trabajo (en el centro de datos: Conocimiento Personal → Wiki). La Wiki vive en la cuenta, no en el repo: el apartado de la web (`docs/js/wiki.js`) solo la dibuja.
+
 ## La base de datos
 
 - Cada cambio de la base es un SQL nuevo en `supabase/migrations/`, con el número siguiente **sin repetir** (`0043_…`, `0044_…`).

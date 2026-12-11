@@ -20,6 +20,7 @@ import { botonDeMartita } from "./martita.js";
 import { asistente, logoDe } from "./asistente.js";
 import { paginas, abrirPagina, ponerEnLugar, caminoDe } from "./pagina.js";
 import { hacerOrdenables } from "./mover-paginas.js";
+import { carpetaWiki } from "./wiki-datos.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { colorDeCarpeta } from "./piezas.js";
 import { iconoDe } from "./formas.js";
@@ -272,7 +273,8 @@ function ordenarPaginas() {
 
 // La barra se rearma solo si cambiaron las páginas (convertiste una, la renombraste o la archivaste).
 let firmaDePaginas = "";
-const firma = () => JSON.stringify(paginas().map((n) => [n.id, n.titulo, iconoDe(n), n.props?.color]));
+// Paso 272: y cuando aparece o desaparece tu Wiki (su botón depende de eso).
+const firma = () => JSON.stringify([!!carpetaWiki(datos.nodos, datos.yo), paginas().map((n) => [n.id, n.titulo, iconoDe(n), n.props?.color])]);
 
 // Paso 120: insignias vivas. Un apartado puede traer pendiente() (apartados.js), que dice cuánto pide tu atención:
 // { n, tono, texto } o nada. Su botón muestra el número sobre el ícono (tono: "alerta" rojo, "aviso" amarillo o
