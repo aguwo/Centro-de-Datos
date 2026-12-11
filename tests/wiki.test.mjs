@@ -31,6 +31,9 @@ test("la Wiki es la carpeta «Wiki» con notas, y sus páginas van en orden de n
   assert.equal(carpetaWiki([NODOS[0]]), null);
   assert.equal(carpetaWiki(undefined), null);
   assert.deepEqual(paginasDeWiki([]), []);
+  const ajena = [{ id: "z", titulo: "Wiki", owner_id: "otro", tipos: { clave: "topico" } }, nota("zz", "x", "", "z")];
+  assert.equal(carpetaWiki([...ajena, ...NODOS], "yo").id, "w");
+  assert.equal(carpetaWiki(ajena, "yo"), null);
 });
 
 test("una página trae títulos, tablas, listas y párrafos", () => {

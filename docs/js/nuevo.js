@@ -36,7 +36,7 @@ export function iniciarNuevo() {
   $("nuevo").onclick = () => {
     if (!menu().hidden) return cerrarMenu();
     const actual = APARTADOS.find((a) => a.id === apartadoActual());
-    if (!enEscritorio(actual)) return formulario(null, { tipos: actual.nuevo });
+    if (!enEscritorio(actual)) return formulario(null, { tipos: actual.nuevo, dentro: actual.nuevoDentro });
     // En el escritorio: lo de todas sus secciones, sin repetir, y que exista en la base.
     const tipos = [...new Set(APARTADOS.filter(enEscritorio).flatMap((a) => a.nuevo ?? []))].filter((c) => datos.tipo.has(c));
     abrirMenu(tipos);

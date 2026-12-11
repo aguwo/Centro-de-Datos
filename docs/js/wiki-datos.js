@@ -6,12 +6,15 @@ import { leerTexto } from "./texto.js";
 
 const plano = (t) => String(t ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
 
-export const carpetaWiki = (nodos) => (nodos ?? []).find((n) => plano(n.titulo) === "wiki" && n.tipos?.clave !== "nota" &&
-  nodos.some((h) => h.padre_id === n.id && h.tipos?.clave === "nota")) ?? null;
+// Solo una carpeta TUYA (yo): en un proyecto compartido otra persona puede tener una «Wiki», y no debe tapar la tuya.
+// Si tienes dos, gana la más antigua.
+export const carpetaWiki = (nodos, yo) => (nodos ?? []).filter((n) => plano(n.titulo) === "wiki" && n.tipos?.clave !== "nota" &&
+  (!n.owner_id || n.owner_id === yo) && nodos.some((h) => h.padre_id === n.id && h.tipos?.clave === "nota"))
+  .sort((a, b) => String(a.creado_en).localeCompare(String(b.creado_en)))[0] ?? null;
 
 // Las páginas, en orden de número: «Wiki 2» antes que «Wiki 10».
-export function paginasDeWiki(nodos) {
-  const c = carpetaWiki(nodos);
+export function paginasDeWiki(nodos, yo) {
+  const c = carpetaWiki(nodos, yo);
   return c ? nodos.filter((n) => n.padre_id === c.id && n.tipos?.clave === "nota")
     .sort((a, b) => a.titulo.localeCompare(b.titulo, "es", { numeric: true })) : [];
 }

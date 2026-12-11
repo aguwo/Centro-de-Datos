@@ -6,6 +6,7 @@ import { abrirFicha } from "./ficha.js";
 import { paginasDeWiki, leerPagina, leerMapa, fichaDe, buscarEnWiki } from "./wiki-datos.js";
 
 const SVG = "http://www.w3.org/2000/svg";
+const suave = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
 
 function piezasDeTexto(piezas) {
   return piezas.map((p) => {
@@ -29,7 +30,7 @@ function dibujarBloques(bloques) {
 }
 
 export function wiki(v) {
-  let paginas = [], mapa = null, abierta = null, elegida = null, firma = "";
+  let paginas = [], mapa = null, abierta = null, elegida = null, firma = "", trazos = [];
   const plano = el("div", { className: "wiki-mapa" }), detalle = el("div", { className: "wiki-detalle" });
   detalle.setAttribute("aria-live", "polite");
   const zonaMapa = el("section", { className: "wiki-arriba", ariaLabel: "Mapa del sistema" }, plano, detalle);
@@ -46,7 +47,7 @@ export function wiki(v) {
     abierta = id;
     dibujarIndice();
     dibujarHoja();
-    if (mover) hoja.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (mover) hoja.scrollIntoView({ block: "nearest", behavior: suave() });
   };
 
   function dibujarIndice() {
@@ -72,23 +73,36 @@ export function wiki(v) {
     zonaMapa.hidden = !mapa;
     if (!mapa) return;
     if (!mapa.piezas.some((p) => p.nombre === elegida)) elegida = null;
-    plano.replaceChildren(lineas, ...mapa.niveles.map((n, i) => {
+    plano.replaceChildren(lineas, ...mapa.niveles.map((n) => {
       const fila = el("div", { className: "wiki-nivel" }, el("span", { className: "wiki-rotulo", textContent: n.nombre }),
         el("div", { className: "wiki-piezas" }, ...n.piezas.map((p) => {
-          const b = el("button", { type: "button", className: "wiki-pieza " + p.donde, onclick: () => elegir(p.nombre) },
+          const b = el("button", { type: "button", className: "wiki-pieza" + (p.donde === "planeado" ? " planeado" : ""), onclick: () => elegir(p.nombre) },
             el("strong", { textContent: p.nombre }), el("small", { textContent: p.corto }));
           b.dataset.pieza = p.nombre;
           return b;
         })));
-      fila.style.setProperty("--i", i);
       return fila;
     }));
+    // Una línea por pareja; se crean una vez, así encenderlas y apagarlas se ve suave.
+    const parejas = new Map();
+    for (const c of mapa.conexiones) {
+      const llave = [c.de, c.a].sort().join("|");
+      parejas.set(llave, [...(parejas.get(llave) ?? []), c]);
+    }
+    trazos = [...parejas.values()].map((cs) => {
+      const l = document.createElementNS(SVG, "path");
+      if (cs.every((c) => c.planeada)) l.classList.add("planeada");
+      return { l, de: cs[0].de, a: cs[0].a };
+    });
+    lineas.replaceChildren(...trazos.map((t) => t.l));
     marcar();
   }
 
   function elegir(nombre) {
     elegida = elegida === nombre ? null : nombre;
     marcar();
+    // En pantallas angostas la ficha queda bajo el mapa: se asoma para que se note que pasó algo.
+    if (elegida && matchMedia("(max-width: 900px)").matches) detalle.querySelector("h4")?.scrollIntoView({ block: "nearest", behavior: suave() });
   }
 
   function marcar() {
@@ -115,37 +129,41 @@ export function wiki(v) {
   }
 
   // Las líneas van de centro a centro, por detrás de las piezas. Se miden en la pantalla, así sirven en cualquier ancho.
+  // Si entre las dos hay otra fila, la línea rodea por fuera: pasando por detrás de una pieza parecería conectada a ella.
   function trazar() {
     if (!mapa || !plano.clientWidth) return;
     const base = plano.getBoundingClientRect();
-    const centro = new Map([...plano.querySelectorAll(".wiki-pieza")].map((b) => {
-      const r = b.getBoundingClientRect();
-      // offset*: el lugar sin las animaciones de entrada ni el achique al apretar
-      return [b.dataset.pieza, [r.left - base.left + r.width / 2, r.top - base.top + r.height / 2]];
+    const cajas = new Map([...plano.querySelectorAll(".wiki-pieza")].map((b) => {
+      const r = b.getBoundingClientRect(), x = r.left - base.left;
+      const fila = mapa.niveles.findIndex((n) => n.piezas.some((p) => p.nombre === b.dataset.pieza));
+      return [b.dataset.pieza, { x: x + r.width / 2, y: r.top - base.top + r.height / 2, izq: x, der: x + r.width, fila }];
     }));
-    const vistas = new Set();
-    lineas.replaceChildren(...mapa.conexiones.flatMap((c) => {
-      const llave = [c.de, c.a].sort().join("|"), a = centro.get(c.de), b = centro.get(c.a);
-      const activa = c.de === elegida || c.a === elegida;
-      if (!a || !b || vistas.has(llave)) return [];
-      vistas.add(llave);
-      const medio = (a[1] + b[1]) / 2, l = document.createElementNS(SVG, "path");
-      // Dos piezas de la misma fila se unen con un arco por arriba.
-      l.setAttribute("d", Math.abs(a[1] - b[1]) < 8 ? `M${a}Q${(a[0] + b[0]) / 2},${a[1] - 56} ${b}` : `M${a}C${a[0]},${medio} ${b[0]},${medio} ${b}`);
-      l.setAttribute("class", [activa && "activa", c.planeada && "planeada"].filter(Boolean).join(" "));
-      return [l];
-    }));
+    for (const { l, de, a } of trazos) {
+      const [p, q] = [cajas.get(de), cajas.get(a)].sort((m, n) => m.fila - n.fila);
+      const medio = (p.y + q.y) / 2;
+      let d;
+      if (p.fila === q.fila) d = `M${p.x},${p.y}Q${(p.x + q.x) / 2},${p.y - 80} ${q.x},${q.y}`;
+      else if (q.fila - p.fila === 1) d = `M${p.x},${p.y}C${p.x},${medio} ${q.x},${medio} ${q.x},${q.y}`;
+      else {
+        // Por el lado de la pieza que no ocupa todo el ancho.
+        const angosta = p.der - p.izq < q.der - q.izq ? p : q;
+        const borde = angosta.x < base.width / 2 + 1 ? angosta.izq - 40 : angosta.der + 40;
+        d = `M${p.x},${p.y}C${borde},${p.y} ${borde},${q.y} ${q.x},${q.y}`;
+      }
+      l.setAttribute("d", d);
+      l.classList.toggle("activa", de === elegida || a === elegida);
+    }
   }
   new ResizeObserver(trazar).observe(plano);
 
   return () => {
-    const nuevas = paginasDeWiki(datos.nodos);
-    const f = JSON.stringify(nuevas.map((p) => [p.id, p.titulo, p.contenido]));
+    const nuevas = paginasDeWiki(datos.nodos, datos.yo);
+    const f = JSON.stringify([!!datos.cargado, nuevas.map((p) => [p.id, p.titulo, p.contenido])]);
     if (f === firma) return;
     firma = f;
     paginas = nuevas;
     mapa = leerMapa(paginas);
-    nada.hidden = !!paginas.length;
+    nada.hidden = !datos.cargado || !!paginas.length;
     abajo.hidden = !paginas.length;
     if (!paginas.some((p) => p.id === abierta)) abierta = paginas[0]?.id ?? null;
     armarMapa();

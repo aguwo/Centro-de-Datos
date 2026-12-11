@@ -152,7 +152,8 @@ export const APARTADOS = [
   // Paso 272: cómo funciona todo lo tuyo (wiki.js). Su botón sale solo si tienes una carpeta «Wiki» con notas.
   {
     id: "wiki", nombre: "Wiki", editable: false, nuevo: ["nota"], columnas: [{ widgets: ["wiki"] }],
-    get sinBoton() { return !carpetaWiki(datos.nodos); },
+    get sinBoton() { return !carpetaWiki(datos.nodos, datos.yo); },
+    get nuevoDentro() { return carpetaWiki(datos.nodos, datos.yo)?.id; }, // «+ Nuevo» deja la nota dentro de la Wiki
     icono: "libro",
   },
   // Paso 137: el servidor de la casa, en vivo (servidor.js). Va a pantalla completa. A la izquierda cómo está ahora, su

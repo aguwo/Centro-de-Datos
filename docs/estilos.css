@@ -3210,7 +3210,7 @@ i.s0 { background: var(--serie-1); } i.s1 { background: var(--serie-2); }
 /* El ojo de Martita (ojo.js): mirada la mueve el js; animo, sus emociones (data-animo); parpado, pestañear. */
 .logo-asistente[data-logo="martita"] {
   & :is(.animo, .parpado, .contenta) { transform-box: view-box; transform-origin: 12px 12px; }
-  & .mirada { transition: scale var(--rapido) var(--curva); }
+  & .mirada { transition: transform var(--rapido) var(--curva); }
   & .animo { transition: transform var(--normal) var(--curva-rebote); }
   & .contenta { opacity: 0; transform: scale(.6); transition: opacity var(--rapido) var(--curva), transform var(--normal) var(--curva-rebote); }
   & .luz { transition: opacity var(--lento) var(--curva); }
@@ -3749,12 +3749,12 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
   transition: opacity var(--normal) var(--curva), border-color var(--normal) var(--curva), scale var(--rapido) var(--curva); }
 .wiki-pieza strong { font-size: var(--letra-m); line-height: 1.25; }
 .wiki-pieza small { font-size: var(--letra-xs); color: var(--suave); line-height: 1.3; }
-.wiki-pieza.servidor { border-width: 2px; border-color: var(--tenue); }
 .wiki-pieza.planeado { border-style: dashed; }
 .wiki-nivel:last-child .wiki-pieza { flex-basis: 100%; }
-@media (hover: hover) { .wiki-pieza:hover { border-color: var(--acento); } }
+@media (hover: hover) { .wiki-pieza:not([aria-pressed="true"]):hover { border-color: var(--tenue); } }
 /* Las que no hablan con la elegida se apagan, pero el vidrio sigue opaco: así las líneas no cruzan su texto. */
-.con-elegida .wiki-pieza:not(.cerca, [aria-pressed="true"]) > * { opacity: .4; }
+.con-elegida .wiki-pieza:not(.cerca, [aria-pressed="true"]) { box-shadow: none; color: var(--tenue); }
+.con-elegida .wiki-pieza:not(.cerca, [aria-pressed="true"]) small { color: var(--tenue); }
 .wiki-pieza.cerca { border-color: var(--acento); }
 .wiki-pieza[aria-pressed="true"] { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); }
 .wiki-pieza[aria-pressed="true"] small { color: inherit; }
@@ -3767,7 +3767,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .wiki-conexiones li { display: flex; flex-direction: column; padding-block: var(--espacio-2); border-top: 1px solid var(--linea); }
 .wiki-conexiones span { color: var(--suave); font-size: var(--letra-s); }
 .wiki-abajo nav { display: flex; flex-direction: column; gap: var(--espacio-3); min-width: 0; }
-.wiki-abajo input { width: 100%; min-height: var(--alto-control); }
+.wiki-abajo input { width: 100%; min-height: var(--alto-control); padding-inline: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio-fuerte); color: var(--texto); font: inherit; font-size: var(--letra-m); }
 .wiki-indice { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .wiki-indice li.nada-seccion { padding: var(--espacio-2); }
 .wiki-indice button { display: flex; flex-direction: column; gap: 2px; width: 100%; min-height: var(--alto-control); justify-content: center; padding: var(--espacio-2) var(--espacio-3);
@@ -3775,7 +3775,8 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .wiki-indice small { color: var(--suave); font-size: var(--letra-xs); overflow-wrap: anywhere; }
 @media (hover: hover) { .wiki-indice button:hover { background: var(--linea); } }
 .wiki-indice button[aria-current="page"] { background: color-mix(in srgb, var(--acento) 16%, transparent); font-weight: 600; }
-.wiki-hoja { min-width: 0; max-width: 70ch; font-size: var(--letra-m); line-height: 1.6; overflow-wrap: anywhere; scroll-margin: var(--espacio-8); }
+.wiki-hoja { min-width: 0; font-size: var(--letra-m); line-height: 1.6; overflow-wrap: anywhere; scroll-margin: var(--espacio-8); }
+.wiki-hoja > :not(header, .wiki-tabla) { max-width: 70ch; }
 .wiki-hoja header { display: flex; align-items: start; justify-content: space-between; gap: var(--espacio-3); }
 .wiki-hoja h3 { margin: 0; font-size: var(--letra-2xl); letter-spacing: var(--interletra-grande); line-height: 1.25; text-wrap: balance; }
 .wiki-hoja h4 { margin: var(--espacio-6) 0 var(--espacio-2); font-size: var(--letra-l); }

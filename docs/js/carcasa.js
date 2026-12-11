@@ -274,7 +274,7 @@ function ordenarPaginas() {
 // La barra se rearma solo si cambiaron las páginas (convertiste una, la renombraste o la archivaste).
 let firmaDePaginas = "";
 // Paso 272: y cuando aparece o desaparece tu Wiki (su botón depende de eso).
-const firma = () => JSON.stringify([!!carpetaWiki(datos.nodos), paginas().map((n) => [n.id, n.titulo, iconoDe(n), n.props?.color])]);
+const firma = () => JSON.stringify([!!carpetaWiki(datos.nodos, datos.yo), paginas().map((n) => [n.id, n.titulo, iconoDe(n), n.props?.color])]);
 
 // Paso 120: insignias vivas. Un apartado puede traer pendiente() (apartados.js), que dice cuánto pide tu atención:
 // { n, tono, texto } o nada. Su botón muestra el número sobre el ícono (tono: "alerta" rojo, "aviso" amarillo o
