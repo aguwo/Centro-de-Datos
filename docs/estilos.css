@@ -44,6 +44,11 @@
   /* Negro y blanco con transparencia, para velos y bordes sobre la foto. */
   --blanco: #fff; --negro: #000; --tinta: #17171c; /* paso 274: el negro de Lavanda (botón principal, el elegido de la barra); en oscuro, el violeta */
   --radio-xl: calc(var(--radio) * 1.1667); /* la tarjeta de Lavanda: 28 px con --radio 24 */
+  /* Paso 275 · el marco de Lavanda: su esquina (40 px con --radio 24), el título grande de Hoy, lo que se toca arriba y a la
+     izquierda (44 px con mouse y con dedo), el ancho del marco, su margen y lo que miden la barra de arriba y la de íconos. */
+  --radio-2xl: calc(var(--radio) * 1.6667); --letra-6xl: 52px; --toque: 44px;
+  --marco-max: 1440px; --marco-margen: 18px; --marco-izq: max(var(--marco-margen), (100% - var(--marco-max)) / 2); /* dónde empieza el marco desde el borde de la pantalla */ --alto-arriba: 84px; --ancho-rail: 88px;
+  --marco-fondo: rgb(var(--tinte) / .64); --bandeja: rgb(var(--tinte) / .7); /* el marco y las píldoras que lo adornan: el tinte del modo, translúcido */
   --negro-08: rgb(0 0 0 / .08); --negro-12: rgb(0 0 0 / .12); --negro-20: rgb(0 0 0 / .2); --negro-25: rgb(0 0 0 / .25);
   --negro-35: rgb(0 0 0 / .35); --negro-45: rgb(0 0 0 / .45); --negro-60: rgb(0 0 0 / .6);
   --blanco-12: rgb(255 255 255 / .12); --blanco-25: rgb(255 255 255 / .25); --blanco-40: rgb(255 255 255 / .4);
@@ -2873,7 +2878,7 @@ body:has(.agrandando), body:has(.agrandando) * { cursor: nwse-resize !important;
 }
 @media (prefers-reduced-motion: reduce) { .barra-edicion, .panel-piezas, .con-widgets.vista-celular > * { animation: none; } .editando .columnas, .esquina { transition: none; } }
 /* Mientras editas, «+ Nuevo» y «Revisar el día» se esconden: el panel ocupa ese lado. */
-body:has(.con-widgets.editando:not(.oculto)) :is(#nuevo, #revisar, #cajones) { visibility: hidden; }
+body:has(.con-widgets.editando:not(.oculto)) :is(#flota, #nuevo, #revisar, #cajones) { visibility: hidden; }
 
 /* Paso 124: los cajones (el calendario) fuera de la barra. Un botón redondo de vidrio sobre «+ Nuevo»; la revisión
    de la noche sube un puesto. Encendido mientras su cajón está abierto. */
@@ -3825,3 +3830,107 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
   .wiki-pieza { flex: 1 1 0; padding-inline: var(--espacio-1); }
 }
 @media (prefers-reduced-motion: reduce) { .wiki-ficha { animation: none; } }
+
+/* ==========================================================================================================
+   Paso 275 · Lavanda, etapa 2: el marco, la barra de arriba y la barra de íconos (Decisión 2026-12-12).
+   Solo en el computador (.con-escritorio, desde 900 px) y fuera de Libreta: ahí el dock lateral se esconde y todo el
+   contenido va dentro de un marco redondeado. En el teléfono y en Libreta el marco no existe (display: contents) y el
+   dock de siempre sigue (carcasa.js arma todo desde las mismas fuentes). El escritorio infinito no cambia: solo tiene
+   menos pantalla, la de adentro del marco. --barra vale lo que mide la barra de íconos, así la cámara, el cajón de
+   Martita y lo demás que la leen siguen contando con ella (las reglas de Retraída, «Se esconde sola» y los estilos de
+   la barra pesan menos que estas, a propósito).
+   ========================================================================================================== */
+.marco { display: contents; }
+.arriba, .rail { display: none; }
+:root:not([data-estilo="libreta"]) .con-escritorio { --barra: var(--ancho-rail); }
+:root:not([data-estilo="libreta"]) .con-escritorio :is(#dock, #asa, .sacar-barra, .orilla-barra) { display: none !important; }
+:root:not([data-estilo="libreta"]) .con-escritorio .marco { display: block; position: fixed; inset: var(--marco-margen); max-width: var(--marco-max); margin-inline: auto;
+  border-radius: var(--radio-2xl); background: var(--marco-fondo); border: 1px solid var(--borde); box-shadow: var(--sombra); overflow: clip; }
+:root:not([data-estilo="libreta"]) .con-escritorio .marco > main { position: absolute; inset: var(--alto-arriba) 0 0 var(--ancho-rail); }
+:root:not([data-estilo="libreta"]) .con-escritorio .marco .escritorio { position: absolute; inset: 0; --barra: 0px; } /* ya empieza a la derecha de la barra de íconos */
+
+/* La barra de arriba: logo · pestañas · herramientas */
+:root:not([data-estilo="libreta"]) .con-escritorio .arriba { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--espacio-4);
+  position: absolute; inset: 0 0 auto; height: var(--alto-arriba); padding: 0 var(--espacio-7); z-index: var(--capa-flotante); }
+.arriba :is(button, .bandeja, .herramientas) { -webkit-tap-highlight-color: transparent; }
+.arriba .bandeja { justify-self: center; max-width: 100%; }
+.arriba .logo { justify-self: start; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radio-s); background: var(--tinta); color: var(--blanco);
+  font-size: var(--letra-2xl); font-weight: 600; letter-spacing: 0; }
+.arriba :is(.bandeja, .herramientas) { display: flex; align-items: center; gap: var(--espacio-1); padding: var(--espacio-1); border-radius: var(--pildora);
+  background: var(--bandeja); border: 1px solid var(--borde); }
+.arriba .herramientas { justify-self: end; gap: var(--espacio-2); }
+.arriba .pestana { display: flex; align-items: center; gap: var(--espacio-2); height: var(--toque); min-height: 0; padding: 0 var(--espacio-4); border: 0; background: none;
+  color: var(--suave); font-size: var(--letra-m); white-space: nowrap; transition: background-color var(--normal) ease, color var(--normal) ease; }
+.arriba .pestana .flechita { font-size: var(--letra-xs); }
+@media (hover: hover) { .arriba .pestana:not([aria-current="page"]):hover { color: var(--texto); background: var(--resalte); } }
+.arriba .pestana[aria-current="page"] { background: var(--tinta); color: var(--blanco); font-weight: 500; }
+.arriba .pestana > .pendiente { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 var(--espacio-1); border-radius: var(--pildora);
+  background: var(--acento-fondo); color: var(--sobre-acento); font-size: var(--letra-3xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+.arriba .pestana > .pendiente[data-tono="alerta"] { background: var(--alerta); }
+.arriba .pestana > .pendiente[data-tono="aviso"] { background: var(--aviso); }
+.arriba .pestana .detalle { display: none; }
+.arriba .herramienta { position: relative; display: grid; place-items: center; width: var(--toque); height: var(--toque); min-height: 0; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--suave); transition: background-color var(--normal) ease, color var(--normal) ease; }
+@media (hover: hover) { .arriba .herramienta:hover { color: var(--texto); background: var(--resalte); } }
+.arriba .herramienta .icono { width: 20px; height: 20px; }
+.arriba .campana .punto { display: none; position: absolute; top: var(--espacio-3); right: var(--espacio-3); width: 8px; height: 8px; border-radius: 50%; background: var(--alerta); border: 2px solid var(--blanco); box-sizing: content-box; }
+.arriba .campana.con-avisos .punto { display: block; }
+.arriba .pildora-martita { display: flex; align-items: center; gap: var(--espacio-2); height: var(--toque); min-height: 0; padding: 0 var(--espacio-4) 0 var(--espacio-3); border: 0;
+  background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--acento); font-size: var(--letra-m); font-weight: 500; }
+.arriba .pildora-martita > :is(.logo-asistente, svg, img, .cara) { width: 20px; height: 20px; }
+.arriba .pildora-martita[aria-expanded="true"] { background: var(--tinta); color: var(--blanco); }
+.arriba .avatar { width: var(--toque); height: var(--toque); min-height: 0; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: var(--resalte); }
+.arriba .avatar .cara { width: 100%; height: 100%; }
+
+/* La barra de íconos: las páginas del escritorio y Ajustes; abajo, claro / oscuro. */
+:root:not([data-estilo="libreta"]) .con-escritorio .rail { display: flex; flex-direction: column; justify-content: space-between; align-items: center; gap: var(--espacio-4);
+  position: absolute; left: var(--espacio-5); top: var(--alto-arriba); bottom: calc(var(--espacio-6) + var(--espacio-2)); z-index: var(--capa-flotante); pointer-events: none; }
+.rail .caja-rail { display: flex; flex-direction: column; gap: 6px; padding: var(--espacio-1); border-radius: var(--pildora); background: var(--bandeja); border: 1px solid var(--borde); pointer-events: auto; }
+.rail button { display: grid; place-items: center; width: var(--toque); height: var(--toque); min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--suave);
+  -webkit-tap-highlight-color: transparent; transition: background-color var(--normal) ease, color var(--normal) ease; }
+@media (hover: hover) { .rail button:not([aria-current="page"], [aria-pressed="true"]):hover { color: var(--texto); background: var(--resalte); } }
+.rail button:is([aria-current="page"], [aria-pressed="true"]) { background: var(--tinta); color: var(--blanco); }
+.rail .icono { width: 20px; height: 20px; }
+
+/* Nuevo y Revisar el día: una píldora negra que flota abajo, al centro. En el teléfono y en Libreta no existe (cada botón va donde siempre). */
+.flota { display: contents; }
+:root:not([data-estilo="libreta"]) .con-escritorio .flota { display: flex; align-items: center; gap: var(--espacio-1); position: fixed; left: 50%; bottom: var(--espacio-6); translate: -50% 0;
+  z-index: var(--capa-botones); padding: var(--espacio-1); border-radius: var(--pildora); background: var(--tinta); box-shadow: var(--sombra-l); }
+:root:not([data-estilo="libreta"]) .con-escritorio .flota > :is(#nuevo, #revisar) { position: static; inset: auto; display: flex; align-items: center; gap: var(--espacio-2);
+  width: auto; height: calc(var(--toque) - var(--espacio-1)); min-height: 0; padding: 0 var(--espacio-5); border: 0; border-radius: var(--pildora); box-shadow: none;
+  backdrop-filter: none; -webkit-backdrop-filter: none; white-space: nowrap; }
+:root:not([data-estilo="libreta"]) .con-escritorio .flota > #nuevo { background: var(--blanco); color: var(--negro); }
+:root:not([data-estilo="libreta"]) .con-escritorio .flota > #nuevo .mas { font-size: var(--letra-xl); }
+:root:not([data-estilo="libreta"]) .con-escritorio .flota > #revisar { background: none; color: var(--blanco-80); }
+:root:not([data-estilo="libreta"]) .con-escritorio .flota > #revisar .etiqueta { color: inherit; font-weight: 500; }
+:root:not([data-estilo="libreta"]) .con-escritorio .flota > #revisar.hecha .etiqueta { color: var(--blanco-60); }
+
+/* Hoy: la fecha en grande y el tiempo en una píldora (widgets.js, clima.js). */
+:root:not([data-estilo="libreta"]) #hoy > .cabeza-apartado > h2 { font-size: var(--letra-4xl); font-weight: 500; letter-spacing: var(--interletra-grande); line-height: 1.1; }
+:root:not([data-estilo="libreta"]) .con-escritorio #hoy > .cabeza-apartado > h2 { font-size: var(--letra-6xl); line-height: 1; }
+.pildora-tiempo { display: flex; align-items: center; gap: var(--espacio-3); padding: var(--espacio-2) var(--espacio-4) var(--espacio-2) var(--espacio-2); border-radius: var(--pildora);
+  background: var(--bandeja); border: 1px solid var(--borde); color: var(--suave); font-size: var(--letra-m); }
+.pildora-tiempo:empty { display: none; }
+.pildora-tiempo > b { font-size: var(--letra-2xl); font-weight: 500; color: var(--texto); font-variant-numeric: tabular-nums; }
+.pildora-tiempo > .circulo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--acento); }
+.pildora-tiempo .icono { width: 20px; height: 20px; }
+
+/* Teléfono: la barra de abajo de siempre, ahora en píldora y con el elegido en negro (el pulgar llega igual). */
+:root:not([data-estilo="libreta"]) body:not(.con-escritorio) .dock { border-radius: var(--pildora); background: var(--vidrio-fino); }
+:root:not([data-estilo="libreta"]) body:not(.con-escritorio) .dock .marca { background: var(--tinta); border-radius: 50%; }
+:root:not([data-estilo="libreta"]) body:not(.con-escritorio) .dock button[aria-current="page"] { color: var(--blanco); }
+
+/* Lo que va fijo a la pantalla y debe quedar dentro del marco (revisión de dwight): el costado de Archivos, el panel de piezas y el botón del calendario. */
+:root:not([data-estilo="libreta"]) .con-escritorio .con-costado > .costado { left: calc(var(--marco-izq) + var(--ancho-rail)); top: calc(var(--marco-margen) + var(--alto-arriba)); bottom: var(--marco-margen); }
+:root:not([data-estilo="libreta"]) .con-escritorio .costado-cerrado > .costado { transform: translateX(-100%); visibility: hidden; } /* cerrado: solo queda su pestaña */
+:root:not([data-estilo="libreta"]) .con-escritorio .costado-cerrado > .costado .plegar { right: -28px; visibility: visible; }
+:root:not([data-estilo="libreta"]) .con-escritorio .panel-piezas { top: calc(var(--marco-margen) + var(--alto-arriba)); bottom: calc(var(--marco-margen) + var(--espacio-4)); right: calc(var(--marco-izq) + var(--espacio-4)); }
+:root:not([data-estilo="libreta"]) .con-escritorio .botones-cajon { right: calc(var(--marco-izq) + var(--espacio-6)); bottom: var(--espacio-6); }
+/* Con poco ancho (900 a 1100 px de pantalla) la barra de arriba se aprieta: sin el nombre del asistente y con las pestañas más juntas. */
+:root:not([data-estilo="libreta"]) .con-escritorio .arriba { container-type: inline-size; }
+@container (max-width: 940px) {
+  .arriba .pildora-martita > span { display: none; }
+  .arriba .pildora-martita { padding: 0 var(--espacio-3); }
+  .arriba .pestana { padding: 0 var(--espacio-3); }
+  .arriba .bandeja { overflow-x: auto; scrollbar-width: none; }
+}

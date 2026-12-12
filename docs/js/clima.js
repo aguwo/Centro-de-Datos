@@ -32,6 +32,13 @@ async function pronostico() {
 // Las horas que quedan del día: [{ h: 14, t: 18, lluvia: 20 }, ...]
 const horasDe = (p) => p.hourly.time.map((t, i) => ({ h: +t.slice(11, 13), t: Math.round(p.hourly.temperature_2m[i]), lluvia: p.hourly.precipitation_probability[i] ?? 0 }));
 
+// Paso 275: el tiempo de ahora en una línea, para la píldora del título de Hoy (usa lo que ya se pidió: no suma otra consulta).
+export async function tiempoDeAhora() {
+  const p = await pronostico();
+  const [, texto, dibujo] = cielo(p.current.weather_code);
+  return { temp: Math.round(p.current.temperature_2m), texto, dibujo, lluvia: p.daily.precipitation_probability_max[0] ?? 0 };
+}
+
 // Un consejo práctico con lo que queda del día. Se elige el primero que aplique.
 export function consejo(horas, ahora = new Date().getHours()) {
   const quedan = horas.filter((x) => x.h >= ahora);

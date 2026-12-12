@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 274, desde el 8 de diciembre de 2026.
+Pasos 242 a 275, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.33 · 12 de diciembre de 2026 · Lavanda etapa 2: marco, barra de arriba y barra de íconos
+
+- Lavanda etapa 2 (computador): todo el contenido va dentro de un marco redondeado, centrado y con ancho máximo. Arriba, el logo, las secciones en pestañas (Escritorio, Proyectos, Universidad, Salud, Finanzas y «Más ▾» con Wiki, Mapa, Archivos y tus páginas) y a la derecha buscar, tu asistente, los avisos y tu foto. A la izquierda, una barra de íconos con las páginas del escritorio (Hoy, Esta semana, Productividad, Salud hoy, Finanzas hoy) y Ajustes, y abajo claro / oscuro. Reemplaza a la barra lateral.
+- «Nuevo» y «Revisar el día» van juntos en una píldora negra que flota abajo. Hoy tiene la fecha en grande y el tiempo en una píldora.
+- El escritorio infinito no cambia (ventanas libres, páginas y minimapa; solo tiene la pantalla de adentro del marco). Libreta y el teléfono siguen con la barra de siempre; en Ajustes → Barra, el estilo y el comportamiento de la barra lateral valen solo con Libreta.
 
 ### v0.13.32 · 12 de diciembre de 2026 · Lavanda, el estilo de toda la web
 
