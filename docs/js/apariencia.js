@@ -7,19 +7,19 @@ import { db, avisar, el } from "./base.js";
 import { icono } from "./dibujos.js";
 
 // Lo de siempre: cómo se ve si nunca tocaste nada. null = lo decide el modo (ej. cuánto se oscurece la foto).
-export const DE_SIEMPRE = { estilo: "ventana", tema: "auto", tono: null, fondo: "paisaje", oscurecer: null, mover: true, opacidad: 1, desenfoque: 28, radio: 16, letra: "Inter", zoom: 1, minimapa: "miniatura",
+export const DE_SIEMPRE = { estilo: "lavanda", tema: "auto", tono: null, fondo: "lavanda", oscurecer: null, mover: true, opacidad: 1, desenfoque: 24, radio: 24, letra: "Inter", zoom: 1, minimapa: "miniatura",
   barra: "iconos", ocultos: [], orden: [], retraida: false, comportamiento: "fija",
   // Paso 254: cómo se ordenan las tareas y los proyectos de Productividad (orden.js), y tu orden a mano.
   ordenTareas: "fecha", ordenProyectos: "fecha", misTareas: [], misProyectos: [] };
 
-// Paso 240: los dos estilos de la web. «Ventana a casa» es el de vidrio sobre una foto; «Libreta» es papel y tinta,
-// sin foto ni vidrio (estilos.css, :root[data-estilo="libreta"]). Cada uno trae su color y su letra de siempre
-// (tono y letra: los que valen mientras no elijas otros) y Libreta baja además su serif para los títulos.
+// Paso 240 y 274: los estilos de la web. «Lavanda» es el de siempre (paso 274: reemplazó a «Ventana a casa»; vive en el :root de
+// estilos.css); «Libreta» es papel y tinta, sin foto ni vidrio (:root[data-estilo="libreta"]). Cada uno trae su color y su letra
+// de siempre (tono y letra: los que valen mientras no elijas otros) y baja las letras que usa.
 export const ESTILOS = {
-  ventana: { nombre: "Ventana a casa", detalle: "Vidrio sobre una foto", tono: "#2f7a4c", letra: "Inter" },
+  lavanda: { nombre: "Lavanda", detalle: "Fondo lavanda con luces suaves, tarjetas blancas y botones en píldora", tono: "#7a5cf0", letra: "Outfit" },
   libreta: { nombre: "Libreta", detalle: "Papel y tinta, sin foto. Los títulos van en serif.", tono: "#2563a8", letra: "Instrument Sans" },
 };
-const LETRAS_DEL_ESTILO = { libreta: ["Instrument Sans", "Newsreader"] };
+const LETRAS_DEL_ESTILO = { lavanda: ["Outfit"], libreta: ["Instrument Sans", "Newsreader"] };
 export const TEMAS = { auto: "Automático", claro: "Claro", oscuro: "Oscuro" };
 // Los colores de acento (todos se leen bien con letra blanca encima). También se puede elegir cualquier otro.
 export const TONOS = { "#2f7a4c": "Verde", "#2563a8": "Azul", "#0f7a7a": "Turquesa", "#6d4bb8": "Violeta",
@@ -40,7 +40,8 @@ export const COMPORTAMIENTOS = {
 };
 // Los fondos: tu foto de siempre, unos degradados y la foto que subas (propia).
 export const FONDOS = {
-  paisaje:   { nombre: "Paisaje", css: "url(fondo.jpg)" },
+  lavanda:   { nombre: "Lavanda", css: "radial-gradient(60% 55% at 92% 4%, #c9d9ff 0, transparent 70%), radial-gradient(55% 60% at 4% 100%, #ffd9e6 0, transparent 70%), linear-gradient(160deg, #cbcbf3, #dcdaf6)" },
+  foto:      { nombre: "Paisaje", css: "url(fondo.jpg)" },
   aurora:    { nombre: "Aurora", css: "radial-gradient(at 18% 22%, #3fbf9b 0, transparent 46%), radial-gradient(at 82% 28%, #6b5bd6 0, transparent 50%), linear-gradient(160deg, #0e1a2b, #16324a)" },
   atardecer: { nombre: "Atardecer", css: "linear-gradient(165deg, #ffb27a, #e0607e 48%, #4b2c6b)" },
   oceano:    { nombre: "Océano", css: "linear-gradient(165deg, #0b3d5c, #1d6f8f 52%, #7fc1c9)" },
@@ -69,7 +70,9 @@ function limpiar(x) {
   const p = Object.fromEntries(Object.entries(DE_SIEMPRE).map(([k, d]) =>
     [k, x?.[k] !== undefined && (d === null ? ["string", "number"].includes(typeof x[k]) : typeof x[k] === typeof d) ? x[k] : d]));
   if (!ESTILOS[p.estilo]) p.estilo = DE_SIEMPRE.estilo;
+  if (x?.radio === 16 && x?.desenfoque === 28) { p.radio = DE_SIEMPRE.radio; p.desenfoque = DE_SIEMPRE.desenfoque; } // paso 274: los de siempre eran 16 y 28 (Libreta trae sus 16 en el CSS)
   if (!TEMAS[p.tema]) p.tema = DE_SIEMPRE.tema;
+  if (x?.fondo === "paisaje") p.fondo = DE_SIEMPRE.fondo; // paso 274: «paisaje» era el fondo de siempre (sin elegir); ahora lo es Lavanda y la foto se llama «foto»
   if (!FONDOS[p.fondo]) p.fondo = DE_SIEMPRE.fondo;
   if (!(p.letra in LETRAS)) p.letra = DE_SIEMPRE.letra;
   if (p.tono !== null && !/^#[0-9a-f]{6}$/i.test(p.tono)) p.tono = null;
@@ -103,12 +106,13 @@ function aplicar() {
   const cambioElTema = r.dataset.tema !== tema || r.dataset.estilo !== p.estilo;
   r.dataset.tema = tema;
   r.dataset.estilo = p.estilo;
+  r.dataset.fondo = p.fondo;
   poner("--tono", p.tono);
-  poner("--foto", cssDelFondo(p.fondo) ?? FONDOS.paisaje.css, FONDOS.paisaje.css);
+  poner("--foto", cssDelFondo(p.fondo) ?? FONDOS.lavanda.css, FONDOS.lavanda.css);
   poner("--oscurecer", p.oscurecer);
   poner("--opacidad", p.opacidad, 1);
-  poner("--desenfoque", p.desenfoque + "px", "28px");
-  poner("--radio", p.radio + "px", "16px");
+  poner("--desenfoque", p.desenfoque + "px", "24px");
+  poner("--radio", p.radio + "px", "24px");
   poner("zoom", p.zoom, 1); // agranda todo parejo, como el zoom del navegador pero solo en esta web (y te sigue)
   poner("--sans", p.letra === "Inter" ? null : LETRAS[p.letra] ? `"${LETRAS[p.letra]}", system-ui, sans-serif` : "system-ui, sans-serif");
   r.classList.toggle("fondo-quieto", !p.mover);
@@ -145,7 +149,7 @@ export function ponerFoto(cual, dataUrl) {
   fotos[cual] = dataUrl;
   anotar(FOTOS[cual].local, dataUrl);
   guardarEnLaBase(FOTOS[cual].base, dataUrl);
-  if (cual === "fondo") cambiar({ fondo: dataUrl ? "propia" : elegido.fondo === "propia" ? "paisaje" : elegido.fondo });
+  if (cual === "fondo") cambiar({ fondo: dataUrl ? "propia" : elegido.fondo === "propia" ? "lavanda" : elegido.fondo });
   else aplicar();
 }
 export const volverALoDeSiempre = () => cambiar({ ...DE_SIEMPRE, estilo: elegido.estilo, // el estilo se queda, y tu orden de Productividad (paso 254)
