@@ -390,6 +390,6 @@ test("libreta: estilos conocidos y nada asigna dataset entero con Object.assign"
     assert.doesNotMatch(js, /Object\.assign\([^;]*\bdataset\s*:/, `${f}: usa el.dataset.x = … en vez de Object.assign`);
   }
   const ap = readFileSync(new URL("../docs/js/apariencia.js", import.meta.url), "utf8");
-  assert.match(ap, /estilo: "ventana"/, "el estilo por defecto es Ventana a casa");
+  assert.match(ap, /estilo: "lavanda"/, "el estilo por defecto es Lavanda (paso 274)");
   assert.match(css, /:root\[data-estilo="libreta"\]/, "el bloque de Libreta existe");
 });

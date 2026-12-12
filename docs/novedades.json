@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.13.32",
+    "fecha": "2026-12-12",
+    "titulo": "Lavanda, el estilo de toda la web",
+    "texto": "La web estrena su cara: fondo lavanda con luces suaves, tarjetas blancas más redondas, letra Outfit y botones en píldora.",
+    "importancia": "destacada",
+    "foto": "novedades/v0-13-32.webp"
+  },
+  {
     "version": "0.13.31",
     "fecha": "2026-12-11",
     "titulo": "La Wiki muestra la pirámide",

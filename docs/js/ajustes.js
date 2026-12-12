@@ -1,6 +1,6 @@
 // El apartado Ajustes (paso 53): sus widgets. Cada control cambia una preferencia de apariencia.js
 // y la web cambia al tiro (este mismo apartado, con sus ventanas de vidrio, sirve de vista previa).
-//   modo      el estilo (Ventana a casa o Libreta, paso 240), claro, oscuro o automático y el color de acento
+//   modo      el estilo (Lavanda o Libreta, pasos 240 y 274), claro, oscuro o automático y el color de acento
 //   fondo     el fondo de pantalla: tu paisaje, un degradado o una foto tuya, y cuánto se oscurece
 //   barra     la barra lateral (paso 55): uno de cinco estilos, qué botones muestra y en qué orden
 //   vistas    cómo se ve cada sección del escritorio infinito que tiene varias vistas (paso 81, ej. Salud), el minimapa y si el fondo se mueve
@@ -79,7 +79,7 @@ export function fondo(v) {
   const oscurecer = deslizador("Oscurecer el fondo", "oscurecer", { min: 0, max: 0.8, paso: 0.05, mostrar: (x) => Math.round(x * 100) + " %" });
   const auto = el("button", { type: "button", className: "chico", textContent: "Como el modo", onclick: () => elegir({ oscurecer: null }) });
   oscurecer.querySelector("span").append(auto);
-  const soloVentana = el("p", { className: "pista", textContent: "Libreta no usa foto de fondo. Lo que elijas aquí se ve al volver a «Ventana a casa»." });
+  const soloVentana = el("p", { className: "pista", textContent: "Libreta no usa foto de fondo. Lo que elijas aquí se ve al volver a «Lavanda»." });
   v.append(soloVentana, tiles, subir, oscurecer);
   return conPonerAlDia(() => {
     const p = preferencia();
@@ -96,7 +96,7 @@ export function fondo(v) {
       tuFoto("fondo") ? tile("propia", FONDOS.propia.nombre, quitar) : "",
       el("button", { type: "button", className: "fondo-tile subir", onclick: () => subir.click() },
         el("b", { textContent: "+" }), el("span", { textContent: tuFoto("fondo") ? "Cambiar foto" : "Subir foto" })));
-    const efectivo = p.oscurecer ?? (document.documentElement.dataset.tema === "oscuro" ? 0.45 : 0);
+    const efectivo = p.oscurecer ?? (document.documentElement.dataset.tema === "oscuro" && p.fondo !== "lavanda" ? 0.45 : 0);
     oscurecer.poner(efectivo);
     auto.hidden = p.oscurecer === null;
   });
