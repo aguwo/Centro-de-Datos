@@ -98,6 +98,8 @@ const bajo = (b) => { const r = b.getBoundingClientRect(); return { preventDefau
 const nombreDe = (b) => b.getAttribute("aria-label");
 
 function armarMarco(botones, tuyo, suyas) {
+  // Rearmarlas (cada ajuste lo pide) no te saca el teclado de donde estaba: el mismo botón de la misma barra.
+  const foco = ["arriba", "rail"].map((id) => [id, [...$(id).querySelectorAll("button")].indexOf(document.activeElement)]).find(([, i]) => i >= 0);
   const visibles = botones.filter((b) => !b.hidden);
   const pestana = (b) => {
     const numero = b.dataset.atajo ? ` (${atajo(b.dataset.atajo)})` : "";
@@ -112,11 +114,15 @@ function armarMarco(botones, tuyo, suyas) {
   masBoton.hidden = !mas.length && !suyas.length;
   masBoton.onclick = () => {
     const paginasAbiertas = suyas.length ? ["-", ...suyas.map((n) => ({ texto: n.titulo, hacer: () => abrirPagina(n.id), marcado: actual.id === "pagina" && contextos.get("pagina").carpeta === n.id ? true : undefined })),
-      ...(suyas.length > 1 ? [{ texto: "Ordenar páginas", sub: suyas.map((n, i) => ({ texto: n.titulo, sub: [
-        i > 0 && { texto: "Subir", hacer: () => llevarPagina(n.id, i - 1) }, i < suyas.length - 1 && { texto: "Bajar", hacer: () => llevarPagina(n.id, i + 1) }] })) }] : [])] : [];
+      // El menú de cada página (cambiar nombre, color, archivar y Subir / Bajar en la barra): el mismo del clic derecho en el dock.
+      { texto: "Opciones de una página", sub: suyas.map((n) => ({ texto: n.titulo, hacer: () => menuDePagina(n.id, bajo(masBoton)) })) }] : [];
     menuEn(bajo(masBoton), [...mas.map((b) => ({ texto: nombreDe(b), atajo: b.dataset.atajo ? atajo(b.dataset.atajo) : undefined,
       marcado: b.dataset.apartado === actual.id ? true : undefined, hacer: () => b.click() })), ...paginasAbiertas]);
+    masBoton.ariaExpanded = "true";
+    const vigilar = new MutationObserver(() => { if (!document.querySelector(".menu-contextual")) { masBoton.ariaExpanded = "false"; vigilar.disconnect(); } });
+    vigilar.observe(document.body, { childList: true });
   };
+  masBoton.ariaExpanded = "false";
   masBoton.dataset.mas = mas.map((b) => b.dataset.apartado).join(" ");
   const herramienta = (nombre, dibujo, accion) => el("button", { type: "button", className: "herramienta", title: nombre, ariaLabel: nombre, onclick: accion }, icono(dibujo));
   const campana = botonDeMartita(el("button", { type: "button", className: "herramienta campana", title: "Avisos de " + tuyo.nombre, ariaLabel: "Avisos de " + tuyo.nombre, onclick: () => cajon("martita") },
@@ -136,6 +142,7 @@ function armarMarco(botones, tuyo, suyas) {
   $("rail").replaceChildren(
     el("div", { className: "caja-rail" }, ...secciones.map(paginaDelEscritorio), ...(ajustes ? [(() => { const b = el("button", { type: "button", title: "Ajustes", ariaLabel: "Ajustes", onclick: () => ir("ajustes") }, icono("ajustes")); b.dataset.apartado = "ajustes"; return b; })()] : [])),
     el("div", { className: "caja-rail", role: "group", ariaLabel: "Modo" }, modo("claro", "Claro", "sol"), modo("oscuro", "Oscuro", "luna")));
+  if (foco) $(foco[0]).querySelectorAll("button")[foco[1]]?.focus();
 }
 // En la barra de íconos, la página que miras; en las pestañas, «Más» se marca si estás en una de sus secciones.
 function marcarMarco() {
@@ -151,7 +158,7 @@ const contextos = new Map(); // id del apartado -> lo que comparten sus ventanas
 function montarApartados() {
   for (const a of APARTADOS.filter((a) => a.columnas || a.vistas)) {
     const { seccion, dibujar, ctx } = montar(a, a.abre && botonAbrir(a.abre));
-    $("panel").before(seccion);
+    $("app").append(seccion); // paso 275: la ficha (#panel) ya no está dentro de main
     redibujar.set(a.id, dibujar);
     contextos.set(a.id, ctx);
   }

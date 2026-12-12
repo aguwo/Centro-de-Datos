@@ -47,7 +47,7 @@
   /* Paso 275 · el marco de Lavanda: su esquina (40 px con --radio 24), el título grande de Hoy, lo que se toca arriba y a la
      izquierda (44 px con mouse y con dedo), el ancho del marco, su margen y lo que miden la barra de arriba y la de íconos. */
   --radio-2xl: calc(var(--radio) * 1.6667); --letra-6xl: 52px; --toque: 44px;
-  --marco-max: 1440px; --marco-margen: 18px; --alto-arriba: 84px; --ancho-rail: 88px;
+  --marco-max: 1440px; --marco-margen: 18px; --marco-izq: max(var(--marco-margen), (100% - var(--marco-max)) / 2); /* dónde empieza el marco desde el borde de la pantalla */ --alto-arriba: 84px; --ancho-rail: 88px;
   --marco-fondo: rgb(var(--tinte) / .64); --bandeja: rgb(var(--tinte) / .7); /* el marco y las píldoras que lo adornan: el tinte del modo, translúcido */
   --negro-08: rgb(0 0 0 / .08); --negro-12: rgb(0 0 0 / .12); --negro-20: rgb(0 0 0 / .2); --negro-25: rgb(0 0 0 / .25);
   --negro-35: rgb(0 0 0 / .35); --negro-45: rgb(0 0 0 / .45); --negro-60: rgb(0 0 0 / .6);
@@ -3919,3 +3919,18 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 :root:not([data-estilo="libreta"]) body:not(.con-escritorio) .dock { border-radius: var(--pildora); background: var(--vidrio-fino); }
 :root:not([data-estilo="libreta"]) body:not(.con-escritorio) .dock .marca { background: var(--tinta); border-radius: 50%; }
 :root:not([data-estilo="libreta"]) body:not(.con-escritorio) .dock button[aria-current="page"] { color: var(--blanco); }
+
+/* Lo que va fijo a la pantalla y debe quedar dentro del marco (revisión de dwight): el costado de Archivos, el panel de piezas y el botón del calendario. */
+:root:not([data-estilo="libreta"]) .con-escritorio .con-costado > .costado { left: calc(var(--marco-izq) + var(--ancho-rail)); top: calc(var(--marco-margen) + var(--alto-arriba)); bottom: var(--marco-margen); }
+:root:not([data-estilo="libreta"]) .con-escritorio .costado-cerrado > .costado { transform: translateX(-100%); visibility: hidden; } /* cerrado: solo queda su pestaña */
+:root:not([data-estilo="libreta"]) .con-escritorio .costado-cerrado > .costado .plegar { right: -28px; visibility: visible; }
+:root:not([data-estilo="libreta"]) .con-escritorio .panel-piezas { top: calc(var(--marco-margen) + var(--alto-arriba)); bottom: calc(var(--marco-margen) + var(--espacio-4)); right: calc(var(--marco-izq) + var(--espacio-4)); }
+:root:not([data-estilo="libreta"]) .con-escritorio .botones-cajon { right: calc(var(--marco-izq) + var(--espacio-6)); bottom: var(--espacio-6); }
+/* Con poco ancho (900 a 1100 px de pantalla) la barra de arriba se aprieta: sin el nombre del asistente y con las pestañas más juntas. */
+:root:not([data-estilo="libreta"]) .con-escritorio .arriba { container-type: inline-size; }
+@container (max-width: 940px) {
+  .arriba .pildora-martita > span { display: none; }
+  .arriba .pildora-martita { padding: 0 var(--espacio-3); }
+  .arriba .pestana { padding: 0 var(--espacio-3); }
+  .arriba .bandeja { overflow-x: auto; scrollbar-width: none; }
+}
