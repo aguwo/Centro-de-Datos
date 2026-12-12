@@ -1,21 +1,5 @@
 [
   {
-    "version": "0.13.33",
-    "fecha": "2026-12-12",
-    "titulo": "Lavanda etapa 2: marco, barra de arriba y barra de íconos",
-    "texto": "Las secciones ahora van en pestañas arriba (Escritorio, Proyectos, Universidad, Salud, Finanzas y «Más»), con buscar, tu asistente y tu foto a la derecha. A la izquierda queda una barra de íconos con las páginas del escritorio y Ajustes, y abajo el claro y oscuro. Todo vive dentro de un marco redondeado, y «Nuevo» y «Revisar el día» flotan juntos en una píldora negra.",
-    "importancia": "destacada",
-    "foto": "novedades/v0-13-33.webp"
-  },
-  {
-    "version": "0.13.32",
-    "fecha": "2026-12-12",
-    "titulo": "Lavanda, el estilo de toda la web",
-    "texto": "La web estrena su cara: fondo lavanda con luces suaves, tarjetas blancas más redondas, letra Outfit y botones en píldora.",
-    "importancia": "destacada",
-    "foto": "novedades/v0-13-32.webp"
-  },
-  {
     "version": "0.13.31",
     "fecha": "2026-12-11",
     "titulo": "La Wiki muestra la pirámide",
