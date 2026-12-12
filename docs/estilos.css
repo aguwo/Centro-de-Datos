@@ -3,26 +3,24 @@
    Paso 53: lo que eliges en Ajustes (apariencia.js) se pone encima de estas variables, en el <html>:
    el modo (data-tema), el color (--tono), el fondo (--foto), el vidrio, las esquinas y la letra. */
 :root {
-  --texto: #17171c; --suave: #4a4a58; --tenue: #66667a; --linea: rgb(23 23 28 / .07); --borde: rgb(255 255 255 / .9);
-  --tinte: 255 255 255; --opaco: .86; /* el vidrio: su color y qué tan sólido es (Ajustes lo multiplica por --opacidad) */
+  --texto: #14231b; --suave: #44574b; --tenue: #63736a; --linea: rgba(20,45,30,.12); --borde: rgba(255,255,255,.6);
+  --tinte: 250 252 248; --opaco: .82; /* el vidrio: su color y qué tan sólido es (Ajustes lo multiplica por --opacidad) */
   --vidrio: rgb(var(--tinte) / calc(var(--opaco) * var(--opacidad, 1)));
   /* Paso 229: el vidrio grueso (menús y diálogos) tiene el mismo tinte y nunca es menos sólido que el normal; la luz es
      el borde de luz de arriba (--borde-luz) y --sombra, la de las ventanas, en dos capas: contacto y ambiente. */
-  --opaco-fino: .6; --opaco-fuerte: .96; --vidrio-fuerte: rgb(var(--tinte) / max(var(--opaco-fuerte), calc(var(--opaco) * var(--opacidad, 1))));
+  --opaco-fino: .6; --opaco-fuerte: .92; --vidrio-fuerte: rgb(var(--tinte) / max(var(--opaco-fuerte), calc(var(--opaco) * var(--opacidad, 1))));
   --vidrio-fino: rgb(var(--tinte) / max(var(--opaco-fino), calc(var(--opaco) * var(--opacidad, 1)))); /* con texto o ícono encima: no baja de .6 aunque Ajustes deje el vidrio casi transparente */
-  --luz: rgb(255 255 255 / .8); --sombra: 0 1px 0 rgb(255 255 255 / .8) inset, 0 12px 32px -22px rgb(60 50 140 / .3);
-  --tono: #7a5cf0; /* el color de acento que elegiste; los botones lo usan tal cual y el texto en una versión que se lea */
+  --luz: rgb(255 255 255 / .5); --sombra: 0 1px 2px rgb(20 45 30 / .06), 0 12px 36px rgb(20 45 30 / .16);
+  --tono: #2f7a4c; /* el color de acento que elegiste; los botones lo usan tal cual y el texto en una versión que se lea */
   --acento: color-mix(in oklch, var(--tono) 80%, #000); --acento-fondo: var(--tono); --sobre-acento: #fff;
   --bien: #24603b; --alerta: #9c2a1a; --alerta-suave: rgba(156,42,26,.12); --aviso: #734b00; --aviso-suave: rgba(115,75,0,.12);
-  --cielo: #d6d4f6; /* paso 274: Lavanda, sin foto: lavanda con luces celeste y rosada (la foto sigue disponible en Ajustes) */
-  --foto: radial-gradient(60% 55% at 92% 4%, #c9d9ff 0, transparent 70%), radial-gradient(55% 60% at 4% 100%, #ffd9e6 0, transparent 70%), linear-gradient(160deg, #cbcbf3, #dcdaf6);
-  --resalte: rgb(122 92 240 / .12);
+  --cielo: #1b2430; --foto: url(fondo.jpg); /* foto de Agustin, 2560 × 1440 */
   --oscurecer: 0; /* cuánto se oscurece la foto (en modo oscuro, para que el vidrio se lea) */
-  --desenfoque: 24px; /* cuánto se difumina lo que está detrás del vidrio (Ajustes lo cambia) */
+  --desenfoque: 28px; /* cuánto se difumina lo que está detrás del vidrio (Ajustes lo cambia) */
   --desenfoque-s: calc(var(--desenfoque) * 3 / 7); /* el del vidrio fino: 12 px con 28; sigue a Ajustes (0 apaga los dos) */
-  --fondo: #e4e2f8; /* lo usa el mapa para el borde de las etiquetas */
-  --sans: "Outfit", system-ui, sans-serif;
-  --radio: 24px;
+  --fondo: #f4f7f3; /* lo usa el mapa para el borde de las etiquetas */
+  --sans: "Inter", system-ui, sans-serif;
+  --radio: 16px;
   --postit: #fbe38e; /* el papel de los post-its (se tiñe un poco con el color del tipo) */
   --postit-reporte: #ffaaa3; /* paso 255: el de los reportes, rojo */
 }
@@ -42,8 +40,7 @@
   --radio-2xs: calc(var(--radio) * .1875); --radio-xs: calc(var(--radio) * .375); --radio-s: calc(var(--radio) * .625);
   --radio-m: calc(var(--radio) * .75); --radio-l: calc(var(--radio) * 1.375); --pildora: 999px;
   /* Negro y blanco con transparencia, para velos y bordes sobre la foto. */
-  --blanco: #fff; --negro: #000; --tinta: #17171c; /* paso 274: el negro de Lavanda (botón principal, el elegido de la barra); en oscuro, el violeta */
-  --radio-xl: calc(var(--radio) * 1.1667); /* la tarjeta de Lavanda: 28 px con --radio 24 */
+  --blanco: #fff; --negro: #000;
   --negro-08: rgb(0 0 0 / .08); --negro-12: rgb(0 0 0 / .12); --negro-20: rgb(0 0 0 / .2); --negro-25: rgb(0 0 0 / .25);
   --negro-35: rgb(0 0 0 / .35); --negro-45: rgb(0 0 0 / .45); --negro-60: rgb(0 0 0 / .6);
   --blanco-12: rgb(255 255 255 / .12); --blanco-25: rgb(255 255 255 / .25); --blanco-40: rgb(255 255 255 / .4);
@@ -70,7 +67,7 @@
   --capa-dock: 10; --capa-menu: 12; --capa-aviso: 20; --capa-menu-contextual: 30; --capa-arrastre: 100;
   /* Colores que no son de la interfaz: marcas, dibujos de muestra y adornos. No usarlos para otra cosa. */
   --marca-claude: #d97757; --marca-chatgpt: #10a37f; --marca-gemini-1: #4285f4; --marca-gemini-2: #9b72cb; --marca-gemini-3: #d96570;
-  --muestra-claro: #eef3ef; --muestra-claro-2: #cfe0d4; --muestra-lavanda: linear-gradient(160deg, #cbcbf3, #dcdaf6); --muestra-papel: #f5f4f1; --muestra-tinta: #1d1c1a; --muestra-oscuro: #121c18; --muestra-oscuro-1: #2a3a33; --muestra-oscuro-2: #3d5a49;
+  --muestra-claro: #eef3ef; --muestra-claro-2: #cfe0d4; --muestra-papel: #f5f4f1; --muestra-tinta: #1d1c1a; --muestra-oscuro: #121c18; --muestra-oscuro-1: #2a3a33; --muestra-oscuro-2: #3d5a49;
   --arcoiris-1: #e5484d; --arcoiris-2: #f5a524; --arcoiris-3: #46a758; --arcoiris-4: #0090ff; --arcoiris-5: #8e4ec6;
   --oro: #d9a531; --oro-oscuro: #b08a2e; --oro-claro: #f7d774; --sobre-oro: #3d2a00;
   --entreno-base: #1d4ed8; --verde-listo: #22c55e; --ahorro: #d97706;
@@ -80,12 +77,11 @@
 }
 /* Modo oscuro: lo pone apariencia.js según lo que elegiste en Ajustes (o lo que usa tu equipo, en Automático) */
 :root[data-tema="oscuro"] {
-  --texto: #eeedf8; --suave: #b0aecb; --tenue: #8a88a6; --linea: rgba(255,255,255,.09); --borde: rgba(255,255,255,.12);
-  --tinte: 28 26 44; --opaco: .72; --opaco-fuerte: .88; --luz: rgb(255 255 255 / .08);
-  --foto: radial-gradient(60% 55% at 92% 4%, #2a3560 0, transparent 70%), radial-gradient(55% 60% at 4% 100%, #4a2a52 0, transparent 70%), linear-gradient(160deg, #1b1a30, #25223d);
+  --texto: #edf3ee; --suave: #a7b9ad; --tenue: #7f9186; --linea: rgba(255,255,255,.09); --borde: rgba(255,255,255,.12);
+  --tinte: 12 22 18; --opaco: .6; --opaco-fuerte: .82; --luz: rgb(255 255 255 / .08);
   --sombra: 0 1px 2px rgb(0 0 0 / .3), 0 12px 36px rgb(0 0 0 / .45);
   --acento: color-mix(in oklch, var(--tono) 50%, #fff); --bien: #79c995; --alerta: #f08a76; --alerta-suave: rgba(240,138,118,.14); --aviso: #e8c46a; --aviso-suave: rgba(232,196,106,.14);
-  --tinta: #6a4fe0; --cielo: #14121f; --fondo: #1b1a30; --oscurecer: 0; color-scheme: dark;
+  --cielo: #0b0f14; --fondo: #0f1a15; --oscurecer: .45; color-scheme: dark;
 }
 /* Paso 233: el acento oscuro nunca es más oscuro que el del Verde (oklch l .76), así el Grafito también se lee sobre el vidrio */
 @supports (color: oklch(from red l c h)) {
@@ -3516,7 +3512,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
   --tono: #2563a8; --cielo: #f5f4f1; --fondo: #f5f4f1;
   --resalte: color-mix(in srgb, var(--texto) 8%, transparent);
   --sans: "Instrument Sans", system-ui, sans-serif; --serif: "Newsreader", Georgia, serif;
-  --interletra-rotulo: 0; --curva-rebote: var(--curva); --radio: 16px;
+  --interletra-rotulo: 0; --curva-rebote: var(--curva);
 }
 :root[data-estilo="libreta"][data-tema="oscuro"] {
   --texto: #ecebe7; --suave: #aaa69e; --tenue: #8c887f; --linea: rgb(255 255 255 / .08); --borde: rgb(255 255 255 / .09);
@@ -3575,27 +3571,6 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
   :root[data-estilo="libreta"] .revela { animation-name: fundido; }
   :root[data-estilo="libreta"] .logo-carga { animation: none; }
 }
-
-/* ==========================================================================================================
-   Paso 274 · Lavanda, el estilo de siempre (Decisión 2026-12-12). Los colores, la letra y las esquinas están arriba, en :root;
-   aquí van las formas: tarjetas más redondas, títulos en 500, botones en píldora y el elegido en negro. Libreta lo
-   deshace en su bloque (sus reglas pesan más). El escritorio infinito no cambia: las ventanas siguen libres.
-   ========================================================================================================== */
-:root:not([data-estilo="libreta"]) .ventana { border-radius: var(--radio-xl); padding: var(--espacio-6); }
-:root:not([data-estilo="libreta"]) :is(h1, h2, h3, h4, .ventana > h3) { font-weight: 500; letter-spacing: var(--interletra-titulo); }
-:root:not([data-estilo="libreta"]) .ventana > h3 { font-size: var(--letra-l); }
-:root:not([data-estilo="libreta"]) .saludo h1 { font-weight: 500; letter-spacing: var(--interletra-grande); }
-:root[data-fondo="lavanda"]:not([data-estilo="libreta"]) :is(.sobre-foto, .columna > h2) { color: var(--texto); text-shadow: none; }
-:root[data-tema="oscuro"]:not([data-fondo="lavanda"]) { --oscurecer: .45; } /* con una foto u otro fondo, en oscuro, se oscurece como antes */
-:where(:root:not([data-estilo="libreta"])) :is(button, a.boton) { border-radius: var(--pildora); } /* :where: cualquier regla con clase manda sobre la píldora */
-:root:not([data-estilo="libreta"]) :is(button.principal, .nuevo, #nuevo) { background: var(--tinta); color: var(--blanco); border-color: var(--tinta); }
-:root:not([data-estilo="libreta"]) .con-escritorio .dock { background: var(--vidrio-fino); border-right: 1px solid var(--blanco-90); }
-:root:not([data-estilo="libreta"]) .con-escritorio .dock .marca { background: var(--tinta); border-radius: var(--radio-l); }
-:root:not([data-estilo="libreta"]) .con-escritorio .dock .marca::before { display: none; }
-:root:not([data-estilo="libreta"]) .con-escritorio .dock button[aria-current="page"],
-:root:not([data-estilo="libreta"]) .con-escritorio .dock button[aria-current="page"] .icono { color: var(--blanco) !important; fill: currentColor; }
-:root:not([data-estilo="libreta"]) .minimapa button { border-color: var(--negro-25) !important; background: var(--vidrio-fino) !important; box-shadow: none !important; }
-:root:not([data-estilo="libreta"]) .minimapa button[aria-current="page"] { background: var(--tinta) !important; border-color: var(--tinta) !important; }
 /* Ajustes: el dibujito de cada estilo (una ventana chica: título y dos líneas). */
 .estilos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .estilos button { display: grid; gap: 6px; justify-items: center; padding: 10px 8px; border-radius: var(--radio-m); background: var(--vidrio-fuerte); }
@@ -3606,9 +3581,9 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .muestra-estilo b:first-child { width: 55%; height: 7px; }
 .muestra-estilo b:nth-child(2) { width: 80%; opacity: .45; }
 .muestra-estilo b:nth-child(3) { width: 65%; opacity: .45; }
-.muestra-estilo.lavanda { background: var(--muestra-lavanda); }
-.muestra-estilo.lavanda::before { content: ""; position: absolute; inset: 6px; border-radius: var(--radio-xs); background: var(--blanco-60); z-index: 0; }
-.muestra-estilo.lavanda b { position: relative; z-index: 1; }
+.muestra-estilo.ventana { background: url(fondo.jpg) 50% 34% / 170% auto; }
+.muestra-estilo.ventana::before { content: ""; position: absolute; inset: 6px; border-radius: var(--radio-xs); background: var(--blanco-60); z-index: 0; }
+.muestra-estilo.ventana b { position: relative; z-index: 1; }
 .muestra-estilo.libreta { background: var(--muestra-papel); }
 .muestra-estilo.libreta b:first-child { background: var(--muestra-tinta); border-radius: 0; height: 8px; }
 

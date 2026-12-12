@@ -9,16 +9,7 @@ Lo marcado **(meta)** todavía no está en el CSS: es adonde vamos (ver [Plan pa
 una variable marcada (meta) hasta que su paso la agregue a `:root`. Desde el paso 236 no queda nada marcado: los seis
 pasos del plan están hechos y todo lo de esta guía ya está en el CSS.
 
-## Estilo de siempre: «Lavanda» (paso 274)
-
-Desde el paso 274 el estilo base es **Lavanda** (Decisión 2026-12-12; reemplaza a «Ventana a casa»). Vive en el `:root` de
-`estilos.css`: fondo lavanda con luces celeste y rosada (un degradado, sin foto), tarjetas blancas (`--radio-xl`, 28 px),
-letra Outfit, acento violeta (`#7a5cf0`), botones en píldora y lo elegido en negro (`--tinta`; en oscuro, violeta). El
-resto de esta página describe el sistema que Lavanda hereda (escalas, variables, pruebas); la foto sigue disponible en
-Ajustes → Fondo («Paisaje»). Las formas propias están en el bloque «Paso 274» de `estilos.css`. El escritorio infinito
-no cambia. Pendiente: Plan de hoy, Tu día, marco y barra superior (pasos siguientes).
-
-## La idea original: «Ventana a casa»
+## La idea: «Ventana a casa»
 
 La web es una ventana: detrás está tu foto, adelante un vidrio tranquilo y preciso. La foto pone la emoción; la
 interfaz pone el orden. Se ve de alto nivel no por adornos, sino porque cada detalle repite las mismas pocas

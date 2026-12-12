@@ -10,13 +10,9 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 274, desde el 8 de diciembre de 2026.
+Pasos 242 a 273, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
-
-### v0.13.32 · 12 de diciembre de 2026 · Lavanda, el estilo de toda la web
-
-- Lavanda pasa a ser el estilo de toda la web (reemplaza a «Ventana a casa»): fondo lavanda con luces celeste y rosada, tarjetas blancas más redondas, letra Outfit, botones en píldora y el elegido en negro. El escritorio infinito no cambia. Libreta sigue como opción.
 
 ### v0.13.31 · 11 de diciembre de 2026 · La Wiki muestra la pirámide
 
