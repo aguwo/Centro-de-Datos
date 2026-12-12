@@ -12,10 +12,10 @@ import { icono } from "./dibujos.js";
 import { APARTADOS, CAJONES } from "./apartados.js";
 import { iniciarEscritorio, enEscritorio, escritorioActivo, alCambiarDeModo, mirar } from "./escritorio.js";
 import { montar } from "./widgets.js";
-import { preferencia, cambiar } from "./apariencia.js";
+import { preferencia, cambiar, tuCara } from "./apariencia.js";
 import { curvaDeResorte } from "./dibujos.js";
 import { iman, marcaQueViaja } from "./movimiento.js";
-import { iniciarBuscador } from "./buscador.js";
+import { iniciarBuscador, abrirBuscador } from "./buscador.js";
 import { botonDeMartita } from "./martita.js";
 import { asistente, logoDe } from "./asistente.js";
 import { paginas, abrirPagina, ponerEnLugar, caminoDe } from "./pagina.js";
@@ -55,6 +55,7 @@ export function ir(destino) {
   for (const a of APARTADOS) $(a.id).classList.toggle("oculto", a !== actual && !(juntos && enEscritorio(a)));
   $("escritorio").classList.toggle("oculto", !actual.lugar);
   if (actual.lugar) enElEscritorio = actual;
+  cercano = undefined; // paso 275: la página marcada en la barra de íconos es la del apartado hasta que el minimapa diga otra
   marcar();
   pastillas();
   document.title = ((actual.id === "pagina" && datos.nodo.get(pagina.carpeta)?.titulo) || actual.nombre) + " · Martita";
@@ -69,18 +70,80 @@ export function ir(destino) {
 
 // En la barra: cuál es el apartado donde estás y qué cajón está abierto.
 function marcar() {
-  for (const b of $("dock").querySelectorAll("[data-apartado]")) b.setAttribute("aria-current", b.dataset.apartado === actual.id ? "page" : "false");
+  for (const b of barras().flatMap((x) => [...x.querySelectorAll("[data-apartado]")])) b.setAttribute("aria-current", b.dataset.apartado === actual.id ? "page" : "false");
   for (const b of $("pastillas").children) b.setAttribute("aria-current", b.dataset.seccion === actual.id ? "page" : "false");
   // Paso 259: en una subpágina, la marcada es la página de la que cuelga.
   const carpeta = actual.id === "pagina" && contextos.get("pagina").carpeta;
   const abierta = carpeta && (caminoDe(carpeta)?.[0] ?? carpeta);
   for (const b of $("dock").querySelectorAll("[data-pagina]")) b.setAttribute("aria-current", b.dataset.pagina === abierta ? "page" : "false");
-  $("dock").querySelector("[data-escritorio]")?.setAttribute("aria-current", actual.lugar ? "page" : "false");
+  for (const b of barras().flatMap((x) => [...x.querySelectorAll("[data-escritorio]")])) b.setAttribute("aria-current", actual.lugar ? "page" : "false");
+  marcarMarco();
   for (const b of document.querySelectorAll("[data-cajon]")) b.setAttribute("aria-expanded", $(b.dataset.cajon).classList.contains("abierto"));
   moverMarca();
 }
 // Paso 128: el fondo del elegido es una sola pieza (.marca) que se desliza de un botón al otro (movimiento.js).
 let moverMarca = () => {};
+
+// ---------- El marco de Lavanda (paso 275) ----------
+// En el computador, con Lavanda, la barra lateral se esconde y se arman tres piezas con las mismas fuentes que el dock
+// (armarDock las llama al final): arriba, el logo, las secciones en pestañas y las herramientas; a la izquierda, las
+// páginas del escritorio y Ajustes (arriba) y claro/oscuro (abajo). En el teléfono y en Libreta no se ven (estilos.css)
+// y todo sigue como siempre: el dock manda, y los botones de abajo son los mismos de siempre.
+const barras = () => [$("dock"), $("arriba"), $("rail")];
+const PESTANAS = ["proyectos", "universidad", "salud", "finanzas"]; // lo demás de la barra va en «Más ▾»
+let cercano; // la página del escritorio que el minimapa dice que miras (undefined: la del apartado; null: ninguna, estás lejos)
+document.addEventListener("mirando", (e) => { cercano = e.detail; marcarMarco(); });
+// Un punto donde abrir un menú de menu.js bajo un botón.
+const bajo = (b) => { const r = b.getBoundingClientRect(); return { preventDefault() {}, clientX: r.left, clientY: r.bottom + 6, target: b }; };
+const nombreDe = (b) => b.getAttribute("aria-label");
+
+function armarMarco(botones, tuyo, suyas) {
+  const visibles = botones.filter((b) => !b.hidden);
+  const pestana = (b) => {
+    const numero = b.dataset.atajo ? ` (${atajo(b.dataset.atajo)})` : "";
+    const t = el("button", { type: "button", className: "pestana", title: nombreDe(b) + numero, onclick: () => b.click() }, el("span", { className: "etiqueta" }, nombreDe(b)));
+    if (b.dataset.apartado) t.dataset.apartado = b.dataset.apartado;
+    if (b.dataset.escritorio) t.dataset.escritorio = b.dataset.escritorio;
+    return t;
+  };
+  const principales = visibles.filter((b) => b.dataset.escritorio || PESTANAS.includes(b.dataset.apartado));
+  const mas = visibles.filter((b) => b.dataset.apartado && !PESTANAS.includes(b.dataset.apartado) && b.dataset.apartado !== "ajustes");
+  const masBoton = el("button", { type: "button", className: "pestana mas", ariaHasPopup: "menu", title: "Más secciones" }, el("span", { className: "etiqueta" }, "Más"), el("span", { className: "flechita", ariaHidden: "true", textContent: "▾" }));
+  masBoton.hidden = !mas.length && !suyas.length;
+  masBoton.onclick = () => {
+    const paginasAbiertas = suyas.length ? ["-", ...suyas.map((n) => ({ texto: n.titulo, hacer: () => abrirPagina(n.id), marcado: actual.id === "pagina" && contextos.get("pagina").carpeta === n.id ? true : undefined })),
+      ...(suyas.length > 1 ? [{ texto: "Ordenar páginas", sub: suyas.map((n, i) => ({ texto: n.titulo, sub: [
+        i > 0 && { texto: "Subir", hacer: () => llevarPagina(n.id, i - 1) }, i < suyas.length - 1 && { texto: "Bajar", hacer: () => llevarPagina(n.id, i + 1) }] })) }] : [])] : [];
+    menuEn(bajo(masBoton), [...mas.map((b) => ({ texto: nombreDe(b), atajo: b.dataset.atajo ? atajo(b.dataset.atajo) : undefined,
+      marcado: b.dataset.apartado === actual.id ? true : undefined, hacer: () => b.click() })), ...paginasAbiertas]);
+  };
+  masBoton.dataset.mas = mas.map((b) => b.dataset.apartado).join(" ");
+  const herramienta = (nombre, dibujo, accion) => el("button", { type: "button", className: "herramienta", title: nombre, ariaLabel: nombre, onclick: accion }, icono(dibujo));
+  const campana = botonDeMartita(el("button", { type: "button", className: "herramienta campana", title: "Avisos de " + tuyo.nombre, ariaLabel: "Avisos de " + tuyo.nombre, onclick: () => cajon("martita") },
+    icono("alerta"), el("span", { className: "punto", ariaHidden: "true" })));
+  const pildoraMartita = botonDeMartita(el("button", { type: "button", className: "pildora-martita", title: "Hablar con " + tuyo.nombre, onclick: () => cajon("martita") }, logoDe(tuyo.logo), el("span", { textContent: tuyo.nombre })));
+  for (const b of [campana, pildoraMartita]) b.setAttribute("aria-expanded", "false");
+  const avatar = el("button", { type: "button", className: "avatar", title: "Tu cuenta y Ajustes", ariaLabel: "Tu cuenta y Ajustes", onclick: () => ir("ajustes") }, tuCara());
+  const logo = el("button", { type: "button", className: "logo", title: "Escritorio", ariaLabel: "Escritorio", textContent: "M", onclick: () => ir(enElEscritorio.id) });
+  $("arriba").replaceChildren(logo, el("nav", { className: "bandeja", ariaLabel: "Secciones" }, ...principales.map(pestana), masBoton),
+    el("div", { className: "herramientas" }, herramienta("Buscar", "lupa", abrirBuscador), pildoraMartita, campana, avatar));
+
+  // La barra de íconos: las páginas del escritorio y Ajustes; abajo, claro / oscuro.
+  const paginaDelEscritorio = (a) => { const b = el("button", { type: "button", title: a.nombre, ariaLabel: a.nombre, onclick: () => ir(a.id) }, icono(a.icono)); b.dataset.seccion = a.id; return b; };
+  const ajustes = APARTADOS.find((a) => a.id === "ajustes");
+  const tema = document.documentElement.dataset.tema;
+  const modo = (valor, nombre, dibujo) => el("button", { type: "button", title: nombre, ariaLabel: nombre, ariaPressed: String(tema === valor), onclick: () => cambiar({ tema: valor }) }, icono(dibujo));
+  $("rail").replaceChildren(
+    el("div", { className: "caja-rail" }, ...secciones.map(paginaDelEscritorio), ...(ajustes ? [(() => { const b = el("button", { type: "button", title: "Ajustes", ariaLabel: "Ajustes", onclick: () => ir("ajustes") }, icono("ajustes")); b.dataset.apartado = "ajustes"; return b; })()] : [])),
+    el("div", { className: "caja-rail", role: "group", ariaLabel: "Modo" }, modo("claro", "Claro", "sol"), modo("oscuro", "Oscuro", "luna")));
+}
+// En la barra de íconos, la página que miras; en las pestañas, «Más» se marca si estás en una de sus secciones.
+function marcarMarco() {
+  const id = actual.lugar ? (cercano === undefined ? actual.id : cercano) : null;
+  for (const b of $("rail").querySelectorAll("[data-seccion]")) b.setAttribute("aria-current", b.dataset.seccion === id ? "page" : "false");
+  const mas = $("arriba").querySelector(".mas");
+  if (mas) mas.setAttribute("aria-current", mas.dataset.mas.split(" ").includes(actual.id) || actual.id === "pagina" ? "page" : "false");
+}
 
 // Los apartados con widgets se arman aquí (widgets.js) y se ponen en la página.
 const redibujar = new Map(); // id del apartado -> cómo se redibuja
@@ -225,6 +288,7 @@ function armarDock() {
     b.setAttribute("aria-expanded", "false");
     return b;
   }));
+  armarMarco(botones, tuyo, paginas());
   const lista = $("dock").querySelector(".paginas-barra");
   if (lista) lista.scrollTop = corrida;
   if (conFoco) enfocarPagina(conFoco);
@@ -294,7 +358,7 @@ export function pendientesDeApartados() {
 function insignias() {
   const de = pendientesDeApartados();
   de.set(ESCRITORIO.id, juntar(APARTADOS.filter((a) => a.lugar).map((a) => de.get(a.id))));
-  for (const b of $("dock").querySelectorAll("[data-apartado], [data-escritorio]")) ponerInsignia(b, de.get(b.dataset.apartado ?? b.dataset.escritorio));
+  for (const b of [$("dock"), $("arriba")].flatMap((x) => [...x.querySelectorAll("[data-apartado], [data-escritorio]")])) ponerInsignia(b, de.get(b.dataset.apartado ?? b.dataset.escritorio));
 }
 // El número aparece con un saltito y, si cambia, salta de nuevo; el texto va en el globo, antes del atajo.
 function ponerInsignia(b, p) {
@@ -340,7 +404,7 @@ export function cajon(id, si) {
   for (const c of CAJONES) {
     const abrir = c.id === id && (si ?? !$(c.id).classList.contains("abierto"));
     $(c.id).classList.toggle("abierto", abrir);
-    document.querySelector(`[data-cajon="${c.id}"]`)?.setAttribute("aria-expanded", abrir);
+    for (const b of document.querySelectorAll(`[data-cajon="${c.id}"]`)) b.setAttribute("aria-expanded", abrir); // paso 275: la barra de arriba tiene los suyos
     if (abrir) { c.dibujar?.(); c.alAbrir?.(); }
   }
 }

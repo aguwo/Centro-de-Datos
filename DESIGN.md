@@ -16,7 +16,32 @@ Desde el paso 274 el estilo base es **Lavanda** (Decisión 2026-12-12; reemplaza
 letra Outfit, acento violeta (`#7a5cf0`), botones en píldora y lo elegido en negro (`--tinta`; en oscuro, violeta). El
 resto de esta página describe el sistema que Lavanda hereda (escalas, variables, pruebas); la foto sigue disponible en
 Ajustes → Fondo («Paisaje»). Las formas propias están en el bloque «Paso 274» de `estilos.css`. El escritorio infinito
-no cambia. Pendiente: Plan de hoy, Tu día, marco y barra superior (pasos siguientes).
+no cambia. Pendiente: Plan de hoy y Tu día (pasos siguientes).
+
+### El marco, la barra de arriba y la de íconos (paso 275)
+
+En el computador (`.con-escritorio`, desde 900 px) y fuera de Libreta, todo vive dentro de un **marco** (`.marco`: radio
+`--radio-2xl` = 40 px con `--radio` 24, fondo `--marco-fondo`, borde `--borde`, ancho máximo `--marco-max`, centrado, margen
+`--marco-margen`). Dentro, tres piezas, todas armadas por `carcasa.js` con las mismas fuentes que el dock
+(`entradasDeLaBarra()`: respetan «Botones» y el orden de Ajustes):
+
+- **Barra de arriba** (`.arriba`, alto `--alto-arriba`): el logo (cuadro negro), las secciones en pestañas en píldora
+  (`.bandeja`; la elegida, negro `--tinta`) y las herramientas (buscar, el asistente, avisos y tu foto). Pestañas: Escritorio,
+  Proyectos, Universidad, Salud, Finanzas; todo lo demás (Wiki, Mapa, Archivos, Servidor y tus páginas) va en «Más ▾», un menú de
+  `menu.js`. Las insignias de pendientes van en la pestaña (la de Escritorio suma las de sus páginas).
+- **Barra de íconos** (`.rail`, ancho `--ancho-rail`): las cinco páginas del escritorio y Ajustes; abajo, claro / oscuro. Marca la
+  página que miras: la misma que marca el minimapa (evento `mirando` de `escritorio.js`).
+- **Píldora flotante** (`#flota`): «Nuevo» y «Revisar el día», negra, abajo al centro.
+
+Medidas: lo que se toca mide `--toque` (44 px, igual con mouse y con dedo); los controles son círculos o píldoras sobre
+`--bandeja` (el tinte del modo, translúcido), así el modo oscuro sale solo. El dock lateral se esconde (no se borra): el
+teléfono y Libreta lo siguen usando. `--barra` vale lo que mide la barra de íconos para lo que la lea (la cámara, el
+cajón del asistente). Con Lavanda, el estilo y el comportamiento de la barra lateral (Ajustes → Barra) no tienen efecto: valen
+con Libreta.
+
+**El minimapa** queda abajo a la izquierda del escritorio infinito, a la derecha de la barra de íconos (el escritorio empieza
+donde ella termina). Hacen lo mismo con dos formas: la barra de íconos dice dónde estás por nombre; el minimapa lo dice en
+el plano y es lo que se recorre con el mouse. Siguen a la misma sección.
 
 ## La idea original: «Ventana a casa»
 

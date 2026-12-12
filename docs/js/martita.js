@@ -58,11 +58,14 @@ export function botonDeMartita(boton) {
   mirar(boton);
   return boton;
 }
-function mirar(boton = document.querySelector(".dock .martita")) {
-  if (!boton) return;
+function mirar(boton) {
+  // Paso 275: sus botones son varios (el del dock, la píldora y la campana de arriba): sin decir cuál, todos.
   const n = avisos().length, s = sinLeer();
-  boton.classList.toggle("con-avisos", n + s > 0);
-  boton.setAttribute("aria-description", [s && `${s} ${s === 1 ? "mensaje nuevo" : "mensajes nuevos"}`, n && `${n} ${n === 1 ? "aviso" : "avisos"}`].filter(Boolean).join(", ") || "Sin avisos");
+  const descripcion = [s && `${s} ${s === 1 ? "mensaje nuevo" : "mensajes nuevos"}`, n && `${n} ${n === 1 ? "aviso" : "avisos"}`].filter(Boolean).join(", ") || "Sin avisos";
+  for (const b of boton ? [boton] : document.querySelectorAll("button.martita")) {
+    b.classList.toggle("con-avisos", n + s > 0);
+    b.setAttribute("aria-description", descripcion);
+  }
   if (abierto()) dibujarAvisos();
 }
 document.addEventListener("datos", () => mirar());
