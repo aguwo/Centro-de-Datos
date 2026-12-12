@@ -67,7 +67,7 @@ iniciarPostits();
 iniciarRevision();
 
 // Sesión: con Google (Supabase Auth, paso 144). Sin sesión se ve solo el botón para entrar.
-const SOLO_CON_SESION = ["flota", "marco", "cajones", "app", "dock", "asa"]; // paso 275: «nuevo» y «revisar» van dentro de #flota
+const SOLO_CON_SESION = ["nuevo", "revisar", "cajones", "app", "dock", "asa"];
 function mostrarApp(conSesion) {
   $("login").classList.toggle("oculto", conSesion);
   for (const id of SOLO_CON_SESION) $(id).classList.toggle("oculto", !conSesion);

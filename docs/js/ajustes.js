@@ -111,17 +111,11 @@ export function barra(v) {
   const porta = opciones("comportamiento", Object.fromEntries(Object.entries(COMPORTAMIENTOS).map(([k, c]) => [k, c.nombre])), (valor) => [
     el("i", { className: "muestra-barra iconos " + valor }, el("b"), el("b"), el("b")), el("span", { textContent: COMPORTAMIENTOS[valor].nombre })], "barras");
   const detalle = el("p", { className: "pista" }), detallePorta = el("p", { className: "pista" }), lista = el("ol", { className: "botones-barra" });
-  // Paso 275: con Lavanda, en el computador no hay barra lateral (hay una de arriba con pestañas y una de íconos): su estilo y su
-  // comportamiento valen solo con Libreta. Se esconden, no se quitan; los botones y su orden siguen valiendo en las dos.
-  const soloLibreta = [titulo("Estilo"), estilos, detalle, titulo("Cómo se porta"), porta, detallePorta];
-  const notaLavanda = el("p", { className: "pista", textContent: "Con Lavanda la barra del computador es la de arriba (secciones en pestañas) y la de íconos a la izquierda: sus botones son los de abajo. El estilo y el comportamiento de la barra lateral valen con Libreta." });
-  v.append(notaLavanda, ...soloLibreta, titulo("Botones"), lista,
+  v.append(titulo("Estilo"), estilos, detalle, titulo("Cómo se porta"), porta, detallePorta, titulo("Botones"), lista,
     el("p", { className: "pista", textContent: "Se ve en el computador. En el teléfono la barra es la de abajo, con el mismo orden." }));
   const dibujo = (x) => el("span", { className: "icono-barra" }, icono(x.icono));
   return conPonerAlDia(() => {
     const p = preferencia(), todos = entradasDeLaBarra().filter((e) => e.clase !== "cajon").map((e) => e.x); // los cajones no van en la barra
-    notaLavanda.hidden = p.estilo === "libreta";
-    for (const x of soloLibreta) x.hidden = p.estilo !== "libreta";
     estilos.marcar(p.barra);
     detalle.textContent = BARRAS[p.barra].detalle;
     porta.marcar(p.comportamiento);

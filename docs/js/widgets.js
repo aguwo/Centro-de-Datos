@@ -26,7 +26,6 @@
 //           ctx.cambiar({ ... }) lo cambia y redibuja todas las ventanas del apartado.
 import { el, db, datos, escribir } from "./base.js";
 import { tareasDeHoy, elTiempo, tuDia, planDeHoy } from "./hoy.js";
-import { tiempoDeAhora } from "./clima.js";
 import { tareasDelFiltro, areasYProyectos } from "./productividad.js";
 import { galeria, cabecera, tablero, dentro } from "./proyectos.js";
 import { tarjetasDeRamos, paginaDeRamo, loQueViene } from "./universidad.js";
@@ -256,22 +255,12 @@ function bordes(id, g) {
 // es el borrador de sus columnas: se dibuja ese, con los controles de editar.js sobre cada pieza y cada columna.
 // Paso 118: ctx.antes y ctx.despues guardan los borradores para deshacer y rehacer; la barra de arriba y el panel
 // «Agregar» se arman una vez al entrar a editar y se quitan al salir.
-// Paso 275: «15° · Tormenta» en la píldora del título de Hoy. Sin conexión, la píldora queda vacía (y no se ve).
-async function pintarTiempo(pildora) {
-  try {
-    const t = await tiempoDeAhora();
-    pildora.replaceChildren(el("span", { className: "circulo" }, icono(t.dibujo)), el("b", { textContent: t.temp + "°" }),
-      el("span", { textContent: t.texto + (t.lluvia >= 40 ? ` · lluvia ${t.lluvia} %` : "") }));
-  } catch { pildora.replaceChildren(); }
-}
 export function montar(a, extra) {
   const titulo = el("h2", { className: "sobre-foto", id: a.id + "-titulo" });
   // La barra: una fila bajo el título, a todo el ancho, para pastillas o avisos de un widget (vacía no se ve).
   const barra = el("div", { className: "barra-apartado" });
   const vistas = a.vistas?.length > 1 && !a.lugar ? selectorDeVistas(a, () => dibujar()) : null;
-  // Paso 275: Hoy lleva el tiempo en una píldora junto a la fecha (la llena pintarTiempo, abajo).
-  const tiempo = a.id === "hoy" ? el("div", { className: "pildora-tiempo" }) : null;
-  const cabeza = vistas || extra || tiempo ? el("div", { className: "cabeza-apartado" }, titulo, vistas ?? "", extra ?? "", tiempo ?? "") : titulo;
+  const cabeza = vistas || extra ? el("div", { className: "cabeza-apartado" }, titulo, vistas ?? "", extra ?? "") : titulo;
   const seccion = el("section", { id: a.id, className: "apartado con-widgets oculto" }, cabeza, barra);
   const ctx = { barra, cambiar(campos) { Object.assign(ctx, campos); dibujar(); } };
   let armada = { clave: null, grilla: null, redibujar: [] };
@@ -405,7 +394,6 @@ export function montar(a, extra) {
     vistas?.marcar(columnas);
     // Paso 99: en el escritorio, de cuándo habla la sección («Esta semana») va chico arriba del nombre.
     titulo.replaceChildren(a.momento ? el("small", { className: "sobre-titulo", textContent: a.momento }) : "", a.titulo?.() ?? a.nombre);
-    if (tiempo) pintarTiempo(tiempo);
     for (const r of armada.redibujar) r();
   }
   return { seccion, dibujar, ctx };

@@ -185,7 +185,6 @@ function dibujarMinimapa() {
   const actual = lejos ? null : cerca;
   if (actual === enMinimapa) return; // solo cuando cambia (esto corre en cada cuadro de la cámara)
   enMinimapa = actual;
-  document.dispatchEvent(new CustomEvent("mirando", { detail: actual?.dataset.id ?? null })); // paso 275: la barra de íconos marca la misma página
   const botones = [...mini.querySelectorAll("button")];
   for (const b of botones) b.setAttribute("aria-current", b === actual ? "page" : "false");
   mini.dataset.actual = actual?.title ?? ""; // el nombre que muestra «Punto con nombre»
