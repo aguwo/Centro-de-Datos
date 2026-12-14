@@ -20,6 +20,8 @@ export const FORMAS = {
   // Paso 259: muestran la carpeta de la página (o la primera cosa de lo que muestran).
   cabecera: { nombre: "Cabecera", frase: "Su portada y sus datos", familia: "ficha" },
   notas: { nombre: "Notas", frase: "Su texto: el syllabus, la descripción", familia: "ficha" },
+  // Paso 277: lo que se marca con sí o no (la asistencia, un hábito) y cómo vas.
+  marcas: { nombre: "Marcas", frase: "Sus sí y no: asistencia, hábitos", familia: "ficha" },
 };
 export const familiaDe = (como) => FORMAS[como]?.familia ?? "cosas";
 const deFamilia = (f) => Object.keys(FORMAS).filter((k) => FORMAS[k].familia === f);
@@ -49,6 +51,8 @@ const DIBUJOS = {
   grafico: () => [...[14, 26, 18, 32].map((h, k) => caja(14 + 14 * k, 43 - h, 10, h, k === 3 ? {} : suave)),
     svg("line", { x1: 8, x2: 72, y1: 43.5, y2: 43.5, ...borde })],
   cabecera: () => [caja(4, 6, 30, 38), ...[0, 1, 2].flatMap((k) => [caja(40, 9 + 12 * k, 14, 3, { class: "tenue" }), caja(40, 14 + 12 * k, [30, 22, 26][k], 4, suave)])],
+  marcas: () => [caja(4, 8, 72, 4, suave), caja(4, 8, 52, 4), ...Array.from({ length: 10 }, (_, k) => caja(4 + k * 7.4, 20, 6, 6, k === 3 || k === 7 ? { class: "tenue" } : {})),
+    caja(4, 34, 26, 10), caja(34, 34, 26, 10, borde)],
   notas: () => [caja(4, 6, 72, 38, borde), ...[0, 1, 2, 3].map((k) => caja(10, 13 + 7 * k, [58, 52, 60, 34][k], 3, suave))],
 };
 export const dibujoDe = (como) => svg("svg", { viewBox: "0 0 80 50", class: "dibujo-forma", "aria-hidden": "true", fill: "currentColor" }, ...(DIBUJOS[como]?.() ?? []));

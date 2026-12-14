@@ -22,8 +22,8 @@ export const TOPES = { bloque: 8 * 1024, pagina: 64 * 1024, bloques: 30, condici
 // ---------- La lista cerrada ----------
 // «fila» (la fila que se desliza) no estaba en el plan, pero ya existe en las vistas por carpeta (secciones.js):
 // está para que deVistaVieja no pierda ninguna.
-// Paso 259: «cabecera» (una cosa en grande con sus datos) y «notas» (su texto, plegable).
-export const COMOS = ["lista", "tabla", "tablero", "calendario", "tarjetas", "fila", "grafico", "numero", "anillo", "cabecera", "notas"];
+// Paso 259: «cabecera» (una cosa en grande con sus datos) y «notas» (su texto, plegable). Paso 277: «marcas» (sus sí y no: asistencia, hábitos).
+export const COMOS = ["lista", "tabla", "tablero", "calendario", "tarjetas", "fila", "grafico", "numero", "anillo", "cabecera", "notas", "marcas"];
 export const CALCULOS = ["total", "promedio", "cuantos", "porcentaje", "dias_que_faltan", "formula"];
 export const AUTORES = ["tu", "martita", "claude", "chatgpt", "paquete"];
 export const CONECTORES = ["correo"];

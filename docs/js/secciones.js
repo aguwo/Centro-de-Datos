@@ -14,6 +14,9 @@ import { legible } from "./panel.js";
 import { tabla } from "./vista-tabla.js";
 import { numero, anillo as vistaAnillo, grafico } from "./vista-cifras.js";
 import { cabecera, notas } from "./vista-cosa.js";
+import { marcas } from "./vista-marcas.js";
+import { probarValor } from "./vista-probar.js";
+import { agruparPorCuando, URGENTES } from "./extras-bloque.js";
 import { anchoDe, altoDe, MINIMO, cifraDe, cifrasDe, nombreDeCifra, esPorcentaje, graficoDe, columnasParaRepartir, TIPOS_DE_GRAFICO, POR_TIEMPO } from "./resumenes.js";
 import { menuEn } from "./menu.js";
 import { columnasDe, columnasDeVista, calculosDe, totalDe, valorEn, propDe, resultadoDe, ordenarPor, esDeResumen, NOMBRE_DE_CALCULO } from "./tabla.js";
@@ -35,7 +38,13 @@ export const COMO = {
       ...[cosas.filter(esCarpeta), cosas.filter((x) => !esCarpeta(x))].filter((xs) => xs.length)
         .map((xs) => el("div", { className: esCarpeta(xs[0]) ? "carpetas" : "archivos" }, ...xs.map(una))));
   } },
-  lista: { dibujar: (cosas, extra) => el("div", { className: "lista-archivos" }, ...cosas.map(conDatos("lista", cosas, extra))) },
+  // Paso 277: con «agrupar: cuando», la lista sale en grupos por cuándo toca (Atrasado, Hoy, Mañana…).
+  lista: { dibujar: (cosas, extra) => {
+    const una = conDatos("lista", cosas, extra);
+    if (extra?.s?.agrupar !== "cuando") return el("div", { className: "lista-archivos" }, ...cosas.map(una));
+    return el("div", { className: "lista-archivos por-cuando" }, ...agruparPorCuando(cosas, hoyTexto()).flatMap(([grupo, xs]) =>
+      [el("h5", { className: URGENTES.includes(grupo) ? "urgente" : "", textContent: grupo }), ...xs.map(una)]));
+  } },
   tabla: { dibujar: tabla },
   tablero: { dibujar: tablero },
   calendario: { dibujar: calendario },
@@ -46,6 +55,7 @@ export const COMO = {
   // Paso 259: las de una sola cosa (vista-cosa.js). La cabecera no lleva título: es la portada de la página.
   cabecera: { dibujar: cabecera, sinTitulo: true },
   notas: { dibujar: notas, sinCuenta: true },
+  marcas: { dibujar: marcas, sinCuenta: true }, // paso 277: sus sí y no (la asistencia de un ramo)
 };
 
 // ---------- Las propiedades de cada cosa (paso 265) ----------
@@ -141,12 +151,16 @@ export function seccion(titulo, { cosas, como, problemas, avisos, todas }, extra
   };
   const dibujo = () => el("div", { className: "dibujo-bloque" }, cosas.length || vacio ? dibujada() : nota(todas?.length ? "Nada con el filtro o el período elegido." : "Nada todavía."));
   // Paso 265: «⋯» del bloque, también cuando quedó vacío (si el filtro lo escondió todo, por aquí se quita).
+  // Paso 277: «+ Nuevo aquí» del bloque (sale con `nuevo` en su sección): el formulario ya con lo de este bloque.
+  // Paso 277: con tabla.probar, bajo la tabla (fuera de lo que se desplaza) va «¿Y si en … me saco…?».
+  const probar = como === "tabla" && !problemas.length && extra?.estado?.probar && probarValor(cosas, extra.estado.probar, extra.aqui);
+  const nuevo = extra?.s?.nuevo && extra.nuevoAqui && !problemas.length && el("button", { type: "button", className: "nuevo-bloque", textContent: "+ Nuevo aquí", onclick: extra.nuevoAqui });
   const mas = extra?.menu && el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${titulo}»`, title: "Ajustar este bloque",
     ariaHasPopup: "menu", onclick: (e) => { e.stopPropagation(); extra.menu(e); } });
   if (mas) mas.dataset.celda = `${extra.llave}|barra|mas`;
   return el("section", { className: "grupo-carpeta" + (resume ? " de-resumen" : "") + (sinTitulo ? " sin-titulo" : ""), ariaLabel: sinTitulo ? titulo : null },
     sinTitulo && !problemas.length ? "" : el("h4", {}, titulo, problemas.length || resume || sinCuenta ? "" : el("small", { textContent: cosas.length }), mas || ""),
-    ...(problemas.length ? problemas.map(nota) : resume ? [...avisos.map(nota), dibujo(), barra] : [barra, ...avisos.map(nota), dibujo()]));
+    ...(problemas.length ? problemas.map(nota) : resume ? [...avisos.map(nota), dibujo(), barra] : [barra, ...avisos.map(nota), dibujo(), probar || "", nuevo || ""]));
 }
 
 // ---------- Los controles de un bloque ----------

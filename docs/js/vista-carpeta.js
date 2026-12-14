@@ -10,6 +10,8 @@ import { cifraValida, TIPOS_DE_GRAFICO } from "./resumenes.js";
 import { esMayorQue } from "./consulta.js";
 import { igual } from "./formulas.js";
 import { ajusteLimpio } from "./ajuste-columnas.js";
+import { marcasLimpias } from "./marcas-datos.js";
+import { resaltarLimpio, probarLimpio } from "./extras-bloque.js";
 
 const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
 const esColumna = (x) => typeof x === "string" && x.length > 0 && x.length <= 60;
@@ -17,7 +19,7 @@ const esColumna = (x) => typeof x === "string" && x.length > 0 && x.length <= 60
 // La receta de una sección, o null si no se entiende (como deVistaVieja).
 // Paso 250: número, anillo y gráfico no existían en las vistas de antes (deVistaVieja no las conoce, y así el MCP
 // no cambia): lo que muestran se arma igual y se les pone su manera de verse. Paso 259: también cabecera y notas.
-const NUEVAS = ["numero", "anillo", "grafico", "cabecera", "notas"];
+const NUEVAS = ["numero", "anillo", "grafico", "cabecera", "notas", "marcas"];
 export function recetaDe(s) {
   const nueva = NUEVAS.includes(s?.como);
   const r = deVistaVieja(nueva ? { ...s, como: "lista" } : s);
@@ -57,6 +59,10 @@ function tablaLimpia(t) {
   // Paso 263: el orden, las ocultas y los nombres de las columnas (ajuste-columnas.js), también en tarjetas.
   const columnas = ajusteLimpio(t.columnas);
   if (columnas) limpia.columnas = columnas;
+  // Paso 277: resaltar filas y «¿y si me saco…?» (extras-bloque.js).
+  const resaltar = resaltarLimpio(t.resaltar), probar = probarLimpio(t.probar);
+  if (resaltar) limpia.resaltar = resaltar;
+  if (probar) limpia.probar = probar;
   return Object.keys(limpia).length ? limpia : undefined;
 }
 
@@ -83,6 +89,10 @@ export function limpiarSecciones(x) {
     if (grafico) base.grafico = grafico;
     const tabla = tablaLimpia(s.tabla);
     if (tabla) base.tabla = tabla;
+    if (s.agrupar === "cuando") base.agrupar = "cuando"; // paso 277: la lista por cuándo toca
+    if (s.nuevo === true) base.nuevo = true; // paso 277: el botón «+ Nuevo aquí» del bloque
+    const marcas = marcasLimpias(s.marcas); // paso 277
+    if (marcas) base.marcas = marcas;
     return [base];
   });
 }
@@ -91,7 +101,10 @@ export function limpiarSecciones(x) {
 // una subcarpeta nueva no se vería en ninguna parte. Al guardarla desde el editor se quita la marca: ahí mandas tú.
 export function sumarNuevas(guardadas, fabrica) {
   if (!fabrica || !guardadas.some((s) => s.fabrica)) return guardadas;
-  const nuevas = fabrica.filter((f) => !guardadas.some((s) => s.muestra === f.muestra));
+  // Paso 277: «Asistencia» (esta + marcas) es la única «esta» que se suma aparte; para las demás basta con que haya una
+  // «esta» (si no, cambiar la forma de Syllabus o de la cabecera haría reaparecer la de fábrica, duplicada).
+  const mismo = (a, b) => a.muestra === b.muestra && (b.como !== "marcas" || a.como === b.como);
+  const nuevas = fabrica.filter((f) => !guardadas.some((s) => mismo(s, f)));
   return [...guardadas, ...nuevas.map((s) => ({ ...s, fabrica: true }))];
 }
 export const sinMarca = (secciones) => secciones.map(({ fabrica, ...s }) => s);
@@ -237,8 +250,10 @@ const FABRICAS = {
     // Como el ramo de la Universidad de antes: arriba el ramo, sus evaluaciones, lo pendiente, el syllabus y el resto.
     propia: ({ carpetas, categorias }) => [
       { muestra: "esta", como: "cabecera", titulo: "El ramo", ancho: 4, alto: 3 },
-      { muestra: "tipo:evento", como: "tabla", titulo: "Evaluaciones", filtro: [SIN_REPETIR], tabla: { orden: { col: "fecha", al: 1 } }, ancho: 4 },
-      { muestra: "tipo:tarea", como: "lista", titulo: "Tareas", filtro: PENDIENTE, ancho: 2 },
+      { muestra: "tipo:evento", como: "tabla", titulo: "Evaluaciones", filtro: [SIN_REPETIR], nuevo: true, ancho: 4, alto: 3,
+        tabla: { orden: { col: "fecha", al: 1 }, resaltar: [{ campo: "nota", op: "menor", valor: 4 }], probar: { campo: "nota" } } },
+      { muestra: "tipo:tarea", como: "lista", titulo: "Tareas", filtro: PENDIENTE, agrupar: "cuando", nuevo: true, ancho: 2, alto: 3 },
+      { muestra: "esta", como: "marcas", titulo: "Asistencia", ancho: 2, marcas: { minimo: 75 } },
       { muestra: "esta", como: "notas", titulo: "Syllabus", ancho: 2 },
       ...(deSiempre({ carpetas, categorias: categorias.filter((c) => c !== "tarea" && c !== "evento") }) ?? []),
     ],

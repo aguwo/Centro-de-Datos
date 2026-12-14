@@ -6,7 +6,7 @@ const conDatos = (extra) => ({ ...base, datos: { ...base.datos, ...extra } });
 const cond = (i) => ({ campo: "estado", op: "es", valor: "Hecho " + i });
 const largo = (n) => "a".repeat(n);
 
-export const COMOS = ["lista", "tabla", "tablero", "calendario", "tarjetas", "fila", "grafico", "numero", "anillo", "cabecera", "notas"];
+export const COMOS = ["lista", "tabla", "tablero", "calendario", "tarjetas", "fila", "grafico", "numero", "anillo", "cabecera", "notas", "marcas"];
 
 export const CASOS = [
   // Cada manera de verse

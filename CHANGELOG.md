@@ -10,9 +10,20 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 273, desde el 8 de diciembre de 2026.
+Pasos 242 a 277, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.35 · 14 de diciembre de 2026 · Páginas con lo que tenía la Universidad: asistencia, lista por cuándo y «¿y si me saco…?»
+
+- Cierra la Etapa B: la página de un ramo hecha con bloques ya tiene lo que tenía la Universidad de siempre. Todo es general, nada es solo de la Universidad.
+- Forma nueva «Marcas»: tus sí y no de una cosa (la asistencia de un ramo, un hábito) con el porcentaje, la barra del mínimo, un cuadrito por registro y los botones de hoy (Fui / Falté; tocar el mismo otra vez lo borra).
+- Lista: «Agrupar por cuándo toca» (Atrasado, Hoy, Mañana, Esta semana, Más adelante, Sin fecha), desde el «⋯» del bloque.
+- Tabla: resaltar las filas que cumplen una condición (una nota bajo 4) y «¿Y si en … me saco…?» para probar un valor sin guardarlo.
+- Cualquier bloque: botón «+ Nuevo aquí» (desde su «⋯»).
+- El ramo de fábrica los usa. La comparación antes y después con datos de ejemplo da lo mismo: nota, lo que necesitas, asistencia y tareas pendientes.
+- Falta, a propósito: el material de EV@ (es un dato solo de los ramos; queda en la Universidad de siempre) y el selector para elegir qué resaltar tocando (hoy lo trae la vista de fábrica del ramo).
+- `mcp`: la forma «marcas» entra a la lista de la receta; necesita deploy a mano de la función `mcp`.
 
 ### v0.13.31 · 11 de diciembre de 2026 · La Wiki muestra la pirámide
 

@@ -123,9 +123,9 @@ test("una carpeta con ramos adentro: ramos del último semestre, lo que viene, e
 
 test("un ramo se abre con su cabecera, evaluaciones, tareas, syllabus y lo demás; manda aunque tenga ramos adentro", () => {
   const v = vistaDeFabrica({ carpetas: true, categorias: ["tarea", "evento", "nota"], clave: "ramo", adentro: [ramo("r9", "Otro", "2026-2")] });
-  assert.deepEqual(v.slice(0, 4).map((s) => [s.muestra, s.como, s.titulo]), [
-    ["esta", "cabecera", "El ramo"], ["tipo:evento", "tabla", "Evaluaciones"], ["tipo:tarea", "lista", "Tareas"], ["esta", "notas", "Syllabus"]]);
-  assert.ok(!v.slice(4).some((s) => s.muestra === "tipo:tarea" || s.muestra === "tipo:evento"), "tareas y eventos no se repiten");
+  assert.deepEqual(v.slice(0, 5).map((s) => [s.muestra, s.como, s.titulo]), [
+    ["esta", "cabecera", "El ramo"], ["tipo:evento", "tabla", "Evaluaciones"], ["tipo:tarea", "lista", "Tareas"], ["esta", "marcas", "Asistencia"], ["esta", "notas", "Syllabus"]]);
+  assert.ok(!v.slice(5).some((s) => s.muestra === "tipo:tarea" || s.muestra === "tipo:evento"), "tareas y eventos no se repiten");
   assert.deepEqual(limpiarSecciones(v), v);
   for (const s of v) assert.ok(validarReceta(recetaDe(s)).ok, s.titulo);
   // Una clave que no es fábrica (ni algo heredado de Object) da la de siempre.
@@ -205,4 +205,12 @@ test("paso 265: filtrar por el nombre y por un número encuentra lo que dice", (
   const ids = (c) => consultar({ de: "cosas", filtro: [c] }, { nodos, tipos: [], conexiones: [] }, { hoy: "2026-12-09" }).filas.map((f) => f.id);
   assert.deepEqual(ids(condicionDe({ clave: "_titulo", tipo: "titulo" }, "contiene", "prueba")), ["a"]);
   assert.deepEqual(ids(condicionDe({ clave: "nota", tipo: "numero" }, "menor", "4")), ["b"]);
+});
+
+test("paso 277: a una página de ramo ya guardada se le suma Asistencia, y cambiar la forma de otro bloque «esta» no lo repite", () => {
+  const fab = [{ muestra: "esta", como: "cabecera" }, { muestra: "esta", como: "marcas" }, { muestra: "esta", como: "notas" }];
+  const vieja = [{ muestra: "esta", como: "cabecera", fabrica: true }, { muestra: "esta", como: "notas", fabrica: true }];
+  assert.deepEqual(sumarNuevas(vieja, fab).map((s) => s.como), ["cabecera", "notas", "marcas"]);
+  const cambiada = [{ muestra: "esta", como: "cabecera", fabrica: true }, { muestra: "esta", como: "tarjetas", fabrica: true }, { muestra: "esta", como: "marcas", fabrica: true }];
+  assert.equal(sumarNuevas(cambiada, fab).length, 3);
 });
