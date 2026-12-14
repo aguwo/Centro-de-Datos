@@ -282,7 +282,7 @@ Todo lo que se puede tocar tiene estos estados, y se ven iguales en toda la web:
 | Presionado | `scale: var(--presionado)` (.97), uno solo para todos los botones (la propiedad `scale` se suma a cualquier `transform` que tenga) |
 | Foco con teclado | anillo de 2 px en `--acento`, separado 2 px (`:focus-visible`, ya está en todo) |
 | Seleccionado | `aria-pressed` / `aria-current`: fondo `--vidrio-fuerte` y peso 600 (como `.segmento`) |
-| Desactivado | `opacity: var(--desactivado)` (.45) y `cursor: not-allowed`; el botón suma `pointer-events: none` (sin efecto al pasar ni al apretar), el campo no, para que se lea su aviso (`title`) al pasar; con `disabled` o `aria-disabled="true"`, no solo con estilo. Opacidad 1 a propósito solo en la nota del portal, el título de un momento vacío y la fila de un archivo protegido (que muestra su aviso al pasar) |
+| Desactivado | `opacity: var(--desactivado)` (.45) y `cursor: not-allowed`; el botón suma `pointer-events: none` (sin efecto al pasar ni al apretar), el campo no, para que se lea su aviso (`title`) al pasar; con `disabled` o `aria-disabled="true"`, no solo con estilo. Opacidad 1 a propósito solo en el título de un momento vacío y la fila de un archivo protegido (que muestra su aviso al pasar) |
 | Cargando | `ocupado(boton, trabajo)` de `base.js` le pone `aria-busy="true"` y `disabled`: mantiene su ancho y su texto, late suave (`@keyframes cargando`, quieto con movimiento reducido) y no se puede volver a tocar |
 | Error | borde y texto en `--alerta`, con la explicación debajo |
 

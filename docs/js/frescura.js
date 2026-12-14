@@ -14,8 +14,7 @@ import { hoyTexto, diasEntre, corto } from "./fechas.js";
 import { insignia } from "./dibujos.js";
 
 
-// Hoy no hay fuentes
-// automáticas, así que no sale ningún aviso; el mecanismo queda para la próxima (ej. si la U se lee desde el servidor).
+// Hoy no hay fuentes automáticas, así que no sale ningún aviso; el mecanismo queda para la próxima (ej. si la U se lee desde el servidor).
 export const FUENTES = [];
 
 // Ocultar un aviso por unos días («Ya sé»): se guarda en este navegador, hasta qué día no se muestra.
