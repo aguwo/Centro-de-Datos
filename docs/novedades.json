@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.35",
+    "fecha": "2026-12-14",
+    "titulo": "Páginas con lo que tenía la Universidad: asistencia, lista por cuándo y «¿y si me saco…?»",
+    "texto": "Las páginas ahora tienen lo que tenía la Universidad de siempre, para cualquier carpeta: una forma «Marcas» para tus sí y no (asistencia, hábitos), listas por cuándo toca, filas resaltadas, «¿Y si me saco…?» y un botón «+ Nuevo aquí» en cada bloque.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.31",
     "fecha": "2026-12-11",
     "titulo": "La Wiki muestra la pirámide",

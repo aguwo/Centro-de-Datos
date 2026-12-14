@@ -249,9 +249,9 @@ const FABRICAS = {
     // Como el ramo de la Universidad de antes: arriba el ramo, sus evaluaciones, lo pendiente, el syllabus y el resto.
     propia: ({ carpetas, categorias }) => [
       { muestra: "esta", como: "cabecera", titulo: "El ramo", ancho: 4, alto: 3 },
-      { muestra: "tipo:evento", como: "tabla", titulo: "Evaluaciones", filtro: [SIN_REPETIR], nuevo: true, ancho: 4,
+      { muestra: "tipo:evento", como: "tabla", titulo: "Evaluaciones", filtro: [SIN_REPETIR], nuevo: true, ancho: 4, alto: 3,
         tabla: { orden: { col: "fecha", al: 1 }, resaltar: [{ campo: "nota", op: "menor", valor: 4 }], probar: { campo: "nota" } } },
-      { muestra: "tipo:tarea", como: "lista", titulo: "Tareas", filtro: PENDIENTE, agrupar: "cuando", nuevo: true, ancho: 2 },
+      { muestra: "tipo:tarea", como: "lista", titulo: "Tareas", filtro: PENDIENTE, agrupar: "cuando", nuevo: true, ancho: 2, alto: 3 },
       { muestra: "esta", como: "marcas", titulo: "Asistencia", ancho: 2, marcas: { minimo: 75 } },
       { muestra: "esta", como: "notas", titulo: "Syllabus", ancho: 2 },
       ...(deSiempre({ carpetas, categorias: categorias.filter((c) => c !== "tarea" && c !== "evento") }) ?? []),

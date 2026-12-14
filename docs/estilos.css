@@ -3615,12 +3615,11 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .hoy-marcas button[aria-pressed="true"] { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); }
 
 /* Paso 277: lo que los bloques generales suman (extras-bloque.js): lista por cuándo, fila resaltada, «¿y si me saco…?» y «+ Nuevo aquí». */
-.lista-archivos.por-cuando > h5 { margin: var(--espacio-3) 0 var(--espacio-1); font-size: var(--letra-xs); font-weight: 600; text-transform: uppercase; letter-spacing: var(--interletra-rotulo); color: var(--suave); }
+.lista-archivos.por-cuando > h5 { grid-column: 1 / -1; margin: var(--espacio-3) 0 var(--espacio-1); font-size: var(--letra-xs); font-weight: 600; text-transform: uppercase; letter-spacing: var(--interletra-rotulo); color: var(--suave); }
 .lista-archivos.por-cuando > h5:first-child { margin-top: 0; }
 .lista-archivos.por-cuando > h5.urgente { color: var(--alerta); }
 .tabla-de-bloque tr.resaltada td { color: var(--alerta); }
 .tabla-de-bloque tr.resaltada input { color: var(--alerta); }
-.tabla-con-probar { display: flex; flex-direction: column; gap: var(--espacio-3); }
 .probar-valor { display: flex; align-items: center; flex-wrap: wrap; gap: var(--espacio-3); padding: var(--espacio-3); border-radius: var(--radio-m); background: color-mix(in srgb, var(--color-bloque, var(--acento)) 8%, transparent); }
 .probar-valor > .icono { width: 18px; height: 18px; color: var(--color-bloque, var(--acento)); }
 .probar-valor label { flex: 1 1 200px; font-size: var(--letra-s); }
