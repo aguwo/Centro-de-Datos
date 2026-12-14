@@ -3601,6 +3601,18 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .datos-cosa dd { margin: 0; font-size: var(--letra-m); color: var(--texto); overflow-wrap: anywhere; }
 .editar-cosa { align-self: flex-start; margin-top: auto; }
 .notas-bloque { display: flex; flex-direction: column; gap: var(--espacio-3); }
+/* Paso 277: la forma Marcas (vista-marcas.js): su porcentaje con la barra del mínimo, un cuadrito por registro y los botones de hoy. */
+.marcas-bloque { display: flex; flex-direction: column; gap: var(--espacio-3); }
+.resumen-marcas { display: flex; flex-direction: column; gap: var(--espacio-3); }
+.cifra-marcas { display: flex; align-items: baseline; gap: var(--espacio-2); }
+.cifra-marcas strong { font-size: var(--letra-2xl); font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: var(--interletra-grande); }
+.cifra-marcas small { color: var(--suave); font-size: var(--letra-s); }
+.marcas-bloque.baja .cifra-marcas strong { color: var(--alerta); }
+.marcas-bloque.baja .progreso > i { background: var(--alerta); }
+.hoy-marcas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); color: var(--suave); }
+.hoy-marcas button { display: inline-flex; align-items: center; gap: var(--espacio-2); }
+.hoy-marcas .icono { width: 15px; height: 15px; }
+.hoy-marcas button[aria-pressed="true"] { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); }
 .texto-notas { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--letra-m); line-height: 1.55; color: var(--texto); max-width: 70ch; }
 @media (max-width: 700px) { .cabecera-bloque { grid-template-columns: 1fr; grid-template-rows: 72px auto; gap: var(--espacio-3); } .portada.de-cabecera { min-height: 0; } }
 /* Paso 260 (B4b): las páginas se ven como widgets, igual que la Universidad fija. Solo el aspecto: lo que muestran no cambia.

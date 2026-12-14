@@ -14,6 +14,7 @@ import { legible } from "./panel.js";
 import { tabla } from "./vista-tabla.js";
 import { numero, anillo as vistaAnillo, grafico } from "./vista-cifras.js";
 import { cabecera, notas } from "./vista-cosa.js";
+import { marcas } from "./vista-marcas.js";
 import { anchoDe, altoDe, MINIMO, cifraDe, cifrasDe, nombreDeCifra, esPorcentaje, graficoDe, columnasParaRepartir, TIPOS_DE_GRAFICO, POR_TIEMPO } from "./resumenes.js";
 import { menuEn } from "./menu.js";
 import { columnasDe, columnasDeVista, calculosDe, totalDe, valorEn, propDe, resultadoDe, ordenarPor, esDeResumen, NOMBRE_DE_CALCULO } from "./tabla.js";
@@ -46,6 +47,7 @@ export const COMO = {
   // Paso 259: las de una sola cosa (vista-cosa.js). La cabecera no lleva título: es la portada de la página.
   cabecera: { dibujar: cabecera, sinTitulo: true },
   notas: { dibujar: notas, sinCuenta: true },
+  marcas: { dibujar: marcas, sinCuenta: true }, // paso 277: sus sí y no (la asistencia de un ramo)
 };
 
 // ---------- Las propiedades de cada cosa (paso 265) ----------
