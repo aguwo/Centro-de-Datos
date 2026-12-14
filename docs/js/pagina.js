@@ -353,7 +353,7 @@ export function paginaCarpeta(v, ctx) {
 // Paso 277: el «+ Nuevo aquí» de un bloque: lo de la categoría que muestra (si muestra una sola), y ya dentro de la carpeta.
 function nuevoAqui(s, n) {
   const una = s.categoria ?? (s.muestra?.startsWith("tipo:") ? s.muestra.slice(5) : null);
-  if (una && datos.tipo.has(una)) return formulario(null, { tipos: [una], dentro: n.id });
+  if (una && datos.tipo.has(una) && cabe(una, n.id)) return formulario(null, { tipos: [una], dentro: n.id });
   nuevoEn(n);
 }
 // «+ Nuevo aquí»: el formulario de siempre, con los tipos que pueden ir dentro de esta carpeta, y ya metido en ella.

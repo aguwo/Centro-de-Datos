@@ -206,3 +206,11 @@ test("paso 265: filtrar por el nombre y por un número encuentra lo que dice", (
   assert.deepEqual(ids(condicionDe({ clave: "_titulo", tipo: "titulo" }, "contiene", "prueba")), ["a"]);
   assert.deepEqual(ids(condicionDe({ clave: "nota", tipo: "numero" }, "menor", "4")), ["b"]);
 });
+
+test("paso 277: a una página de ramo ya guardada se le suma Asistencia, y cambiar la forma de otro bloque «esta» no lo repite", () => {
+  const fab = [{ muestra: "esta", como: "cabecera" }, { muestra: "esta", como: "marcas" }, { muestra: "esta", como: "notas" }];
+  const vieja = [{ muestra: "esta", como: "cabecera", fabrica: true }, { muestra: "esta", como: "notas", fabrica: true }];
+  assert.deepEqual(sumarNuevas(vieja, fab).map((s) => s.como), ["cabecera", "notas", "marcas"]);
+  const cambiada = [{ muestra: "esta", como: "cabecera", fabrica: true }, { muestra: "esta", como: "tarjetas", fabrica: true }, { muestra: "esta", como: "marcas", fabrica: true }];
+  assert.equal(sumarNuevas(cambiada, fab).length, 3);
+});

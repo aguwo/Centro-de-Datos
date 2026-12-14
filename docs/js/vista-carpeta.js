@@ -101,8 +101,9 @@ export function limpiarSecciones(x) {
 // una subcarpeta nueva no se vería en ninguna parte. Al guardarla desde el editor se quita la marca: ahí mandas tú.
 export function sumarNuevas(guardadas, fabrica) {
   if (!fabrica || !guardadas.some((s) => s.fabrica)) return guardadas;
-  // Paso 277: «esta» sale varias veces con formas distintas (cabecera, notas, marcas): ahí también cuenta cómo se ve.
-  const mismo = (a, b) => a.muestra === b.muestra && (a.muestra !== "esta" || a.como === b.como);
+  // Paso 277: «Asistencia» (esta + marcas) es la única «esta» que se suma aparte; para las demás basta con que haya una
+  // «esta» (si no, cambiar la forma de Syllabus o de la cabecera haría reaparecer la de fábrica, duplicada).
+  const mismo = (a, b) => a.muestra === b.muestra && (b.como !== "marcas" || a.como === b.como);
   const nuevas = fabrica.filter((f) => !guardadas.some((s) => mismo(s, f)));
   return [...guardadas, ...nuevas.map((s) => ({ ...s, fabrica: true }))];
 }
