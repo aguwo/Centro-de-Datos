@@ -165,7 +165,7 @@ export const PASOS_CIERRE = [
   "Hábitos: pregunta cuáles de los hábitos que tocan hoy hizo (búscalos con buscar_nodos tipo habito) y anótalos con anotar_registro (clase habito).",
   "Comidas y gastos: pregunta qué comió y si gastó plata hoy; anota cada cosa como registro (clase comida o gasto). Si no gastó nada, sigue.",
   "Peso: si lleva 7 días o más sin pesarse (consultar_registros clase medida), pregunta cuánto pesa y anótalo.",
-  "Notas: pregunta si salió alguna de evaluaciones_sin_nota (puede estar en EV@ o el portal) y guárdala en props.nota del evento con actualizar_nodo.",
+  "Notas: pregunta si salió alguna de evaluaciones_sin_nota y guárdala en props.nota del evento con actualizar_nodo.",
   "Inbox: si hay cosas en estado Inbox (buscar_nodos estado Inbox), pregunta si van para mañana, algún día, ya están hechas o se sueltan.",
   "Mañana: con lo que viene en manana y proximas_evaluaciones, propón hasta 3 prioridades y, si está de acuerdo, ponles props.prioridad_dia = la fecha de mañana.",
   "Termina con un resumen de tres líneas de lo que quedó anotado y lo importante de mañana, y marca su hábito de revisar (el que tenga «revis» en el nombre) con anotar_registro.",
@@ -201,7 +201,7 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
 // Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
-export const VERSION = "0.13.35";
+export const VERSION = "0.13.36";
 
 type Herramienta = {
   name: string;

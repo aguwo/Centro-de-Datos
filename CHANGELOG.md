@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 277, desde el 8 de diciembre de 2026.
+Pasos 242 a 278, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.36 · 14 de diciembre de 2026 · Sin lo del portal y EV@
+
+- Se saca de la página del ramo el bloque «Material de EV@» (ya no se llenaba desde el paso 142).
+- Se saca el candado de «Viene del portal de la U» en notas y campos, y su estilo (ya no se bloqueaba nada desde el paso 163).
+- Los textos de la revisión de la noche, los avisos de datos viejos y el MCP ya no nombran EV@ ni el portal; el MCP ya no bloquea cambiar una nota por venir del portal.
+- Queda en la base, sin usarse, la propiedad «Curso en EV@» del Ramo y los datos viejos `material`, `eva` y `portal` (se esconden igual). Un conector más limpio, para todo, viene después.
+- `mcp`: cambia la función; necesita deploy a mano. Sin SQL.
 
 ### v0.13.35 · 14 de diciembre de 2026 · Páginas con lo que tenía la Universidad: asistencia, lista por cuándo y «¿y si me saco…?»
 
