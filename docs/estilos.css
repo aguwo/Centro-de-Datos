@@ -3613,6 +3613,20 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .hoy-marcas button { display: inline-flex; align-items: center; gap: var(--espacio-2); }
 .hoy-marcas .icono { width: 15px; height: 15px; }
 .hoy-marcas button[aria-pressed="true"] { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); }
+
+/* Paso 277: lo que los bloques generales suman (extras-bloque.js): lista por cuándo, fila resaltada, «¿y si me saco…?» y «+ Nuevo aquí». */
+.lista-archivos.por-cuando > h5 { margin: var(--espacio-3) 0 var(--espacio-1); font-size: var(--letra-xs); font-weight: 600; text-transform: uppercase; letter-spacing: var(--interletra-rotulo); color: var(--suave); }
+.lista-archivos.por-cuando > h5:first-child { margin-top: 0; }
+.lista-archivos.por-cuando > h5.urgente { color: var(--alerta); }
+.tabla-de-bloque tr.resaltada td { color: var(--alerta); }
+.tabla-de-bloque tr.resaltada input { color: var(--alerta); }
+.tabla-con-probar { display: flex; flex-direction: column; gap: var(--espacio-3); }
+.probar-valor { display: flex; align-items: center; flex-wrap: wrap; gap: var(--espacio-3); padding: var(--espacio-3); border-radius: var(--radio-m); background: color-mix(in srgb, var(--color-bloque, var(--acento)) 8%, transparent); }
+.probar-valor > .icono { width: 18px; height: 18px; color: var(--color-bloque, var(--acento)); }
+.probar-valor label { flex: 1 1 200px; font-size: var(--letra-s); }
+.probar-valor input { width: 64px; padding: var(--espacio-2); border-radius: var(--radio-s); border: 1px solid var(--linea); background: var(--vidrio-fuerte); font-weight: 600; text-align: center; }
+.probar-valor output { font-size: var(--letra-s); color: var(--suave); }
+.nuevo-bloque { align-self: flex-start; margin-top: var(--espacio-3); }
 .texto-notas { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--letra-m); line-height: 1.55; color: var(--texto); max-width: 70ch; }
 @media (max-width: 700px) { .cabecera-bloque { grid-template-columns: 1fr; grid-template-rows: 72px auto; gap: var(--espacio-3); } .portada.de-cabecera { min-height: 0; } }
 /* Paso 260 (B4b): las páginas se ven como widgets, igual que la Universidad fija. Solo el aspecto: lo que muestran no cambia.

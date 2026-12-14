@@ -142,7 +142,12 @@ export function paginaCarpeta(v, ctx) {
   let abrirPanel = () => {}; // paso 265: (i, parte, foco), con las secciones del último dibujo
   // Lo que ofrece un bloque entero: su «⋯» y el clic derecho fuera de las cosas.
   const delBloque = (i) => [{ texto: "Ajustar la vista…", hacer: () => abrirPanel(i, "diseno") },
-    { texto: "Mostrar solo…", hacer: () => abrirPanel(i, "mostrar-solo") }, { texto: "Ordenar…", hacer: () => abrirPanel(i, "ordenar") }];
+    { texto: "Mostrar solo…", hacer: () => abrirPanel(i, "mostrar-solo") }, { texto: "Ordenar…", hacer: () => abrirPanel(i, "ordenar") },
+    // Paso 277: lo que se enciende o apaga en cualquier bloque.
+    ...(secciones[i] ? ["-",
+      secciones[i].como === "lista" && { texto: "Agrupar por cuándo toca", marcado: secciones[i].agrupar === "cuando", hacer: () => guardar(i, { agrupar: secciones[i].agrupar === "cuando" ? null : "cuando" }) },
+      !["numero", "anillo", "grafico", "cabecera", "notas", "marcas"].includes(secciones[i].como) && { texto: "Botón «+ Nuevo aquí»", marcado: !!secciones[i].nuevo, hacer: () => guardar(i, { nuevo: secciones[i].nuevo ? null : true }) },
+    ].filter(Boolean) : [])];
   const editando = () => !!ctx.editandoVista;
 
   // Un toque abre: una carpeta, su página (o su subpágina, paso 259; o Archivos, si no cuelga de ninguna página); lo
@@ -315,7 +320,7 @@ export function paginaCarpeta(v, ctx) {
       const barra = previa ? "" : barraDeBloque(s, { todas: sinChips.cosas, cosas, llave, cambiar,
         editando: enEdicion && { muestras, quitar: () => { enfocar = Math.min(i, secciones.length - 2); ctx.cambiar({ editandoVista: secciones.filter((_, k) => k !== i) }); } } });
       const bloque = seccion((s.titulo ?? tituloDe(s.muestra)), { ...b, cosas, todas: sinChips.cosas },
-        { llave, s, calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s),
+        { llave, s, aqui: n.id, nuevoAqui: previa ? null : () => nuevoAqui(s, n), calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s),
           ajustar: previa ? false : (columnas, mas) => ajustarColumnas(i, columnas, mas),
           abrirPanel: (parte, foco) => abrirPanel(i, parte, foco), menu: previa || enEdicion ? null : (e) => menuEn(e, delBloque(i)) }, barra);
       Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s) });
@@ -345,6 +350,12 @@ export function paginaCarpeta(v, ctx) {
   };
 }
 
+// Paso 277: el «+ Nuevo aquí» de un bloque: lo de la categoría que muestra (si muestra una sola), y ya dentro de la carpeta.
+function nuevoAqui(s, n) {
+  const una = s.categoria ?? (s.muestra?.startsWith("tipo:") ? s.muestra.slice(5) : null);
+  if (una && datos.tipo.has(una)) return formulario(null, { tipos: [una], dentro: n.id });
+  nuevoEn(n);
+}
 // «+ Nuevo aquí»: el formulario de siempre, con los tipos que pueden ir dentro de esta carpeta, y ya metido en ella.
 function nuevoEn(n) {
   const tipos = datos.tipos.filter((t) => cabe(t.clave, n.id)).map((t) => t.clave);

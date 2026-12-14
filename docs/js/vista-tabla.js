@@ -19,6 +19,7 @@ import { conAjuste } from "./ajuste-columnas.js";
 import { opcionesDeColumna, deEstaVista } from "./ajustar.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { botonMas } from "./menu.js";
+import { resaltadas } from "./extras-bloque.js";
 
 const tipoDeClave = (clave) => datos.tipo.get(clave);
 const EN_COLUMNA = ["estado", "fecha"];
@@ -289,8 +290,10 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
   };
 
   const td = (col, ...hijos) => { const x = el("td", { className: col.tipo === "numero" ? "de-numero" : "" }, ...hijos); x.dataset.col = col.clave; return x; };
+  // Paso 277: las filas que cumplen lo que se pidió resaltar (una nota bajo 4, algo atrasado…).
+  const resalte = resaltadas(cosas, estado.resaltar, (n) => tipoDeClave(n.tipos?.clave)?.propiedades);
   const fila = (n) => {
-    const tr = el("tr", {}, ...cols.map((col) => td(col, celda(n, col))), mas ? el("td") : "");
+    const tr = el("tr", { className: resalte.has(n.id) ? "resaltada" : "" }, ...cols.map((col) => td(col, celda(n, col))), mas ? el("td") : "");
     tr.dataset.fila = n.id; // su menú sale desde cualquier celda (paso 264)
     return tr;
   };
