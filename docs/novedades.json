@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.38",
+    "fecha": "2026-12-15",
+    "titulo": "Historial en el conector MCP",
+    "texto": "Las IA conectadas al Centro ahora pueden ver qué cambió, cuándo y quién lo hizo: el historial de una cosa, de unos días, o un resumen corto de lo que cambió ayer. Al abrir algo se anota la última vez que se abrió.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.37",
     "fecha": "2026-12-15",
     "titulo": "Historial de cambios: la base anota sola cada cambio (SQL 0049)",

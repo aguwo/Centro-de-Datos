@@ -40,10 +40,16 @@ Deno.serve(async (req) => {
   // creer que el servidor no usa OAuth estándar.
   const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
   if (!token) return noAutorizado(req);
-  const db = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    global: { headers: { Authorization: `Bearer ${token}` } },
-    auth: { persistSession: false },
-  });
+  // Paso 280: x-centro-canal = "mcp" para que el historial (0049) sepa por dónde llegó cada cambio. Sin él, la base
+  // pone "mcp" solo si el token trae client_id (los conectores OAuth, como claude.ai); Martita entra con una sesión
+  // normal y quedaba «sin canal». Lo pone el servidor, no se copia de quien llama.
+  // La conversación (x-centro-conversacion) va en un cliente aparte por llamada: ver conConversacion.
+  const cliente = (extra: Record<string, string> = {}) =>
+    createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: `Bearer ${token}`, "x-centro-canal": "mcp", ...extra } },
+      auth: { persistSession: false },
+    });
+  const db = cliente();
   const { data, error } = await db.auth.getUser(token);
   if (error || !data.user) return noAutorizado(req);
 
@@ -51,5 +57,5 @@ Deno.serve(async (req) => {
   if (req.method === "DELETE") return new Response(null, { status: 204 });
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE" } });
 
-  return atenderPost(req, crearRepositorio(db, data.user.id));
+  return atenderPost(req, crearRepositorio(db, data.user.id, (c) => cliente({ "x-centro-conversacion": c })));
 });

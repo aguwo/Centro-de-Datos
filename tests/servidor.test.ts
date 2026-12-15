@@ -3,16 +3,45 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { crearRepositorio } from "../supabase/functions/mcp/repositorio.ts";
-import { aplicarReemplazos, extractoDe, atenderPost, completarIds, dibujarArbol, resumirRegistros, revisarProps, type Nodo, type Registro, type Repositorio } from "../supabase/functions/mcp/servidor.ts";
+import { aplicarReemplazos, extractoDe, atenderPost, completarIds, dibujarArbol, inicioDelDia, limpiarConversacion, resumirRegistros, revisarProps, type EntradaHistorial, type FiltroHistorial, type Nodo, type Registro, type Repositorio } from "../supabase/functions/mcp/servidor.ts";
 
-function repoFalso(): Repositorio & { nodos: Nodo[]; conexiones: string[]; anotados: Registro[] } {
-  const nodos: Nodo[] = [];
-  const conexiones: string[] = [];
-  const anotados: Registro[] = [];
-  return {
+type Falso = Repositorio & {
+  nodos: Nodo[]; conexiones: string[]; anotados: Registro[];
+  entradas: EntradaHistorial[]; abiertos: string[]; pedidosHistorial: FiltroHistorial[]; conversaciones: (string | null)[];
+};
+function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
+  const nodos: Nodo[] = comun?.nodos ?? [];
+  const conexiones: string[] = comun?.conexiones ?? [];
+  const anotados: Registro[] = comun?.anotados ?? [];
+  const entradas: EntradaHistorial[] = comun?.entradas ?? [];
+  const abiertos: string[] = comun?.abiertos ?? [];
+  const pedidosHistorial: FiltroHistorial[] = comun?.pedidosHistorial ?? [];
+  const conversaciones: (string | null)[] = comun?.conversaciones ?? [];
+  const yo: Falso = {
     nodos,
     conexiones,
     anotados,
+    entradas,
+    abiertos,
+    pedidosHistorial,
+    conversaciones,
+    // Paso 280: cada repo «con conversación» comparte los datos; anota con qué conversación se escribió.
+    conConversacion: (c: string) => repoFalso(c, yo),
+    async historial(f) {
+      pedidosHistorial.push(f);
+      return entradas.filter((e) => (!f.nodo || e.nodo_id === f.nodo || e.otro_id === f.nodo)
+        && (!f.desde || e.cuando >= f.desde) && (!f.hasta || e.cuando < f.hasta)).slice(0, f.limite);
+    },
+    async nombresQuien() {
+      return new Map([["sesion:mar", "Martita"]]);
+    },
+    async rutas(ids) {
+      return new Map(nodos.filter((n) => ids.includes(n.id) && n.ruta).map((n) => [n.id, n.ruta!]));
+    },
+    async marcarAbierto(id) {
+      if (id === "falla") throw new Error("sin permiso");
+      abiertos.push(id);
+    },
     async anotarRegistro(r) {
       anotados.push(r);
       return { ...r, id: "r1" };
@@ -77,6 +106,7 @@ function repoFalso(): Repositorio & { nodos: Nodo[]; conexiones: string[]; anota
       return nodo;
     },
     async actualizarNodo(id, cambios, reemplazar) {
+      conversaciones.push(conversacion);
       const nodo = nodos.find((n) => n.id === id)!;
       if (reemplazar) cambios = { ...cambios, contenido: aplicarReemplazos(nodo.contenido, reemplazar) };
       Object.assign(nodo, cambios);
@@ -89,6 +119,7 @@ function repoFalso(): Repositorio & { nodos: Nodo[]; conexiones: string[]; anota
       return nodos;
     },
   };
+  return yo;
 }
 
 async function llamar(repo: Repositorio, cuerpo: unknown) {
@@ -112,13 +143,13 @@ test("las notificaciones responden 202 sin cuerpo", async () => {
   assert.equal(status, 202);
 });
 
-test("tools/list incluye las 17 herramientas", async () => {
+test("tools/list incluye las 19 herramientas", async () => {
   const { json } = await llamar(repoFalso(), { jsonrpc: "2.0", id: 2, method: "tools/list" });
   assert.deepEqual(
     json.result.tools.map((t: any) => t.name).sort(),
     ["actualizar_nodo", "agenda_de_hoy", "anotar_registro", "borrar_nodo", "borrar_registro", "buscar_nodos", "cierre_del_dia",
      "conectar_nodos", "consultar_registros", "crear_nodo", "desconectar_nodos", "editar_registro", "guardar_tipo",
-     "listar_tipos", "mover_nodos", "ver_arbol", "ver_nodo"],
+     "listar_tipos", "mover_nodos", "que_cambio", "ver_arbol", "ver_historial", "ver_nodo"],
   );
 });
 
@@ -516,4 +547,167 @@ test("extractoDe y el error de reemplazar no parten emojis ni se desalinean con 
   const largo = "İ".repeat(200) + " relleno ".repeat(60) + "tesoro";
   assert.ok(extractoDe(largo, "tesoro").length <= 305);
   assert.throws(() => aplicarReemplazos("x", [{ buscar: "😀".repeat(40), poner: "" }]), (err: Error) => !/[\ud800-\udbff]»/.test(err.message));
+});
+
+// ---------- Paso 280: historial en el MCP ----------
+
+const ID1 = "11111111-1111-4111-8111-111111111111";
+const ID2 = "22222222-2222-4222-8222-222222222222";
+const entrada = (e: Partial<EntradaHistorial>): EntradaHistorial => ({
+  id: 1, cuando: "2026-12-15T15:00:00Z", quien: "sesion:mar", canal: "mcp", tabla: "nodos", fila: ID1, nodo_id: ID1,
+  titulo: "Nota", accion: "editar", antes: { estado: "Por hacer" }, despues: { estado: "Hecho" }, ...e,
+});
+
+test("inicioDelDia: medianoche de Chile en UTC, en verano y en invierno", () => {
+  assert.equal(inicioDelDia("2026-12-15"), "2026-12-15T03:00:00.000Z"); // verano: UTC-3
+  assert.equal(inicioDelDia("2026-07-15"), "2026-07-15T04:00:00.000Z"); // invierno: UTC-4
+  // Dwight, paso 280: el día que se adelanta el reloj (primer domingo de septiembre) la 00:00 no existe: empieza a la 01:00.
+  assert.equal(inicioDelDia("2026-09-06"), "2026-09-06T04:00:00.000Z");
+  assert.equal(inicioDelDia("2026-09-05"), "2026-09-05T04:00:00.000Z");
+  assert.equal(inicioDelDia("2026-09-07"), "2026-09-07T03:00:00.000Z");
+  assert.equal(inicioDelDia("2027-09-05"), "2027-09-05T04:00:00.000Z");
+  // El día que se atrasa (primer domingo de abril): el sábado todavía es UTC-3; el domingo ya UTC-4.
+  assert.equal(inicioDelDia("2026-04-04"), "2026-04-04T03:00:00.000Z");
+  assert.equal(inicioDelDia("2026-04-05"), "2026-04-05T04:00:00.000Z");
+  // Días del cambio de hora: el comienzo del día siguiente siempre es después, con 23 a 25 horas entre medio.
+  for (const d of ["2026-04-04", "2026-04-05", "2026-09-05", "2026-09-06", "2027-04-03", "2027-09-04"]) {
+    const sig = new Date(d + "T12:00:00Z"); sig.setUTCDate(sig.getUTCDate() + 1);
+    const horas = (Date.parse(inicioDelDia(sig.toISOString().slice(0, 10))) - Date.parse(inicioDelDia(d))) / 36e5;
+    assert.ok(horas >= 23 && horas <= 25, `${d}: ${horas} horas`);
+  }
+});
+
+test("limpiarConversacion: solo ASCII visible (va en un encabezado), sin tildes, hasta 200", () => {
+  assert.equal(limpiarConversacion("Sesión «Paso 280» · 😀 ok\n"), "Sesion Paso 280 ok");
+  assert.equal(limpiarConversacion("   "), null);
+  assert.equal(limpiarConversacion(undefined), null);
+  assert.equal(limpiarConversacion(42), "42");
+  assert.equal(limpiarConversacion("x".repeat(300))!.length, 200);
+});
+
+test("conversacion: va al historial con su propio repo y no llega como campo del nodo", async () => {
+  const repo = repoFalso();
+  repo.nodos.push({ id: ID1, tipo: "tarea", titulo: "A" }, { id: ID2, tipo: "tarea", titulo: "B" });
+  // Dos llamadas en un mismo POST, cada una con su conversación: no se pisan.
+  const { json } = await llamar(repo, [
+    { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "actualizar_nodo", arguments: { id: ID1, estado: "Hecho", conversacion: "chat uno" } } },
+    { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "actualizar_nodo", arguments: { id: ID2, estado: "Hecho", conversacion: "chat dos" } } },
+    { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "actualizar_nodo", arguments: { id: ID2, titulo: "B2" } } },
+  ]);
+  assert.ok(json.every((r: any) => !r.result.isError));
+  assert.deepEqual([...repo.conversaciones].sort(), ["chat dos", "chat uno", null].sort());
+  assert.equal((repo.nodos[0] as any).conversacion, undefined);
+  assert.equal((repo.nodos[1] as any).conversacion, undefined);
+  // Las que escriben la anuncian; las que leen no.
+  const { json: lista } = await llamar(repo, { jsonrpc: "2.0", id: 4, method: "tools/list" });
+  const con = lista.result.tools.filter((t: any) => t.inputSchema.properties?.conversacion).map((t: any) => t.name).sort();
+  assert.deepEqual(con, ["actualizar_nodo", "anotar_registro", "borrar_nodo", "borrar_registro", "conectar_nodos", "crear_nodo",
+    "desconectar_nodos", "editar_registro", "guardar_tipo", "mover_nodos"]);
+});
+
+test("ver_nodo marca abierto, trae la última edición con nombre y no falla si marcar falla", async () => {
+  const repo = repoFalso();
+  repo.nodos.push({ id: ID1, tipo: "nota", titulo: "A", actualizado_en: "2026-12-15T19:45:00Z", editado_quien: "sesion:mar", ediciones: 3 });
+  const r = await herramienta(repo, "ver_nodo", { id: ID1 });
+  assert.deepEqual(repo.abiertos, [ID1]);
+  assert.deepEqual(r.nodo.ultima_edicion, { cuando: "2026-12-15 16:45", quien: "Martita", ediciones: 3 });
+  assert.equal(r.nodo.actualizado_en, undefined); // no va suelto
+  repo.nodos.push({ id: "falla", tipo: "nota", titulo: "Ajena" });
+  const f = await herramienta(repo, "ver_nodo", { id: "falla" });
+  assert.equal(f.nodo.titulo, "Ajena");
+  assert.equal(f.nodo.ultima_edicion, undefined);
+});
+
+test("buscar_nodos trae ultima_edicion; sin quién (antes del historial) lo dice", async () => {
+  const repo = repoFalso();
+  repo.nodos.push({ id: ID1, tipo: "nota", titulo: "Vieja", actualizado_en: "2026-07-15T16:00:00Z", ediciones: 0 });
+  const [r] = await herramienta(repo, "buscar_nodos", { texto: "Vieja" });
+  assert.deepEqual(r.ultima_edicion, { cuando: "2026-07-15 12:00", quien: "sin dato (antes del historial)", ediciones: 0 });
+  assert.equal(r.editado_quien, undefined);
+});
+
+test("ver_historial: de un nodo, con nombres y valores largos cortados; detalle los trae enteros", async () => {
+  const repo = repoFalso();
+  const largo = "x".repeat(500);
+  repo.entradas.push(
+    entrada({ id: 3, antes: { contenido: "a" }, despues: { contenido: largo }, conversacion: "chat uno" }),
+    entrada({ id: 2, tabla: "conexiones", nodo_id: ID2, otro_id: ID1, accion: "conectar", antes: null,
+      despues: { id: "c1", owner_id: "u", relacion: "usa", origen_id: ID2, destino_id: ID1, valido_hasta: null } }),
+    entrada({ id: 1, nodo_id: ID2, titulo: "Otra" }),
+  );
+  const r = await herramienta(repo, "ver_historial", { id: ID1 });
+  assert.deepEqual(r.cambios.map((c: any) => c.id), [3, 2]);
+  const [edicion, conexion] = r.cambios;
+  assert.equal(edicion.quien, "Martita");
+  assert.equal(edicion.cuando, "2026-12-15 12:00");
+  assert.equal(edicion.conversacion, "chat uno");
+  assert.match(edicion.cambios.contenido.despues, /… \(500 caracteres\)$/);
+  assert.equal(edicion.cambios.contenido.antes, "a");
+  // Al crear o conectar viene la fila entera: sin lo que pone la base ni lo vacío.
+  assert.equal(conexion.en, "conexiones");
+  assert.deepEqual(Object.keys(conexion.cambios).sort(), ["destino_id", "origen_id", "relacion"]);
+  const d = await herramienta(repo, "ver_historial", { id: ID1, detalle: true, limite: 1 });
+  assert.equal(d.cambios[0].cambios.contenido.despues, largo);
+  assert.match(d.aviso, /Hay más/);
+});
+
+test("ver_historial: sin nodo es un rango de días de Chile; fechas malas dan error", async () => {
+  const repo = repoFalso();
+  await herramienta(repo, "ver_historial", { desde: "2026-12-14", hasta: "2026-12-15" });
+  assert.deepEqual(repo.pedidosHistorial.at(-1), {
+    nodo: undefined, desde: "2026-12-14T03:00:00.000Z", hasta: "2026-12-16T03:00:00.000Z",
+    quien: undefined, conversacion: undefined, archivados: false, limite: 30,
+  });
+  const { json } = await llamada(repo, "ver_historial", { desde: "ayer" });
+  assert.ok(json.result.isError);
+  const { json: j2 } = await llamada(repo, "ver_historial", { desde: "2026-12-15", hasta: "2026-12-14" });
+  assert.ok(j2.result.isError);
+  const { json: j3 } = await llamada(repo, "ver_historial", { id: "no-es-un-id,owner_id.eq.x" });
+  assert.ok(j3.result.isError);
+});
+
+test("que_cambio agrupa por quién y por tema, corto", async () => {
+  const repo = repoFalso();
+  repo.nodos.push(
+    { id: ID1, tipo: "tarea", titulo: "C2", ruta: "Proyectos / Proyecto Martita / Construcción / C2" },
+    { id: ID2, tipo: "ramo", titulo: "BD", ruta: "Universidad / BD" },
+  );
+  repo.entradas.push(
+    entrada({ id: 1, nodo_id: ID1, titulo: "C2", conversacion: "chat uno" }),
+    entrada({ id: 2, nodo_id: ID1, titulo: "C2" }),
+    entrada({ id: 3, nodo_id: ID2, titulo: "BD", accion: "crear" }),
+    entrada({ id: 4, quien: "cliente:abc", nodo_id: "33333333-3333-4333-8333-333333333333", titulo: "Borrada", accion: "borrar" }),
+    entrada({ id: 5, quien: "cliente:abc", tabla: "disposiciones", nodo_id: null, fila: "inicio", titulo: null }),
+  );
+  const r = await herramienta(repo, "que_cambio", { fecha: "2026-12-15" });
+  assert.equal(r.cambios, 5);
+  assert.deepEqual(repo.pedidosHistorial.at(-1), { desde: "2026-12-15T03:00:00.000Z", hasta: "2026-12-16T03:00:00.000Z", limite: 1000, liviano: true });
+  const [martita, otro] = r.por_quien;
+  assert.equal(martita.quien, "Martita");
+  assert.equal(martita.cambios, 3);
+  assert.deepEqual(martita.conversaciones, ["chat uno"]);
+  assert.deepEqual(martita.temas.map((t: any) => [t.tema, t.cambios]), [["Proyectos / Proyecto Martita", 2], ["Universidad", 1]]);
+  assert.deepEqual(martita.temas[0].cosas, ["C2 (editar ×2)"]);
+  assert.equal(otro.quien, "cliente:abc");
+  assert.deepEqual(otro.temas.map((t: any) => t.tema).sort(), ["(ya no existe)", "Páginas"]);
+  const vacio = await herramienta(repoFalso(), "que_cambio", { fecha: "2026-12-01" });
+  assert.equal(vacio.cambios, 0);
+});
+
+test("repositorio.historial: filtros que llegan a Supabase (nodo como nodo u otro, sin archivados, lo nuevo primero)", async () => {
+  const llamadas: [string, ...unknown[]][] = [];
+  const q: any = new Proxy({}, {
+    get: (_t, k: string) => k === "then"
+      ? (ok: any) => ok({ data: [], error: null })
+      : (...a: unknown[]) => { llamadas.push([k, ...a]); return q; },
+  });
+  const db: any = { from: (t: string) => { llamadas.push(["from", t]); return q; } };
+  await crearRepositorio(db, "u").historial({ nodo: ID1, desde: "d", hasta: "h", limite: 5 });
+  assert.deepEqual(llamadas, [
+    ["from", "historial"], ["select", llamadas[1][1]], ["eq", "archivado", false], ["or", `nodo_id.eq.${ID1},otro_id.eq.${ID1}`],
+    ["gte", "cuando", "d"], ["lt", "cuando", "h"], ["order", "id", { ascending: false }], ["limit", 5],
+  ]);
+  assert.equal(crearRepositorio(db, "u").conConversacion, undefined); // sin fábrica de clientes no hay conversación
+  const otro: any = { from: () => q };
+  assert.ok(crearRepositorio(db, "u", () => otro).conConversacion!("x"));
 });

@@ -2,7 +2,7 @@
 // Habla JSON-RPC sobre HTTP ("Streamable HTTP" sin streaming: cada POST recibe una respuesta JSON).
 // No depende de Supabase: recibe un `Repositorio` para poder probarlo con datos falsos.
 import { aplicarReemplazos, cortarBien, ErrorHerramienta, type Reemplazo } from "./reemplazos.ts";
-import { diaDe, hoy, ocurreEl, sumarDias } from "./dias.ts";
+import { diaDe, hoy, ocurreEl, sumarDias, ZONA } from "./dias.ts";
 
 export type Nodo = {
   id: string;
@@ -17,6 +17,34 @@ export type Nodo = {
   ruta?: string; // dónde está, ej. "Universidad / Base de Datos / Proyecto BD"
   caja?: { id: string; titulo: string; tipo: string }; // la caja donde está directamente (paso 47), ej. el ramo de una clase
   compartido?: boolean; // paso 156: está en un proyecto compartido (puede haberlo escrito otra persona)
+  // Paso 280: lo que la base anota sola (0049). Salen juntos como `ultima_edicion` (ver conUltimaEdicion).
+  actualizado_en?: string | null;
+  editado_quien?: string | null;
+  ediciones?: number | null;
+};
+
+/** Paso 280: una entrada de la tabla historial (0049). antes/despues traen solo los campos que cambiaron. */
+export type EntradaHistorial = {
+  id: number;
+  cuando: string;
+  quien: string;
+  canal: string;
+  conversacion?: string | null;
+  tanda?: number | string;
+  tabla: string;
+  fila?: string;
+  nodo_id?: string | null;
+  otro_id?: string | null;
+  titulo?: string | null;
+  accion: string;
+  antes?: Record<string, unknown> | null;
+  despues?: Record<string, unknown> | null;
+  deshace?: number | null;
+};
+
+export type FiltroHistorial = {
+  nodo?: string; desde?: string; hasta?: string; quien?: string; conversacion?: string; archivados?: boolean; limite: number;
+  liviano?: boolean; // sin antes ni después
 };
 
 /** Paso 219: ~300 caracteres del contenido: el trozo alrededor de lo buscado si aparece, si no el comienzo. */
@@ -37,8 +65,56 @@ export function extractoDe(contenido: string | null | undefined, buscado?: strin
 
 /** Paso 219: lo que devuelven buscar/crear/actualizar por defecto: sin el contenido (para leerlo, ver_nodo). */
 export function resumenNodo(n: Nodo): Record<string, unknown> {
-  const { contenido, props: _p, caja: _c, padre_id: _pa, ...resto } = n;
+  const { contenido, props: _p, caja: _c, padre_id: _pa, ...resto } = sinPropias(n);
   return { ...resto, largo_contenido: (contenido ?? "").length };
+}
+
+/** Paso 280: saca las columnas que anota la base (se muestran juntas como ultima_edicion, no sueltas). */
+export function sinPropias(n: Nodo): Nodo {
+  const { actualizado_en: _a, editado_quien: _e, ediciones: _d, ...resto } = n;
+  return resto;
+}
+
+/** Paso 280: «2026-12-15 16:45» en la hora de Chile. */
+export function horaChile(iso: string): string {
+  return new Date(iso).toLocaleString("sv-SE", { timeZone: ZONA, hour12: false }).slice(0, 16);
+}
+
+/**
+ * Paso 280: el instante (UTC) en que empieza ese día en Chile (UTC-3 o UTC-4). Se prueban las dos y gana la primera
+ * que ya cae en ese día: el día en que se adelanta el reloj la 00:00 no existe y el día empieza a la 01:00.
+ */
+export function inicioDelDia(dia: string): string {
+  const medianoche = Date.parse(dia + "T00:00:00Z");
+  const t = [3, 4].map((h) => medianoche + h * 36e5).find((x) => hoy(new Date(x)) === dia) ?? medianoche + 4 * 36e5;
+  return new Date(t).toISOString();
+}
+
+/** Paso 280: el nombre que la persona le puso a una sesión o cliente en la web (historial_nombres), o algo legible. */
+export function nombreDeQuien(quien: string | null | undefined, nombres: Map<string, string>): string {
+  if (!quien) return "sin dato (antes del historial)";
+  if (nombres.has(quien)) return nombres.get(quien)!;
+  if (quien === "cuenta") return "tu cuenta (sin sesión identificada)";
+  return quien;
+}
+
+/** Paso 280: la fecha y quién de la última edición, a partir de las columnas que anota la base. */
+export function conUltimaEdicion(n: Nodo, nombres: Map<string, string>): Nodo & { ultima_edicion?: unknown } {
+  const limpio = sinPropias(n);
+  if (!n.actualizado_en) return limpio;
+  return {
+    ...limpio,
+    ultima_edicion: {
+      cuando: horaChile(n.actualizado_en),
+      quien: nombreDeQuien(n.editado_quien, nombres),
+      ediciones: n.ediciones ?? 0,
+    },
+  };
+}
+
+/** Pide los nombres solo si hace falta (si algún nodo dice quién lo editó). */
+async function nombresPara(repo: Repositorio, quienes: (string | null | undefined)[]): Promise<Map<string, string>> {
+  return quienes.some((q) => q && q !== "cuenta") ? repo.nombresQuien() : new Map();
 }
 
 /** Una fila de la vista `arbol` (paso 19): el nodo y la caja donde está. */
@@ -117,6 +193,16 @@ export interface Repositorio {
   borrarRegistro(id: string): Promise<boolean>;
   /** Crea o cambia uno de TUS tipos. Si la clave es de una plantilla, hace tu copia y pasa tus nodos a ella. */
   guardarTipo(t: Tipo): Promise<Tipo>;
+  /** Paso 280: el historial (lo más nuevo primero). desde/hasta son instantes ISO (hasta, sin incluir). */
+  historial(f: FiltroHistorial): Promise<EntradaHistorial[]>;
+  /** Paso 280: los nombres que la persona le puso a cada sesión o cliente («sesion:abc…» → «Martita»). */
+  nombresQuien(): Promise<Map<string, string>>;
+  /** Paso 280: la ruta de cada nodo (los que ya no existen no vienen). */
+  rutas(ids: string[]): Promise<Map<string, string>>;
+  /** Paso 280: anota que se abrió (abierto_en). No es un cambio: no entra al historial ni mueve la fecha de edición. */
+  marcarAbierto(id: string): Promise<void>;
+  /** Paso 280: el mismo repositorio, pero lo que escriba queda anotado en esa conversación. */
+  conConversacion?(conversacion: string): Repositorio;
 }
 
 // Paso 21: las clases de registro y qué significa "nodo" y "otro" en cada una.
@@ -201,13 +287,14 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
 // Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
-export const VERSION = "0.13.37";
+export const VERSION = "0.13.38";
 
 type Herramienta = {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
   ejecutar: (repo: Repositorio, args: any) => Promise<unknown>;
+  escribe?: boolean; // paso 280: acepta `conversacion` (queda en el historial)
 };
 
 const texto = { type: "string" };
@@ -375,6 +462,121 @@ export function resumirRegistros(filas: RegistroLegible[], agruparPor?: string) 
   return resumen;
 }
 
+
+// ---------- Historial (paso 280) ----------
+
+/** Lo que la base anota sola en cada fila: en una creación o un borrado no dice nada de lo que cambió. */
+const COLUMNAS_DE_LA_BASE = new Set([
+  "id", "owner_id", "tipo_id", "creado_en", "actualizado_en", "creado_por", "creado_quien", "creado_canal", "editado_por",
+  "editado_quien", "ediciones", "abierto_en", "archivado_en", "busqueda", "compartido_en", "valido_desde",
+]);
+const LARGO_VALOR = 200;
+
+/** Un valor del antes o el después, corto: una nota entera se guarda dos veces en cada edición. */
+export function abreviar(v: unknown, completo = false): unknown {
+  if (completo || v === null || typeof v === "number" || typeof v === "boolean") return v;
+  const t = typeof v === "string" ? v : JSON.stringify(v);
+  if (t.length <= LARGO_VALOR) return v;
+  return t.slice(0, cortarBien(t, LARGO_VALOR)) + `… (${t.length} caracteres)`;
+}
+
+function camposDe(fila: Record<string, unknown> | null | undefined, enteraNoCompleta: boolean, completo: boolean) {
+  const salida: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(fila ?? {})) {
+    // Al crear o borrar viene la fila entera: sin detalle, solo lo que dice algo (ni lo vacío ni lo que pone la base).
+    if (enteraNoCompleta && (COLUMNAS_DE_LA_BASE.has(k) || v === null || v === "" || (typeof v === "object" && !Object.keys(v as object).length))) continue;
+    salida[k] = abreviar(v, completo);
+  }
+  return salida;
+}
+
+/** Una entrada del historial lista para el agente: hora de Chile, quién con su nombre y solo lo que cambió. */
+export function entradaLegible(e: EntradaHistorial, nombres: Map<string, string>, completo = false) {
+  const entera = !e.antes || !e.despues; // crear, borrar o conectar por primera vez: viene la fila entera
+  const antes = camposDe(e.antes, entera && !completo, completo);
+  const despues = camposDe(e.despues, entera && !completo, completo);
+  const cambios: Record<string, { antes?: unknown; despues?: unknown }> = {};
+  for (const k of new Set([...Object.keys(antes), ...Object.keys(despues)])) {
+    cambios[k] = { ...(k in antes ? { antes: antes[k] } : {}), ...(k in despues ? { despues: despues[k] } : {}) };
+  }
+  return {
+    id: e.id,
+    cuando: horaChile(e.cuando),
+    quien: nombreDeQuien(e.quien, nombres),
+    canal: e.canal,
+    ...(e.conversacion ? { conversacion: e.conversacion } : {}),
+    accion: e.accion,
+    ...(e.tabla !== "nodos" ? { en: e.tabla } : {}),
+    nodo_id: e.nodo_id ?? null,
+    ...(e.otro_id ? { otro_id: e.otro_id } : {}),
+    titulo: e.titulo ?? null,
+    cambios,
+    ...(e.deshace ? { deshace: e.deshace } : {}),
+  };
+}
+
+/** El tema de un cambio: los dos primeros niveles de la carpeta donde está (ej. «Proyectos / Proyecto Martita»). */
+export function temaDe(e: EntradaHistorial, rutas: Map<string, string>): string {
+  if (e.tabla === "disposiciones") return "Páginas";
+  const ruta = e.nodo_id ? rutas.get(e.nodo_id) : undefined;
+  if (!ruta) return e.nodo_id ? "(ya no existe)" : "(sin nodo)";
+  const partes = ruta.split(" / ");
+  return partes.length > 1 ? partes.slice(0, Math.min(2, partes.length - 1)).join(" / ") : partes[0];
+}
+
+const MAX_COSAS = 6;
+
+/** «Qué cambió»: los cambios de un día agrupados por quién y, dentro, por tema. Corto, para un brief. */
+export function resumirCambios(filas: EntradaHistorial[], nombres: Map<string, string>, rutas: Map<string, string>) {
+  type Tema = { cambios: number; acciones: Record<string, number>; cosas: Map<string, Map<string, number>> };
+  type Quien = { cambios: number; canales: Set<string>; conversaciones: Set<string>; temas: Map<string, Tema> };
+  const porQuien = new Map<string, Quien>();
+  for (const e of filas) {
+    const nombre = nombreDeQuien(e.quien, nombres);
+    const q = porQuien.get(nombre) ?? { cambios: 0, canales: new Set(), conversaciones: new Set(), temas: new Map() };
+    porQuien.set(nombre, q);
+    q.cambios++;
+    q.canales.add(e.canal);
+    if (e.conversacion) q.conversaciones.add(e.conversacion);
+    const nombreTema = temaDe(e, rutas);
+    const t = q.temas.get(nombreTema) ?? { cambios: 0, acciones: {}, cosas: new Map() };
+    q.temas.set(nombreTema, t);
+    t.cambios++;
+    t.acciones[e.accion] = (t.acciones[e.accion] ?? 0) + 1;
+    const cosa = e.titulo ?? e.fila ?? "(sin título)";
+    const acciones = t.cosas.get(cosa) ?? new Map<string, number>();
+    t.cosas.set(cosa, acciones);
+    acciones.set(e.accion, (acciones.get(e.accion) ?? 0) + 1);
+  }
+  const mayorPrimero = <T extends { cambios: number }>(a: [string, T], b: [string, T]) => b[1].cambios - a[1].cambios;
+  return [...porQuien].sort(mayorPrimero).map(([quien, q]) => ({
+    quien,
+    canales: [...q.canales],
+    cambios: q.cambios,
+    ...(q.conversaciones.size ? { conversaciones: [...q.conversaciones].slice(0, 5) } : {}),
+    temas: [...q.temas].sort(mayorPrimero).map(([tema, t]) => ({
+      tema,
+      cambios: t.cambios,
+      acciones: t.acciones,
+      cosas: [...t.cosas].slice(0, MAX_COSAS).map(([cosa, a]) =>
+        `${cosa} (${[...a].map(([accion, n]) => (n > 1 ? `${accion} ×${n}` : accion)).join(", ")})`),
+      ...(t.cosas.size > MAX_COSAS ? { y_otras: t.cosas.size - MAX_COSAS } : {}),
+    })),
+  }));
+}
+
+/** Paso 280: la conversación que manda una IA va en un encabezado HTTP: solo ASCII visible (sin tildes), hasta 200. */
+export function limpiarConversacion(c: unknown): string | null {
+  if (typeof c !== "string" && typeof c !== "number") return null;
+  const t = String(c).normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\x20-\x7E]+/g, " ").replace(/\s+/g, " ").trim();
+  return t ? t.slice(0, 200).trim() : null;
+}
+
+const conversacion = {
+  ...texto,
+  description: "Opcional: un nombre o id corto de la conversación en que estás. Queda en el historial y sirve para deshacer todo lo de una conversación",
+};
+
 export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "listar_tipos",
@@ -412,7 +614,8 @@ export const HERRAMIENTAS: Herramienta[] = [
       "Busca nodos por texto (en español), tipo o estado, y si quieres solo dentro de una carpeta. " +
       "Úsala antes de crear algo para no duplicarlo. Cada resultado trae id, título, tipo, estado, fecha, ruta y un " +
       "'extracto' (~300 caracteres), NO el contenido: para leer una nota entera usa ver_nodo con su id. " +
-      "completo: true devuelve el contenido y las props de todos (pesado: solo con límite bajo).",
+      "completo: true devuelve el contenido y las props de todos (pesado: solo con límite bajo). " +
+      "Cada uno trae ultima_edicion (cuándo, quién y cuántas veces se ha cambiado).",
     inputSchema: {
       type: "object",
       properties: {
@@ -430,11 +633,14 @@ export const HERRAMIENTAS: Herramienta[] = [
         texto: a.texto, tipo: a.tipo, estado: a.estado, archivados: a.archivados ?? false, dentro: a.dentro,
         limite: Math.min(a.limite ?? 20, 50),
       });
-      if (a.completo === true) return nodos;
+      // Paso 280: cada uno dice cuándo y quién lo editó por última vez.
+      const nombres = await nombresPara(repo, nodos.map((n) => n.editado_quien));
+      if (a.completo === true) return nodos.map((n) => conUltimaEdicion(n, nombres));
       // Paso 219: el contenido entero de 20 notas pesaba ~17.000 caracteres por búsqueda.
       return nodos.map((n) => {
         const { largo_contenido: _l, ...r } = resumenNodo(n);
-        return { ...r, extracto: extractoDe(n.contenido, a.texto), largo_contenido: (n.contenido ?? "").length };
+        const { ultima_edicion } = conUltimaEdicion(n, nombres);
+        return { ...r, extracto: extractoDe(n.contenido, a.texto), largo_contenido: (n.contenido ?? "").length, ...(ultima_edicion ? { ultima_edicion } : {}) };
       });
     },
   },
@@ -443,22 +649,30 @@ export const HERRAMIENTAS: Herramienta[] = [
     description:
       "Muestra un nodo completo (con todo su contenido: es la forma de leer una nota entera), dónde está (ruta), lo que tiene adentro (adentro, un nivel) y sus vecinos en el " +
       "grafo (hasta 3 saltos). Adentro y vecinos vienen sin contenido, solo id, título, tipo y estado: para leer uno, " +
-      "ver_nodo con su id. Para ver más niveles hacia adentro, ver_arbol con 'desde'.",
+      "ver_nodo con su id. Para ver más niveles hacia adentro, ver_arbol con 'desde'. " +
+      "El nodo trae ultima_edicion (cuándo, quién, cuántas veces); lo que cambió, con ver_historial.",
     inputSchema: {
       type: "object",
       properties: { id: texto, profundidad: { type: "integer", minimum: 1, maximum: 3, default: 1 } },
       required: ["id"],
     },
     ejecutar: async (repo, a) => {
-      const [r, filas] = await Promise.all([repo.verNodo(a.id, Math.min(Math.max(a.profundidad ?? 1, 1), 3)), repo.arbol(a.id)]);
+      const [r, filas] = await Promise.all([
+        repo.verNodo(a.id, Math.min(Math.max(a.profundidad ?? 1, 1), 3)),
+        repo.arbol(a.id),
+        // Paso 280: «última vez que se abrió». Si falla (ej. solo lectura en un proyecto compartido), leer sigue igual.
+        repo.marcarAbierto(a.id).catch(() => {}),
+      ]);
       if (!r) throw new ErrorHerramienta(`No existe el nodo ${a.id}`);
+      const nodo = conUltimaEdicion(r.nodo, await nombresPara(repo, [r.nodo.editado_quien]));
       // Sin el contenido de cada uno: un proyecto con 80 notas pasaba los 60.000 caracteres.
       const adentro = filas.filter((f) => f.padre_id === a.id).map(({ id, titulo, tipo, estado }) => ({ id, titulo, tipo, estado }));
       const vecinos = r.vecinos.map(({ nodo: { id, titulo, tipo, estado }, ...v }) => ({ id, titulo, tipo, estado, ...v }));
-      return { nodo: r.nodo, adentro, vecinos };
+      return { nodo, adentro, vecinos };
     },
   },
   {
+    escribe: true,
     name: "crear_nodo",
     description:
       "Crea un nodo nuevo (tarea, nota, proyecto...) dentro de una carpeta ('dentro'). Sin 'dentro' queda en la " +
@@ -468,6 +682,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     inputSchema: {
       type: "object",
       properties: {
+        conversacion,
         tipo: texto,
         titulo: texto,
         contenido: texto,
@@ -494,11 +709,12 @@ export const HERRAMIENTAS: Herramienta[] = [
         tipo: a.tipo, titulo: a.titulo, contenido: a.contenido, estado: a.estado, fecha: a.fecha, props: a.props ?? {}, padre_id,
       });
       for (const c of a.conectar_a ?? []) await repo.conectar(nodo.id, c.relacion, c.destino_id);
-      const salida = a.devolver_contenido === true ? nodo : resumenNodo(nodo);
+      const salida = a.devolver_contenido === true ? sinPropias(nodo) : resumenNodo(nodo);
       return a.dentro ? salida : { ...salida, aviso: "Quedó en la Bandeja porque no dijiste 'dentro'. Muévelo con mover_nodos." };
     },
   },
   {
+    escribe: true,
     name: "actualizar_nodo",
     description:
       "Cambia lo que quieras de un nodo: título, contenido, estado, fecha, propiedades o tipo. " +
@@ -511,6 +727,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     inputSchema: {
       type: "object",
       properties: {
+        conversacion,
         id: texto, titulo: texto, contenido: texto, estado: texto, fecha: texto, props: { type: "object" },
         tipo: { ...texto, description: "Clave del tipo nuevo, ej. 'proyecto'" },
         archivado: { type: "boolean" },
@@ -533,15 +750,16 @@ export const HERRAMIENTAS: Herramienta[] = [
       if (!tipo) throw new ErrorHerramienta(`No existe el nodo ${id}`);
       await validar(repo, tipo, cambios.props);
       const nodo = await repo.actualizarNodo(id, cambios, reemplazar);
-      return devolver_contenido === true ? nodo : resumenNodo(nodo);
+      return devolver_contenido === true ? sinPropias(nodo) : resumenNodo(nodo);
     },
   },
   {
+    escribe: true,
     name: "borrar_nodo",
     description:
       "Borra un nodo para siempre, con sus conexiones. Solo funciona si ya está archivado: " +
       "archívalo primero con actualizar_nodo y confirma con el usuario antes de borrar.",
-    inputSchema: { type: "object", properties: { id: texto }, required: ["id"] },
+    inputSchema: { type: "object", properties: { conversacion, id: texto }, required: ["id"] },
     ejecutar: async (repo, a) => {
       if (!(await repo.borrarNodo(a.id))) {
         throw new ErrorHerramienta("No se borró: el nodo no existe o no está archivado. Archívalo primero.");
@@ -550,6 +768,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     },
   },
   {
+    escribe: true,
     name: "conectar_nodos",
     description: "Crea una conexión dirigida entre dos nodos, ej. tarea --bloqueado_por--> tarea, o nota --trata_sobre--> ramo. " +
       "Relaciones de siempre (las mismas de la web): relacionado_con, bloqueado_por, depende_de, aporta_a, trata_sobre, usa, sigue_a, " +
@@ -558,7 +777,7 @@ export const HERRAMIENTAS: Herramienta[] = [
       "Para poner algo dentro de una carpeta no se conecta: usa mover_nodos.",
     inputSchema: {
       type: "object",
-      properties: { origen_id: texto, relacion: texto, destino_id: texto },
+      properties: { conversacion, origen_id: texto, relacion: texto, destino_id: texto },
       required: ["origen_id", "relacion", "destino_id"],
     },
     ejecutar: async (repo, a) => {
@@ -567,25 +786,27 @@ export const HERRAMIENTAS: Herramienta[] = [
     },
   },
   {
+    escribe: true,
     name: "desconectar_nodos",
     description:
       "Quita una conexión. No se pierde: queda con fecha de término, como historia. " +
       "Sin destino_id quita todas las de esa relación (ej. una tarea ya no está bloqueada por nada).",
     inputSchema: {
       type: "object",
-      properties: { origen_id: texto, relacion: texto, destino_id: texto },
+      properties: { conversacion, origen_id: texto, relacion: texto, destino_id: texto },
       required: ["origen_id", "relacion"],
     },
     ejecutar: async (repo, a) => ({ desconectadas: await repo.desconectar(a.origen_id, a.relacion, a.destino_id) }),
   },
   {
+    escribe: true,
     name: "mover_nodos",
     description:
       "Mueve uno o varios nodos a otra carpeta de una vez ('dentro'), ej. 5 tareas a otro proyecto o un " +
       "proyecto dentro de otro. Si la carpeta no acepta ese tipo, avisa y no lo mueve.",
     inputSchema: {
       type: "object",
-      properties: { ids: { type: "array", items: texto }, dentro },
+      properties: { conversacion, ids: { type: "array", items: texto }, dentro },
       required: ["ids", "dentro"],
     },
     ejecutar: async (repo, a) => {
@@ -619,6 +840,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     ejecutar: (repo, a) => cierreDelDia(repo, a.fecha ?? hoy()),
   },
   {
+    escribe: true,
     name: "anotar_registro",
     description:
       "Anota algo que pasó, con fecha: un gasto, un hábito cumplido, una comida, un riego, una medida. " +
@@ -627,6 +849,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     inputSchema: {
       type: "object",
       properties: {
+        conversacion,
         clase: { type: "string", enum: Object.keys(CLASES) },
         nodo_id: texto,
         otro_id: texto,
@@ -663,11 +886,13 @@ export const HERRAMIENTAS: Herramienta[] = [
       resumirRegistros(await repo.registros({ clase: a.clase, nodo_id: a.nodo_id, desde: a.desde, hasta: a.hasta }), a.agrupar_por),
   },
   {
+    escribe: true,
     name: "editar_registro",
     description: "Corrige un registro (usa el id que devuelve consultar_registros): monto, fecha, cuenta, categoría, etc.",
     inputSchema: {
       type: "object",
       properties: {
+        conversacion,
         id: texto, clase: { type: "string", enum: Object.keys(CLASES) }, fecha: texto, titulo: texto,
         valor: { type: "number" }, unidad: texto, nodo_id: texto, otro_id: texto, props: { type: "object" },
       },
@@ -679,15 +904,17 @@ export const HERRAMIENTAS: Herramienta[] = [
     },
   },
   {
+    escribe: true,
     name: "borrar_registro",
     description: "Borra un registro anotado por error (usa el id que devuelve consultar_registros). Confirma con el usuario antes.",
-    inputSchema: { type: "object", properties: { id: texto }, required: ["id"] },
+    inputSchema: { type: "object", properties: { conversacion, id: texto }, required: ["id"] },
     ejecutar: async (repo, a) => {
       if (!(await repo.borrarRegistro(a.id))) throw new ErrorHerramienta(`No existe el registro ${a.id}`);
       return { ok: true };
     },
   },
   {
+    escribe: true,
     name: "guardar_tipo",
     description:
       "Crea un tipo nuevo tuyo, o cambia uno que creaste tú (los tipos de todas las cuentas, como tarea o hábito, no se cambian por cuenta): nombre, módulo (General, Finanzas...), orden en la leyenda, " +
@@ -696,6 +923,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     inputSchema: {
       type: "object",
       properties: {
+        conversacion,
         clave: { ...texto, description: "Sin tildes ni espacios, ej. 'viaje'" },
         nombre: texto, modulo: texto, orden: { type: "integer" }, color: { ...texto, description: "Ej. '#2563eb'" },
         contiene: { type: ["array", "null"], items: texto },
@@ -705,6 +933,78 @@ export const HERRAMIENTAS: Herramienta[] = [
       required: ["clave"],
     },
     ejecutar: (repo, a) => repo.guardarTipo(a),
+  },
+  {
+    name: "ver_historial",
+    description:
+      "El historial de cambios (paso 280): qué cambió, cuándo, quién, por dónde (web, mcp…) y en qué conversación, " +
+      "con el antes y el después de solo lo que cambió. De un nodo (id: sus cambios y los de sus conexiones y registros) " +
+      "o de un rango de días (desde/hasta, hora de Chile; sin nada, hoy). Lo más nuevo primero. " +
+      "Los valores largos vienen cortados; detalle: true los trae enteros (pesado: úsalo con límite bajo).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { ...texto, description: "El nodo (id o id corto)" },
+        desde: { ...texto, description: "YYYY-MM-DD (con guiones), incluido" },
+        hasta: { ...texto, description: "YYYY-MM-DD (con guiones), incluido" },
+        quien: { ...texto, description: "Solo los de quien (como sale en el historial, ej. 'sesion:…' o 'cliente:…')" },
+        en_conversacion: { ...texto, description: "Solo lo hecho en esa conversación" },
+        archivados: { type: "boolean", default: false, description: "Incluir lo de hace más de 6 meses (archivado)" },
+        limite: { type: "integer", minimum: 1, maximum: 100, default: 30 },
+        detalle: { type: "boolean", default: false, description: "Valores enteros en vez de cortados" },
+      },
+    },
+    ejecutar: async (repo, a) => {
+      const dia = /^\d{4}-\d{2}-\d{2}$/;
+      if (a.id !== undefined && !ES_ID.test(a.id)) throw new ErrorHerramienta("id debe ser el id de un nodo (o su id corto).");
+      for (const k of ["desde", "hasta"]) if (a[k] !== undefined && !dia.test(a[k])) throw new ErrorHerramienta(`${k} debe ser una fecha YYYY-MM-DD.`);
+      // De un nodo, todo su historial; sin nodo, un rango de días (por defecto hoy).
+      const desde = a.desde ?? (a.id ? undefined : hoy());
+      const hasta = a.hasta ?? (a.id ? undefined : desde);
+      if (desde && hasta && hasta < desde) throw new ErrorHerramienta("hasta es antes que desde.");
+      const filas = await repo.historial({
+        nodo: a.id,
+        desde: desde ? inicioDelDia(desde) : undefined,
+        hasta: hasta ? inicioDelDia(sumarDias(hasta, 1)) : undefined,
+        quien: a.quien,
+        conversacion: a.en_conversacion,
+        archivados: a.archivados === true,
+        limite: Math.min(Math.max(a.limite ?? 30, 1), 100),
+      });
+      const nombres = await nombresPara(repo, filas.map((f) => f.quien));
+      return {
+        ...(a.id ? { nodo: a.id } : { desde, hasta }),
+        cambios: filas.map((f) => entradaLegible(f, nombres, a.detalle === true)),
+        ...(filas.length === Math.min(Math.max(a.limite ?? 30, 1), 100) ? { aviso: "Hay más: sube limite o acota las fechas." } : {}),
+      };
+    },
+  },
+  {
+    name: "que_cambio",
+    description:
+      "Resumen corto de lo que cambió en el Centro un día (por defecto ayer, hora de Chile), agrupado por quién y por tema " +
+      "(la carpeta de arriba: área y proyecto): cuántos cambios, de qué clase y en qué cosas. Para el brief de la mañana. " +
+      "El detalle de cada cambio, con ver_historial.",
+    inputSchema: {
+      type: "object",
+      properties: { fecha: { ...texto, description: "YYYY-MM-DD, por defecto ayer" } },
+    },
+    ejecutar: async (repo, a) => {
+      const fecha = a.fecha ?? sumarDias(hoy(), -1);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new ErrorHerramienta("fecha debe ser YYYY-MM-DD.");
+      const TOPE = 1000; // el máximo de filas que devuelve PostgREST por defecto
+      // liviano: sin antes ni después (cada edición de una nota la guarda entera dos veces).
+      const filas = await repo.historial({ desde: inicioDelDia(fecha), hasta: inicioDelDia(sumarDias(fecha, 1)), limite: TOPE, liviano: true });
+      if (!filas.length) return { fecha, cambios: 0, resumen: "No cambió nada ese día." };
+      const ids = [...new Set(filas.map((f) => f.nodo_id).filter((x): x is string => !!x))];
+      const [nombres, rutas] = await Promise.all([nombresPara(repo, filas.map((f) => f.quien)), repo.rutas(ids)]);
+      return {
+        fecha,
+        cambios: filas.length,
+        ...(filas.length === TOPE ? { aviso: `Solo los últimos ${TOPE} cambios del día.` } : {}),
+        por_quien: resumirCambios(filas, nombres, rutas),
+      };
+    },
   },
 ];
 
@@ -758,7 +1058,16 @@ export async function procesar(msg: Peticion, repo: Repositorio): Promise<object
       const h = HERRAMIENTAS.find((x) => x.name === msg.params?.name);
       if (!h) return error(msg.id, -32602, `Herramienta desconocida: ${msg.params?.name}`);
       try {
-        const resultado = await h.ejecutar(repo, await completarIds(msg.params?.arguments ?? {}, repo));
+        const args = (await completarIds(msg.params?.arguments ?? {}, repo)) as Record<string, unknown>;
+        // Paso 280: en las que escriben, `conversacion` no es un dato del nodo: va al historial (con su propio cliente,
+        // así dos llamadas de un mismo POST no se pisan la conversación) y se saca antes de ejecutar.
+        let repoDeLaLlamada = repo;
+        if (h.escribe && args && typeof args === "object" && "conversacion" in args) {
+          const c = limpiarConversacion(args.conversacion);
+          delete args.conversacion;
+          if (c && repo.conConversacion) repoDeLaLlamada = repo.conConversacion(c);
+        }
+        const resultado = await h.ejecutar(repoDeLaLlamada, args);
         return respuesta(msg.id, {
           content: [{ type: "text", text: JSON.stringify(resultado, null, 2) }],
           structuredContent: { resultado },
