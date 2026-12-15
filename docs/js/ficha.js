@@ -6,7 +6,7 @@
 //              a eso. Tocar algo abre su ficha (con «‹» se vuelve); clic derecho, quitar la conexión. «+ Conectar» agrega una.
 // Se abre con abrirFicha(id) (panel.js la usa en mostrarPanel, así todos los botones de la web la abren igual).
 import { el, datos, colorDe, colorDeProyecto, cajasDe, irA, escribible, escribiendoEn, rolEn } from "./base.js";
-import { editorDePropiedades, tienePropiedad, formulario } from "./panel.js";
+import { editorDePropiedades, tienePropiedad, formulario, legible } from "./panel.js";
 import { cambiar, completar, reabrir, desconectar } from "./acciones.js";
 import { insignia } from "./dibujos.js";
 import { asignar } from "./compartir.js";
@@ -15,7 +15,8 @@ import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { filasDeResumenes } from "./resumen-vista.js";
-import { seccionHistorial } from "./historial.js";
+import { seccionHistorial, conversacionDeCreacion } from "./historial.js";
+import { PROPIAS, SIN_DATO } from "./propias.js";
 
 let dialogo, actual = null, antes = []; // la ventana, el id que muestra y las fichas por las que pasaste (para «‹»)
 let conectando = null; // con «+ Conectar» abierto: lo que llevas (conectar.js: texto, con, relacion, alReves, otra)
@@ -55,6 +56,18 @@ function crear() {
   return d;
 }
 
+// Paso 283: «Datos», las propiedades propias (propias.js) que la base llena sola, iguales en todas las categorías.
+function seccionDatos(n) {
+  const valores = datos.propias(n);
+  const filas = PROPIAS.flatMap((p) => [el("dt", { textContent: p.nombre }), el("dd", { textContent: legible(p, valores[p.clave]) ?? SIN_DATO })]);
+  const lista = el("dl", { className: "propiedades datos-propios" }, ...filas);
+  // La conversación en que se creó sale del historial (se lee aparte; casi nunca hay).
+  conversacionDeCreacion(n.id).then((c) => {
+    if (c) lista.append(el("dt", { textContent: "Creado en" }), el("dd", { textContent: `la conversación «${c}»` }));
+  }, () => {});
+  return el("div", {}, el("h3", { textContent: "Datos" }), lista);
+}
+
 function dibujar() {
   const n = datos.nodo.get(actual), color = colorDeNodo(n);
   const hecha = n.estado === "Hecho";
@@ -92,6 +105,7 @@ function dibujar() {
     el("h3", { textContent: "Propiedades" }), asignar(n), editorDePropiedades([n]),
     ...(resumenes.length ? [el("h3", { textContent: "Resúmenes" }), el("dl", { className: "propiedades resumenes-ficha" }, ...resumenes)] : []),
     el("h3", { textContent: "Notas" }), notas,
+    seccionDatos(n), // paso 283: lo que la base anota sola de cada cosa
     seccionHistorial(n), // paso 281: los últimos cambios de esta cosa
     el("small", { className: "vacio", textContent: "Todo se guarda solo al cambiarlo · Esc cierra" }));
 

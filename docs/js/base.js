@@ -2,6 +2,8 @@
 // y los datos cargados (que viven aquí, en un solo lugar, para que todas las vistas lean lo mismo).
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm";
 import { SUPABASE_URL, SUPABASE_KEY } from "../config.js";
+import { sesionDelToken } from "./historial-datos.js";
+import { valoresPropios } from "./propias.js";
 
 // Paso 281: cada escritura dice que viene de la web (SQL 0049 lo anota en el historial como «canal»). Solo a la base
 // (/rest/v1/): las Edge Functions (ej. alimentos) no dejan pasar encabezados que no conocen (CORS) y fallarían.
@@ -120,7 +122,12 @@ export const datos = {
   invitaciones: [],       // las que esperan tu respuesta: [{ proyecto_id, titulo, rol, de_usuario, de_nombre }]
   cargado: false,         // paso 236: ya llegaron una vez
   intentado: false,       // paso 236: ya se intentó leer (bien o con error); antes, se ve el saludo (carga.js, paso 238)
+  // Paso 283: las propiedades propias de cada cosa (propias.js). Los nombres de quién (historial_nombres) y tu sesión.
+  nombresQuien: new Map(), // quien -> el nombre que le pusiste
+  miSesion: null,          // session_id de esta sesión («Esta sesión»)
+  propias: (n) => valoresPropios(n, ctxPropias()),
 };
+export const ctxPropias = () => ({ nombres: datos.nombresQuien, miSesion: datos.miSesion, yo: datos.yo, nombreDe, conexiones: datos.conexiones });
 
 // La primera lectura terminó (bien o con error): avisa con el evento «intentado», y el saludo de carga.js se va
 // (paso 238; antes, paso 236, se sacaban los esqueletos de las ventanas que esperaban).
@@ -247,7 +254,7 @@ async function leerTodo(enfocarId) {
   const desde = new Date(Date.now() - DIAS_REGISTROS * 864e5).toISOString();
   const vuelta = escrituras;
   const { data: { session } } = await db.auth.getSession();
-  const [nodos, conexiones, tipos, registros, disposiciones, perfiles, miembros, invitaciones] = await Promise.all([
+  const [nodos, conexiones, tipos, registros, disposiciones, perfiles, miembros, invitaciones, nombres] = await Promise.all([
     leerNodos(),
     leerConexiones(),
     db.from("tipos").select("*").order("orden"), // todas sus columnas: así una nueva (ej. apariencia, paso 102) llega sola
@@ -256,6 +263,7 @@ async function leerTodo(enfocarId) {
     db.from("perfiles").select("id, usuario, nombre, foto"), // si falta el SQL 0039, vienen con error y se usan vacíos
     db.from("miembros").select("proyecto_id, usuario_id, rol, aceptado"),
     db.rpc("mis_invitaciones"),
+    db.from("historial_nombres").select("quien, nombre"), // paso 283; sin el SQL 0049 viene con error y queda vacío
   ]);
   const error = nodos.error || conexiones.error || tipos.error || registros.error;
   if (error) { yaLlegaron(); return avisarError(error.message); }
@@ -274,6 +282,8 @@ async function leerTodo(enfocarId) {
   datos.perfiles = new Map((perfiles.data ?? []).map((p) => [p.id, p]));
   datos.miembros = Map.groupBy(miembros.data ?? [], (m) => m.proyecto_id);
   datos.invitaciones = invitaciones.data ?? [];
+  datos.nombresQuien = new Map((nombres.data ?? []).map((f) => [f.quien, f.nombre]));
+  datos.miSesion = session ? sesionDelToken(session.access_token) : null;
   datos.todos = nodos.data;
   datos.nodos = nodos.data.filter(vaEnTusListas);
   datos.nodo = new Map(nodos.data.map((n) => [n.id, n]));
@@ -299,8 +309,10 @@ async function leerTodo(enfocarId) {
 // Los nodos, con las columnas de los proyectos compartidos (paso 156). Si la base todavía no tiene el SQL 0039,
 // se leen como antes (sin compartir), para que la web no se caiga mientras tanto.
 const COLUMNAS_NODO = "id, titulo, contenido, estado, fecha, props, creado_en, padre_id, orden, tipos!inner(clave, nombre)";
+// Paso 283: lo que la base llena sola en cada nodo (SQL 0049). Va en la lectura extendida: sin el SQL, el respaldo 42703.
+const PROPIAS_NODO = ", actualizado_en, creado_quien, creado_canal, editado_por, editado_quien, ediciones, abierto_en";
 async function leerNodos() {
-  const r = await db.from("nodos").select(COLUMNAS_NODO + ", owner_id, compartido_en, asignado_a, creado_por").eq("archivado", false);
+  const r = await db.from("nodos").select(COLUMNAS_NODO + ", owner_id, compartido_en, asignado_a, creado_por" + PROPIAS_NODO).eq("archivado", false);
   return r.error?.code === "42703" ? db.from("nodos").select(COLUMNAS_NODO).eq("archivado", false) : r;
 }
 

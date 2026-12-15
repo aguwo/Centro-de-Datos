@@ -21,11 +21,12 @@ function leerNombres(otraVez = false) {
     const [{ data }, { data: { session } }] = await Promise.all([db.from("historial_nombres").select("quien, nombre"), db.auth.getSession()]);
     nombres = new Map((data ?? []).map((f) => [f.quien, f.nombre]));
     miSesion = session ? sesionDelToken(session.access_token) : null;
+    datos.nombresQuien = nombres; // paso 283: la ficha y la Tabla los ven sin recargar
   })();
   return nombresListos;
 }
 // Al salir de la cuenta se olvida lo de esa cuenta (sus nombres, su sesión y lo leído para las fichas).
-export function olvidarHistorial() { nombres = new Map(); miSesion = null; nombresListos = null; enFicha.clear(); }
+export function olvidarHistorial() { nombres = new Map(); miSesion = null; nombresListos = null; enFicha.clear(); creadaEn.clear(); }
 const quienEs = (e) => nombreDeQuien(e, { nombres, miSesion, yo: datos.yo, nombreDe });
 const tituloDe = (id) => datos.nodo.get(id)?.titulo ?? null;
 const tipoPorId = (id) => datos.tipos.find((t) => t.id === id)?.clave ?? null;
@@ -303,6 +304,18 @@ export function historial(v, ctx) {
     if (cambioNodo || pendiente || !entradas.length) { pendiente = false; return cargar(); }
     espera = setTimeout(() => cargar("nuevos"), 400);
   };
+}
+
+// Paso 283: en qué conversación se creó una cosa (si se supo). No cambia: se lee una vez por id.
+const creadaEn = new Map(); // id -> promesa de la conversación (o null)
+export function conversacionDeCreacion(id) {
+  if (!creadaEn.has(id)) {
+    const p = db.from("historial").select("conversacion").eq("tabla", "nodos").eq("accion", "crear").eq("nodo_id", id).limit(1)
+      .then(({ data, error }) => { if (error) throw error; return data?.[0]?.conversacion ?? null; });
+    p.catch(() => creadaEn.delete(id)); // con error, la próxima vez se intenta de nuevo
+    creadaEn.set(id, p);
+  }
+  return creadaEn.get(id);
 }
 
 // La sección «Historial» de la ficha: los últimos 10 cambios de esa cosa y «Ver todo». La ficha se redibuja seguido,
