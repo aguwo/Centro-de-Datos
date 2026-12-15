@@ -5,7 +5,7 @@
 //   derecha    su grafo: ella al centro, lo conectado directo alrededor (con flecha y relación) y, más suave, lo conectado
 //              a eso. Tocar algo abre su ficha (con «‹» se vuelve); clic derecho, quitar la conexión. «+ Conectar» agrega una.
 // Se abre con abrirFicha(id) (panel.js la usa en mostrarPanel, así todos los botones de la web la abren igual).
-import { el, datos, colorDe, colorDeProyecto, cajasDe, irA, escribible, escribiendoEn, rolEn } from "./base.js";
+import { el, db, datos, colorDe, colorDeProyecto, cajasDe, irA, escribible, escribiendoEn, rolEn, anotarError } from "./base.js";
 import { editorDePropiedades, tienePropiedad, formulario, legible } from "./panel.js";
 import { cambiar, completar, reabrir, desconectar } from "./acciones.js";
 import { insignia } from "./dibujos.js";
@@ -16,7 +16,7 @@ import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { filasDeResumenes } from "./resumen-vista.js";
 import { seccionHistorial, conversacionDeCreacion } from "./historial.js";
-import { PROPIAS, SIN_DATO } from "./propias.js";
+import { PROPIAS, SIN_DATO, hayQueMarcar } from "./propias.js";
 
 let dialogo, actual = null, antes = []; // la ventana, el id que muestra y las fichas por las que pasaste (para «‹»)
 let conectando = null; // con «+ Conectar» abierto: lo que llevas (conectar.js: texto, con, relacion, alReves, otra)
@@ -35,8 +35,16 @@ export function abrirFicha(id, adentro = false, { conectarYa = false } = {}) {
   actual = id;
   conectando = conectarYa ? {} : null;
   dibujar();
+  marcarAbierta(datos.nodo.get(id));
   // Abre con el foco en la ventana (no en el nombre: así no queda escribiendo sin querer).
   if (!dialogo.open) { dialogo.showModal(); dialogo.focus(); }
+}
+// Paso 283: anota la última vez que se abrió (abierto_en; no cuenta como cambio ni sale en el historial). Escribe en la
+// base y eso recarga todo: por eso aquí y no en dibujar, y solo si pasó un rato (hayQueMarcar).
+function marcarAbierta(n) {
+  if (!n || rolEn(n) === "lector" || !hayQueMarcar(n.abierto_en)) return;
+  n.abierto_en = new Date().toISOString(); // así otra apertura enseguida no vuelve a escribir
+  db.rpc("marcar_abierto", { nodo: n.id }).then(({ error }) => { if (error) anotarError("marcar_abierto: " + error.message); });
 }
 // Cuando cambian los datos: se vuelve a dibujar (o se cierra si ya no está). Escribiendo, no se pisa.
 export function refrescarFicha() {
