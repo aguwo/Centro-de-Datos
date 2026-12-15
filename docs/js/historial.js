@@ -82,6 +82,7 @@ async function leerDeshaces(entradas) {
     }
     buscar = nuevos;
   }
+  if (buscar.length) throw new Error("hay una cadena de deshacer y rehacer demasiado larga; deshaz por partes");
   return todos;
 }
 // Las entradas de un grupo: la conversación, la tanda o la sesión de trabajo de e (mismo quién, en el día alrededor).
@@ -145,7 +146,7 @@ function deshacer(e, alTerminar) {
   if (e.conversacion) grupos.append(opcion({ conversacion: e.conversacion }));
   else if (/^(sesion|cliente):/.test(e.quien ?? "")) grupos.append(opcion({ sesion: quienEs(e) }));
   if (e.tanda != null) db.from("historial").select("id", { count: "exact", head: true }).eq("tanda", e.tanda).eq("archivado", false)
-    .then(({ count, error }) => { if (!error && count > 1) grupos.prepend(opcion({ tanda: e.tanda })); });
+    .then(({ count, error }) => { if (!error && count > 1) grupos.prepend(opcion({ tanda: e.tanda })); }).catch(() => {});
   // Al cambiar lo que muestra la ventana, el foco va al título (si no, se pierde con el botón que se borró).
   const titulo = d.querySelector("h3");
   titulo.tabIndex = -1;
