@@ -3,7 +3,8 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm";
 import { SUPABASE_URL, SUPABASE_KEY } from "../config.js";
 
-export const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+// Paso 281: cada escritura dice que viene de la web (SQL 0049 lo anota en el historial como «canal»).
+export const db = createClient(SUPABASE_URL, SUPABASE_KEY, { global: { headers: { "x-centro-canal": "web" } } });
 // Paso 143: ¿la cuenta con que entraste es dueña del servidor? El servidor y el chat con Martita son solo suyos (SQL 0033;
 // decisión 2026-12-05: las otras cuentas hablan con su IA desde su propia app). null mientras no se sabe.
 // Al saberlo (o al salir) se avisa con el evento «dueno». Si la base todavía no tiene el SQL 0033, todo sigue como antes.

@@ -179,6 +179,10 @@ export const APARTADOS = [
     pendiente: pendienteDelServidor,
   },
   {
+    // Paso 281: todo lo que cambió, quién lo hizo y desde dónde, con «Deshacer» (historial.js).
+    id: "historial", nombre: "Historial", editable: false, columnas: [{ widgets: ["historial"] }], icono: "reloj",
+  },
+  {
     id: "mapa", nombre: "Mapa", dibujar: dibujarMapa, alMostrar: () => ajustarMapa(true),
     icono: "red",
   },
