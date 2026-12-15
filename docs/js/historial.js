@@ -7,10 +7,11 @@ import { cerrarFicha } from "./ficha.js";
 import {
   ICONO_DE_ACCION, describir, queCambio, frase, nombreDeQuien, sePuedeNombrar, limpiarNombre, sesionDelToken,
   agruparPorDia, horaDe, categoriaDe, resultadoDeDeshacer,
+  sesionDeTrabajo, paraDeshacer, conflictosReales, borradoConClave, sinLoQueChoca, resumenDeGrupo, nombreDeGrupo, MAXIMO_GRUPO,
 } from "./historial-datos.js";
 
 const POR_VEZ = 100;
-const COLUMNAS = "id, autor_id, quien, canal, cuando, tabla, fila, nodo_id, otro_id, titulo, accion, antes, despues, tapados, deshace";
+const COLUMNAS = "id, autor_id, quien, canal, conversacion, tanda, cuando, tabla, fila, nodo_id, otro_id, titulo, accion, antes, despues, tapados, deshace";
 
 // Los nombres que le pusiste a cada quién (historial_nombres) y tu sesión de ahora: se leen una vez y se comparten.
 let nombres = new Map(), miSesion = null, nombresListos = null;
@@ -53,37 +54,148 @@ function ponerNombre(e, alTerminar) {
   campo.select();
 }
 
-// Pregunta y deshace un cambio. Si alguien lo cambió después, lo muestra y deja «Deshacer igual».
+// Lee todas las entradas (no archivadas) que cumplen filtro(q), de a 1000 (el tope de la API). Para en MAXIMO_GRUPO + 1
+// y lo dice (truncado), para no cortar un grupo sin avisar.
+async function leerTodas(filtro) {
+  const todas = [];
+  for (;;) {
+    let q = filtro(db.from("historial").select(COLUMNAS).eq("archivado", false)).order("id", { ascending: true }).limit(1000);
+    if (todas.length) q = q.gt("id", todas.at(-1).id);
+    const { data, error } = await q;
+    if (error) throw error;
+    todas.push(...data);
+    if (todas.length > MAXIMO_GRUPO) return { todas, truncado: true };
+    if (data.length < 1000) return { todas, truncado: false };
+  }
+}
+// Los cambios que deshicieron a estas entradas, y los que deshicieron a esos (un «rehacer»), en cadena. De a 200 ids,
+// para no hacer una dirección larguísima.
+async function leerDeshaces(entradas) {
+  const vistos = new Set(entradas.map((e) => e.id)), todos = [];
+  let buscar = [...vistos];
+  for (let vuelta = 0; buscar.length && vuelta < 10; vuelta++) {
+    const nuevos = [];
+    for (let i = 0; i < buscar.length; i += 200) {
+      const { data, error } = await db.from("historial").select("id, deshace").in("deshace", buscar.slice(i, i + 200));
+      if (error) throw error;
+      for (const f of data) if (!vistos.has(f.id)) { vistos.add(f.id); todos.push(f); nuevos.push(f.id); }
+    }
+    buscar = nuevos;
+  }
+  if (buscar.length) throw new Error("hay una cadena de deshacer y rehacer demasiado larga; deshaz por partes");
+  return todos;
+}
+// Las entradas de un grupo: la conversación, la tanda o la sesión de trabajo de e (mismo quién, en el día alrededor).
+// propios: todo lo del grupo y lo que lo deshizo, que no cuenta como «alguien lo cambió después».
+async function leerGrupo(g, e) {
+  let r;
+  if (g.conversacion) r = await leerTodas((q) => q.eq("conversacion", g.conversacion));
+  else if (g.tanda) r = await leerTodas((q) => q.eq("tanda", g.tanda));
+  else {
+    const t = new Date(e.cuando).getTime(), dia = 24 * 3600000;
+    r = await leerTodas((q) => q.eq("quien", e.quien)
+      .gte("cuando", new Date(t - dia).toISOString()).lte("cuando", new Date(t + dia).toISOString()));
+    if (!r.truncado) r.todas = sesionDeTrabajo(r.todas, e);
+  }
+  if (r.truncado || r.todas.length > MAXIMO_GRUPO) return { demasiados: true };
+  const deshaces = await leerDeshaces(r.todas);
+  return { entradas: paraDeshacer(r.todas, deshaces), propios: new Set([...r.todas, ...deshaces].map((x) => x.id)) };
+}
+
+// Pregunta y deshace un cambio. Si alguien lo cambió después, lo muestra y deja «Deshacer igual» (o el resto, en un
+// grupo). Desde la misma ventana se puede deshacer en grupo: toda la conversación, toda la acción o la sesión de trabajo.
 function deshacer(e, alTerminar) {
-  const correr = (boton, forzar) => ocupado(boton, async () => {
-    const { data, error } = await db.rpc("deshacer", { ids: [e.id], forzar });
+  let ids = [e.id], lista = [e], propios = new Set();
+  const correr = (boton, forzar, cuales = ids) => ocupado(boton, async () => {
+    let { data, error } = await db.rpc("deshacer", { ids: cuales, forzar });
     if (error) return avisarError("No se pudo deshacer: " + error.message);
-    const r = resultadoDeDeshacer(data);
-    if (!r.ok && r.conflicto) return mostrarConflicto(await completar(r.conflictos));
+    let r = resultadoDeDeshacer(data), extra = "";
+    if (!r.ok && r.conflicto) {
+      const reales = conflictosReales(r.conflictos, propios);
+      if (reales.length) return mostrarConflicto(await completar(reales));
+      // Solo «chocan» cambios del mismo grupo (lo ya deshecho o sus deshacer): se fuerza, pero sin devolver borrados
+      // con claves tapadas (eso solo con «Deshacer igual»).
+      const porId = new Map(lista.map((x) => [x.id, x]));
+      const conClave = cuales.filter((id) => porId.get(id) && borradoConClave(porId.get(id)));
+      const seguros = cuales.filter((id) => !conClave.includes(id));
+      if (conClave.length) extra = ` ${conClave.length === 1 ? "Una cosa borrada tenía claves y no se devolvió." : `${conClave.length} cosas borradas tenían claves y no se devolvieron.`}`;
+      ({ data, error } = seguros.length ? await db.rpc("deshacer", { ids: seguros, forzar: true }) : { data: { ok: true, deshechos: 0 }, error: null });
+      if (error) return avisarError("No se pudo deshacer: " + error.message);
+      r = resultadoDeDeshacer(data);
+    }
     d.close();
-    avisar(r.texto);
+    avisar(r.texto + extra);
     await recargar();
     alTerminar();
   });
+  const cancelar = () => el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() });
   const si = el("button", { type: "button", className: "principal", textContent: "Deshacer", onclick: () => correr(si, false) });
+  const grupos = el("div", { className: "historial-grupos" });
   const zona = el("div", { className: "historial-confirmar" },
     el("p", { textContent: frase(e, tituloDe) }),
-    el("p", { className: "vacio", textContent: `${quienEs(e)} · ${new Date(e.cuando).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}` }),
-    el("div", { className: "botones" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }), si));
+    el("p", { className: "vacio", textContent: `${quienEs(e)} · ${new Date(e.cuando).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}${e.conversacion ? ` · en «${e.conversacion}»` : ""}` }),
+    grupos,
+    el("div", { className: "botones" }, cancelar(), si));
   const d = flotante("¿Deshacer este cambio?", zona);
+
+  // Las otras opciones: en grupo. La de la acción sale solo si la acción tocó más de una cosa.
+  const opcion = (g) => {
+    const b = el("button", { type: "button", className: "historial-grupo", textContent: `Deshacer ${nombreDeGrupo(g)}…`, onclick: () => ocupado(b, () => verGrupo(g)) });
+    return b;
+  };
+  if (e.conversacion) grupos.append(opcion({ conversacion: e.conversacion }));
+  else if (/^(sesion|cliente):/.test(e.quien ?? "")) grupos.append(opcion({ sesion: quienEs(e) }));
+  if (e.tanda != null) db.from("historial").select("id", { count: "exact", head: true }).eq("tanda", e.tanda).eq("archivado", false)
+    .then(({ count, error }) => { if (!error && count > 1) grupos.prepend(opcion({ tanda: e.tanda })); }).catch(() => {});
+  // Al cambiar lo que muestra la ventana, el foco va al título (si no, se pierde con el botón que se borró).
+  const titulo = d.querySelector("h3");
+  titulo.tabIndex = -1;
+  const mostrar = (...hijos) => { zona.replaceChildren(...hijos); titulo.focus(); };
+
+  // Muestra la lista del grupo antes de deshacer, con cuántos cambios y en cuántas cosas.
+  async function verGrupo(g) {
+    let r;
+    try { r = await leerGrupo(g, e); } catch (err) { return avisarError("No se pudo leer el grupo: " + (err?.message ?? err)); }
+    if (r.demasiados) return avisar(`Son más de ${MAXIMO_GRUPO} cambios: deshazlos por partes (filtra por fecha).`);
+    lista = r.entradas; ids = lista.map((x) => x.id); propios = r.propios;
+    titulo.textContent = `¿Deshacer ${nombreDeGrupo(g)}?`;
+    if (!ids.length) {
+      return mostrar(el("p", { textContent: "Todo eso ya estaba deshecho." }), el("div", { className: "botones" }, cancelar()));
+    }
+    const todo = el("button", { type: "button", className: "principal", textContent: `Deshacer ${resumenDeGrupo(lista)}`, onclick: () => correr(todo, false) });
+    mostrar(
+      el("p", { textContent: `Se va a deshacer esto (${resumenDeGrupo(lista)}), del más nuevo al más viejo:` }),
+      listaDe(lista),
+      el("div", { className: "botones" }, cancelar(), todo));
+  }
+  // Una lista corta (50 y «y N más»), que se puede recorrer con el teclado si hay que desplazarla.
+  const listaDe = (xs, texto = (x) => `${frase(x, tituloDe)} · ${horaDe(x.cuando)}`, nombre = "Lo que se va a deshacer") =>
+    el("ul", { className: "historial-conflictos historial-grupo-lista", tabIndex: 0, ariaLabel: nombre },
+      ...xs.slice(0, 50).map((x) => el("li", { textContent: texto(x) })),
+      ...(xs.length > 50 ? [el("li", { textContent: `y ${xs.length - 50} más` })] : []));
+
   // deshacer no devuelve el canal ni la cuenta de cada conflicto: se leen, para decir bien quién fue.
   async function completar(conflictos) {
-    const { data } = await db.from("historial").select("id, autor_id, quien, canal").in("id", conflictos.map((c) => c.id));
-    const por = new Map((data ?? []).map((f) => [f.id, f]));
+    const ids = conflictos.map((c) => c.id), por = new Map();
+    for (let i = 0; i < ids.length; i += 200) {
+      const { data, error } = await db.from("historial").select("id, autor_id, quien, canal").in("id", ids.slice(i, i + 200));
+      if (error) break; // sin esto se muestra igual, con lo que trajo deshacer
+      for (const f of data) por.set(f.id, f);
+    }
     return { conflictos: conflictos.map((c) => ({ ...c, ...por.get(c.id) })) };
   }
   function mostrarConflicto(r) {
     const igual = el("button", { type: "button", className: "peligro", textContent: "Deshacer igual", onclick: () => correr(igual, true) });
-    zona.replaceChildren(
-      el("p", { textContent: "Alguien cambió esto después. Si lo deshaces igual, se pierde lo que cambió:" }),
-      el("ul", { className: "historial-conflictos" }, ...r.conflictos.map((c) =>
-        el("li", {}, `${quienEs(c)} ${describir(c, tituloDe).verbo} «${c.titulo ?? "algo"}» · ${horaDe(c.cuando)}`))),
-      el("div", { className: "botones" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }), igual));
+    // En un grupo: deshacer solo lo que nadie tocó después, sin pisar lo de los demás.
+    const resto = ids.length > 1 ? sinLoQueChoca(lista, r.conflictos) : [];
+    const sinChoque = resto.length ? el("button", { type: "button", className: "principal", textContent: `Deshacer solo el resto (${resumenDeGrupo(resto)})`,
+      onclick: () => correr(sinChoque, false, resto.map((x) => x.id)) }) : "";
+    mostrar(
+      el("p", { textContent: ids.length > 1
+        ? "Alguien cambió algunas de estas cosas después. Puedes deshacer solo lo demás, o todo igual (se pierde lo que cambiaron):"
+        : "Alguien cambió esto después. Si lo deshaces igual, se pierde lo que cambió:" }),
+      listaDe(r.conflictos, (c) => `${quienEs(c)} ${describir(c, tituloDe).verbo} «${c.titulo ?? "algo"}» · ${horaDe(c.cuando)}`, "Lo que cambiaron después"),
+      el("div", { className: "botones" }, cancelar(), igual, sinChoque));
   }
 }
 
@@ -96,7 +208,8 @@ function fila(e, { alCambiar, conDia = false, enFicha = false }) {
   const objeto = !enFicha && datos.nodo.has(e.nodo_id) && e.tabla !== "disposiciones"
     ? el("button", { type: "button", className: "historial-cosa", textContent: `«${d.objeto}»`, onclick: () => irA("historial", { nodo: e.nodo_id }) })
     : el("span", { className: "historial-cosa", textContent: `«${d.objeto}»` });
-  const detalle = [...cambios.slice(0, 3), ...(cambios.length > 3 ? [`y ${cambios.length - 3} más`] : [])].join(" · ");
+  const detalle = [...cambios.slice(0, 3), ...(cambios.length > 3 ? [`y ${cambios.length - 3} más`] : []),
+    ...(e.conversacion ? [`en «${e.conversacion}»`] : [])].join(" · ");
   const cuando = conDia ? new Date(e.cuando).toLocaleDateString("es-CL", { day: "numeric", month: "short" }).replace(".", "") + " " + horaDe(e.cuando) : horaDe(e.cuando);
   return el("li", { className: "historial-fila" },
     el("span", { className: "historial-icono" }, icono(ICONO_DE_ACCION[e.accion] ?? "reloj")),

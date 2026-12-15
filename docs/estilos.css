@@ -3855,3 +3855,8 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .historial-confirmar p, .historial-nombre p { margin: 0; }
 .historial-conflictos { margin: 0; padding-left: var(--espacio-5); color: var(--suave); font-size: var(--letra-s); }
 .historial-confirmar .botones, .historial-nombre .botones { display: flex; justify-content: flex-end; gap: var(--espacio-2); }
+/* Paso 282: deshacer en grupo (opciones y lista previa). */
+.historial-grupos { display: flex; flex-direction: column; align-items: flex-start; gap: var(--espacio-1); }
+.historial-grupos:empty { display: none; }
+.historial-grupo { background: none; border: 0; padding: 0; color: var(--acento); font-size: var(--letra-s); cursor: pointer; text-align: left; }
+.historial-grupo-lista { max-height: 40vh; overflow-y: auto; }

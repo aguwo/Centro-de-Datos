@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   valorCorto, queCambio, describir, frase, sesionDelToken, nombreDeQuien, sePuedeNombrar, limpiarNombre,
   nombreDelDia, agruparPorDia, categoriaDe, resultadoDeDeshacer,
+  sesionDeTrabajo, paraDeshacer, estanDeshechos, conflictosReales, borradoConClave, sinLoQueChoca, resumenDeGrupo, nombreDeGrupo,
 } from "../docs/js/historial-datos.js";
 
 test("valorCorto: vacío, sí/no, fechas sin hora y textos largos cortados", () => {
@@ -94,4 +95,73 @@ test("resultadoDeDeshacer: conflicto, listo y avisos", () => {
   assert.match(r.texto, /^Listo, se deshizo\. «Clave»: no vuelve propiedades/);
   assert.equal(resultadoDeDeshacer({ ok: true, deshechos: 0, saltados: [{ titulo: "X", motivo: "ya existe" }] }).texto, "No había nada que deshacer. «X» ya estaba de vuelta");
   assert.equal(resultadoDeDeshacer(null).ok, false);
+});
+
+// Paso 282: deshacer en grupo.
+const t = (min) => new Date(Date.UTC(2026, 11, 15, 12, 0) + min * 60000).toISOString();
+test("sesionDeTrabajo: el mismo quién sin pausas de más de 30 minutos, hacia atrás y hacia adelante", () => {
+  const es = [
+    { id: 1, quien: "cliente:a", cuando: t(0) },
+    { id: 2, quien: "cliente:a", cuando: t(50) },   // pausa de 50: empieza otra sesión
+    { id: 3, quien: "sesion:b", cuando: t(55) },    // otro quién: no cuenta ni corta
+    { id: 4, quien: "cliente:a", cuando: t(70) },
+    { id: 5, quien: "cliente:a", cuando: t(100) },  // 30 justos: sigue
+    { id: 6, quien: "cliente:a", cuando: t(200) },
+  ];
+  assert.deepEqual(sesionDeTrabajo(es, es[3]).map((e) => e.id), [2, 4, 5]);
+  assert.deepEqual(sesionDeTrabajo(es, es[0]).map((e) => e.id), [1]);
+  assert.deepEqual(sesionDeTrabajo(es, es[5]).map((e) => e.id), [6]);
+  assert.deepEqual(sesionDeTrabajo(es, { id: 99, quien: "cliente:a" }), []);
+});
+
+test("paraDeshacer: sin lo ya deshecho ni los deshacer, del más nuevo al más viejo", () => {
+  const es = [{ id: 1 }, { id: 2 }, { id: 3 }, { id: 4, deshace: 2 }, { id: 5 }];
+  assert.deepEqual(paraDeshacer(es).map((e) => e.id), [5, 3, 1]);
+  // 5 lo deshizo un cambio de fuera del grupo
+  assert.deepEqual(paraDeshacer(es, [{ id: 9, deshace: 5 }]).map((e) => e.id), [3, 1]);
+  assert.deepEqual(paraDeshacer([]), []);
+});
+
+test("estanDeshechos: un rehacer (deshacer el deshacer) deja el cambio aplicado otra vez", () => {
+  const es = [{ id: 10 }, { id: 11 }];
+  // 12 deshizo 10; 13 deshizo 12 (rehacer): 10 vuelve a estar aplicado y 12 queda deshecho
+  const fuera = estanDeshechos(es, [{ id: 12, deshace: 10 }, { id: 13, deshace: 12 }]);
+  assert.equal(fuera.has(10), false);
+  assert.equal(fuera.has(12), true);
+  assert.deepEqual(paraDeshacer(es, [{ id: 12, deshace: 10 }, { id: 13, deshace: 12 }]).map((e) => e.id), [11, 10]);
+  // y un tercer deshacer (14 deshace 13) lo vuelve a dejar deshecho
+  assert.deepEqual(paraDeshacer(es, [{ id: 12, deshace: 10 }, { id: 13, deshace: 12 }, { id: 14, deshace: 13 }]).map((e) => e.id), [11]);
+});
+
+test("conflictosReales: lo del propio grupo (ya deshecho o sus deshacer) no es de otro", () => {
+  // fila X: el grupo editó 10 y 11; 11 se deshizo con 12. Al deshacer [10], deshacer() avisa de 11 y 12, y de 20 (otro)
+  const conflictos = [{ id: 11, tabla: "nodos", fila: "x" }, { id: 12, tabla: "nodos", fila: "x" }, { id: 20, tabla: "nodos", fila: "y" }];
+  assert.deepEqual(conflictosReales(conflictos, new Set([10, 11, 12])).map((c) => c.id), [20]);
+  assert.deepEqual(conflictosReales(undefined, new Set()), []);
+});
+
+test("borradoConClave: solo un borrado cuyo antes tiene un campo tapado", () => {
+  assert.equal(borradoConClave({ antes: { contenido: "[clave quitada]" }, despues: null, tapados: ["contenido"] }), true);
+  assert.equal(borradoConClave({ antes: { titulo: "a" }, despues: null, tapados: ["contenido"] }), false);
+  assert.equal(borradoConClave({ antes: { contenido: "x" }, despues: { contenido: "y" }, tapados: ["contenido"] }), false);
+  assert.equal(borradoConClave({ antes: null, despues: { titulo: "a" } }), false);
+});
+
+test("sinLoQueChoca: saca todos los cambios de una fila que alguien tocó después", () => {
+  const es = [
+    { id: 1, tabla: "nodos", fila: "a" }, { id: 2, tabla: "nodos", fila: "b" },
+    { id: 3, tabla: "nodos", fila: "a" }, { id: 4, tabla: "conexiones", fila: "a" },
+  ];
+  assert.deepEqual(sinLoQueChoca(es, [{ id: 9, tabla: "nodos", fila: "a" }]).map((e) => e.id), [2, 4]);
+  assert.deepEqual(sinLoQueChoca(es, []).map((e) => e.id), [1, 2, 3, 4]);
+  assert.deepEqual(sinLoQueChoca(es, undefined).length, 4);
+});
+
+test("resumenDeGrupo y nombreDeGrupo: textos de la pregunta", () => {
+  assert.equal(resumenDeGrupo([{ nodo_id: "x" }]), "1 cambio");
+  assert.equal(resumenDeGrupo([{ nodo_id: "x" }, { nodo_id: "x" }]), "2 cambios");
+  assert.equal(resumenDeGrupo([{ nodo_id: "x" }, { nodo_id: "y" }, { tabla: "disposiciones", fila: "hoy" }]), "3 cambios en 3 cosas");
+  assert.equal(nombreDeGrupo({ conversacion: "brief-15" }), "toda la conversación «brief-15»");
+  assert.equal(nombreDeGrupo({ tanda: 123 }), "toda esta acción");
+  assert.equal(nombreDeGrupo({ sesion: "Claude" }), "todo lo de esa sesión de trabajo (Claude)");
 });
