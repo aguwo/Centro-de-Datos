@@ -3,9 +3,11 @@
 // el agente nunca puede leer ni escribir datos de otra persona.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { aplicarReemplazos } from "./reemplazos.ts";
-import type { FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
+import type { EntradaHistorial, FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
 
-const COLUMNAS = "id, titulo, contenido, estado, fecha, props, archivado, padre_id, compartido_en, tipos!inner(clave)";
+// Paso 280: actualizado_en, editado_quien y ediciones (0049) salen como `ultima_edicion` en ver_nodo y buscar_nodos.
+const COLUMNAS = "id, titulo, contenido, estado, fecha, props, archivado, padre_id, compartido_en, actualizado_en, editado_quien, ediciones, tipos!inner(clave)";
+const COLUMNAS_HISTORIAL = "id, cuando, quien, canal, conversacion, tanda, tabla, fila, nodo_id, otro_id, titulo, accion, antes, despues, deshace";
 const COLUMNAS_TIPO = "clave, nombre, modulo, orden, color, contiene, propiedades, conexiones";
 
 // Paso 156: lo que está en un proyecto compartido sale marcado «compartido»: puede haberlo escrito otra persona.
@@ -21,7 +23,13 @@ function revisar<T>(r: { data: T; error: { message: string } | null }): T {
 
 // usuario: el id de quien llama. Hace falta solo para crear tipos, porque en tipos un dueño vacío
 // significa "plantilla para todos" (en las demás tablas el dueño se pone solo).
-export function crearRepositorio(db: SupabaseClient, usuario: string): Repositorio {
+// clienteConConversacion (paso 280): otro cliente igual, que además manda x-centro-conversacion; lo que se escriba
+// con él queda en el historial con esa conversación.
+export function crearRepositorio(
+  db: SupabaseClient,
+  usuario: string,
+  clienteConConversacion?: (conversacion: string) => SupabaseClient,
+): Repositorio {
   async function idDeTipo(clave: string): Promise<string> {
     // Si el usuario tiene su propia versión del tipo, gana sobre la plantilla global.
     const filas = revisar(
@@ -208,6 +216,40 @@ export function crearRepositorio(db: SupabaseClient, usuario: string): Repositor
     async borrarRegistro(id) {
       return (revisar(await db.from("registros").delete().eq("id", id).select("id")) ?? []).length > 0;
     },
+
+    async historial({ nodo, desde, hasta, quien, conversacion, archivados = false, limite }) {
+      let q = db.from("historial").select(COLUMNAS_HISTORIAL);
+      if (!archivados) q = q.eq("archivado", false);
+      if (nodo) q = q.or(`nodo_id.eq.${nodo},otro_id.eq.${nodo}`); // también sus conexiones y registros
+      if (desde) q = q.gte("cuando", desde);
+      if (hasta) q = q.lt("cuando", hasta);
+      if (quien) q = q.eq("quien", quien);
+      if (conversacion) q = q.eq("conversacion", conversacion);
+      return (revisar(await q.order("id", { ascending: false }).limit(limite)) ?? []) as EntradaHistorial[];
+    },
+
+    async nombresQuien() {
+      const filas = revisar(await db.from("historial_nombres").select("quien, nombre")) ?? [];
+      return new Map((filas as any[]).map((f) => [f.quien, f.nombre]));
+    },
+
+    async rutas(ids) {
+      const rutas = new Map<string, string>();
+      // De a 100: muchos ids en un `in` alargan demasiado la URL.
+      for (let i = 0; i < ids.length; i += 100) {
+        const filas = revisar(await db.from("arbol").select("id, ruta").in("id", ids.slice(i, i + 100))) ?? [];
+        for (const f of filas as any[]) rutas.set(f.id, f.ruta);
+      }
+      return rutas;
+    },
+
+    async marcarAbierto(id) {
+      revisar(await db.rpc("marcar_abierto", { nodo: id }));
+    },
+
+    ...(clienteConConversacion
+      ? { conConversacion: (c: string) => crearRepositorio(clienteConConversacion(c), usuario) }
+      : {}),
 
     async guardarTipo({ clave, ...cambios }) {
       const filas = revisar(await db.from("tipos").select("id, owner_id, " + COLUMNAS_TIPO).eq("clave", clave)) ?? [];

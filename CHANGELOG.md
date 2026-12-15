@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 279, desde el 8 de diciembre de 2026.
+Pasos 242 a 280, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.38 · 15 de diciembre de 2026 · Historial en el conector MCP
+
+- Las IA conectadas al Centro (Martita, Claude) tienen dos herramientas nuevas: `ver_historial` (qué cambió en una cosa o en unos días: cuándo, quién, por dónde, en qué conversación, y el antes y el después) y `que_cambio` (un resumen corto de lo que cambió un día, por quién y por tema, para el brief de la mañana).
+- Al leer o buscar algo, cada cosa dice cuándo y quién la editó por última vez, y cuántas veces se ha cambiado. Al abrir algo se anota la última vez que se abrió (no cuenta como cambio).
+- Las herramientas que escriben aceptan un dato opcional, la conversación, que queda en el historial: así después se podrá deshacer todo lo de una conversación.
+- Lo que hace Martita por el conector ya no queda «sin canal»: sale como «mcp».
+- Hay que publicar el agente a mano (`supabase functions deploy mcp`), solo con el sí de Agustín y después de unir el PR.
 
 ### v0.13.37 · 15 de diciembre de 2026 · Historial de cambios: la base anota sola cada cambio (SQL 0049)
 
