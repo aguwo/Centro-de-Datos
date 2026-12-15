@@ -99,6 +99,8 @@ export function nombreDeQuien(e, { nombres = new Map(), miSesion = null, yo = nu
   const [clase, id = ""] = e.quien.split(":");
   if (clase === "sesion" && miSesion && id === miSesion) return "Esta sesión";
   if (clase === "sesion" && e.canal === "web") return "Web · " + id.slice(0, 6);
+  // Paso 283: la última edición de un nodo no guarda el canal (canal sin poner): no se supone que fue el conector.
+  if (clase === "sesion" && e.canal === undefined) return "Sesión · " + id.slice(0, 6);
   return "IA por el conector · " + id.slice(0, 6);
 }
 // ¿Se le puede poner nombre? Solo a una sesión o cliente tuyo (no a otra cuenta ni al sistema).
