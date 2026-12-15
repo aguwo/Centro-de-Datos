@@ -10,7 +10,7 @@ import {
 } from "./historial-datos.js";
 
 const POR_VEZ = 100;
-const COLUMNAS = "id, autor_id, quien, canal, cuando, tabla, fila, nodo_id, otro_id, titulo, accion, antes, despues, tapados";
+const COLUMNAS = "id, autor_id, quien, canal, cuando, tabla, fila, nodo_id, otro_id, titulo, accion, antes, despues, tapados, deshace";
 
 // Los nombres que le pusiste a cada quién (historial_nombres) y tu sesión de ahora: se leen una vez y se comparten.
 let nombres = new Map(), miSesion = null, nombresListos = null;
@@ -112,8 +112,7 @@ export function historial(v, ctx) {
   const lista = el("div", { className: "historial-lista" });
   lista.setAttribute("aria-live", "polite");
   const mas = el("button", { type: "button", className: "historial-mas", textContent: "Cargar más", onclick: () => ocupado(mas, () => cargar(true)) });
-  v.append(el("header", { className: "historial-cabeza" }, el("h2", { textContent: "Historial" }),
-    el("p", { className: "vacio", textContent: "Todo lo que cambió en tu centro, quién lo hizo y desde dónde." })), filtros, lista, mas);
+  v.append(el("p", { className: "historial-cabeza", textContent: "Todo lo que cambió en tu centro, quién lo hizo y desde dónde." }), filtros, lista, mas);
 
   async function cargar(seguir = false) {
     const vez = ++leyendo;

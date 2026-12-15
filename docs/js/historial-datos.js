@@ -68,6 +68,8 @@ export function describir(e, tituloDe = () => null) {
     const verbo = e.accion === "editar" ? "editó la conexión de" : VERBOS[e.accion] ?? e.accion;
     return { verbo, objeto: titulo, con: otro + rel };
   }
+  // Un cambio que deshizo otro (columna deshace): se dice así, no «editó».
+  if (e.deshace) return { verbo: "deshizo un cambio en", objeto: titulo };
   return { verbo: VERBOS[e.accion] ?? e.accion, objeto: titulo };
 }
 

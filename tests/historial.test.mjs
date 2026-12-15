@@ -34,6 +34,7 @@ test("describir: verbo según la acción y la tabla", () => {
   const c = describir({ tabla: "conexiones", accion: "conectar", titulo: "Pan", nodo_id: "n1", otro_id: "n2", despues: { relacion: "va_con" } },
     (id) => titulos[id] ?? null);
   assert.deepEqual(c, { verbo: "conectó", objeto: "Pan", con: "Leche (va con)" });
+  assert.equal(describir({ tabla: "nodos", accion: "editar", titulo: "Pan", deshace: 7 }).verbo, "deshizo un cambio en");
   assert.equal(describir({ tabla: "nodos", accion: "borrar", titulo: null, nodo_id: "x" }).objeto, "algo que ya no existe");
   assert.equal(frase({ tabla: "nodos", accion: "editar", titulo: "Pan", antes: { estado: "Por hacer" }, despues: { estado: "Hecho" } }),
     "Editó «Pan»: estado: Por hacer → Hecho");
