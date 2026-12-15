@@ -136,7 +136,7 @@ export const PASOS = [
     },
   },
   {
-    titulo: "Notas", pregunta: "¿Salió alguna de estas notas? (en EV@ o en el portal)",
+    titulo: "Notas", pregunta: "¿Salió alguna de estas notas?",
     cosas: (d) => datos.nodos.filter((e) => e.tipos.clave === "evento" && !e.props?.repite && ramoDe(e) && typeof e.props?.nota !== "number"
       && dia(e.fecha) <= d && dia(e.fecha) > sumarDias(d, -NOTAS)).sort(porFecha),
     fila: (e, { listo }) => {

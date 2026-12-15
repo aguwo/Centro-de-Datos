@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.36",
+    "fecha": "2026-12-14",
+    "titulo": "Sin lo del portal y EV@",
+    "texto": "Se saca de la web todo lo que tenía que ver con el portal de la U y EV@. Más adelante habrá un conector más limpio que sirva para todo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.35",
     "fecha": "2026-12-14",
     "titulo": "Páginas con lo que tenía la Universidad: asistencia, lista por cuándo y «¿y si me saco…?»",
