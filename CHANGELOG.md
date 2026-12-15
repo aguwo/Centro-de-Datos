@@ -10,9 +10,18 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 278, desde el 8 de diciembre de 2026.
+Pasos 242 a 279, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.37 · 15 de diciembre de 2026 · Historial de cambios: la base anota sola cada cambio (SQL 0049)
+
+- Empieza el historial de cambios (Etapa C · Memoria del Centro): la base anota sola cada vez que se crea, cambia, archiva, conecta o borra algo (nodos, conexiones, registros y páginas), venga de la web, de Martita o de otra IA.
+- Guarda quién (la sesión o el cliente que lo hizo; se les pondrá nombre en la web), por dónde, en qué conversación si se sabe, y el antes y el después solo de lo que cambió. Antes de guardar tapa lo que parezca clave, token o contraseña.
+- Cada nodo suma datos propios que se llenan solos: quién y por dónde se creó, quién lo editó por última vez, cuántas veces se cambió, cuándo se archivó y cuándo se abrió por última vez (abrir no cuenta como cambio).
+- Ya se puede deshacer desde la base (uno o un grupo, avisando si alguien lo cambió después); lo de más de 6 meses se archiva, no se borra, y «olvidar» sí borra.
+- Todavía no se ve: la vista Historial, el deshacer en la web y las herramientas del MCP llegan en los pasos 280 a 283.
+- **SQL 0049**: se aplica solo cuando Agustín lo pida, después de unir el PR.
 
 ### v0.13.36 · 14 de diciembre de 2026 · Sin lo del portal y EV@
 

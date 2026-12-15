@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.37",
+    "fecha": "2026-12-15",
+    "titulo": "Historial de cambios: la base anota sola cada cambio (SQL 0049)",
+    "texto": "Primer paso del historial de cambios: desde ahora la base anota sola cada cosa que se crea, cambia, archiva, conecta o borra en tu Centro (quién, cuándo, por dónde y el antes y el después, con las claves tapadas). Todavía no se ve en la web: la vista Historial y el botón para deshacer llegan en los próximos pasos.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.36",
     "fecha": "2026-12-14",
     "titulo": "Sin lo del portal y EV@",
