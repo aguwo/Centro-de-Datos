@@ -217,8 +217,8 @@ export function crearRepositorio(
       return (revisar(await db.from("registros").delete().eq("id", id).select("id")) ?? []).length > 0;
     },
 
-    async historial({ nodo, desde, hasta, quien, conversacion, archivados = false, limite }) {
-      let q = db.from("historial").select(COLUMNAS_HISTORIAL);
+    async historial({ nodo, desde, hasta, quien, conversacion, archivados = false, limite, liviano = false }) {
+      let q = db.from("historial").select(liviano ? COLUMNAS_HISTORIAL.replace(", antes, despues", "") : COLUMNAS_HISTORIAL);
       if (!archivados) q = q.eq("archivado", false);
       if (nodo) q = q.or(`nodo_id.eq.${nodo},otro_id.eq.${nodo}`); // también sus conexiones y registros
       if (desde) q = q.gte("cuando", desde);

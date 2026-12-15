@@ -561,6 +561,14 @@ const entrada = (e: Partial<EntradaHistorial>): EntradaHistorial => ({
 test("inicioDelDia: medianoche de Chile en UTC, en verano y en invierno", () => {
   assert.equal(inicioDelDia("2026-12-15"), "2026-12-15T03:00:00.000Z"); // verano: UTC-3
   assert.equal(inicioDelDia("2026-07-15"), "2026-07-15T04:00:00.000Z"); // invierno: UTC-4
+  // Dwight, paso 280: el día que se adelanta el reloj (primer domingo de septiembre) la 00:00 no existe: empieza a la 01:00.
+  assert.equal(inicioDelDia("2026-09-06"), "2026-09-06T04:00:00.000Z");
+  assert.equal(inicioDelDia("2026-09-05"), "2026-09-05T04:00:00.000Z");
+  assert.equal(inicioDelDia("2026-09-07"), "2026-09-07T03:00:00.000Z");
+  assert.equal(inicioDelDia("2027-09-05"), "2027-09-05T04:00:00.000Z");
+  // El día que se atrasa (primer domingo de abril): el sábado todavía es UTC-3; el domingo ya UTC-4.
+  assert.equal(inicioDelDia("2026-04-04"), "2026-04-04T03:00:00.000Z");
+  assert.equal(inicioDelDia("2026-04-05"), "2026-04-05T04:00:00.000Z");
   // Días del cambio de hora: el comienzo del día siguiente siempre es después, con 23 a 25 horas entre medio.
   for (const d of ["2026-04-04", "2026-04-05", "2026-09-05", "2026-09-06", "2027-04-03", "2027-09-04"]) {
     const sig = new Date(d + "T12:00:00Z"); sig.setUTCDate(sig.getUTCDate() + 1);
@@ -673,7 +681,7 @@ test("que_cambio agrupa por quién y por tema, corto", async () => {
   );
   const r = await herramienta(repo, "que_cambio", { fecha: "2026-12-15" });
   assert.equal(r.cambios, 5);
-  assert.deepEqual(repo.pedidosHistorial.at(-1), { desde: "2026-12-15T03:00:00.000Z", hasta: "2026-12-16T03:00:00.000Z", limite: 2000 });
+  assert.deepEqual(repo.pedidosHistorial.at(-1), { desde: "2026-12-15T03:00:00.000Z", hasta: "2026-12-16T03:00:00.000Z", limite: 1000, liviano: true });
   const [martita, otro] = r.por_quien;
   assert.equal(martita.quien, "Martita");
   assert.equal(martita.cambios, 3);

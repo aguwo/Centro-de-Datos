@@ -44,6 +44,7 @@ export type EntradaHistorial = {
 
 export type FiltroHistorial = {
   nodo?: string; desde?: string; hasta?: string; quien?: string; conversacion?: string; archivados?: boolean; limite: number;
+  liviano?: boolean; // sin antes ni después
 };
 
 /** Paso 219: ~300 caracteres del contenido: el trozo alrededor de lo buscado si aparece, si no el comienzo. */
@@ -79,20 +80,13 @@ export function horaChile(iso: string): string {
   return new Date(iso).toLocaleString("sv-SE", { timeZone: ZONA, hour12: false }).slice(0, 16);
 }
 
-/** Paso 280: cuántos minutos le suma Chile a UTC en ese instante (-180 en verano, -240 en invierno). */
-function desfase(ms: number): number {
-  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", {
-    timeZone: ZONA, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
-  }).formatToParts(new Date(ms)).map((x) => [x.type, x.value]));
-  const local = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute);
-  return Math.round((local - Math.floor(ms / 60_000) * 60_000) / 60_000);
-}
-
-/** Paso 280: el instante (UTC) en que empieza ese día en Chile. Con el cambio de hora el desfase cambia: se calcula dos veces. */
+/**
+ * Paso 280: el instante (UTC) en que empieza ese día en Chile (UTC-3 o UTC-4). Se prueban las dos y gana la primera
+ * que ya cae en ese día: el día en que se adelanta el reloj la 00:00 no existe y el día empieza a la 01:00.
+ */
 export function inicioDelDia(dia: string): string {
   const medianoche = Date.parse(dia + "T00:00:00Z");
-  let t = medianoche - desfase(medianoche) * 60_000;
-  t = medianoche - desfase(t) * 60_000;
+  const t = [3, 4].map((h) => medianoche + h * 36e5).find((x) => hoy(new Date(x)) === dia) ?? medianoche + 4 * 36e5;
   return new Date(t).toISOString();
 }
 
@@ -951,8 +945,8 @@ export const HERRAMIENTAS: Herramienta[] = [
       type: "object",
       properties: {
         id: { ...texto, description: "El nodo (id o id corto)" },
-        desde: { ...texto, description: "YYYY-MM-DD, incluido" },
-        hasta: { ...texto, description: "YYYY-MM-DD, incluido" },
+        desde: { ...texto, description: "YYYY-MM-DD (con guiones), incluido" },
+        hasta: { ...texto, description: "YYYY-MM-DD (con guiones), incluido" },
         quien: { ...texto, description: "Solo los de quien (como sale en el historial, ej. 'sesion:…' o 'cliente:…')" },
         en_conversacion: { ...texto, description: "Solo lo hecho en esa conversación" },
         archivados: { type: "boolean", default: false, description: "Incluir lo de hace más de 6 meses (archivado)" },
@@ -998,8 +992,9 @@ export const HERRAMIENTAS: Herramienta[] = [
     ejecutar: async (repo, a) => {
       const fecha = a.fecha ?? sumarDias(hoy(), -1);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new ErrorHerramienta("fecha debe ser YYYY-MM-DD.");
-      const TOPE = 2000;
-      const filas = await repo.historial({ desde: inicioDelDia(fecha), hasta: inicioDelDia(sumarDias(fecha, 1)), limite: TOPE });
+      const TOPE = 1000; // el máximo de filas que devuelve PostgREST por defecto
+      // liviano: sin antes ni después (cada edición de una nota la guarda entera dos veces).
+      const filas = await repo.historial({ desde: inicioDelDia(fecha), hasta: inicioDelDia(sumarDias(fecha, 1)), limite: TOPE, liviano: true });
       if (!filas.length) return { fecha, cambios: 0, resumen: "No cambió nada ese día." };
       const ids = [...new Set(filas.map((f) => f.nodo_id).filter((x): x is string => !!x))];
       const [nombres, rutas] = await Promise.all([nombresPara(repo, filas.map((f) => f.quien)), repo.rutas(ids)]);
