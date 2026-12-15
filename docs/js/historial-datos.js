@@ -173,12 +173,45 @@ export function sesionDeTrabajo(entradas, e, pausaMin = PAUSA_MINUTOS) {
   return mias.slice(ini, fin + 1);
 }
 
-// Lo que de verdad hay que deshacer de un grupo: sin los cambios que ya se deshicieron (yaDeshechos: ids que algún
-// otro cambio deshizo) ni los que son ellos mismos un deshacer (se anulan con lo que deshicieron). Del más nuevo al más viejo.
-export function paraDeshacer(entradas, yaDeshechos = new Set()) {
-  const deshechos = new Set(yaDeshechos);
-  for (const e of entradas) if (e.deshace) deshechos.add(e.deshace);
-  return entradas.filter((e) => !e.deshace && !deshechos.has(e.id)).sort((a, b) => b.id - a.id);
+// Los ids que de verdad están deshechos: X lo está si algún cambio que deshace a X sigue en pie (no lo deshizo a su
+// vez otro). Así un «rehacer» (deshacer el deshacer) vuelve a dejar a X aplicado. deshaces: los cambios con `deshace`
+// que apuntan a estas entradas (y a los que las deshicieron, en cadena).
+export function estanDeshechos(entradas, deshaces = []) {
+  const porObjetivo = new Map();
+  for (const u of [...entradas, ...deshaces]) if (u.deshace != null) {
+    if (!porObjetivo.has(u.deshace)) porObjetivo.set(u.deshace, []);
+    porObjetivo.get(u.deshace).push(u);
+  }
+  const memo = new Map();
+  const deshecho = (id, vistos = new Set()) => {
+    if (memo.has(id)) return memo.get(id);
+    if (vistos.has(id)) return false;
+    vistos.add(id);
+    const r = (porObjetivo.get(id) ?? []).some((u) => !deshecho(u.id, vistos));
+    memo.set(id, r);
+    return r;
+  };
+  const fuera = new Set();
+  for (const id of new Set([...entradas, ...deshaces].map((x) => x.id))) if (deshecho(id)) fuera.add(id);
+  return fuera;
+}
+
+// Lo que de verdad hay que deshacer de un grupo: sin los cambios que ya están deshechos ni los que son ellos mismos
+// un deshacer (se anulan con lo que deshicieron). Del más nuevo al más viejo.
+export function paraDeshacer(entradas, deshaces = []) {
+  const fuera = estanDeshechos(entradas, deshaces);
+  return entradas.filter((e) => e.deshace == null && !fuera.has(e.id)).sort((a, b) => b.id - a.id);
+}
+
+// Los conflictos que de verdad son de otro: deshacer() avisa de todo cambio posterior a la misma fila que no se
+// manda, y eso incluye lo del propio grupo que se dejó fuera (lo ya deshecho y los deshacer). propios: esos ids.
+export function conflictosReales(conflictos, propios) {
+  return (conflictos ?? []).filter((c) => !propios.has(c.id));
+}
+
+// Un borrado con claves tapadas: deshacer() solo lo devuelve si se fuerza (y volvería con «[clave quitada]»).
+export function borradoConClave(e) {
+  return e.despues == null && e.antes != null && (e.tapados ?? []).some((t) => Object.hasOwn(e.antes, t));
 }
 
 // Saca del grupo lo que choca: los cambios a una fila que alguien cambió después (la lista de conflictos de deshacer).
