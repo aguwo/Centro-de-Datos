@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 281, desde el 8 de diciembre de 2026.
+Pasos 242 a 282, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.40 · 15 de diciembre de 2026 · Deshacer en grupo
+
+- Al deshacer un cambio del **Historial**, la misma ventana ofrece deshacer en grupo: **toda la conversación** (lo que una IA hizo en una conversación, o una vuelta del bibliotecario), **toda esta acción** (por ejemplo, borrar algo junto con sus conexiones) o, si la IA no mandó conversación, **toda la sesión de trabajo** (lo que hizo ese mismo quién sin pausas de más de 30 minutos).
+- Antes muestra la lista de lo que se va a deshacer («12 cambios en 5 cosas») y pide confirmar. Lo que ya se había deshecho no se repite.
+- Si alguien cambió después alguna de esas cosas, avisa con la lista y deja elegir: **deshacer solo el resto** (sin pisar lo de los demás) o deshacer igual.
+- Cada cambio dice en qué conversación se hizo. Sin SQL: usa la misma RPC `deshacer` (hasta 2000 cambios de una vez).
 
 ### v0.13.39 · 15 de diciembre de 2026 · Historial de cambios en la web
 

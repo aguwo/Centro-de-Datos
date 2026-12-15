@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.40",
+    "fecha": "2026-12-15",
+    "titulo": "Deshacer en grupo",
+    "texto": "En el Historial, al deshacer un cambio ahora puedes deshacer de una vez todo lo de esa conversación, esa acción o esa sesión de trabajo. Antes te muestra la lista, y si alguien cambió algo después te deja deshacer solo lo demás.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.39",
     "fecha": "2026-12-15",
     "titulo": "Historial de cambios en la web",

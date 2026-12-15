@@ -154,3 +154,51 @@ export function resultadoDeDeshacer(r) {
   const hecho = r.deshechos > 0 ? "Listo, se deshizo." : "No había nada que deshacer.";
   return { ok: true, texto: [hecho, ...avisos].join(" "), avisos };
 }
+
+// Paso 282: deshacer en grupo. Un grupo es todo lo de una conversación (o una vuelta del bibliotecario: manda su
+// conversación), todo lo de una misma acción (la tanda: borrar algo con sus conexiones) o, si la IA no mandó
+// conversación, una «sesión de trabajo»: lo que hizo ese mismo quién sin pausas de más de PAUSA_MINUTOS.
+export const PAUSA_MINUTOS = 30;
+export const MAXIMO_GRUPO = 2000; // lo que acepta deshacer() de una vez
+
+// La sesión de trabajo de e: entre las entradas de su mismo quién, las que están pegadas a e (sin una pausa mayor).
+export function sesionDeTrabajo(entradas, e, pausaMin = PAUSA_MINUTOS) {
+  const mias = entradas.filter((x) => x.quien === e.quien).sort((a, b) => a.id - b.id);
+  let i = mias.findIndex((x) => x.id === e.id);
+  if (i < 0) return [];
+  const pausa = pausaMin * 60000, t = (x) => new Date(x.cuando).getTime();
+  let ini = i, fin = i;
+  while (ini > 0 && t(mias[ini]) - t(mias[ini - 1]) <= pausa) ini--;
+  while (fin < mias.length - 1 && t(mias[fin + 1]) - t(mias[fin]) <= pausa) fin++;
+  return mias.slice(ini, fin + 1);
+}
+
+// Lo que de verdad hay que deshacer de un grupo: sin los cambios que ya se deshicieron (yaDeshechos: ids que algún
+// otro cambio deshizo) ni los que son ellos mismos un deshacer (se anulan con lo que deshicieron). Del más nuevo al más viejo.
+export function paraDeshacer(entradas, yaDeshechos = new Set()) {
+  const deshechos = new Set(yaDeshechos);
+  for (const e of entradas) if (e.deshace) deshechos.add(e.deshace);
+  return entradas.filter((e) => !e.deshace && !deshechos.has(e.id)).sort((a, b) => b.id - a.id);
+}
+
+// Saca del grupo lo que choca: los cambios a una fila que alguien cambió después (la lista de conflictos de deshacer).
+export function sinLoQueChoca(entradas, conflictos) {
+  const choca = new Set((conflictos ?? []).map((c) => `${c.tabla}:${c.fila}`));
+  return entradas.filter((e) => !choca.has(`${e.tabla}:${e.fila}`));
+}
+
+// «12 cambios en 5 cosas», para la pregunta.
+export function resumenDeGrupo(entradas) {
+  const n = entradas.length;
+  const cosas = new Set(entradas.map((e) => e.nodo_id ?? `${e.tabla}:${e.fila}`)).size;
+  const c = `${n} ${n === 1 ? "cambio" : "cambios"}`;
+  return cosas > 1 ? `${c} en ${cosas} cosas` : c;
+}
+
+// El nombre del grupo, para el título: { conversacion: "x" } → «toda la conversación «x»»; { tanda } → «toda esta
+// acción»; { sesion: "Claude" } → «todo lo de esa sesión de trabajo (Claude)».
+export function nombreDeGrupo(g) {
+  if (g.conversacion) return `toda la conversación «${g.conversacion}»`;
+  if (g.tanda) return "toda esta acción";
+  return g.sesion ? `todo lo de esa sesión de trabajo (${g.sesion})` : "todo lo de esa sesión de trabajo";
+}
