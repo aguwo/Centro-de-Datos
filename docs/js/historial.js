@@ -23,6 +23,8 @@ function leerNombres(otraVez = false) {
   })();
   return nombresListos;
 }
+// Al salir de la cuenta se olvida lo de esa cuenta (sus nombres, su sesión y lo leído para las fichas).
+export function olvidarHistorial() { nombres = new Map(); miSesion = null; nombresListos = null; enFicha.clear(); }
 const quienEs = (e) => nombreDeQuien(e, { nombres, miSesion, yo: datos.yo, nombreDe });
 const tituloDe = (id) => datos.nodo.get(id)?.titulo ?? null;
 const tipoPorId = (id) => datos.tipos.find((t) => t.id === id)?.clave ?? null;
@@ -57,7 +59,7 @@ function deshacer(e, alTerminar) {
     const { data, error } = await db.rpc("deshacer", { ids: [e.id], forzar });
     if (error) return avisarError("No se pudo deshacer: " + error.message);
     const r = resultadoDeDeshacer(data);
-    if (!r.ok && r.conflicto) return mostrarConflicto(r);
+    if (!r.ok && r.conflicto) return mostrarConflicto(await completar(r.conflictos));
     d.close();
     avisar(r.texto);
     await recargar();
@@ -69,6 +71,12 @@ function deshacer(e, alTerminar) {
     el("p", { className: "vacio", textContent: `${quienEs(e)} · ${new Date(e.cuando).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}` }),
     el("div", { className: "botones" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }), si));
   const d = flotante("¿Deshacer este cambio?", zona);
+  // deshacer no devuelve el canal ni la cuenta de cada conflicto: se leen, para decir bien quién fue.
+  async function completar(conflictos) {
+    const { data } = await db.from("historial").select("id, autor_id, quien, canal").in("id", conflictos.map((c) => c.id));
+    const por = new Map((data ?? []).map((f) => [f.id, f]));
+    return { conflictos: conflictos.map((c) => ({ ...c, ...por.get(c.id) })) };
+  }
   function mostrarConflicto(r) {
     const igual = el("button", { type: "button", className: "peligro", textContent: "Deshacer igual", onclick: () => correr(igual, true) });
     zona.replaceChildren(
@@ -105,7 +113,8 @@ export function historial(v, ctx) {
   const quienes = el("select", { ariaLabel: "Quién", onchange: () => cargar() }, el("option", { value: "", textContent: "Todos" }));
   const desde = el("input", { type: "date", ariaLabel: "Desde", onchange: () => cargar() });
   const hasta = el("input", { type: "date", ariaLabel: "Hasta", onchange: () => cargar() });
-  const tipo = el("select", { ariaLabel: "Categoría", onchange: () => dibujar() }, el("option", { value: "", textContent: "Todo" }));
+  let buscando = 0;
+  const tipo = el("select", { ariaLabel: "Categoría", onchange: () => { buscando = 0; dibujar(); } }, el("option", { value: "", textContent: "Todo" }));
   const chip = el("span", { className: "historial-chip" });
   const etiqueta = (texto, control) => el("label", {}, el("span", { textContent: texto }), control);
   const filtros = el("div", { className: "historial-filtros" }, etiqueta("Quién", quienes), etiqueta("Desde", desde), etiqueta("Hasta", hasta), etiqueta("Categoría", tipo), chip);
@@ -114,7 +123,10 @@ export function historial(v, ctx) {
   const mas = el("button", { type: "button", className: "historial-mas", textContent: "Cargar más", onclick: () => ocupado(mas, () => cargar(true)) });
   v.append(el("p", { className: "historial-cabeza", textContent: "Todo lo que cambió en tu centro, quién lo hizo y desde dónde." }), filtros, lista, mas);
 
+  // cargar(): desde el más nuevo; cargar(true): los que siguen; cargar("nuevos"): solo los que llegaron (sin perder lo cargado).
   async function cargar(seguir = false) {
+    if (seguir === "nuevos" && !entradas.length) seguir = false;
+    if (!seguir) buscando = 0;
     const vez = ++leyendo;
     await leerNombres();
     let q = db.from("historial").select(COLUMNAS).eq("archivado", false).order("id", { ascending: false }).limit(POR_VEZ + 1);
@@ -122,12 +134,18 @@ export function historial(v, ctx) {
     if (desde.value) q = q.gte("cuando", new Date(desde.value + "T00:00").toISOString());
     if (hasta.value) { const h = new Date(hasta.value + "T00:00"); h.setDate(h.getDate() + 1); q = q.lt("cuando", h.toISOString()); }
     if (ctx.nodo) q = q.or(`nodo_id.eq.${ctx.nodo},otro_id.eq.${ctx.nodo}`);
-    if (seguir && entradas.length) q = q.lt("id", entradas.at(-1).id);
+    if (seguir === "nuevos") q = q.gt("id", entradas[0].id);
+    else if (seguir && entradas.length) q = q.lt("id", entradas.at(-1).id);
     const { data, error } = await q;
     if (vez !== leyendo) return;
     if (error) { lista.replaceChildren(el("p", { className: "nada-seccion", textContent: "No se pudo leer el historial: " + error.message })); return; }
-    hayMas = data.length > POR_VEZ;
-    entradas = seguir ? [...entradas, ...data.slice(0, POR_VEZ)] : data.slice(0, POR_VEZ);
+    if (seguir === "nuevos") {
+      if (data.length > POR_VEZ) return cargar(); // llegaron muchos: se empieza de nuevo
+      entradas = [...data, ...entradas];
+    } else {
+      hayMas = data.length > POR_VEZ;
+      entradas = seguir ? [...entradas, ...data.slice(0, POR_VEZ)] : data.slice(0, POR_VEZ);
+    }
     llenarQuienes();
     dibujar();
   }
@@ -152,6 +170,8 @@ export function historial(v, ctx) {
     chip.hidden = !ctx.nodo;
     const salen = tipo.value ? entradas.filter((e) => categoriaDe(e, tipoPorId, claveDeNodo) === tipo.value) : entradas;
     mas.hidden = !hayMas;
+    // La categoría se filtra aquí: si en lo cargado no hay de esa, se traen más solos (hasta 5 veces, 500 cambios).
+    if (tipo.value && salen.length < 10 && hayMas && buscando < 5) { buscando++; cargar(true); }
     if (!salen.length) {
       const filtrado = quienes.value || desde.value || hasta.value || tipo.value || ctx.nodo;
       return lista.replaceChildren(el("p", { className: filtrado ? "vacio" : "vacio entero", textContent: filtrado ? "Nada con estos filtros." : "Todavía no hay cambios. Lo que crees o edites va a aparecer aquí." }));
@@ -168,7 +188,7 @@ export function historial(v, ctx) {
     if (!v.isConnected || !v.checkVisibility()) { pendiente = true; if (!cambioNodo) return; }
     clearTimeout(espera);
     if (cambioNodo || pendiente || !entradas.length) { pendiente = false; return cargar(); }
-    espera = setTimeout(() => cargar(), 400);
+    espera = setTimeout(() => cargar("nuevos"), 400);
   };
 }
 
@@ -177,7 +197,8 @@ export function historial(v, ctx) {
 const enFicha = new Map(); // id -> { marca, entradas, leyendo }
 export function seccionHistorial(n) {
   const caja = el("div", { className: "historial-ficha" });
-  const marca = JSON.stringify([n.titulo, n.estado, n.fecha, n.padre_id, n.props, (n.contenido ?? "").length]);
+  // Cada recarga de datos (escribiste algo, o llegó un cambio de otro lado) trae un datos.todos nuevo: se vuelve a leer.
+  const marca = datos.todos;
   let g = enFicha.get(n.id);
   if (!g || g.marca !== marca) {
     g = { marca, entradas: null, leyendo: null };
@@ -191,11 +212,15 @@ export function seccionHistorial(n) {
   };
   g.leyendo ??= (async () => {
     await leerNombres();
-    const { data } = await db.from("historial").select(COLUMNAS).eq("archivado", false).or(`nodo_id.eq.${n.id},otro_id.eq.${n.id}`)
+    const { data, error } = await db.from("historial").select(COLUMNAS).eq("archivado", false).or(`nodo_id.eq.${n.id},otro_id.eq.${n.id}`)
       .order("id", { ascending: false }).limit(10);
-    g.entradas = data ?? [];
+    if (error) throw error;
+    g.entradas = data;
   })();
-  g.leyendo.then(() => pintar());
+  g.leyendo.then(pintar, (e) => {
+    if (enFicha.get(n.id) === g) enFicha.delete(n.id); // la próxima vez se intenta de nuevo
+    caja.replaceChildren(el("small", { className: "vacio", textContent: "No se pudo leer el historial: " + (e?.message ?? e) }));
+  });
   pintar();
   return el("div", {}, el("h3", { textContent: "Historial" }), caja);
 }
