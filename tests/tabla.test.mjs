@@ -1,7 +1,8 @@
 // Paso 246 (B1b): columnas, orden, grupos y totales de la vista tabla.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { usarResumenes, columnasDe, columnasDeVista, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, propDe, terminoNuevo, soloElDia } from "../docs/js/tabla.js";
+import { usarPropias, valorEn, usarResumenes, columnasDe, columnasDeVista, ordenarPor, agrupar, calculosDe, calculoDeSiempre, totalDe, celdasDeFormula, propDe, terminoNuevo, soloElDia } from "../docs/js/tabla.js";
+import { PROPIAS, GRUPO, esPropia } from "../docs/js/propias.js";
 import { deVistaVieja } from "../docs/js/receta.js";
 
 const tipos = new Map([
@@ -116,8 +117,8 @@ test("paso 265: con varias categorías, las propiedades de cada una se pueden pe
   const cosas = [{ id: "1", titulo: "x", tipos: { clave: "a" } }, { id: "2", titulo: "y", tipos: { clave: "b" } }];
   const cols = columnasDeVista(cosas, (k) => tipos[k]);
   assert.deepEqual(cols.filter((c) => c.porDefecto).map((c) => c.clave), ["_titulo", "_categoria"]);
-  assert.deepEqual(cols.filter((c) => c.grupo).map((c) => [c.grupo, c.clave]), [["Libro", "autor"], ["Libro", "anio"], ["Disco", "sello"]]);
-  assert.ok(columnasDeVista([cosas[0]], (k) => tipos[k]).every((c) => c.porDefecto && !c.grupo));
+  assert.deepEqual(cols.filter((c) => c.grupo && !esPropia(c.clave)).map((c) => [c.grupo, c.clave]), [["Libro", "autor"], ["Libro", "anio"], ["Disco", "sello"]]);
+  assert.ok(columnasDeVista([cosas[0]], (k) => tipos[k]).filter((c) => !esPropia(c.clave)).every((c) => c.porDefecto && !c.grupo));
 });
 
 test("paso 265: con varias categorías, un resumen que se ve solo en tarjetas se puede esconder", () => {
@@ -127,4 +128,26 @@ test("paso 265: con varias categorías, un resumen que se ve solo en tarjetas se
   assert.equal(res({ seVeSola: (c) => c.clave.startsWith("_res:") }).porDefecto, true);
   assert.equal(res().porDefecto, false); // en la tabla se pide
   usarResumenes({ defs: () => [], resultado: () => null });
+});
+
+test("paso 283: las propiedades propias salen en su grupo, ocultas, con una o varias categorías, y se ordenan", () => {
+  const tipos = { a: { nombre: "Libro", propiedades: [] }, b: { nombre: "Disco", propiedades: [] } };
+  const uno = [{ id: "1", titulo: "x", contenido: "hola", ediciones: 3, creado_quien: "sesion:s1", tipos: { clave: "a" } },
+    { id: "2", titulo: "y", contenido: null, ediciones: 1, creado_quien: "sesion:s1", tipos: { clave: "a" } }];
+  for (const cosas of [uno, [...uno, { id: "3", titulo: "z", tipos: { clave: "b" } }]]) {
+    const propias = columnasDeVista(cosas, (k) => tipos[k]).filter((c) => esPropia(c.clave));
+    assert.deepEqual(propias.map((c) => c.clave), PROPIAS.map((p) => p.clave));
+    assert.ok(propias.every((c) => c.grupo === GRUPO && c.porDefecto === false));
+  }
+  usarPropias(() => ({ conexiones: [{ origen_id: "1", destino_id: "2" }, { origen_id: "1", destino_id: "3" }] }));
+  try {
+    assert.equal(valorEn(uno[0], "_pp:conexiones"), 2);
+    assert.equal(valorEn(uno[1], "_pp:largo"), 0);
+    const col = (clave) => columnasDeVista(uno, (k) => tipos[k]).find((c) => c.clave === clave);
+    assert.deepEqual(ordenarPor(uno, col("_pp:ediciones")).map((n) => n.id), ["2", "1"]);
+    assert.deepEqual(ordenarPor(uno, col("_pp:largo"), -1).map((n) => n.id), ["1", "2"]);
+    assert.deepEqual(calculosDe(col("_pp:ediciones")), []); // solo lectura, sin total
+  } finally {
+    usarPropias(() => ({}));
+  }
 });

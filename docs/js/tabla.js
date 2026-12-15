@@ -3,6 +3,7 @@
 //
 // Una columna es { clave, nombre, tipo, opciones? }. «_titulo», «_categoria» y «_formula» no son propiedades.
 import { analizar, calcular, cosaDe, diaDe, evaluar, CALCULOS_HECHOS } from "./formulas.js";
+import { PROPIAS, GRUPO, esPropia, valorPropio } from "./propias.js";
 
 const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"];
 const EN_COLUMNA = ["estado", "fecha"]; // viven en el nodo; el resto, en props (como panel.js)
@@ -13,7 +14,12 @@ let resumenes = { defs: () => [], resultado: () => null };
 export const usarResumenes = (r) => { resumenes = r; };
 const DE_RESUMEN = "_res:";
 export const esDeResumen = (clave) => typeof clave === "string" && clave.startsWith(DE_RESUMEN);
+// Paso 283: las propiedades propias de cada cosa («_pp:…», propias.js) necesitan los nombres y las conexiones cargadas:
+// base.js se los pasa con usarPropias(() => contexto). Son de solo lectura y no se calculan en el total.
+let contextoPropias = () => ({});
+export const usarPropias = (f) => { contextoPropias = f; };
 export const valorEn = (n, clave) => (clave === "_titulo" ? n.titulo : clave === "_categoria" ? n.tipos?.nombre
+  : esPropia(clave) ? valorPropio(n, clave, contextoPropias())
   : esDeResumen(clave) ? resumenes.resultado(n, clave.slice(DE_RESUMEN.length))?.valor ?? null
   : EN_COLUMNA.includes(clave) ? n[clave] : n.props?.[clave]);
 // Lo que dice el resumen de esa cosa en esa columna ({ valor, texto, sub, tono, cual }), o null.
@@ -54,7 +60,9 @@ export function columnasDe(cosas, tipoDe, calculo) {
 export function columnasDeVista(cosas, tipoDe, { calculo, seVeSola } = {}) {
   const claves = [...new Set(cosas.map((n) => n.tipos?.clave))];
   const base = columnasDe(cosas, tipoDe, calculo).map((c) => ({ ...c, porDefecto: seVeSola ? seVeSola(c) : true }));
-  if (claves.length < 2) return base;
+  // Paso 283: las propias de cada cosa, en su grupo, ocultas hasta que se elijan.
+  const propias = PROPIAS.map(({ clave, nombre, tipo }) => ({ clave, nombre, tipo, grupo: GRUPO, porDefecto: false }));
+  if (claves.length < 2) return [...base, ...propias];
   const vistas = new Set(base.map((c) => c.clave));
   const extras = claves.flatMap((k) => {
     const grupo = tipoDe(k)?.nombre ?? k;
@@ -62,7 +70,7 @@ export function columnasDeVista(cosas, tipoDe, { calculo, seVeSola } = {}) {
       // Un resumen que en esta forma se ve solo (en tarjetas) también, aunque venga de una categoría entre varias.
       .map((c) => ({ ...c, grupo, porDefecto: !!(seVeSola && esDeResumen(c.clave) && seVeSola(c)) }));
   });
-  return [...base, ...extras];
+  return [...base, ...extras, ...propias];
 }
 
 const vacio = (v) => v === undefined || v === null || v === "" || (Array.isArray(v) && !v.length);

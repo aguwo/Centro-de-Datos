@@ -4,6 +4,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { SUPABASE_URL, SUPABASE_KEY } from "../config.js";
 import { sesionDelToken } from "./historial-datos.js";
 import { valoresPropios } from "./propias.js";
+import { usarPropias } from "./tabla.js";
 
 // Paso 281: cada escritura dice que viene de la web (SQL 0049 lo anota en el historial como «canal»). Solo a la base
 // (/rest/v1/): las Edge Functions (ej. alimentos) no dejan pasar encabezados que no conocen (CORS) y fallarían.
@@ -128,6 +129,7 @@ export const datos = {
   propias: (n) => valoresPropios(n, ctxPropias()),
 };
 export const ctxPropias = () => ({ nombres: datos.nombresQuien, miSesion: datos.miSesion, yo: datos.yo, nombreDe, conexiones: datos.conexiones });
+usarPropias(ctxPropias);
 
 // La primera lectura terminó (bien o con error): avisa con el evento «intentado», y el saludo de carga.js se va
 // (paso 238; antes, paso 236, se sacaban los esqueletos de las ventanas que esperaban).
