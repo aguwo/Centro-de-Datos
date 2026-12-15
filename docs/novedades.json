@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.39",
+    "fecha": "2026-12-15",
+    "titulo": "Historial de cambios en la web",
+    "texto": "Nuevo apartado Historial: ves todo lo que cambió en tu centro, quién lo hizo y desde dónde, y puedes deshacer cualquier cambio. Cada ficha muestra también sus últimos cambios.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.38",
     "fecha": "2026-12-15",
     "titulo": "Historial en el conector MCP",

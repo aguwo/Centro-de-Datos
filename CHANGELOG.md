@@ -10,9 +10,18 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 280, desde el 8 de diciembre de 2026.
+Pasos 242 a 281, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.39 · 15 de diciembre de 2026 · Historial de cambios en la web
+
+- Apartado nuevo **Historial**: todo lo que cambió en el centro, agrupado por día (Hoy, Ayer, fecha), con quién lo hizo (esta sesión, la web, la IA por el conector, el sistema u otra persona de un proyecto compartido), el verbo, la cosa y qué cambió («estado: Por hacer → Hecho»).
+- Filtros por quién, desde, hasta y categoría; «Cargar más» de a 100.
+- «Deshacer» en cada cambio (RPC `deshacer`): pregunta antes y, si alguien cambió esa cosa después, muestra la lista y deja «Deshacer igual».
+- «Ponerle nombre» a quien hizo un cambio (tabla `historial_nombres`), para ver «Claude del celular» en vez de un código.
+- La ficha de cada cosa tiene su sección «Historial» con los últimos 10 cambios y «Ver todo».
+- La web manda el encabezado `x-centro-canal: web`, para que el historial sepa desde dónde vino cada cambio.
 
 ### v0.13.38 · 15 de diciembre de 2026 · Historial en el conector MCP
 
