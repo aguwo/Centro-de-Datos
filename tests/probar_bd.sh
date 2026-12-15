@@ -13,6 +13,7 @@ for f in tests/stub_supabase.sql $(ls supabase/migrations/*.sql | grep -v 0019_e
   supabase/migrations/0048_martita_instagram.sql tests/prueba_martita.sql tests/prueba_martita_voz.sql supabase/migrations/0033_dueno_del_servidor.sql tests/prueba_dueno_servidor.sql \
   supabase/migrations/0044_novedades.sql tests/prueba_novedades.sql \
   supabase/migrations/0045_reportes.sql tests/prueba_reportes.sql \
-  supabase/migrations/0046_servidor_flujo.sql tests/prueba_servidor_flujo.sql tests/prueba_ramo.sql; do
+  supabase/migrations/0046_servidor_flujo.sql tests/prueba_servidor_flujo.sql tests/prueba_ramo.sql \
+  supabase/migrations/0049_historial.sql; do
   psql -q -v ON_ERROR_STOP=1 "$DB" -f "$f"
 done
