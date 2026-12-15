@@ -7,7 +7,7 @@
 // Un ramo (paso 110: su propia categoría; antes era un tópico) con semestre (se muestran los del semestre más reciente). Sus evaluaciones son los eventos
 // que tiene adentro y no se repiten (las clases sí se repiten). Las cuentas están en notas.js.
 // Paso 52: cada ramo tiene su tema (ícono y portada, de dibujos.js; sin dibujo, solo su color: clase "lisa") y cada evaluación su ícono según el tipo.
-import { el, db, datos, dia, hora, cajasDe, colorDeProyecto, escribir, escribiendoEn, avisar, fijas, FIJA, conNodo } from "./base.js";
+import { el, db, datos, dia, hora, cajasDe, colorDeProyecto, escribir, escribiendoEn, avisar, conNodo } from "./base.js";
 import { hoyTexto, diasEntre, corto, sumarDias } from "./fechas.js";
 import { cambiarProps } from "./acciones.js";
 import { mostrarPanel, formulario } from "./panel.js";
@@ -38,7 +38,7 @@ function queViene(ramo) {
     .map((n) => ({ n, ramo, d: dia(n.fecha) })).sort((a, b) => porFecha(a.n, b.n));
 }
 // Paso 120: la insignia de Universidad en la barra (carcasa.js). Cuenta lo de tus ramos que vence en los próximos
-// 7 días (entregas de EV@, evaluaciones y tareas), más lo atrasado. Roja si algo se atrasó, amarilla si algo vence hoy o mañana.
+// 7 días (evaluaciones y tareas), más lo atrasado. Roja si algo se atrasó, amarilla si algo vence hoy o mañana.
 export function pendienteDeLaU() {
   const hoy = hoyTexto(), tope = sumarDias(hoy, 7);
   const lista = ramos().filter((r) => r.estado !== "Hecho").flatMap(queViene).filter((x) => x.d <= tope).sort((a, b) => porFecha(a.n, b.n));
@@ -158,8 +158,7 @@ export function paginaDeRamo(v, ctx) {
     // Las evaluaciones: la ponderación y la nota se escriben directo en la tabla.
     const numero = (e, clave, etiqueta, min, max) => {
       const i = el("input", { type: "number", inputMode: "decimal", min, max, step: clave === "nota" ? 0.1 : 1, value: e.props?.[clave] ?? "",
-        ariaLabel: `${etiqueta} de ${e.titulo}`, placeholder: "—", disabled: fijas(e).includes(clave) });
-      if (i.disabled) i.title = FIJA;
+        ariaLabel: `${etiqueta} de ${e.titulo}`, placeholder: "—" });
       i.onchange = () => {
         const x = i.value === "" ? null : Number(i.value);
         if (x !== null && !(x >= min && x <= max)) return avisar(`${etiqueta}: entre ${min} y ${max}.`);
@@ -224,24 +223,9 @@ export function paginaDeRamo(v, ctx) {
       el("div", { className: "lado" },
         el("section", { className: "ventana vidrio" }, el("h3", {}, "Evaluaciones", nueva),
           evals.length ? tabla : el("p", { className: "vacio", textContent: "Sin evaluaciones. Agrégalas con «+ Evaluación»." }), simulador),
-        materialDe(ramo, color), syllabus),
+        syllabus),
       el("div", { className: "lado" }, asis, tareas)));
   }
-}
-
-// Paso 115: el material del ramo en EV@ (lo guarda la copia de EV@ en props.material, dos veces al día): una lista
-// por sección con enlaces que abren EV@ en otra pestaña, con tu sesión. No se copia ningún archivo.
-const DIBUJO_MATERIAL = { resource: "libro", folder: "carpeta", url: "web", page: "lista", book: "libro" };
-function materialDe(ramo, color) {
-  const secciones = ramo.props?.material;
-  if (!secciones?.length) return "";
-  const total = secciones.reduce((s, x) => s + x.cosas.length, 0), al = ramo.props.eva_al_dia;
-  return el("section", { className: "ventana vidrio material" },
-    el("h3", {}, "Material de EV@", el("small", { textContent: `${total} ${total === 1 ? "cosa" : "cosas"}` + (al ? ` · copiado el ${corto(dia(al))} ${hora(al)}` : "") })),
-    ...secciones.map((s, i) => el("details", { open: i === secciones.length - 1 }, // la última sección suele ser lo más nuevo
-      el("summary", {}, el("span", { textContent: s.seccion || "Sin nombre" }), el("small", { textContent: s.cosas.length })),
-      el("ul", {}, ...s.cosas.map((c) => el("li", {}, insignia(DIBUJO_MATERIAL[c.tipo] ?? "libro", color, "chica"),
-        el("a", { href: c.enlace, target: "_blank", rel: "noopener", textContent: c.nombre })))))));
 }
 
 // ---------- lo que viene ----------

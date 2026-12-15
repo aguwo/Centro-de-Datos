@@ -1,4 +1,4 @@
-// Paso 114: avisos de datos viejos. Lo que llega solo (la asistencia del portal de la U se sacó en el paso 163; BancoEstado y EV@ en el 142) puede
+// Paso 114: avisos de datos viejos. Lo que llega solo (la asistencia del portal, BancoEstado y EV@ ya se sacaron) puede
 // dejar de llegar sin que nadie se entere: un secreto que falta, el PC apagado, una clave que cambió. Aquí se mira
 // cuándo llegó lo último de cada fuente y, si pasó más de lo normal, arriba de Hoy sale un aviso con qué revisar.
 //
@@ -14,8 +14,7 @@ import { hoyTexto, diasEntre, corto } from "./fechas.js";
 import { insignia } from "./dibujos.js";
 
 
-// Paso 163: la asistencia del portal de la U se fue con universidad-pc (corría en el PC). Hoy no hay fuentes
-// automáticas, así que no sale ningún aviso; el mecanismo queda para la próxima (ej. si la U se lee desde el servidor).
+// Hoy no hay fuentes automáticas, así que no sale ningún aviso; el mecanismo queda para la próxima (ej. si la U se lee desde el servidor).
 export const FUENTES = [];
 
 // Ocultar un aviso por unos días («Ya sé»): se guarda en este navegador, hasta qué día no se muestra.

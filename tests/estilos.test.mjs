@@ -324,9 +324,9 @@ test("presionado: solo scale: var(--presionado)", () => {
 });
 
 test("desactivado: opacity var(--desactivado), salvo excepciones explicadas", () => {
-  // Excepciones con opacidad 1: la nota que viene del portal (bloqueada pero verde, no apagada), el título de un
+  // Excepciones con opacidad 1: el título de un
   // momento sin cosas (se lee igual) y la fila de un archivo protegido (se ve completa y muestra su aviso).
-  const OPACAS = /\.evaluaciones input:disabled|\.cabeza-momento:disabled|\.srv-archivo:disabled/;
+  const OPACAS = /\.cabeza-momento:disabled|\.srv-archivo:disabled/;
   const malas = hojas.filter((r) => /:disabled|aria-disabled/.test(r.selector) && valorEn(r.cuerpo, "opacity") &&
     valorEn(r.cuerpo, "opacity") !== "var(--desactivado)" && !(OPACAS.test(r.selector) && valorEn(r.cuerpo, "opacity") === "1"));
   assert.equal(malas.length, 0, `opacidad de desactivado a mano; usa var(--desactivado):\n${lista(malas)}`);

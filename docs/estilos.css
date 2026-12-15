@@ -155,7 +155,7 @@ input, select, textarea { font: inherit; color: inherit; }
 :where(button, a.boton) { transition: scale var(--rapido) var(--curva); } /* los que tienen su propia transition la reemplazan: ahí presionar es al tiro */
 :where(button, a.boton, input, select, textarea):where(:disabled, [aria-disabled="true"]) { opacity: var(--desactivado); cursor: not-allowed; }
 /* Un botón desactivado no reacciona al mouse (ni su hover). Los campos sí reciben el mouse, para que se lea su aviso
-   (title), como «Viene del portal de la U» en un campo fijo: escribir no se puede igual. */
+   (title): escribir no se puede igual. */
 :where(button, a.boton):where(:disabled, [aria-disabled="true"]) { pointer-events: none; }
 :where(button, a.boton)[aria-busy="true"] { opacity: 1; pointer-events: none; animation: cargando var(--ciclo-corto) ease-in-out infinite; }
 @keyframes cargando { 50% { opacity: .55; } }
@@ -1331,19 +1331,6 @@ h3 > .orden { margin-left: auto; font-weight: 500; }
 .syllabus summary::after { content: " ›"; color: var(--suave); }
 .syllabus[open] summary::after { content: " ⌄"; }
 .syllabus .contenido { margin: 12px 0 0; }
-/* Paso 115: el material de EV@ en la página del ramo, una lista plegable por sección */
-.material h3 small { margin-left: 8px; font-weight: 400; color: var(--suave); font-size: var(--letra-s); }
-.material details { border-top: 1px solid var(--linea); }
-.material summary { display: flex; align-items: center; gap: 8px; padding: 9px 0; cursor: pointer; list-style: none; font-weight: 600; font-size: var(--letra-m); }
-.material summary span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.material summary small { color: var(--suave); font-weight: 400; }
-.material summary::after { content: "›"; color: var(--suave); transition: transform var(--normal) ease; }
-.material details[open] summary::after { transform: rotate(90deg); }
-.material ul { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
-.material li { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.material li a { color: var(--texto); text-decoration: none; font-size: var(--letra-m); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (hover: hover) { .material li a:hover { color: var(--acento); text-decoration: underline; } }
-@media (prefers-reduced-motion: reduce) { .material summary::after { transition: none; } }
 .evaluaciones { width: 100%; border-collapse: collapse; }
 .evaluaciones th { text-align: left; font-size: var(--letra-xs); font-weight: 600; text-transform: uppercase; letter-spacing: var(--interletra-rotulo); color: var(--suave); padding: 0 8px 6px 0; border-bottom: 1px solid var(--linea); }
 .evaluaciones td { padding: 7px 8px 7px 0; border-bottom: 1px solid var(--linea); }
@@ -1352,11 +1339,6 @@ h3 > .orden { margin-left: auto; font-weight: 500; }
 .evaluaciones .nombre { cursor: pointer; }
 .evaluaciones input { width: 64px; padding: 6px 8px; border-radius: var(--radio-s); border: 1px solid var(--linea); background: var(--vidrio-fuerte); font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
 .evaluaciones tr.roja input[aria-label^="Nota"] { color: var(--alerta); }
-/* Nota que viene del portal de la U (paso 51): verde y bloqueada, con un candado */
-.evaluaciones input:disabled { color: var(--bien); border-color: var(--bien); background: color-mix(in srgb, var(--bien) 16%, transparent);
-  opacity: 1; -webkit-text-fill-color: var(--bien); cursor: not-allowed; /* excepción (paso 230): nota del portal, bloqueada pero no apagada */
-  padding-left: 22px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%232f7a4c'%3E%3Cpath d='M5 7V5a3 3 0 0 1 6 0v2h1v7H4V7zm1.5 0h3V5a1.5 1.5 0 0 0-3 0z'/%3E%3C/svg%3E");
-  background-repeat: no-repeat; background-position: 6px center; background-size: 11px; width: 78px; }
 .evaluaciones td:nth-child(3) { white-space: nowrap; }
 .simulador { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border-radius: var(--radio-m); background: color-mix(in srgb, var(--c) 8%, transparent); }
 .simulador > .icono { width: 18px; height: 18px; color: var(--c); }

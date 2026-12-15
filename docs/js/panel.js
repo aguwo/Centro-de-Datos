@@ -1,6 +1,6 @@
 // El panel lateral: el formulario para crear o editar (ver un nodo es su ficha, ficha.js), y las propiedades de los tipos.
 // Lee de los datos cargados (no del mapa), así funciona igual desde el Inicio.
-import { db, $, el, avisarError, datos, colorDe, recargar, dia, hora, sinHora, fijas, FIJA, cajasDe } from "./base.js";
+import { db, $, el, avisarError, datos, colorDe, recargar, dia, hora, sinHora, cajasDe } from "./base.js";
 import { enfocar, desenfocar, ajustarMapa } from "./mapa.js";
 import { crear, conectar, cabe, cambiar, cambiarProps } from "./acciones.js";
 import { abrirFicha, refrescarFicha } from "./ficha.js";
@@ -142,7 +142,6 @@ export function editorDePropiedades(nodos) {
   return el("dl", { className: "propiedades" }, ...comunes.flatMap((p) => {
     const varias = new Set(nodos.map((n) => JSON.stringify(valorDe(n, p) ?? null))).size > 1;
     const c = control(p, varias ? null : valorDe(primero, p));
-    if (nodos.some((n) => fijas(n).includes(p.clave))) Object.assign(c, { disabled: true, title: FIJA });
     c.onchange = () => {
       const v = leer(p, c);
       for (const n of nodos) EN_COLUMNA.includes(p.clave) ? cambiar(n, { [p.clave]: v }) : cambiarProps(n, { [p.clave]: v });
@@ -221,7 +220,6 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
     for (const b of selector.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.clave === tipo);
     const valorInicial = (p) => (p.clave in valores ? valores[p.clave] : n ? valorDe(n, p) : p.tipo === "estado" ? "Por hacer" : null);
     campos = propiedadesDe(tipo).map((p) => ({ p, c: control(p, valorInicial(p)) }));
-    for (const { p, c } of campos) if (fijas(n).includes(p.clave)) Object.assign(c, { disabled: true, title: FIJA });
     const aLaVista = (x, i) => i < PRINCIPALES || (n && legible(x.p, valorDe(n, x.p)) !== null);
     principales.replaceChildren(...campos.filter(aLaVista).flatMap(({ p, c }) => campo(p.nombre, c)));
     mas.replaceChildren(...campos.filter((x, i) => !aLaVista(x, i)).flatMap(({ p, c }) => campo(p.nombre, c)));
