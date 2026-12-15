@@ -52,7 +52,7 @@ alter table public.historial enable row level security;
 drop policy if exists historial_leer on public.historial;
 create policy historial_leer on public.historial for select to authenticated
   using (owner_id = (select auth.uid()));
-revoke insert, update, delete on public.historial from authenticated;
+revoke all on public.historial from anon, authenticated;
 grant select on public.historial to authenticated;
 
 -- El nombre de cada sesión o cliente («sesion:abc…» → «Martita»). Lo pone la persona en la web.
@@ -66,6 +66,7 @@ alter table public.historial_nombres enable row level security;
 drop policy if exists historial_nombres_dueno on public.historial_nombres;
 create policy historial_nombres_dueno on public.historial_nombres for all to authenticated
   using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
+revoke all on public.historial_nombres from anon, authenticated;
 grant select, insert, update, delete on public.historial_nombres to authenticated;
 
 -- 2. Propiedades propias de cada nodo ------------------------------------------------------------------------------
@@ -123,15 +124,21 @@ begin
   t := regexp_replace(t, '-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----', '[clave quitada]', 'g');
   -- Formas conocidas: Anthropic/OpenAI (sk-), GitHub, Slack, AWS, Google, JWT (eyJ…).
   t := regexp_replace(t, '\msk-[A-Za-z0-9_-]{16,}', '[clave quitada]', 'g');
+  t := regexp_replace(t, '\m(sk|rk|pk)_(live|test)_[A-Za-z0-9]{10,}', '[clave quitada]', 'g');        -- Stripe
+  t := regexp_replace(t, '\m(sb_secret|sb_publishable|sbp)_[A-Za-z0-9_-]{10,}', '[clave quitada]', 'g'); -- Supabase
   t := regexp_replace(t, '\m(ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}', '[clave quitada]', 'g');
   t := regexp_replace(t, '\mgithub_pat_[A-Za-z0-9_]{20,}', '[clave quitada]', 'g');
   t := regexp_replace(t, '\mxox[abprs]-[A-Za-z0-9-]{10,}', '[clave quitada]', 'g');
   t := regexp_replace(t, '\mAKIA[0-9A-Z]{16}\M', '[clave quitada]', 'g');
   t := regexp_replace(t, '\mAIza[0-9A-Za-z_-]{35}', '[clave quitada]', 'g');
   t := regexp_replace(t, '\meyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}', '[clave quitada]', 'g');
-  -- Con etiqueta: «clave: valor», «password = valor», «token: valor»… (se queda la etiqueta, se va el valor).
+  -- «Bearer …» (encabezados HTTP) y usuario:contraseña dentro de una URL (postgres://u:clave@host).
+  t := regexp_replace(t, '\m(Bearer|Basic)\s+[A-Za-z0-9._~+/=-]{8,}', '\1 [clave quitada]', 'gi');
+  t := regexp_replace(t, '(://[^/\s:@]+:)[^@\s/]+@', '\1[clave quitada]@', 'g');
+  -- Con etiqueta: «clave: valor», «password = "valor"», «"token": "valor"»… Se queda la etiqueta; se va el valor
+  -- entre comillas o, sin comillas, hasta el fin de la línea (mejor tapar de más que dejar pasar media clave).
   t := regexp_replace(t,
-    '(\m(clave|contraseña|contrasena|password|passwd|pwd|token|secret|secreto|api[ _-]?key|apikey)\M\s*[:=]\s*)[^\s"''`,;]{4,}',
+    '(\m(clave|contraseña|contrasena|password|passwd|pwd|token|secret|secreto|api[ _-]?key|apikey)\M["'']?\s*[:=]\s*)("[^"\r\n]*"|''[^''\r\n]*''|`[^`\r\n]*`|[^\r\n]+)',
     '\1[clave quitada]', 'gi');
   return t;
 end;
@@ -199,6 +206,14 @@ begin
     new.abierto_en    := null;
     return new;
   end if;
+  -- Lo propio lo pone solo la base: si alguien lo manda en un update, se ignora (si no, una IA podría reescribir
+  -- su propia huella). abierto_en sí se acepta: marcar_abierto lo escribe por este mismo camino.
+  new.creado_quien  := old.creado_quien;
+  new.creado_canal  := old.creado_canal;
+  new.editado_por   := old.editado_por;
+  new.editado_quien := old.editado_quien;
+  new.ediciones     := old.ediciones;
+  new.archivado_en  := old.archivado_en;
   cambios := public.historial_diferencia(to_jsonb(old), to_jsonb(new), public.historial_ignorar('nodos'));
   if cambios = '{}'::jsonb then
     -- Abrir, propagar compartido_en o tocar solo lo calculado no es editar: no cambia la fecha de edición.
@@ -326,7 +341,7 @@ declare
   e public.historial;
   conflictos jsonb := '[]'::jsonb;
   saltados jsonb := '[]'::jsonb;
-  hechos int := 0;
+  hechos int := 0; n int;
   cols text; filtro text;
 begin
   if ids is null or cardinality(ids) = 0 then return jsonb_build_object('ok', true, 'deshechos', 0); end if;
@@ -348,7 +363,7 @@ begin
   end if;
 
   -- Lo que tiene claves tapadas en lo que habría que devolver: se avisa (campos que no vuelven).
-  select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'titulo', h.titulo, 'accion', h.accion, 'campos', to_jsonb(h.tapados),
+  select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'titulo', h.titulo, 'accion', h.accion, 'campos', to_jsonb(h.tapados), 'motivo', 'claves tapadas',
                     'devuelto', h.despues is null and forzar)), '[]'::jsonb)
     into saltados from public.historial h
    where h.id = any (ids) and h.antes is not null and exists (select 1 from unnest(h.tapados) t where h.antes ? t);
@@ -365,7 +380,10 @@ begin
                      and c.column_name = k and c.is_generated = 'NEVER' and c.identity_generation is null);
     execute format('insert into public.%I (%s) select %s from jsonb_populate_record(null::public.%I, $1)
                     on conflict do nothing', e.tabla, cols, cols, e.tabla) using e.antes;
-    hechos := hechos + 1;
+    get diagnostics n = row_count;
+    if n > 0 then hechos := hechos + 1;
+    else saltados := saltados || jsonb_build_object('id', e.id, 'titulo', e.titulo, 'accion', e.accion, 'motivo', 'ya existe');
+    end if;
   end loop;
 
   -- 2) Revertir las ediciones.
@@ -387,14 +405,20 @@ begin
             order by h.id desc loop
     perform set_config('centro.deshace', e.id::text, true);
     filtro := case when e.tabla = 'disposiciones' then 'owner_id = $2 and apartado = $1' else 'id = $1::uuid' end;
-    execute format('delete from public.%I where %s', e.tabla, filtro) using e.fila, e.owner_id;
-    hechos := hechos + 1;
+    begin
+      execute format('delete from public.%I where %s', e.tabla, filtro) using e.fila, e.owner_id;
+      hechos := hechos + 1;
+    exception when foreign_key_violation then
+      -- Una carpeta creada que ya tiene cosas adentro: no se borra (se avisa).
+      saltados := saltados || jsonb_build_object('id', e.id, 'titulo', e.titulo, 'accion', e.accion, 'motivo', 'tiene cosas adentro');
+    end;
   end loop;
 
   perform set_config('centro.deshace', '', true);
   return jsonb_build_object('ok', true, 'deshechos', hechos, 'conflictos', conflictos, 'saltados', saltados);
 end;
 $$;
+revoke execute on function public.deshacer(bigint[], boolean) from public, anon;
 grant execute on function public.deshacer(bigint[], boolean) to authenticated;
 
 -- 9. Abrir, olvidar y archivar --------------------------------------------------------------------------------------
@@ -405,6 +429,7 @@ create or replace function public.marcar_abierto(nodo uuid) returns void
 language sql security invoker set search_path = '' as $$
   update public.nodos set abierto_en = now() where id = nodo
 $$;
+revoke execute on function public.marcar_abierto(uuid) from public, anon;
 grant execute on function public.marcar_abierto(uuid) to authenticated;
 
 -- «Olvida lo de X»: borra de verdad el historial de esos nodos (también lo archivado). Solo el dueño.

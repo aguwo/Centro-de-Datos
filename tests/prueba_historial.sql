@@ -85,7 +85,7 @@ end $$;
 
 -- 3. Tapar claves --------------------------------------------------------------------------------------------------
 select prueba279.como('a4900000-0000-0000-0000-00000000000a', '{"session_id": "ses-web"}', '{"x-centro-canal": "web"}');
-update nodos set contenido = 'la clave: hunter2xyz, el token sk-ant-abcdefghijklmnopqrstuv y el commit 442e245abcdef0123456789'
+update nodos set contenido = 'la clave: hunter2xyz' || chr(10) || 'el token sk-ant-abcdefghijklmnopqrstuv' || chr(10) || 'el commit 442e245abcdef0123456789'
  where id = 'a4900000-0000-0000-0000-0000000000c1';
 do $$ declare h public.historial; begin
   select * into h from historial where id = prueba279.ultimo('a4900000-0000-0000-0000-0000000000c1', 'editar');
@@ -100,6 +100,18 @@ do $$ declare h public.historial; begin
   assert public.tapar_texto('-----BEGIN OPENSSH PRIVATE KEY-----' || chr(10) || 'abc' || chr(10) || '-----END OPENSSH PRIVATE KEY-----') = '[clave quitada]',
     'una llave privada entera debería taparse';
   assert public.tapar_claves('{"a": ["password=abcd1234", 3]}'::jsonb) = '{"a": ["password=[clave quitada]", 3]}'::jsonb, 'tapar_claves no recorre el JSON';
+  -- Más formas que se escapaban (revisión de Dwight): ningún pedazo del valor puede quedar.
+  declare c text; t text; begin
+    foreach c in array array[
+      'Authorization: Bearer abcdefghijklmnop1234', 'token: Bearer abcdefghijklmnop1234', 'postgres://u:pa55w0rdsecret@h/db',
+      'stripe sk_live_abcdefghijklmnop1234', 'supabase sb_secret_abcdefghijklmnop1234', 'password: mi pa55 larga con espacios',
+      'PASSWORD="abc def ghi"', 'contraseña: abc', '"api_key": "pa55-en-json"'] loop
+      t := public.tapar_texto(c);
+      assert t like '%[clave quitada]%' and t !~ '(1234|pa55|abc def|: abc$|en-json)', 'no se tapó bien «' || c || '» → «' || t || '»';
+    end loop;
+    t := public.tapar_texto('la clave del éxito es la constancia');
+    assert t = 'la clave del éxito es la constancia', 'una frase sin clave no debería taparse: ' || t;
+  end;
 end $$;
 
 -- Deshacer esa edición no puede devolver «[clave quitada]» al contenido: se salta el campo y avisa.
@@ -115,6 +127,23 @@ do $$ declare r jsonb; begin
   assert (select contenido from nodos where id = 'a4900000-0000-0000-0000-0000000000c1') = 'primera versión', 'se devolvió un valor tapado';
   assert (select contenido from nodos where id = 'a4900000-0000-0000-0000-0000000000c1') not like '%clave quitada%', '«[clave quitada]» llegó a la nota';
 end $$;
+
+-- 3b. Lo propio no se puede falsificar desde afuera ---------------------------------------------------------------
+create temp table antes_falso as select creado_quien, creado_canal, ediciones, editado_quien, archivado_en, (select count(*) from historial) as n
+  from nodos where id = 'a4900000-0000-0000-0000-0000000000c2';
+update nodos set creado_quien = 'cliente:otro', creado_canal = 'falso', ediciones = 99, editado_quien = 'falso', archivado_en = now()
+ where id = 'a4900000-0000-0000-0000-0000000000c2';
+update nodos set creado_quien = 'cliente:otro', estado = 'En curso' where id = 'a4900000-0000-0000-0000-0000000000c2';
+do $$ declare n record; a record; begin
+  select * into a from antes_falso;
+  select * into n from nodos where id = 'a4900000-0000-0000-0000-0000000000c2';
+  assert n.creado_quien = a.creado_quien and n.creado_canal = a.creado_canal, 'se pudo falsificar quién creó el nodo';
+  assert n.ediciones = a.ediciones + 1, 'se pudo falsificar ediciones: ' || n.ediciones;
+  assert n.editado_quien = 'sesion:ses-web', 'se pudo falsificar editado_quien';
+  assert n.archivado_en is null, 'se pudo falsificar archivado_en';
+  assert (select count(*) from historial) = a.n + 1, 'solo el cambio de estado debería anotarse';
+end $$;
+update nodos set estado = 'Hecho' where id = 'a4900000-0000-0000-0000-0000000000c2';
 
 -- 4. Abrir no es un cambio ------------------------------------------------------------------------------------------
 create temp table antes_abrir as
@@ -178,6 +207,27 @@ do $$ declare t bigint; ids bigint[]; r jsonb; begin
   assert (select creado_quien from nodos where id = 'a4900000-0000-0000-0000-0000000000d1') = 'sesion:ses-web', 'al volver, el nodo debería conservar quién lo creó';
 end $$;
 
+-- Deshacer el mismo borrado otra vez: ya existe, no cuenta como hecho.
+do $$ declare r jsonb; begin
+  r := deshacer(array[prueba279.ultimo('a4900000-0000-0000-0000-0000000000d1', 'borrar')], true);
+  assert (r ->> 'deshechos')::int = 0 and r -> 'saltados' @> '[{"motivo": "ya existe"}]', 'restaurar algo que ya existe no debería contar: ' || r::text;
+end $$;
+
+-- Desactivar una conexión (valido_hasta) se anota como «desconectar».
+update conexiones set valido_hasta = now() where id = 'a4900000-0000-0000-0000-0000000000e1';
+do $$ begin
+  assert (select accion from historial where id = (select max(id) from historial where fila = 'a4900000-0000-0000-0000-0000000000e1')) = 'desconectar',
+    'desactivar una conexión debería ser «desconectar»';
+end $$;
+
+-- Deshacer la creación de una carpeta que ya tiene cosas adentro: no se borra, se avisa (sin error).
+do $$ declare r jsonb; begin
+  r := deshacer(array[prueba279.ultimo('a4900000-0000-0000-0000-0000000000b0', 'crear')], true);
+  assert (r ->> 'ok')::boolean and (r ->> 'deshechos')::int = 0 and r -> 'saltados' @> '[{"motivo": "tiene cosas adentro"}]',
+    'deshacer una carpeta con cosas adentro debería avisar: ' || r::text;
+  assert exists (select 1 from nodos where id = 'a4900000-0000-0000-0000-0000000000b0'), 'se borró la carpeta';
+end $$;
+
 -- Un borrado con claves tapadas no se devuelve (quedaría «[clave quitada]» en la nota), salvo forzando.
 insert into nodos (id, tipo_id, titulo, contenido, padre_id) select 'a4900000-0000-0000-0000-0000000000d2', id, 'Router', 'password=abcd1234', 'a4900000-0000-0000-0000-0000000000b0' from tipos where clave = 'nota' and owner_id is null;
 delete from nodos where id = 'a4900000-0000-0000-0000-0000000000d2';
@@ -226,11 +276,28 @@ do $$ declare n int; begin
     raise exception 'FALLA: deshizo un cambio ajeno';
   exception when raise_exception then if sqlerrm like 'FALLA%' then raise; end if; end;
   select olvidar_historial(array['a4900000-0000-0000-0000-0000000000c1'::uuid]) into n; assert n = 0, 'otra cuenta olvidó ' || n || ' cambios ajenos';
+  -- Su propia página «hoy» (mismo apartado que la de la dueña): deshacer la suya no toca la otra.
+  insert into disposiciones (apartado, columnas) values ('hoy', '[{"widgets": ["de-b"]}]');
+  update disposiciones set columnas = '[{"widgets": ["de-b-2"]}]' where apartado = 'hoy';
+  perform deshacer(array[(select max(id) from historial where fila = 'hoy' and accion = 'editar')]);
+  assert (select columnas -> 0 -> 'widgets' ->> 0 from disposiciones where apartado = 'hoy') = 'de-b', 'deshacer la página de otra cuenta falló';
   begin
     perform archivar_historial();
     raise exception 'FALLA: se pudo llamar archivar_historial';
   exception when insufficient_privilege then null; end;
 end $$;
+
+reset role;
+do $$ begin
+  assert (select columnas -> 0 -> 'widgets' ->> 0 from disposiciones where apartado = 'hoy' and owner_id = 'a4900000-0000-0000-0000-00000000000a') = 'tu-dia',
+    'deshacer la página de otra cuenta tocó la de la dueña';
+  assert not has_table_privilege('anon', 'public.historial', 'select') and not has_table_privilege('anon', 'public.historial_nombres', 'select'),
+    'anon no debería poder leer el historial';
+  assert not has_table_privilege('authenticated', 'public.historial', 'truncate'), 'authenticated no debería poder vaciar el historial';
+  assert not has_function_privilege('anon', 'public.deshacer(bigint[], boolean)', 'execute'), 'anon no debería poder deshacer';
+  assert not has_function_privilege('anon', 'public.olvidar_historial(uuid[])', 'execute'), 'anon no debería poder olvidar';
+end $$;
+set role authenticated;
 
 -- 11. Proyecto compartido: lo que cambia la editora sale en el historial de la dueña, con su autor_id -------------------
 select prueba279.como('a4900000-0000-0000-0000-00000000000a', '{"session_id": "ses-web"}', '{"x-centro-canal": "web"}');
