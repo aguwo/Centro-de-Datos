@@ -32,6 +32,7 @@ import { olvidarAsistente } from "./asistente.js";
 import { quizasNovedades, olvidarNovedades } from "./novedades.js"; // paso 212: «Qué hay de nuevo»
 import { quizasArreglados, olvidarArreglados } from "./reportes.js"; // paso 215: reportar un problema
 import { empezarSaludo, quitarSaludo } from "./carga.js"; // paso 238: el saludo mientras llegan tus datos
+import { olvidarHistorial } from "./historial.js"; // paso 281
 
 iniciarCarcasa();
 
@@ -85,5 +86,5 @@ const errorDeEntrada = () => {
 db.auth.onAuthStateChange((_evento, sesion) => {
   mostrarApp(!!sesion);
   if (sesion) { empezarSaludo(sesion.user); recargar(); escucharCambios(); traerDeLaBase(); quizasBienvenida(); quizasNovedades(); quizasArreglados(); }
-  else { quitarSaludo(); dejarDeEscuchar(); olvidarAsistente(); olvidarNovedades(); olvidarArreglados(); avisar(errorDeEntrada()); }
+  else { quitarSaludo(); dejarDeEscuchar(); olvidarAsistente(); olvidarNovedades(); olvidarArreglados(); olvidarHistorial(); avisar(errorDeEntrada()); }
 });

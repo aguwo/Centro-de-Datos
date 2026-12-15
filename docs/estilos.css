@@ -3807,3 +3807,51 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
   .wiki-pieza { flex: 1 1 0; padding-inline: var(--espacio-1); }
 }
 @media (prefers-reduced-motion: reduce) { .wiki-ficha { animation: none; } }
+
+/* Paso 281: el Historial (historial.js). Una lista por día, sin tarjetas: una línea entre cambios; «Deshacer» al
+   pasar por encima o con el foco, y siempre en pantallas táctiles. */
+.w-historial { display: flex; flex-direction: column; gap: var(--espacio-5); max-width: 900px; width: 100%; margin-inline: auto; padding: var(--espacio-5); }
+.historial-cabeza { margin: 0; color: var(--suave); }
+.historial-filtros { display: flex; flex-wrap: wrap; align-items: end; gap: var(--espacio-3); }
+.historial-filtros label { display: flex; flex-direction: column; gap: var(--espacio-1); font-size: var(--letra-xs); color: var(--suave); }
+.historial-filtros select, .historial-filtros input { min-height: var(--alto-control); }
+.historial-chip { display: inline-flex; align-items: center; gap: var(--espacio-1); min-height: var(--alto-control); padding-inline: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-l); font-size: var(--letra-s); }
+.historial-chip[hidden] { display: none; }
+.historial-chip button { border: 0; background: none; padding: 0 var(--espacio-1); color: var(--suave); }
+.historial-lista { display: flex; flex-direction: column; gap: var(--espacio-5); }
+.historial-dia h3 { margin: 0 0 var(--espacio-2); font-size: var(--letra-xs); color: var(--suave); }
+.historial-dia ol, ol.historial-lista { list-style: none; margin: 0; padding: 0; }
+ol.historial-lista { gap: 0; }
+.historial-fila { display: grid; grid-template-columns: auto 1fr auto auto; align-items: start; gap: var(--espacio-3); padding: var(--espacio-3) 0; border-top: 1px solid var(--linea); }
+.historial-fila:first-child { border-top: 0; }
+.historial-icono { display: grid; place-items: center; color: var(--suave); padding-top: 2px; }
+.historial-icono svg { width: 16px; height: 16px; }
+.historial-texto { min-width: 0; }
+.historial-texto p { margin: 0; font-size: var(--letra-m); color: var(--texto); overflow-wrap: anywhere; }
+.historial-texto small { display: block; margin-top: var(--espacio-1); font-size: var(--letra-s); color: var(--suave); overflow-wrap: anywhere; }
+.historial-quien, .historial-cosa { font: inherit; color: inherit; }
+button.historial-quien, button.historial-cosa { display: inline; min-height: 0; height: auto; line-height: inherit; text-align: start; border: 0; background: none; padding: 0; text-decoration: underline; text-decoration-color: var(--linea); text-underline-offset: 3px; cursor: pointer; }
+.historial-quien { font-weight: 600; }
+.historial-hora { font-size: var(--letra-xs); color: var(--suave); font-variant-numeric: tabular-nums; white-space: nowrap; padding-top: 2px; }
+.historial-deshacer { min-height: var(--alto-chico); padding-inline: var(--espacio-2); font-size: var(--letra-xs); opacity: 0; transition: opacity var(--rapido); }
+.historial-fila:focus-within .historial-deshacer { opacity: 1; }
+@media (hover: hover) { .historial-fila:hover .historial-deshacer { opacity: 1; } }
+@media (hover: none) { .historial-deshacer { opacity: 1; } }
+.historial-mas { align-self: center; }
+.historial-mas[hidden] { display: none; }
+.historial-ficha .historial-fila { grid-template-columns: auto 1fr auto; }
+/* En la ficha y en pantallas angostas, la hora y «Deshacer» van debajo: el texto usa todo el ancho. */
+.historial-ficha .historial-texto { grid-column: 2 / 4; }
+.historial-ficha .historial-hora { grid-column: 2; grid-row: 2; align-self: center; padding-top: 0; }
+.historial-ficha .historial-deshacer { grid-column: 3; grid-row: 2; }
+@media (max-width: 700px) {
+  .w-historial .historial-fila { grid-template-columns: auto 1fr auto; }
+  .w-historial .historial-texto { grid-column: 2 / 4; }
+  .w-historial .historial-hora { grid-column: 2; grid-row: 2; align-self: center; padding-top: 0; }
+  .w-historial .historial-deshacer { grid-column: 3; grid-row: 2; }
+}
+.historial-ficha .historial-mas { margin-top: var(--espacio-2); }
+.historial-confirmar, .historial-nombre { display: flex; flex-direction: column; gap: var(--espacio-3); min-width: min(420px, 80vw); }
+.historial-confirmar p, .historial-nombre p { margin: 0; }
+.historial-conflictos { margin: 0; padding-left: var(--espacio-5); color: var(--suave); font-size: var(--letra-s); }
+.historial-confirmar .botones, .historial-nombre .botones { display: flex; justify-content: flex-end; gap: var(--espacio-2); }

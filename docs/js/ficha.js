@@ -15,6 +15,7 @@ import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { filasDeResumenes } from "./resumen-vista.js";
+import { seccionHistorial } from "./historial.js";
 
 let dialogo, actual = null, antes = []; // la ventana, el id que muestra y las fichas por las que pasaste (para «‹»)
 let conectando = null; // con «+ Conectar» abierto: lo que llevas (conectar.js: texto, con, relacion, alReves, otra)
@@ -91,6 +92,7 @@ function dibujar() {
     el("h3", { textContent: "Propiedades" }), asignar(n), editorDePropiedades([n]),
     ...(resumenes.length ? [el("h3", { textContent: "Resúmenes" }), el("dl", { className: "propiedades resumenes-ficha" }, ...resumenes)] : []),
     el("h3", { textContent: "Notas" }), notas,
+    seccionHistorial(n), // paso 281: los últimos cambios de esta cosa
     el("small", { className: "vacio", textContent: "Todo se guarda solo al cambiarlo · Esc cierra" }));
 
   const directas = datos.conexiones.filter((c) => c.origen_id === n.id || c.destino_id === n.id);

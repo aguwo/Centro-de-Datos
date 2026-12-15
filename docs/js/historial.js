@@ -1,0 +1,226 @@
+// Paso 281: el Historial en la web. Todo lo que cambió en el centro (SQL 0049), quién lo hizo y por dónde, agrupado
+// por día, con filtros y «Deshacer» en cada cambio. También la sección «Historial» de la ficha de una cosa.
+// Lo que se entiende de cada cambio (verbo, qué cambió, quién) está en historial-datos.js, que tiene sus pruebas.
+import { el, db, datos, avisar, avisarError, ocupado, flotante, irA, nombreDe, recargar } from "./base.js";
+import { icono } from "./dibujos.js";
+import { cerrarFicha } from "./ficha.js";
+import {
+  ICONO_DE_ACCION, describir, queCambio, frase, nombreDeQuien, sePuedeNombrar, limpiarNombre, sesionDelToken,
+  agruparPorDia, horaDe, categoriaDe, resultadoDeDeshacer,
+} from "./historial-datos.js";
+
+const POR_VEZ = 100;
+const COLUMNAS = "id, autor_id, quien, canal, cuando, tabla, fila, nodo_id, otro_id, titulo, accion, antes, despues, tapados, deshace";
+
+// Los nombres que le pusiste a cada quién (historial_nombres) y tu sesión de ahora: se leen una vez y se comparten.
+let nombres = new Map(), miSesion = null, nombresListos = null;
+function leerNombres(otraVez = false) {
+  if (nombresListos && !otraVez) return nombresListos;
+  nombresListos = (async () => {
+    const [{ data }, { data: { session } }] = await Promise.all([db.from("historial_nombres").select("quien, nombre"), db.auth.getSession()]);
+    nombres = new Map((data ?? []).map((f) => [f.quien, f.nombre]));
+    miSesion = session ? sesionDelToken(session.access_token) : null;
+  })();
+  return nombresListos;
+}
+// Al salir de la cuenta se olvida lo de esa cuenta (sus nombres, su sesión y lo leído para las fichas).
+export function olvidarHistorial() { nombres = new Map(); miSesion = null; nombresListos = null; enFicha.clear(); }
+const quienEs = (e) => nombreDeQuien(e, { nombres, miSesion, yo: datos.yo, nombreDe });
+const tituloDe = (id) => datos.nodo.get(id)?.titulo ?? null;
+const tipoPorId = (id) => datos.tipos.find((t) => t.id === id)?.clave ?? null;
+const claveDeNodo = (id) => datos.nodo.get(id)?.tipos?.clave ?? null;
+
+// Le pone (o le quita) nombre a un quién: «Mi PC», «Claude del celular». Después avisa para redibujar.
+function ponerNombre(e, alTerminar) {
+  const actual = nombres.get(e.quien) ?? "";
+  const campo = el("input", { type: "text", value: actual, maxLength: 60, placeholder: "Ej. Claude del celular", ariaLabel: "Nombre" });
+  const guardar = el("button", { type: "submit", className: "principal", textContent: "Guardar" });
+  const quitar = actual ? el("button", { type: "button", textContent: "Quitar nombre", onclick: () => ocupado(quitar, async () => {
+    const { error } = await db.from("historial_nombres").delete().eq("quien", e.quien);
+    if (error) return avisarError("No se pudo quitar el nombre: " + error.message);
+    await leerNombres(true); d.close(); alTerminar();
+  }) }) : "";
+  const form = el("form", { className: "historial-nombre", onsubmit: (ev) => { ev.preventDefault(); ocupado(guardar, async () => {
+    const nombre = limpiarNombre(campo.value);
+    if (!nombre) return avisar("Escribe un nombre de 1 a 60 letras.");
+    const { error } = await db.from("historial_nombres").upsert({ quien: e.quien, nombre }, { onConflict: "owner_id,quien" });
+    if (error) return avisarError("No se pudo guardar el nombre: " + error.message);
+    await leerNombres(true); d.close(); alTerminar();
+  }); } },
+    el("p", { className: "vacio", textContent: "Así lo vas a ver en todo el historial, en vez del código." }),
+    campo, el("div", { className: "botones" }, quitar, guardar));
+  const d = flotante("Ponerle nombre", form);
+  campo.select();
+}
+
+// Pregunta y deshace un cambio. Si alguien lo cambió después, lo muestra y deja «Deshacer igual».
+function deshacer(e, alTerminar) {
+  const correr = (boton, forzar) => ocupado(boton, async () => {
+    const { data, error } = await db.rpc("deshacer", { ids: [e.id], forzar });
+    if (error) return avisarError("No se pudo deshacer: " + error.message);
+    const r = resultadoDeDeshacer(data);
+    if (!r.ok && r.conflicto) return mostrarConflicto(await completar(r.conflictos));
+    d.close();
+    avisar(r.texto);
+    await recargar();
+    alTerminar();
+  });
+  const si = el("button", { type: "button", className: "principal", textContent: "Deshacer", onclick: () => correr(si, false) });
+  const zona = el("div", { className: "historial-confirmar" },
+    el("p", { textContent: frase(e, tituloDe) }),
+    el("p", { className: "vacio", textContent: `${quienEs(e)} · ${new Date(e.cuando).toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" })}` }),
+    el("div", { className: "botones" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }), si));
+  const d = flotante("¿Deshacer este cambio?", zona);
+  // deshacer no devuelve el canal ni la cuenta de cada conflicto: se leen, para decir bien quién fue.
+  async function completar(conflictos) {
+    const { data } = await db.from("historial").select("id, autor_id, quien, canal").in("id", conflictos.map((c) => c.id));
+    const por = new Map((data ?? []).map((f) => [f.id, f]));
+    return { conflictos: conflictos.map((c) => ({ ...c, ...por.get(c.id) })) };
+  }
+  function mostrarConflicto(r) {
+    const igual = el("button", { type: "button", className: "peligro", textContent: "Deshacer igual", onclick: () => correr(igual, true) });
+    zona.replaceChildren(
+      el("p", { textContent: "Alguien cambió esto después. Si lo deshaces igual, se pierde lo que cambió:" }),
+      el("ul", { className: "historial-conflictos" }, ...r.conflictos.map((c) =>
+        el("li", {}, `${quienEs(c)} ${describir(c, tituloDe).verbo} «${c.titulo ?? "algo"}» · ${horaDe(c.cuando)}`))),
+      el("div", { className: "botones" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }), igual));
+  }
+}
+
+// Una fila: ícono, «Quién verbo «cosa»», la hora y, debajo, qué cambió. «Deshacer» al pasar por encima (siempre en el celular).
+function fila(e, { alCambiar, conDia = false, enFicha = false }) {
+  const d = describir(e, tituloDe), cambios = queCambio(e);
+  const quien = sePuedeNombrar(e, datos.yo)
+    ? el("button", { type: "button", className: "historial-quien", textContent: quienEs(e), title: "Ponerle nombre", onclick: () => ponerNombre(e, alCambiar) })
+    : el("span", { className: "historial-quien", textContent: quienEs(e) });
+  const objeto = !enFicha && datos.nodo.has(e.nodo_id) && e.tabla !== "disposiciones"
+    ? el("button", { type: "button", className: "historial-cosa", textContent: `«${d.objeto}»`, onclick: () => irA("historial", { nodo: e.nodo_id }) })
+    : el("span", { className: "historial-cosa", textContent: `«${d.objeto}»` });
+  const detalle = [...cambios.slice(0, 3), ...(cambios.length > 3 ? [`y ${cambios.length - 3} más`] : [])].join(" · ");
+  const cuando = conDia ? new Date(e.cuando).toLocaleDateString("es-CL", { day: "numeric", month: "short" }).replace(".", "") + " " + horaDe(e.cuando) : horaDe(e.cuando);
+  return el("li", { className: "historial-fila" },
+    el("span", { className: "historial-icono" }, icono(ICONO_DE_ACCION[e.accion] ?? "reloj")),
+    el("div", { className: "historial-texto" },
+      el("p", {}, quien, ` ${d.verbo} `, objeto, d.con ? ` con «${d.con}»` : ""),
+      detalle ? el("small", { textContent: detalle }) : ""),
+    el("time", { className: "historial-hora", dateTime: e.cuando, textContent: cuando }),
+    el("button", { type: "button", className: "historial-deshacer", textContent: "Deshacer", ariaLabel: "Deshacer: " + frase(e, tituloDe), onclick: () => deshacer(e, alCambiar) }));
+}
+
+// La vista Historial (widget «historial»). ctx.nodo = solo lo de una cosa (viene de «Ver todo» en su ficha).
+export function historial(v, ctx) {
+  let entradas = [], hayMas = false, leyendo = 0, pendiente = false, espera = null, nodoMostrado;
+  const quienes = el("select", { ariaLabel: "Quién", onchange: () => cargar() }, el("option", { value: "", textContent: "Todos" }));
+  const desde = el("input", { type: "date", ariaLabel: "Desde", onchange: () => cargar() });
+  const hasta = el("input", { type: "date", ariaLabel: "Hasta", onchange: () => cargar() });
+  let buscando = 0;
+  const tipo = el("select", { ariaLabel: "Categoría", onchange: () => { buscando = 0; dibujar(); } }, el("option", { value: "", textContent: "Todo" }));
+  const chip = el("span", { className: "historial-chip" });
+  const etiqueta = (texto, control) => el("label", {}, el("span", { textContent: texto }), control);
+  const filtros = el("div", { className: "historial-filtros" }, etiqueta("Quién", quienes), etiqueta("Desde", desde), etiqueta("Hasta", hasta), etiqueta("Categoría", tipo), chip);
+  const lista = el("div", { className: "historial-lista" });
+  lista.setAttribute("aria-live", "polite");
+  const mas = el("button", { type: "button", className: "historial-mas", textContent: "Cargar más", onclick: () => ocupado(mas, () => cargar(true)) });
+  v.append(el("p", { className: "historial-cabeza", textContent: "Todo lo que cambió en tu centro, quién lo hizo y desde dónde." }), filtros, lista, mas);
+
+  // cargar(): desde el más nuevo; cargar(true): los que siguen; cargar("nuevos"): solo los que llegaron (sin perder lo cargado).
+  async function cargar(seguir = false) {
+    if (seguir === "nuevos" && !entradas.length) seguir = false;
+    if (!seguir) buscando = 0;
+    const vez = ++leyendo;
+    await leerNombres();
+    let q = db.from("historial").select(COLUMNAS).eq("archivado", false).order("id", { ascending: false }).limit(POR_VEZ + 1);
+    if (quienes.value) q = q.eq("quien", quienes.value);
+    if (desde.value) q = q.gte("cuando", new Date(desde.value + "T00:00").toISOString());
+    if (hasta.value) { const h = new Date(hasta.value + "T00:00"); h.setDate(h.getDate() + 1); q = q.lt("cuando", h.toISOString()); }
+    if (ctx.nodo) q = q.or(`nodo_id.eq.${ctx.nodo},otro_id.eq.${ctx.nodo}`);
+    if (seguir === "nuevos") q = q.gt("id", entradas[0].id);
+    else if (seguir && entradas.length) q = q.lt("id", entradas.at(-1).id);
+    const { data, error } = await q;
+    if (vez !== leyendo) return;
+    if (error) { lista.replaceChildren(el("p", { className: "nada-seccion", textContent: "No se pudo leer el historial: " + error.message })); return; }
+    if (seguir === "nuevos") {
+      if (data.length > POR_VEZ) return cargar(); // llegaron muchos: se empieza de nuevo
+      entradas = [...data, ...entradas];
+    } else {
+      hayMas = data.length > POR_VEZ;
+      entradas = seguir ? [...entradas, ...data.slice(0, POR_VEZ)] : data.slice(0, POR_VEZ);
+    }
+    llenarQuienes();
+    dibujar();
+  }
+
+  // Quién: los que aparecen en lo cargado, más los que tienen nombre (para poder filtrar por ellos aunque no estén).
+  function llenarQuienes() {
+    const elegido = quienes.value, vistos = new Map();
+    for (const e of entradas) if (e.quien && !vistos.has(e.quien)) vistos.set(e.quien, quienEs(e));
+    for (const [q, n] of nombres) if (!vistos.has(q)) vistos.set(q, n);
+    if (elegido && !vistos.has(elegido)) vistos.set(elegido, nombres.get(elegido) ?? elegido);
+    quienes.replaceChildren(el("option", { value: "", textContent: "Todos" }),
+      ...[...vistos].sort((a, b) => a[1].localeCompare(b[1], "es")).map(([q, n]) => el("option", { value: q, textContent: n })));
+    quienes.value = elegido;
+    const t = tipo.value;
+    tipo.replaceChildren(el("option", { value: "", textContent: "Todo" }), ...datos.tipos.map((x) => el("option", { value: x.clave, textContent: x.nombre })));
+    tipo.value = t;
+  }
+
+  function dibujar() {
+    chip.replaceChildren(...(ctx.nodo ? [`Solo «${tituloDe(ctx.nodo) ?? "esta cosa"}»`,
+      el("button", { type: "button", textContent: "×", ariaLabel: "Ver todo el historial", onclick: () => ctx.cambiar({ nodo: null }) })] : []));
+    chip.hidden = !ctx.nodo;
+    const salen = tipo.value ? entradas.filter((e) => categoriaDe(e, tipoPorId, claveDeNodo) === tipo.value) : entradas;
+    mas.hidden = !hayMas;
+    // La categoría se filtra aquí: si en lo cargado no hay de esa, se traen más solos (hasta 5 veces, 500 cambios).
+    if (tipo.value && salen.length < 10 && hayMas && buscando < 5) { buscando++; cargar(true); }
+    if (!salen.length) {
+      const filtrado = quienes.value || desde.value || hasta.value || tipo.value || ctx.nodo;
+      return lista.replaceChildren(el("p", { className: filtrado ? "vacio" : "vacio entero", textContent: filtrado ? "Nada con estos filtros." : "Todavía no hay cambios. Lo que crees o edites va a aparecer aquí." }));
+    }
+    lista.replaceChildren(...agruparPorDia(salen).map(({ dia, entradas: del }) => el("section", { className: "historial-dia" },
+      el("h3", { textContent: dia }), el("ol", {}, ...del.map((e) => fila(e, { alCambiar: () => cargar() }))))));
+  }
+
+  // Se redibuja cuando cambian los datos o el contexto: si cambió la cosa elegida, o llegaron datos, se vuelve a leer
+  // (con una pausa, para no leer diez veces seguidas). Si no se ve, espera a que se vea.
+  return () => {
+    const cambioNodo = nodoMostrado !== ctx.nodo;
+    nodoMostrado = ctx.nodo;
+    if (!v.isConnected || !v.checkVisibility()) { pendiente = true; if (!cambioNodo) return; }
+    clearTimeout(espera);
+    if (cambioNodo || pendiente || !entradas.length) { pendiente = false; return cargar(); }
+    espera = setTimeout(() => cargar("nuevos"), 400);
+  };
+}
+
+// La sección «Historial» de la ficha: los últimos 10 cambios de esa cosa y «Ver todo». La ficha se redibuja seguido,
+// así que se guarda lo leído por id y se vuelve a leer solo si cambió la cosa (actualizado_en).
+const enFicha = new Map(); // id -> { marca, entradas, leyendo }
+export function seccionHistorial(n) {
+  const caja = el("div", { className: "historial-ficha" });
+  // Cada recarga de datos (escribiste algo, o llegó un cambio de otro lado) trae un datos.todos nuevo: se vuelve a leer.
+  const marca = datos.todos;
+  let g = enFicha.get(n.id);
+  if (!g || g.marca !== marca) {
+    g = { marca, entradas: null, leyendo: null };
+    enFicha.set(n.id, g);
+  }
+  const pintar = () => {
+    if (!g.entradas) return caja.replaceChildren(el("small", { className: "vacio", textContent: "Leyendo…" }));
+    if (!g.entradas.length) return caja.replaceChildren(el("small", { className: "vacio", textContent: "Sin cambios anotados todavía." }));
+    caja.replaceChildren(el("ol", { className: "historial-lista" }, ...g.entradas.map((e) => fila(e, { conDia: true, enFicha: true, alCambiar: () => { enFicha.delete(n.id); } }))),
+      el("button", { type: "button", className: "historial-mas", textContent: "Ver todo", onclick: () => { cerrarFicha(); irA("historial", { nodo: n.id }); } }));
+  };
+  g.leyendo ??= (async () => {
+    await leerNombres();
+    const { data, error } = await db.from("historial").select(COLUMNAS).eq("archivado", false).or(`nodo_id.eq.${n.id},otro_id.eq.${n.id}`)
+      .order("id", { ascending: false }).limit(10);
+    if (error) throw error;
+    g.entradas = data;
+  })();
+  g.leyendo.then(pintar, (e) => {
+    if (enFicha.get(n.id) === g) enFicha.delete(n.id); // la próxima vez se intenta de nuevo
+    caja.replaceChildren(el("small", { className: "vacio", textContent: "No se pudo leer el historial: " + (e?.message ?? e) }));
+  });
+  pintar();
+  return el("div", {}, el("h3", { textContent: "Historial" }), caja);
+}

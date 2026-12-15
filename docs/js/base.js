@@ -3,7 +3,15 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/+esm";
 import { SUPABASE_URL, SUPABASE_KEY } from "../config.js";
 
-export const db = createClient(SUPABASE_URL, SUPABASE_KEY);
+// Paso 281: cada escritura dice que viene de la web (SQL 0049 lo anota en el historial como «canal»). Solo a la base
+// (/rest/v1/): las Edge Functions (ej. alimentos) no dejan pasar encabezados que no conocen (CORS) y fallarían.
+const conCanal = (url, init = {}) => {
+  if (!String(url).includes("/rest/v1/")) return fetch(url, init);
+  const headers = new Headers(init.headers);
+  headers.set("x-centro-canal", "web");
+  return fetch(url, { ...init, headers });
+};
+export const db = createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: conCanal } });
 // Paso 143: ¿la cuenta con que entraste es dueña del servidor? El servidor y el chat con Martita son solo suyos (SQL 0033;
 // decisión 2026-12-05: las otras cuentas hablan con su IA desde su propia app). null mientras no se sabe.
 // Al saberlo (o al salir) se avisa con el evento «dueno». Si la base todavía no tiene el SQL 0033, todo sigue como antes.
