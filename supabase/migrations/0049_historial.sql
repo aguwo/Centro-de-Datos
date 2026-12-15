@@ -34,7 +34,8 @@ create table if not exists public.historial (
   accion       text not null,        -- crear, editar, archivar, desarchivar, borrar, conectar, desconectar
   antes        jsonb,                -- null al crear
   despues      jsonb,                -- null al borrar
-  tapados      text[] not null default '{}',    -- campos donde se taparon claves: deshacer no puede devolver ese valor
+  tapados      text[] not null default '{}',    -- campos del ANTES donde se taparon claves: deshacer no puede devolver ese valor
+                                                -- (las del después se ven como «[clave quitada]» y no estorban para deshacer)
   deshace      bigint,               -- si este cambio deshizo otro, cuál
   archivado    boolean not null default false   -- más de 6 meses: queda, pero no sale si no se pide
 );
@@ -278,8 +279,8 @@ begin
           public.historial_encabezado('x-centro-conversacion'), txid_current(), tg_table_name,
           case when tg_table_name = 'disposiciones' then fila ->> 'apartado' else fila ->> 'id' end,
           nodo, otro, left(public.tapar_texto(tit), 200), accion, a2, d2,
-          array(select k2 from (select jsonb_object_keys(coalesce(a, '{}'::jsonb) || coalesce(d, '{}'::jsonb)) as k2) z
-                 where (a2 -> k2) is distinct from (a -> k2) or (d2 -> k2) is distinct from (d -> k2)),
+          array(select k2 from (select jsonb_object_keys(coalesce(a, '{}'::jsonb)) as k2) z
+                 where (a2 -> k2) is distinct from (a -> k2)),
           nullif(current_setting('centro.deshace', true), '')::bigint);
   return null;
 end;
