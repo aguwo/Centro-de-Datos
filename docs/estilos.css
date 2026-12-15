@@ -3835,7 +3835,8 @@ button.historial-quien, button.historial-cosa { border: 0; background: none; pad
 .historial-quien { font-weight: 600; }
 .historial-hora { font-size: var(--letra-xs); color: var(--suave); font-variant-numeric: tabular-nums; white-space: nowrap; padding-top: 2px; }
 .historial-deshacer { min-height: var(--alto-chico); padding-inline: var(--espacio-2); font-size: var(--letra-xs); opacity: 0; transition: opacity var(--rapido); }
-.historial-fila:hover .historial-deshacer, .historial-fila:focus-within .historial-deshacer { opacity: 1; }
+.historial-fila:focus-within .historial-deshacer { opacity: 1; }
+@media (hover: hover) { .historial-fila:hover .historial-deshacer { opacity: 1; } }
 @media (hover: none) { .historial-deshacer { opacity: 1; } }
 .historial-mas { align-self: center; }
 .historial-mas[hidden] { display: none; }

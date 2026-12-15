@@ -155,7 +155,7 @@ export function historial(v, ctx) {
     mas.hidden = !hayMas;
     if (!salen.length) {
       const filtrado = quienes.value || desde.value || hasta.value || tipo.value || ctx.nodo;
-      return lista.replaceChildren(el("p", { className: "nada-seccion", textContent: filtrado ? "Nada con estos filtros." : "Todavía no hay cambios. Lo que crees o edites va a aparecer aquí." }));
+      return lista.replaceChildren(el("p", { className: filtrado ? "vacio" : "vacio entero", textContent: filtrado ? "Nada con estos filtros." : "Todavía no hay cambios. Lo que crees o edites va a aparecer aquí." }));
     }
     lista.replaceChildren(...agruparPorDia(salen).map(({ dia, entradas: del }) => el("section", { className: "historial-dia" },
       el("h3", { textContent: dia }), el("ol", {}, ...del.map((e) => fila(e, { alCambiar: () => cargar() }))))));
