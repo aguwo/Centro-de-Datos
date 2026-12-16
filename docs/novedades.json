@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.41",
+    "fecha": "2026-12-16",
+    "titulo": "Datos de cada cosa",
+    "texto": "Cada ficha tiene ahora una sección Datos: cuándo se creó y se editó, quién lo hizo, cuántas veces cambió, su largo y sus conexiones. En la Tabla puedes sumarlos como columnas (Ajustar → «De cada cosa») y ordenar o filtrar por ellos.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.40",
     "fecha": "2026-12-15",
     "titulo": "Deshacer en grupo",

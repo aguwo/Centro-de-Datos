@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 282, desde el 8 de diciembre de 2026.
+Pasos 242 a 283, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.41 · 16 de diciembre de 2026 · Datos de cada cosa
+
+- Cada ficha tiene una sección **Datos**: creado (cuándo y por quién), por dónde llegó, última edición (cuándo y por quién), cuántas veces cambió, última vez que se abrió, largo y conexiones. Lo de antes del historial dice «sin dato».
+- En la **Tabla** se pueden sumar como columnas (**Ajustar → «De cada cosa»**), ordenar y filtrar por ellas. Son de solo lectura.
+- Por el conector, una IA ve lo mismo en `ver_nodo` y `buscar_nodos`, y **qué cambió** ubica lo archivado en su carpeta (antes decía «ya no existe»). Necesita publicar `mcp`.
 
 ### v0.13.40 · 15 de diciembre de 2026 · Deshacer en grupo
 
