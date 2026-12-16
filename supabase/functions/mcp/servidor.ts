@@ -21,6 +21,12 @@ export type Nodo = {
   actualizado_en?: string | null;
   editado_quien?: string | null;
   ediciones?: number | null;
+  // Paso 283: las propiedades propias. creado_* salen como `creado`; las otras dos, solo en ver_nodo.
+  creado_en?: string | null;
+  creado_quien?: string | null;
+  creado_canal?: string | null;
+  archivado_en?: string | null;
+  abierto_en?: string | null;
 };
 
 /** Paso 280: una entrada de la tabla historial (0049). antes/despues traen solo los campos que cambiaron. */
@@ -69,9 +75,12 @@ export function resumenNodo(n: Nodo): Record<string, unknown> {
   return { ...resto, largo_contenido: (contenido ?? "").length };
 }
 
-/** Paso 280: saca las columnas que anota la base (se muestran juntas como ultima_edicion, no sueltas). */
+/** Paso 280: saca las columnas que anota la base (se muestran juntas como creado y ultima_edicion, no sueltas). */
 export function sinPropias(n: Nodo): Nodo {
-  const { actualizado_en: _a, editado_quien: _e, ediciones: _d, ...resto } = n;
+  const {
+    actualizado_en: _a, editado_quien: _e, ediciones: _d,
+    creado_en: _c, creado_quien: _q, creado_canal: _l, archivado_en: _r, abierto_en: _b, ...resto
+  } = n;
   return resto;
 }
 
@@ -98,21 +107,28 @@ export function nombreDeQuien(quien: string | null | undefined, nombres: Map<str
   return quien;
 }
 
-/** Paso 280: la fecha y quién de la última edición, a partir de las columnas que anota la base. */
-export function conUltimaEdicion(n: Nodo, nombres: Map<string, string>): Nodo & { ultima_edicion?: unknown } {
-  const limpio = sinPropias(n);
-  if (!n.actualizado_en) return limpio;
+/** Paso 280 y 283: cuándo y quién lo creó y lo editó por última vez, a partir de las columnas que anota la base. */
+export function conUltimaEdicion(n: Nodo, nombres: Map<string, string>): Nodo & { creado?: unknown; ultima_edicion?: unknown } {
   return {
-    ...limpio,
-    ultima_edicion: {
-      cuando: horaChile(n.actualizado_en),
-      quien: nombreDeQuien(n.editado_quien, nombres),
-      ediciones: n.ediciones ?? 0,
-    },
+    ...sinPropias(n),
+    ...(n.creado_en ? {
+      creado: {
+        cuando: horaChile(n.creado_en),
+        quien: nombreDeQuien(n.creado_quien, nombres),
+        ...(n.creado_canal ? { por: n.creado_canal } : {}),
+      },
+    } : {}),
+    ...(n.actualizado_en ? {
+      ultima_edicion: {
+        cuando: horaChile(n.actualizado_en),
+        quien: nombreDeQuien(n.editado_quien, nombres),
+        ediciones: n.ediciones ?? 0,
+      },
+    } : {}),
   };
 }
 
-/** Pide los nombres solo si hace falta (si algún nodo dice quién lo editó). */
+/** Pide los nombres solo si hace falta (si algún nodo dice quién lo creó o editó). */
 async function nombresPara(repo: Repositorio, quienes: (string | null | undefined)[]): Promise<Map<string, string>> {
   return quienes.some((q) => q && q !== "cuenta") ? repo.nombresQuien() : new Map();
 }
@@ -172,7 +188,7 @@ export interface Repositorio {
   idsConRuta(ruta: string): Promise<{ id: string; ruta: string }[]>;
   arbol(desde?: string): Promise<FilaArbol[]>;
   buscarNodos(f: { texto?: string; tipo?: string; estado?: string; archivados?: boolean; dentro?: string; limite: number }): Promise<Nodo[]>;
-  verNodo(id: string, profundidad: number): Promise<{ nodo: Nodo; vecinos: Vecino[] } | null>;
+  verNodo(id: string, profundidad: number): Promise<{ nodo: Nodo; vecinos: Vecino[]; conexiones?: number } | null>;
   crearNodo(n: Omit<Nodo, "id">): Promise<Nodo>;
   /**
    * Las props que vengan se mezclan con las que ya tiene; una prop en null se borra.
@@ -187,6 +203,8 @@ export interface Repositorio {
   desconectar(origenId: string, relacion: string, destinoId?: string): Promise<number>;
   /** Tareas abiertas y eventos que empiezan a más tardar ese día (AAAA-MM-DD), con su caja. agenda() elige cuáles van. */
   conFechaHasta(dia: string): Promise<Nodo[]>;
+  /** Paso 283: título y carpeta de esos nodos, también los archivados (la vista arbol no los trae). */
+  nodosConArchivados(ids: string[]): Promise<{ id: string; titulo: string; padre_id?: string | null }[]>;
   anotarRegistro(r: Registro): Promise<Registro>;
   registros(f: FiltroRegistros): Promise<RegistroLegible[]>;
   editarRegistro(id: string, cambios: Partial<Omit<Registro, "id">>): Promise<Registro>;
@@ -524,6 +542,37 @@ export function temaDe(e: EntradaHistorial, rutas: Map<string, string>): string 
   return partes.length > 1 ? partes.slice(0, Math.min(2, partes.length - 1)).join(" / ") : partes[0];
 }
 
+/**
+ * Paso 283: las rutas de esos nodos, también las de los archivados (se sube por sus carpetas hasta una que esté en
+ * el árbol). Los borrados para siempre no salen.
+ */
+export async function rutasDe(repo: Repositorio, ids: string[]): Promise<Map<string, string>> {
+  const rutas = await repo.rutas(ids);
+  const faltan = ids.filter((id) => !rutas.has(id));
+  if (!faltan.length) return rutas;
+  const vistos = new Map<string, { titulo: string; padre_id?: string | null }>();
+  let pedir = faltan;
+  for (let salto = 0; salto < 10 && pedir.length; salto++) { // con tope: un ciclo de carpetas no la deja pegada
+    for (const n of await repo.nodosConArchivados(pedir)) vistos.set(n.id, n);
+    const padres = [...new Set(pedir.map((id) => vistos.get(id)?.padre_id))]
+      .filter((p): p is string => !!p && !rutas.has(p) && !vistos.has(p));
+    if (!padres.length) break;
+    for (const [id, ruta] of await repo.rutas(padres)) rutas.set(id, ruta);
+    pedir = padres.filter((p) => !rutas.has(p));
+  }
+  const armar = (id: string, salto = 0): string | undefined => {
+    const n = vistos.get(id);
+    if (rutas.has(id) || !n) return rutas.get(id);
+    const arriba = n.padre_id && salto < 10 ? armar(n.padre_id, salto + 1) : undefined;
+    return arriba ? `${arriba} / ${n.titulo}` : n.titulo;
+  };
+  for (const id of faltan) {
+    const ruta = armar(id);
+    if (ruta) rutas.set(id, ruta);
+  }
+  return rutas;
+}
+
 const MAX_COSAS = 6;
 
 /** «Qué cambió»: los cambios de un día agrupados por quién y, dentro, por tema. Corto, para un brief. */
@@ -615,7 +664,7 @@ export const HERRAMIENTAS: Herramienta[] = [
       "Úsala antes de crear algo para no duplicarlo. Cada resultado trae id, título, tipo, estado, fecha, ruta y un " +
       "'extracto' (~300 caracteres), NO el contenido: para leer una nota entera usa ver_nodo con su id. " +
       "completo: true devuelve el contenido y las props de todos (pesado: solo con límite bajo). " +
-      "Cada uno trae ultima_edicion (cuándo, quién y cuántas veces se ha cambiado).",
+      "Cada uno trae creado y ultima_edicion (cuándo, quién y cuántas veces se ha cambiado).",
     inputSchema: {
       type: "object",
       properties: {
@@ -633,14 +682,14 @@ export const HERRAMIENTAS: Herramienta[] = [
         texto: a.texto, tipo: a.tipo, estado: a.estado, archivados: a.archivados ?? false, dentro: a.dentro,
         limite: Math.min(a.limite ?? 20, 50),
       });
-      // Paso 280: cada uno dice cuándo y quién lo editó por última vez.
-      const nombres = await nombresPara(repo, nodos.map((n) => n.editado_quien));
+      // Paso 280 y 283: cada uno dice cuándo y quién lo creó y lo editó por última vez.
+      const nombres = await nombresPara(repo, nodos.flatMap((n) => [n.creado_quien, n.editado_quien]));
       if (a.completo === true) return nodos.map((n) => conUltimaEdicion(n, nombres));
       // Paso 219: el contenido entero de 20 notas pesaba ~17.000 caracteres por búsqueda.
       return nodos.map((n) => {
         const { largo_contenido: _l, ...r } = resumenNodo(n);
-        const { ultima_edicion } = conUltimaEdicion(n, nombres);
-        return { ...r, extracto: extractoDe(n.contenido, a.texto), largo_contenido: (n.contenido ?? "").length, ...(ultima_edicion ? { ultima_edicion } : {}) };
+        const { creado, ultima_edicion } = conUltimaEdicion(n, nombres);
+        return { ...r, extracto: extractoDe(n.contenido, a.texto), largo_contenido: (n.contenido ?? "").length, ...(creado ? { creado } : {}), ...(ultima_edicion ? { ultima_edicion } : {}) };
       });
     },
   },
@@ -650,7 +699,8 @@ export const HERRAMIENTAS: Herramienta[] = [
       "Muestra un nodo completo (con todo su contenido: es la forma de leer una nota entera), dónde está (ruta), lo que tiene adentro (adentro, un nivel) y sus vecinos en el " +
       "grafo (hasta 3 saltos). Adentro y vecinos vienen sin contenido, solo id, título, tipo y estado: para leer uno, " +
       "ver_nodo con su id. Para ver más niveles hacia adentro, ver_arbol con 'desde'. " +
-      "El nodo trae ultima_edicion (cuándo, quién, cuántas veces); lo que cambió, con ver_historial.",
+      "El nodo trae creado, ultima_edicion (cuándo, quién, cuántas veces), abierto (la vez anterior), largo_contenido y " +
+      "conexiones; lo que cambió, con ver_historial.",
     inputSchema: {
       type: "object",
       properties: { id: texto, profundidad: { type: "integer", minimum: 1, maximum: 3, default: 1 } },
@@ -660,11 +710,19 @@ export const HERRAMIENTAS: Herramienta[] = [
       const [r, filas] = await Promise.all([
         repo.verNodo(a.id, Math.min(Math.max(a.profundidad ?? 1, 1), 3)),
         repo.arbol(a.id),
-        // Paso 280: «última vez que se abrió». Si falla (ej. solo lectura en un proyecto compartido), leer sigue igual.
-        repo.marcarAbierto(a.id).catch(() => {}),
       ]);
       if (!r) throw new ErrorHerramienta(`No existe el nodo ${a.id}`);
-      const nodo = conUltimaEdicion(r.nodo, await nombresPara(repo, [r.nodo.editado_quien]));
+      // Paso 280: «última vez que se abrió», después de leer (así lo que sale es la vez anterior). Si falla (ej. solo
+      // lectura en un proyecto compartido), leer sigue igual.
+      await repo.marcarAbierto(a.id).catch(() => {});
+      const { abierto_en, archivado_en } = r.nodo;
+      const nodo = {
+        ...conUltimaEdicion(r.nodo, await nombresPara(repo, [r.nodo.creado_quien, r.nodo.editado_quien])),
+        ...(abierto_en ? { abierto: horaChile(abierto_en) } : {}),
+        ...(archivado_en ? { archivado_en: horaChile(archivado_en) } : {}),
+        largo_contenido: (r.nodo.contenido ?? "").length,
+        ...(r.conexiones === undefined ? {} : { conexiones: r.conexiones }),
+      };
       // Sin el contenido de cada uno: un proyecto con 80 notas pasaba los 60.000 caracteres.
       const adentro = filas.filter((f) => f.padre_id === a.id).map(({ id, titulo, tipo, estado }) => ({ id, titulo, tipo, estado }));
       const vecinos = r.vecinos.map(({ nodo: { id, titulo, tipo, estado }, ...v }) => ({ id, titulo, tipo, estado, ...v }));
@@ -828,7 +886,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     },
     ejecutar: async (repo, a) => {
       const desde = a.fecha ?? hoy(), dias = Math.min(Math.max(a.dias ?? 1, 1), 31);
-      return agenda(await repo.conFechaHasta(sumarDias(desde, dias - 1)), desde, dias);
+      return agenda((await repo.conFechaHasta(sumarDias(desde, dias - 1))).map(sinPropias), desde, dias);
     },
   },
   {
@@ -997,7 +1055,7 @@ export const HERRAMIENTAS: Herramienta[] = [
       const filas = await repo.historial({ desde: inicioDelDia(fecha), hasta: inicioDelDia(sumarDias(fecha, 1)), limite: TOPE, liviano: true });
       if (!filas.length) return { fecha, cambios: 0, resumen: "No cambió nada ese día." };
       const ids = [...new Set(filas.map((f) => f.nodo_id).filter((x): x is string => !!x))];
-      const [nombres, rutas] = await Promise.all([nombresPara(repo, filas.map((f) => f.quien)), repo.rutas(ids)]);
+      const [nombres, rutas] = await Promise.all([nombresPara(repo, filas.map((f) => f.quien)), rutasDe(repo, ids)]);
       return {
         fecha,
         cambios: filas.length,

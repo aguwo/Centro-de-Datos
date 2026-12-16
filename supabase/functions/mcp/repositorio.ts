@@ -6,7 +6,8 @@ import { aplicarReemplazos } from "./reemplazos.ts";
 import type { EntradaHistorial, FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
 
 // Paso 280: actualizado_en, editado_quien y ediciones (0049) salen como `ultima_edicion` en ver_nodo y buscar_nodos.
-const COLUMNAS = "id, titulo, contenido, estado, fecha, props, archivado, padre_id, compartido_en, actualizado_en, editado_quien, ediciones, tipos!inner(clave)";
+// Paso 283: creado_en, creado_quien y creado_canal salen como `creado`; archivado_en y abierto_en, en ver_nodo.
+const COLUMNAS = "id, titulo, contenido, estado, fecha, props, archivado, padre_id, compartido_en, actualizado_en, editado_quien, ediciones, creado_en, creado_quien, creado_canal, archivado_en, abierto_en, tipos!inner(clave)";
 const COLUMNAS_HISTORIAL = "id, cuando, quien, canal, conversacion, tanda, tabla, fila, nodo_id, otro_id, titulo, accion, antes, despues, deshace";
 const COLUMNAS_TIPO = "clave, nombre, modulo, orden, color, contiene, propiedades, conexiones";
 
@@ -114,7 +115,17 @@ export function crearRepositorio(
       const ids = (vecinos ?? []).map((v) => v.nodo_id);
       const nodos = ids.length ? revisar(await db.from("nodos").select(COLUMNAS).in("id", ids)) : [];
       const porId = new Map((nodos ?? []).map((n: any) => [n.id, aNodo(n)]));
+      // Paso 283: las flechas vigentes del nodo (vecinos trae cada vecino una sola vez). Se cuentan como en la web:
+      // sin las que apuntan a algo archivado.
+      const flechas = revisar(
+        await db.from("conexiones").select("origen_id, destino_id").is("valido_hasta", null).or(`origen_id.eq.${id},destino_id.eq.${id}`),
+      ) as { origen_id: string; destino_id: string }[];
+      const conexiones = (flechas ?? []).filter((c) => {
+        const otro = porId.get(c.origen_id === id ? c.destino_id : c.origen_id);
+        return otro && !otro.archivado;
+      }).length;
       return {
+        conexiones,
         nodo: (await conRuta([aNodo(fila)]))[0],
         vecinos: (vecinos ?? [])
           .filter((v) => porId.has(v.nodo_id))
@@ -241,6 +252,14 @@ export function crearRepositorio(
         for (const f of filas as any[]) rutas.set(f.id, f.ruta);
       }
       return rutas;
+    },
+
+    async nodosConArchivados(ids) {
+      const filas: { id: string; titulo: string; padre_id: string | null }[] = [];
+      for (let i = 0; i < ids.length; i += 100) {
+        filas.push(...(revisar(await db.from("nodos").select("id, titulo, padre_id").in("id", ids.slice(i, i + 100))) ?? []) as typeof filas);
+      }
+      return filas;
     },
 
     async marcarAbierto(id) {
