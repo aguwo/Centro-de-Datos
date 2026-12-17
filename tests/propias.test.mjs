@@ -1,7 +1,7 @@
 // Paso 283 (C2-5): las propiedades propias de cada nodo (propias.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { valorPropio, valoresPropios, esPropia, hayQueMarcar, nombreDeCanal, PROPIAS } from "../docs/js/propias.js";
+import { valorPropio, valoresPropios, esPropia, hayQueMarcar, nombreDeCanal, sinDato, SIN_DATO, PROPIAS } from "../docs/js/propias.js";
 
 const ctx = { nombres: new Map([["sesion:martita1", "Martita"]]), miSesion: "yo1", yo: "u1", nombreDe: () => "Ana",
   conexiones: [{ origen_id: "a", destino_id: "b" }, { origen_id: "c", destino_id: "a" }, { origen_id: "a", destino_id: "a" }] };
@@ -40,4 +40,11 @@ test("claves, canales y cuándo marcar como abierto", () => {
   assert.equal(hayQueMarcar(null, ahora), true);
   assert.equal(hayQueMarcar("2026-12-15T19:55:00Z", ahora), false);
   assert.equal(hayQueMarcar("2026-12-15T19:40:00Z", ahora), true);
+});
+
+test("sin valor en la ficha: lo nacido con el historial no es «de antes»", () => {
+  assert.equal(sinDato({ creado_quien: "sesion:a", ediciones: 0 }, "_pp:editado_por"), "nadie todavía");
+  assert.equal(sinDato({ creado_quien: "sesion:a" }, "_pp:abierto"), "ahora, por primera vez");
+  assert.equal(sinDato({}, "_pp:editado_por"), SIN_DATO);
+  assert.equal(sinDato({ creado_quien: "sesion:a", ediciones: 2 }, "_pp:editado_por"), SIN_DATO);
 });

@@ -16,7 +16,7 @@ import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { filasDeResumenes } from "./resumen-vista.js";
 import { seccionHistorial, conversacionDeCreacion } from "./historial.js";
-import { PROPIAS, SIN_DATO, hayQueMarcar } from "./propias.js";
+import { PROPIAS, sinDato, hayQueMarcar } from "./propias.js";
 
 let dialogo, actual = null, antes = []; // la ventana, el id que muestra y las fichas por las que pasaste (para «‹»)
 let conectando = null; // con «+ Conectar» abierto: lo que llevas (conectar.js: texto, con, relacion, alReves, otra)
@@ -67,7 +67,7 @@ function crear() {
 // Paso 283: «Datos», las propiedades propias (propias.js) que la base llena sola, iguales en todas las categorías.
 function seccionDatos(n) {
   const valores = datos.propias(n);
-  const filas = PROPIAS.flatMap((p) => [el("dt", { textContent: p.nombre }), el("dd", { textContent: legible(p, valores[p.clave]) ?? SIN_DATO })]);
+  const filas = PROPIAS.flatMap((p) => [el("dt", { textContent: p.nombre }), el("dd", { textContent: legible(p, valores[p.clave]) ?? sinDato(n, p.clave) })]);
   const lista = el("dl", { className: "propiedades datos-propios" }, ...filas);
   // La conversación en que se creó sale del historial (se lee aparte; casi nunca hay).
   conversacionDeCreacion(n.id).then((c) => {
