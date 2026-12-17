@@ -16,6 +16,7 @@ import { resumenesDeCategoria, hayFilaPropia, guardarResumenes, valorDibujado } 
 import { resumenDeColumna, conResumen } from "./resumen.js";
 import { columnaDeRelacion, relacionesDe, resumenesDe, relacionNueva, nombreDeRelacion, cifraLegible } from "./resumenes.js";
 import { conAjuste } from "./ajuste-columnas.js";
+import { esPropia } from "./propias.js";
 import { opcionesDeColumna, deEstaVista } from "./ajustar.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { botonMas } from "./menu.js";
@@ -255,6 +256,7 @@ export function tabla(cosas, { estado = {}, elegir: guardarEleccion = () => {}, 
     }
     if (col.clave === "_categoria") return el("span", { textContent: n.tipos.nombre });
     if (col.resumen) { const r = resultadoDe(n, col); return r ? valorDibujado(r) : el("span"); }
+    if (esPropia(col.clave)) return el("span", { textContent: legible(col, valorEn(n, col.clave)) ?? "" }); // paso 283: solo lectura
     if (col.clave === "_formula") { const r = calculadas.get(n.id); return el("span", { className: r.error ? "error-celda" : "", textContent: r.texto }); }
     const p = propDe(n, col.clave, tipoDeClave), v = valorEn(n, col.clave);
     if (!p || rolEn(n) === "lector" || !seCambiaAqui(p, v)) return el("span", { textContent: p ? legible(p, v) ?? "" : v ?? "" });

@@ -250,6 +250,8 @@ export function consultar(datos, fuente, { hoy, aqui } = {}) {
         if (!(n.props?.repite ? ocurreEnRango(d, n.props, periodo) : dentro(d, periodo))) continue;
       }
       const cosa = cosaDe(n, p.tipoDe(n)?.propiedades);
+      // Paso 283: las propiedades propias de cada cosa («_pp:…»), si la fuente las sabe (en la web, datos.propias).
+      if (typeof fuente.propias === "function") Object.assign(cosa, fuente.propias(n));
       if (!filtro.every((c) => cumple(cosa, c))) continue;
       filas.push({ id: n.id, nodo: n, cosa, conectadas: p.conectadas.get(n.id) ?? [] });
     }

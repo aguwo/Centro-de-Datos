@@ -107,3 +107,13 @@ test("no lee la base ni toca el DOM: solo lo que ya cargó la web", () => {
   for (const prohibido of ["document", "window", "db.", "supabase", "fetch(", "eval(", "Function("]) assert.ok(!codigo.includes(prohibido), prohibido);
   assert.deepEqual([...codigo.matchAll(/from "(.+?)"/g)].map((m) => m[1]).sort(), ["./fechas.js", "./formulas.js", "./receta.js"]);
 });
+
+test("paso 283: el filtro lee las propiedades propias si la fuente las sabe", () => {
+  const f = fuente();
+  f.propias = (n) => ({ "_pp:ediciones": n.id === "t1" ? 5 : 0, "_pp:creado_por": n.id === "t2" ? "Martita" : null });
+  const ids = (filtro) => consultar({ categoria: "tarea", filtro }, f, { hoy: HOY }).filas.map((x) => x.id).sort();
+  assert.deepEqual(ids([{ campo: "_pp:ediciones", op: "mayor", valor: 1 }]), ["t1"]);
+  assert.deepEqual(ids([{ campo: "_pp:creado_por", op: "es", valor: "martita" }]), ["t2"]);
+  const sin = consultar({ categoria: "tarea", filtro: [{ campo: "_pp:ediciones", op: "mayor", valor: 1 }] }, fuente(), { hoy: HOY });
+  assert.deepEqual(sin.filas, []); // sin propias (el MCP hoy): nada las cumple
+});

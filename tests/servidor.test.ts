@@ -38,6 +38,9 @@ function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
     async rutas(ids) {
       return new Map(nodos.filter((n) => ids.includes(n.id) && n.ruta).map((n) => [n.id, n.ruta!]));
     },
+    async nodosConArchivados(ids) {
+      return nodos.filter((n) => ids.includes(n.id));
+    },
     async marcarAbierto(id) {
       if (id === "falla") throw new Error("sin permiso");
       abiertos.push(id);
@@ -692,6 +695,42 @@ test("que_cambio agrupa por quién y por tema, corto", async () => {
   assert.deepEqual(otro.temas.map((t: any) => t.tema).sort(), ["(ya no existe)", "Páginas"]);
   const vacio = await herramienta(repoFalso(), "que_cambio", { fecha: "2026-12-01" });
   assert.equal(vacio.cambios, 0);
+});
+
+test("ver_nodo y buscar_nodos traen las propiedades propias sin dejar las columnas sueltas", async () => {
+  const repo = repoFalso();
+  repo.nodos.push({
+    id: ID1, tipo: "nota", titulo: "Vieja", contenido: "hola", creado_en: "2026-07-15T16:00:00Z", creado_quien: "sesion:mar",
+    creado_canal: "mcp", archivado_en: "2026-07-16T16:00:00Z", abierto_en: "2026-07-17T16:00:00Z",
+  });
+  repo.verNodo = async () => ({ nodo: repo.nodos[0], vecinos: [], conexiones: 2 });
+  const { nodo } = await herramienta(repo, "ver_nodo", { id: ID1 });
+  const creado = { cuando: "2026-07-15 12:00", quien: "Martita", por: "mcp" };
+  assert.deepEqual([nodo.creado, nodo.abierto, nodo.archivado_en, nodo.largo_contenido, nodo.conexiones],
+    [creado, "2026-07-17 12:00", "2026-07-16 12:00", 4, 2]);
+  const [r] = await herramienta(repo, "buscar_nodos", { texto: "Vieja" });
+  assert.deepEqual(r.creado, creado);
+  for (const x of [nodo, r]) assert.deepEqual(["creado_en", "creado_quien", "creado_canal", "abierto_en"].filter((k) => k in x), []);
+});
+
+test("que_cambio: lo archivado sale en el tema de su carpeta; lo borrado, «(ya no existe)»", async () => {
+  const repo = repoFalso();
+  repo.nodos.push(
+    { id: ID1, tipo: "proyecto", titulo: "Martita", ruta: "Proyectos / Martita" },
+    { id: "arch", tipo: "proyecto", titulo: "Viejo", archivado: true, padre_id: ID1 },
+    { id: ID2, tipo: "nota", titulo: "Nota", archivado: true, padre_id: "arch" },
+    { id: "a", tipo: "nota", titulo: "A", padre_id: "b" }, // un ciclo no la deja pegada
+    { id: "b", tipo: "nota", titulo: "B", padre_id: "a" },
+  );
+  repo.entradas.push(
+    entrada({ id: 1, nodo_id: ID2, titulo: "Nota", accion: "archivar" }),
+    entrada({ id: 2, nodo_id: "borrado", titulo: "Borrada", accion: "borrar" }),
+    entrada({ id: 3, nodo_id: "a", titulo: "A" }),
+  );
+  const r = await herramienta(repo, "que_cambio", { fecha: "2026-12-15" });
+  const temas = r.por_quien[0].temas.map((t: any) => t.tema);
+  assert.ok(temas.includes("Proyectos / Martita"), temas.join());
+  assert.ok(temas.includes("(ya no existe)"), temas.join());
 });
 
 test("repositorio.historial: filtros que llegan a Supabase (nodo como nodo u otro, sin archivados, lo nuevo primero)", async () => {

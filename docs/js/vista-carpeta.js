@@ -8,6 +8,7 @@
 import { deVistaVieja, validarReceta, CALCULOS, TOPES } from "./receta.js";
 import { cifraValida, TIPOS_DE_GRAFICO } from "./resumenes.js";
 import { esMayorQue } from "./consulta.js";
+import { esPropia } from "./propias.js";
 import { igual } from "./formulas.js";
 import { ajusteLimpio } from "./ajuste-columnas.js";
 import { marcasLimpias } from "./marcas-datos.js";
@@ -145,7 +146,7 @@ const PALABRA_DE_OP = { no_es: "no es", mayor: "mayor que", menor: "menor que", 
 
 // ---------- «Mostrar solo», en el panel «Ajustar» (paso 265) ----------
 // Por qué se puede filtrar: las propiedades y el nombre (los resúmenes y la fórmula se calculan después de filtrar).
-export const paraFiltrar = (cols) => cols.filter((c) => c.clave === "_titulo" || !c.clave.startsWith("_"));
+export const paraFiltrar = (cols) => cols.filter((c) => c.clave === "_titulo" || esPropia(c.clave) || !c.clave.startsWith("_"));
 const CON_Y_SIN = [["vacio", "está vacío"], ["con_valor", "tiene algo"]];
 // [[op, cómo se dice]]. En sí/no, «si» y «no» ya traen su valor.
 export function operadoresDe(col) {
