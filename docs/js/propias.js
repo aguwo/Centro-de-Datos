@@ -13,9 +13,9 @@ export const GRUPO = "De cada cosa"; // su grupo en «Ajustar»
 export const SIN_DATO = "sin dato (antes del historial)";
 // Lo que dice la ficha cuando no hay valor. Una cosa que nació con el historial (tiene creado_quien) no es «de antes»:
 // es que todavía no pasó.
-export function sinDato(n, clave) {
+export function sinDato(n, clave, lector = false) {
   if (n.creado_quien && clave === "_pp:editado_por" && !n.ediciones) return "nadie todavía";
-  if (n.creado_quien && clave === "_pp:abierto") return "ahora, por primera vez";
+  if (n.creado_quien && clave === "_pp:abierto" && !lector) return "ahora, por primera vez";
   return SIN_DATO;
 }
 

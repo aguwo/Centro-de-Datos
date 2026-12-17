@@ -19,6 +19,7 @@ import { seccionHistorial, conversacionDeCreacion } from "./historial.js";
 import { PROPIAS, sinDato, hayQueMarcar } from "./propias.js";
 
 let dialogo, actual = null, antes = []; // la ventana, el id que muestra y las fichas por las que pasaste (para «‹»)
+let vezAnterior = null; // abierto_en antes de abrir esta vez: marcar la recarga y si no, «Datos» mostraría «recién»
 let conectando = null; // con «+ Conectar» abierto: lo que llevas (conectar.js: texto, con, relacion, alReves, otra)
 
 // Lo que contiene cosas usa el color de su proyecto o ramo; lo demás, el de su categoría.
@@ -34,6 +35,7 @@ export function abrirFicha(id, adentro = false, { conectarYa = false } = {}) {
   else if (!adentro) antes = [];
   actual = id;
   conectando = conectarYa ? {} : null;
+  vezAnterior = datos.nodo.get(id)?.abierto_en ?? null;
   dibujar();
   marcarAbierta(datos.nodo.get(id));
   // Abre con el foco en la ventana (no en el nombre: así no queda escribiendo sin querer).
@@ -66,8 +68,8 @@ function crear() {
 
 // Paso 283: «Datos», las propiedades propias (propias.js) que la base llena sola, iguales en todas las categorías.
 function seccionDatos(n) {
-  const valores = datos.propias(n);
-  const filas = PROPIAS.flatMap((p) => [el("dt", { textContent: p.nombre }), el("dd", { textContent: legible(p, valores[p.clave]) ?? sinDato(n, p.clave) })]);
+  const valores = datos.propias({ ...n, abierto_en: vezAnterior });
+  const filas = PROPIAS.flatMap((p) => [el("dt", { textContent: p.nombre }), el("dd", { textContent: legible(p, valores[p.clave]) ?? sinDato(n, p.clave, rolEn(n) === "lector") })]);
   const lista = el("dl", { className: "propiedades datos-propios" }, ...filas);
   // La conversación en que se creó sale del historial (se lee aparte; casi nunca hay).
   conversacionDeCreacion(n.id).then((c) => {

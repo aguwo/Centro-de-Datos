@@ -45,6 +45,7 @@ test("claves, canales y cuándo marcar como abierto", () => {
 test("sin valor en la ficha: lo nacido con el historial no es «de antes»", () => {
   assert.equal(sinDato({ creado_quien: "sesion:a", ediciones: 0 }, "_pp:editado_por"), "nadie todavía");
   assert.equal(sinDato({ creado_quien: "sesion:a" }, "_pp:abierto"), "ahora, por primera vez");
+  assert.equal(sinDato({ creado_quien: "sesion:a" }, "_pp:abierto", true), SIN_DATO); // un lector no la marca
   assert.equal(sinDato({}, "_pp:editado_por"), SIN_DATO);
   assert.equal(sinDato({ creado_quien: "sesion:a", ediciones: 2 }, "_pp:editado_por"), SIN_DATO);
 });
