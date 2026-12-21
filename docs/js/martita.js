@@ -19,7 +19,7 @@
 //
 // Avisos: una función más en AVISOS. Devuelve una lista de { icono, tono, texto, boton, hacer }.
 // tono: "alerta" (rojo), "aviso" (amarillo) o "acento"; los más urgentes van primero.
-import { db, el, $, avisar, sesion, ocupado } from "./base.js";
+import { db, el, $, avisar, sesion, ocupado, datos } from "./base.js";
 import { cargando, faltaPara } from "./carga.js";
 import { icono } from "./dibujos.js";
 import { APARTADOS } from "./apartados.js";
@@ -30,6 +30,8 @@ import { conectarServidor, enLinea } from "./servidor.js";
 import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
+import { clavesPorVencer } from "./claves-vencen.js";
+import { hoyTexto } from "./fechas.js";
 
 // ---------- Avisos ----------
 const AVISOS = [
@@ -41,6 +43,9 @@ const AVISOS = [
   // Lo que dejó de llegar solo (paso 114).
   () => viejas().map(({ fuente, ultimo, hace }) => ({ icono: fuente.icono, tono: "aviso", boton: "¿Qué reviso?", hacer: () => explicar(fuente),
     texto: `${fuente.nombre}: ${ultimo ? `lo último llegó hace ${hace} días` : "todavía no llega nada"}` })),
+  // Paso 284: claves que vencen en 14 días o menos (la ficha, sin el valor; claves-vencen.js).
+  () => clavesPorVencer(datos.nodos, hoyTexto()).map((c) => ({ icono: "candado", tono: c.tono, texto: c.texto, boton: "Ver ficha",
+    hacer: () => import("./panel.js").then((m) => m.mostrarPanel(c.id)) })),
   // De noche, si no has revisado el día (revision.js).
   () => (faltaRevisar() ? [{ icono: "luna", tono: "acento", texto: "Te falta revisar el día", boton: "Revisar", hacer: abrirRevision }] : []),
 ];

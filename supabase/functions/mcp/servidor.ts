@@ -1,6 +1,7 @@
 // Servidor MCP mínimo del centro de datos.
 // Habla JSON-RPC sobre HTTP ("Streamable HTTP" sin streaming: cada POST recibe una respuesta JSON).
 // No depende de Supabase: recibe un `Repositorio` para poder probarlo con datos falsos.
+import { buscarClaves } from "./claves.ts";
 import { aplicarReemplazos, cortarBien, ErrorHerramienta, type Reemplazo } from "./reemplazos.ts";
 import { diaDe, hoy, ocurreEl, sumarDias, ZONA } from "./dias.ts";
 
@@ -305,7 +306,7 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
 // Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
-export const VERSION = "0.13.41";
+export const VERSION = "0.13.42";
 
 type Herramienta = {
   name: string;
@@ -345,6 +346,32 @@ export function revisarProps(tipo: Tipo, props: Record<string, unknown> = {}): s
     problemas.push(`Propiedades de ${tipo.clave}: ${lista || "ninguna"}. Estado y fecha van como campos aparte.`);
   }
   return problemas;
+}
+
+// Paso 284 (C3): el valor de una clave nunca entra al Centro (lo leen todas las IA, queda en el historial y en los
+// respaldos). Si algo de lo que se va a guardar parece una clave, no se guarda nada y el error NO repite el valor.
+export function sinClaves(campos: Record<string, unknown>): void {
+  const donde: string[] = [];
+  // El error nombra el campo pero nunca un nombre de propiedad escrito por quien llama (podría ser la clave): esos van como «<nombre>».
+  const mirar = (ruta: string, v: unknown) => {
+    if (typeof v === "string") { if (buscarClaves(v).length) donde.push(ruta); }
+    else if (Array.isArray(v)) v.forEach((x, i) => mirar(`${ruta}[${i}]`, x));
+    else if (v && typeof v === "object") {
+      for (const [k, x] of Object.entries(v)) {
+        const seguro = !buscarClaves(k).length;
+        if (!seguro) donde.push(`${ruta}.<nombre>`);
+        mirar(seguro ? `${ruta}.${k}` : `${ruta}.<nombre>`, x);
+      }
+    }
+  };
+  for (const [k, v] of Object.entries(campos)) mirar(k, v);
+  if (donde.length) {
+    throw new ErrorHerramienta(
+      `No se guardó nada: ${donde.join(", ")} parece una clave o contraseña. El valor de una clave nunca va en el Centro: ` +
+      "vive en Bitwarden o donde la usa cada servicio. Si necesitas anotarla, crea o actualiza su ficha (tipo «clave») sin el valor: " +
+      "para qué es, dónde vive, quién la usa y cuándo vence.",
+    );
+  }
 }
 
 // Busca el tipo y revisa las props; si algo no calza, el agente recibe el error con la lista correcta.
@@ -761,6 +788,7 @@ export const HERRAMIENTAS: Herramienta[] = [
       required: ["tipo", "titulo"],
     },
     ejecutar: async (repo, a) => {
+      sinClaves({ titulo: a.titulo, contenido: a.contenido, props: a.props, estado: a.estado, conversacion: a.conversacion, conectar_a: a.conectar_a });
       await validar(repo, a.tipo, a.props);
       const padre_id = a.dentro ?? (await carpetaPorRuta("Bandeja", repo).catch(() => null));
       const nodo = await repo.crearNodo({
@@ -800,6 +828,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     },
     ejecutar: async (repo, a) => {
       const { id, reemplazar, devolver_contenido, ...cambios } = a;
+      sinClaves({ titulo: cambios.titulo, contenido: cambios.contenido, props: cambios.props, estado: cambios.estado, tipo: cambios.tipo, conversacion: cambios.conversacion, reemplazar: (Array.isArray(reemplazar) ? reemplazar : []).map((r: { poner?: unknown }) => r?.poner) });
       if (reemplazar !== undefined && cambios.contenido !== undefined) {
         throw new ErrorHerramienta("Usa 'contenido' (reemplaza todo) o 'reemplazar' (cambia trozos), no los dos a la vez.");
       }
@@ -839,6 +868,7 @@ export const HERRAMIENTAS: Herramienta[] = [
       required: ["origen_id", "relacion", "destino_id"],
     },
     ejecutar: async (repo, a) => {
+      sinClaves({ relacion: a.relacion, conversacion: a.conversacion });
       await repo.conectar(a.origen_id, a.relacion, a.destino_id);
       return { ok: true };
     },
@@ -922,6 +952,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     ejecutar: (repo, a) => {
       if (!(a.clase in CLASES)) throw new ErrorHerramienta(`Clase desconocida: ${a.clase}`);
       const { clase, nodo_id, otro_id, valor, unidad, titulo, fecha, props } = a;
+      sinClaves({ titulo, unidad, props });
       return repo.anotarRegistro({ clase, nodo_id, otro_id, valor, unidad, titulo, fecha, props: props ?? {} });
     },
   },
@@ -958,6 +989,7 @@ export const HERRAMIENTAS: Herramienta[] = [
     },
     ejecutar: (repo, a) => {
       const { id, ...cambios } = a;
+      sinClaves({ titulo: cambios.titulo, unidad: cambios.unidad, props: cambios.props });
       return repo.editarRegistro(id, cambios);
     },
   },
@@ -990,7 +1022,7 @@ export const HERRAMIENTAS: Herramienta[] = [
       },
       required: ["clave"],
     },
-    ejecutar: (repo, a) => repo.guardarTipo(a),
+    ejecutar: (repo, a) => { sinClaves(a); return repo.guardarTipo(a); },
   },
   {
     name: "ver_historial",

@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 283, desde el 8 de diciembre de 2026.
+Pasos 242 a 284, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.42 · 21 de diciembre de 2026 · Apartado de claves: sin el valor, con aviso al pegar una y al vencer
+
+- Las claves y contraseñas tienen su apartado, pero **sin el valor**: la ficha (tipo «clave») dice para qué es, dónde vive (Bitwarden o el servicio que la usa), quién la usa, cuándo vence y cuándo se cambió. El valor nunca entra al Centro: lo leen todas las IA, queda en el historial y en los respaldos.
+- Si pegas algo que parece una clave en una nota, un título o cualquier cuadro de texto, la web te avisa y te ofrece «Quitar».
+- Si una clave vence en 14 días o menos (o ya venció), aparece en los avisos de Martita.
+- Tu IA por el conector no guarda nada que parezca una clave: no guarda nada y te dice por qué, sin repetir el valor. El conector (`mcp`) se publica aparte, cuando lo pidas.
+- Sin SQL.
 
 ### v0.13.41 · 16 de diciembre de 2026 · Datos de cada cosa
 

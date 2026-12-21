@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.42",
+    "fecha": "2026-12-21",
+    "titulo": "Apartado de claves: sin el valor, con aviso al pegar una y al vencer",
+    "texto": "Las claves tienen su apartado, pero sin el valor: la ficha dice para qué es, dónde vive y cuándo vence. Si pegas una clave en una nota, la web te avisa y te deja quitarla; y te avisa antes de que una venza.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.41",
     "fecha": "2026-12-16",
     "titulo": "Datos de cada cosa",
