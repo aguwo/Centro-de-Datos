@@ -5,7 +5,8 @@ import { crearBoveda, cifrarValor, descifrarValor, cambiarContrasena, recuperar 
 import { buscarClaves } from "./claves.js";
 
 const COLUMNAS_PUBLICAS = "id, nombre, para_que, vence, iv, valor"; // para listar; los avisos de vencimiento piden solo METADATOS
-export const MAX_VALOR = 8000;
+export const MAX_VALOR = 8000; // bytes UTF-8 (el SQL limita el texto cifrado en base64 a 16000)
+const bytes = (t) => new TextEncoder().encode(String(t)).length;
 export const tablaFaltante = (e) => !!e && (e.code === "PGRST205" || e.code === "42P01" || /could not find the table|does not exist|schema cache/i.test(e.message ?? ""));
 
 /** { estado: "sin_tabla" | "sin_boveda" | "hay", fila } */
@@ -23,14 +24,16 @@ export async function crear(db, contrasena, vueltas) {
 }
 export async function cambiarClave(db, fila, actual, nueva, vueltas) {
   const col = await cambiarContrasena(fila, actual, nueva, vueltas);
-  const { error } = await db.from("boveda").update(col).eq("sal", fila.sal);
+  const { data, error } = await db.from("boveda").update(col).eq("sal", fila.sal).select("sal");
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("La bóveda cambió en otra pestaña: recarga la página y vuelve a intentarlo.");
   return { ...fila, ...col };
 }
 export async function recuperarConCodigo(db, fila, codigo, nueva, vueltas) {
   const { columnas, llave } = await recuperar(fila, codigo, nueva, vueltas);
-  const { error } = await db.from("boveda").update(columnas).eq("sal", fila.sal);
+  const { data, error } = await db.from("boveda").update(columnas).eq("sal", fila.sal).select("sal");
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("La bóveda cambió en otra pestaña: recarga la página y vuelve a intentarlo.");
   return { fila: { ...fila, ...columnas }, llave };
 }
 
@@ -59,7 +62,7 @@ export function problemaDeTexto({ nombre, para_que }) {
 export async function guardar(db, llave, { id, nombre, para_que = "", vence = null, valor }) {
   const p = problemaDeTexto({ nombre, para_que });
   if (p) throw new Error(p);
-  if (valor != null && (!String(valor).length || String(valor).length > MAX_VALOR)) throw new Error(`El valor va de 1 a ${MAX_VALOR} caracteres.`);
+  if (valor != null && (!String(valor).length || bytes(valor) > MAX_VALOR)) throw new Error(`El valor es muy largo (máximo ${MAX_VALOR} bytes).`);
   const fila = { nombre: nombre.trim(), para_que: para_que.trim(), vence: vence || null };
   if (id) {
     if (valor != null) Object.assign(fila, await cifrarValor(llave, valor, id));

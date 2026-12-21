@@ -87,14 +87,14 @@ function baseFalsa() {
       insert: (f) => { pedidos.push({ tabla, op: "insert", cuerpo: f }); tablas[tabla].push(structuredClone(f)); return api; },
       update: (f) => { pedidos.push({ tabla, op: "update", cuerpo: f }); q._op = "update"; q._set = f; return api; },
       delete: () => { q._op = "delete"; return api; },
-      select: () => api, order: () => api, not: () => api,
+      select: () => { q._sel = true; return api; }, order: () => api, not: () => api,
       eq: (col, v) => { q._f.push([col, v]); return api; },
       maybeSingle: async () => ({ data: tablas[tabla][0] ?? null, error: null }),
       then: (ok) => {
         let rows = tablas[tabla].filter((r) => q._f.every(([k, v]) => r[k] === v));
         if (q._op === "update") rows.forEach((r) => Object.assign(r, q._set));
         if (q._op === "delete") tablas[tabla] = tablas[tabla].filter((r) => !rows.includes(r));
-        return Promise.resolve({ data: q._op === "select" ? rows : null, error: null }).then(ok);
+        return Promise.resolve({ data: q._op === "select" || (q._sel && q._op === "update") ? rows : null, error: null }).then(ok);
       },
     };
     return api;
@@ -145,4 +145,19 @@ test("el nombre y «para qué sirve» se guardan a la vista: no aceptan una clav
   const { llave } = await c.crearBoveda(PASS, V);
   await assert.rejects(d.guardar(db, llave, { nombre: SECRETO, valor: "x" }), /a la vista/);
   assert.equal(pedidos.length, 0);
+});
+
+test("cambiar la contraseña o recuperar avisa si no cambió ninguna fila (otra pestaña la cambió antes)", async () => {
+  const { db } = baseFalsa();
+  const { fila } = await d.crear(db, PASS, V);
+  const viejo = { ...fila, sal: "otra-sal-que-ya-no-existe" }; // la fila que esta pestaña cree tener ya no coincide
+  await assert.rejects(d.cambiarClave(db, viejo, PASS, "contraseña nueva larga", V));
+  const r = await d.cambiarClave(db, fila, PASS, "contraseña nueva larga", V);
+  assert.ok(r.sal);
+});
+test("el largo del valor se mide en bytes (8000 letras con tilde no caben en el SQL)", async () => {
+  const { db } = baseFalsa();
+  const { llave } = await d.crear(db, PASS, V);
+  await assert.rejects(d.guardar(db, llave, { nombre: "x", valor: "ñ".repeat(5000) }), /muy largo/);
+  await d.guardar(db, llave, { nombre: "x", valor: "ñ".repeat(3000) });
 });

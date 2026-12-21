@@ -11,7 +11,7 @@ import * as datosBoveda from "./boveda-datos.js";
 export const BLOQUEO_MS = 5 * 60 * 1000; // sin tocar nada
 export const LIMPIAR_PORTAPAPELES_MS = 30 * 1000;
 
-let llave = null, fila = null, temporizador = null, redibujar = null, vencimientos = [];
+let llave = null, fila = null, temporizador = null, redibujar = null, reiniciarWidget = null, vencimientos = [], escondida = null, venceLoPendiente = null;
 let valorPendiente = null; // una clave que la web detectó en una nota (aviso-claves.js): pasa en memoria, no por ctx
 
 /** Para los avisos de vencimiento: [{ id, nombre, vence }] (sin valores). Se lee al entrar y al guardar. */
@@ -21,10 +21,18 @@ export async function leerVencimientos() {
 }
 
 /** aviso-claves.js entrega aquí la clave que encontró; el apartado la muestra en «Agregar». `alGuardar` quita la de la nota. */
-export function entregarValor(valor, alGuardar) { valorPendiente = { valor, alGuardar }; }
+// Si no se guarda en 60 s se olvida (no se queda en memoria). Con la bóveda abierta se redibuja para que aparezca el formulario.
+export function entregarValor(valor, alGuardar) {
+  valorPendiente = { valor, alGuardar };
+  clearTimeout(venceLoPendiente);
+  venceLoPendiente = setTimeout(() => { valorPendiente = null; }, 60000);
+  if (llave) redibujar?.();
+}
+function olvidarPendiente() { valorPendiente = null; clearTimeout(venceLoPendiente); venceLoPendiente = null; }
 
 function bloquear() {
   llave = null;
+  olvidarPendiente();
   clearTimeout(temporizador);
   temporizador = null;
   redibujar?.();
@@ -34,13 +42,16 @@ function reiniciarBloqueo() {
   if (llave) temporizador = setTimeout(bloquear, BLOQUEO_MS);
 }
 /** Al salir de la cuenta: se olvida la clave abierta, la fila y lo que esperaba. */
-export function olvidarBoveda() { llave = null; fila = null; valorPendiente = null; vencimientos = []; clearTimeout(temporizador); temporizador = null; }
+export function olvidarBoveda() {
+  llave = null; fila = null; vencimientos = [];
+  olvidarPendiente(); clearTimeout(temporizador); temporizador = null; clearTimeout(escondida); escondida = null;
+  reiniciarWidget?.(); // vacía lo que quedaba en pantalla (nombres, valores a la vista)
+}
 globalThis.addEventListener?.("pagehide", () => { llave = null; });
 document.addEventListener("visibilitychange", () => { // pestaña escondida más de un minuto: se cierra
   if (document.hidden) { clearTimeout(escondida); escondida = setTimeout(() => { if (document.hidden) bloquear(); }, 60000); }
   else clearTimeout(escondida);
 });
-let escondida = null;
 
 // Copia y, a los 30 s, limpia el portapapeles si todavía tiene lo mismo (si no se puede leer, lo vacía igual).
 async function copiar(texto) {
@@ -71,6 +82,7 @@ export function boveda(v) {
   v.addEventListener("click", reiniciarBloqueo);
   v.addEventListener("keydown", reiniciarBloqueo);
 
+  reiniciarWidget = () => { claves = []; revelada.clear(); descifradas.clear(); editando = null; borrando = null; codigoNuevo = null; estado = "cargando"; if (v.isConnected) dibujar(); };
   // Al bloquear se olvida todo lo que estaba a la vista (valores descifrados, formularios abiertos).
   redibujar = () => {
     if (!v.isConnected) return;
@@ -196,7 +208,7 @@ export function boveda(v) {
     const valor = el("span", { className: "boveda-valor", textContent: revelada.has(c.id) ? (descifradas.get(c.id) ?? "…") : "••••••••••" });
     const dias = c.vence ? diasEntre(hoyTexto(), String(c.vence).slice(0, 10)) : null;
     const vence = c.vence ? el("span", { className: "boveda-vence" + (dias <= 14 ? " pronto" : ""), textContent: dias < 0 ? `Venció el ${c.vence}` : `Vence el ${c.vence}` }) : "";
-    const abrirValor = async () => { try { return await datosBoveda.verValor(llave, c); } catch (e) { avisar(textoError(e)); return null; } };
+    const abrirValor = async () => { if (!llave) { avisar("Está bloqueada: desbloquea otra vez."); return null; } try { return await datosBoveda.verValor(llave, c); } catch (e) { avisar(textoError(e)); return null; } };
     return el("li", { className: "boveda-fila" },
       el("div", { className: "boveda-datos" },
         el("strong", { textContent: c.nombre }),
