@@ -183,6 +183,10 @@ export const APARTADOS = [
     id: "historial", nombre: "Historial", editable: false, columnas: [{ widgets: ["historial"] }], icono: "reloj",
   },
   {
+    // Paso 285: tus claves, cifradas en el navegador con tu contraseña maestra (boveda.js).
+    id: "claves", nombre: "Claves", editable: false, columnas: [{ widgets: ["boveda"] }], icono: "candado",
+  },
+  {
     id: "mapa", nombre: "Mapa", dibujar: dibujarMapa, alMostrar: () => ajustarMapa(true),
     icono: "red",
   },

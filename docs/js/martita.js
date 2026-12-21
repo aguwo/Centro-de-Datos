@@ -31,6 +31,7 @@ import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { clavesPorVencer } from "./claves-vencen.js";
+import { vencimientosDeBoveda } from "./boveda.js"; // paso 285
 import { hoyTexto } from "./fechas.js";
 
 // ---------- Avisos ----------
@@ -44,8 +45,9 @@ const AVISOS = [
   () => viejas().map(({ fuente, ultimo, hace }) => ({ icono: fuente.icono, tono: "aviso", boton: "¿Qué reviso?", hacer: () => explicar(fuente),
     texto: `${fuente.nombre}: ${ultimo ? `lo último llegó hace ${hace} días` : "todavía no llega nada"}` })),
   // Paso 284: claves que vencen en 14 días o menos (la ficha, sin el valor; claves-vencen.js).
-  () => clavesPorVencer(datos.nodos, hoyTexto()).map((c) => ({ icono: "candado", tono: c.tono, texto: c.texto, boton: "Ver ficha",
-    hacer: () => import("./panel.js").then((m) => m.mostrarPanel(c.id)) })),
+  // Paso 285: y las de la bóveda de Claves (solo nombre y fecha; el valor está cifrado y no se lee aquí).
+  () => clavesPorVencer(datos.nodos, hoyTexto(), undefined, vencimientosDeBoveda()).map((c) => ({ icono: "candado", tono: c.tono, texto: c.texto,
+    boton: c.boveda ? "Ver" : "Ver ficha", hacer: () => (c.boveda ? ir("claves") : import("./panel.js").then((m) => m.mostrarPanel(c.id))) })),
   // De noche, si no has revisado el día (revision.js).
   () => (faltaRevisar() ? [{ icono: "luna", tono: "acento", texto: "Te falta revisar el día", boton: "Revisar", hacer: abrirRevision }] : []),
 ];

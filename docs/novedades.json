@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.43",
+    "fecha": "2026-12-21",
+    "titulo": "Claves cifradas: tu bóveda de contraseñas dentro del Centro",
+    "texto": "Nuevo apartado «Claves»: guarda tus claves cifradas con una contraseña maestra que solo tú sabes. Las ves y copias cuando quieras; se bloquea sola a los 5 minutos.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.42",
     "fecha": "2026-12-21",
     "titulo": "Apartado de claves: sin el valor, con aviso al pegar una y al vencer",

@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 284, desde el 8 de diciembre de 2026.
+Pasos 242 a 285, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.43 · 21 de diciembre de 2026 · Claves cifradas: tu bóveda de contraseñas dentro del Centro
+
+- Nuevo apartado **Claves**: guardas tus claves con nombre, para qué sirven y cuándo vencen, y las ves o copias cuando las necesitas. El valor se **cifra en tu navegador** con una contraseña maestra que solo tú sabes: el Centro, el historial, los respaldos y cualquier IA solo ven texto cifrado.
+- Al crearla te da un **código de recuperación** (se muestra una vez). Se bloquea sola a los 5 minutos y al cerrar la pestaña; al copiar una clave, el portapapeles se limpia a los 30 segundos. Si pierdes la contraseña y el código, no hay forma de recuperarlas.
+- Si pegas una clave en una nota, el aviso ahora también ofrece «Guardar en Claves». Las que vencen en 14 días o menos avisan igual que antes.
+- Con SQL (`0050`, tablas `boveda` y `boveda_claves`, solo del dueño): se aplica cuando se una el PR. Hasta entonces el apartado dice que aún no está lista.
 
 ### v0.13.42 · 21 de diciembre de 2026 · Apartado de claves: sin el valor, con aviso al pegar una y al vencer
 
