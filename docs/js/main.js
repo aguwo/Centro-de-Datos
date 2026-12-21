@@ -33,6 +33,7 @@ import { quizasNovedades, olvidarNovedades } from "./novedades.js"; // paso 212:
 import { quizasArreglados, olvidarArreglados } from "./reportes.js"; // paso 215: reportar un problema
 import { empezarSaludo, quitarSaludo } from "./carga.js"; // paso 238: el saludo mientras llegan tus datos
 import { olvidarHistorial } from "./historial.js"; // paso 281
+import { iniciarAvisoDeClaves } from "./aviso-claves.js"; // paso 284: avisa si pegas algo que parece una clave
 
 iniciarCarcasa();
 
@@ -66,6 +67,7 @@ document.addEventListener("apariencia", () => dibujarTodo());
 iniciarNuevo();
 iniciarPostits();
 iniciarRevision();
+iniciarAvisoDeClaves(avisar);
 
 // Sesión: con Google (Supabase Auth, paso 144). Sin sesión se ve solo el botón para entrar.
 const SOLO_CON_SESION = ["nuevo", "revisar", "cajones", "app", "dock", "asa"];
