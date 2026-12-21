@@ -16,18 +16,20 @@ const FORMAS: [string, RegExp, number?][] = [
   ["AWS", /\bAKIA[0-9A-Z]{16}\b/g],
   ["Google", /\bAIza[0-9A-Za-z_-]{35}/g],
   ["token JWT", /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g],
-  ["Bearer", /\b(?:Bearer|Basic)\s+([A-Za-z0-9._~+/=-]{8,})/gi, 1],
+  ["Bearer", /\b(?:Bearer|Basic)\s+((?=[A-Za-z0-9._~+/=-]*\d)[A-Za-z0-9._~+/=-]{8,})/g, 1],
   ["clave dentro de una dirección", /:\/\/[^/\s:@]+:([^@\s/]+)@/g, 1],
 ];
 
 // Con etiqueta: «clave: valor», «password = "valor"», «"token": "valor"». Solo cuenta si la primera palabra del valor PARECE una clave:
 // una sola palabra de 8 o más letras y números mezclados (o con símbolos). «contraseña: la guardo en Bitwarden» no.
-const ETIQUETADA = /\b(?:clave|contraseña|contrasena|password|passwd|pwd|token|secret|secreto|api[ _-]?key|apikey)\b["']?\s*[:=]\s*("[^"\r\n]*"|'[^'\r\n]*'|`[^`\r\n]*`|\S+)/gi;
+const ETIQUETADA = /\b(?:clave|contraseña|contrasena|password|passwd|pwd|token|secret|secreto|api[ _-]?key|apikey)\b["']?[ \t]*[:=][ \t]*("[^"\r\n]*"|'[^'\r\n]*'|`[^`\r\n]*`|\S+)/gi;
 export function pareceClave(v: string): boolean {
-  const t = v.trim().replace(/^["'`]|["'`]$/g, "").trim();
+  const t = v.trim().replace(/^["'`]|["'`]$/g, "").trim().replace(/[.,;:)\]]+$/, "");
   if (t.length < 8 || /\s/.test(t) || /^(https?:\/\/|\/|~|\$|<|\[)/.test(t)) return false; // texto, dirección, ruta o marcador
-  const clases = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].filter((r) => r.test(t)).length;
-  return clases >= 2 && /\d|[^A-Za-z0-9]/.test(t);
+  if (/^\d{4}-\d{2}-\d{2}/.test(t) || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(t) || /^(?:[0-9a-f]{32}|[0-9a-f]{40}|[0-9a-f]{64})$/i.test(t)) return false; // fecha, UUID o hash (md5, sha1, sha256)
+  const [min, may, dig, sim] = [/[a-z]/, /[A-Z]/, /\d/, /[^A-Za-z0-9]/].map((r) => r.test(t));
+  // Forma de secreto: mayúscula, minúscula y número juntos; o larga y con tres clases. «github-token», «v0.13.42» o «id_cliente» son nombres, no claves.
+  return (min && may && dig) || (t.length >= 12 && /^[A-Za-z0-9]+$/.test(t) && dig && (min || may)) || (t.length >= 16 && dig && [min, may, dig, sim].filter(Boolean).length >= 3);
 }
 
 /** Lo que parece clave dentro de un texto: [{ desde, hasta, forma }] ordenado, sin traslapes. Solo marca el valor. */

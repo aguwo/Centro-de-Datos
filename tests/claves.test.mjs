@@ -55,6 +55,23 @@ test("el agente no guarda claves y el error no repite el valor", () => {
   assert.throws(() => sinClaves({ reemplazar: ["bien", `usa ${SK}`] }), /reemplazar\[1\]/);
   assert.doesNotThrow(() => sinClaves({ titulo: "Clave de GitHub", contenido: "Vive en Bitwarden; vence el 30-ene", props: { donde_vive: "Bitwarden" } }));
 });
+test("nombres, fechas, versiones y rutas con etiqueta NO son claves (falsos positivos que bloquearían a Martita)", () => {
+  for (const t of ["clave: 2026-12-30", "token: v0.13.42", "Clave: github-token", "token: secretos/github-token", "contraseña: id_cliente",
+    "clave: supabase_service_role", "clave: tele-spotify", "secret: ver-bitwarden", "password: Bitwarden/Agustin", "clave: 1password.com",
+    "API key: ver_ficha", "token = da39a3ee5e6b4b0d3255bfef95601890afd80709", "clave: 123e4567-e89b-12d3-a456-426614174000",
+    "Basic configuration of the router", "Basic principles of design", "bearer authentication flow", "Token:\n2026-12-30-vence", "clave:\nZorro_1234"])
+    assert.equal(web.tieneClave(t), false, t);
+});
+test("una clave con etiqueta se quita sin comerse la puntuación que la sigue", () => {
+  assert.equal(web.quitarClaves("clave: Zorro_1234, y sigue"), "clave: [clave quitada], y sigue");
+  assert.equal(web.quitarClaves("token: abcDEF123456."), "token: [clave quitada].");
+  assert.equal(web.tieneClave("Authorization: Bearer abc123def456ghi"), true);
+});
+test("el agente revisa también estado, relación, conversación y el tipo entero, y no repite nombres de propiedad", () => {
+  assert.throws(() => sinClaves({ estado: SK }), /estado/);
+  assert.throws(() => sinClaves({ conectar_a: [{ relacion: SK, destino_id: "x" }] }), /conectar_a\[0\]\.relacion/);
+  assert.throws(() => sinClaves({ props: { [SK]: "x" } }), (e) => !e.message.includes(SK));
+});
 test("las claves que vencen pronto: vencidas en rojo, las próximas 14 días, nada de lo demás", () => {
   const f = (id, titulo, fecha, extra = {}) => ({ id, titulo, fecha, tipos: { clave: "clave" }, ...extra });
   const nodos = [
