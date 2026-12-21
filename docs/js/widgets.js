@@ -48,6 +48,7 @@ import { APARTADOS } from "./apartados.js";
 import { paginaCarpeta } from "./pagina.js";
 import { wiki } from "./wiki.js";
 import { historial } from "./historial.js";
+import { boveda } from "./boveda.js"; // paso 285
 import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeColumna, barraDeEdicion, panelDePiezas, arrastrar, conViaje, guardarEditada } from "./editar.js";
 
 export const WIDGETS = {
@@ -138,6 +139,7 @@ export const WIDGETS = {
   "pagina-carpeta": { nombre: "Página", crear: paginaCarpeta }, // paso 249
   "wiki":          { nombre: "Wiki", crear: wiki }, // paso 272
   "historial":     { nombre: "Historial", crece: true, crear: historial }, // paso 281
+  "boveda":        { nombre: "Claves", crear: boveda }, // paso 285
 };
 
 // Las columnas de un apartado: las tuyas, si las guardaste, o las de siempre.

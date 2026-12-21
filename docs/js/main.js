@@ -20,7 +20,7 @@
 import { traerDeLaBase } from "./apariencia.js";
 import "./menu.js"; // paso 106: el clic derecho de toda la web (el zoom) // primero: así la web se pinta con tu estilo desde el comienzo
 import "./clic-derecho.js"; // paso 127: y sobre tus cosas (tareas, eventos...), lo que se les puede hacer
-import { db, $, avisar, recargar, escucharCambios, dejarDeEscuchar, escribiendoEn } from "./base.js";
+import { db, $, avisar, recargar, escucharCambios, dejarDeEscuchar, escribiendoEn, irA } from "./base.js";
 import { iniciarCarcasa, apartadoActual, dibujarTodo } from "./carcasa.js";
 import { enfocar } from "./mapa.js";
 import { mostrarPanel, refrescarPanel } from "./panel.js";
@@ -33,6 +33,7 @@ import { quizasNovedades, olvidarNovedades } from "./novedades.js"; // paso 212:
 import { quizasArreglados, olvidarArreglados } from "./reportes.js"; // paso 215: reportar un problema
 import { empezarSaludo, quitarSaludo } from "./carga.js"; // paso 238: el saludo mientras llegan tus datos
 import { olvidarHistorial } from "./historial.js"; // paso 281
+import { olvidarBoveda, leerVencimientos, entregarValor } from "./boveda.js"; // paso 285
 import { iniciarAvisoDeClaves } from "./aviso-claves.js"; // paso 284: avisa si pegas algo que parece una clave
 
 iniciarCarcasa();
@@ -67,7 +68,7 @@ document.addEventListener("apariencia", () => dibujarTodo());
 iniciarNuevo();
 iniciarPostits();
 iniciarRevision();
-iniciarAvisoDeClaves(avisar);
+iniciarAvisoDeClaves(avisar, (valor, alGuardar) => { entregarValor(valor, alGuardar); irA("claves"); });
 
 // Sesión: con Google (Supabase Auth, paso 144). Sin sesión se ve solo el botón para entrar.
 const SOLO_CON_SESION = ["nuevo", "revisar", "cajones", "app", "dock", "asa"];
@@ -87,6 +88,6 @@ const errorDeEntrada = () => {
 };
 db.auth.onAuthStateChange((_evento, sesion) => {
   mostrarApp(!!sesion);
-  if (sesion) { empezarSaludo(sesion.user); recargar(); escucharCambios(); traerDeLaBase(); quizasBienvenida(); quizasNovedades(); quizasArreglados(); }
-  else { quitarSaludo(); dejarDeEscuchar(); olvidarAsistente(); olvidarNovedades(); olvidarArreglados(); olvidarHistorial(); avisar(errorDeEntrada()); }
+  if (sesion) { empezarSaludo(sesion.user); recargar(); escucharCambios(); traerDeLaBase(); quizasBienvenida(); quizasNovedades(); quizasArreglados(); leerVencimientos(); }
+  else { quitarSaludo(); dejarDeEscuchar(); olvidarAsistente(); olvidarNovedades(); olvidarArreglados(); olvidarHistorial(); olvidarBoveda(); avisar(errorDeEntrada()); }
 });

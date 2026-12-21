@@ -87,3 +87,30 @@ test("las claves que vencen pronto: vencidas en rojo, las próximas 14 días, na
   assert.equal(r[2].texto, "Clave «Mañana» vence en 1 día");
   assert.equal(r[3].texto, "Clave «GitHub» vence en 9 días");
 });
+
+// Paso 285: «Guardar en Claves» junto a «Quitar», y los vencimientos de la bóveda.
+test("con la bóveda, el aviso ofrece dos botones y entrega el valor en memoria", () => {
+  const campo = { value: `mi clave: Zorro_1234 ok`, isConnected: true, matches: () => true, closest: () => null, dispatchEvent: () => {} };
+  let botones, entregado = null;
+  assert.equal(revisarCuadro(campo, (t, a) => { botones = a; }, (valor, alGuardar) => { entregado = { valor, alGuardar }; }), true);
+  assert.deepEqual(botones.map((b) => b.texto), ["Quitar", "Guardar en Claves"]);
+  botones[1].hacer();
+  assert.equal(entregado.valor, "Zorro_1234");
+  assert.equal(campo.value, "mi clave: Zorro_1234 ok", "no se quita hasta que se guarde");
+  entregado.alGuardar();
+  assert.equal(campo.value, "mi clave: [clave quitada] ok");
+});
+test("con dos claves a la vez solo se ofrece quitar", () => {
+  const campo = { value: `clave: Zorro_1234 y token: Lobo_98765`, isConnected: true, matches: () => true, closest: () => null, dispatchEvent: () => {} };
+  let a;
+  revisarCuadro(campo, (t, x) => { a = x; }, () => assert.fail("no debe ofrecer guardar"));
+  assert.equal(Array.isArray(a), false);
+  assert.equal(a.texto, "Quitar");
+});
+test("los avisos de vencimiento suman las claves de la bóveda (solo nombre y fecha)", async () => {
+  const { clavesPorVencer } = await import("../docs/js/claves-vencen.js");
+  const r = clavesPorVencer([], "2026-12-21", 14, [{ id: "b1", nombre: "API de Stripe", vence: "2026-12-30" }, { id: "b2", nombre: "Lejana", vence: "2027-06-01" }, { id: "b3", nombre: "Sin fecha", vence: null }]);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].boveda, true);
+  assert.match(r[0].texto, /API de Stripe.*vence en 9 días/);
+});

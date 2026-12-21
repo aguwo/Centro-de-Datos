@@ -3860,3 +3860,24 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .historial-grupos:empty { display: none; }
 .historial-grupo { background: none; border: 0; padding: 0; color: var(--acento); font-size: var(--letra-s); cursor: pointer; text-align: left; }
 .historial-grupo-lista { max-height: 40vh; overflow-y: auto; }
+
+/* Paso 285: el apartado «Claves» (boveda.js). Una columna angosta; el valor siempre oculto hasta tocar «Ver». */
+.w-boveda { display: flex; flex-direction: column; gap: var(--espacio-5); max-width: 640px; width: 100%; margin-inline: auto; padding: var(--espacio-5); }
+.boveda-cuerpo { display: flex; flex-direction: column; gap: var(--espacio-4); }
+.boveda-cuerpo h3 { display: flex; align-items: center; gap: var(--espacio-2); margin: 0; }
+.boveda-cuerpo h3 svg { width: 20px; height: 20px; color: var(--suave); }
+.boveda-form { display: flex; flex-direction: column; gap: var(--espacio-3); }
+.boveda-form input { min-height: var(--alto-control); }
+.boveda-aviso { margin: 0; padding: var(--espacio-3); border: 1px solid var(--aviso); border-radius: var(--radio-m); background: var(--aviso-suave); font-size: var(--letra-s); }
+.boveda-codigo { margin: 0; padding: var(--espacio-4); border: 1px dashed var(--linea); border-radius: var(--radio-m); font-family: ui-monospace, monospace; font-size: var(--letra-l); letter-spacing: var(--interletra-rotulo); text-align: center; overflow-wrap: anywhere; user-select: all; }
+.boveda-anotado { display: flex; align-items: center; gap: var(--espacio-2); }
+.boveda-enlace { align-self: flex-start; border: 0; background: none; padding: 0; color: var(--suave); text-decoration: underline; }
+.boveda-barra, .boveda-acciones, .boveda-confirma { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+.boveda-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.boveda-fila { display: flex; flex-direction: column; gap: var(--espacio-2); padding: var(--espacio-3) 0; border-top: 1px solid var(--linea); }
+.boveda-fila:first-child { border-top: 0; }
+.boveda-datos { display: flex; flex-direction: column; gap: var(--espacio-1); min-width: 0; }
+.boveda-paraque, .boveda-vence { font-size: var(--letra-s); color: var(--suave); }
+.boveda-vence.pronto { color: var(--aviso); }
+.boveda-valor { font-family: ui-monospace, monospace; font-size: var(--letra-s); overflow-wrap: anywhere; user-select: all; }
+.boveda-vence-campo { display: flex; flex-direction: column; gap: var(--espacio-1); font-size: var(--letra-xs); color: var(--suave); }

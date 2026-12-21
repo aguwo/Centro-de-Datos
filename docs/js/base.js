@@ -41,7 +41,8 @@ export function avisar(t, accion) {
   const m = $("mensaje");
   clearTimeout(sinAviso);
   m.textContent = t;
-  if (accion) m.append(el("button", { textContent: accion.texto, onclick: (e) => { e.stopPropagation(); m.textContent = ""; accion.hacer(); } }));
+  // Paso 285: «accion» puede ser un botón o varios (un arreglo): «Quitar» y «Guardar en Claves».
+  for (const a of [].concat(accion ?? [])) m.append(el("button", { textContent: a.texto, onclick: (e) => { e.stopPropagation(); m.textContent = ""; a.hacer(); } }));
   if (t && (accion || !t.endsWith("…"))) sinAviso = setTimeout(() => (m.textContent = ""), accion ? 7000 : 6000);
 }
 // Paso 215: los últimos errores técnicos (5, cortos), para adjuntarlos a un reporte (reportes.js), que los muestra
