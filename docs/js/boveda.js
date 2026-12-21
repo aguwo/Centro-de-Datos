@@ -70,6 +70,8 @@ const campoClave = (etiqueta, props = {}) => {
   const input = el("input", { type: "password", autocomplete: "off", spellcheck: false, ariaLabel: etiqueta, placeholder: etiqueta, ...props });
   return input;
 };
+// Un formulario abierto no se pierde si la página se redibuja entera (carcasa.js: dibujarApartado lo respeta).
+const formulario = (props, ...hijos) => { const f = el("form", { className: "boveda-form", ...props }, ...hijos); f.dataset.conservar = ""; return f; };
 const textoError = (e) => (e instanceof ErrorBoveda ? e.message : e?.message ?? String(e));
 
 export function boveda(v) {
@@ -132,7 +134,7 @@ export function boveda(v) {
       el("h3", { textContent: "Crea tu contraseña maestra" }),
       parrafo("Aquí guardas tus claves cifradas: solo tú puedes abrirlas, ni el Centro ni ninguna IA las ve."),
       aviso("Si pierdes esta contraseña y el código de recuperación, no hay forma de recuperar tus claves."),
-      el("form", { className: "boveda-form", onsubmit: (ev) => { ev.preventDefault(); ocupado(ok, async () => {
+      formulario({ onsubmit: (ev) => { ev.preventDefault(); ocupado(ok, async () => {
         if (a.value.length < LARGO_MINIMO) return avisar(`La contraseña necesita al menos ${LARGO_MINIMO} caracteres.`);
         if (a.value !== b.value) return avisar("Las dos contraseñas no son iguales.");
         try {
@@ -163,7 +165,7 @@ export function boveda(v) {
     queueMicrotask(() => a.isConnected && a.focus({ preventScroll: true }));
     return [
       el("h3", {}, icono("candado"), "Tus claves están bloqueadas"),
-      el("form", { className: "boveda-form", onsubmit: (ev) => { ev.preventDefault(); ocupado(ok, async () => {
+      formulario({ onsubmit: (ev) => { ev.preventDefault(); ocupado(ok, async () => {
         try { llave = await abrir(fila, a.value); a.value = ""; estado = "lista"; await recargarClaves(); }
         catch (e) { a.value = ""; avisar(textoError(e)); }
       }); } }, a, ok),
@@ -177,7 +179,7 @@ export function boveda(v) {
     return [
       el("h3", { textContent: "Recuperar con el código" }),
       parrafo("Escribe el código que anotaste y elige una contraseña nueva. Tus claves siguen como estaban."),
-      el("form", { className: "boveda-form", onsubmit: (ev) => { ev.preventDefault(); ocupado(ok, async () => {
+      formulario({ onsubmit: (ev) => { ev.preventDefault(); ocupado(ok, async () => {
         try {
           const r = await datosBoveda.recuperarConCodigo(db, fila, c.value, a.value);
           fila = r.fila; llave = r.llave; estado = "lista"; avisar("Listo: tu contraseña maestra nueva ya vale."); await recargarClaves();
@@ -239,7 +241,7 @@ export function boveda(v) {
     const ok = el("button", { type: "submit", className: "principal", textContent: "Guardar" });
     const cerrar = () => { editando = null; valorPendiente = null; dibujar(); };
     queueMicrotask(() => nombre.isConnected && nombre.focus({ preventScroll: true }));
-    return el("form", { className: "boveda-form", onsubmit: (ev) => { ev.preventDefault(); ocupado(ok, async () => {
+    return formulario({ onsubmit: (ev) => { ev.preventDefault(); ocupado(ok, async () => {
       try {
         await datosBoveda.guardar(db, llave, { id: c?.id, nombre: nombre.value, para_que: paraQue.value, vence: vence.value || null, valor: c && !valor.value ? null : valor.value });
         const alGuardar = pendiente?.alGuardar;
@@ -258,7 +260,7 @@ export function boveda(v) {
     const actual = campoClave("Contraseña actual", { autocomplete: "current-password" });
     const nueva = campoClave("Contraseña nueva", { autocomplete: "new-password" });
     const ok = el("button", { type: "submit", className: "principal", textContent: "Cambiar" });
-    return el("form", { className: "boveda-form", onsubmit: (ev) => { ev.preventDefault(); ocupado(ok, async () => {
+    return formulario({ onsubmit: (ev) => { ev.preventDefault(); ocupado(ok, async () => {
       try { fila = await datosBoveda.cambiarClave(db, fila, actual.value, nueva.value); editando = null; avisar("Contraseña cambiada."); dibujar(); }
       catch (e) { avisar(textoError(e)); }
     }); } }, aviso("Tu código de recuperación sigue valiendo."), actual, nueva,

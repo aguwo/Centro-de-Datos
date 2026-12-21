@@ -152,7 +152,8 @@ function dibujarApartado(a) {
 }
 export function dibujarTodo() {
   abrirLoDelEnlace();
-  for (const a of APARTADOS) $(a.id).classList.contains("oculto") ? atrasados.add(a.id) : dibujarApartado(a);
+  // Un formulario a medias (data-conservar, ej. la bóveda de claves) no se borra porque lleguen datos: queda atrasado y se dibuja al volver.
+  for (const a of APARTADOS) $(a.id).classList.contains("oculto") || $(a.id).querySelector("form[data-conservar]") ? atrasados.add(a.id) : dibujarApartado(a);
   for (const c of CAJONES) c.dibujar();
 }
 
