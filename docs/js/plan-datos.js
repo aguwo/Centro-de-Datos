@@ -87,19 +87,33 @@ export function cambios(antes, ahora) {
   ]);
 }
 
-// Qué plan mostrar, según la conversación (del mensaje más viejo al más nuevo).
-// En el modo: su nota (o ninguna todavía: un plan nuevo no muestra el anterior). Fuera: el último, cerrado, por un día.
-const DIA = 24 * 60 * 60e3;
-export function planDe(filas, ahora = Date.now()) {
+// El plan en curso, según la conversación (del mensaje más viejo al más nuevo): su nota, o ninguna todavía (un plan nuevo no
+// muestra el anterior). Fuera del modo plan, null: se muestra la lista (paso 302).
+export function planDe(filas) {
   const marcadas = filas.filter((f) => f.autor === "martita" && typeof f.datos?.plan === "boolean");
-  let i = marcadas.length - 1;
-  while (i >= 0 && !marcadas[i].datos.plan) i--;
-  if (i < 0) return null;
-  const activo = i === marcadas.length - 1, fin = marcadas[i].creado;
+  if (!marcadas.at(-1)?.datos.plan) return null;
   let nota = null;
-  for (; i >= 0 && marcadas[i].datos.plan && !nota; i--) nota = marcadas[i].datos.plan_nota ?? null;
-  if (!activo && (!nota || ahora - Date.parse(fin) > DIA)) return null;
-  return { activo, nota };
+  for (let i = marcadas.length - 1; i >= 0 && marcadas[i].datos.plan && !nota; i--) nota = marcadas[i].datos.plan_nota ?? null;
+  return { activo: true, nota };
+}
+
+// Paso 302: todos los planes, del más nuevo al más antiguo. notas: { id, titulo, creado_en }; filas: las respuestas en modo
+// plan y los encargos enviados { creado, texto, plan, nota, encargado, info }. Aprobado = de ese plan salió un encargo: el
+// mensaje del envío dice que salieron del modo plan (encargos.mjs del cerebro) o, si
+// ya habían salido, es el primer encargo después del plan y nombra su nota. Otro que solo la cita no cuenta.
+const TITULO_PLAN = /^plan (\d{4}-\d{2}-\d{2})(?!\d)/i;
+export function listaDePlanes(notas, filas) {
+  const aprobados = new Set();
+  let actual = null;
+  for (const f of [...filas].sort((a, b) => Date.parse(a.creado) - Date.parse(b.creado))) {
+    if (f.encargado) {
+      if (actual && (/salimos del modo plan/i.test(f.texto ?? "") || f.info?.includes(actual))) aprobados.add(actual);
+      actual = null;
+    } else if (f.plan === true) actual = f.nota ?? null;
+  }
+  return notas.filter((n) => TITULO_PLAN.test(n.titulo))
+    .map((n) => ({ id: n.id, titulo: n.titulo, fecha: TITULO_PLAN.exec(n.titulo)[1], creado: n.creado_en, aprobado: aprobados.has(n.id) }))
+    .sort((a, b) => b.fecha.localeCompare(a.fecha) || Date.parse(b.creado) - Date.parse(a.creado));
 }
 
 // Las diferencias entre lecturas de la nota. turno: el último mensaje de Agustín; lo que cambie dentro de un mismo turno se
@@ -137,3 +151,9 @@ export function porPaso(plan) {
   const sueltas = plan.ideas.filter((i) => !(i.paso >= 1 && i.paso <= plan.pasos.length));
   return { pasos, sueltas };
 }
+
+// Paso 301: la última vista usada en cada plan (id de la nota → vista). Se guardan los 50 más recientes.
+export const recordarVista = (vistas, id, vista) => {
+  const { [id]: _, ...resto } = vistas;
+  return Object.fromEntries([...Object.entries(resto).slice(-49), [id, vista]]);
+};

@@ -7,6 +7,20 @@
     "importancia": "normal"
   },
   {
+    "version": "0.13.60",
+    "fecha": "2026-12-22",
+    "titulo": "Todos tus planes, en la pestaña Plan",
+    "texto": "Si estás planeando algo con Martita, la pestaña Plan muestra ese plan. Si no, muestra todos los anteriores, con su fecha y si quedaron aprobados. Toca uno para abrirlo.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.59",
+    "fecha": "2026-12-22",
+    "titulo": "Cada plan se abre como lo dejaste",
+    "texto": "En el modo plan, un plan nuevo se abre como documento. Si cambias a tablero, árbol, pasos o foco, ese plan se vuelve a abrir así, sin cambiar los demás. Se recuerda en el equipo donde lo elegiste.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.58",
     "fecha": "2026-12-22",
     "titulo": "A Martita se la puede interrumpir hablando",

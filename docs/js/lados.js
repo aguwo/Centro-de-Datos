@@ -3,6 +3,7 @@
 // de nuevo se pliega. Una a la vez. Quien dibuja cada panel dice con pestana() cuánto hay y si se muestra.
 import { el, $ } from "./base.js";
 
+let avisado = null; // el último que se contó con el evento «lado»
 let abierto = null; // el id del panel abierto; parte plegado y se recuerda mientras no recargues
 const tapa = matchMedia("(max-width: 900px)"); // aquí el panel abierto va encima de la conversación (estilos.css)
 const boton = (id) => $("chat-lados")?.querySelector(`[aria-controls="${id}"]`);
@@ -27,6 +28,7 @@ function marcar() {
   $("martita").classList.toggle("con-lado", !!abierto && abierto !== "chat-plan");
   $("martita").classList.toggle("con-plan", abierto === "chat-plan"); // paso 298: el plan ocupa toda la pantalla
   document.querySelector("#martita .chat-cuerpo").inert = !!abierto && tapa.matches; // tapada: que no reciba foco ni teclas
+  if (abierto !== avisado) { avisado = abierto; document.dispatchEvent(new CustomEvent("lado", { detail: abierto })); } // paso 302
 }
 export const ladoAbierto = () => abierto;
 export function abrirLado(id) { if (abierto !== id && !boton(id)?.hidden) { abierto = id; marcar(); } }

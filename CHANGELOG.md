@@ -10,7 +10,7 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 300, desde el 8 de diciembre de 2026.
+Pasos 242 a 302, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
@@ -18,6 +18,15 @@ Pasos 242 a 300, desde el 8 de diciembre de 2026.
 
 - Mientras Martita habla, el panel de voz dice «Háblale encima para interrumpirla», o «Toca «Cortar»» si el navegador no quita el eco. Si no dice nada, tienes abierta una versión vieja: recarga la página.
 - Martita también lo sabe, así que si le preguntas por qué no se calla, te dice la razón de verdad.
+
+### v0.13.60 · 22 de diciembre de 2026 · Todos tus planes, en la pestaña Plan
+
+- Con un plan en curso, la pestaña «Plan» lo muestra completo. Sin uno, muestra todos los anteriores, del más nuevo al más antiguo, con su fecha y si quedó aprobado o cerrado; al tocar uno se abre en la última vista que usaste.
+- La pestaña ya no se esconde un día después de cerrar el último plan.
+
+### v0.13.59 · 22 de diciembre de 2026 · Cada plan se abre como lo dejaste
+
+- La ventana del plan abre en documento la primera vez. Cada plan recuerda la última vista que usaste en él, sin cambiar la de los demás; se guarda en el navegador, no en la nota.
 
 ### v0.13.58 · 22 de diciembre de 2026 · A Martita se la puede interrumpir hablando
 
