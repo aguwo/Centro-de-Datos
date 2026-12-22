@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.50",
+    "fecha": "2026-12-22",
+    "titulo": "Las notas que consultó Martita, a la vista y ordenadas",
+    "texto": "Bajo cada respuesta de Martita ves hasta tres notas que consultó, con el ícono y el color de su categoría. Toca una para abrirla, o «+N» para ver la lista completa: lo que guardó, lo que leyó y lo que encontró al buscar.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.49",
     "fecha": "2026-12-22",
     "titulo": "Lo que Martita consultó, con enlace, bajo cada respuesta",

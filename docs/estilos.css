@@ -589,16 +589,24 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .burbuja pre { padding: 10px 12px; border-radius: var(--radio-s); overflow-x: auto; background: color-mix(in srgb, var(--texto) 8%, transparent); }
 .burbuja pre code { padding: 0; background: none; }
 .chat-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 3px 6px 0; font-size: var(--letra-xs); color: var(--suave); font-variant-numeric: tabular-nums; }
-/* Paso 289: los archivos que usó, en pestañitas que cuelgan de la burbuja. Con el ícono de acento, los que cambió. */
-.chat-usados { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0 0 0 10px; list-style: none; }
+/* Paso 292: lo que consultó (notas-usadas.js): píldoras con el ícono de su categoría (--c); abierta, una lista por grupos. */
+.de-martita > .burbuja { align-self: flex-start; } /* una respuesta corta no se estira hasta el ancho de sus notas */
+.chat-usados { --c: var(--suave); display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; padding: 6px 0 2px; font-size: var(--letra-xs); }
+.chat-usados ul { display: contents; margin: 0; padding: 0; list-style: none; }
 .chat-usados li { min-width: 0; max-width: 100%; }
-.chat-usados :is(a, button) { display: flex; align-items: center; gap: 4px; max-width: 190px; min-height: 0; padding: 3px 9px 4px; border: 1px solid var(--linea); border-top: 0; border-radius: 0 0 var(--radio-s) var(--radio-s);
-  font-size: var(--letra-xs); font-weight: 500; line-height: 1.3; color: var(--suave); text-decoration: none; background: color-mix(in srgb, var(--texto) 5%, transparent); }
+.chat-usados :is(a, button) { display: flex; align-items: center; gap: 6px; max-width: 200px; min-height: 0; padding: 4px 10px 4px 8px; border: 1px solid var(--linea); border-radius: var(--pildora);
+  font-size: var(--letra-xs); font-weight: 500; line-height: 1.3; color: var(--texto); text-decoration: none; background: color-mix(in srgb, var(--texto) 5%, transparent); transition: background var(--rapido), border-color var(--rapido); }
 .chat-usados :is(a, button) span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chat-usados .icono { width: 12px; height: 12px; flex: none; }
-.chat-usados .cambio .icono { color: var(--acento); }
-@media (hover: hover) { .chat-usados :is(a, button):hover { color: var(--texto); background: color-mix(in srgb, var(--acento) 16%, transparent); } }
-@media (hover: none) { .chat-usados { gap: 6px; } .chat-usados :is(a, button) { padding: 7px 11px 8px; } }
+.chat-usados .icono { width: 14px; height: 14px; flex: none; color: color-mix(in srgb, var(--c) 70%, var(--texto)); }
+.chat-usados .mas { padding: 4px 10px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--suave); }
+.chat-usados.abierta { flex-flow: column; gap: 0; margin-top: 6px; padding: 8px 6px 6px; border: 1px solid var(--linea); border-radius: var(--radio-m); background: color-mix(in srgb, var(--texto) 5%, transparent); }
+.chat-usados p { margin: 0; padding: 2px 8px 4px; font-weight: 600; color: var(--suave); }
+.chat-usados ul + p { margin-top: 8px; }
+.chat-usados.abierta :is(a, button) { width: 100%; max-width: none; min-height: 0; padding: 6px 8px; border: 0; border-radius: var(--radio-s); font-size: var(--letra-s); background: none; }
+.chat-usados.abierta .icono { width: 16px; height: 16px; }
+.chat-usados.abierta .mas { width: fit-content; margin-top: 4px; font-size: var(--letra-xs); }
+@media (hover: hover) { .chat-usados :is(a, button):hover, .chat-usados.abierta :is(a, button):hover { border-color: color-mix(in srgb, var(--c) 55%, transparent); background: color-mix(in srgb, var(--c) 16%, transparent); } }
+@media (hover: none) { .chat-usados { gap: 8px; } .chat-usados :is(a, button) { padding: 9px 12px 9px 10px; } .chat-usados.abierta :is(a, button) { min-height: var(--alto-control); } }
 .chat-pie .hizo { display: inline-flex; align-items: center; gap: 4px; cursor: help; }
 .chat-pie .hizo::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--acento); }
 .chat-pie button { padding: 0 4px; border: 0; border-radius: var(--radio-xs); font-size: var(--letra-xs); font-weight: 600; color: var(--suave); }
