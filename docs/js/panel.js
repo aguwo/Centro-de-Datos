@@ -165,11 +165,12 @@ export function propiedadesDeLectura(n, vista, alCerrar) {
 }
 function filaEditable(n, p, lector, alCerrar) {
   const dd = el("dd");
+  dd.dataset.prop = p.clave; // para devolverle el foco al redibujar
   let valor = valorDe(n, p); // lo último que se guardó desde aquí: se ve al tiro, sin esperar a la base
-  const guardar = async (c) => {
-    const antes = valor;
-    valor = leer(p, c);
-    const ok = await (EN_COLUMNA.includes(p.clave) ? cambiar(n, { [p.clave]: valor }) : cambiarProps(n, { [p.clave]: valor }));
+  const guardar = async (nuevo) => {
+    const antes = valor, ahora = datos.nodo.get(n.id) ?? n; // el de ahora: una recarga pudo traer otras propiedades
+    valor = nuevo;
+    const ok = await (EN_COLUMNA.includes(p.clave) ? cambiar(ahora, { [p.clave]: nuevo }) : cambiarProps(ahora, { [p.clave]: nuevo }));
     if (ok === false) { valor = antes; if (!dd.classList.contains("editando")) leerla(); }
   };
   const leerla = () => {
@@ -181,35 +182,40 @@ function filaEditable(n, p, lector, alCerrar) {
   };
   const editarla = () => {
     const c = control(p, valor), campo = c.matches("input, select") ? c : c.querySelector("input, button");
-    const original = c.value;
+    const inicial = valor ?? null;
     if (c.matches("input, select")) c.ariaLabel = p.nombre;
+    let conDedo = false; // con el dedo o el mouse, el foco se mueve antes del clic (y en Safari, a la ventana): manda el toque
+    const escuchas = { pointerdown: (e) => { conDedo = true; if (fuera(e)) alSoltar(); }, keydown: () => { conDedo = false; }, focusin: (e) => { if (!conDedo && fuera(e)) cerrar(); } };
+    const fuera = (e) => !dd.contains(e.target);
+    // Tocar afuera la cierra recién después del clic: si el campo se achica antes, el toque caería en otra cosa.
+    const alSoltar = () => { const fin = () => { clearTimeout(espera); document.removeEventListener("click", fin); cerrar(); }, espera = setTimeout(fin, 350); document.addEventListener("click", fin); };
     const cerrar = (foco = false) => {
       if (!dd.classList.contains("editando")) return;
-      document.removeEventListener("pointerdown", afuera, true);
-      document.removeEventListener("focusin", afuera, true);
+      for (const k in escuchas) document.removeEventListener(k, escuchas[k], true);
       if (c.contains(document.activeElement)) document.activeElement.blur(); // lo escrito se guarda antes de sacar el campo
       leerla();
       if (foco) dd.querySelector("button")?.focus();
-      setTimeout(alCerrar, 300); // después del toque que la cerró, para no sacarle el botón de abajo del dedo
+      setTimeout(alCerrar, 300);
     };
-    const afuera = (e) => { if (!dd.isConnected || !dd.contains(e.target)) cerrar(); };
-    c.onchange = () => { guardar(c); if (c.matches("select")) cerrar(true); };
+    c.onchange = () => { guardar(leer(p, c)); if (c.matches("select")) cerrar(true); };
     c.onkeydown = (e) => {
       if (e.key !== "Escape" && !(e.key === "Enter" && e.target.matches("input"))) return;
       e.preventDefault(); e.stopPropagation(); // Esc deja el campo, no cierra la ficha
-      if (e.key === "Escape" && c.matches("input")) c.value = original;
+      if (e.key === "Escape") {
+        c.onchange = null; // lo a medio escribir no se guarda, y lo que ya se guardó vuelve a como estaba
+        if ((valor ?? null) !== inicial) guardar(inicial);
+      }
       cerrar(true);
     };
     dd.classList.add("editando");
     dd.replaceChildren(c);
     campo?.focus();
     if (c.matches("select")) try { c.showPicker(); } catch { /* el navegador no lo deja: queda a un toque */ }
-    document.addEventListener("pointerdown", afuera, true);
-    document.addEventListener("focusin", afuera, true);
+    for (const k in escuchas) document.addEventListener(k, escuchas[k], true);
   };
   if (p.tipo === "booleano") {
     const c = control(p, valor);
-    Object.assign(c, { ariaLabel: p.nombre, disabled: lector, onchange: () => guardar(c) });
+    Object.assign(c, { ariaLabel: p.nombre, disabled: lector, onchange: () => guardar(leer(p, c)) });
     dd.append(c);
   } else leerla();
   return dd;

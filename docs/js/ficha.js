@@ -94,7 +94,7 @@ function listaConexiones(n, directas) {
       organizar: rolEn(x) === "lector" ? [] : [{ texto: `Quitar la conexión «${relacion(c.relacion)}»`, hacer: () => desconectar(c) }],
     }));
     return el("li", { oncontextmenu: menu },
-      el("button", { type: "button", className: "conexion", onclick: () => abrirFicha(x.id, true) }, insignia(iconoDe(x), colorDeNodo(x), "chica"),
+      el("button", { type: "button", className: "fila-conexion", onclick: () => abrirFicha(x.id, true) }, insignia(iconoDe(x), colorDeNodo(x), "chica"),
         el("span", {}, el("b", { textContent: x.titulo }),
           el("small", { textContent: `${x.tipos.nombre} · ${sale && c.relacion !== "relacionado_con" ? `esta ${relacion(c.relacion)} ella` : `${relacion(c.relacion)} esta`}${privada ? " · solo tú la ves" : ""}` }))),
       el("button", { type: "button", className: "mas-conexion", textContent: "⋯", title: "Más", ariaLabel: `Más de «${x.titulo}»`, ariaHasPopup: "menu", onclick: menu }));
@@ -112,6 +112,18 @@ function datosEHistorial(n) {
   if (vista.pie) llenar();
   d.ontoggle = () => { if (d.open !== vista.pie) { vista.pie = d.open; if (d.open) llenar(); } };
   return d;
+}
+
+// Redibujar saca el botón que tenía el foco: se anota cuál era (su propiedad, o su clase y su texto) para devolvérselo.
+function dondeEstaElFoco() {
+  const f = document.activeElement;
+  if (!dialogo.open || f === dialogo || !dialogo.contains(f)) return null;
+  const prop = f.closest("dd[data-prop]")?.dataset.prop, texto = f.textContent, rotulo = f.ariaLabel;
+  return () => {
+    if (prop) return dialogo.querySelector(`dd[data-prop="${CSS.escape(prop)}"] :is(button, input)`) ?? dialogo;
+    const iguales = [...dialogo.querySelectorAll(f.localName)].filter((x) => x.className === f.className);
+    return iguales.find((x) => x.textContent === texto && x.ariaLabel === rotulo) ?? iguales[0] ?? dialogo;
+  };
 }
 
 function dibujar() {
@@ -143,7 +155,9 @@ function dibujar() {
   const cabeza = el("div", { className: "cabeza-ficha" }, insignia(iconoDe(n), color, "grande"),
     el("div", { className: "nombre-ficha" },
       escribible("h2", n.titulo, (t) => t && t !== n.titulo && cambiar(n, { titulo: t })),
-      el("p", {}, chip, ...(caja && datos.nodo.has(caja) ? [" en ", lugar(caja)] : []))));
+      el("p", {}, chip, cajas.length ? " en " : "",
+        ...(cajas.length > 1 ? [el("span", { className: "cajas-de-arriba" }, ...cajas.slice(0, -1).flatMap((id) => [lugar(id), " › "]))] : []), // en el celular no hay barra con la ruta
+        ...cajas.slice(-1).map(lugar))));
 
   // Paso 261: lo que su categoría resume (nota, asistencia, % hecho…): se calcula, no se escribe.
   const resumenes = resumenesDeCosa(n);
@@ -180,10 +194,12 @@ function dibujar() {
   const partes = [".cuerpo-ficha", ".hoja-ficha", ".datos-ficha"];
   const donde = dibujada === n.id ? partes.map((q) => dialogo.querySelector(q)?.scrollTop ?? 0) : [0, 0, 0];
   dibujada = n.id;
+  const foco = dondeEstaElFoco();
   dialogo.replaceChildren(barra, cuerpo);
   dialogo.ariaLabel = n.titulo;
   if (dialogo.open) crecer(); else requestAnimationFrame(crecer);
   partes.forEach((q, i) => { dialogo.querySelector(q).scrollTop = donde[i]; });
+  foco?.()?.focus({ preventScroll: true });
 }
 
 // ---------- El grafo ----------

@@ -2590,6 +2590,7 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .nombre-ficha h2 { margin: 0 0 2px -6px; padding: 2px 6px; font-size: var(--letra-3xl); line-height: 1.25; letter-spacing: var(--interletra-grande); border-radius: var(--radio-s); overflow-wrap: anywhere; }
 @media (hover: hover) { .nombre-ficha h2:hover { box-shadow: inset 0 0 0 1px var(--borde); } }
 .nombre-ficha p { margin: 0; color: var(--suave); font-size: var(--letra-s); }
+.cajas-de-arriba { display: none; }
 .nombre-ficha .chip { background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--c); font-weight: 600; }
 .cifras-ficha { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: var(--espacio-4) 0; margin: 0; padding: var(--espacio-4) 0; border-block: 1px solid var(--linea); overflow: hidden; }
 .cifras-ficha > div { min-width: 0; padding: 0 var(--espacio-3) 0 var(--espacio-4); margin-left: -1px; border-left: 1px solid var(--linea); }
@@ -2599,11 +2600,12 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .cifras-ficha .resumen-valor b { font-size: var(--letra-2xl); line-height: 1.4; letter-spacing: var(--interletra-grande); overflow-wrap: anywhere; }
 .cifras-ficha .resumen-valor small { line-height: 1.4; }
 .notas-ficha { width: 100%; min-height: 96px; field-sizing: content; resize: none; padding: 0; border: 0; border-radius: var(--radio-2xs); background: none; color: var(--texto); font: inherit; font-size: var(--letra-m); line-height: 1.6; overflow: hidden; }
-.notas-ficha:focus-visible { outline: 0; box-shadow: 0 0 0 var(--espacio-2) color-mix(in srgb, var(--texto) 5%, transparent); }
+.notas-ficha:focus-visible { outline-offset: 6px; }
 /* Las propiedades se leen como texto; al tocarlas, el campo aparece en el mismo lugar. */
 .propiedades.de-lectura { grid-template-columns: minmax(0, 112px) minmax(0, 1fr); gap: 2px var(--espacio-2); }
 .propiedades.de-lectura dt { overflow-wrap: anywhere; }
 .propiedades .valor { display: block; width: 100%; padding: 5px 8px; border: 1px solid transparent; font-size: var(--letra-m); font-weight: 400; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.propiedades span.valor { overflow-wrap: anywhere; white-space: normal; } /* un lector no puede abrirla: se lee entera */
 .propiedades .valor.sin { color: var(--suave); }
 @media (hover: hover) { .propiedades button.valor:hover { background: var(--resalte); } }
 .ver-vacias { align-self: start; border: 0; padding: 0; color: var(--suave); font-size: var(--letra-s); }
@@ -2618,11 +2620,11 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .lista-conexiones { list-style: none; margin: 0 calc(var(--espacio-2) * -1); padding: 0; }
 .lista-conexiones li { display: flex; align-items: center; border-radius: var(--radio-s); }
 @media (hover: hover) { .lista-conexiones li:hover { background: color-mix(in srgb, var(--texto) 5%, transparent); } }
-.conexion { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--espacio-3); padding: 6px var(--espacio-2); border: 0; text-align: left; font-weight: 400; }
-.conexion > span:last-child { min-width: 0; }
-.conexion :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.conexion b { font-weight: 500; color: var(--texto); }
-.conexion small { color: var(--suave); font-size: var(--letra-s); }
+.fila-conexion { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--espacio-3); padding: 6px var(--espacio-2); border: 0; text-align: left; font-weight: 400; }
+.fila-conexion > span:last-child { min-width: 0; }
+.fila-conexion :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fila-conexion b { font-weight: 500; color: var(--texto); }
+.fila-conexion small { color: var(--suave); font-size: var(--letra-s); }
 .mas-conexion { border: 0; color: var(--suave); }
 .conexiones-ficha { display: grid; gap: var(--espacio-2); }
 .conexiones-ficha > .vacio { margin: 0; }
@@ -2670,7 +2672,8 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 @media (max-width: 700px) {
   .ficha { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
   .barra-ficha { padding: var(--espacio-2) var(--espacio-2) var(--espacio-2) var(--espacio-4); }
-  .ruta-ficha { visibility: hidden; } /* bajo el nombre ya dice dónde está */
+  .ruta-ficha { visibility: hidden; } /* no cabe: la ruta va bajo el nombre */
+  .cajas-de-arriba { display: inline; }
   .acciones-ficha .ver-en-archivos { min-width: var(--alto-control); padding: 0; }
   .acciones-ficha .ver-en-archivos span { display: none; }
   /* La hoja y el costado se mezclan en una columna: nombre, cifras, propiedades, notas y conexiones. */
