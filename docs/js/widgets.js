@@ -166,6 +166,7 @@ function caja() {
   const ids = (cols) => (cols ?? []).flatMap((c) => (c.widgets ?? []).flat());
   const vistos = new Set(), grupos = [];
   for (const a of APARTADOS) {
+    if (a.id === "programado") { ids(a.columnas).forEach((id) => vistos.add(id)); continue; } // paso 305: de prueba, no es pieza para otro apartado (D2)
     const suyos = [...new Set([...ids(a.columnas), ...(a.vistas ?? []).flatMap((v) => ids(v.columnas))])].filter((id) => WIDGETS[id] && !vistos.has(id));
     suyos.forEach((id) => vistos.add(id));
     if (suyos.length && !a.sinBoton) grupos.push([a.nombre, a.icono, suyos]); // una página no es pieza para otro apartado

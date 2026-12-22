@@ -57,6 +57,7 @@ const bloqueProgramado = (cual) => (v) => {
   v.append(lugar, estado, el("small", { className: "usa-bloque", textContent: b.usa }));
   let caja = null, abriendo = false, fallo = false, seVe = false, apagar, vieja = "", letra = "";
 
+  const marcar = () => conSesion((s) => s.setItem(marca(cual), "1"));
   const desmarcar = () => conSesion((s) => s.removeItem(marca(cual)));
   const cerrar = () => { caja?.cerrar(); caja = null; desmarcar(); };
   const conLetra = async () => {
@@ -80,7 +81,7 @@ const bloqueProgramado = (cual) => (v) => {
       const codigo = await r.text();
       if (!seVe || document.hidden) return (estado.textContent = "");
       letra = "";
-      conSesion((s) => s.setItem(marca(cual), "1"));
+      marcar();
       caja = abrirCaja(lugar, { nombre: b.nombre, codigo, permisos: b.permisos, servicios: SERVICIOS, estilo: estiloDeLaWeb(), alFallar: fallar,
         alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; } });
       if (fallo) caja = null; else conLetra();
@@ -89,6 +90,8 @@ const bloqueProgramado = (cual) => (v) => {
   // Al salir de la vista (otro apartado, otra pestaña, cerrar sesión) se cierra a los pocos segundos. Guarda su alto para no saltar al volver.
   const revisar = () => {
     clearTimeout(apagar);
+    // Escondida, el celular puede botar la página sin avisar, y eso no es una caída: la marca va solo con la pestaña a la vista.
+    if (document.hidden) desmarcar(); else if (caja) marcar();
     if (seVe && !document.hidden) abrir();
     else apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, 3000);
   };

@@ -6,6 +6,7 @@ import http from "node:http";
 import net from "node:net";
 import dgram from "node:dgram";
 import { readFileSync } from "node:fs";
+import { TOPES } from "../../docs/js/caja-reglas.js";
 import { extname, join, normalize } from "node:path";
 
 const cual = process.argv[2], DOCS = new URL("../../docs/", import.meta.url).pathname;
@@ -159,8 +160,8 @@ await sigue("muy anidado", `centro.dibujar("<div>".repeat(500), "div{display:gri
 await sigue("pedido gigante", `const g = "a".repeat(2e8); for (;;) postMessage({ t: "pide", id: 1, op: g, que: "x" });`, /entiende|pegado|demasiados/);
 await sigue("demasiadas reglas", `centro.dibujar("a", "b{color:red}".repeat(5000));`, /reglas/);
 // Dibujos caros que sí caben en los topes: la web tiene que seguir respondiendo (el bloque puede quedar abierto).
-for (const [n, h, c] of [["anidado al tope", `"<div>".repeat(9).concat("a")`, "div{display:grid;grid-template-columns:auto auto}"],
-  ["muchas grillas anidadas", `("<div>".repeat(9) + "a" + "</div>".repeat(9)).repeat(430)`, "div{display:inline-grid;grid-template-columns:auto auto}"],
+for (const [n, h, c] of [["anidado al tope", `"<div>".repeat(${TOPES.hondo}).concat("a")`, "div{display:grid;grid-template-columns:auto auto}"],
+  ["muchas grillas anidadas", `("<div>".repeat(${TOPES.hondo}) + "a" + "</div>".repeat(${TOPES.hondo})).repeat(${Math.floor(TOPES.elementos / TOPES.hondo)})`, "div{display:inline-grid;grid-template-columns:auto auto}"],
   ["filtros animados", `"<div>a</div>".repeat(3900)`, "@keyframes z{to{filter:blur(90px)}} div{filter:blur(60px);animation:z 1s infinite;box-shadow:0 0 90px red;backdrop-filter:blur(9px)}"],
   ["filtros en el atributo", `'<div style="filter:blur(60px);backdrop-filter:blur(60px)">a</div>'.repeat(3900)`, ""]]) {
   await enCaja(p, `centro.dibujar(${h}, ${JSON.stringify(c)});`);
