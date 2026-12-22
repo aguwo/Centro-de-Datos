@@ -187,11 +187,6 @@ export const APARTADOS = [
     id: "claves", nombre: "Claves", editable: false, columnas: [{ widgets: ["boveda"] }], icono: "candado",
   },
   {
-    // Paso 305 (D1): el primer bloque programado, dentro de su caja aislada (programados.js). De prueba y solo para la cuenta
-    // dueña: se va cuando los bloques programados se puedan poner en cualquier página (D2).
-    id: "programado", nombre: "Bloque de prueba", soloDueno: true, editable: false, columnas: [{ widgets: ["programado-habitos"] }], icono: "bloques",
-  },
-  {
     id: "mapa", nombre: "Mapa", dibujar: dibujarMapa, alMostrar: () => ajustarMapa(true),
     icono: "red",
   },
@@ -211,6 +206,7 @@ export const APARTADOS = [
       { bloque: "Barra y escritorio", icono: "escritorio", resumen: () => ({ detalle: "La barra lateral y sus vistas" }) }, { widgets: ["barra", "vistas"] },
       { bloque: "Tu asistente", icono: "martita", resumen: () => ({ detalle: asistente().nombre }) }, { widgets: ["tu-asistente"] },
       { bloque: "Tu IA", icono: "red", resumen: () => ({ detalle: "Claude, ChatGPT u otra" }) }, { widgets: ["tu-ia"] },
+      { bloque: "Bloques programados", icono: "bloques", resumen: () => ({ detalle: "Los que hace tu IA: permisos y apagar" }) }, { widgets: ["bloques-programados"] }, // paso 306
       { bloque: "Novedades", icono: "estrella", resumen: () => ({ detalle: "Versión v" + VERSION }) }, { widgets: ["novedades"] },
       { bloque: "Reportes", icono: "alerta", resumen: () => ({ detalle: "Algo falla o una idea" }) }, { widgets: ["reportes"] },
     ],

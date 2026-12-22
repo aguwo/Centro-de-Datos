@@ -105,23 +105,37 @@ export function elegirForma(boton, { actual, elegir }) {
 // ---------- En grande: un bloque nuevo ----------
 // muestras: [[valor, nombre]] lo que puede mostrar. previa({ muestra, como }) arma el bloque tal como se vería.
 // agregar({ muestra, como }) lo suma a la página.
-export function galeriaNueva({ muestras, previa, agregar }) {
+// programados: los bloques programados que se pueden poner (paso 306): [{ id, nombre, detalle }].
+export function galeriaNueva({ muestras, previa, agregar, programados = [] }) {
   let muestra = muestras[0][0], familia = "cosas", como = "tarjetas";
-  const mostrar = (c = como) => vista.replaceChildren(previa({ muestra, como: c }));
+  const mostrar = (c = como) => familia !== "programado" && vista.replaceChildren(previa({ muestra, como: c }));
   const vista = el("div", { className: "previa-forma", ariaLabel: "Así se vería", role: "region" });
   const opciones = el("div", { className: "opciones-forma" });
+  let programado = null; // el elegido, en la familia «Programado»
+  const agregarle = el("button", { type: "button", className: "principal", textContent: "Agregar a la página", onclick: () => { d.close(); agregar(familia === "programado" ? { programado } : { muestra, como }); } });
+  const pintarProgramados = () => {
+    opciones.replaceChildren(...programados.map((b) => el("button", { type: "button", className: "opcion-forma", ariaPressed: String(b.id === programado), onclick: () => { programado = b.id; pintarProgramados(); [...opciones.children].find((x) => x.ariaPressed === "true")?.focus(); } },
+      el("span", {}, el("b", { textContent: b.nombre }), el("small", { textContent: b.detalle })))));
+    if (!programados.length) opciones.append(el("p", { className: "nada-seccion", textContent: "Ya están todos en esta página." }));
+    vista.replaceChildren(el("p", { className: "nada-seccion", textContent: "Los programa tu IA: pídele uno nuevo diciendo qué quieres ver y en qué página. Aquí pones en esta página uno que ya existe." }));
+    agregarle.disabled = !programado;
+  };
   const pintarOpciones = () => opciones.replaceChildren(...deFamilia(familia).map((c) => opcion(c, { marcada: c === como,
     alMirar: mostrar, alElegir: (c2) => { como = c2; pintarOpciones(); mostrar(); opciones.querySelector(`[data-como="${c2}"]`)?.focus(); } })));
   // Al salir el puntero o el foco de las formas, la vista previa vuelve a la marcada (es la que se agrega).
   opciones.onpointerleave = () => mostrar();
   opciones.addEventListener("focusout", (e) => { if (!opciones.contains(e.relatedTarget)) mostrar(); });
-  const segmento = el("div", { className: "segmento-forma", role: "group", ariaLabel: "Qué quieres ver" }, ...Object.entries(FAMILIAS).map(([f, texto]) =>
+  const segmento = el("div", { className: "segmento-forma", role: "group", ariaLabel: "Qué quieres ver" }, ...[...Object.entries(FAMILIAS), ["programado", "Programado"]].map(([f, texto]) =>
     el("button", { type: "button", textContent: texto, ariaPressed: String(f === familia), onclick: (e) => {
       if (f === familia) return;
-      familia = f; como = deFamilia(f)[0];
+      familia = f;
+      for (const b of segmento.children) b.ariaPressed = String(b === e.currentTarget);
+      d.querySelector(".muestra-forma").hidden = f === "programado";
+      if (f === "programado") return pintarProgramados();
+      agregarle.disabled = false;
+      como = deFamilia(f)[0];
       // Paso 259: las de la carpeta misma muestran «esta carpeta».
       if (f === "ficha" && muestras.some(([v]) => v === "esta")) muestra = elegirMuestra.value = "esta";
-      for (const b of segmento.children) b.ariaPressed = String(b === e.currentTarget);
       pintarOpciones(); mostrar();
     } })));
   const elegirMuestra = el("select", { onchange: (e) => { muestra = e.target.value; mostrar(); } },
@@ -134,7 +148,7 @@ export function galeriaNueva({ muestras, previa, agregar }) {
       vista),
     el("footer", { className: "pie-forma" },
       el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }),
-      el("button", { type: "button", className: "principal", textContent: "Agregar a la página", onclick: () => { d.close(); agregar({ muestra, como }); } })));
+      agregarle));
   d.classList.add("dialogo-forma");
   pintarOpciones();
   mostrar();

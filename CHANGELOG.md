@@ -10,9 +10,19 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 305, desde el 8 de diciembre de 2026.
+Pasos 242 a 306, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.64 · 22 de diciembre de 2026 · Bloques que programa tu IA
+
+- Le pides un bloque a tu IA (la que conectaste) y aparece encendido en la página que digas. Dice qué datos y qué sitios usa, con un botón para apagarlo.
+- Internet y la primera vez que escribe esperan tu sí. Puede recibir datos solo de las direcciones que aceptaste, no mandar nada, y archivar, nunca borrar.
+- «+ Bloque» suma «Programado», para poner en otra página uno que ya existe. Ahí quedó el gráfico de hábitos, y «Bloque de prueba» salió de la barra.
+- Un bloque se puede compartir en un proyecto: cada persona lo acepta con sus propios permisos, y sigue con la versión que aceptó hasta aceptar la nueva.
+- Los bloques que quitas de una página, programados o no, se recuperan en «⋯», «Bloques quitados».
+- La cuenta dueña puede apagar un bloque, o todos, para todas las cuentas (Ajustes, Bloques programados).
+- Hay que pegar el SQL 0051 y publicar el agente (`mcp`). Sin eso, la web sigue igual y no hay bloques nuevos.
 
 ### v0.13.63 · 22 de diciembre de 2026 · Una caja cerrada para los bloques programados
 

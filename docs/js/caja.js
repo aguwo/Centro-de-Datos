@@ -22,7 +22,7 @@ const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscur
 /**
  * Abre un bloque dentro de `donde`.
  * @param {HTMLElement} donde
- * @param {{ nombre: string, codigo: string, permisos: string[], servicios: Record<string, () => Promise<unknown[]>>,
+ * @param {{ nombre: string, codigo: string, permisos: string[], servicios: Record<string, (datos?: unknown) => Promise<unknown>>,
  *   estilo: { variables: Record<string, string>, oscuro: boolean }, alDibujar?: () => void, alFallar?: (texto: string) => void }} o
  * @returns {{ estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, cerrar(): void }}
  */

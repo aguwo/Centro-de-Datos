@@ -67,11 +67,27 @@ function tablaLimpia(t) {
   return Object.keys(limpia).length ? limpia : undefined;
 }
 
+export const esProgramado = (s) => typeof s?.programado === "string" && /^[a-z0-9-]{1,40}$/.test(s.programado);
+// Los que dejó la IA para esta página y no están puestos todavía: van al final. Sin ninguna vista (ni de fábrica), solo ellos.
+export function conPendientes(secciones, ids) {
+  const faltan = ids.filter((id) => !(secciones ?? []).some((s) => s.programado === id));
+  return faltan.length ? [...(secciones ?? []), ...faltan.map((programado) => ({ programado }))] : secciones;
+}
+// Paso 306: los bloques que se quitan de una página no se pierden: quedan en la fila quitados:<id>, los últimos 30.
+export const llaveDeQuitados = (id) => "quitados:" + id;
+export function limpiarQuitados(x) {
+  return (Array.isArray(x) ? x : []).flatMap((q) => { const [s] = limpiarSecciones([q?.s]); return s && typeof q.cuando === "string" ? [{ cuando: q.cuando, s }] : []; });
+}
+export const conQuitados = (antes, nuevos, cuando) => [...nuevos.map((s) => ({ cuando, s })), ...antes].slice(0, 30);
+
 // Lo guardado se revisa: solo secciones con qué mostrar y una manera de verse que existe. De lo elegido, lo que no
 // se entiende se salta solo eso (la sección se sigue viendo).
 export function limpiarSecciones(x) {
   if (!Array.isArray(x)) return [];
   return x.flatMap((s) => {
+    // Paso 306: un bloque programado (el id del bloque, o el nombre de uno de la web). No tiene receta: solo su lugar y tamaño.
+    if (esProgramado(s)) return [sinHuecos({ programado: s.programado, ancho: [1, 2, 3, 4].includes(s.ancho) ? s.ancho : undefined,
+      alto: [1, 2, 3].includes(s.alto) ? s.alto : undefined, fabrica: s.fabrica === true ? true : undefined })];
     // Paso 251: la fila que se desliza ya no es una forma aparte: es tarjetas de alto 1.
     const fila = s?.como === "fila";
     const base = { muestra: s?.muestra, como: fila ? "tarjetas" : s?.como };

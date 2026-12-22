@@ -28,10 +28,21 @@ export function hilo() {
     } else if (m.t === "toque") for (const f of oyentes.toque) f(m.accion, m.valor);
     else if (m.t === "cambio") for (const f of oyentes.cambio) f();
   });
-  const pedir = (op, que) => new Promise((bien, mal) => { esperan.set(++n, { bien, mal }); mandar({ t: "pide", id: n, op, que }); });
+  const pedir = (op, que, datos) => new Promise((bien, mal) => {
+    const texto = datos === undefined ? undefined : JSON.stringify(datos);
+    esperan.set(++n, { bien, mal });
+    mandar({ t: "pide", id: n, op, que: String(que), datos: texto });
+  });
   self.centro = Object.freeze({
     /** Pide un dato a la web, que decide si lo entrega. Ej. await centro.leer("registros:habito") */
-    leer: (que) => pedir("leer", que),
+    leer: (que, datos) => pedir("leer", que, datos),
+    /** Lo último que la web bajó de uno de sus sitios declarados: { texto, cuando }. La dirección va igual que en el manifiesto. */
+    internet: (sitio) => pedir("internet", sitio),
+    /** Escribir en el centro: la web lo confirma con la persona la primera vez. ref: el de algo que se leyó. No hay borrar. */
+    crear: (tipo, datos) => pedir("crear", "nodos:" + tipo, datos ?? {}),
+    cambiar: (tipo, ref, datos) => pedir("cambiar", "nodos:" + tipo, { ref, datos }),
+    archivar: (tipo, ref) => pedir("archivar", "nodos:" + tipo, { ref }),
+    anotar: (clase, datos) => pedir("anotar", "registros:" + clase, datos ?? {}),
     /** Dibuja el bloque entero. Lo que se toca lleva data-accion (y si quieres data-valor). */
     dibujar: (html, css = "") => mandar({ t: "dibuja", html: String(html), css: String(css) }),
     /** f(accion, valor) cuando se toca algo con data-accion. */
@@ -128,8 +139,8 @@ export function marco(T) {
       // Se mira antes de pasarlo: reenviar un texto de cientos de MB, una y otra vez, bota la pestaña.
       if (m.t === "error") return cerrar(typeof m.texto === "string" ? m.texto.slice(0, 300) : "El bloque falló.");
       if (m.t === "pong") { if (Number.isInteger(m.n)) puerto.postMessage({ t: "pong", n: m.n }); return; }
-      if (!Number.isInteger(m.id) || typeof m.op !== "string" || typeof m.que !== "string" || m.op.length + m.que.length > 240) return cerrar("El bloque hizo un pedido que no se entiende.");
-      puerto.postMessage({ t: "pide", id: m.id, op: m.op, que: m.que });
+      if (!Number.isInteger(m.id) || typeof m.op !== "string" || typeof m.que !== "string" || m.op.length + m.que.length > 360 || (m.datos !== undefined && (typeof m.datos !== "string" || m.datos.length > T.datos))) return cerrar("El bloque hizo un pedido que no se entiende.");
+      puerto.postMessage({ t: "pide", id: m.id, op: m.op, que: m.que, datos: m.datos });
     }
   }
   const poner = ({ variables, oscuro }) => {

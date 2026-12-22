@@ -9,6 +9,7 @@ type Falso = Repositorio & {
   nodos: Nodo[]; conexiones: string[]; anotados: Registro[];
   entradas: EntradaHistorial[]; abiertos: string[]; pedidosHistorial: FiltroHistorial[]; conversaciones: (string | null)[];
 };
+const guardados: any[] = [];
 function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
   const nodos: Nodo[] = comun?.nodos ?? [];
   const conexiones: string[] = comun?.conexiones ?? [];
@@ -32,6 +33,12 @@ function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
       return entradas.filter((e) => (!f.nodo || e.nodo_id === f.nodo || e.otro_id === f.nodo)
         && (!f.desde || e.cuando >= f.desde) && (!f.hasta || e.cuando < f.hasta)).slice(0, f.limite);
     },
+    // Paso 306: los bloques se prueban en tests/manifiesto.test.mjs y de punta a punta en tests/caja/web.mjs.
+    async bloques() { return []; },
+    async versionDeBloque() { return null; },
+    async guardarBloque(b) { guardados.push(b); return { id: "b", version: 1, encendido: true, internet: false, escribir: false }; },
+    async archivarBloque() {},
+    async esPagina(id) { return id === "pag"; },
     async nombresQuien() {
       return new Map([["sesion:mar", "Martita"]]);
     },
@@ -146,13 +153,13 @@ test("las notificaciones responden 202 sin cuerpo", async () => {
   assert.equal(status, 202);
 });
 
-test("tools/list incluye las 19 herramientas", async () => {
+test("tools/list incluye las 24 herramientas", async () => {
   const { json } = await llamar(repoFalso(), { jsonrpc: "2.0", id: 2, method: "tools/list" });
   assert.deepEqual(
     json.result.tools.map((t: any) => t.name).sort(),
-    ["actualizar_nodo", "agenda_de_hoy", "anotar_registro", "borrar_nodo", "borrar_registro", "buscar_nodos", "cierre_del_dia",
-     "conectar_nodos", "consultar_registros", "crear_nodo", "desconectar_nodos", "editar_registro", "guardar_tipo",
-     "listar_tipos", "mover_nodos", "que_cambio", "ver_arbol", "ver_historial", "ver_nodo"],
+    ["actualizar_nodo", "agenda_de_hoy", "anotar_registro", "archivar_bloque", "borrar_nodo", "borrar_registro", "buscar_nodos", "cambiar_bloque", "cierre_del_dia",
+     "conectar_nodos", "consultar_registros", "crear_bloque", "crear_nodo", "desconectar_nodos", "editar_registro", "guardar_tipo", "guia_de_bloques",
+     "listar_tipos", "mover_nodos", "que_cambio", "ver_arbol", "ver_bloques", "ver_historial", "ver_nodo"],
   );
 });
 
@@ -749,4 +756,21 @@ test("repositorio.historial: filtros que llegan a Supabase (nodo como nodo u otr
   assert.equal(crearRepositorio(db, "u").conConversacion, undefined); // sin fábrica de clientes no hay conversación
   const otro: any = { from: () => q };
   assert.ok(crearRepositorio(db, "u", () => otro).conConversacion!("x"));
+});
+
+test("crear_bloque: revisa el manifiesto, no da permisos y dice qué falta aceptar", async () => {
+  const repo = repoFalso();
+  const crear = async (mas: Record<string, unknown>) => (await llamar(repo, { jsonrpc: "2.0", id: 1, method: "tools/call",
+    params: { name: "crear_bloque", arguments: { nombre: "Dólar", codigo: "centro.dibujar('x')", dentro: "pag", ...mas } } })).json.result;
+  repo.listarTipos = async () => [{ clave: "tarea" }];
+  repo.idsConRuta = async (r) => [{ id: r, ruta: r }];
+  const bien = (await crear({ permisos: ["leer:nodos:tarea", "crear:nodos:tarea"], sitios: ["https://a.example.com/dolar"], internet: true, escribir: true })).structuredContent.resultado;
+  assert.equal(bien.encendido, true);
+  assert.equal(bien.la_persona_debe_aceptar_en_la_web.length, 2);
+  assert.deepEqual(Object.keys(guardados.at(-1)).sort(), ["bloque", "codigo", "manifiesto", "nombre", "pagina", "para_que"], "nada más llega a la base");
+  assert.match((await crear({ dentro: "otra" })).structuredContent.resultado.aviso, /no es una página/);
+  const antes = guardados.length;
+  for (const mal of [{ permisos: ["borrar:nodos:tarea"] }, { permisos: ["leer:nodos:clave"] }, { permisos: ["leer:nodos:nada"] }, { sitios: ["http://a.example.com/"] }, { sitios: ["https://192.168.1.1/"] }, { nombre: "" }, { codigo: "" }])
+    assert.equal((await crear(mal)).isError, true, JSON.stringify(mal));
+  assert.equal(guardados.length, antes);
 });

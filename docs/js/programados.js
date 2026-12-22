@@ -1,11 +1,16 @@
-// Paso 305 (D1): los bloques programados dentro de la web. Por ahora uno solo, de prueba, y de solo lectura: el gráfico de
-// hábitos. Aquí se dice qué puede leer cada bloque, se le buscan los datos y se dibuja su marco (título, cargando, error).
-// Los permisos de cada persona, crearlos por MCP y compartirlos vienen en D2.
-import { el, db, datos, dia } from "./base.js";
+// Paso 305 (D1): los bloques programados dentro de la web: se les buscan los datos y se dibuja su marco (título, cargando,
+// error). Paso 306 (D2): los que hace la IA de cada persona (bloques-datos.js), con lo que ella les deja hacer, además del
+// que viene con la web (el gráfico de hábitos, de solo lectura).
+import { el, db, datos, dia, nombreDe, pedirRecarga } from "./base.js";
 import { abrirCaja } from "./caja.js";
 import { habitosParaElBloque, TOPES } from "./caja-reglas.js";
+import { bloques, esMio, apagadoGeneral, versionDe, permitir } from "./bloques-datos.js";
+import { serviciosDe, crearInternet, CADA } from "./bloques-servicios.js";
+import { abrirBloque, usoDe, listaDeSitios } from "./bloques-panel.js";
+import { menuEn } from "./menu.js";
 
-const PROGRAMADOS = {
+// Los que vienen con la web. Su código está en docs/bloques/.
+export const PROGRAMADOS = {
   habitos: { nombre: "Constancia de hábitos", archivo: "../bloques/habitos.js", permisos: ["leer:registros:habito"], usa: "Solo lee tus hábitos. No escribe ni usa internet." },
 };
 
@@ -46,20 +51,20 @@ function bytesDeLaLetra(nombre) {
   return letras.get(nombre);
 }
 
-// Un widget (widgets.js) con un bloque programado adentro. Corre solo mientras se ve: fuera de la pantalla se cierra.
+// ---------- Lo que hace correr un bloque ----------
+// Corre solo mientras se ve: fuera de la pantalla se cierra. fuente() entrega { nombre, codigo, permisos, servicios } o falla.
 // La marca «abierto» se borra al cerrar el bloque o al salir bien de la página. Si sigue ahí al cargar, la página se cayó o se
 // pegó con el bloque puesto (nadie puede ponerle tope de memoria): no se abre solo de nuevo, se pregunta.
 const marca = (cual) => "caja-abierta:" + cual;
 const conSesion = (f) => { try { return f(sessionStorage); } catch { return null; } };
-const bloqueProgramado = (cual) => (v) => {
-  const b = PROGRAMADOS[cual];
+function motor(donde, { cual, fuente, puede = () => true, alVerse = () => {} }) {
   const estado = el("p", { className: "vacio", role: "status" }), lugar = el("div", { className: "lugar-caja" });
-  v.append(lugar, estado, el("small", { className: "usa-bloque", textContent: b.usa }));
-  let caja = null, abriendo = false, fallo = false, seVe = false, apagar, vieja = "", letra = "";
+  donde.append(lugar, estado);
+  let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true;
 
   const marcar = () => conSesion((s) => s.setItem(marca(cual), "1"));
   const desmarcar = () => conSesion((s) => s.removeItem(marca(cual)));
-  const cerrar = () => { caja?.cerrar(); caja = null; desmarcar(); };
+  const cerrar = () => { turno++; abriendo = false; if (caja) { caja.cerrar(); caja = null; desmarcar(); } };
   const conLetra = async () => {
     const nombre = getComputedStyle(document.documentElement).getPropertyValue("--sans").match(/^\s*"([^"]+)"/)?.[1];
     if (!nombre || nombre === letra || !caja) return;
@@ -71,42 +76,179 @@ const bloqueProgramado = (cual) => (v) => {
     lugar.style.minHeight = "";
     estado.replaceChildren("Este bloque se detuvo. " + texto + " ", el("button", { type: "button", textContent: "Volver a abrirlo", onclick: () => { fallo = false; abrir(); } }));
   };
+  const sePuede = () => vivo && seVe && !document.hidden && datos.cargado && puede();
   async function abrir() {
-    if (caja || abriendo || fallo || !datos.cargado) return;
+    if (caja || abriendo || fallo || !sePuede()) return;
     abriendo = true;
+    const mio = ++turno;
     estado.textContent = "Cargando…";
     try {
-      const r = await fetch(new URL(b.archivo, import.meta.url));
-      if (!r.ok) throw new Error("No se encontró su código.");
-      const codigo = await r.text();
-      if (!seVe || document.hidden) return (estado.textContent = "");
+      const b = await fuente();
+      if (mio !== turno) return; // se cerró o cambió mientras se leía
+      if (!sePuede()) { estado.textContent = ""; return; }
       letra = "";
       marcar();
-      caja = abrirCaja(lugar, { nombre: b.nombre, codigo, permisos: b.permisos, servicios: SERVICIOS, estilo: estiloDeLaWeb(), alFallar: fallar,
-        alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; } });
+      caja = abrirCaja(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: fallar, alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; } });
       if (fallo) caja = null; else conLetra();
-    } catch (e) { fallar(e.message); } finally { abriendo = false; }
+    } catch (e) { if (mio === turno) fallar(e.message); } finally { if (mio === turno) abriendo = false; }
   }
   // Al salir de la vista (otro apartado, otra pestaña, cerrar sesión) se cierra a los pocos segundos. Guarda su alto para no saltar al volver.
   const revisar = () => {
     clearTimeout(apagar);
+    if (!vivo) return;
     // Escondida, el celular puede botar la página sin avisar, y eso no es una caída: la marca va solo con la pestaña a la vista.
     if (document.hidden) desmarcar(); else if (caja) marcar();
-    if (seVe && !document.hidden) abrir();
+    alVerse(seVe && !document.hidden);
+    if (!puede()) { cerrar(); estado.textContent = ""; lugar.style.minHeight = ""; } // apagado: al momento
+    else if (seVe && !document.hidden) abrir();
     else apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, 3000);
   };
   addEventListener("pagehide", desmarcar);
   if (conSesion((s) => s.getItem(marca(cual)))) fallar("La última vez la página se cerró mal con él abierto.");
-  new IntersectionObserver((xs) => { seVe = xs.at(-1).isIntersecting; revisar(); }).observe(v);
+  const mira = new IntersectionObserver((xs) => { seVe = xs.at(-1).isIntersecting; revisar(); });
+  mira.observe(donde);
   document.addEventListener("visibilitychange", revisar);
-  const alEstilo = () => { caja?.estilo(estiloDeLaWeb()); conLetra(); };
-  new MutationObserver(alEstilo).observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-tema", "data-estilo"] });
+  const alEstilo = new MutationObserver(() => { caja?.estilo(estiloDeLaWeb()); conLetra(); });
+  alEstilo.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-tema", "data-estilo"] });
+  return {
+    revisar,
+    cambio: () => caja?.cambio(),
+    seVe: () => seVe && !document.hidden,
+    reabrir() { cerrar(); fallo = false; estado.textContent = ""; revisar(); },
+    desmontar() {
+      vivo = false; cerrar(); clearTimeout(apagar); mira.disconnect(); alEstilo.disconnect();
+      removeEventListener("pagehide", desmarcar); document.removeEventListener("visibilitychange", revisar);
+    },
+  };
+}
+const deLaWeb = (cual) => async () => {
+  const b = PROGRAMADOS[cual], r = await fetch(new URL(b.archivo, import.meta.url));
+  if (!r.ok) throw new Error("No se encontró su código.");
+  return { nombre: b.nombre, codigo: await r.text(), permisos: b.permisos, servicios: SERVICIOS };
+};
+// Los de la web también obedecen al apagado de todos (si la base todavía no lo tiene, corren igual).
+const deLaWebPuede = () => !bloques.apagados?.has("todos");
+const firmaDeHabitos = () => datos.registros.filter((r) => r.clase === "habito").map((r) => r.id + r.fecha + (datos.nodo.get(r.nodo_id)?.titulo ?? "")).join();
 
+// ---------- Como widget de un apartado (widgets.js) ----------
+export function habitosProgramado(v) {
+  const m = motor(v, { cual: "habitos", fuente: deLaWeb("habitos"), puede: deLaWebPuede });
+  v.append(el("small", { className: "usa-bloque", textContent: PROGRAMADOS.habitos.usa }));
+  document.addEventListener("bloques", m.revisar);
+  let vieja = "";
   return () => {
     // Llega con cada cambio del centro: al bloque se le avisa solo si cambiaron los hábitos.
-    const firma = datos.registros.filter((r) => r.clase === "habito").map((r) => r.id + r.fecha + (datos.nodo.get(r.nodo_id)?.titulo ?? "")).join();
-    if (firma !== vieja) { vieja = firma; caja?.cambio(); }
-    if (seVe) revisar();
+    const firma = firmaDeHabitos();
+    if (firma !== vieja) { vieja = firma; m.cambio(); }
+    if (m.seVe()) m.revisar();
   };
-};
-export const habitosProgramado = bloqueProgramado("habitos");
+}
+
+// ---------- Como bloque de una página (pagina.js) ----------
+// La tarjeta dura entre dibujos: un iframe que sale de la página se recarga, así que pagina.js la deja en su lugar.
+const internet = crearInternet();
+const boton = (textContent, onclick, className = "") => el("button", { type: "button", textContent, className, onclick });
+
+export function tarjetaProgramada(id) {
+  const propio = Object.hasOwn(PROGRAMADOS, id);
+  const titulo = el("h4"), aviso = el("div", { className: "aviso-bloque", hidden: true }), dibujo = el("div", { className: "dibujo-bloque" });
+  const pie = el("small", { className: "usa-bloque" });
+  const seccion = el("section", { className: "grupo-carpeta programado" }, titulo, aviso, dibujo);
+  let carpeta = null, editando = false, clave = "", vieja = "", pregunta = null, dijoNo = false, reloj = null, version = null, mirando = "";
+
+  const b = () => bloques.todos.get(id), mio = () => bloques.permisos.get(id);
+  const corre = () => !editando && (propio ? deLaWebPuede() : !!b() && !b().archivado && !!mio()?.encendido && !apagadoGeneral(id));
+  const responder = (si) => { pregunta?.(si); pregunta = null; };
+  // La primera escritura: se pregunta aquí, fuera de la caja, donde el bloque no puede dibujar ni tapar nada.
+  async function puedeEscribir() {
+    if (!corre()) return false;
+    if (mio().escribir) return true;
+    if (dijoNo) return false;
+    if (pregunta) return false; // ya hay una pregunta puesta: las demás esperan a otra vez
+    const si = await new Promise((ok) => { pregunta = ok; pintarAviso(); });
+    if (!si) { dijoNo = true; pintarAviso(); return false; }
+    const p = mio();
+    return !!p && await permitir(id, p.version, { ...p, escribir: true }) && corre();
+  }
+  const m = motor(dibujo, {
+    cual: id, puede: corre,
+    // Los sitios se bajan mientras la tarjeta se ve, pida lo que pida el bloque y aunque se haya caído (bloques-servicios.js).
+    alVerse: (seVe) => {
+      const sitios = seVe && corre() && mio()?.internet && version ? version.manifiesto.sitios : null;
+      if (!sitios?.length) { clearInterval(reloj); reloj = null; return; }
+      if (reloj) return;
+      internet.bajarTodos(sitios);
+      reloj = setInterval(() => internet.bajarTodos(sitios).then(() => m.cambio()), CADA + 1000);
+    },
+    fuente: propio ? deLaWeb(id) : async () => {
+      const p = mio(), v = version = await versionDe(id, p.version);
+      const manifiesto = { ...v.manifiesto, sitios: p.internet ? v.manifiesto.sitios : [] };
+      m.revisar(); // ya se sabe de qué sitios baja
+      return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, ...serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: pedirRecarga }) };
+    },
+  });
+  dibujo.append(pie);
+
+  const mostrar = (...x) => { aviso.replaceChildren(...x); aviso.hidden = !x.length; };
+  async function pintarAviso() {
+    if (propio || editando || !b() || b().archivado) return mostrar();
+    const x = b(), p = mio(), nuevaParaMi = !esMio(x) && p && p.version !== x.version;
+    if (apagadoGeneral(id)) return mostrar(el("p", { textContent: bloques.apagados ? "Este bloque está apagado para todos por ahora." : "No se pudo revisar si este bloque está apagado. Se intenta de nuevo solo." }));
+    if (p?.encendido && p.visto && !nuevaParaMi && !pregunta) return mostrar();
+    if (p && !p.encendido && !nuevaParaMi) return mostrar(el("p", { textContent: "Está apagado." }), boton("Encender", () => abrirBloque(id)));
+    const cual = !p || nuevaParaMi ? x.version : p.version;
+    let v;
+    try { v = await versionDe(id, cual); } catch (e) { return mostrar(el("p", { textContent: e.message })); }
+    if (b()?.version !== x.version || mio() !== p) return; // cambió mientras se leía: ya viene otro dibujo
+    const uso = usoDe(v.manifiesto), hay = v.manifiesto.sitios.length;
+    if (pregunta) return mostrar(el("p", {}, el("b", { textContent: `«${x.nombre}» quiere escribir en tu centro. ` }), `${uso.escribe}. Si lo dejas, después lo hace sin preguntar. Puede archivar, pero no borrar.`),
+      boton("Dejar que escriba", () => responder(true), "principal"), boton("Ahora no", () => responder(false)));
+    if (!esMio(x)) return mostrar(el("p", {}, el("b", { textContent: nuevaParaMi ? `${nombreDe(x.owner_id)} cambió este bloque. ` : `Este bloque lo hizo ${nombreDe(x.owner_id)}, no tú. ` }),
+      nuevaParaMi ? "Sigues con la versión que aceptaste. " : "Corre solo si lo aceptas, con tus permisos y tus datos. ", uso.lee ? uso.lee + "." : "No lee tus datos."),
+      boton(nuevaParaMi ? "Ver la nueva" : "Revisarlo", () => abrirBloque(id), "principal"));
+    mostrar(el("p", {}, el("b", { textContent: "Lo programó tu IA y ya está encendido. " }), uso.lee ? uso.lee + ". " : "No lee tus datos. ", uso.escribe ? `Quiere escribir (te pregunta la primera vez): ${uso.escribe}. ` : "No escribe. ",
+      hay ? "Pide recibir datos de internet:" : "No usa internet."), hay ? listaDeSitios(v.manifiesto) : "",
+      boton("Entendido", () => permitir(id, p.version, p), hay ? "" : "principal"),
+      hay && !p.internet ? boton("Permitir internet", () => permitir(id, p.version, { ...p, internet: true }), "principal") : "",
+      boton("Apagar", () => permitir(id, p.version, { ...p, encendido: false })));
+  }
+  function pintar() {
+    const x = b(), nombre = propio ? PROGRAMADOS[id].nombre : x?.nombre ?? "Bloque programado";
+    seccion.ariaLabel = nombre;
+    titulo.replaceChildren(nombre, propio || editando || !x ? "" : el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${nombre}»`, onclick: (e) => { e.stopPropagation(); menuEn(e, opciones()); } }));
+    const p = mio();
+    pie.textContent = editando ? "Se detiene mientras editas la página." : propio ? PROGRAMADOS[id].usa
+      : !x ? (bloques.hay ? "Este bloque ya no está, o dejaron de compartirlo contigo." : "")
+      : x.archivado ? "Este bloque está archivado. Lo recuperas en Ajustes, Bloques programados." : "";
+    if (!editando && corre() && !propio) versionDe(id, p.version).then(({ manifiesto }) => {
+      const { lee, escribe } = usoDe(manifiesto), n = manifiesto.sitios.length;
+      if (mio() === p && corre()) pie.textContent = [lee || "No lee tus datos", escribe && (p.escribir ? escribe : `${escribe} (falta tu permiso)`), n ? (p.internet ? `Internet: ${n === 1 ? "1 sitio" : n + " sitios"}` : "Internet: falta tu permiso, en «⋯»") : "Sin internet"].filter(Boolean).join(" · ");
+    }).catch(() => {});
+    pintarAviso();
+  }
+  const opciones = () => propio || !b() ? [] : [{ texto: "Permisos y código…", hacer: () => abrirBloque(id) },
+    mio()?.encendido && { texto: "Apagar este bloque", hacer: () => permitir(id, mio().version, { ...mio(), encendido: false }) }];
+
+  function actualizar(con = {}) {
+    if (con.carpeta !== undefined) carpeta = con.carpeta;
+    if (con.editando !== undefined) editando = con.editando;
+    const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta]);
+    if (!corre()) responder(false);
+    if (nueva !== clave) { clave = nueva; clearInterval(reloj); reloj = null; version = null; dijoNo = false; responder(false); m.reabrir(); }
+    const visto = JSON.stringify([editando, b(), p, bloques.hay, [...bloques.apagados ?? ["?"]]]);
+    if (visto !== mirando) { mirando = visto; pintar(); }
+    // Al bloque se le avisa solo si cambió algo de lo que puede leer.
+    const firma = propio ? firmaDeHabitos() : version ? firmaDe(version.manifiesto.permisos) : "";
+    if (firma !== vieja) { if (vieja) m.cambio(); vieja = firma; }
+  }
+  const alCambiar = () => actualizar();
+  document.addEventListener("bloques", alCambiar);
+  return { id, seccion, actualizar, opciones,
+    desmontar() { document.removeEventListener("bloques", alCambiar); responder(false); clearInterval(reloj); m.desmontar(); seccion.remove(); } };
+}
+function firmaDe(permisos) {
+  const lee = (que) => new Set(permisos.filter((p) => p.startsWith(`leer:${que}:`)).map((p) => p.split(":")[2]));
+  const tipos = lee("nodos"), clases = lee("registros");
+  return JSON.stringify([datos.todos.filter((n) => tipos.has(n.tipos.clave)).map((n) => [n.id, n.actualizado_en, n.titulo, n.estado, n.fecha]),
+    datos.registros.filter((r) => clases.has(r.clase)).map((r) => [r.id, r.fecha, r.valor])]);
+}
