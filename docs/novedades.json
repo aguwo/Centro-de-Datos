@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.53",
+    "fecha": "2026-12-22",
+    "titulo": "La ficha se lee como un documento",
+    "texto": "Al abrir cualquier cosa, tus notas quedan al centro y las propiedades al costado, como texto que se cambia al tocarlo. La nota, la asistencia y los avances salen en grande, las conexiones son una lista y el mapa queda a un toque.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.52",
     "fecha": "2026-12-22",
     "titulo": "El Mapa vuelve a dibujarse, y «Deshacer» ya no borra de más",

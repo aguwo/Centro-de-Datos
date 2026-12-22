@@ -42,5 +42,3 @@ export function valorDibujado(r, { conSub = true } = {}) {
     r.sub && (conSub || r.tono) ? el("small", { textContent: r.sub }) : "");
   return t;
 }
-// Las filas de un resumen para una lista de datos (dt, dd), como las propiedades de la ficha.
-export const filasDeResumenes = (n) => resumenesDeCosa(n).flatMap((r) => [el("dt", { textContent: r.def.nombre }), el("dd", {}, valorDibujado(r))]);

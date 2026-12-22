@@ -1,25 +1,28 @@
-// Paso 104: la ficha de cualquier cosa. Una ventana grande, encima de todo, que reemplaza al panel viejo en toda la web.
-//   arriba     su ícono, su nombre (se cambia escribiendo encima), su categoría y dónde está; lo típico (marcarla hecha),
-//              verla en Archivos y «⋯» (su menú, con «Cambiar categoría…»)
-//   izquierda  sus propiedades y sus notas. Todo se guarda solo al cambiarlo, sin botón Guardar.
-//   derecha    su grafo: ella al centro, lo conectado directo alrededor (con flecha y relación) y, más suave, lo conectado
-//              a eso. Tocar algo abre su ficha (con «‹» se vuelve); clic derecho, quitar la conexión. «+ Conectar» agrega una.
+// Paso 104: la ficha de cualquier cosa. Una ventana grande, encima de todo. Paso 295: se lee como un documento.
+//   barra      dónde está y las acciones: marcarla hecha, verla en Archivos, «⋯» (su menú) y cerrar
+//   hoja       su nombre (se cambia escribiendo encima), sus resúmenes en cifras, sus notas y sus conexiones: una lista o,
+//              con «Ver mapa», el grafo (ella al centro, lo directo alrededor y, más suave, lo conectado a eso)
+//   costado    sus propiedades, como texto que se vuelve campo al tocarlo, y plegados «Datos e historial»
+// Todo se guarda solo. Tocar una conexión abre su ficha (con «‹» se vuelve). En el celular va todo en una columna.
 // Se abre con abrirFicha(id) (panel.js la usa en mostrarPanel, así todos los botones de la web la abren igual).
 import { el, db, datos, colorDe, colorDeProyecto, cajasDe, irA, escribible, escribiendoEn, rolEn, anotarError } from "./base.js";
-import { editorDePropiedades, tienePropiedad, formulario, legible } from "./panel.js";
+import { propiedadesDeLectura, tienePropiedad, formulario, legible } from "./panel.js";
 import { cambiar, completar, reabrir, desconectar } from "./acciones.js";
-import { insignia } from "./dibujos.js";
+import { insignia, icono } from "./dibujos.js";
 import { asignar } from "./compartir.js";
 import { panelConectar, nombreRelacion } from "./conectar.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
-import { filasDeResumenes } from "./resumen-vista.js";
+import { resumenesDeCosa, valorDibujado } from "./resumen-vista.js";
 import { seccionHistorial, conversacionDeCreacion } from "./historial.js";
 import { PROPIAS, sinDato, hayQueMarcar } from "./propias.js";
 
 let dialogo, actual = null, antes = []; // la ventana, el id que muestra y las fichas por las que pasaste (para «‹»)
 let vezAnterior = null; // abierto_en antes de abrir esta vez: marcar la recarga y si no, «Datos» mostraría «recién»
+// Paso 295: qué está abierto en la ficha de esta cosa (propiedades vacías, mapa, todas las conexiones, datos e historial).
+const vistaNueva = () => ({ vacias: false, mapa: false, todas: false, pie: false });
+let vista = vistaNueva(), dibujada = null;
 let conectando = null; // con «+ Conectar» abierto: lo que llevas (conectar.js: texto, con, relacion, alReves, otra)
 
 // Lo que contiene cosas usa el color de su proyecto o ramo; lo demás, el de su categoría.
@@ -33,6 +36,7 @@ export function abrirFicha(id, adentro = false, { conectarYa = false } = {}) {
   dialogo ??= crear();
   if (adentro && actual && actual !== id) antes.push(actual);
   else if (!adentro) antes = [];
+  if (actual !== id) vista = vistaNueva();
   actual = id;
   conectando = conectarYa ? {} : null;
   vezAnterior = datos.nodo.get(id)?.abierto_en ?? null;
@@ -52,14 +56,14 @@ function marcarAbierta(n) {
 export function refrescarFicha() {
   if (!dialogo?.open) return;
   if (!datos.nodo.has(actual)) return dialogo.close();
-  if (!escribiendoEn(dialogo)) dibujar();
+  if (!escribiendoEn(dialogo) && !dialogo.querySelector(".editando")) dibujar();
 }
 const cerrar = () => dialogo?.close();
 export const cerrarFicha = cerrar;
 export const fichaAbierta = () => !!dialogo?.open;
 
 function crear() {
-  const d = el("dialog", { className: "ficha vidrio", tabIndex: -1, onclose: () => { actual = null; antes = []; },
+  const d = el("dialog", { className: "ficha vidrio", tabIndex: -1, onclose: () => { actual = null; antes = []; dibujada = null; },
     onclick: (e) => { if (e.target === d) d.close(); } }); // tocar fuera la cierra; Esc también (lo hace el dialog)
   d.dataset.teclas = "";
   document.body.append(d);
@@ -78,57 +82,124 @@ function seccionDatos(n) {
   return el("div", {}, el("h3", { textContent: "Datos" }), lista);
 }
 
+// Las conexiones como lista: el nombre, su categoría y cómo se relacionan, dicho desde esta cosa. «⋯» (o clic derecho) tiene su menú.
+const DE_ENTRADA = 8; // cuántas se ven antes de «Ver las N»
+function listaConexiones(n, directas) {
+  const fila = (c) => {
+    const sale = c.origen_id === n.id, x = datos.nodo.get(sale ? c.destino_id : c.origen_id);
+    if (!x) return "";
+    const privada = !c.compartido_en && [n, x].some((y) => y.compartido_en); // paso 159: la ves solo tú
+    const menu = (e) => menuEn(e, opcionesDe(x, {
+      abrirComo: () => abrirFicha(x.id, true),
+      organizar: rolEn(x) === "lector" ? [] : [{ texto: `Quitar la conexión «${relacion(c.relacion)}»`, hacer: () => desconectar(c) }],
+    }));
+    return el("li", { oncontextmenu: menu },
+      el("button", { type: "button", className: "fila-conexion", onclick: () => abrirFicha(x.id, true) }, insignia(iconoDe(x), colorDeNodo(x), "chica"),
+        el("span", {}, el("b", { textContent: x.titulo }),
+          el("small", { textContent: `${x.tipos.nombre} · ${sale && c.relacion !== "relacionado_con" ? `esta ${relacion(c.relacion)} ella` : `${relacion(c.relacion)} esta`}${privada ? " · solo tú la ves" : ""}` }))),
+      el("button", { type: "button", className: "mas-conexion", textContent: "⋯", title: "Más", ariaLabel: `Más de «${x.titulo}»`, ariaHasPopup: "menu", onclick: menu }));
+  };
+  const visibles = vista.todas ? directas : directas.slice(0, DE_ENTRADA);
+  return [el("ul", { className: "lista-conexiones" }, ...visibles.map(fila)),
+    visibles.length < directas.length ? el("button", { type: "button", className: "ver-vacias", textContent: `Ver las ${directas.length}`, onclick: () => { vista.todas = true; dibujar(); } }) : ""];
+}
+
+// Lo que la base anota sola y los últimos cambios: plegado, y se lee recién al abrirlo.
+function datosEHistorial(n) {
+  const adentro = el("div");
+  const llenar = () => adentro.replaceChildren(seccionDatos(n), seccionHistorial(n));
+  const d = el("details", { className: "mas-ficha", open: vista.pie }, el("summary", { textContent: "Datos e historial" }), adentro);
+  if (vista.pie) llenar();
+  d.ontoggle = () => { if (d.open !== vista.pie) { vista.pie = d.open; if (d.open) llenar(); } };
+  return d;
+}
+
+// Redibujar saca el botón que tenía el foco: se anota cuál era (su propiedad, o su clase y su texto) para devolvérselo.
+function dondeEstaElFoco() {
+  const f = document.activeElement;
+  if (!dialogo.open || f === dialogo || !dialogo.contains(f)) return null;
+  const prop = f.closest("dd[data-prop]")?.dataset.prop, texto = f.textContent, rotulo = f.ariaLabel;
+  return () => {
+    if (prop) return dialogo.querySelector(`dd[data-prop="${CSS.escape(prop)}"] :is(button, input)`) ?? dialogo;
+    const iguales = [...dialogo.querySelectorAll(f.localName)].filter((x) => x.className === f.className);
+    return iguales.find((x) => x.textContent === texto && x.ariaLabel === rotulo) ?? iguales[0] ?? dialogo;
+  };
+}
+
 function dibujar() {
   const n = datos.nodo.get(actual), color = colorDeNodo(n);
-  const hecha = n.estado === "Hecho";
+  const hecha = n.estado === "Hecho", lector = rolEn(n) === "lector";
   // Dónde está: Universidad › Base de Datos. Cada parte abre su ficha.
-  const donde = cajasDe(n.id).reverse().flatMap((id, i) => [i ? " › " : "", el("button", { className: "lugar", textContent: datos.nodo.get(id).titulo, onclick: () => abrirFicha(id, true) })]);
-  const caja = datos.padre.get(n.id);
-  const cabeza = el("header", { className: "cabeza-ficha" },
+  const cajas = cajasDe(n.id).reverse(), caja = datos.padre.get(n.id);
+  const lugar = (id) => el("button", { type: "button", className: "lugar", textContent: datos.nodo.get(id).titulo, onclick: () => abrirFicha(id, true) });
+  const barra = el("header", { className: "barra-ficha" },
     antes.length ? el("button", { className: "volver", title: "Volver a " + datos.nodo.get(antes.at(-1))?.titulo, ariaLabel: "Volver", textContent: "‹",
-      onclick: () => { actual = antes.pop(); dibujar(); } }) : "",
-    insignia(iconoDe(n), color, "grande"),
-    el("div", { className: "nombre-ficha" },
-      escribible("h2", n.titulo, (t) => t && t !== n.titulo && cambiar(n, { titulo: t })),
-      el("p", {}, el("span", { className: "chip", textContent: n.tipos.nombre }), donde.length ? " en " : "", ...donde)),
+      onclick: () => { actual = antes.pop(); vista = vistaNueva(); dibujar(); } }) : "",
+    el("nav", { className: "ruta-ficha", ariaLabel: "Dónde está" }, ...cajas.flatMap((id, i) => [i ? " › " : "", lugar(id)])),
     el("div", { className: "acciones-ficha" },
       tienePropiedad(n, "estado") ? el("button", { className: hecha ? "" : "principal", textContent: hecha ? "Volver a abrir" : "✓ Marcar como hecha",
         onclick: () => (hecha ? reabrir(n) : completar(n)) }) : "",
-      el("button", { textContent: "Ver en Archivos", onclick: () => {
+      el("button", { className: "ver-en-archivos", title: "Ver en Archivos", ariaLabel: "Ver en Archivos", onclick: () => {
         cerrar();
         irA("archivos", { carpeta: caja ?? null, buscar: "", elegidos: new Set([n.id]), ancla: n.id, desde: n.id });
-      } }),
+      } }, icono("carpeta"), el("span", { textContent: "Ver en Archivos" })),
       el("button", { textContent: "⋯", title: "Más", ariaLabel: "Más", ariaHasPopup: "menu", onclick: (e) => menuEn(e, opcionesDe(n, {
         abrirComo: null, // ya está abierta
         renombrar: () => { const t = dialogo.querySelector(".nombre-ficha h2"); t.focus(); getSelection().selectAllChildren(t); },
-        organizar: rolEn(n) === "lector" ? [] : [{ texto: "Cambiar categoría…", hacer: () => { cerrar(); formulario(n, { tipos: datos.tipos.map((t) => t.clave) }); } }],
+        organizar: lector ? [] : [{ texto: "Cambiar categoría…", hacer: () => { cerrar(); formulario(n, { tipos: datos.tipos.map((t) => t.clave) }); } }],
       })) }),
       el("button", { className: "cerrar", textContent: "×", title: "Cerrar (Esc)", ariaLabel: "Cerrar", onclick: cerrar })));
-  cabeza.querySelector(".chip").style.setProperty("--c", colorDe(n.tipos.clave));
 
-  // Las notas se guardan al salir del cuadro.
-  const notas = el("textarea", { className: "notas-ficha", value: n.contenido ?? "", placeholder: "Notas, ideas, enlaces…", ariaLabel: "Notas",
-    onchange: () => cambiar(n, { contenido: notas.value.trim() || null }) });
+  const chip = el("span", { className: "chip", textContent: n.tipos.nombre });
+  chip.style.setProperty("--c", colorDe(n.tipos.clave));
+  const cabeza = el("div", { className: "cabeza-ficha" }, insignia(iconoDe(n), color, "grande"),
+    el("div", { className: "nombre-ficha" },
+      escribible("h2", n.titulo, (t) => t && t !== n.titulo && cambiar(n, { titulo: t })),
+      el("p", {}, chip, cajas.length ? " en " : "",
+        ...(cajas.length > 1 ? [el("span", { className: "cajas-de-arriba" }, ...cajas.slice(0, -1).flatMap((id) => [lugar(id), " › "]))] : []), // en el celular no hay barra con la ruta
+        ...cajas.slice(-1).map(lugar))));
+
   // Paso 261: lo que su categoría resume (nota, asistencia, % hecho…): se calcula, no se escribe.
-  const resumenes = filasDeResumenes(n);
-  const izquierda = el("section", { className: "datos-ficha" },
-    el("h3", { textContent: "Propiedades" }), asignar(n), editorDePropiedades([n]),
-    ...(resumenes.length ? [el("h3", { textContent: "Resúmenes" }), el("dl", { className: "propiedades resumenes-ficha" }, ...resumenes)] : []),
-    el("h3", { textContent: "Notas" }), notas,
-    seccionDatos(n), // paso 283: lo que la base anota sola de cada cosa
-    seccionHistorial(n), // paso 281: los últimos cambios de esta cosa
-    el("small", { className: "vacio", textContent: "Todo se guarda solo al cambiarlo · Esc cierra" }));
+  const resumenes = resumenesDeCosa(n);
+  const cifras = resumenes.length ? el("dl", { className: "cifras-ficha" }, ...resumenes.map((r) =>
+    el("div", {}, el("dt", { textContent: r.def.nombre }), el("dd", {}, valorDibujado(r))))) : "";
 
-  const directas = datos.conexiones.filter((c) => c.origen_id === n.id || c.destino_id === n.id);
-  const derecha = el("section", { className: "conexiones-ficha" },
-    el("div", { className: "titulo-conexiones" }, el("h3", { textContent: `Conexiones · ${directas.length} ${directas.length === 1 ? "directa" : "directas"}` }),
-      el("button", { textContent: conectando ? "Listo" : "+ Conectar", ariaExpanded: String(!!conectando),
+  // Las notas se guardan al salir del cuadro, que crece con lo escrito.
+  const notas = el("textarea", { className: "notas-ficha", value: n.contenido ?? "", placeholder: lector ? "Sin notas" : "Escribe una nota, una idea o un enlace…", ariaLabel: "Notas",
+    readOnly: lector, onchange: () => cambiar(n, { contenido: notas.value.trim() || null }) });
+  const crecer = () => {
+    if (CSS.supports("field-sizing", "content")) return;
+    const hoja = notas.closest(".hoja-ficha"), y = hoja?.scrollTop; // al encogerlo para medirlo, la hoja no salta
+    notas.style.height = "auto"; notas.style.height = notas.scrollHeight + "px";
+    if (hoja) hoja.scrollTop = y;
+  };
+  notas.oninput = crecer;
+
+  const directas = datos.conexiones.filter((c) => (c.origen_id === n.id || c.destino_id === n.id) && datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id));
+  const conexiones = el("section", { className: "conexiones-ficha" },
+    el("div", { className: "titulo-conexiones" }, el("h3", { textContent: directas.length ? `Conexiones · ${directas.length}` : "Conexiones" }),
+      directas.length ? el("button", { className: "suave", textContent: vista.mapa ? "Ver lista" : "Ver mapa", onclick: () => { vista.mapa = !vista.mapa; dibujar(); } }) : "",
+      el("button", { className: "suave", textContent: conectando ? "Listo" : "+ Conectar", ariaExpanded: String(!!conectando),
         onclick: () => { conectando = conectando ? null : {}; dibujar(); } })),
     conectando ? panelConectar(n, conectando, { listo: () => { conectando = null; dibujar(); } }) : "",
-    grafo(n, directas),
-    el("small", { className: "vacio", textContent: "Toca algo para abrir su ficha · arrástralo para moverlo · rueda o + − para acercar · clic derecho o dedo apretado para ver su menú" }));
+    ...(!directas.length ? [el("p", { className: "vacio", textContent: "Todavía no está conectada con nada." })]
+      : vista.mapa ? [grafo(n, directas)] : listaConexiones(n, directas)));
 
-  dialogo.replaceChildren(cabeza, el("div", { className: "cuerpo-ficha" }, izquierda, derecha));
+  const hoja = el("div", { className: "hoja-ficha" }, cabeza, cifras, notas, conexiones);
+  const costado = el("aside", { className: "datos-ficha" }, el("h3", { textContent: "Propiedades" }), asignar(n),
+    ...propiedadesDeLectura(n, vista, refrescarFicha), datosEHistorial(n));
+  const cuerpo = el("div", { className: "cuerpo-ficha" }, hoja, costado);
+
+  // Al volver a dibujar la misma cosa (cambió un dato), cada parte queda donde iba.
+  const partes = [".cuerpo-ficha", ".hoja-ficha", ".datos-ficha"];
+  const donde = dibujada === n.id ? partes.map((q) => dialogo.querySelector(q)?.scrollTop ?? 0) : [0, 0, 0];
+  dibujada = n.id;
+  const foco = dondeEstaElFoco();
+  dialogo.replaceChildren(barra, cuerpo);
+  dialogo.ariaLabel = n.titulo;
+  if (dialogo.open) crecer(); else requestAnimationFrame(crecer);
+  partes.forEach((q, i) => { dialogo.querySelector(q).scrollTop = donde[i]; });
+  foco?.()?.focus({ preventScroll: true });
 }
 
 // ---------- El grafo ----------

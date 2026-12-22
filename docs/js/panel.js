@@ -1,6 +1,6 @@
 // El panel lateral: el formulario para crear o editar (ver un nodo es su ficha, ficha.js), y las propiedades de los tipos.
 // Lee de los datos cargados (no del mapa), así funciona igual desde el Inicio.
-import { db, $, el, avisarError, datos, colorDe, recargar, dia, hora, sinHora, cajasDe } from "./base.js";
+import { db, $, el, avisarError, datos, colorDe, recargar, dia, hora, sinHora, cajasDe, rolEn } from "./base.js";
 import { enfocar, desenfocar, ajustarMapa } from "./mapa.js";
 import { crear, conectar, cabe, cambiar, cambiarProps } from "./acciones.js";
 import { abrirFicha, refrescarFicha } from "./ficha.js";
@@ -148,6 +148,77 @@ export function editorDePropiedades(nodos) {
     };
     return [el("dt", {}, p.nombre, varias ? el("small", { textContent: "varias" }) : ""), el("dd", {}, c)];
   }));
+}
+
+// Paso 295: las propiedades de la ficha se leen como texto y se vuelven campo al tocarlas. Las vacías van aparte, en una
+// línea que se abre (vista.vacias). alCerrar se llama al terminar de editar una.
+export function propiedadesDeLectura(n, vista, alCerrar) {
+  const todas = propiedadesDe(n.tipos.clave), lector = rolEn(n) === "lector";
+  const vacia = (p) => p.tipo !== "booleano" && legible(p, valorDe(n, p)) === null;
+  const fila = (p) => [el("dt", { textContent: p.nombre }), filaEditable(n, p, lector, alCerrar)];
+  const llenas = todas.filter((p) => !vacia(p)), vacias = todas.filter(vacia);
+  const lista = el("dl", { className: "propiedades de-lectura" }, ...llenas.flatMap(fila), ...(vista.vacias ? vacias.flatMap(fila) : []));
+  const abrirVacias = vacias.length ? el("button", { type: "button", className: "ver-vacias", ariaExpanded: String(!!vista.vacias),
+    textContent: vista.vacias ? "Ocultar las vacías" : vacias.length === 1 ? "+ 1 propiedad vacía" : `+ ${vacias.length} propiedades vacías`,
+    onclick: () => { vista.vacias = !vista.vacias; alCerrar(); } }) : "";
+  return [lista, abrirVacias];
+}
+function filaEditable(n, p, lector, alCerrar) {
+  const dd = el("dd");
+  dd.dataset.prop = p.clave; // para devolverle el foco al redibujar
+  let valor = valorDe(n, p); // lo último que se guardó desde aquí: se ve al tiro, sin esperar a la base
+  const guardar = async (nuevo) => {
+    const antes = valor, ahora = datos.nodo.get(n.id) ?? n; // el de ahora: una recarga pudo traer otras propiedades
+    valor = nuevo;
+    const ok = await (EN_COLUMNA.includes(p.clave) ? cambiar(ahora, { [p.clave]: nuevo }) : cambiarProps(ahora, { [p.clave]: nuevo }));
+    if (ok === false) { valor = antes; if (!dd.classList.contains("editando")) leerla(); }
+  };
+  const leerla = () => {
+    const texto = legible(p, valor);
+    dd.classList.remove("editando");
+    dd.replaceChildren(lector ? el("span", { className: "valor", textContent: texto ?? "—" })
+      : el("button", { type: "button", className: "valor" + (texto === null ? " sin" : ""), textContent: texto ?? "Agregar", title: texto ?? "",
+        ariaLabel: `${p.nombre}: ${texto ?? "vacía"}. Cambiar`, onclick: editarla }));
+  };
+  const editarla = () => {
+    const c = control(p, valor), campo = c.matches("input, select") ? c : c.querySelector("input, button");
+    const inicial = valor ?? null;
+    if (c.matches("input, select")) c.ariaLabel = p.nombre;
+    let conDedo = false; // con el dedo o el mouse, el foco se mueve antes del clic (y en Safari, a la ventana): manda el toque
+    const escuchas = { pointerdown: (e) => { conDedo = true; if (fuera(e)) alSoltar(); }, keydown: () => { conDedo = false; }, focusin: (e) => { if (!conDedo && fuera(e)) cerrar(); } };
+    const fuera = (e) => !dd.contains(e.target);
+    // Tocar afuera la cierra recién después del clic: si el campo se achica antes, el toque caería en otra cosa.
+    const alSoltar = () => { const fin = () => { clearTimeout(espera); document.removeEventListener("click", fin); cerrar(); }, espera = setTimeout(fin, 350); document.addEventListener("click", fin); };
+    const cerrar = (foco = false) => {
+      if (!dd.classList.contains("editando")) return;
+      for (const k in escuchas) document.removeEventListener(k, escuchas[k], true);
+      if (c.contains(document.activeElement)) document.activeElement.blur(); // lo escrito se guarda antes de sacar el campo
+      leerla();
+      if (foco) dd.querySelector("button")?.focus();
+      setTimeout(alCerrar, 300);
+    };
+    c.onchange = () => { guardar(leer(p, c)); if (c.matches("select")) cerrar(true); };
+    c.onkeydown = (e) => {
+      if (e.key !== "Escape" && !(e.key === "Enter" && e.target.matches("input"))) return;
+      e.preventDefault(); e.stopPropagation(); // Esc deja el campo, no cierra la ficha
+      if (e.key === "Escape") {
+        c.onchange = null; // lo a medio escribir no se guarda, y lo que ya se guardó vuelve a como estaba
+        if ((valor ?? null) !== inicial) guardar(inicial);
+      }
+      cerrar(true);
+    };
+    dd.classList.add("editando");
+    dd.replaceChildren(c);
+    campo?.focus();
+    if (c.matches("select")) try { c.showPicker(); } catch { /* el navegador no lo deja: queda a un toque */ }
+    for (const k in escuchas) document.addEventListener(k, escuchas[k], true);
+  };
+  if (p.tipo === "booleano") {
+    const c = control(p, valor);
+    Object.assign(c, { ariaLabel: p.nombre, disabled: lector, onchange: () => guardar(leer(p, c)) });
+    dd.append(c);
+  } else leerla();
+  return dd;
 }
 
 // Cuando cambian los datos, la ficha abierta se vuelve a dibujar. Un formulario a medio llenar no se toca.
