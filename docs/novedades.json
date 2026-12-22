@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.61",
+    "fecha": "2026-12-22",
+    "titulo": "El plan destaca solo lo último",
+    "texto": "En la ventana del plan, lo destacado es solo lo que cambió con la última respuesta: si Martita contesta sin tocar el plan, se apaga.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.60",
     "fecha": "2026-12-22",
     "titulo": "Todos tus planes, en la pestaña Plan",
