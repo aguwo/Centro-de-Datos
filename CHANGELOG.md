@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 292, desde el 8 de diciembre de 2026.
+Pasos 242 a 293, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.51 · 22 de diciembre de 2026 · A Claude Code le llega solo el encargo
+
+- Martita: con un encargo ya no se manda lo último que conversaron ni las notas que ella miró. A Claude Code le llega solo el encargo, con su título, y la tarjeta deja de mostrar «Contexto que también recibe» (también en los de antes).
+- Las notas bajo cada respuesta siguen igual. Sin SQL. El cambio de fondo está en el cerebro y en `encargo.py`.
 
 ### v0.13.50 · 22 de diciembre de 2026 · Las notas que consultó Martita, a la vista y ordenadas
 

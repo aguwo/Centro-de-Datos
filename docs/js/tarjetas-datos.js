@@ -28,7 +28,7 @@ export function propuestaDe(f) {
   const { encargo: c, encargo_voz: v } = f?.datos ?? {};
   if (f?.autor !== "martita" || !(c || v)) return null;
   return { id: c?.id ?? v?.id ?? null, texto: c?.encargo ?? v?.texto ?? "", sesion: (c ?? v).sesion ?? "", titulo: (c ?? v).titulo, resumen: (c ?? v).resumen,
-    sigue: (c ?? v).sigue, contexto: (c ?? v).contexto, voz: !c, vence: v?.vence };
+    sigue: (c ?? v).sigue, voz: !c, vence: v?.vence };
 }
 // El mensaje que espera tu respuesta: el último, saltándose los avisos de otros encargos que terminaron entremedio.
 export function ultimoDeLaCharla(filas) {
@@ -68,7 +68,7 @@ export function tarjetaDe(f, filas, encargos = [], ahora = Date.now()) {
     : suya(activo) && espera(activo, ahora) ? "espera" : contestando(filas, suya, ahora) ? "contestando" : "no";
   return {
     tipo: "encargo", titulo: tituloDeEncargo(p), sesion: p.sesion, sigue: p.sigue, ...ENCARGOS[estado], estado, resumen: resumenDeEncargo(p),
-    detalles: [{ nombre: "Encargo completo", texto: p.texto }, ...(p.contexto ? [{ nombre: "Contexto que también recibe", texto: p.contexto }] : [])],
+    detalles: [{ nombre: "Encargo completo", texto: p.texto }],
     ...(estado === "espera" && (p.voz ? { nota: "Dile «sí» o «no» en voz alta." } : { botones: botonesDe(activo, ahora)?.botones, propuesta: activo.id, ...conBoton(filas, activo) })),
   };
 }

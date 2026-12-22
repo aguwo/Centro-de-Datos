@@ -67,9 +67,9 @@ test("mientras no contesta se ve «Un momento», también en un comando largo y 
   assert.equal(ver("p", [v, { ...tu("s", 31), canal: "voz" }]).estado, "no");
 });
 
-test("el contexto que recibe Claude Code se puede abrir en la tarjeta, escrito o por voz", () => {
+test("la tarjeta muestra solo el encargo, también en los de antes que traían contexto (paso 293)", () => {
   const v = voz(ahora + 20e3); v.encargo_voz.contexto = "Agustín: hola";
-  for (const d of [{ encargo: { ...E, contexto: "Agustín: hola" } }, v]) assert.deepEqual(ver("p", [ella("p", 5, d)]).detalles.map((x) => x.texto), [E.encargo, "Agustín: hola"]);
+  for (const d of [{ encargo: { ...E, contexto: "Agustín: hola" } }, v]) assert.deepEqual(ver("p", [ella("p", 5, d)]).detalles.map((x) => x.texto), [E.encargo]);
 });
 
 test("si la vuelve a preguntar no repite la tarjeta, y el botón apunta a la última pregunta", () => {

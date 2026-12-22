@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.51",
+    "fecha": "2026-12-22",
+    "titulo": "A Claude Code le llega solo el encargo",
+    "texto": "Con un encargo ya no se manda lo último que conversaste con Martita ni las notas que miró: a Claude Code le llega solo el encargo que lees en la tarjeta.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.50",
     "fecha": "2026-12-22",
     "titulo": "Las notas que consultó Martita, a la vista y ordenadas",
