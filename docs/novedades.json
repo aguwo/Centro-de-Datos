@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.63",
+    "fecha": "2026-12-22",
+    "titulo": "Una caja cerrada para los bloques programados",
+    "texto": "Primer paso de los bloques programados: una caja cerrada donde corre el código de un bloque sin ver tu sesión, sin salir a internet y sin poder cambiar nada. Se estrena con un gráfico de hábitos de prueba, solo para la cuenta dueña del servidor.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.62",
     "fecha": "2026-12-22",
     "titulo": "Se ve si puedes interrumpir a Martita hablando",

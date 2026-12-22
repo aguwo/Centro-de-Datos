@@ -2,6 +2,10 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <!-- Paso 305: ningún iframe de la web puede cargar una dirección. Es parte de la caja de los bloques programados (js/caja.js):
+       sin esto, un bloque podría mandar datos afuera navegando. Si algún día hace falta un iframe con dirección, agregar solo
+       ese sitio aquí y correr tests/caja/correr.sh. -->
+  <meta http-equiv="Content-Security-Policy" content="frame-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Martita</title>
   <!--

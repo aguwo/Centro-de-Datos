@@ -49,6 +49,7 @@ import { paginaCarpeta } from "./pagina.js";
 import { wiki } from "./wiki.js";
 import { historial } from "./historial.js";
 import { boveda } from "./boveda.js"; // paso 285
+import { habitosProgramado } from "./programados.js"; // paso 305
 import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeColumna, barraDeEdicion, panelDePiezas, arrastrar, conViaje, guardarEditada } from "./editar.js";
 
 export const WIDGETS = {
@@ -140,6 +141,7 @@ export const WIDGETS = {
   "wiki":          { nombre: "Wiki", crear: wiki }, // paso 272
   "historial":     { nombre: "Historial", crece: true, crear: historial }, // paso 281
   "boveda":        { nombre: "Claves", crear: boveda }, // paso 285
+  "programado-habitos": { titulo: "Constancia de hábitos", crear: habitosProgramado }, // paso 305: corre en la caja aislada
 };
 
 // Las columnas de un apartado: las tuyas, si las guardaste, o las de siempre.
@@ -164,6 +166,7 @@ function caja() {
   const ids = (cols) => (cols ?? []).flatMap((c) => (c.widgets ?? []).flat());
   const vistos = new Set(), grupos = [];
   for (const a of APARTADOS) {
+    if (a.id === "programado") { ids(a.columnas).forEach((id) => vistos.add(id)); continue; } // paso 305: de prueba, no es pieza para otro apartado (D2)
     const suyos = [...new Set([...ids(a.columnas), ...(a.vistas ?? []).flatMap((v) => ids(v.columnas))])].filter((id) => WIDGETS[id] && !vistos.has(id));
     suyos.forEach((id) => vistos.add(id));
     if (suyos.length && !a.sinBoton) grupos.push([a.nombre, a.icono, suyos]); // una página no es pieza para otro apartado

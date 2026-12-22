@@ -187,6 +187,11 @@ export const APARTADOS = [
     id: "claves", nombre: "Claves", editable: false, columnas: [{ widgets: ["boveda"] }], icono: "candado",
   },
   {
+    // Paso 305 (D1): el primer bloque programado, dentro de su caja aislada (programados.js). De prueba y solo para la cuenta
+    // dueña: se va cuando los bloques programados se puedan poner en cualquier página (D2).
+    id: "programado", nombre: "Bloque de prueba", soloDueno: true, editable: false, columnas: [{ widgets: ["programado-habitos"] }], icono: "bloques",
+  },
+  {
     id: "mapa", nombre: "Mapa", dibujar: dibujarMapa, alMostrar: () => ajustarMapa(true),
     icono: "red",
   },
