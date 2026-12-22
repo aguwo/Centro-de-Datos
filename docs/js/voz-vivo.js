@@ -47,19 +47,21 @@ export function crearVozVivo({ abrirSocket, parlante, alCambiar = () => {}, ahor
 
   return {
     estado: v,
-    // Abre la conexión; alCortarse(codigo, llegoAAbrir) si se cierra sin que lo pidieras.
-    conectar(token, alCortarse = () => {}) {
+    // Abre la conexión; alCortarse(codigo, llegoAAbrir, faseEnQueEstaba) si se cierra sin que lo pidieras.
+    // despertar: false al reconectar una sesión que estaba en pausa (no se pone a escuchar sola).
+    conectar(token, alCortarse = () => {}, { despertar = true } = {}) {
       cambiar({ fase: "conectando", problema: "" });
       const este = ws = abrirSocket(token);
       let abierto = false;
       este.binaryType = "arraybuffer";
-      este.onopen = () => { abierto = true; mandar({ tipo: "despertar" }); };
+      este.onopen = () => { abierto = true; if (despertar) mandar({ tipo: "despertar" }); };
       este.onmessage = (e) => { if (este === ws) alMensaje(e); };
       este.onclose = (e) => {
         if (este !== ws) return;
+        const antes = v.fase;
         ws = null; botando = false; callar();
         cambiar({ fase: "cerrada", encargo: null });
-        alCortarse(e.code, abierto);
+        alCortarse(e.code, abierto, antes);
       };
     },
     // Cada trama del micrófono. Mientras ella suena no se manda (se oiría a sí misma); en silencio van tramas calladas,

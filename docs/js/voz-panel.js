@@ -47,7 +47,7 @@ function errorDeMicrofono(e) {
   return `No pude usar el micrófono: ${e?.message ?? e}`;
 }
 
-async function conectar(mio, reintento = false) {
+async function conectar(mio, opciones) {
   const token = await tokenVigente();
   if (mio !== turno) return;
   if (!token) return fallar("Tu sesión venció. Entra de nuevo.");
@@ -55,11 +55,13 @@ async function conectar(mio, reintento = false) {
   try { await fetch(VOZ_URL.replace(/^ws/, "http"), { mode: "no-cors", signal: AbortSignal.timeout(20_000) }); }
   catch { if (mio === turno) fallar("No llego al servidor. Revisa que Tailscale esté encendido en este equipo; si el navegador pregunta por la red local, permítelo."); return; }
   if (mio !== turno) return;
-  voz.conectar(token, (codigo, abrio) => {
-    if (codigo === 4001 && !reintento) return conectar(mio, true); // venció el token: se entra con el nuevo
+  const desde = Date.now();
+  voz.conectar(token, (codigo, abrio, fase) => {
+    // Venció el token: se entra con el nuevo (cada hora). Si se cortara recién abierta, no se insiste.
+    if (codigo === 4001 && Date.now() - desde > 10_000) return conectar(mio, { despertar: fase !== "durmiendo" });
     fallar(codigo === 4000 ? "La voz se abrió en otro equipo o pestaña."
       : abrio ? "Se cortó la conexión con Martita." : "El servidor responde, pero Martita no me dejó entrar: puede estar apagada o no reconocer tu sesión.");
-  });
+  }, opciones);
 }
 
 export async function empezarVoz() {
@@ -154,7 +156,7 @@ function armar() {
   p.encargoTiempo = el("span", { ariaHidden: "true" });
   p.encargo = el("div", { className: "voz-encargo", role: "group", ariaLabel: "Encargo esperando tu sí", hidden: true },
     el("div", {}, el("b", { textContent: "Espera tu sí" }), p.encargoTiempo), p.encargoTexto,
-    el("small", { textContent: "Claude Code tiene acceso completo al servidor. Di «sí, dale» o «no»." }));
+    el("small", { textContent: "Claude Code tiene acceso completo al servidor. Di «sí» o «no»." }));
   p.mudo = boton("", () => voz?.silenciar());
   p.hablar = boton("Hablar", () => voz?.despertar(), "principal");
   p.cortar = boton("Cortar", () => voz?.cortar());

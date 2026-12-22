@@ -93,7 +93,7 @@ test("el encargo cuenta 60 s desde que termina de leerlo", () => {
 test("si el servidor cierra, avisa con el código; si lo cierras tú, no", () => {
   const m = montar();
   m.ws().onclose({ code: 4000 });
-  assert.deepEqual(m.cortes, [[4000, true]]);
+  assert.deepEqual(m.cortes, [[4000, true, "conectando"]]);
   const n = montar(), ws = n.ws();
   n.voz.cerrar();
   ws.onclose({ code: 1000 });
