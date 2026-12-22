@@ -3,3 +3,5 @@
 // NUNCA pongas aquí la service_role key ni la contraseña de la base de datos.
 export const SUPABASE_URL = "https://fugvincuaakcnvujtqlt.supabase.co";
 export const SUPABASE_KEY = "sb_publishable_wRHmAdtjRyyril1ZeuAHlQ_zAS1zy35";
+// Paso 286: la voz en vivo de Martita. Solo se llega con Tailscale (tailscale serve en el servidor, sin Funnel).
+export const VOZ_URL = "wss://servidor.tail2aa47a.ts.net:5443";

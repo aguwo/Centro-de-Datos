@@ -30,6 +30,7 @@ import { conectarServidor, enLinea } from "./servidor.js";
 import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
+import { iniciarVoz } from "./voz-panel.js"; // paso 286
 import { clavesPorVencer } from "./claves-vencen.js";
 import { vencimientosDeBoveda } from "./boveda.js"; // paso 285
 import { hoyTexto } from "./fechas.js";
@@ -214,6 +215,7 @@ async function reintentar(f) {
 // Lo llama carcasa.js (CAJONES en apartados.js): iniciar una vez, dibujar al llegar datos, alAbrir al abrirlo.
 export function iniciarMartita() {
   pintarCabeza();
+  iniciarVoz(); // paso 286: el micrófono y su panel
   document.addEventListener("asistente", pintarCabeza); // paso 145: su nombre y su logo
   const form = $("chat-form"), campo = $("chat-texto"), boton = form.querySelector(".enviar");
   boton.replaceChildren(icono("flecha"));
