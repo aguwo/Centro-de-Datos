@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { crearVozVivo, rotulo } from "../docs/js/voz-vivo.js";
 import { crearTramador, TRAMA } from "../docs/js/voz-micro.js";
 
-function montar() {
+function montar(opciones) {
   const enviado = [], sonando = [];
   let ws, hora = 1000;
   const voz = crearVozVivo({
@@ -13,7 +13,7 @@ function montar() {
     ahora: () => hora,
   });
   const cortes = [];
-  voz.conectar("t", (...a) => cortes.push(a));
+  voz.conectar("t", (...a) => cortes.push(a), opciones);
   ws.onopen();
   const llega = (o) => ws.onmessage({ data: o instanceof ArrayBuffer ? o : JSON.stringify(o) });
   return { voz, enviado, sonando, llega, cortes, ws: () => ws, avanzar: (ms) => { hora += ms; } };
@@ -113,4 +113,22 @@ test("el micrófono se convierte a tramas de 20 ms a 16 kHz desde cualquier frec
     assert.ok(tramas.length >= 49 && tramas.length <= 50, `${hz}: ${tramas.length}`);
     assert.ok(tramas.every((t) => t.length === TRAMA && t.every((v) => Math.abs(v - 16384) <= 1)));
   }
+});
+
+test("con un micrófono que quita el eco se manda también mientras ella suena, y «cortar» la calla sin decir «reproducido»", () => {
+  const m = montar({ interrumpible: true }), trama = new ArrayBuffer(640);
+  assert.deepEqual(m.enviado, ["interrumpible", "despertar"]);
+  m.llega({ tipo: "estado", estado: "hablando" });
+  m.llega(new ArrayBuffer(4)); m.llega(new ArrayBuffer(4));
+  m.voz.trama(trama);
+  assert.equal(m.enviado.at(-1), trama);
+  const viejo = m.sonando[0];
+  m.llega({ tipo: "cortar" });
+  assert.equal(m.sonando.length, 0);
+  viejo(); m.llega({ tipo: "estado", estado: "oyendo" });
+  assert.ok(!m.enviado.includes("reproducido"));
+  m.llega(new ArrayBuffer(4)); // la respuesta que sigue suena normal
+  assert.equal(m.sonando.length, 1);
+  m.llega({ tipo: "fin_audio" }); m.sonando.shift()();
+  assert.ok(m.enviado.includes("reproducido"));
 });

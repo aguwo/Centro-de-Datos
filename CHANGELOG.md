@@ -23,6 +23,11 @@ Pasos 242 a 302, desde el 8 de diciembre de 2026.
 
 - La ventana del plan abre en documento la primera vez. Cada plan recuerda la última vista que usaste en él, sin cambiar la de los demás; se guarda en el navegador, no en la nota.
 
+### v0.13.58 · 22 de diciembre de 2026 · A Martita se la puede interrumpir hablando
+
+- En la voz en vivo puedes hablarle encima a Martita: se calla y te escucha, sin perder lo que dijiste. Un «ajá» no la corta, y un «sí» mientras lee un encargo no lo aprueba.
+- Solo funciona si el navegador quita el eco del parlante; si no, sigue como antes, con el botón «Cortar».
+
 ### v0.13.56 · 22 de diciembre de 2026 · El plan con Martita, a la vista
 - Con Martita en modo plan, la pestaña «Plan» del chat muestra el plan en vivo, en cinco vistas: documento, tablero, árbol de ideas, línea de pasos y foco.
 - En el computador ocupa toda la pantalla con el chat al costado; en el celular se abre con «Ver plan». Lo que cambia se destaca.
