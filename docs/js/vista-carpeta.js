@@ -120,6 +120,16 @@ export function conCambio(secciones, i, cambio) {
   });
 }
 
+// Paso 294: cuántas veces cambió cada vista en esta pestaña. sello(llave) da una función que dice si sigue igual desde
+// ahí. No se comparan las vistas: al recargar llegan otras copias, y la base puede cambiar el orden de sus claves.
+export function contarCambios() {
+  const veces = new Map(), de = (llave) => veces.get(llave) ?? 0;
+  return {
+    anotar: (llave) => void veces.set(llave, de(llave) + 1),
+    sello: (llave) => { const antes = de(llave); return () => de(llave) === antes; },
+  };
+}
+
 // ---------- El filtro que se arma tocando ----------
 // Por Estado, por una lista de opciones o por sí/no: una condición por columna.
 const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"];

@@ -1,7 +1,7 @@
 // Paso 248: lo que una vista de carpeta guarda (pestañas, chips y la tabla) y la vista de fábrica.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { limpiarSecciones, recetaDe, conCambio, sumarNuevas, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica, llaveDePagina, idsDePaginas, caminoDePagina, paraFiltrar, operadoresDe, condicionDe } from "../docs/js/vista-carpeta.js";
+import { contarCambios, limpiarSecciones, recetaDe, conCambio, sumarNuevas, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica, llaveDePagina, idsDePaginas, caminoDePagina, paraFiltrar, operadoresDe, condicionDe } from "../docs/js/vista-carpeta.js";
 import { validarReceta } from "../docs/js/receta.js";
 
 const base = { muestra: "tipo:tarea", como: "tabla" };
@@ -213,4 +213,14 @@ test("paso 277: a una página de ramo ya guardada se le suma Asistencia, y cambi
   assert.deepEqual(sumarNuevas(vieja, fab).map((s) => s.como), ["cabecera", "notas", "marcas"]);
   const cambiada = [{ muestra: "esta", como: "cabecera", fabrica: true }, { muestra: "esta", como: "tarjetas", fabrica: true }, { muestra: "esta", como: "marcas", fabrica: true }];
   assert.equal(sumarNuevas(cambiada, fab).length, 3);
+});
+
+test("el sello de una vista vale hasta que esa vista cambia otra vez (paso 294)", () => {
+  const cambios = contarCambios();
+  cambios.anotar("carpeta:a");
+  const sigueIgual = cambios.sello("carpeta:a");
+  cambios.anotar("carpeta:b");
+  assert.equal(sigueIgual(), true);
+  cambios.anotar("carpeta:a");
+  assert.equal(sigueIgual(), false);
 });

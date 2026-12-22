@@ -11,7 +11,7 @@ import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { mostrarPanel, formulario } from "./panel.js";
 import { cabe } from "./acciones.js";
-import { seccion, barraDeBloque, vistaDe, guardarVista, borrarVistaDeCarpeta, columnasDelBloque } from "./secciones.js";
+import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta, columnasDelBloque } from "./secciones.js";
 import { abrirAjustar } from "./ajustar.js";
 import { columnasDeRelacion } from "./vista-tabla.js";
 import { FORMAS, galeriaNueva } from "./galeria-formas.js";
@@ -264,7 +264,7 @@ export function paginaCarpeta(v, ctx) {
       const nuevas = conCambio(suya || enEdicion ? secciones : secciones.map((s) => ({ ...s, fabrica: true })), i, cambio);
       if (enEdicion) return ctx.cambiar({ editandoVista: nuevas });
       if (guardarVista(n, suya?.de ?? "carpeta", nuevas) === false) return;
-      if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: () => borrarVistaDeCarpeta(n) });
+      if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: deshacerVistaDeCarpeta(n) });
     };
     // Paso 263: el ajuste de las columnas va dentro de tabla (con el orden y los grupos). Sin nada, tabla se va.
     ajustarColumnas = (i, columnas, mas = {}) => {
