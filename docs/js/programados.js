@@ -57,7 +57,7 @@ function bytesDeLaLetra(nombre) {
 // pegó con el bloque puesto (nadie puede ponerle tope de memoria): no se abre solo de nuevo, se pregunta.
 const marca = (cual) => "caja-abierta:" + cual;
 const conSesion = (f) => { try { return f(sessionStorage); } catch { return null; } };
-function motor(donde, { cual, fuente, puede = () => true, alVerse = () => {} }) {
+function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {} }) {
   const estado = el("p", { className: "vacio", role: "status" }), lugar = el("div", { className: "lugar-caja" });
   donde.append(lugar, estado);
   let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true;
@@ -106,7 +106,7 @@ function motor(donde, { cual, fuente, puede = () => true, alVerse = () => {} }) 
   addEventListener("pagehide", desmarcar);
   if (conSesion((s) => s.getItem(marca(cual)))) fallar("La última vez la página se cerró mal con él abierto.");
   const mira = new IntersectionObserver((xs) => { seVe = xs.at(-1).isIntersecting; revisar(); });
-  mira.observe(donde);
+  mira.observe(tarjeta); // la tarjeta entera: un aviso largo puede dejar el dibujo más abajo
   document.addEventListener("visibilitychange", revisar);
   const alEstilo = new MutationObserver(() => { caja?.estilo(estiloDeLaWeb()); conLetra(); });
   alEstilo.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-tema", "data-estilo"] });
@@ -171,7 +171,7 @@ export function tarjetaProgramada(id) {
     return !!p && await permitir(id, p.version, { ...p, escribir: true }) && corre();
   }
   const m = motor(dibujo, {
-    cual: id, puede: corre,
+    cual: id, puede: corre, tarjeta: seccion,
     // Los sitios se bajan mientras la tarjeta se ve, pida lo que pida el bloque y aunque se haya caído (bloques-servicios.js).
     alVerse: (seVe) => {
       const sitios = seVe && corre() && mio()?.internet && version ? version.manifiesto.sitios : null;
