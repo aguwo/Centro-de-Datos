@@ -69,13 +69,17 @@ export function tarjetaDe(f, filas, encargos = [], ahora = Date.now()) {
   return {
     tipo: "encargo", titulo: tituloDeEncargo(p), sesion: p.sesion, sigue: p.sigue, ...ENCARGOS[estado], estado, resumen: resumenDeEncargo(p),
     detalles: [{ nombre: "Encargo completo", texto: p.texto }],
-    ...(estado === "espera" && (p.voz ? { nota: "Dile «sí» o «no» en voz alta." } : { botones: botonesDe(activo, ahora)?.botones, propuesta: activo.id })),
+    ...(estado === "espera" && (p.voz ? { nota: "Dile «sí» o «no» en voz alta." } : { botones: botonesDe(activo, ahora)?.botones, propuesta: activo.id, ...conBoton(filas, activo) })),
   };
 }
+// Llegó el aviso de otro encargo después: un «sí» escrito contestaría ese aviso.
+const conBoton = (filas, activo) => (filas.at(-1) === activo ? {} : { nota: "Después de esto terminó otro encargo: contesta con el botón." });
 // Tu respuesta va en camino: lo último es tuyo, justo después de la propuesta, y ella todavía no contesta.
 function contestando(filas, suya, ahora) {
   const charla = filas.filter((x) => !x.datos?.encargo_listo), u = charla.at(-1);
-  return u?.autor === "agustin" && ["pendiente", "procesando"].includes(u.estado) && suya(charla.at(-2)) && ahora - Date.parse(u.creado) < 60e3;
+  return u?.autor === "agustin" && suya(charla.at(-2))
+    // Un comando puede tardar diez minutos. Lo hablado se guarda ya «listo», y ella contesta en segundos.
+    && ahora - Date.parse(u.creado) < (["pendiente", "procesando"].includes(u.estado) ? 11 * 60e3 : u.canal === "voz" && u.estado === "listo" ? 30e3 : 0);
 }
 function resultado(f, encargos) {
   const d = f.datos, e = encargos.find((x) => x.id === d.encargo_listo) ?? {}, texto = limpio(f.texto), { resumen, hayMas } = resumenDeResultado(texto);
@@ -102,7 +106,7 @@ function comando(f, filas, ahora) {
       : c.nivel === "instalar" ? "Instala programas en el servidor. Te lo pregunto dos veces." : "Corre como administrador. Léelo bien antes de decir que sí.",
     // Mientras espera tu «sí» el comando se ve siempre: es lo que apruebas.
     detalles: [{ nombre: "Comando", codigo: texto, fijo: estado === "espera" }],
-    ...(estado === "espera" && { botones: botonesDe(f, ahora).botones, propuesta: f.id }) };
+    ...(estado === "espera" && { botones: botonesDe(f, ahora).botones, propuesta: f.id, ...conBoton(filas, f) }) };
 }
 function ejecutado(f) {
   const [, dice, salida] = /^([^\n]*)\n```\n([\s\S]*)\n```\s*$/.exec(f.texto) ?? [null, f.texto, ""];

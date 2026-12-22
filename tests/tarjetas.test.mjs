@@ -56,6 +56,15 @@ test("con otro encargo que terminó entremedio, la propuesta sigue esperando y e
   const t = ver("p", filas);
   assert.equal(t.estado, "espera");
   assert.equal(t.propuesta, "p");
+  assert.match(t.nota, /con el botón/);
+});
+
+test("mientras no contesta se ve «Un momento», también en un comando largo y por voz", () => {
+  const c = ella("p", 400, { comando: { comando: "apt-get update", nivel: "web", paso: 1 } });
+  assert.equal(ver("p", [c, tu("s", 300, "Sí", "procesando")]).estado, "contestando");
+  const v = ella("p", 40, voz(ahora + 20e3));
+  assert.equal(ver("p", [v, { ...tu("s", 3), canal: "voz" }]).estado, "contestando");
+  assert.equal(ver("p", [v, { ...tu("s", 31), canal: "voz" }]).estado, "no");
 });
 
 test("si la vuelve a preguntar no repite la tarjeta, y el botón apunta a la última pregunta", () => {
