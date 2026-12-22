@@ -6,6 +6,7 @@
 // Todo se guarda solo. Tocar una conexión abre su ficha (con «‹» se vuelve). En el celular va todo en una columna.
 // Se abre con abrirFicha(id) (panel.js la usa en mostrarPanel, así todos los botones de la web la abren igual).
 import { el, db, datos, colorDe, colorDeProyecto, cajasDe, irA, escribible, escribiendoEn, rolEn, anotarError } from "./base.js";
+import { cajaDeNotas } from "./notas-formato.js";
 import { propiedadesDeLectura, tienePropiedad, formulario, legible } from "./panel.js";
 import { cambiar, completar, reabrir, desconectar } from "./acciones.js";
 import { insignia, icono } from "./dibujos.js";
@@ -164,16 +165,7 @@ function dibujar() {
   const cifras = resumenes.length ? el("dl", { className: "cifras-ficha" }, ...resumenes.map((r) =>
     el("div", {}, el("dt", { textContent: r.def.nombre }), el("dd", {}, valorDibujado(r))))) : "";
 
-  // Las notas se guardan al salir del cuadro, que crece con lo escrito.
-  const notas = el("textarea", { className: "notas-ficha", value: n.contenido ?? "", placeholder: lector ? "Sin notas" : "Escribe una nota, una idea o un enlace…", ariaLabel: "Notas",
-    readOnly: lector, onchange: () => cambiar(n, { contenido: notas.value.trim() || null }) });
-  const crecer = () => {
-    if (CSS.supports("field-sizing", "content")) return;
-    const hoja = notas.closest(".hoja-ficha"), y = hoja?.scrollTop; // al encogerlo para medirlo, la hoja no salta
-    notas.style.height = "auto"; notas.style.height = notas.scrollHeight + "px";
-    if (hoja) hoja.scrollTop = y;
-  };
-  notas.oninput = crecer;
+  const notas = cajaDeNotas(n, { lector, alTerminar: refrescarFicha }); // paso 296: con formato (notas-formato.js)
 
   const directas = datos.conexiones.filter((c) => (c.origen_id === n.id || c.destino_id === n.id) && datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id));
   const conexiones = el("section", { className: "conexiones-ficha" },
@@ -197,7 +189,6 @@ function dibujar() {
   const foco = dondeEstaElFoco();
   dialogo.replaceChildren(barra, cuerpo);
   dialogo.ariaLabel = n.titulo;
-  if (dialogo.open) crecer(); else requestAnimationFrame(crecer);
   partes.forEach((q, i) => { dialogo.querySelector(q).scrollTop = donde[i]; });
   foco?.()?.focus({ preventScroll: true });
 }

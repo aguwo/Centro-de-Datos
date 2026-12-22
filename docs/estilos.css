@@ -2599,8 +2599,46 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .cifras-ficha dd { margin: 0; }
 .cifras-ficha .resumen-valor b { font-size: var(--letra-2xl); line-height: 1.4; letter-spacing: var(--interletra-grande); overflow-wrap: anywhere; }
 .cifras-ficha .resumen-valor small { line-height: 1.4; }
-.notas-ficha { width: 100%; min-height: 96px; field-sizing: content; resize: none; padding: 0; border: 0; border-radius: var(--radio-2xs); background: none; color: var(--texto); font: inherit; font-size: var(--letra-m); line-height: 1.6; overflow: hidden; }
-.notas-ficha:focus-visible { outline-offset: 6px; }
+.notas-ficha { display: block; width: 100%; min-height: 96px; field-sizing: content; resize: none; padding: 0; border: 0; border-radius: var(--radio-2xs); background: none; color: var(--texto); font: inherit; font-size: var(--letra-m); line-height: 1.6; overflow: hidden; }
+.notas-ficha:focus-visible { outline: 0; } /* el anillo va en la caja, con la barra */
+/* Paso 296: las notas con formato (notas-formato.js). Se leen dibujadas; al escribir, la barra queda arriba. */
+.caja-notas { position: relative; min-height: 64px; }
+.caja-notas.editando { padding: var(--espacio-3); margin: 0 calc(var(--espacio-3) * -1); border-radius: var(--radio-m); outline: 2px solid var(--acento); }
+.barra-formato { position: sticky; top: 0; z-index: 1; background: var(--vidrio-fuerte); display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: var(--espacio-3); padding-bottom: var(--espacio-2); border-bottom: 1px solid var(--linea); }
+.barra-formato button { min-width: var(--alto-control); padding: 4px var(--espacio-2); border-color: transparent; font-size: var(--letra-s); color: var(--suave); }
+.barra-formato .formato-negrita { font-weight: 600; color: var(--texto); }
+.barra-formato .formato-cursiva { font-style: italic; color: var(--texto); }
+.barra-formato .listo { margin-left: auto; color: var(--acento); }
+@media (hover: hover) { .barra-formato button:hover, .editar-notas:hover { background: var(--resalte); } }
+.editar-notas { position: absolute; top: -6px; right: 0; border-color: transparent; background: var(--vidrio-fuerte); color: var(--suave); font-size: var(--letra-s); }
+@media (hover: hover) { .editar-notas { opacity: 0; } .caja-notas:hover .editar-notas, .editar-notas:focus-visible { opacity: 1; } }
+.nota-leida { max-width: 70ch; font-size: var(--letra-m); line-height: 1.6; overflow-wrap: anywhere; cursor: text; }
+.nota-leida > * { margin: var(--espacio-3) 0 0; }
+.nota-leida > :first-child { margin-top: 0; }
+.nota-leida > :is(p, blockquote) { white-space: pre-wrap; }
+.nota-leida > :is(h3, h4, h5, h6) { margin-top: var(--espacio-5); font-size: var(--letra-m); line-height: 1.35; }
+.nota-leida > h3 { font-size: var(--letra-xl); letter-spacing: var(--interletra-titulo); }
+.nota-leida > h4 { font-size: var(--letra-l); letter-spacing: var(--interletra-titulo); }
+.nota-leida > :is(h3, h4, h5, h6) + * { margin-top: var(--espacio-1); }
+.nota-leida > :is(h3, h4, h5, h6):first-child { margin-top: 0; }
+.nota-leida :is(ul, ol) { padding-left: var(--espacio-5); }
+.nota-leida li > :is(ul, ol) { margin: 2px 0 0; }
+.nota-leida li + li { margin-top: 2px; }
+.nota-leida li::marker { color: var(--suave); }
+.nota-leida .casilla { list-style: none; margin-left: calc(var(--espacio-5) * -1); }
+.nota-leida .casilla > :is(ul, ol) { margin-left: var(--espacio-5); }
+.nota-leida .casilla label { display: flex; align-items: flex-start; gap: var(--espacio-2); color: inherit; font-size: inherit; cursor: pointer; }
+.nota-leida .casilla input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--acento-fondo); }
+.nota-leida .casilla.hecha > label span { color: var(--suave); text-decoration: line-through; }
+.nota-leida a { color: var(--acento); }
+.nota-leida code { padding: 1px var(--espacio-1); border-radius: var(--radio-2xs); font: var(--letra-s)/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in srgb, var(--texto) 8%, transparent); }
+.nota-leida pre { padding: var(--espacio-3); border-radius: var(--radio-s); overflow-x: auto; background: color-mix(in srgb, var(--texto) 5%, transparent); }
+.nota-leida pre code { padding: 0; background: none; }
+.nota-leida blockquote { padding-left: var(--espacio-3); border-left: 2px solid var(--linea); color: var(--suave); }
+.nota-leida hr { width: 100%; border: 0; border-top: 1px solid var(--linea); }
+.tabla-nota { overflow-x: auto; }
+.tabla-nota table { border-collapse: collapse; }
+.tabla-nota :is(th, td) { padding: 6px var(--espacio-3) 6px 0; border-bottom: 1px solid var(--linea); text-align: left; vertical-align: top; overflow-wrap: normal; }
 /* Las propiedades se leen como texto; al tocarlas, el campo aparece en el mismo lugar. */
 .propiedades.de-lectura { grid-template-columns: minmax(0, 112px) minmax(0, 1fr); gap: 2px var(--espacio-2); }
 .propiedades.de-lectura dt { overflow-wrap: anywhere; }
@@ -2681,7 +2719,7 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
   .cuerpo-ficha > *, .hoja-ficha > * { flex: none; }
   .hoja-ficha { display: contents; }
   .datos-ficha { order: 1; padding: var(--espacio-3) var(--espacio-4); border: 0; border-radius: var(--radio-m); overflow: visible; }
-  .notas-ficha { order: 2; }
+  .caja-notas { order: 2; }
   .conexiones-ficha { order: 3; }
   .nombre-ficha h2 { font-size: var(--letra-2xl); }
   .cifras-ficha { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
