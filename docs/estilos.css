@@ -526,19 +526,40 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .chat-avisos li p { margin: 0; flex: 1; min-width: 0; font-size: var(--letra-s); line-height: 1.35; }
 .chat-avisos .pildora { flex: none; padding: 4px 11px; border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 600; border: 0; background: color-mix(in srgb, var(--c) 16%, transparent); color: var(--texto); }
 
-/* Paso 287: los encargos a Claude Code (encargos.js), con la misma forma que los avisos. --c es el color de su estado. */
-.chat-encargos li { display: grid; gap: 4px; padding: 10px 12px; animation: none; }
-.encargo-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: var(--letra-s); }
-.encargo-cabeza b { font-weight: 600; overflow-wrap: anywhere; }
-.encargo-estado { color: var(--c); font-weight: 600; }
-.encargo-cabeza time { margin-left: auto; color: var(--suave); font-variant-numeric: tabular-nums; }
-.chat-encargos li > p { overflow-wrap: anywhere; }
-.chat-encargos small { font-size: var(--letra-xs); color: var(--suave); }
-.encargo-resultado { padding: 4px; font-size: var(--letra-s); line-height: 1.45; overflow-wrap: anywhere; }
-.encargo-resultado > * { margin: 0 0 6px; }
-.encargo-resultado :is(ul, ol) { display: block; padding: 0 0 0 18px; list-style: revert; }
-.encargo-resultado li { display: list-item; padding: 0; border-radius: 0; background: none; }
-.encargo-resultado pre { overflow-x: auto; white-space: pre-wrap; }
+/* Paso 290: la tarjeta de un encargo o un comando (tarjetas.js): en el chat, por voz y en la pestaña Encargos. --c es el
+   color de su estado. Lo largo va plegado; el texto del encargo se lee con la letra de siempre y solo un comando va en código. */
+.tarjeta { display: grid; gap: 8px; min-width: 0; padding: 12px 14px; border-radius: var(--radio); border: 1px solid var(--linea); background: color-mix(in srgb, var(--texto) 5%, transparent);
+  font-size: var(--letra-m); line-height: 1.5; overflow-wrap: anywhere; }
+.tarjeta[data-estado="espera"] { border-color: color-mix(in srgb, var(--c) 55%, transparent); }
+.tarjeta-cabeza { display: flex; align-items: flex-start; gap: 8px; }
+.tarjeta-cabeza b { flex: 1; min-width: 0; font-weight: 600; line-height: 1.35; text-wrap: pretty; }
+.tarjeta-cabeza .icono { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--suave); }
+.tarjeta-datos { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: var(--letra-s); color: var(--suave); }
+.tarjeta-estado { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--c); }
+.tarjeta-estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.tarjeta[data-estado="curso"] .tarjeta-estado::before { animation: martita-luz var(--ciclo) ease-in-out infinite; }
+.tarjeta-datos time { margin-left: auto; font-variant-numeric: tabular-nums; }
+.tarjeta p { margin: 0; }
+.tarjeta > small { font-size: var(--letra-s); color: var(--suave); }
+.tarjeta details { min-width: 0; padding-top: 8px; border-top: 1px solid var(--linea); }
+.tarjeta summary { cursor: pointer; width: fit-content; border-radius: var(--radio-xs); font-size: var(--letra-s); font-weight: 600; color: var(--suave); }
+@media (hover: hover) { .tarjeta summary:hover { color: var(--texto); } }
+@media (hover: none) { .tarjeta summary { padding: 6px 0; } }
+.tarjeta-cuerpo { font-size: var(--letra-s); }
+.tarjeta details .tarjeta-cuerpo { max-height: 320px; margin-top: 6px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.tarjeta-cuerpo p { white-space: pre-wrap; }
+.tarjeta-cuerpo > :not(:first-child) { margin-top: 8px; }
+.tarjeta-cuerpo :is(ul, ol) { display: block; margin: 0; padding: 0 0 0 18px; list-style: revert; }
+.tarjeta-cuerpo li { display: list-item; padding: 0; border-radius: 0; background: none; animation: none; }
+.tarjeta-cuerpo pre { margin: 0; padding: 10px 12px; border-radius: var(--radio-s); white-space: pre-wrap; background: color-mix(in srgb, var(--texto) 8%, transparent); }
+.tarjeta-cuerpo code { font: var(--letra-s)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.tarjeta-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.tarjeta-botones button { padding: 7px 16px; border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 600; }
+@media (hover: none) { .tarjeta-botones button { min-height: var(--alto-control); } }
+.chat-msg.con-tarjeta { width: 94%; max-width: 94%; }
+.chat-encargos li { display: block; padding: 0; background: none; animation: none; }
+.chat-encargos .tarjeta p { flex: none; font-size: inherit; line-height: inherit; }
+.chat-encargos .tarjeta > p { font-size: var(--letra-s); }
 
 .chat-mensajes { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 10px; scrollbar-width: thin; }
 .chat-mensajes > :first-child { margin-top: auto; } /* pocos mensajes: quedan abajo, junto a donde escribes */
@@ -641,15 +662,8 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .chat-voz:is([data-fase="pensando"], [data-fase="hablando"], [data-fase="avisando"], [data-fase="saludando"]) .voz-luz { background: var(--acento); }
 .chat-voz:is([data-fase="oyendo"], [data-fase="pensando"], [data-fase="hablando"], [data-fase="conectando"]) .voz-luz { animation: martita-luz var(--ciclo-corto) ease-in-out infinite; }
 .chat-voz[data-mudo] .voz-luz { background: var(--aviso); }
-.voz-oi, .voz-dijo { margin: 0; flex: none; font-size: var(--letra-s); line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.voz-oi { color: var(--suave); }
-.voz-oi::before { content: "Tú: "; font-weight: 600; }
-.voz-dijo::before { content: "Martita: "; font-weight: 600; }
 .voz-problema { margin: 0; font-size: var(--letra-s); line-height: 1.4; color: var(--alerta); }
-.voz-encargo { flex: none; display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--radio-m); border: 1px solid color-mix(in srgb, var(--aviso) 55%, transparent); background: var(--aviso-suave); }
-.voz-encargo > div { display: flex; justify-content: space-between; gap: 8px; font-size: var(--letra-s); font-variant-numeric: tabular-nums; }
-.voz-encargo p { margin: 0; font-size: var(--letra-m); line-height: 1.4; overflow-wrap: anywhere; }
-.voz-encargo small { font-size: var(--letra-xs); color: var(--suave); }
+.voz-encargo { display: flex; justify-content: space-between; gap: 8px; margin: 0; font-size: var(--letra-s); font-weight: 600; color: var(--aviso); font-variant-numeric: tabular-nums; }
 .voz-botones { display: flex; flex-wrap: wrap; gap: 8px; }
 .voz-botones button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 600; }
 .voz-botones .icono { width: 16px; height: 16px; }
@@ -662,7 +676,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
   .chat-escribir textarea { font-size: var(--letra-l); } /* menos de 16 px y el iPhone acerca la página al escribir */
 }
 @media (prefers-reduced-motion: reduce) {
-  .dock button.martita .luz, .dock button.martita::after, .chat-msg, .chat-espera, .chat-confirmar, .chat-espera .puntos i, .chat-avisos li, .chat-hola .luz, #martita.pensando .chat-cara .luz, .chat-voz, .chat-voz .voz-luz { animation: none !important; }
+  .dock button.martita .luz, .dock button.martita::after, .chat-msg, .chat-espera, .chat-confirmar, .chat-espera .puntos i, .chat-avisos li, .chat-hola .luz, #martita.pensando .chat-cara .luz, .chat-voz, .chat-voz .voz-luz, .tarjeta-estado::before { animation: none !important; }
 }
 
 /* Paso 122: cómo se porta la barra (Ajustes → Barra lateral; :root[data-comportamiento]). carcasa.js (barraViva) le

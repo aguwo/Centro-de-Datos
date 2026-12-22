@@ -1,6 +1,7 @@
 // Paso 286: el panel de voz en vivo, en el cajón de Martita (en lugar de donde escribes). Solo para la cuenta dueña.
 // La conexión es directa al servidor por Tailscale (VOZ_URL, config.js) y entra con tu sesión; no se abre nada al
-// cargar la web: solo al tocar el micrófono. Lo que se dice queda en el chat (lo guarda Martita).
+// cargar la web: solo al tocar el micrófono. Paso 290: el panel solo tiene el estado y los controles; lo que se dice, y la
+// tarjeta de un encargo que espera tu «sí», se ven en el chat, igual que lo escrito (martita.js, tarjetas.js).
 import { db, el, $, sesion } from "./base.js";
 import { VOZ_URL } from "../config.js";
 import { icono } from "./dibujos.js";
@@ -112,6 +113,15 @@ function fallar(texto) {
   dibujar({ fase: "cerrada", mudo: false, oi: "", dijo: "", encargo: null, problema: texto });
 }
 
+// Lo último que se dijo, para que el chat lo muestre antes de que llegue guardado.
+let dicho = "";
+export const dichoEnVivo = () => (voz ? [{ autor: "agustin", texto: voz.estado.oi }, { autor: "martita", texto: voz.estado.dijo }].filter((x) => x.texto) : []);
+function avisarDicho({ oi, dijo }) {
+  const ahora = `${oi}\n${dijo}`;
+  if (ahora === dicho) return;
+  dicho = ahora;
+  document.dispatchEvent(new Event("voz-dice"));
+}
 function mostrar(abierta) {
   $("chat-voz").hidden = !abierta;
   $("martita").classList.toggle("en-voz", abierta);
@@ -123,11 +133,10 @@ function dibujar(v) {
   p.caja.toggleAttribute("data-mudo", v.mudo);
   p.rotulo.textContent = rotulo(v);
   p.ayuda.textContent = v.fase === "durmiendo" ? "Toca «Hablar» para seguir." : "";
-  p.oi.textContent = v.oi; p.oi.hidden = !v.oi;
-  p.dijo.textContent = v.dijo; p.dijo.hidden = !v.dijo;
   p.problema.textContent = v.problema; p.problema.hidden = !v.problema;
   p.encargo.hidden = !v.encargo;
-  if (v.encargo) { p.encargoTexto.textContent = v.encargo.texto; contar(); reloj ??= setInterval(contar, 500); }
+  avisarDicho(v);
+  if (v.encargo) { contar(); reloj ??= setInterval(contar, 500); }
   else { clearInterval(reloj); reloj = null; }
   p.mudo.hidden = p.cortar.hidden = !abierta || v.fase === "conectando";
   p.mudo.setAttribute("aria-pressed", String(v.mudo));
@@ -149,14 +158,9 @@ function armar() {
   p.caja = $("chat-voz");
   p.rotulo = el("b", { role: "status" });
   p.ayuda = el("small");
-  p.oi = el("p", { className: "voz-oi" });
-  p.dijo = el("p", { className: "voz-dijo" });
   p.problema = el("p", { className: "voz-problema", role: "alert" });
-  p.encargoTexto = el("p");
   p.encargoTiempo = el("span", { ariaHidden: "true" });
-  p.encargo = el("div", { className: "voz-encargo", role: "group", ariaLabel: "Encargo esperando tu sí", hidden: true },
-    el("div", {}, el("b", { textContent: "Espera tu sí" }), p.encargoTiempo), p.encargoTexto,
-    el("small", { textContent: "Di «sí» o «no»." }));
+  p.encargo = el("p", { className: "voz-encargo", hidden: true }, el("span", { textContent: "Di «sí» o «no» al encargo" }), p.encargoTiempo);
   p.mudo = boton("", () => voz?.silenciar());
   p.hablar = boton("Hablar", () => voz?.despertar(), "principal");
   p.cortar = boton("Cortar", () => voz?.cortar());
@@ -164,7 +168,7 @@ function armar() {
   p.terminar = boton("Terminar", terminarVoz, "voz-terminar");
   p.caja.replaceChildren(
     el("div", { className: "voz-cabeza" }, el("span", { className: "voz-luz", ariaHidden: "true" }), p.rotulo, p.ayuda),
-    p.oi, p.dijo, p.problema, p.encargo,
+    p.problema, p.encargo,
     el("div", { className: "voz-botones" }, p.mudo, p.hablar, p.cortar, p.reintentar, p.terminar));
 }
 

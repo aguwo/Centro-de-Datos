@@ -3,17 +3,19 @@
 // buzón (encargos-datos.js); los trae y avisa martita.js. Aprobar se hace donde siempre: los botones del chat o tu voz.
 import { db, el, $ } from "./base.js";
 import { pestana } from "./lados.js"; // paso 289
+import { dibujarTarjeta, olvidarTarjetas } from "./tarjetas.js"; // paso 290
+import { tituloDeEncargo, resumenDeEncargo } from "./tarjetas-datos.js";
 import { encargosDe, tituloDe, cuando, activo, ESTADOS, CLAVES } from "./encargos-datos.js";
 
 const FILAS = 40; // envío + resultado: unos 20 encargos
 const VISIBLES = 10;
 const filas = new Map(); // aparte de las del chat: son más viejas y le correrían su «Ver mensajes anteriores»
-const abiertos = new Set(); // los resultados que dejaste abiertos
 let falla = "", firma = "", vence = null;
 
 export function recibirEncargos(nuevas) {
   for (const f of nuevas) if (CLAVES.some((k) => f.datos?.[k])) filas.set(f.id, f);
 }
+export const encargosVistos = () => encargosDe(filas.values(), null); // para las tarjetas del chat
 export const quitarEncargo = (id) => filas.delete(id);
 export async function traerEncargos(vigente) {
   const { data, error } = await db.from("martita_mensajes").select("id, texto, datos, creado")
@@ -23,7 +25,7 @@ export async function traerEncargos(vigente) {
   if (data) recibirEncargos(data);
 }
 export function olvidarEncargos() {
-  filas.clear(); abiertos.clear();
+  filas.clear(); olvidarTarjetas();
   clearTimeout(vence);
   falla = firma = "";
   const caja = $("chat-encargos");
@@ -52,20 +54,13 @@ export function dibujarEncargos(ultimo, bloques) {
   caja.scrollTop = arriba;
   if (foco) caja.querySelector(`li[data-id="${CSS.escape(foco)}"]`)?.querySelector("summary")?.focus({ preventScroll: true });
 }
+// La misma tarjeta del chat (tarjetas.js), con lo que se pidió y el resultado en un solo lugar.
 function fila(e, bloques) {
-  const { nombre, tono } = ESTADOS[e.estado];
-  const li = el("li", {}, el("div", { className: "encargo-cabeza" },
-    el("b", { textContent: e.sesion || "Sin sesión" }), el("span", { className: "encargo-estado", textContent: nombre }),
-    el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) })),
-  el("p", { textContent: e.texto || "Encargo anterior: no quedó guardado qué se pidió." }));
-  if (e.voz) li.append(el("small", { textContent: "Dile «sí» por la voz en vivo, donde te lo leyó." }));
-  if (e.resultado) {
-    const d = el("details", { open: abiertos.has(e.id) }, el("summary", { textContent: "Resultado" }), el("div", { className: "encargo-resultado" }, ...bloques(e.resultado)));
-    d.ontoggle = () => { d.open ? abiertos.add(e.id) : abiertos.delete(e.id); };
-    li.append(d);
-  }
+  const li = el("li", {}, dibujarTarjeta({
+    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, ...ESTADOS[e.estado], estado: e.estado, resumen: resumenDeEncargo(e),
+    detalles: [e.resultado && { nombre: "Resultado", texto: e.resultado, formato: true }, e.texto && { nombre: "Encargo completo", texto: e.texto }].filter(Boolean),
+    nota: e.estado !== "espera" ? "" : e.voz ? "Dile «sí» o «no» en voz alta." : "Contéstale en el chat.",
+  }, { clave: `lado:${e.id}`, bloques, hora: el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) }));
   li.dataset.id = e.id;
-  li.classList.toggle("activo", activo(e));
-  li.style.setProperty("--c", `var(--${tono})`);
   return li;
 }

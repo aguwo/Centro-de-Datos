@@ -1,10 +1,11 @@
 // Paso 287: los encargos de Martita a Claude Code, sacados de los mensajes del buzón (martita_mensajes.datos), sin tabla
 // aparte. Lo que deja su cerebro (encargos.mjs y vivo.mjs):
-//   encargo {encargo, sesion}            → propuesto en el chat: espera tu «sí»
-//   encargo_voz {texto, sesion, vence}   → leído en voz alta: espera tu «sí» hablado, en esa conversación
+//   encargo {id, titulo, resumen, encargo, sesion} → propuesto en el chat: espera tu «sí»
+//   encargo_voz {id, titulo, resumen, texto, sesion, vence} → resumido en voz alta: espera tu «sí» hablado, en esa conversación
 //   encargado: id, encargo_info          → lo aprobaste y se mandó
 //   encargo_listo: id, ok, encargo_info  → terminó; el texto del mensaje es el resultado
-// Va de a uno: no hay cola. Función pura, con pruebas (tests/encargos.test.mjs).
+// El id es el mismo desde la propuesta hasta el resultado (los de antes del paso 290 no lo traen al proponer). Pueden
+// correr hasta cinco a la vez. Función pura, con pruebas (tests/encargos.test.mjs).
 import { botonesDe } from "./aprobar.js";
 
 export const CLAVES = ["encargado", "encargo_listo"]; // las filas que se piden a la base
@@ -19,9 +20,9 @@ export const ESTADOS = {
 export const activo = (e) => e.estado === "espera" || e.estado === "curso";
 
 // «Claude Code terminó.\n\n[Sesión «x»; …]\nresultado»: el estado y la sesión ya se ven aparte.
-const limpio = (t) => String(t ?? "").replace(/^Claude Code (terminó|no pudo)\.\s*/, "").replace(/^\[Sesión «[^»]*»[^\]]*\]\s*/, "").trim();
+export const limpio = (t) => String(t ?? "").replace(/^Claude Code (terminó|no pudo)\.\s*/, "").replace(/^\[Sesión «[^»]*»[^\]]*\]\s*/, "").trim();
 
-// filas: envíos y resultados; ultimo: el último mensaje de la conversación (lo único que un «sí» puede aprobar).
+// filas: envíos y resultados; ultimo: el mensaje que espera tu respuesta (ultimoDeLaCharla, tarjetas-datos.js).
 export function encargosDe(filas, ultimo, ahora = Date.now()) {
   const por = new Map();
   for (const f of filas) {
@@ -30,6 +31,8 @@ export function encargosDe(filas, ultimo, ahora = Date.now()) {
     const e = por.get(id) ?? { id, texto: "", sesion: "" };
     e.texto ||= d.encargo_info?.texto ?? "";
     e.sesion ||= d.encargo_info?.sesion ?? "";
+    e.titulo ||= d.encargo_info?.titulo;
+    e.resumen ||= d.encargo_info?.resumen;
     if (d.encargado) e.desde = f.creado;
     else Object.assign(e, { hasta: f.creado, estado: d.ok ?? /^Claude Code terminó/.test(f.texto) ? "listo" : "fallo", resultado: limpio(f.texto) });
     por.set(id, e);
@@ -41,8 +44,8 @@ export function encargosDe(filas, ultimo, ahora = Date.now()) {
 }
 function pendiente(f, ahora) {
   const { encargo, encargo_voz: voz } = f?.datos ?? {};
-  if (encargo && !f.datos.comando && botonesDe(f, ahora)) return { id: f.id, estado: "espera", texto: encargo.encargo ?? "", sesion: encargo.sesion ?? "", desde: f.creado };
-  if (voz && f.autor === "martita" && ahora < voz.vence) return { id: f.id, estado: "espera", texto: voz.texto ?? "", sesion: voz.sesion ?? "", desde: f.creado, voz: true, vence: voz.vence };
+  if (encargo && !f.datos.comando && botonesDe(f, ahora)) return { id: f.id, estado: "espera", texto: encargo.encargo ?? "", sesion: encargo.sesion ?? "", titulo: encargo.titulo, resumen: encargo.resumen, desde: f.creado };
+  if (voz && f.autor === "martita" && ahora < voz.vence) return { id: f.id, estado: "espera", texto: voz.texto ?? "", sesion: voz.sesion ?? "", titulo: voz.titulo, resumen: voz.resumen, desde: f.creado, voz: true, vence: voz.vence };
   return null;
 }
 

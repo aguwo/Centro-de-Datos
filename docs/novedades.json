@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.48",
+    "fecha": "2026-12-22",
+    "titulo": "Encargos y comandos en tarjetas, y la voz y el chat por fin iguales",
+    "texto": "En el chat de Martita, cada encargo a Claude Code y cada comando se ve en una tarjeta: título, sesión, resumen y estado, con el detalle plegado. Lo que hablas en voz alta aparece en el mismo chat y con la misma forma, sin repetirse en el panel de voz.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.47",
     "fecha": "2026-12-22",
     "titulo": "Encargos y avisos a un lado del chat, y los archivos que usó Martita",
