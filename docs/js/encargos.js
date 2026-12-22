@@ -8,7 +8,7 @@ const FILAS = 40; // envío + resultado: unos 20 encargos
 const VISIBLES = 10;
 const filas = new Map(); // aparte de las del chat: son más viejas y le correrían su «Ver mensajes anteriores»
 const abiertos = new Set(); // los resultados que dejaste abiertos
-let falla = "", firma = "";
+let falla = "", firma = "", vence = null;
 
 export function recibirEncargos(nuevas) {
   for (const f of nuevas) if (CLAVES.some((k) => f.datos?.[k])) filas.set(f.id, f);
@@ -23,6 +23,7 @@ export async function traerEncargos(vigente) {
 }
 export function olvidarEncargos() {
   filas.clear(); abiertos.clear();
+  clearTimeout(vence);
   falla = firma = "";
   const caja = $("chat-encargos");
   if (caja) { caja.hidden = true; caja.replaceChildren(); }
@@ -34,9 +35,12 @@ export function dibujarEncargos(ultimo, bloques) {
   if (!caja) return;
   const lista = encargosDe(filas.values(), ultimo).slice(0, VISIBLES);
   caja.hidden = !lista.length && !falla;
-  // Se rehace solo si algo cambió: así no se cierra lo que abriste ni se pierde dónde ibas leyendo.
-  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.texto, cuando(e.hasta ?? e.desde)])]);
-  if (ahora === firma) return;
+  // El que espera tu «sí» hablado vale segundos: al vencer se saca solo, sin esperar el repaso de cada minuto.
+  clearTimeout(vence);
+  if (lista[0]?.voz) vence = setTimeout(() => dibujarEncargos(ultimo, bloques), lista[0].vence - Date.now() + 50);
+  // Se rehace solo si algo cambió (si no, solo los «hace 5 min»): así no se pierde lo que abriste, marcaste o leías.
+  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.texto])]);
+  if (ahora === firma) return caja.querySelectorAll("time").forEach((t) => { t.textContent = cuando(t.dateTime); });
   firma = ahora;
   const antes = caja.querySelector("details"), arriba = caja.querySelector("ul")?.scrollTop ?? 0;
   const foco = caja.contains(document.activeElement) ? document.activeElement.closest("li")?.dataset.id ?? "titulo" : null;
