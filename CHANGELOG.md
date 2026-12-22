@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 285, desde el 8 de diciembre de 2026.
+Pasos 242 a 286, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.44 · 22 de diciembre de 2026 · Háblale a Martita en vivo desde la web
+
+- Martita: botón de micrófono en su chat para hablar en vivo (estados, subtítulos, silenciar, cortar) y tarjeta del encargo que espera tu «sí». Se conecta por `wss` dentro de Tailscale y entra con tu sesión.
+- Nuevos: `voz-micro.js`, `voz-vivo.js`, `voz-panel.js`. Necesita el cambio del cerebro (rama `voz-web`) desplegado.
 
 ### v0.13.43 · 21 de diciembre de 2026 · Claves cifradas: tu bóveda de contraseñas dentro del Centro
 

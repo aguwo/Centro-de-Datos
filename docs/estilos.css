@@ -583,6 +583,37 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .chat-escribir textarea { flex: 1; min-width: 0; max-height: 168px; padding: 7px 0; border: 0; outline: 0; resize: none; background: none; color: inherit; font: var(--letra-m)/1.45 var(--sans); }
 .chat-escribir .enviar { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; transition: opacity var(--rapido), transform var(--rapido); }
 .chat-escribir .enviar .icono { width: 18px; height: 18px; transform: rotate(-90deg); }
+/* Paso 286: voz en vivo (voz-panel.js). El micrófono junto a «Enviar»; al hablar, el panel reemplaza a donde escribes. */
+.chat-escribir .voz-boton { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; border: 0; border-radius: 50%; color: var(--suave); }
+.chat-escribir .voz-boton[hidden] { display: none; }
+.chat-escribir .voz-boton .icono { width: 20px; height: 20px; }
+@media (hover: hover) { .chat-escribir .voz-boton:hover { color: var(--acento); background: color-mix(in srgb, var(--acento) 16%, transparent); } }
+#martita.en-voz :is(.chat-escribir, .chat-bajar) { display: none; }
+.chat-voz { flex: none; display: flex; flex-direction: column; gap: 8px; max-height: 60%; overflow-y: auto; margin: 0 12px 12px; padding: 12px; border-radius: var(--radio-l);
+  border: 1px solid var(--linea); background: color-mix(in srgb, var(--texto) 5%, transparent); animation: chat-llega var(--pausado) ease both; }
+.chat-voz[hidden], .chat-voz [hidden] { display: none; }
+.voz-cabeza { display: flex; align-items: center; gap: 8px; font-size: var(--letra-m); }
+.voz-cabeza b { font-weight: 600; }
+.voz-cabeza small { color: var(--suave); font-size: var(--letra-s); }
+.voz-luz { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--suave); }
+.chat-voz:is([data-fase="escuchando"], [data-fase="oyendo"]) .voz-luz { background: var(--bien); }
+.chat-voz:is([data-fase="pensando"], [data-fase="hablando"], [data-fase="avisando"], [data-fase="saludando"]) .voz-luz { background: var(--acento); }
+.chat-voz:is([data-fase="oyendo"], [data-fase="pensando"], [data-fase="hablando"], [data-fase="conectando"]) .voz-luz { animation: martita-luz var(--ciclo-corto) ease-in-out infinite; }
+.chat-voz[data-mudo] .voz-luz { background: var(--aviso); }
+.voz-oi, .voz-dijo { margin: 0; flex: none; font-size: var(--letra-s); line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.voz-oi { color: var(--suave); }
+.voz-oi::before { content: "Tú: "; font-weight: 600; }
+.voz-dijo::before { content: "Martita: "; font-weight: 600; }
+.voz-problema { margin: 0; font-size: var(--letra-s); line-height: 1.4; color: var(--alerta); }
+.voz-encargo { flex: none; display: grid; gap: 4px; padding: 10px 12px; border-radius: var(--radio-m); border: 1px solid color-mix(in srgb, var(--aviso) 55%, transparent); background: var(--aviso-suave); }
+.voz-encargo > div { display: flex; justify-content: space-between; gap: 8px; font-size: var(--letra-s); font-variant-numeric: tabular-nums; }
+.voz-encargo p { margin: 0; font-size: var(--letra-m); line-height: 1.4; overflow-wrap: anywhere; }
+.voz-encargo small { font-size: var(--letra-xs); color: var(--suave); }
+.voz-botones { display: flex; flex-wrap: wrap; gap: 8px; }
+.voz-botones button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 600; }
+.voz-botones .icono { width: 16px; height: 16px; }
+.voz-botones button[aria-pressed="true"] { color: var(--texto); background: var(--aviso-suave); }
+.voz-botones .voz-terminar { margin-left: auto; color: var(--alerta); }
 @keyframes chat-llega { from { opacity: 0; transform: translateY(6px); } }
 @keyframes chat-punto { 0%, 60%, 100% { opacity: .35; transform: none; } 30% { opacity: 1; transform: translateY(-3px); } }
 @media (max-width: 700px) {
@@ -590,7 +621,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
   .chat-escribir textarea { font-size: var(--letra-l); } /* menos de 16 px y el iPhone acerca la página al escribir */
 }
 @media (prefers-reduced-motion: reduce) {
-  .dock button.martita .luz, .dock button.martita::after, .chat-msg, .chat-espera, .chat-confirmar, .chat-espera .puntos i, .chat-avisos li, .chat-hola .luz, #martita.pensando .chat-cara .luz { animation: none !important; }
+  .dock button.martita .luz, .dock button.martita::after, .chat-msg, .chat-espera, .chat-confirmar, .chat-espera .puntos i, .chat-avisos li, .chat-hola .luz, #martita.pensando .chat-cara .luz, .chat-voz, .chat-voz .voz-luz { animation: none !important; }
 }
 
 /* Paso 122: cómo se porta la barra (Ajustes → Barra lateral; :root[data-comportamiento]). carcasa.js (barraViva) le
