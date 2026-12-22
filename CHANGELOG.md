@@ -18,6 +18,15 @@ Pasos 242 a 303, desde el 8 de diciembre de 2026.
 
 - En la ventana del plan, lo destacado es solo lo que cambió con la última respuesta: si Martita contesta sin tocar el plan, se apaga.
 
+### v0.13.60 · 22 de diciembre de 2026 · Todos tus planes, en la pestaña Plan
+
+- Con un plan en curso, la pestaña «Plan» lo muestra completo. Sin uno, muestra todos los anteriores, del más nuevo al más antiguo, con su fecha y si quedó aprobado o cerrado; al tocar uno se abre en la última vista que usaste.
+- La pestaña ya no se esconde un día después de cerrar el último plan.
+
+### v0.13.59 · 22 de diciembre de 2026 · Cada plan se abre como lo dejaste
+
+- La ventana del plan abre en documento la primera vez. Cada plan recuerda la última vista que usaste en él, sin cambiar la de los demás; se guarda en el navegador, no en la nota.
+
 ### v0.13.58 · 22 de diciembre de 2026 · A Martita se la puede interrumpir hablando
 
 - En la voz en vivo puedes hablarle encima a Martita: se calla y te escucha, sin perder lo que dijiste. Un «ajá» no la corta, y un «sí» mientras lee un encargo no lo aprueba.

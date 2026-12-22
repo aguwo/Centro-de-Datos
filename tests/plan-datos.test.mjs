@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leerPlan, cambios, planDe, seguir, SIN_NOTA, respuestaSobre, porTema, porPaso, clave } from "../docs/js/plan-datos.js";
+import { leerPlan, cambios, planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, porTema, porPaso, clave } from "../docs/js/plan-datos.js";
 
 const NOTA = `## Idea
 Guardar recetas y que la lista de compras se arme sola.
@@ -67,13 +67,31 @@ test("seguir: primera lectura sin destacar; dentro de un turno se acumula; turno
 });
 
 test("qué plan se muestra", () => {
-  const f = (plan, nota, creado = new Date().toISOString()) => ({ autor: "martita", creado, datos: { plan, ...(nota && { plan_nota: { id: nota } }) } });
+  const f = (plan, nota) => ({ autor: "martita", datos: { plan, ...(nota && { plan_nota: { id: nota } }) } });
   assert.equal(planDe([]), null);
   assert.deepEqual(planDe([f(true, "n1"), f(true)]), { activo: true, nota: { id: "n1" } });
-  assert.deepEqual(planDe([f(true, "n1"), { autor: "martita", datos: {} }, f(false)]), { activo: false, nota: { id: "n1" } });
+  assert.equal(planDe([f(true, "n1"), { autor: "martita", datos: {} }, f(false)]), null); // cerrado: va en la lista
   assert.deepEqual(planDe([f(true, "n1"), f(false), f(true)]), { activo: true, nota: null }); // plan nuevo: no el anterior
-  assert.equal(planDe([f(true, "n1", "2026-01-01T00:00:00Z"), f(false)]), null); // cerrado hace más de un día
   assert.equal(planDe([f(true), f(false)]), null);
+});
+
+test("la lista de planes: del más nuevo al más antiguo, y cuáles se aprobaron", () => {
+  const n = (id, titulo, creado_en) => ({ id, titulo, creado_en });
+  const notas = [n("a", "Plan 2026-12-20: uno", "2026-12-20T10:00:00Z"), n("b", "Plan 2026-12-22: dos", "2026-12-22T10:00:00Z"),
+    n("c", "plan 2026-12-22 tres", "2026-12-22T12:00:00+00:00"), n("d", "Plan 2026-12-21: cuatro", "2026-12-21T10:00:00Z"), n("x", "Plan semanal", "2026-12-23T10:00:00Z")];
+  const plan = (nota, creado) => ({ plan: true, nota, creado }), envio = (texto, creado, info = "") => ({ plan: false, encargado: "e", texto, creado, info });
+  const filas = [ // llegan del más nuevo al más antiguo
+    envio("Enviado. Te aviso cuando Claude Code termine.", "2026-12-23T09:00:00Z"), // otro encargo, ya fuera del modo: no aprueba a «c»
+    plan("c", "2026-12-22T12:00:00Z"),
+    envio("Enviado. Salimos del modo plan.", "2026-12-22T11:30:00Z"), plan(null, "2026-12-22T11:20:00Z"), // un plan que no alcanzó a tener nota: tampoco a «b»
+    plan("b", "2026-12-22T11:00:00Z"),
+    envio("Enviado.", "2026-12-21T13:00:00Z", "Revisa las notas b y c."), // solo las cita
+    envio("Enviado.", "2026-12-21T12:00:00Z", "Ver la nota d."), plan("nota d", "2026-12-21T11:00:00Z"), // salió del modo y después lo mandó
+    envio("Enviado. Salimos del modo plan.", "2026-12-20T12:00:00Z"), plan("a", "2026-12-20T11:00:00Z"),
+  ];
+  assert.deepEqual(listaDePlanes(notas.map((x) => (x.id === "d" ? { ...x, id: "nota d" } : x)), filas).map((p) => [p.id, p.fecha, p.aprobado]),
+    [["c", "2026-12-22", false], ["b", "2026-12-22", false], ["nota d", "2026-12-21", true], ["a", "2026-12-20", true]]);
+  assert.deepEqual(listaDePlanes([], filas), []);
 });
 
 test("temas, pasos y la respuesta de un toque", () => {
@@ -93,4 +111,16 @@ test("un subtítulo no cierra la sección y una línea hostil no congela", () =>
   const t = Date.now();
   leerPlan(`## Decidido\n- x (${"tema:paso:".repeat(5000)}`);
   assert.ok(Date.now() - t < 500);
+});
+
+test("cada plan recuerda su vista sin tocar la de los demás, y se guardan los 50 últimos", () => {
+  let v = recordarVista({}, "a", "tablero");
+  v = recordarVista(v, "b", "foco");
+  assert.deepEqual(v, { a: "tablero", b: "foco" });
+  v = recordarVista(v, "a", "pasos");
+  assert.deepEqual(v, { b: "foco", a: "pasos" });
+  for (let i = 0; i < 49; i++) v = recordarVista(v, `n${i}`, "arbol");
+  assert.equal(Object.keys(v).length, 50);
+  assert.equal(v.a, "pasos");
+  assert.equal(v.b, undefined); // el que llevaba más sin usarse
 });

@@ -32,7 +32,7 @@ import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { recibirEncargos, quitarEncargo, encargosVistos, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarLados, pestana } from "./lados.js"; // paso 289
-import { iniciarPlan, actualizarPlan, olvidarPlan } from "./plan.js"; // paso 298
+import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan } from "./plan.js"; // paso 298
 import { archivosDe } from "./archivos-usados.js";
 import { notasUsadas } from "./notas-usadas.js"; // paso 292
 import { iniciarVoz, dichoEnVivo } from "./voz-panel.js"; // paso 286
@@ -282,6 +282,7 @@ export function alAbrirMartita() {
   }
   dibujarAvisos();
   pintarEncargos();
+  entrarPlan(); // paso 302: si mirabas uno viejo, al volver está la lista
   pintarPlan();
   dibujarMensajes();
   bajar();
