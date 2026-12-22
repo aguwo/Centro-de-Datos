@@ -30,6 +30,7 @@ import { conectarServidor, enLinea } from "./servidor.js";
 import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
+import { recibirEncargos, quitarEncargo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarVoz } from "./voz-panel.js"; // paso 286
 import { clavesPorVencer } from "./claves-vencen.js";
 import { vencimientosDeBoveda } from "./boveda.js"; // paso 285
@@ -71,7 +72,7 @@ function mirar(boton = document.querySelector(".dock .martita")) {
   const n = avisos().length, s = sinLeer();
   boton.classList.toggle("con-avisos", n + s > 0);
   boton.setAttribute("aria-description", [s && `${s} ${s === 1 ? "mensaje nuevo" : "mensajes nuevos"}`, n && `${n} ${n === 1 ? "aviso" : "avisos"}`].filter(Boolean).join(", ") || "Sin avisos");
-  if (abierto()) dibujarAvisos();
+  if (abierto()) { dibujarAvisos(); pintarEncargos(); }
 }
 document.addEventListener("datos", () => mirar());
 setInterval(() => mirar(), 60_000);
@@ -95,12 +96,17 @@ function esperando() {
     && !respondidos.has(f.id) && Date.now() - Date.parse(f.creado) < 10 * 60e3);
 }
 
+// Paso 287: los encargos a Claude Code, arriba del chat (encargos.js).
+const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ordenados().at(-1), bloques); };
+const refrescarEncargos = () => traerEncargos(() => C.conectado).then(() => { if (abierto()) pintarEncargos(); });
+
 // Lo que llega (de la base, del tiempo real o de lo que acabas de escribir) se junta por id.
 function recibir(filas) {
   for (const f of filas) {
     if (f.conversacion && f.conversacion !== CONVERSACION) continue;
     C.filas.set(f.id, { ...C.filas.get(f.id), ...f, local: f.local ?? false });
   }
+  recibirEncargos(filas);
   alCambiar();
 }
 
@@ -127,12 +133,12 @@ function abrirCanal() {
   if (viejo) db.removeChannel(viejo);
   const este = db.channel(`martita-chat-${++vez}`) // nombre nuevo cada vez: supabase-js reutiliza un canal con el mismo nombre
     .on("postgres_changes", { event: "*", schema: "public", table: "martita_mensajes" }, ({ eventType, new: fila, old }) => {
-      if (eventType === "DELETE") { if (C.filas.delete(old?.id)) alCambiar(); return; }
+      if (eventType === "DELETE") { quitarEncargo(old?.id); if (C.filas.delete(old?.id)) alCambiar(); return; }
       if (fila?.conversacion === CONVERSACION) recibir([fila]);
     })
     .subscribe((estado) => {
       if (este !== C.canal) return;
-      if (estado === "SUBSCRIBED" && C.cargado) traer(); // volvió: por si algo llegó mientras estaba cortado
+      if (estado === "SUBSCRIBED" && C.cargado) { traer(); refrescarEncargos(); } // volvió: por si algo llegó mientras estaba cortado
       if (!["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"].includes(estado) || !C.conectado) return;
       clearTimeout(rehacer);
       rehacer = setTimeout(() => C.conectado && este === C.canal && abrirCanal(), 5000);
@@ -144,6 +150,7 @@ function conectar() {
   C.conectado = true;
   abrirCanal();
   traer();
+  refrescarEncargos();
 }
 function desconectar() {
   if (!C.conectado) return;
@@ -155,13 +162,14 @@ function desconectar() {
   C.filas.clear();
   elementos.clear();
   olvidarVoz();
+  olvidarEncargos();
   $("chat-mensajes")?.replaceChildren();
   vigilarEspera();
 }
 // Con sesión se escucha desde el comienzo (así el botón brilla si Martita te escribe con el cajón cerrado).
 // Paso 143: solo si eres dueño del servidor (base.js avisa con «dueno» al saberlo y al salir).
 document.addEventListener("dueno", () => { sesion.dueno ? conectar() : desconectar(); if (abierto()) dibujarMensajes(); });
-document.addEventListener("visibilitychange", () => { if (!document.hidden && C.conectado) { traer(); marcarVisto(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && C.conectado) { traer(); refrescarEncargos(); marcarVisto(); } });
 
 // Mientras esperas una respuesta: se pregunta cada 4 s (por si el tiempo real se cortó) y se redibuja la espera.
 let reloj = null;
@@ -261,6 +269,7 @@ export function alAbrirMartita() {
     conectarServidor().then(() => { C.servidor = true; dibujarEstado(); }, () => {});
   }
   dibujarAvisos();
+  pintarEncargos();
   dibujarMensajes();
   bajar();
   marcarVisto();

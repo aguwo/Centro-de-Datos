@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 286, desde el 8 de diciembre de 2026.
+Pasos 242 a 287, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.45 · 22 de diciembre de 2026 · Tus encargos a Claude Code, a la vista
+
+- Martita: en su cajón, plegado bajo los avisos, **Encargos**: el que espera tu «sí», el que está en curso y los últimos terminados, cada uno con su sesión (`área.tema`, como `web.encargos`), lo que se pidió, su estado y el resultado.
+- Se arma con los mensajes que ya guarda el buzón (`encargos.js`, `encargos-datos.js`): sin SQL. Los encargos de antes salen con su resultado, pero sin lo que se pidió. Necesita el cambio del cerebro (rama `encargos-en-la-web`) andando.
 
 ### v0.13.44 · 22 de diciembre de 2026 · Háblale a Martita en vivo desde la web
 

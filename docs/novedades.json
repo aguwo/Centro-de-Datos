@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.45",
+    "fecha": "2026-12-22",
+    "titulo": "Tus encargos a Claude Code, a la vista",
+    "texto": "En el cajón de Martita ves los encargos a Claude Code: el que espera tu «sí», el que está en curso y los terminados, con su sesión y su resultado.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.44",
     "fecha": "2026-12-22",
     "titulo": "Háblale a Martita en vivo desde la web",
