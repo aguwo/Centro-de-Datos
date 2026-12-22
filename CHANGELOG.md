@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 291, desde el 8 de diciembre de 2026.
+Pasos 242 a 292, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.50 · 22 de diciembre de 2026 · Las notas que consultó Martita, a la vista y ordenadas
+
+- Martita: las notas que consultó salen bajo su respuesta en **píldoras**, con el ícono y el color de su categoría. Se ven hasta tres, y «+N» abre la lista completa, ordenada en **Guardó**, **Leyó** y **Encontró al buscar**. Antes eran pestañitas grises, todas iguales.
 
 ### v0.13.49 · 22 de diciembre de 2026 · Lo que Martita consultó, con enlace, bajo cada respuesta
 

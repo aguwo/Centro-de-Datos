@@ -32,7 +32,8 @@ import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { recibirEncargos, quitarEncargo, encargosVistos, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarLados, pestana } from "./lados.js"; // paso 289
-import { archivosDe, repartir } from "./archivos-usados.js";
+import { archivosDe } from "./archivos-usados.js";
+import { notasUsadas } from "./notas-usadas.js"; // paso 292
 import { iniciarVoz, dichoEnVivo } from "./voz-panel.js"; // paso 286
 import { tarjetaDe, ultimoDeLaCharla, venceA } from "./tarjetas-datos.js"; // paso 290
 import { dibujarTarjeta } from "./tarjetas.js";
@@ -414,8 +415,9 @@ function mensaje(f, t) {
   else burbuja.textContent = f.texto; // lo tuyo, tal cual lo escribiste
   const pie = el("div", { className: "chat-pie" }, el("time", { dateTime: f.creado, textContent: new Date(f.creado).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) }));
   if (f.canal && f.canal !== "web") pie.append(el("span", { textContent: "por " + (PUERTAS[f.canal] ?? f.canal) }));
+  const usados = suyo ? archivosDe(f.datos) : [];
   if (suyo) {
-    const hizo = herramientas(f.datos);
+    const hizo = usados.length && !f.datos?.borrados?.length ? herramientas(f.datos).split(" ")[0] : herramientas(f.datos); // con las notas a la vista basta «Guardó» o «Revisó»
     if (hizo) pie.append(el("span", { className: "hizo" + (f.datos?.borrados?.length ? " borro" : ""), textContent: hizo, title: detalle(f.datos) }));
     if (!f.local) pie.append(botonDeVoz(f));
     pie.append(el("button", { type: "button", className: "copiar", textContent: "Copiar", ariaLabel: "Copiar la respuesta", onclick: () => copiar(t?.titulo ? [t.titulo, t.resumen, ...t.detalles.map((d) => d.texto ?? d.codigo)].join("\n\n") : f.texto) }));
@@ -424,41 +426,11 @@ function mensaje(f, t) {
     pie.append(el("span", { className: "fallo", textContent: f.error || "Martita no pudo responder" }),
       el("button", { type: "button", className: "reintentar", textContent: "Reintentar", onclick: () => reintentar(f) }));
   }
-  const usados = suyo ? archivosDe(f.datos) : [];
-  const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}${t?.titulo ? " con-tarjeta" : ""}` }, burbuja, usados.length ? pestanitas(usados, f.id) : "", pie);
+  const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}${t?.titulo ? " con-tarjeta" : ""}` }, burbuja, usados.length ? notasUsadas(usados, f.id, copiar) : "", pie);
   x.dataset.estado = f.estado;
   x.dataset.id = f.id;
   x.setAttribute("aria-label", suyo ? "Martita dice" : "Tú dices");
   return x;
-}
-// Pasos 289 y 291: bajo la respuesta, hablada o escrita, una pestañita por nota o archivo que consultó. Una nota es un enlace:
-// tocarla abre su ficha y Ctrl + clic (o «abrir en otra pestaña») la abre aparte. Un archivo del servidor copia su ruta.
-const desplegados = new Set(); // las respuestas donde abriste «N más»: siguen abiertas al redibujar
-function pestanitas(usados, clave) {
-  const { aLaVista, plegados } = repartir(usados), lista = el("ul", { className: "chat-usados", ariaLabel: "Lo que consultó" });
-  const dibujar = () => {
-    const todo = desplegados.has(clave);
-    lista.replaceChildren(...[...aLaVista, ...(todo ? plegados : [])].map((a) => el("li", {}, pestanita(a))));
-    if (plegados.length) lista.append(el("li", {}, el("button", { type: "button", ariaExpanded: String(todo), textContent: todo ? "Ver menos" : `${plegados.length} más`,
-      title: "Lo que encontró al buscar", onclick: () => { todo ? desplegados.delete(clave) : desplegados.add(clave); dibujar(); lista.lastElementChild.firstElementChild.focus(); } })));
-  };
-  dibujar();
-  return lista;
-}
-function pestanita(a) {
-  const dentro = [icono(a.ruta ? "base" : a.visto ? "lupa" : "libro"), el("span", { textContent: a.nombre })];
-  const x = a.ruta ? el("button", { type: "button", title: a.detalle, ariaLabel: a.detalle + " (copiar la ruta)", onclick: () => copiar(a.ruta) }, ...dentro)
-    : el("a", { href: "#cosa:" + encodeURIComponent(a.id), title: a.detalle, ariaLabel: a.detalle, onclick: (e) => {
-      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
-      e.preventDefault();
-      abrirUsado(a.id);
-    } }, ...dentro);
-  x.classList.toggle("cambio", a.cambio);
-  return x;
-}
-function abrirUsado(id) {
-  if (!datos.nodo.has(id)) return avisar("No la encuentro: puede estar archivada o borrada");
-  import("./panel.js").then((m) => m.mostrarPanel(id));
 }
 const PUERTAS = { consola: "consola", whatsapp: "WhatsApp", instagram: "Instagram", voz: "voz", robot: "el robot", timer: "su cuenta", sistema: "el sistema" };
 
