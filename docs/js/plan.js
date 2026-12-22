@@ -139,6 +139,7 @@ export function olvidarPlan() {
 }
 function soltar() {
   Object.assign(P, { plan: null, leido: null, estaba: false, falla: false, firma: "", respuesta: undefined, destacado: "" });
+  sinNota = null;
   P.pedido++;
   P.abiertos.clear();
   P.alturas.clear();
