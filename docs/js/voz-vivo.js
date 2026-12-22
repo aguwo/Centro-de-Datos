@@ -6,6 +6,7 @@ const SILENCIO = new ArrayBuffer(640); // una trama callada
 // abrirSocket(token) → WebSocket; parlante = { tocar(bytes, hz, alTerminar), parar() }; alCambiar(estado) al cambiar algo.
 export function crearVozVivo({ abrirSocket, parlante, alCambiar = () => {}, ahora = Date.now }) {
   const v = { fase: "cerrada", mudo: false, oi: "", dijo: "", encargo: null, problema: "" };
+  let quitaEco = false; // el micrófono descuenta lo que suena: se la puede interrumpir hablando
   let ws = null, hz = 22050, sonando = 0, finLlegado = false, botando = false, tanda = 0;
   const cambiar = (x) => { Object.assign(v, x); alCambiar(v); };
   const mandar = (o) => { if (ws?.readyState === 1) ws.send(JSON.stringify(o)); };
@@ -33,6 +34,8 @@ export function crearVozVivo({ abrirSocket, parlante, alCambiar = () => {}, ahor
     },
     audio(m) { hz = m.frecuencia || 22050; finLlegado = false; },
     fin_audio() { finLlegado = true; revisarFin(); },
+    // Le habló encima: se calla al tiro. No se avisa «reproducido»: el servidor ya lo está oyendo a él.
+    cortar() { callar(); cambiar({ dijo: "", encargo: null }); },
     oi(m) { cambiar({ oi: m.texto, dijo: "" }); },
     dijo(m) { cambiar({ dijo: m.texto }); },
     encargo(m) { cambiar({ encargo: m.encargo ? { texto: m.encargo, hasta: ahora() + m.ms, vigencia: m.vigencia } : null }); },
@@ -49,12 +52,13 @@ export function crearVozVivo({ abrirSocket, parlante, alCambiar = () => {}, ahor
     estado: v,
     // Abre la conexión; alCortarse(codigo, llegoAAbrir, faseEnQueEstaba) si se cierra sin que lo pidieras.
     // despertar: false al reconectar una sesión que estaba en pausa (no se pone a escuchar sola).
-    conectar(token, alCortarse = () => {}, { despertar = true } = {}) {
+    conectar(token, alCortarse = () => {}, { despertar = true, interrumpible = quitaEco } = {}) {
+      quitaEco = interrumpible;
       cambiar({ fase: "conectando", problema: "" });
       const este = ws = abrirSocket(token);
       let abierto = false;
       este.binaryType = "arraybuffer";
-      este.onopen = () => { abierto = true; if (despertar) mandar({ tipo: "despertar" }); };
+      este.onopen = () => { abierto = true; if (quitaEco) mandar({ tipo: "interrumpible" }); if (despertar) mandar({ tipo: "despertar" }); };
       este.onmessage = (e) => { if (este === ws) alMensaje(e); };
       este.onclose = (e) => {
         if (este !== ws) return;
@@ -64,10 +68,11 @@ export function crearVozVivo({ abrirSocket, parlante, alCambiar = () => {}, ahor
         alCortarse(e.code, abierto, antes);
       };
     },
-    // Cada trama del micrófono. Mientras ella suena no se manda (se oiría a sí misma); en silencio van tramas calladas,
+    // Cada trama del micrófono. Mientras ella suena solo se manda si el micrófono quita el eco (si no, se oiría a sí misma);
+    // en silencio van tramas calladas,
     // así una frase que quedó a medias termina igual.
     trama(b) {
-      if (ws?.readyState !== 1 || sueno()) return;
+      if (ws?.readyState !== 1 || (sueno() && !quitaEco)) return;
       ws.send(v.mudo ? SILENCIO : b);
     },
     silenciar(mudo = !v.mudo) { cambiar({ mudo }); },
