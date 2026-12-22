@@ -44,7 +44,10 @@ export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar }) {
   const id = ahora.nota?.id ?? null;
   // Un plan nuevo todavía sin nota: se empieza en blanco.
   if (!id) P.leido = SIN_NOTA;
-  else if (id !== (antes?.nota?.id ?? null) || ultima?.id !== P.respuesta) leerNota();
+  else {
+    if (P.leido?.nota && P.leido.nota !== id) P.leido = null; // otra nota: la anterior no se muestra bajo su título
+    if (id !== (antes?.nota?.id ?? null) || ultima?.id !== P.respuesta) leerNota();
+  }
   P.respuesta = ultima?.id;
   pintar();
 }

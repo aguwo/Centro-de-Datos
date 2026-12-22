@@ -28,7 +28,8 @@ function titulo(linea) {
     if (cola) return [seccion, cola[3] ?? ""];
     if (conMarca) return [seccion, ""];
   }
-  return conMarca ? [null, ""] : null;
+  if (!conMarca) return null;
+  return /^\s{0,3}###/.test(linea) ? [undefined, ""] : [null, ""];
 }
 
 const VACIAS = /^(nada|ningun[oa]s?|vacio|sin (ideas|preguntas|pasos|nada)|por ahora (nada|ninguna)|todavia (nada|ninguna|no hay))( por ahora| todavia| aun)?$/;
@@ -36,7 +37,7 @@ const VACIAS = /^(nada|ningun[oa]s?|vacio|sin (ideas|preguntas|pasos|nada)|por a
 // «Texto. Motivo: … (tema: X; paso: 2)» → { texto, motivo, tema, paso }
 function idea(linea) {
   let t = limpio(linea.replace(/^\[[ xX]\]\s*/, "")), tema = "", paso = null;
-  t = t.replace(/\s*[([]((?:\s*(?:tema|paso)\s*:[^;,)\]]*[;,]?)+)[)\]]\s*\.?/gi, (_, dentro) => {
+  t = t.replace(/\s*[([]\s*((?:tema|paso)\s*:[^()[\]]*)[)\]]\s*\.?/gi, (_, dentro) => {
     tema = /tema\s*:\s*([^;,)\]]+)/i.exec(dentro)?.[1].trim() ?? tema;
     const n = /paso\s*:\s*(\d+)/i.exec(dentro)?.[1];
     if (n) paso = Number(n);
@@ -53,7 +54,7 @@ export function leerPlan(contenido) {
   for (const linea of String(contenido ?? "").split(/\r?\n/)) {
     if (!linea.trim() || /^\s*([-*_]\s*){3,}$/.test(linea)) { abierto = null; continue; }
     const t = titulo(linea);
-    if (t) { seccion = t[0]; abierto = null; if (t[1]) sumar(t[1], null); continue; }
+    if (t) { if (t[0] !== undefined) seccion = t[0]; abierto = null; if (t[1]) sumar(t[1], null); continue; }
     if (!seccion) continue;
     const item = /^(\s*)(?:[-*•+]|(\d+)[.)])\s+(.*)$/.exec(linea);
     if (item) sumar(item[3], item[2] ? Number(item[2]) : null);

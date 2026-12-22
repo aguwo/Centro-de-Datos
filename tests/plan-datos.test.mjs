@@ -86,3 +86,10 @@ test("temas, pasos y la respuesta de un toque", () => {
   assert.ok(respuestaSobre("x ".repeat(200), true).length < 160);
   assert.equal(clave("¡Árbol, ya!"), "arbol ya");
 });
+
+test("un subtítulo no cierra la sección y una línea hostil no congela", () => {
+  assert.equal(leerPlan("## Propuestas\n### Compras\n- a").ideas.length, 1);
+  const t = Date.now();
+  leerPlan(`## Decidido\n- x (${"tema:paso:".repeat(5000)}`);
+  assert.ok(Date.now() - t < 500);
+});
