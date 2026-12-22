@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 DB="${DB:-postgres:///cdtest}"
 # El 0019 (EV@, ya sacado en el 0032) se salta: usa pg_cron, pg_net y Vault de verdad, que un Postgres común no trae.
-# El 0033, el 0035, el 0039, el 0041, el 0043, el 0044, el 0045, el 0046, el 0047, el 0049 y el 0050 van dos veces: se tienen que poder pegar de nuevo sin error (el 0033 vuelve a quitar los permisos que da la prueba).
+# El 0033, el 0035, el 0039, el 0041, el 0043, el 0044, el 0045, el 0046, el 0047, el 0049, el 0050 y el 0051 van dos veces: se tienen que poder pegar de nuevo sin error (el 0033 vuelve a quitar los permisos que da la prueba).
 for f in tests/stub_supabase.sql $(ls supabase/migrations/*.sql | grep -v 0019_eva) tests/prueba_seguridad.sql \
   supabase/migrations/0035_aislamiento.sql tests/prueba_aislamiento.sql \
   supabase/migrations/0039_proyectos_compartidos.sql tests/prueba_compartidos.sql \
@@ -15,6 +15,7 @@ for f in tests/stub_supabase.sql $(ls supabase/migrations/*.sql | grep -v 0019_e
   supabase/migrations/0045_reportes.sql tests/prueba_reportes.sql \
   supabase/migrations/0046_servidor_flujo.sql tests/prueba_servidor_flujo.sql tests/prueba_ramo.sql \
   supabase/migrations/0049_historial.sql tests/prueba_historial.sql \
-  supabase/migrations/0050_boveda.sql tests/prueba_boveda.sql supabase/migrations/0050_boveda.sql; do
+  supabase/migrations/0050_boveda.sql tests/prueba_boveda.sql supabase/migrations/0050_boveda.sql \
+  supabase/migrations/0051_bloques_programados.sql tests/prueba_bloques.sql; do
   psql -q -v ON_ERROR_STOP=1 "$DB" -f "$f"
 done
