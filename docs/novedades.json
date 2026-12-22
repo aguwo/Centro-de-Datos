@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.54",
+    "fecha": "2026-12-22",
+    "titulo": "Tus notas, con negritas, títulos y listas",
+    "texto": "Las notas de la ficha se ven con formato: títulos, negritas, listas, casillas, enlaces y tablas. Tócalas para escribir: arriba sale una barra para poner el formato, y Ctrl+B hace negrita.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.53",
     "fecha": "2026-12-22",
     "titulo": "La ficha se lee como un documento",

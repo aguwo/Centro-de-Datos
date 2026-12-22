@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 295, desde el 8 de diciembre de 2026.
+Pasos 242 a 296, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.54 · 22 de diciembre de 2026 · Tus notas, con negritas, títulos y listas
+
+- Las **notas** de la ficha se leen con formato: títulos, negritas, cursivas, listas, casillas, enlaces, citas y tablas. Antes se veían los «##» y los asteriscos.
+- Al tocarlas se escriben, con una barra arriba (negrita, cursiva, título, listas, casillas y enlace). También Ctrl+B, Ctrl+I y Ctrl+K, y Enter sigue la lista.
+- Las casillas se marcan sin entrar a escribir. Las notas se guardan como siempre, en texto: Martita las lee igual. Sin SQL.
 
 ### v0.13.53 · 22 de diciembre de 2026 · La ficha se lee como un documento
 
