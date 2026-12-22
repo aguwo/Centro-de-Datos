@@ -14,6 +14,10 @@ Pasos 242 a 297, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
+### v0.13.56 · 22 de diciembre de 2026 · El plan con Martita, a la vista
+- Con Martita en modo plan, la pestaña «Plan» del chat muestra el plan en vivo, en cinco vistas: documento, tablero, árbol de ideas, línea de pasos y foco.
+- En el computador ocupa toda la pantalla con el chat al costado; en el celular se abre con «Ver plan». Lo que cambia se destaca.
+
 ### v0.13.55 · 22 de diciembre de 2026 · Se ve cuando Martita está en modo plan
 
 - Si le dices «modo plan» a Martita, por escrito o por voz, piensa contigo una idea a fondo con un modelo más potente (Opus). Mientras dura, arriba del chat dice «Modo plan», y se apaga solo al mandar el encargo o al decirle «salgamos del modo plan».
