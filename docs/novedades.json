@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.49",
+    "fecha": "2026-12-22",
+    "titulo": "Lo que Martita consultó, con enlace, bajo cada respuesta",
+    "texto": "Bajo cada respuesta de Martita, hablada o escrita, ves las notas que consultó. Toca una para abrirla. Las que solo encontró al buscar quedan en «N más».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.48",
     "fecha": "2026-12-22",
     "titulo": "Encargos y comandos en tarjetas, y la voz y el chat por fin iguales",

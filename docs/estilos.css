@@ -592,13 +592,13 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 /* Paso 289: los archivos que usó, en pestañitas que cuelgan de la burbuja. Con el ícono de acento, los que cambió. */
 .chat-usados { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0 0 0 10px; list-style: none; }
 .chat-usados li { min-width: 0; max-width: 100%; }
-.chat-usados button { display: flex; align-items: center; gap: 4px; max-width: 190px; min-height: 0; padding: 3px 9px 4px; border: 1px solid var(--linea); border-top: 0; border-radius: 0 0 var(--radio-s) var(--radio-s);
-  font-size: var(--letra-xs); font-weight: 500; color: var(--suave); background: color-mix(in srgb, var(--texto) 5%, transparent); }
-.chat-usados button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-usados :is(a, button) { display: flex; align-items: center; gap: 4px; max-width: 190px; min-height: 0; padding: 3px 9px 4px; border: 1px solid var(--linea); border-top: 0; border-radius: 0 0 var(--radio-s) var(--radio-s);
+  font-size: var(--letra-xs); font-weight: 500; line-height: 1.3; color: var(--suave); text-decoration: none; background: color-mix(in srgb, var(--texto) 5%, transparent); }
+.chat-usados :is(a, button) span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-usados .icono { width: 12px; height: 12px; flex: none; }
 .chat-usados .cambio .icono { color: var(--acento); }
-@media (hover: hover) { .chat-usados button:hover { color: var(--texto); background: color-mix(in srgb, var(--acento) 16%, transparent); } }
-@media (hover: none) { .chat-usados { gap: 6px; } .chat-usados button { padding: 7px 11px 8px; } }
+@media (hover: hover) { .chat-usados :is(a, button):hover { color: var(--texto); background: color-mix(in srgb, var(--acento) 16%, transparent); } }
+@media (hover: none) { .chat-usados { gap: 6px; } .chat-usados :is(a, button) { padding: 7px 11px 8px; } }
 .chat-pie .hizo { display: inline-flex; align-items: center; gap: 4px; cursor: help; }
 .chat-pie .hizo::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--acento); }
 .chat-pie button { padding: 0 4px; border: 0; border-radius: var(--radio-xs); font-size: var(--letra-xs); font-weight: 600; color: var(--suave); }

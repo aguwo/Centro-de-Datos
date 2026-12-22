@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 290, desde el 8 de diciembre de 2026.
+Pasos 242 a 291, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.49 · 22 de diciembre de 2026 · Lo que Martita consultó, con enlace, bajo cada respuesta
+
+- Martita: bajo cada respuesta, **hablada o escrita**, salen las notas que consultó. Son enlaces: tócala y se abre su ficha, o ábrela en otra pestaña. Las que abrió o cambió van a la vista; las que solo encontró al buscar, en «N más».
+- La tarjeta de un encargo muestra también el **contexto** que recibe Claude Code: lo último que conversaron y las notas que ella miró.
 
 ### v0.13.48 · 22 de diciembre de 2026 · Encargos y comandos en tarjetas, y la voz y el chat por fin iguales
 
