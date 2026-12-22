@@ -37,7 +37,7 @@ function base(filas) {
     const q = { tabla, op: "select", filtros: [], fila: null };
     const yo = {
       select() { return yo; }, order() { return yo; }, gte() { return yo; }, lte() { return yo; },
-      range() { return yo; }, insert(f) { q.op = "insert"; q.fila = f; return yo; }, update(f) { q.op = "update"; q.fila = f; return yo; },
+      lt() { return yo; }, range() { return yo; }, insert(f) { q.op = "insert"; q.fila = f; return yo; }, update(f) { q.op = "update"; q.fila = f; return yo; },
       delete() { assert.fail("un bloque nunca borra"); },
       eq(k, v) { q.filtros.push([k, v]); return yo; }, is(k, v) { q.filtros.push([k, v]); return yo; },
       then(bien) { hechas.push(q); bien({ error: null, data: q.op === "insert" ? [{ id: "nuevo" }] : (filas[tabla] ?? []).filter((f) => q.filtros.every(([k, v]) => (f[k] ?? null) === v)) }); },
@@ -52,15 +52,15 @@ function mundo(permisos, mas = {}) {
     { id: "area", owner_id: "yo", titulo: "Área", tipos: { clave: "area" } }, { id: "mia", owner_id: "yo", titulo: "Mía", padre_id: "area", tipos: { clave: "tarea" }, props: { prioridad: "Alta", secreto_interno: "x" }, contenido: "hola" },
     { id: "comp", owner_id: "yo", titulo: "Mía compartida", compartido_en: "p", tipos: { clave: "tarea" }, props: {} }, { id: "ajena", owner_id: "otra", titulo: "Ajena", compartido_en: "p", tipos: { clave: "tarea" }, props: {} },
     { id: "nota", owner_id: "yo", titulo: "Privada", tipos: { clave: "nota" }, contenido: "secreto" }];
-  for (const n of nodos) n.archivado = false;
-  const db = base({ nodos, registros: [{ clase: "gasto", owner_id: "yo", fecha: "2026-01-02", valor: "5", nodo_id: "mia" }, { clase: "gasto", owner_id: "otra", fecha: "2026-01-02", valor: "9" }] });
+  for (const n of nodos) Object.assign(n, { archivado: false, actualizado_en: "1" });
+  const base0 = [...nodos], db = base({ nodos: base0, registros: [{ clase: "gasto", owner_id: "yo", fecha: "2026-01-02", valor: "5", nodo_id: "mia" }, { clase: "gasto", owner_id: "otra", fecha: "2026-01-02", valor: "9" }] });
   const datos = { yo: "yo", todos: nodos, nodo: new Map(nodos.map((n) => [n.id, n])), tipo: new Map([["area", tipo("area", ["*"])], ["tarea", tipo("tarea")], ["nota", tipo("nota")]]) };
   let preguntas = 0;
   const s = serviciosDe({ manifiesto: { permisos, sitios: mas.sitios ?? [] }, db, datos, dia: (f) => f, carpeta: mas.carpeta ?? "area",
     puedeEscribir: async () => { preguntas++; return mas.deja ?? true; }, internet: mas.internet ?? (() => assert.fail("sin internet")) });
   let id = 0;
   const atender = crearPortero(s), pedir = (op, que, d) => atender({ id: ++id, op, que, datos: d });
-  return { db, pedir, preguntas: () => preguntas, escrito: () => db.hechas.filter((q) => q.op !== "select") };
+  return { db, pedir, filas: base0, preguntas: () => preguntas, escrito: () => db.hechas.filter((q) => q.op !== "select") };
 }
 const TODO = ["leer:nodos:tarea", "crear:nodos:tarea", "cambiar:nodos:tarea", "archivar:nodos:tarea", "anotar:registros:habito", "leer:registros:gasto"];
 
@@ -77,7 +77,7 @@ test("escribe solo en lo suyo sin compartir, y siempre después de preguntar", a
   const m = mundo(TODO);
   const refs = Object.fromEntries((await m.pedir("leer", "nodos:tarea")).datos.map((t) => [t.titulo, t.ref]));
   assert.equal((await m.pedir("cambiar", "nodos:tarea", { ref: refs["Mía"], datos: { estado: "Hecho", props: { prioridad: "Baja" } } })).ok, true);
-  assert.deepEqual(m.escrito()[0].filtros, [["id", "mia"], ["owner_id", "yo"], ["compartido_en", null]]);
+  assert.deepEqual(m.escrito()[0].filtros, [["actualizado_en", "1"], ["id", "mia"], ["owner_id", "yo"], ["compartido_en", null]]);
   assert.deepEqual(m.escrito()[0].fila.props, { prioridad: "Baja", secreto_interno: "x" }, "no pierde las otras propiedades");
   assert.equal((await m.pedir("archivar", "nodos:tarea", { ref: refs["Mía"] })).ok, true);
   assert.deepEqual(m.escrito()[1].fila, { archivado: true });
@@ -95,6 +95,18 @@ test("escribe solo en lo suyo sin compartir, y siempre después de preguntar", a
   assert.equal((await cerrado.pedir("crear", "nodos:tarea", { titulo: "x" })).ok, false);
   assert.equal(cerrado.escrito().length, 0);
   assert.equal((await mundo(TODO, { carpeta: "comp" }).pedir("crear", "nodos:tarea", { titulo: "x" })).ok, false, "la página está en un proyecto compartido");
+});
+test("cambiar una propiedad no pisa lo que se editó mientras se le preguntaba a la persona", async () => {
+  const m = mundo(TODO), [t] = (await m.pedir("leer", "nodos:tarea")).datos;
+  m.filas[0] = { ...m.filas[0] }; m.filas[1] = { ...m.filas[1], props: { prioridad: "Alta", secreto_interno: "nuevo" }, actualizado_en: "2" }; // cambió en la base
+  assert.equal((await m.pedir("cambiar", "nodos:tarea", { ref: t.ref, datos: { props: { prioridad: "Baja" } } })).ok, true);
+  assert.deepEqual(m.escrito()[0].fila.props, { prioridad: "Baja", secreto_interno: "nuevo" });
+  assert.deepEqual(m.escrito()[0].filtros[0], ["actualizado_en", "2"], "y solo si sigue igual");
+});
+test("los días de los registros son los de aquí, no los de UTC", async () => {
+  const s = serviciosDe({ manifiesto: { permisos: ["leer:registros:gasto"], sitios: [] }, datos: { yo: "yo" }, dia: (f) => new Date(Date.parse(f) - 3 * 36e5).toISOString().slice(0, 10),
+    db: base({ registros: [{ clase: "gasto", owner_id: "yo", fecha: "2026-01-03T01:00:00Z", valor: 1 }, { clase: "gasto", owner_id: "yo", fecha: "2026-01-02T01:00:00Z", valor: 2 }] }) });
+  assert.deepEqual((await s.servicios["leer:registros:gasto"]({ desde: "2026-01-02", hasta: "2026-01-02" })).map((r) => r.valor), [1]);
 });
 test("hay un tope de escrituras por minuto y los datos se miden antes de abrirlos", async () => {
   const m = mundo(TODO);
@@ -127,6 +139,7 @@ test("un bloque programado en la vista de una página", () => {
   assert.equal(conPendientes(fabrica, []), fabrica);
   assert.deepEqual(conPendientes([{ programado: "b1" }], ["b1"]), [{ programado: "b1" }]);
   assert.equal(conPendientes(null, []), null);
+  assert.equal(conPendientes(Array(30).fill(fabrica[0]), ["b1"]).length, 30, "no pasa el tope: si no, la página no se podría guardar");
   const q = conQuitados(Array(30).fill({ cuando: "a", s: fabrica[0] }), [{ programado: "b1" }], "hoy");
   assert.equal(q.length, 30); assert.deepEqual(limpiarQuitados([q[0], { s: {} }, null]), [{ cuando: "hoy", s: { programado: "b1" } }]);
 });

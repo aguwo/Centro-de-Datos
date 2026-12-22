@@ -5,7 +5,8 @@ import { db, datos, avisarError } from "./base.js";
 import { revisarManifiesto } from "./manifiesto.js";
 
 export const bloques = {
-  hay: false,           // la base tiene las tablas
+  hay: false,           // ya se leyeron
+  falta: false,         // la base todavía no tiene las tablas (distinto de no haber podido leerlas: eso se reintenta)
   todos: new Map(),     // id -> { id, owner_id, nombre, para_que, version, pagina_id, compartido_en, archivado }
   permisos: new Map(),  // id -> lo mío: { version, encendido, internet, escribir, visto }
   apagados: null,       // Set de «todos» y de ids; null mientras no se sabe (y sin saberlo no se abre ninguno)
@@ -29,11 +30,12 @@ async function leer() {
   revisado = Date.now();
   if (b.error || p.error || a.error) {
     // PGRST205 y 42P01: no existe la tabla (falta el SQL). Otra falla: se queda lo que había, pero sin apagado conocido no se abre nada.
-    bloques.hay = ![b, p, a].some((r) => ["PGRST205", "42P01"].includes(r.error?.code)) && bloques.hay;
+    bloques.falta = [b, p, a].some((r) => ["PGRST205", "42P01"].includes(r.error?.code));
+    if (bloques.falta) bloques.hay = false;
     if (!bloques.hay || ++fallas > 1) bloques.apagados = null;
     return avisar();
   }
-  fallas = 0;
+  fallas = 0; bloques.falta = false;
   const firma = JSON.stringify([b.data, p.data, a.data]);
   const igual = bloques.hay && bloques.apagados && firma === leer.firma;
   leer.firma = firma;
@@ -58,14 +60,14 @@ function escuchar() {
 document.addEventListener("datos", () => {
   if (datos.yo === de) return;
   de = datos.yo;
-  bloques.todos = new Map(); bloques.permisos = new Map(); bloques.apagados = null; bloques.hay = false; fallas = 0; leer.firma = null;
+  bloques.todos = new Map(); bloques.permisos = new Map(); bloques.apagados = null; bloques.hay = bloques.falta = false; fallas = 0; leer.firma = null;
   codigos.clear();
   if (canal) { db.removeChannel(canal); canal = null; }
   if (de) recargarBloques(); else avisar();
 });
 // El respaldo del tiempo real: con la pestaña a la vista se revisa cada 30 s, y al volver a ella. Así un apagado llega igual.
-setInterval(() => { if (bloques.hay && de && !document.hidden) recargarBloques(); }, 30_000);
-document.addEventListener("visibilitychange", () => { if (bloques.hay && de && !document.hidden && Date.now() - revisado > 3000) recargarBloques(); });
+setInterval(() => { if (!bloques.falta && de && !document.hidden) recargarBloques(); }, 30_000);
+document.addEventListener("visibilitychange", () => { if (!bloques.falta && de && !document.hidden && Date.now() - revisado > 3000) recargarBloques(); });
 
 // El código y el manifiesto de una versión (no cambian nunca: se guardan). El manifiesto se revisa también aquí: lo que
 // no se entiende no se abre.

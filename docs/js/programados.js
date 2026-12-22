@@ -126,8 +126,8 @@ const deLaWeb = (cual) => async () => {
   if (!r.ok) throw new Error("No se encontró su código.");
   return { nombre: b.nombre, codigo: await r.text(), permisos: b.permisos, servicios: SERVICIOS };
 };
-// Los de la web también obedecen al apagado de todos (si la base todavía no lo tiene, corren igual).
-const deLaWebPuede = () => !bloques.apagados?.has("todos");
+// Los de la web también obedecen al apagado de todos. Si la base todavía no lo tiene corren igual; si no se pudo leer, esperan.
+const deLaWebPuede = () => bloques.falta || (!!bloques.apagados && !bloques.apagados.has("todos"));
 const firmaDeHabitos = () => datos.registros.filter((r) => r.clase === "habito").map((r) => r.id + r.fecha + (datos.nodo.get(r.nodo_id)?.titulo ?? "")).join();
 
 // ---------- Como widget de un apartado (widgets.js) ----------

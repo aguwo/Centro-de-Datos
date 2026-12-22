@@ -154,6 +154,7 @@ export function paginaCarpeta(v, ctx) {
   // Paso 306: las tarjetas de los bloques programados duran entre dibujos (id del bloque -> tarjeta).
   const tarjetas = new Map();
   const soltar = (menos = new Set()) => { for (const [id, t] of tarjetas) if (!menos.has(id)) { t.desmontar(); tarjetas.delete(id); } };
+  const sinLugar = new Set(); // los que no cupieron, para avisarlo una vez
   let quitados = []; // los bloques que se quitaron en esta edición; se guardan con «Listo»
   document.addEventListener("bloques", () => { if (!editando()) dibujar(); }); // llegó uno nuevo para esta página
 
@@ -217,12 +218,16 @@ export function paginaCarpeta(v, ctx) {
     const suya = guardada && { ...guardada, secciones: sumarNuevas(guardada.secciones, fabrica) };
     // Paso 306: al final, los que dejó tu IA para esta página (hasta que la guardes con ellos en su lugar).
     const actual = conPendientes(suya?.secciones ?? fabrica, pendientesDe(n.id).map((b) => b.id));
+    for (const b of pendientesDe(n.id)) if (!(actual ?? []).some((s) => s.programado === b.id) && !sinLugar.has(b.id)) {
+      sinLugar.add(b.id);
+      avisar(`«${b.nombre}» no cabe: una página lleva hasta ${TOPES.bloques} bloques. Quita uno y aparece.`);
+    }
     secciones = ctx.editandoVista ?? actual ?? [];
     const enEdicion = editando();
     cuerpo.classList.toggle("editando-pagina", enEdicion);
 
     // Se guardó la vista: los pendientes que ya van en ella, o que quitaste, dejan de estar pendientes.
-    const guardarlaEn = (de, nuevas, viejas = nuevas) => {
+    const guardarlaEn = (de, nuevas, viejas) => {
       const espera = pendientesDe(n.id).filter((b) => [...nuevas, ...viejas].some((s) => s.programado === b.id));
       const r = guardarVista(n, de, nuevas);
       if (r === false) return false;
@@ -269,7 +274,9 @@ export function paginaCarpeta(v, ctx) {
     const masOpciones = (e) => menuEn(e, [
       { texto: "Bloques quitados…", hacer: verQuitados },
       secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { if (guardarlaEn("tipo", sinMarca(ctx.editandoVista), antes) === false) return; guardarQuitados(); salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
-      suya && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", hacer: () => { guardarVista(n, suya.de, null); salir(); } },
+      suya && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", 
+        // Lo que no trae la de fábrica no se pierde: queda en «Bloques quitados».
+        hacer: () => { quitados = suya.secciones.filter((s) => !(fabrica ?? []).some((f) => f.muestra === s.muestra && f.como === s.como)); guardarVista(n, suya.de, null); guardarQuitados(); salir(); } },
     ].filter(Boolean));
     // Paso 259: en una subpágina, arriba «← Volver» y el camino desde la página (cada una se puede tocar). Editando
     // quedan apagados: salir de la página bota el borrador sin preguntar.
@@ -303,7 +310,8 @@ export function paginaCarpeta(v, ctx) {
       // Desde la de fábrica van marcadas, para que sigan sumando lo nuevo (vista-carpeta.js sumarNuevas).
       const nuevas = conCambio(suya || enEdicion ? secciones : secciones.map((s) => ({ ...s, fabrica: true })), i, cambio);
       if (enEdicion) return ctx.cambiar({ editandoVista: nuevas });
-      if (guardarlaEn(suya?.de ?? "carpeta", nuevas) === false) return;
+      // Con guardarVista y no guardarlaEn: el pendiente sigue anotado, así «Deshacer» no lo pierde.
+      if (guardarVista(n, suya?.de ?? "carpeta", nuevas) === false) return;
       if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: deshacerVistaDeCarpeta(n) });
     };
     // Paso 263: el ajuste de las columnas va dentro de tabla (con el orden y los grupos). Sin nada, tabla se va.

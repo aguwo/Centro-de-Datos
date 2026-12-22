@@ -10,6 +10,7 @@ const DIA = /^\d{4}-\d{2}-\d{2}$/, FECHA = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{
 const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"];
 const TOPE_POR_VEZ = 300; // lo que un bloque alcanza a escribir cada vez que se abre
 
+const correr = (d, n) => new Date(Date.parse(d + "T00:00:00Z") + n * 864e5).toISOString();
 const texto = (x, largo, que) => (typeof x === "string" && x.trim() && x.length <= largo ? x : no(`${que} es un texto de hasta ${largo} letras.`));
 const fecha = (x) => (x === null || (typeof x === "string" && FECHA.test(x) && !Number.isNaN(Date.parse(x))) ? x : no("La fecha va como AAAA-MM-DD o con su hora."));
 const soloEstas = (o, claves) => { const otra = Object.keys(o).find((k) => !claves.includes(k)); if (otra) no(`No se puede escribir «${otra.slice(0, 40)}».`); };
@@ -42,19 +43,20 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir
   }));
   const leerContenido = (tipo) => async (d) => String(nodoDe(d?.ref, tipo).contenido ?? "");
   const leerRegistros = (clase) => async (d) => {
-    for (const k of ["desde", "hasta"]) if (d?.[k] !== undefined && !(typeof d[k] === "string" && DIA.test(d[k]))) no(`${k} va como AAAA-MM-DD.`);
+    for (const k of ["desde", "hasta"]) if (d?.[k] !== undefined && !(typeof d[k] === "string" && DIA.test(d[k]) && !Number.isNaN(Date.parse(d[k])))) no(`${k} va como AAAA-MM-DD.`);
     const filas = [];
     for (let i = 0; i <= TOPES.filas; i += 1000) {
       let q = db.from("registros").select("id, fecha, titulo, valor, unidad, nodo_id, nodo:nodos!registros_nodo_id_fkey(titulo), otro:nodos!registros_otro_id_fkey(titulo)")
         .eq("clase", clase).eq("owner_id", datos.yo);
-      if (d?.desde) q = q.gte("fecha", d.desde);
-      if (d?.hasta) q = q.lte("fecha", d.hasta + "T23:59:59Z");
+      // Con un día de más por lado: el día es el de aquí, no el de UTC, y se corta abajo.
+      if (d?.desde) q = q.gte("fecha", correr(d.desde, -1));
+      if (d?.hasta) q = q.lt("fecha", correr(d.hasta, 2));
       const { data, error } = await q.order("fecha").order("id").range(i, i + 999);
       if (error) throw error;
       filas.push(...data);
       if (data.length < 1000) break;
     }
-    return filas.map((r) => ({ dia: dia(r.fecha), titulo: r.titulo, valor: r.valor === null ? null : Number(r.valor), unidad: r.unidad,
+    return filas.map((r) => ({ ...r, dia: dia(r.fecha) })).filter((r) => (!d?.desde || r.dia >= d.desde) && (!d?.hasta || r.dia <= d.hasta)).map((r) => ({ dia: r.dia, titulo: r.titulo, valor: r.valor === null ? null : Number(r.valor), unidad: r.unidad,
       cosa: r.nodo?.titulo ?? null, otra: r.otro?.titulo ?? null, ref: refDe(r.nodo_id) }));
   };
 
@@ -113,8 +115,15 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir
   const cambiar = (tipo) => escribir((d) => {
     const n = nodoDe(d?.ref, tipo), f = campos(tipo, d?.datos);
     privada(n);
-    if (f.props) f.props = Object.fromEntries(Object.entries({ ...n.props, ...f.props }).filter(([, v]) => v !== null));
-    return () => miNodo(db.from("nodos").update(f), n.id);
+    return async () => {
+      if (!f.props) return miNodo(db.from("nodos").update(f), n.id);
+      // Las propiedades se guardan todas juntas: se leen de nuevo ahora (la pregunta pudo durar minutos) y se escribe solo si
+      // nadie las cambió entremedio.
+      const { data: [hoy] = [], error } = await db.from("nodos").select("props, actualizado_en").eq("id", n.id);
+      if (error || !hoy) return { error, data: [] };
+      const props = Object.fromEntries(Object.entries({ ...hoy.props, ...f.props }).filter(([, v]) => v !== null));
+      return miNodo(db.from("nodos").update({ ...f, props }).eq("actualizado_en", hoy.actualizado_en), n.id);
+    };
   });
   const archivar = (tipo) => escribir((d) => {
     const n = nodoDe(d?.ref, tipo);

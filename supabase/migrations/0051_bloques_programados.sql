@@ -80,7 +80,10 @@ create policy bloques_leer on public.bloques for select to authenticated
   using (owner_id = (select auth.uid()) or id in (select public.bloques_compartidos_conmigo()));
 drop policy if exists bloque_versiones_leer on public.bloque_versiones;
 create policy bloque_versiones_leer on public.bloque_versiones for select to authenticated
-  using (bloque_id in (select b.id from public.bloques b)); -- la misma regla: la de bloques_leer
+  -- Su dueño, todas. Los demás, solo la que se ofrece hoy y la que cada uno aprobó: una vieja, de antes de compartirlo,
+  -- pudo llevar algo privado escrito en el código. (bloques ya filtra con bloques_leer.)
+  using (exists (select 1 from public.bloques b where b.id = bloque_id and (b.owner_id = (select auth.uid()) or b.version = bloque_versiones.version
+    or exists (select 1 from public.bloque_permisos p where p.bloque_id = b.id and p.usuario_id = (select auth.uid()) and p.version = bloque_versiones.version))));
 drop policy if exists bloque_permisos_leer on public.bloque_permisos;
 create policy bloque_permisos_leer on public.bloque_permisos for select to authenticated
   using (usuario_id = (select auth.uid()));
@@ -130,7 +133,8 @@ begin
       insert into public.bloque_versiones (bloque_id, version, codigo, manifiesto)
         values (b.id, b.version + 1, coalesce(p_codigo, antes.codigo), coalesce(p_manifiesto, antes.manifiesto)) returning * into ahora;
       update public.bloque_permisos p set version = ahora.version, actualizado = now(),
-        internet = p.internet and (ahora.manifiesto -> 'sitios') <@ (antes.manifiesto -> 'sitios'),
+        -- También si lee algo nuevo: juntar internet con más datos tuyos lo decides tú de nuevo.
+        internet = p.internet and (ahora.manifiesto -> 'sitios') <@ (antes.manifiesto -> 'sitios') and (ahora.manifiesto -> 'permisos') <@ (antes.manifiesto -> 'permisos'),
         escribir = p.escribir and public.bloque_escrituras(ahora.manifiesto) <@ public.bloque_escrituras(antes.manifiesto),
         visto = p.visto and (ahora.manifiesto -> 'permisos') <@ (antes.manifiesto -> 'permisos') and (ahora.manifiesto -> 'sitios') <@ (antes.manifiesto -> 'sitios')
       where p.bloque_id = b.id and p.usuario_id = yo;

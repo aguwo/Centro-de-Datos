@@ -47,6 +47,12 @@ do $$ declare b uuid := (select id from prueba_b where k = 'a'); r record; begin
   perform archivar_bloque(b, false);
   begin perform permitir_bloque(b, 7, true, true, true); raise exception 'MAL aceptó una versión que no existe'; exception when serialization_failure then null; end;
   perform permitir_bloque(b, 1, true, true, true);
+  -- Leer algo nuevo con internet encendido también se vuelve a preguntar.
+  begin
+    select * into r from guardar_bloque(b, null, null, null, '{"permisos":["leer:nodos:tarea","crear:nodos:tarea","leer:nodos:nota"],"sitios":["https://a.example.com/x"]}', null);
+    assert not r.internet and r.escribir, 'leer algo nuevo debería volver a preguntar por internet';
+    raise exception 'deshacer' using errcode = 'P0001';
+  exception when raise_exception then if sqlerrm <> 'deshacer' then raise; end if; end;
   -- Cambiar solo el código conserva lo aceptado; pedir otro sitio u otra escritura lo vuelve a preguntar.
   select * into r from guardar_bloque(b, null, null, 'v2', null, null);
   assert r.version = 2 and r.internet and r.escribir, 'cambiar el código no debería quitar lo aceptado';
@@ -71,6 +77,7 @@ set request.jwt.claim.sub = 'b3060000-0000-0000-0000-00000000000b';
 do $$ declare b uuid := (select id from prueba_b where k = 'a'); begin
   assert (select count(*) from bloques where id = b) = 1, 'b debería verlo';
   assert (select count(*) from bloque_permisos) = 0, 'b heredó permisos';
+  assert (select array_agg(version) from bloque_versiones) = array[4], 'b vio versiones de antes de compartirlo';
   begin perform guardar_bloque(b, 'robado', null, null, null, null); raise exception 'MAL b lo cambió'; exception when no_data_found then null; end;
   begin perform archivar_bloque(b, true); raise exception 'MAL b lo archivó'; exception when no_data_found then null; end;
   begin perform compartir_bloque(b, null); raise exception 'MAL b lo dejó de compartir'; exception when no_data_found then null; end;
@@ -83,6 +90,7 @@ set request.jwt.claim.sub = 'b3060000-0000-0000-0000-00000000000b';
 do $$ declare b uuid := (select id from prueba_b where k = 'a'); begin
   assert (select version from bloque_permisos where bloque_id = b) = 4, 'b debería seguir en la 4';
   assert (select version from bloques where id = b) = 5, 'b debería saber que hay otra';
+  assert (select array_agg(version order by version) from bloque_versiones) = array[4, 5], 'b debería ver la suya y la nueva';
   perform permitir_bloque(b, 4, false, false, false);
   perform permitir_bloque(b, 5, true, false, false);
 end $$;

@@ -71,7 +71,9 @@ export const esProgramado = (s) => typeof s?.programado === "string" && /^[a-z0-
 // Los que dejó la IA para esta página y no están puestos todavía: van al final. Sin ninguna vista (ni de fábrica), solo ellos.
 export function conPendientes(secciones, ids) {
   const faltan = ids.filter((id) => !(secciones ?? []).some((s) => s.programado === id));
-  return faltan.length ? [...(secciones ?? []), ...faltan.map((programado) => ({ programado }))] : secciones;
+  // Hasta el tope de la página: si no caben quedan esperando (la página lo avisa), porque pasada del tope no se guarda nada.
+  const caben = faltan.slice(0, Math.max(0, TOPES.bloques - (secciones?.length ?? 0)));
+  return caben.length ? [...(secciones ?? []), ...caben.map((programado) => ({ programado }))] : secciones;
 }
 // Paso 306: los bloques que se quitan de una página no se pierden: quedan en la fila quitados:<id>, los últimos 30.
 export const llaveDeQuitados = (id) => "quitados:" + id;
