@@ -41,7 +41,7 @@ test("topes: por minuto, a la vez y filas; y el error de la base no se le cuenta
   assert.equal((await con(async () => { throw new Error("tabla secreta"); })(pide("leer", "registros:habito"))).error, "No se pudieron leer los datos.");
 });
 test("los mensajes raros se botan y lo demás llega recortado", () => {
-  for (const m of [null, 1, "x", {}, { t: "otro" }, { t: "alto", px: "9" }, { t: "alto", px: NaN }, { t: "pong", n: "1" }, { t: "pide", id: 1, op: {}, que: "x" }, { t: "pide", id: 1, op: "leer", que: "x".repeat(300) }])
+  for (const m of [null, 1, "x", {}, { t: "otro" }, { t: "alto", px: "9" }, { t: "alto", px: NaN }, { t: "pong", n: "1" }, { t: "pide", id: 1, op: {}, que: "x" }, { t: "pide", id: 1, op: "leer", que: "x".repeat(400) }])
     assert.equal(leerMensaje(m), null);
   assert.deepEqual(leerMensaje({ t: "alto", px: 1e9 }), { t: "alto", px: TOPES.alto[1] });
   assert.equal(leerMensaje({ t: "error", texto: "x".repeat(9999) }).texto.length, 300);

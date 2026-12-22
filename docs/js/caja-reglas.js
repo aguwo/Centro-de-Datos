@@ -9,6 +9,8 @@ export const TOPES = {
   reglas: 500,        // reglas de CSS
   mensajes: 200,      // mensajes por segundo; más que eso, se cierra
   pedidos: 30,        // datos que puede pedir por minuto
+  datos: 20_000,      // caracteres de lo que manda en un pedido (lo que quiere escribir)
+  escribe: 20,        // cosas que puede escribir por minuto
   aLaVez: 4,          // pedidos sin respuesta al mismo tiempo
   filas: 20_000,      // filas que se le entregan en una respuesta
   alto: [60, 1600],   // lo que puede medir, en px
@@ -24,35 +26,49 @@ export function leerMensaje(m) {
   if (m.t === "dibujado") return { t: "dibujado" };
   if (m.t === "pong") return Number.isInteger(m.n) ? { t: "pong", n: m.n } : null;
   if (m.t === "error") return { t: "error", texto: String(typeof m.texto === "string" ? m.texto : "").slice(0, 300) };
-  if (m.t === "pide") return Number.isInteger(m.id) && typeof m.op === "string" && typeof m.que === "string" && m.op.length < 40 && m.que.length < 200
-    ? { t: "pide", id: m.id, op: m.op, que: m.que } : null;
+  if (m.t === "pide") {
+    if (!Number.isInteger(m.id) || typeof m.op !== "string" || typeof m.que !== "string" || m.op.length >= 40 || m.que.length > 320) return null;
+    if (m.datos === undefined) return { t: "pide", id: m.id, op: m.op, que: m.que };
+    // Los datos viajan como texto JSON: así se miden antes de abrirlos y llegan sin nada raro adentro.
+    if (typeof m.datos !== "string" || m.datos.length > TOPES.datos) return null;
+    try { return { t: "pide", id: m.id, op: m.op, que: m.que, datos: JSON.parse(m.datos) }; } catch { return null; }
+  }
   return null;
 }
 
+/** Un error que se le puede contar al bloque (lo escribe la web; nunca trae nada de la base). */
+export class ErrorDelBloque extends Error {}
+
 /**
  * El portero: decide cada pedido. Los permisos los pone la web al abrir el bloque; lo que diga el bloque no cuenta.
- * Un pedido solo pasa si está en sus permisos Y existe un servicio para él. No hay ningún servicio que escriba.
- * Más adelante (D2): escribir y traer datos de internet serán servicios nuevos aquí, cada uno con su permiso.
- * @param {{ permisos: string[], servicios: Record<string, () => Promise<unknown[]>>, ahora?: () => number }} o
+ * Un pedido solo pasa si está en sus permisos Y existe un servicio para él. No hay ningún servicio que borre ni que
+ * mande algo a internet. Los datos del pedido llegan al servicio sin creerles nada: cada uno los revisa.
+ * @param {{ permisos: string[], servicios: Record<string, (datos?: unknown) => Promise<unknown>>, ahora?: () => number }} o
  *   permisos y servicios se nombran «op:que», ej. "leer:registros:habito".
  */
 export function crearPortero({ permisos, servicios, ahora = Date.now }) {
-  const puede = new Set(permisos), hechos = [];
+  const puede = new Set(permisos), hechos = [], escritos = [];
   let abiertos = 0;
-  return async function atender({ id, op, que }) {
+  return async function atender({ id, op, que, datos: pedido }) {
     const no = (error) => ({ t: "respuesta", id, ok: false, error });
     const cual = `${op}:${que}`, t = ahora();
     while (hechos.length && t - hechos[0] > 60_000) hechos.shift();
     if (hechos.length >= TOPES.pedidos || abiertos >= TOPES.aLaVez) return no("El bloque pide datos demasiado seguido.");
     hechos.push(t);
     if (!puede.has(cual) || !Object.hasOwn(servicios, cual)) return no("Este bloque no tiene permiso para eso.");
+    if (!["leer", "internet"].includes(op)) {
+      while (escritos.length && t - escritos[0] > 60_000) escritos.shift();
+      if (escritos.length >= TOPES.escribe) return no("El bloque escribe demasiado seguido.");
+      escritos.push(t);
+    }
     abiertos++;
     try {
-      const datos = await servicios[cual]();
-      return datos.length > TOPES.filas ? no("Son demasiados datos para un bloque.") : { t: "respuesta", id, ok: true, datos };
+      const datos = await servicios[cual](pedido);
+      return Array.isArray(datos) && datos.length > TOPES.filas ? no("Son demasiados datos para un bloque.") : { t: "respuesta", id, ok: true, datos };
     } catch (e) {
+      if (e instanceof ErrorDelBloque) return no(e.message);
       console.error(e); // el detalle queda aquí: al bloque no se le cuenta nada de la base
-      return no("No se pudieron leer los datos.");
+      return no(op === "leer" ? "No se pudieron leer los datos." : "No se pudo hacer.");
     } finally { abiertos--; }
   };
 }

@@ -1,0 +1,99 @@
+// Paso 306 (D2): los bloques programados de la persona, lo que ella les deja hacer y el apagado general (SQL 0051).
+// Se leen aparte de los demás datos: si la base todavía no tiene el SQL, la web sigue igual y no hay bloques.
+// Cuando algo cambia avisa con el evento «bloques».
+import { db, datos, avisarError } from "./base.js";
+import { revisarManifiesto } from "./manifiesto.js";
+
+export const bloques = {
+  hay: false,           // ya se leyeron
+  falta: false,         // la base todavía no tiene las tablas (distinto de no haber podido leerlas: eso se reintenta)
+  todos: new Map(),     // id -> { id, owner_id, nombre, para_que, version, pagina_id, compartido_en, archivado }
+  permisos: new Map(),  // id -> lo mío: { version, encendido, internet, escribir, visto }
+  apagados: null,       // Set de «todos» y de ids; null mientras no se sabe (y sin saberlo no se abre ninguno)
+};
+let fallas = 0; // lecturas seguidas que fallaron: a la segunda ya no se sabe si algo se apagó, y se cierran
+let de = null, canal = null, pidiendo = null, otra = false, revisado = 0;
+
+export const esMio = (b) => b.owner_id === datos.yo;
+export const apagadoGeneral = (id) => !bloques.apagados || bloques.apagados.has("todos") || bloques.apagados.has(id);
+export const misBloques = () => [...bloques.todos.values()].filter((b) => esMio(b));
+export const deOtros = () => [...bloques.todos.values()].filter((b) => !esMio(b) && !b.archivado);
+// Los que su IA dejó para esta página y la página todavía no guarda.
+export const pendientesDe = (pagina) => misBloques().filter((b) => b.pagina_id === pagina && !b.archivado);
+
+const avisar = () => document.dispatchEvent(new Event("bloques"));
+async function leer() {
+  const yo = datos.yo;
+  const [b, p, a] = await Promise.all([db.from("bloques").select("id, owner_id, nombre, para_que, version, pagina_id, compartido_en, archivado, creado").order("creado"),
+    db.from("bloque_permisos").select("bloque_id, version, encendido, internet, escribir, visto"), db.from("bloques_apagados").select("cual")]);
+  if (yo !== datos.yo) return;
+  revisado = Date.now();
+  if (b.error || p.error || a.error) {
+    // PGRST205 y 42P01: no existe la tabla (falta el SQL). Otra falla: se queda lo que había, pero sin apagado conocido no se abre nada.
+    bloques.falta = [b, p, a].some((r) => ["PGRST205", "42P01"].includes(r.error?.code));
+    if (bloques.falta) bloques.hay = false;
+    if (!bloques.hay || ++fallas > 1) bloques.apagados = null;
+    return avisar();
+  }
+  fallas = 0; bloques.falta = false;
+  const firma = JSON.stringify([b.data, p.data, a.data]);
+  const igual = bloques.hay && bloques.apagados && firma === leer.firma;
+  leer.firma = firma;
+  bloques.hay = true;
+  bloques.todos = new Map(b.data.map((x) => [x.id, x]));
+  bloques.permisos = new Map(p.data.map(({ bloque_id, ...x }) => [bloque_id, x]));
+  bloques.apagados = new Set(a.data.map((x) => x.cual));
+  if (!canal) escuchar();
+  if (!igual) avisar();
+}
+// De a una lectura: si piden otra mientras tanto, se hace al terminar.
+export function recargarBloques() {
+  if (pidiendo) { otra = true; return pidiendo; }
+  return (pidiendo = leer().catch(() => { if (++fallas > 1) bloques.apagados = null; avisar(); }).finally(() => { pidiendo = null; if (otra) { otra = false; recargarBloques(); } }));
+}
+// En un canal aparte: si estas tablas no existieran, no se cae el tiempo real de lo demás.
+function escuchar() {
+  canal = db.channel("bloques");
+  for (const table of ["bloques", "bloque_permisos", "bloques_apagados"]) canal.on("postgres_changes", { event: "*", schema: "public", table }, () => recargarBloques());
+  canal.subscribe();
+}
+document.addEventListener("datos", () => {
+  if (datos.yo === de) return;
+  de = datos.yo;
+  bloques.todos = new Map(); bloques.permisos = new Map(); bloques.apagados = null; bloques.hay = bloques.falta = false; fallas = 0; leer.firma = null;
+  codigos.clear();
+  if (canal) { db.removeChannel(canal); canal = null; }
+  if (de) recargarBloques(); else avisar();
+});
+// El respaldo del tiempo real: con la pestaña a la vista se revisa cada 30 s, y al volver a ella. Así un apagado llega igual.
+setInterval(() => { if (!bloques.falta && de && !document.hidden) recargarBloques(); }, 30_000);
+document.addEventListener("visibilitychange", () => { if (!bloques.falta && de && !document.hidden && Date.now() - revisado > 3000) recargarBloques(); });
+
+// El código y el manifiesto de una versión (no cambian nunca: se guardan). El manifiesto se revisa también aquí: lo que
+// no se entiende no se abre.
+const codigos = new Map();
+export async function versionDe(id, version) {
+  const k = id + ":" + version;
+  if (!codigos.has(k)) {
+    const { data, error } = await db.from("bloque_versiones").select("codigo, manifiesto").eq("bloque_id", id).eq("version", version).maybeSingle();
+    if (error || !data) throw new Error("No se pudo leer el bloque.");
+    const r = revisarManifiesto(data.manifiesto);
+    if (!r.ok) throw new Error("Lo que pide este bloque no se entiende.");
+    codigos.set(k, { codigo: data.codigo, manifiesto: r.manifiesto });
+  }
+  return codigos.get(k);
+}
+
+async function llamar(funcion, args) {
+  const { error } = await db.rpc(funcion, args);
+  if (error) avisarError(error.message);
+  await recargarBloques();
+  return !error;
+}
+export const permitir = (id, version, { encendido, internet = false, escribir = false }) =>
+  llamar("permitir_bloque", { p_bloque: id, p_version: version, p_encendido: encendido, p_internet: internet, p_escribir: escribir });
+export const archivarBloque = (id, archivado) => llamar("archivar_bloque", { p_bloque: id, p_archivado: archivado });
+export const compartirBloque = (id, proyecto) => llamar("compartir_bloque", { p_bloque: id, p_proyecto: proyecto });
+export const apagarBloques = (cual, apagado) => llamar("apagar_bloques", { p_cual: cual, p_apagado: apagado });
+export const yaPuesto = (id, pagina) => llamar("bloque_ya_puesto", { p_bloque: id, p_pagina: pagina });
+export async function bloquesDeTodos() { const { data } = await db.rpc("bloques_de_todos"); return data ?? []; }

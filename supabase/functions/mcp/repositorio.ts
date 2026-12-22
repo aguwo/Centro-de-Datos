@@ -3,7 +3,7 @@
 // el agente nunca puede leer ni escribir datos de otra persona.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { aplicarReemplazos } from "./reemplazos.ts";
-import type { EntradaHistorial, FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
+import type { Bloque, EntradaHistorial, FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
 
 // Paso 280: actualizado_en, editado_quien y ediciones (0049) salen como `ultima_edicion` en ver_nodo y buscar_nodos.
 // Paso 283: creado_en, creado_quien y creado_canal salen como `creado`; archivado_en y abierto_en, en ver_nodo.
@@ -62,7 +62,37 @@ export function crearRepositorio(
     return (revisar(await q) ?? []) as FilaArbol[];
   }
 
+  // Paso 306: sin el SQL 0051 las tablas no existen; se dice claro.
+  const deBloques = <T>(r: { data: T; error: { message: string; code?: string } | null }): T => {
+    if (["PGRST205", "PGRST202", "42P01"].includes(r.error?.code ?? "")) throw new Error("Los bloques programados todavía no están disponibles (falta el SQL 0051).");
+    return revisar(r);
+  };
   return {
+    async bloques() {
+      const [bs, ps] = await Promise.all([
+        db.from("bloques").select("id, owner_id, nombre, para_que, version, pagina_id, archivado").order("creado"),
+        db.from("bloque_permisos").select("bloque_id, version, encendido, internet, escribir"),
+      ]);
+      const permisos = new Map(((deBloques(ps) ?? []) as any[]).map(({ bloque_id, ...p }) => [bloque_id, p]));
+      return ((deBloques(bs) ?? []) as any[]).map(({ owner_id, ...b }) => ({ ...b, mio: owner_id === usuario, permisos: permisos.get(b.id) ?? null })) as Bloque[];
+    },
+    async versionDeBloque(id, version) {
+      return deBloques(await db.from("bloque_versiones").select("codigo, manifiesto").eq("bloque_id", id).eq("version", version).maybeSingle()) as any;
+    },
+    async guardarBloque({ bloque, nombre, para_que, codigo, manifiesto, pagina }) {
+      const filas = deBloques(await db.rpc("guardar_bloque", { p_bloque: bloque ?? null, p_nombre: nombre ?? null, p_para_que: para_que ?? null,
+        p_codigo: codigo ?? null, p_manifiesto: manifiesto ?? null, p_pagina: pagina ?? null })) as any[];
+      return filas[0];
+    },
+    async archivarBloque(id) {
+      deBloques(await db.rpc("archivar_bloque", { p_bloque: id, p_archivado: true }));
+    },
+    async esPagina(id) {
+      const fila = revisar(await db.from("arbol").select("camino").eq("id", id).maybeSingle()) as any;
+      const llaves = [...new Set([id, ...(fila?.camino ?? [])])].map((x) => "pagina:" + x);
+      return (revisar(await db.from("disposiciones").select("apartado").in("apartado", llaves).limit(1)) ?? []).length > 0;
+    },
+
     async listarTipos() {
       const filas = revisar(await db.from("tipos").select("owner_id, " + COLUMNAS_TIPO).order("orden")) ?? [];
       const porClave = new Map<string, any>();
