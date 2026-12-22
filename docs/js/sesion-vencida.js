@@ -29,9 +29,10 @@ export function conSesionRenovada(pedir, auth) {
     if (data.session && data.session.access_token !== usado) return { token: data.session.access_token }; // otra ya la renovó
     const { data: nueva, error } = await auth().refreshSession();
     if (nueva?.session) return { token: nueva.session.access_token };
-    if (![400, 401, 403].includes(error?.status)) return { mensaje: SIN_RENOVAR }; // sin red, o Supabase ocupado: la sesión sigue
-    const { data: ahora } = await auth().getSession(); // ¿la renovó otra pestaña justo recién? Entonces sirve esa
-    if (ahora.session && ahora.session.access_token !== usado) return { token: ahora.session.access_token };
+    const { data: ahora, error: sinLeer } = await auth().getSession();
+    if (ahora.session && ahora.session.access_token !== usado) return { token: ahora.session.access_token }; // la renovó otra pestaña justo recién
+    // Rechazada de verdad: 400, 401 o 403, o la librería ya la cerró. Lo demás (sin red, Supabase ocupado) no saca a nadie.
+    if (![400, 401, 403].includes(error?.status) && (ahora.session || sinLeer)) return { mensaje: SIN_RENOVAR };
     // Con el reloj atrasado la librería cree que sigue viva y no la cierra: se cierra aquí para que salga el botón de entrar.
     if (ahora.session) await auth().signOut({ scope: "local" });
     return { mensaje: SESION_VENCIDA };

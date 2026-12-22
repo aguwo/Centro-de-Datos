@@ -81,6 +81,12 @@ test("si no se puede renovar, el mensaje se entiende y no se repite", async () =
   assert.equal(await caso(new Error("se cayó"), []), SIN_RENOVAR);
 });
 
+test("si la librería ya cerró la sesión, dice que venció aunque el error sea otro", async () => {
+  const { f, cuenta } = armar({ guardado: null, renovada: { data: { session: null }, error: { status: 500 } } });
+  assert.equal((await (await f("/nodos", init())).json()).message, SESION_VENCIDA);
+  assert.deepEqual(cuenta.salidas, []);
+});
+
 test("si con el token nuevo sigue vencida, no da vueltas", async () => {
   const { f, pedidos } = armar({ validos: [] });
   assert.equal((await (await f("/nodos", init())).json()).message, SIN_RENOVAR);
