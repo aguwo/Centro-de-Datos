@@ -24,7 +24,7 @@ import { PERIODOS } from "./receta.js";
 import { FORMAS, dibujoDe, elegirForma } from "./galeria-formas.js";
 import { conAjuste, FIJA } from "./ajuste-columnas.js";
 import { deEstaVista, CON_PROPIEDADES } from "./ajustar.js";
-import { limpiarSecciones, topeDeVista, filtrosDe, mismaCondicion, alternarFiltro, nombreDeCondicion, NOMBRE_DE_PERIODO } from "./vista-carpeta.js";
+import { limpiarSecciones, topeDeVista, contarCambios, filtrosDe, mismaCondicion, alternarFiltro, nombreDeCondicion, NOMBRE_DE_PERIODO } from "./vista-carpeta.js";
 
 // ---------- Cómo se ve una sección ----------
 // dibujar(cosas, extra): extra es lo que la tabla necesita además (vista-tabla.js) y, desde el 251, el tamaño del bloque
@@ -283,8 +283,15 @@ export function guardarVista(n, de, secciones) {
   if (de === "tipo") borrar(LLAVE.carpeta(n));
   const llave = LLAVE[de](n);
   if (!secciones?.length) return borrar(llave);
+  cambios.anotar(llave);
   return escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: secciones }, { onConflict: "owner_id,apartado" }),
     () => datos.disposiciones.set(llave, secciones));
 }
-export const borrarVistaDeCarpeta = (n) => borrar(LLAVE.carpeta(n));
-const borrar = (llave) => datos.disposiciones.has(llave) && escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave));
+// Paso 294 (#234): «Deshacer» de lo recién guardado en esta carpeta. Se pide justo después de guardar; si al tocarlo la
+// vista ya cambió otra vez, no borra nada: se llevaría también lo que hiciste después.
+export function deshacerVistaDeCarpeta(n) {
+  const llave = LLAVE.carpeta(n), sigueIgual = cambios.sello(llave);
+  return () => (sigueIgual() ? borrar(llave) : avisar("Cambiaste algo más después, así que la vista queda como está."));
+}
+const cambios = contarCambios();
+const borrar = (llave) => datos.disposiciones.has(llave) && (cambios.anotar(llave), true) && escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave));

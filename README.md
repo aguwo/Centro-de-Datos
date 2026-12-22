@@ -86,6 +86,7 @@ dona.js          la dona de gastos (un total repartido en partes)
 plantas.js       las plantas con sed
 archivos.js      Archivos: todo tu árbol como carpetas
 mapa.js          el mapa de cajas, la leyenda y los filtros
+mapa-datos.js    qué cosas y conexiones entran al mapa
 postits.js       lo del Inbox como post-its alrededor del escritorio
 servidor.js      el apartado Servidor: medidores, gráficos y servicios en vivo
 martita.js       Martita en la barra: sus avisos y el chat

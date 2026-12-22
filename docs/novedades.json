@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.52",
+    "fecha": "2026-12-22",
+    "titulo": "El Mapa vuelve a dibujarse, y «Deshacer» ya no borra de más",
+    "texto": "Si compartías un proyecto y algo tuyo estaba conectado con una tarea de otra persona, el Mapa quedaba vacío: ya se dibuja. Y si cambias una vista de fábrica y después cambias algo más, tocar «Deshacer» ya no borra todo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.51",
     "fecha": "2026-12-22",
     "titulo": "A Claude Code le llega solo el encargo",

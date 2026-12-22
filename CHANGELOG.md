@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 293, desde el 8 de diciembre de 2026.
+Pasos 242 a 294, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.52 · 22 de diciembre de 2026 · El Mapa vuelve a dibujarse, y «Deshacer» ya no borra de más
+
+- Mapa: si algo tuyo estaba conectado con una tarea o un evento que le toca a **otra persona** en un proyecto compartido, el Mapa quedaba vacío. Ahora se dibuja, sin esas flechas; y si la caja de algo no está en tu mapa, queda en la de más arriba (#300).
+- Páginas: al tocar una vista de fábrica sale «Deshacer». Si antes de tocarlo cambiabas algo más, borraba también ese segundo cambio. Ahora la vista queda como está y te lo dice (#234). Sin SQL.
 
 ### v0.13.51 · 22 de diciembre de 2026 · A Claude Code le llega solo el encargo
 

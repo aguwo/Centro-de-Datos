@@ -3,6 +3,7 @@
 import cytoscape from "https://cdn.jsdelivr.net/npm/cytoscape@3.30.2/+esm";
 import { $, el, datos, colorDe } from "./base.js";
 import { mostrarPanel, cerrarPanel } from "./panel.js";
+import { paraElMapa } from "./mapa-datos.js";
 
 let cy; // el grafo dibujado
 
@@ -72,8 +73,7 @@ function medirCaja(caja) {
 //   * módulos: lo que no está dentro de nada va a la caja de su módulo ("Dieta", "Biblioteca"...).
 //     Las áreas (aceptan cualquier cosa: contiene '*') quedan sueltas: ellas son las cajas grandes.
 const esArea = (t) => !!t?.contiene?.includes("*");
-function cajasVirtuales() {
-  const padres = new Map(datos.padre);
+function cajasVirtuales(padres) {
   const virtuales = new Map();   // id -> { label, color, padre, modulo }
   for (const n of datos.nodos) {
     const t = datos.tipo.get(n.tipos.clave);
@@ -89,11 +89,12 @@ function cajasVirtuales() {
     }
     if (id) padres.set(n.id, id);
   }
-  return { padres, virtuales };
+  return virtuales;
 }
 
 export function dibujar() {
-  const { padres, virtuales } = cajasVirtuales();
+  const { padres, conexiones } = paraElMapa(datos); // paso 294: sin lo que no se dibuja
+  const virtuales = cajasVirtuales(padres);         // suma a padres las cajas inventadas
   const elementos = [
     ...[...virtuales].map(([id, v]) => ({ data: { id, ...v, virtual: true } })),
     ...datos.nodos.map((n) => {
@@ -102,7 +103,7 @@ export function dibujar() {
                        color: colorDe(n.tipos.clave),
                        hecho: n.estado === "Hecho", padre: padres.get(n.id) } }; // aplicarFiltros() lo mete en su "padre"
     }),
-    ...datos.conexiones.map((c) => ({ data: { id: c.id, source: c.origen_id, target: c.destino_id, label: c.relacion.replaceAll("_", " ") } })),
+    ...conexiones.map((c) => ({ data: { id: c.id, source: c.origen_id, target: c.destino_id, label: c.relacion.replaceAll("_", " ") } })),
   ];
 
   const estilo = getComputedStyle(document.documentElement);
