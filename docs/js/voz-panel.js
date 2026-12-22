@@ -62,7 +62,7 @@ async function conectar(mio, opciones) {
     if (codigo === 4001 && Date.now() - desde > 10_000) return conectar(mio, { despertar: fase !== "durmiendo" });
     fallar(codigo === 4000 ? "La voz se abrió en otro equipo o pestaña."
       : abrio ? "Se cortó la conexión con Martita." : "El servidor responde, pero Martita no me dejó entrar: puede estar apagada o no reconocer tu sesión.");
-  }, opciones);
+  }, { interrumpible: audio?.quitaEco ?? false, ...opciones });
 }
 
 export async function empezarVoz() {
@@ -83,6 +83,8 @@ export async function empezarVoz() {
     const micro = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
     if (mio !== turno) return micro.getTracks().forEach((t) => t.stop());
     a.micro = micro;
+    // Se la puede interrumpir hablando solo si el navegador de verdad está quitando el eco del parlante.
+    a.quitaEco = Boolean(micro.getAudioTracks()[0]?.getSettings?.().echoCancellation);
     await ctx.audioWorklet.addModule(new URL("voz-micro.js", import.meta.url));
     if (mio !== turno) return;
     const nodo = new AudioWorkletNode(ctx, "voz-micro", { numberOfOutputs: 0 });
