@@ -156,7 +156,7 @@ function armar() {
   p.encargoTiempo = el("span", { ariaHidden: "true" });
   p.encargo = el("div", { className: "voz-encargo", role: "group", ariaLabel: "Encargo esperando tu sí", hidden: true },
     el("div", {}, el("b", { textContent: "Espera tu sí" }), p.encargoTiempo), p.encargoTexto,
-    el("small", { textContent: "Claude Code tiene acceso completo al servidor. Di «sí» o «no»." }));
+    el("small", { textContent: "Di «sí» o «no»." }));
   p.mudo = boton("", () => voz?.silenciar());
   p.hablar = boton("Hablar", () => voz?.despertar(), "principal");
   p.cortar = boton("Cortar", () => voz?.cortar());

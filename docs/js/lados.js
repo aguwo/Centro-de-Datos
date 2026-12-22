@@ -4,6 +4,7 @@
 import { el, $ } from "./base.js";
 
 let abierto = null; // el id del panel abierto; parte plegado y se recuerda mientras no recargues
+const tapa = matchMedia("(max-width: 900px)"); // aquí el panel abierto va encima de la conversación (estilos.css)
 const boton = (id) => $("chat-lados")?.querySelector(`[aria-controls="${id}"]`);
 
 export function iniciarLados() {
@@ -11,6 +12,7 @@ export function iniciarLados() {
     const id = b.getAttribute("aria-controls");
     b.onclick = () => { abierto = abierto === id ? null : id; marcar(); };
   }
+  tapa.addEventListener("change", marcar);
   marcar();
 }
 function marcar() {
@@ -23,6 +25,7 @@ function marcar() {
   }
   riel.hidden = botones.every((b) => b.hidden);
   $("martita").classList.toggle("con-lado", !!abierto);
+  document.querySelector("#martita .chat-cuerpo").inert = !!abierto && tapa.matches; // tapada: que no reciba foco ni teclas
 }
 // hay: ¿se muestra la pestaña?; n: el número (0 = sin número); tono: su color; texto: lo que dice un lector de pantalla.
 export function pestana(id, { hay, n = 0, tono = "acento", texto }) {

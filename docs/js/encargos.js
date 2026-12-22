@@ -44,12 +44,12 @@ export function dibujarEncargos(ultimo, bloques) {
   const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.texto])]);
   if (ahora === firma) return caja.querySelectorAll("time").forEach((t) => { t.textContent = cuando(t.dateTime); });
   firma = ahora;
-  const arriba = caja.querySelector("ul")?.scrollTop ?? 0;
+  const arriba = caja.scrollTop;
   const foco = caja.contains(document.activeElement) ? document.activeElement.closest("li")?.dataset.id : null;
   caja.replaceChildren(el("h3", { textContent: tituloDe(lista) }),
     falla ? el("p", { className: "chat-error", role: "alert", textContent: falla }) : "",
     el("ul", {}, ...lista.map((e) => fila(e, bloques))));
-  caja.querySelector("ul").scrollTop = arriba;
+  caja.scrollTop = arriba;
   if (foco) caja.querySelector(`li[data-id="${CSS.escape(foco)}"]`)?.querySelector("summary")?.focus({ preventScroll: true });
 }
 function fila(e, bloques) {
