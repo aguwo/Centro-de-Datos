@@ -111,6 +111,7 @@ version.js       el número de versión de la web (se ve en Ajustes)
 ```
 npm test                                                   # agente MCP, web y panel del servidor, con datos falsos
 DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuenta ve y toca solo lo suyo
+npm run test:caja   # los bloques programados no se escapan de su caja (tres navegadores, con Docker)
 ```
 
 - **`npm test`** necesita Node 22.18 o más nuevo, que entienda TypeScript. En el servidor se corre con la imagen oficial: `docker run --rm -v "$PWD":/app:ro -w /app node:22.22-alpine npm test`.

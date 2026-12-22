@@ -49,6 +49,7 @@ import { paginaCarpeta } from "./pagina.js";
 import { wiki } from "./wiki.js";
 import { historial } from "./historial.js";
 import { boveda } from "./boveda.js"; // paso 285
+import { habitosProgramado } from "./programados.js"; // paso 305
 import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeColumna, barraDeEdicion, panelDePiezas, arrastrar, conViaje, guardarEditada } from "./editar.js";
 
 export const WIDGETS = {
@@ -140,6 +141,7 @@ export const WIDGETS = {
   "wiki":          { nombre: "Wiki", crear: wiki }, // paso 272
   "historial":     { nombre: "Historial", crece: true, crear: historial }, // paso 281
   "boveda":        { nombre: "Claves", crear: boveda }, // paso 285
+  "programado-habitos": { titulo: "Constancia de hábitos", crear: habitosProgramado }, // paso 305: corre en la caja aislada
 };
 
 // Las columnas de un apartado: las tuyas, si las guardaste, o las de siempre.
