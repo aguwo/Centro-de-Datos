@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 297, desde el 8 de diciembre de 2026.
+Pasos 242 a 300, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.58 · 22 de diciembre de 2026 · A Martita se la puede interrumpir hablando
+
+- En la voz en vivo puedes hablarle encima a Martita: se calla y te escucha, sin perder lo que dijiste. Un «ajá» no la corta, y un «sí» mientras lee un encargo no lo aprueba.
+- Solo funciona si el navegador quita el eco del parlante; si no, sigue como antes, con el botón «Cortar».
 
 ### v0.13.56 · 22 de diciembre de 2026 · El plan con Martita, a la vista
 - Con Martita en modo plan, la pestaña «Plan» del chat muestra el plan en vivo, en cinco vistas: documento, tablero, árbol de ideas, línea de pasos y foco.
