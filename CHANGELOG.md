@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 294, desde el 8 de diciembre de 2026.
+Pasos 242 a 295, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.53 · 22 de diciembre de 2026 · La ficha se lee como un documento
+
+- La **ficha** de cualquier cosa se lee como una página: al centro su nombre, sus notas y sus conexiones; al costado, sus propiedades. Antes el mapa ocupaba más de la mitad, aunque estuviera vacío. En el celular va todo en una columna.
+- Las propiedades se ven como texto y se vuelven campo al tocarlas. Las vacías se juntan en una línea que se abre.
+- Lo que se calcula solo (nota, asistencia, % hecho) sale en cifras grandes bajo el nombre.
+- Las conexiones son una lista, cada una con su «⋯»; el mapa sigue ahí, en «Ver mapa». Los datos de creación y el historial quedan plegados. Sin SQL.
 
 ### v0.13.52 · 22 de diciembre de 2026 · El Mapa vuelve a dibujarse, y «Deshacer» ya no borra de más
 
