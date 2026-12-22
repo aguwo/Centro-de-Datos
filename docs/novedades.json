@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.46",
+    "fecha": "2026-12-22",
+    "titulo": "Se acabó el error «JWT expired»",
+    "texto": "Si tu sesión venció mientras la web estaba abierta, ahora se renueva sola y sigue con lo que hacías. Si no se puede, te dice en simple qué hacer.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.45",
     "fecha": "2026-12-22",
     "titulo": "Tus encargos a Claude Code, a la vista",
