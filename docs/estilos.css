@@ -590,7 +590,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .burbuja pre code { padding: 0; background: none; }
 .chat-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 3px 6px 0; font-size: var(--letra-xs); color: var(--suave); font-variant-numeric: tabular-nums; }
 /* Paso 292: lo que consultó (notas-usadas.js): píldoras con el ícono de su categoría (--c); abierta, una lista por grupos. */
-.de-martita > .burbuja { align-self: flex-start; } /* una respuesta corta no se estira hasta el ancho de sus notas */
+.de-martita > .burbuja { align-self: flex-start; max-width: 100%; } /* una respuesta corta no se estira hasta el ancho de sus notas */
 .chat-usados { --c: var(--suave); display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; padding: 6px 0 2px; font-size: var(--letra-xs); }
 .chat-usados ul { display: contents; margin: 0; padding: 0; list-style: none; }
 .chat-usados li { min-width: 0; max-width: 100%; }

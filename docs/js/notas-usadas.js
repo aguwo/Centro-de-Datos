@@ -13,7 +13,7 @@ export function notasUsadas(usados, clave, copiar) {
   const dibujar = () => {
     const todo = plegados.length > 0 && abiertas.has(clave);
     x.classList.toggle("abierta", todo);
-    x.replaceChildren(...(todo ? agrupar(usados).flatMap(([nombre, notas]) => [el("p", { textContent: nombre }), lista(notas, copiar)]) : [lista(aLaVista, copiar)]));
+    x.replaceChildren(...(todo ? agrupar(usados).flatMap(([nombre, notas]) => [el("p", { textContent: nombre }), lista(notas, copiar, nombre)]) : [lista(aLaVista, copiar)]));
     if (!plegados.length) return;
     const texto = todo ? "Ver menos" : `+${plegados.length}`;
     x.append(el("button", { type: "button", className: "mas", ariaExpanded: String(todo), textContent: texto, title: todo ? "" : "Ver todo lo que consultó",
@@ -28,7 +28,8 @@ export function notasUsadas(usados, clave, copiar) {
   dibujar();
   return x;
 }
-const lista = (notas, copiar) => el("ul", {}, ...notas.map((a) => el("li", {}, nota(a, copiar))));
+// role: con display: contents, Safari deja de leerla como lista
+const lista = (notas, copiar, nombre = "Notas") => el("ul", { role: "list", ariaLabel: nombre }, ...notas.map((a) => el("li", {}, nota(a, copiar))));
 
 function nota(a, copiar) {
   const n = datos.nodo.get(a.id), tipo = datos.tipo.get(n?.tipos?.clave ?? a.tipo);
@@ -40,6 +41,7 @@ function nota(a, copiar) {
       if (!datos.nodo.has(a.id)) return avisar("No la encuentro: puede estar archivada o borrada");
       import("./panel.js").then((m) => m.mostrarPanel(a.id));
     } }, ...dentro);
-  if (tipo?.color) x.style.setProperty("--c", tipo.color);
+  const color = n?.props?.color ?? tipo?.color;
+  if (color) x.style.setProperty("--c", color);
   return x;
 }
