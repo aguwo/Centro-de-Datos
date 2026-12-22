@@ -13,7 +13,7 @@ const celular = matchMedia("(max-width: 900px)");
 
 const P = {
   plan: null,          // planDe(): { activo, nota }
-  leido: SIN_NOTA,     // seguir(): la nota leída y lo que cambió
+  leido: null,         // seguir(): la nota leída y lo que cambió (null: todavía no se ha mirado)
   turno: null,         // el último mensaje de Agustín
   porVoz: false,
   ocupado: true,       // hay una tarjeta o una respuesta pendiente: sin botones de un toque
@@ -61,7 +61,7 @@ async function leerNota() {
 }
 
 export function olvidarPlan() {
-  Object.assign(P, { plan: null, leido: SIN_NOTA, estaba: false, falla: false, firma: "", respuesta: undefined, destacado: "" });
+  Object.assign(P, { plan: null, leido: null, estaba: false, falla: false, firma: "", respuesta: undefined, destacado: "" });
   P.pedido++;
   P.abiertos.clear();
   P.alturas.clear();
@@ -75,7 +75,8 @@ export function iniciarPlan() {
 }
 
 // ---------- Dibujar ----------
-const nuevas = () => P.leido.nuevas;
+const leido = () => P.leido ?? SIN_NOTA;
+const nuevas = () => leido().nuevas;
 const faltan = (plan) => plan.ideas.filter((i) => ABIERTAS.includes(i.estado));
 const cuantas = (n, una, varias) => `${n} ${n === 1 ? una : varias}`;
 const nombreDe = (titulo = "") => titulo.replace(/^plan \d{4}-\d{2}-\d{2}\s*:?\s*/i, "") || "El plan";
@@ -183,7 +184,7 @@ const alChat = () => { cerrarLado(); P.bajar?.(); };
 function pintar() {
   const caja = $("chat-plan");
   if (!caja) return;
-  const hay = !!P.plan, plan = P.leido.plan, f = faltan(plan), activo = !!P.plan?.activo;
+  const hay = !!P.plan, plan = leido().plan, f = faltan(plan), activo = !!P.plan?.activo;
   pestana("chat-plan", { hay, n: activo ? f.length : 0, tono: "aviso", texto: f.length ? `Plan: falta decidir ${f.length}` : "El plan" });
   // En computador se abre sola al activarse el modo; si la pliegas, no vuelve a abrirse.
   if (hay && activo && !P.estaba && !celular.matches) abrirLado("chat-plan");
@@ -191,7 +192,7 @@ function pintar() {
   tira(hay, plan, f, activo);
   if (!hay) { caja.replaceChildren(); P.firma = ""; return; }
   const v = vista(), nombre = nombreDe(P.plan.nota?.titulo);
-  const firma = JSON.stringify([v, nombre, P.leido.contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla]);
+  const firma = JSON.stringify([v, nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla]);
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
   if (viejo) P.alturas.set(viejo.dataset.vista, viejo.scrollTop);
