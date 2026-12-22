@@ -498,6 +498,8 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .chat-cabeza small { color: var(--suave); font-size: var(--letra-s); min-height: 1.5em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .chat-cabeza small:not(:empty)::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; background: var(--aviso); }
 .chat-cabeza small[data-vivo="true"]::before { background: var(--bien); }
+.chat-modo { flex: none; padding: 3px 10px; border-radius: var(--pildora); background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--texto); font-size: var(--letra-s); font-weight: 500; white-space: nowrap; }
+.chat-modo:empty { display: none; }
 
 /* Paso 289: Encargos y Avisos como pestañas laterales plegables (lados.js). El panel abierto ensancha el cajón; si no cabe
    (900 px o menos) tapa la conversación, sin tapar el riel. --c es el color de lo más urgente. */

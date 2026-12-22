@@ -1,7 +1,7 @@
 // Paso 290: las tarjetas de encargos y comandos, iguales en el chat y por voz.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { tarjetaDe, tituloDeEncargo, tituloDeComando, resumenDeResultado, ultimoDeLaCharla, venceA } from "../docs/js/tarjetas-datos.js";
+import { tarjetaDe, tituloDeEncargo, tituloDeComando, resumenDeResultado, ultimoDeLaCharla, venceA, enModoPlan } from "../docs/js/tarjetas-datos.js";
 import { encargosDe } from "../docs/js/encargos-datos.js";
 
 const ahora = Date.parse("2026-12-22T12:00:00Z");
@@ -122,4 +122,12 @@ test("sabe cuándo deja de esperar", () => {
   assert.equal(venceA(ella("p", 0, { encargo: E }), ahora), ahora + 600e3);
   assert.equal(venceA(ella("p", 0, {}), ahora), null);
   assert.equal(venceA(null, ahora), null);
+});
+
+test("modo plan: manda la última respuesta que lo dice, aunque después lleguen avisos que no", () => {
+  assert.equal(enModoPlan([]), false);
+  assert.equal(enModoPlan([ella("a", 50, {})]), false); // respuestas de antes del modo plan
+  const activo = [ella("a", 50, { plan: false }), tu("b", 40, "modo plan"), ella("c", 30, { plan: true }), ella("d", 20, { encargo_listo: "e9" }), tu("e", 10, "ya")];
+  assert.equal(enModoPlan(activo), true);
+  assert.equal(enModoPlan([...activo, ella("f", 5, { plan: false })]), false);
 });
