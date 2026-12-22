@@ -61,6 +61,7 @@ test("seguir: primera lectura sin destacar; dentro de un turno se acumula; turno
   assert.deepEqual([...s.nuevas], ["b", "c"]);
   s = l(s, "## Decidido\n- A\n- B\n- C\n- D", "t3");
   assert.deepEqual([...s.nuevas], ["d"]);
+  assert.equal(l(s, "## Decidido\n- A\n- B\n- C\n- D", "t9").nuevas.size, 0); // respuesta sin tocar la nota
   assert.deepEqual([...seguir(SIN_NOTA, { nota: "n", contenido: "## Decidido\n- A", turno: "t" }).nuevas], ["a"]);
   assert.equal(seguir(s, { nota: "otra", contenido: "## Decidido\n- Z", turno: "t4" }).nuevas.size, 0);
 });

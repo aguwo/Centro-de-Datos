@@ -108,7 +108,10 @@ export function seguir(estado, { nota, contenido, turno }) {
   const plan = leerPlan(contenido);
   // Primera lectura de la página: nada se destaca. Una nota que aparece mientras mirabas el plan vacío: todo es nuevo.
   if (!estado || (estado.nota !== nota && !estado.vacio)) return { nota, contenido, plan, base: plan, turno: null, nuevas: new Set(), vacio: false };
-  if (estado.nota === nota && estado.contenido === contenido) return estado;
+  if (estado.nota === nota && estado.contenido === contenido) {
+    // Turno nuevo sin cambios en la nota: lo del anterior ya no es nuevo.
+    return estado.turno === turno || !estado.nuevas.size ? estado : { ...estado, base: estado.plan, turno, nuevas: new Set() };
+  }
   const base = estado.vacio ? PLAN_VACIO : estado.turno === turno ? estado.base : estado.plan;
   return { nota, contenido, plan, base, turno, nuevas: cambios(base, plan), vacio: false };
 }
