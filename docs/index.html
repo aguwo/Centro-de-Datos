@@ -100,16 +100,24 @@
       <div><h2>Martita</h2><small id="chat-estado" aria-live="polite"></small></div>
       <button class="redondo" data-cerrar aria-label="Cerrar a Martita">×</button>
     </header>
-    <div id="chat-avisos" class="chat-avisos" hidden></div>
-    <div id="chat-encargos" class="chat-avisos chat-encargos" role="region" aria-label="Encargos a Claude Code" hidden></div>
-    <div id="chat-mensajes" class="chat-mensajes" role="log" aria-label="Conversación con Martita"></div>
-    <button id="chat-bajar" class="chat-bajar" type="button" hidden>Mensajes nuevos ↓</button>
-    <section id="chat-voz" class="chat-voz" aria-label="Voz en vivo con Martita" hidden></section>
-    <form id="chat-form" class="chat-escribir">
-      <textarea id="chat-texto" rows="1" maxlength="20000" placeholder="Escríbele a Martita…" aria-label="Mensaje para Martita" enterkeyhint="send"></textarea>
-      <button type="button" id="chat-voz-boton" class="voz-boton" aria-label="Hablar en vivo" title="Hablar en vivo" hidden></button>
-      <button class="principal enviar" aria-label="Enviar" disabled></button>
-    </form>
+    <div class="chat-medio">
+      <nav id="chat-lados" class="chat-lados" aria-label="Encargos y avisos" hidden>
+        <button type="button" aria-controls="chat-encargos" aria-expanded="false" hidden><span>Encargos</span></button>
+        <button type="button" aria-controls="chat-avisos" aria-expanded="false" hidden><span>Avisos</span></button>
+      </nav>
+      <section id="chat-encargos" class="chat-avisos chat-encargos" aria-label="Encargos a Claude Code" hidden></section>
+      <section id="chat-avisos" class="chat-avisos" aria-label="Avisos" hidden></section>
+      <div class="chat-cuerpo">
+        <div id="chat-mensajes" class="chat-mensajes" role="log" aria-label="Conversación con Martita"></div>
+        <button id="chat-bajar" class="chat-bajar" type="button" hidden>Mensajes nuevos ↓</button>
+        <section id="chat-voz" class="chat-voz" aria-label="Voz en vivo con Martita" hidden></section>
+        <form id="chat-form" class="chat-escribir">
+          <textarea id="chat-texto" rows="1" maxlength="20000" placeholder="Escríbele a Martita…" aria-label="Mensaje para Martita" enterkeyhint="send"></textarea>
+          <button type="button" id="chat-voz-boton" class="voz-boton" aria-label="Hablar en vivo" title="Hablar en vivo" hidden></button>
+          <button class="principal enviar" aria-label="Enviar" disabled></button>
+        </form>
+      </div>
+    </div>
   </aside>
 
   <!-- Editor de un evento (como el de Google Calendar) -->

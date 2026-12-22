@@ -1,0 +1,37 @@
+// Paso 289: las pestañas laterales del cajón de Martita (Encargos y Avisos), plegables. Van en un riel a la izquierda de
+// la conversación: al tocar una se abre su panel al lado (en pantallas angostas, encima de la conversación) y al tocarla
+// de nuevo se pliega. Una a la vez. Quien dibuja cada panel dice con pestana() cuánto hay y si se muestra.
+import { el, $ } from "./base.js";
+
+let abierto = null; // el id del panel abierto; parte plegado y se recuerda mientras no recargues
+const boton = (id) => $("chat-lados")?.querySelector(`[aria-controls="${id}"]`);
+
+export function iniciarLados() {
+  for (const b of $("chat-lados").querySelectorAll("button")) {
+    const id = b.getAttribute("aria-controls");
+    b.onclick = () => { abierto = abierto === id ? null : id; marcar(); };
+  }
+  marcar();
+}
+function marcar() {
+  const riel = $("chat-lados"), botones = [...riel.querySelectorAll("button")];
+  if (abierto && boton(abierto)?.hidden) abierto = null; // se vació mientras lo mirabas
+  for (const b of botones) {
+    const id = b.getAttribute("aria-controls"), si = id === abierto;
+    b.setAttribute("aria-expanded", String(si));
+    $(id).hidden = !si;
+  }
+  riel.hidden = botones.every((b) => b.hidden);
+  $("martita").classList.toggle("con-lado", !!abierto);
+}
+// hay: ¿se muestra la pestaña?; n: el número (0 = sin número); tono: su color; texto: lo que dice un lector de pantalla.
+export function pestana(id, { hay, n = 0, tono = "acento", texto }) {
+  const b = boton(id);
+  if (!b) return;
+  b.hidden = !hay;
+  b.ariaLabel = b.title = texto;
+  b.style.setProperty("--c", `var(--${tono})`);
+  b.querySelector(".lado-n")?.remove();
+  if (n) b.append(el("span", { className: "lado-n", textContent: n > 99 ? "99+" : n }));
+  marcar();
+}

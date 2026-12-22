@@ -499,10 +499,27 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .chat-cabeza small:not(:empty)::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; background: var(--aviso); }
 .chat-cabeza small[data-vivo="true"]::before { background: var(--bien); }
 
-.chat-avisos { flex: none; padding: 10px 14px 0; }
+/* Paso 289: Encargos y Avisos como pestañas laterales plegables (lados.js). El panel abierto ensancha el cajón; si no cabe
+   (900 px o menos) tapa la conversación, sin tapar el riel. --c es el color de lo más urgente. */
+.chat-medio { flex: 1; min-height: 0; display: flex; position: relative; }
+.chat-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+.chat-medio [hidden] { display: none; }
+@media not all and (max-width: 900px) { #martita.con-lado { width: min(760px, calc(100vw - 24px - var(--barra, 0px))); } }
+.chat-lados { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 10px 0; border-right: 1px solid var(--linea); }
+.chat-lados button { display: flex; flex-direction: column; align-items: center; gap: 6px; width: 36px; min-height: 0; padding: 12px 0; border: 0; border-radius: 0 var(--radio-m) var(--radio-m) 0;
+  font-size: var(--letra-s); font-weight: 600; color: var(--suave); background: none; }
+.chat-lados button > span:first-child { writing-mode: vertical-rl; transform: rotate(180deg); }
+.chat-lados button[aria-expanded="true"] { color: var(--texto); background: color-mix(in srgb, var(--acento) 16%, transparent); }
+@media (hover: hover) { .chat-lados button:hover { color: var(--texto); } }
+.lado-n { min-width: 20px; padding: 1px 5px; border-radius: var(--pildora); font-size: var(--letra-xs); line-height: 1.5; text-align: center; font-variant-numeric: tabular-nums; color: var(--texto); background: color-mix(in srgb, var(--c) 30%, transparent); }
+.chat-avisos { flex: 0 0 320px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 12px; border-right: 1px solid var(--linea); scrollbar-width: thin; }
+.chat-avisos h3 { margin: 0; padding: 0 4px; font-size: var(--letra-s); font-weight: 600; color: var(--suave); }
 .chat-avisos summary { cursor: pointer; width: fit-content; padding: 2px 4px; border-radius: var(--radio-xs); font-size: var(--letra-s); font-weight: 600; color: var(--suave); list-style-position: inside; }
 @media (hover: hover) { .chat-avisos summary:hover { color: var(--texto); } }
-.chat-avisos ul { list-style: none; margin: 8px 0 0; padding: 0 0 10px; display: grid; gap: 6px; max-height: 30vh; overflow-y: auto; border-bottom: 1px solid var(--linea); }
+.chat-avisos ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+@media (max-width: 900px) {
+  .chat-avisos { position: absolute; inset: 0 0 0 37px; z-index: 2; border-right: 0; background: var(--fondo); }
+}
 .chat-avisos li { display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 10px; border-radius: var(--radio-m); background: color-mix(in srgb, var(--c) 8%, transparent);
   animation: buscador-fila var(--pausado) ease both; animation-delay: calc(var(--i, 0) * 45ms); }
 .chat-avisos li > .icono { width: 18px; height: 18px; flex: none; color: var(--c); }
@@ -511,7 +528,6 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 
 /* Paso 287: los encargos a Claude Code (encargos.js), con la misma forma que los avisos. --c es el color de su estado. */
 .chat-encargos li { display: grid; gap: 4px; padding: 10px 12px; animation: none; }
-.chat-encargos ul { max-height: 40vh; }
 .encargo-cabeza { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: var(--letra-s); }
 .encargo-cabeza b { font-weight: 600; overflow-wrap: anywhere; }
 .encargo-estado { color: var(--c); font-weight: 600; }
@@ -520,7 +536,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .chat-encargos small { font-size: var(--letra-xs); color: var(--suave); }
 .encargo-resultado { padding: 4px; font-size: var(--letra-s); line-height: 1.45; overflow-wrap: anywhere; }
 .encargo-resultado > * { margin: 0 0 6px; }
-.encargo-resultado :is(ul, ol) { display: block; max-height: none; padding: 0 0 0 18px; border: 0; list-style: revert; }
+.encargo-resultado :is(ul, ol) { display: block; padding: 0 0 0 18px; list-style: revert; }
 .encargo-resultado li { display: list-item; padding: 0; border-radius: 0; background: none; }
 .encargo-resultado pre { overflow-x: auto; white-space: pre-wrap; }
 
@@ -552,6 +568,16 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .burbuja pre { padding: 10px 12px; border-radius: var(--radio-s); overflow-x: auto; background: color-mix(in srgb, var(--texto) 8%, transparent); }
 .burbuja pre code { padding: 0; background: none; }
 .chat-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 3px 6px 0; font-size: var(--letra-xs); color: var(--suave); font-variant-numeric: tabular-nums; }
+/* Paso 289: los archivos que usó, en pestañitas que cuelgan de la burbuja. Con el ícono de acento, los que cambió. */
+.chat-usados { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0 0 0 10px; list-style: none; }
+.chat-usados li { min-width: 0; max-width: 100%; }
+.chat-usados button { display: flex; align-items: center; gap: 4px; max-width: 190px; min-height: 0; padding: 3px 9px 4px; border: 1px solid var(--linea); border-top: 0; border-radius: 0 0 var(--radio-s) var(--radio-s);
+  font-size: var(--letra-xs); font-weight: 500; color: var(--suave); background: color-mix(in srgb, var(--texto) 5%, transparent); }
+.chat-usados button span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chat-usados .icono { width: 12px; height: 12px; flex: none; }
+.chat-usados .cambio .icono { color: var(--acento); }
+@media (hover: hover) { .chat-usados button:hover { color: var(--texto); background: color-mix(in srgb, var(--acento) 16%, transparent); } }
+@media (hover: none) { .chat-usados { gap: 6px; } .chat-usados button { padding: 7px 11px 8px; } }
 .chat-pie .hizo { display: inline-flex; align-items: center; gap: 4px; cursor: help; }
 .chat-pie .hizo::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--acento); }
 .chat-pie button { padding: 0 4px; border: 0; border-radius: var(--radio-xs); font-size: var(--letra-xs); font-weight: 600; color: var(--suave); }

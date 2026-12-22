@@ -31,6 +31,8 @@ import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { recibirEncargos, quitarEncargo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
+import { iniciarLados, pestana } from "./lados.js"; // paso 289
+import { archivosDe } from "./archivos-usados.js";
 import { iniciarVoz } from "./voz-panel.js"; // paso 286
 import { clavesPorVencer } from "./claves-vencen.js";
 import { vencimientosDeBoveda } from "./boveda.js"; // paso 285
@@ -96,7 +98,7 @@ function esperando() {
     && !respondidos.has(f.id) && Date.now() - Date.parse(f.creado) < 10 * 60e3);
 }
 
-// Paso 287: los encargos a Claude Code, arriba del chat (encargos.js).
+// Paso 287: los encargos a Claude Code, en su pestaña lateral (encargos.js, lados.js).
 const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ordenados().at(-1), bloques); };
 const refrescarEncargos = () => traerEncargos(() => C.conectado).then(() => { if (abierto()) pintarEncargos(); });
 
@@ -223,6 +225,7 @@ async function reintentar(f) {
 // Lo llama carcasa.js (CAJONES en apartados.js): iniciar una vez, dibujar al llegar datos, alAbrir al abrirlo.
 export function iniciarMartita() {
   pintarCabeza();
+  iniciarLados();
   iniciarVoz(); // paso 286: el micrófono y su panel
   document.addEventListener("asistente", pintarCabeza); // paso 145: su nombre y su logo
   const form = $("chat-form"), campo = $("chat-texto"), boton = form.querySelector(".enviar");
@@ -295,19 +298,17 @@ function dibujarEstado() {
 function dibujarAvisos() {
   const lista = avisos(), caja = $("chat-avisos");
   if (!caja) return;
-  caja.hidden = !lista.length;
+  const titulo = lista.length === 1 ? "1 aviso" : `${lista.length} avisos`;
+  pestana("chat-avisos", { hay: lista.length > 0, n: lista.length, tono: lista[0]?.tono, texto: titulo });
   if (!lista.length) return caja.replaceChildren();
-  // Abiertos la primera vez en el computador; en el teléfono, plegados (le dejan la pantalla a la conversación).
-  const abiertos = caja.querySelector("details")?.open ?? !matchMedia("(max-width: 700px)").matches;
-  caja.replaceChildren(el("details", { open: abiertos },
-    el("summary", {}, lista.length === 1 ? "1 aviso" : `${lista.length} avisos`),
+  caja.replaceChildren(el("h3", { textContent: titulo }),
     el("ul", {}, ...lista.map((a, i) => {
       const li = el("li", {}, icono(a.icono), el("p", { textContent: a.texto }),
         el("button", { type: "button", className: "pildora", textContent: a.boton, onclick: () => { cajon("martita", false); a.hacer(); } }));
       li.style.setProperty("--c", `var(--${a.tono})`);
       li.style.setProperty("--i", i);
       return li;
-    }))));
+    })));
 }
 
 // ---------- Los mensajes ----------
@@ -402,11 +403,25 @@ function mensaje(f) {
     pie.append(el("span", { className: "fallo", textContent: f.error || "Martita no pudo responder" }),
       el("button", { type: "button", className: "reintentar", textContent: "Reintentar", onclick: () => reintentar(f) }));
   }
-  const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}` }, burbuja, pie);
+  const usados = suyo ? archivosDe(f.datos) : [];
+  const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}` }, burbuja, usados.length ? pestanitas(usados) : "", pie);
   x.dataset.estado = f.estado;
   x.dataset.id = f.id;
   x.setAttribute("aria-label", suyo ? "Martita dice" : "Tú dices");
   return x;
+}
+// Paso 289: bajo la respuesta, una pestañita por archivo que usó. Una nota abre su ficha; uno del servidor copia su ruta.
+function pestanitas(usados) {
+  return el("ul", { className: "chat-usados", ariaLabel: "Archivos que usó" }, ...usados.map((a) => {
+    const b = el("button", { type: "button", title: a.detalle, ariaLabel: a.detalle + (a.ruta ? " (copiar la ruta)" : ""), onclick: () => (a.ruta ? copiar(a.ruta) : abrirUsado(a.id)) },
+      icono(a.ruta ? "base" : "libro"), el("span", { textContent: a.nombre }));
+    b.classList.toggle("cambio", a.cambio);
+    return el("li", {}, b);
+  }));
+}
+function abrirUsado(id) {
+  if (!datos.nodo.has(id)) return avisar("No la encuentro: puede estar archivada o borrada");
+  import("./panel.js").then((m) => m.mostrarPanel(id));
 }
 const PUERTAS = { consola: "consola", whatsapp: "WhatsApp", instagram: "Instagram", voz: "voz", robot: "el robot", timer: "su cuenta", sistema: "el sistema" };
 
