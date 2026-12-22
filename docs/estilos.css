@@ -555,6 +555,13 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
   .plan-vistas { width: 100%; flex-wrap: nowrap; }
   .plan-vistas button { flex: 1 0 auto; padding-inline: var(--espacio-1); }
 }
+/* Paso 302: la lista de planes y la vuelta a ella */
+.plan-volver { flex: 1 0 100%; padding: 2px 0; border: 0; text-align: left; font-size: var(--letra-s); font-weight: 600; color: var(--suave); background: none; }
+.plan-lista { display: grid; gap: var(--espacio-2); max-width: 720px; }
+.plan-lista button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 2px var(--espacio-3); width: 100%; padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-m); text-align: left; background: color-mix(in srgb, var(--texto) 5%, transparent); }
+.plan-lista b { font-weight: 600; overflow-wrap: anywhere; }
+.plan-lista time { grid-column: 1 / -1; font-size: var(--letra-s); font-weight: 400; color: var(--suave); }
+@media (hover: hover) { .plan-volver:hover { color: var(--texto); } .plan-lista button:hover { border-color: color-mix(in srgb, var(--acento) 55%, transparent); } }
 /* Documento */
 .plan-falta { margin-bottom: var(--espacio-4); padding: var(--espacio-3); border: 1px solid color-mix(in srgb, var(--aviso) 55%, transparent); border-radius: var(--radio-m); }
 .plan-falta.nada { border-color: var(--linea); }
