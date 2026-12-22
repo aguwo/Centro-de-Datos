@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.59",
+    "fecha": "2026-12-22",
+    "titulo": "Cada plan se abre como lo dejaste",
+    "texto": "En el modo plan, un plan nuevo se abre como documento. Si cambias a tablero, árbol, pasos o foco, ese plan se vuelve a abrir así, sin cambiar los demás. Se recuerda en el equipo donde lo elegiste.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.56",
     "fecha": "2026-12-22",
     "titulo": "El plan con Martita, a la vista",

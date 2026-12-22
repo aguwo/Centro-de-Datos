@@ -137,3 +137,9 @@ export function porPaso(plan) {
   const sueltas = plan.ideas.filter((i) => !(i.paso >= 1 && i.paso <= plan.pasos.length));
   return { pasos, sueltas };
 }
+
+// Paso 301: la última vista usada en cada plan (id de la nota → vista). Se guardan los 50 más recientes.
+export const recordarVista = (vistas, id, vista) => {
+  const { [id]: _, ...resto } = vistas;
+  return Object.fromEntries([...Object.entries(resto).slice(-49), [id, vista]]);
+};

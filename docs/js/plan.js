@@ -4,18 +4,17 @@
 // La nota puede traer texto de afuera: todo se pone con textContent, nunca como HTML.
 import { db, el, $ } from "./base.js";
 import { pestana, abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
-import { planDe, seguir, SIN_NOTA, respuestaSobre, porTema, porPaso, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
+import { planDe, seguir, SIN_NOTA, respuestaSobre, recordarVista, porTema, porPaso, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
 
 const VISTAS = { documento: "Documento", tablero: "Tablero", arbol: "Árbol", pasos: "Pasos", foco: "Foco" };
 const SIGNOS = { propuesta: "○", duda: "!", pregunta: "?", decidida: "✓", descartada: "✕", despues: "◷" };
-const GUARDADA = "martita-plan-vista";
+const GUARDADAS = "martita-plan-vistas"; // { id de la nota: vista }, en este navegador
 const celular = matchMedia("(max-width: 900px)");
 
 const P = {
   plan: null,          // planDe(): { activo, nota }
   leido: null,         // seguir(): la nota leída y lo que cambió (null: todavía no se ha mirado)
   turno: null,         // el último mensaje de Agustín
-  porVoz: false,
   ocupado: true,       // hay una tarjeta o una respuesta pendiente: sin botones de un toque
   encargo: false,      // hay un encargo esperando su «sí»
   enviar: null, bajar: null,
@@ -28,18 +27,27 @@ const P = {
   destacado: "",       // para llevarte a lo nuevo una sola vez
 };
 
-const leerVista = () => { try { const v = localStorage.getItem(GUARDADA); return Object.hasOwn(VISTAS, v ?? "") ? v : null; } catch { return null; } };
-let elegida = leerVista();
-const vista = () => elegida ?? (P.porVoz ? "foco" : "documento");
+// Paso 301: cada plan abre en la última vista que usaste en él; uno que nunca has tocado, en documento.
+const leerVistas = () => { try { return JSON.parse(localStorage.getItem(GUARDADAS)) ?? {}; } catch { return {}; } };
+let vistas = leerVistas();
+let sinNota = null; // la vista elegida antes de que el plan tenga su nota; al nacer la nota pasa a ser la suya
+const vista = () => { const v = P.plan?.nota ? vistas[P.plan.nota.id] : sinNota; return Object.hasOwn(VISTAS, v ?? "") ? v : "documento"; };
+function guardarVista(v) {
+  const id = P.plan?.nota?.id;
+  if (!id) { sinNota = v; return; }
+  vistas = recordarVista({ ...vistas, ...leerVistas() }, id, v); // otra pestaña pudo guardar las suyas
+  try { localStorage.setItem(GUARDADAS, JSON.stringify(vistas)); } catch { /* sin almacenamiento: se recuerda hasta recargar */ }
+}
 
 // ---------- Lo que llega de la conversación ----------
 export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar }) {
   const ultima = filas.findLast((f) => f.autor === "martita");
   P.turno = filas.findLast((f) => f.autor !== "martita")?.id ?? null;
-  P.porVoz = ultima?.canal === "voz";
   Object.assign(P, { ocupado, encargo, enviar, bajar });
   const antes = P.plan, ahora = planDe(filas);
   P.plan = ahora;
+  if (sinNota && ahora?.nota && antes && !antes.nota) guardarVista(sinNota);
+  if (!ahora || ahora.nota) sinNota = null;
   if (!ahora) { if (antes) olvidarPlan(); return pintar(); }
   const id = ahora.nota?.id ?? null;
   // Un plan nuevo todavía sin nota: se empieza en blanco.
@@ -176,8 +184,7 @@ function tocar(i, gusta) {
 }
 
 function elegir(v) {
-  elegida = v;
-  try { localStorage.setItem(GUARDADA, v); } catch { /* sin almacenamiento: se recuerda hasta recargar */ }
+  guardarVista(v);
   pintar();
   $("chat-plan").querySelector(`[data-vista="${v}"]`)?.focus({ preventScroll: true });
 }

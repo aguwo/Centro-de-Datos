@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leerPlan, cambios, planDe, seguir, SIN_NOTA, respuestaSobre, porTema, porPaso, clave } from "../docs/js/plan-datos.js";
+import { leerPlan, cambios, planDe, seguir, SIN_NOTA, respuestaSobre, recordarVista, porTema, porPaso, clave } from "../docs/js/plan-datos.js";
 
 const NOTA = `## Idea
 Guardar recetas y que la lista de compras se arme sola.
@@ -92,4 +92,16 @@ test("un subtítulo no cierra la sección y una línea hostil no congela", () =>
   const t = Date.now();
   leerPlan(`## Decidido\n- x (${"tema:paso:".repeat(5000)}`);
   assert.ok(Date.now() - t < 500);
+});
+
+test("cada plan recuerda su vista sin tocar la de los demás, y se guardan los 50 últimos", () => {
+  let v = recordarVista({}, "a", "tablero");
+  v = recordarVista(v, "b", "foco");
+  assert.deepEqual(v, { a: "tablero", b: "foco" });
+  v = recordarVista(v, "a", "pasos");
+  assert.deepEqual(v, { b: "foco", a: "pasos" });
+  for (let i = 0; i < 49; i++) v = recordarVista(v, `n${i}`, "arbol");
+  assert.equal(Object.keys(v).length, 50);
+  assert.equal(v.a, "pasos");
+  assert.equal(v.b, undefined); // el que llevaba más sin usarse
 });

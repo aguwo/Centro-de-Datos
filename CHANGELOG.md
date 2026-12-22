@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 297, desde el 8 de diciembre de 2026.
+Pasos 242 a 301, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.59 · 22 de diciembre de 2026 · Cada plan se abre como lo dejaste
+
+- La ventana del plan abre en documento la primera vez. Cada plan recuerda la última vista que usaste en él, sin cambiar la de los demás; se guarda en el navegador, no en la nota.
 
 ### v0.13.56 · 22 de diciembre de 2026 · El plan con Martita, a la vista
 - Con Martita en modo plan, la pestaña «Plan» del chat muestra el plan en vivo, en cinco vistas: documento, tablero, árbol de ideas, línea de pasos y foco.
