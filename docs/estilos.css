@@ -2625,7 +2625,7 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .nota-leida li > :is(ul, ol) { margin: 2px 0 0; }
 .nota-leida li + li { margin-top: 2px; }
 .nota-leida li::marker { color: var(--suave); }
-.nota-leida .casilla { list-style: none; margin-left: calc(var(--espacio-5) * -1); }
+.nota-leida .casilla { display: list-item; list-style: none; margin-left: calc(var(--espacio-5) * -1); }
 .nota-leida .casilla > :is(ul, ol) { margin-left: var(--espacio-5); }
 .nota-leida .casilla label { display: flex; align-items: flex-start; gap: var(--espacio-2); color: inherit; font-size: inherit; cursor: pointer; }
 .nota-leida .casilla input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--acento-fondo); }

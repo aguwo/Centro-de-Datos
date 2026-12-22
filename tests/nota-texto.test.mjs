@@ -15,6 +15,14 @@ test("títulos, párrafos, citas, rayas y código, cada uno con su línea", () =
   assert.equal(plano(b[1].piezas), "uno\ndos");
   assert.equal(b[4].texto, "## no");
 });
+test("un título guarda sus # si son parte de una palabra; una línea larguísima no traba la web", () => {
+  assert.equal(plano(leerNota("## C#")[0].piezas), "C#");
+  assert.equal(plano(leerNota("## Plan ##")[0].piezas), "Plan");
+  assert.equal(f("## C‹›#", "titulo"), "C‹›#");
+  const antes = Date.now();
+  leerNota("# a" + " ".repeat(40000) + "b\n|a|\n|" + "-".repeat(40000) + "x|");
+  assert.ok(Date.now() - antes < 300);
+});
 test("listas: una adentro de otra, casillas y números que no parten en 1", () => {
   const [l, n] = leerNota("- a\n  - b\n  - [x] c\n- [ ] d\n\n3. e\n4. f");
   assert.deepEqual(l.items.map((i) => [plano(i.piezas), i.hecho, i.linea]), [["a", null, 0], ["d", false, 3]]);

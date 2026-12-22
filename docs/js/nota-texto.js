@@ -4,8 +4,17 @@
 import { leerLinea } from "./texto.js";
 
 const ITEM = /^(\s*)(?:([-*•])|(\d+)[.)])\s+(?:\[([ xX])\]\s+)?(.*)$/;
-const TITULO = /^\s*(#{1,6})\s+(.*?)\s*#*$/, CITA = /^\s*>\s?(.*)$/, RAYA = /^\s*([-*_])(?:\s*\1){2,}\s*$/, CERCA = /^\s*```/;
-const FILA = /^\s*\|(.*)\|\s*$/, BAJO_CABEZA = /^\s*\|[\s:|-]*-[\s:|-]*\|\s*$/;
+const TITULO = /^\s*(#{1,6})\s+(.*)$/, CITA = /^\s*>\s?(.*)$/, RAYA = /^\s*([-*_])(?:\s*\1){2,}\s*$/, CERCA = /^\s*```/;
+const FILA = /^\s*\|(.*)\|\s*$/, bajoCabeza = (l) => FILA.test(l) && l.includes("-") && /^[\s:|-]+$/.test(l);
+// «## Plan ##» es «Plan», pero «## C#» es «C#»: los # del final se van solo si hay un espacio antes.
+function textoDeTitulo(l) {
+  const m = TITULO.exec(l);
+  if (!m) return null;
+  const t = m[2].trimEnd();
+  let i = t.length;
+  while (t[i - 1] === "#") i--;
+  return i < t.length && (i === 0 || /\s/.test(t[i - 1])) ? t.slice(0, i).trimEnd() : t;
+}
 const celdas = (l) => FILA.exec(l)[1].split("|").map((c) => leerLinea(c.trim()));
 const enLineas = (t) => String(t ?? "").replace(/\r\n?/g, "\n").split("\n");
 
@@ -28,9 +37,9 @@ export function leerNota(texto) {
       for (i++; i < lineas.length && !CERCA.test(lineas[i]); i++) dentro.push(lineas[i]);
       bloques.push({ tipo: "codigo", texto: dentro.join("\n"), linea });
     } else if (!l.trim()) cerrar();
-    else if ((m = TITULO.exec(l))) { cerrar(); bloques.push({ tipo: "titulo", nivel: m[1].length, piezas: leerLinea(m[2]), linea: i }); }
+    else if ((m = TITULO.exec(l))) { cerrar(); bloques.push({ tipo: "titulo", nivel: m[1].length, piezas: leerLinea(textoDeTitulo(l)), linea: i }); }
     else if (RAYA.test(l)) { cerrar(); bloques.push({ tipo: "raya", linea: i }); }
-    else if (FILA.test(l) && BAJO_CABEZA.test(lineas[i + 1] ?? "")) {
+    else if (FILA.test(l) && bajoCabeza(lineas[i + 1] ?? "")) {
       cerrar();
       const linea = i, cabeza = celdas(l), filas = [];
       for (i += 2; i < lineas.length && FILA.test(lineas[i]); i++) filas.push(celdas(lineas[i]));
@@ -88,7 +97,7 @@ export function darFormato(texto, ini, fin, accion) {
   let numero = 0;
   const nuevas = lineas.map((l) => {
     if (!l.trim() && lineas.length > 1) return l;
-    const sangria = accion === "titulo" ? "" : /^\s*/.exec(l)[0], limpia = TITULO.exec(l)?.[2] ?? ITEM.exec(l)?.[5] ?? l.trim();
+    const sangria = accion === "titulo" ? "" : /^\s*/.exec(l)[0], limpia = textoDeTitulo(l) ?? ITEM.exec(l)?.[5] ?? l.trim();
     return quitar ? sangria + limpia : sangria + (accion === "numerada" ? `${++numero}. ` : PREFIJO[accion]) + limpia;
   });
   const nuevo = nuevas.join("\n");

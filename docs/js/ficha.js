@@ -57,7 +57,8 @@ function marcarAbierta(n) {
 export function refrescarFicha() {
   if (!dialogo?.open) return;
   if (!datos.nodo.has(actual)) return dialogo.close();
-  if (!escribiendoEn(dialogo) && !dialogo.querySelector(".editando")) dibujar();
+  // Una casilla con el foco no es estar escribiendo: se redibuja y el foco vuelve a ella.
+  if ((!escribiendoEn(dialogo) || document.activeElement.type === "checkbox") && !dialogo.querySelector(".editando")) dibujar();
 }
 const cerrar = () => dialogo?.close();
 export const cerrarFicha = cerrar;
@@ -119,9 +120,10 @@ function datosEHistorial(n) {
 function dondeEstaElFoco() {
   const f = document.activeElement;
   if (!dialogo.open || f === dialogo || !dialogo.contains(f)) return null;
-  const prop = f.closest("dd[data-prop]")?.dataset.prop, texto = f.textContent, rotulo = f.ariaLabel;
+  const prop = f.closest("dd[data-prop]")?.dataset.prop, linea = f.closest(".casilla")?.dataset.linea, texto = f.textContent, rotulo = f.ariaLabel;
   return () => {
     if (prop) return dialogo.querySelector(`dd[data-prop="${CSS.escape(prop)}"] :is(button, input)`) ?? dialogo;
+    if (linea) return dialogo.querySelector(`.casilla[data-linea="${linea}"] input`) ?? dialogo;
     const iguales = [...dialogo.querySelectorAll(f.localName)].filter((x) => x.className === f.className);
     return iguales.find((x) => x.textContent === texto && x.ariaLabel === rotulo) ?? iguales[0] ?? dialogo;
   };

@@ -53,7 +53,8 @@ export function cajaDeNotas(n, { lector = false, alTerminar }) {
     const texto = ahora().contenido ?? "";
     caja.classList.remove("editando");
     const marcar = lector ? null : (linea, hecho) => {
-      const nuevo = marcarCasilla(ahora().contenido, linea, hecho);
+      // Si la nota cambió desde que se dibujó, esa línea puede ser otra: se muestra la de ahora y no se marca nada.
+      const nuevo = (ahora().contenido ?? "") === texto ? marcarCasilla(texto, linea, hecho) : null;
       if (nuevo === null) leer(); else cambiar(ahora(), { contenido: nuevo });
     };
     const hoja = el("div", { className: "nota-leida" }, ...(texto.trim() ? dibujarNota(texto, marcar) : [el("p", { className: "vacio", textContent: lector ? "Sin notas" : "Escribe una nota, una idea o un enlace…" })]));
@@ -89,18 +90,25 @@ export function cajaDeNotas(n, { lector = false, alTerminar }) {
       guardado = cuadro.value;
       cambiar(ahora(), { contenido: guardado.trim() ? guardado.trimEnd() : null });
     };
-    const terminar = () => {
-      if (!caja.isConnected || !caja.classList.contains("editando") || document.activeElement === cuadro) return;
+    const terminar = (igual = false) => {
+      if (!caja.isConnected || !caja.classList.contains("editando") || (!igual && caja.contains(document.activeElement))) return;
       leer();
       alTerminar?.();
     };
     cuadro.oninput = crecer;
-    cuadro.onblur = () => {
+    const salir = (e) => {
       guardar();
-      if (document.activeElement === cuadro) return; // se cambió de ventana: al volver sigue escribiendo
+      if (caja.contains(e.relatedTarget) || caja.contains(document.activeElement)) return; // va a la barra, o cambió de ventana
       // Se cierra después del clic que la sacó: si la hoja cambia de alto antes, el toque caería en otra cosa.
       const fin = () => { clearTimeout(espera); document.removeEventListener("click", fin); terminar(); }, espera = setTimeout(fin, 350);
       document.addEventListener("click", fin);
+    };
+    cuadro.onblur = salir;
+    const listo = () => { // la ficha se dibuja de nuevo: el foco va al «Editar» de la nueva
+      const ventana = caja.closest("dialog");
+      guardar();
+      terminar(true);
+      ventana?.querySelector(".editar-notas")?.focus({ preventScroll: true });
     };
     cuadro.onkeydown = (e) => {
       if (e.isComposing) return;
@@ -108,13 +116,24 @@ export function cajaDeNotas(n, { lector = false, alTerminar }) {
       const enter = e.key === "Enter" && !e.shiftKey && !e.ctrlKey && !e.metaKey && cuadro.selectionStart === cuadro.selectionEnd && alEnter(cuadro.value, cuadro.selectionStart);
       if (atajo) formato(atajo);
       else if (enter) poner(enter);
-      else if (e.key === "Escape") { cuadro.blur(); terminar(); caja.querySelector(".editar-notas")?.focus(); } // deja de escribir (queda guardado), no cierra la ficha
+      else if (e.key === "Escape") listo(); // deja de escribir (queda guardado), no cierra la ficha
       else return;
       e.preventDefault(); e.stopPropagation();
     };
-    const barra = el("div", { className: "barra-formato", role: "toolbar", ariaLabel: "Formato", onmousedown: (e) => e.preventDefault() }, // el cuadro no pierde el foco
+    const barra = el("div", { className: "barra-formato", role: "toolbar", ariaLabel: "Formato", onmousedown: (e) => e.preventDefault(), // el cuadro no pierde el foco
+      onkeydown: (e) => { // con teclado: Mayús+Tab llega a la barra y las flechas la recorren
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); return cuadro.focus(); }
+        const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key], botones = [...barra.children], i = botones.indexOf(document.activeElement);
+        if (!paso || i < 0) return;
+        e.preventDefault();
+        const otro = botones[(i + paso + botones.length) % botones.length];
+        botones.forEach((b) => { b.tabIndex = b === otro ? 0 : -1; });
+        otro.focus();
+      } },
       ...BOTONES.map(([accion, texto, titulo]) => el("button", { type: "button", className: "formato-" + accion, textContent: texto, title: titulo, ariaLabel: titulo, tabIndex: -1, onclick: () => formato(accion) })),
-      el("button", { type: "button", className: "listo", textContent: "Listo", tabIndex: -1, onclick: () => { cuadro.blur(); terminar(); } }));
+      el("button", { type: "button", className: "listo", textContent: "Listo", tabIndex: -1, onclick: listo }));
+    barra.firstChild.tabIndex = 0;
+    barra.addEventListener("focusout", salir);
     caja.classList.add("editando");
     caja.replaceChildren(barra, cuadro);
     crecer();
