@@ -3,7 +3,7 @@
 // el chat al costado; en el celular va encima del chat y una tira arriba de él cuenta lo nuevo.
 // Paso 302: sin un plan en curso, la pestaña muestra la lista de todos los planes; al tocar uno se abre aquí mismo.
 // La nota puede traer texto de afuera: todo se pone con textContent, nunca como HTML.
-import { db, el, $ } from "./base.js";
+import { db, el, $, datos } from "./base.js";
 import { pestana, abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
 import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, porTema, porPaso, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
 
@@ -18,6 +18,7 @@ const P = {
   mirando: null,       // la nota del plan que abriste desde la lista
   pedidoLista: 0,
   fallaLista: false,
+  estado: "Cerrado",   // de uno que ya no está en curso: Cerrado o Aprobado
   leido: null,         // seguir(): la nota leída y lo que cambió (null: todavía no se ha mirado)
   turno: null,         // el último mensaje de Agustín
   ocupado: true,       // hay una tarjeta o una respuesta pendiente: sin botones de un toque
@@ -63,7 +64,7 @@ export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar }) {
   if (!ahora) { if (antes) soltar(); return pintar(); }
   const id = ahora.nota?.id ?? null;
   // Un plan nuevo todavía sin nota: se empieza en blanco.
-  if (!id) P.leido = SIN_NOTA;
+  if (!id) { P.leido = SIN_NOTA; P.falla = false; }
   else {
     if (P.leido?.nota && P.leido.nota !== id) P.leido = null; // otra nota: la anterior no se muestra bajo su título
     if (id !== (antes?.nota?.id ?? null) || ultima?.id !== P.respuesta) leerNota();
@@ -83,14 +84,24 @@ async function leerNota() {
   pintar();
 }
 
+// La API da hasta mil filas por vez.
+async function leerMensajes() {
+  const todas = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data, error } = await db.from("martita_mensajes").select("creado, texto, plan:datos->plan, nota:datos->plan_nota->>id, encargado:datos->>encargado, info:datos->encargo_info->>texto")
+      .or("datos->>plan.eq.true,datos->>encargado.not.is.null").order("creado", { ascending: false }).order("id").range(desde, desde + 999);
+    if (error) return { error };
+    todas.push(...data);
+    if (data.length < 1000) return { data: todas };
+  }
+}
 // Todos los planes: sus notas y, de la conversación, cuáles terminaron en un encargo.
 async function traerLista() {
   const n = ++P.pedidoLista;
   const [notas, filas] = await Promise.all([
-    db.from("nodos").select("id, titulo, creado_en, tipos!inner(clave)").eq("tipos.clave", "nota").eq("archivado", false)
+    db.from("nodos").select("id, titulo, creado_en, tipos!inner(clave)").eq("tipos.clave", "nota").eq("archivado", false).eq("owner_id", datos.yo) // sin los que otra persona comparte contigo
       .ilike("titulo", "plan ____-__-__%").order("creado_en", { ascending: false }),
-    db.from("martita_mensajes").select("creado, texto, plan:datos->plan, nota:datos->plan_nota->>id, encargado:datos->>encargado, info:datos->encargo_info->>texto")
-      .or("datos->>plan.eq.true,datos->>encargado.not.is.null").order("creado", { ascending: false }),
+    leerMensajes(),
   ]);
   if (n !== P.pedidoLista) return;
   P.fallaLista = !!(notas.error || filas.error);
@@ -105,8 +116,12 @@ function abrirPlan({ id, titulo }) {
   pintar();
   $("chat-plan").querySelector(".plan-volver")?.focus({ preventScroll: true });
 }
+// Al abrir el cajón se entra de nuevo: la lista, y al día (pudo cambiar con la página dormida).
+export function entrarPlan() {
+  if (P.mirando) dejarPlan(); else if (P.lista) traerLista();
+}
 // De vuelta a la lista: al tocar «Todos los planes» y cada vez que se entra de nuevo.
-export function dejarPlan() {
+function dejarPlan() {
   if (!P.mirando) return;
   const id = P.mirando.id;
   P.mirando = null;
@@ -177,7 +192,7 @@ const VER = {
   documento(plan) {
     const f = faltan(plan);
     const falta = el("div", { className: `plan-falta${f.length ? "" : " nada"}` },
-      el("h4", { textContent: f.length ? `Falta decidir ${f.length}` : P.plan.activo ? "Nada pendiente por ahora" : "Plan cerrado" }), ...(f.length ? [lista(f, true)] : []));
+      el("h4", { textContent: f.length ? `Falta decidir ${f.length}` : P.plan.activo ? "Nada pendiente por ahora" : `Plan ${P.estado.toLowerCase()}` }), ...(f.length ? [lista(f, true)] : []));
     const principal = el("div", { className: "plan-principal" },
       ...(plan.idea ? [el("h4", { textContent: "Idea" }), conNuevo(el("p", { className: "plan-idea", textContent: plan.idea }), "idea")] : []),
       ...grupo("Decidido", de(plan, "decidida")), ...grupo("Descartado", de(plan, "descartada")), ...grupo("Para después", de(plan, "despues")));
@@ -224,7 +239,7 @@ const VER = {
         a.motivo ? el("p", { textContent: a.motivo }) : "", botones, f.length > 1 ? el("p", { className: "plan-despues", textContent: `Después: ${f[1].texto}` }) : ""), clave(a.texto));
     } else {
       ahora = el("div", { className: "plan-ahora e-decidida" }, etiqueta("decidida"),
-        el("p", { className: "plan-grande", textContent: P.plan.activo ? "Nada pendiente por ahora" : "Plan cerrado" }), plan.idea ? el("p", { textContent: plan.idea }) : "");
+        el("p", { className: "plan-grande", textContent: P.plan.activo ? "Nada pendiente por ahora" : `Plan ${P.estado.toLowerCase()}` }), plan.idea ? el("p", { textContent: plan.idea }) : "");
     }
     const decididas = de(plan, "decidida"), fuera = de(plan, "descartada", "despues");
     return el("div", { className: "plan-foco" },
@@ -251,7 +266,7 @@ const alChat = () => { cerrarLado(); P.bajar?.(); };
 function pintar() {
   const caja = $("chat-plan");
   if (!caja) return;
-  const hay = !!P.plan || !!P.lista?.length, plan = leido().plan, f = faltan(plan), activo = !!P.plan?.activo;
+  const hay = !!P.plan || !!P.lista?.length || P.fallaLista, plan = leido().plan, f = faltan(plan), activo = !!P.plan?.activo;
   pestana("chat-plan", { hay, n: activo ? f.length : 0, tono: "aviso", texto: f.length ? `Plan: falta decidir ${f.length}` : P.plan ? "El plan" : "Todos los planes" });
   // En computador se abre sola al activarse el modo; si la pliegas, no vuelve a abrirse.
   if (activo && !P.estaba && !celular.matches) abrirLado("chat-plan");
@@ -259,12 +274,12 @@ function pintar() {
   tira(hay, plan, f, activo);
   if (!hay) { caja.replaceChildren(); P.firma = ""; return; }
   if (!P.plan) return pintarLista(caja);
-  const v = vista(), estado = P.lista?.find((p) => p.id === P.plan.nota?.id)?.aprobado ? "Aprobado" : "Cerrado", cargando = !P.leido && !P.falla, nombre = nombreDe(P.plan.nota?.titulo);
+  const v = vista(), estado = P.estado = P.lista?.find((p) => p.id === P.plan.nota?.id)?.aprobado ? "Aprobado" : "Cerrado", cargando = !P.leido && !P.falla, nombre = nombreDe(P.plan.nota?.titulo);
   const firma = JSON.stringify([v, nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, estado, cargando]);
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
   if (viejo) P.alturas.set(viejo.dataset.vista, viejo.scrollTop);
-  const enfocado = viejo?.contains(document.activeElement);
+  const enfocado = viejo?.contains(document.activeElement), arriba = caja.querySelector(".plan-cabeza")?.contains(document.activeElement) ? document.activeElement.dataset.vista ?? "volver" : null;
   P.firma = firma;
 
   const decididas = de(plan, "decidida").length;
@@ -292,6 +307,7 @@ function pintar() {
   caja.replaceChildren(cabeza, cuerpo, pie);
   cuerpo.scrollTop = P.alturas.get(v) ?? 0;
   if (enfocado) cuerpo.focus({ preventScroll: true });
+  else if (arriba) cabeza.querySelector(arriba === "volver" ? ".plan-volver" : `[data-vista="${arriba}"]`)?.focus({ preventScroll: true });
   // Lo nuevo, a la vista (una vez por cambio).
   const marcaNueva = [...nuevas()].join("|");
   if (marcaNueva && marcaNueva !== P.destacado && ladoAbierto() === "chat-plan") {
@@ -308,7 +324,7 @@ function pintarLista(caja) {
   P.firma = firma;
   const viejo = caja.querySelector(".plan-lista"), arriba = viejo?.parentElement.scrollTop ?? 0;
   const foco = viejo?.contains(document.activeElement) ? document.activeElement.dataset.plan : null;
-  const cuerpo = el("div", { className: "plan-cuerpo" }, el("ul", { className: "plan-lista" }, ...P.lista.map((p) => {
+  const cuerpo = el("div", { className: "plan-cuerpo" }, el("ul", { className: "plan-lista" }, ...(P.lista ?? []).map((p) => {
     const b = el("button", { type: "button", onclick: () => abrirPlan(p) }, el("b", { textContent: nombreDe(p.titulo) }),
       el("span", { className: `plan-estado e-${p.aprobado ? "decidida" : "despues"}` }, el("span", { className: "plan-signo", textContent: p.aprobado ? "✓" : "–", ariaHidden: "true" }), p.aprobado ? "Aprobado" : "Cerrado"),
       el("time", { dateTime: p.fecha, textContent: dia(p.fecha) }));
@@ -316,7 +332,7 @@ function pintarLista(caja) {
     return el("li", {}, b);
   })));
   caja.replaceChildren(el("header", { className: "plan-cabeza" }, el("div", { className: "plan-titulo" }, el("h3", { textContent: "Planes" }),
-    el("p", { textContent: P.fallaLista ? "No pude actualizar la lista" : cuantas(P.lista.length, "plan", "planes") }))), cuerpo,
+    el("p", { textContent: P.fallaLista ? (P.lista ? "No pude actualizar la lista" : "No pude leer tus planes") : cuantas(P.lista.length, "plan", "planes") }))), cuerpo,
     el("footer", { className: "plan-pie solo-celular" }, el("button", { type: "button", className: "pildora plan-al-chat", textContent: "Al chat", onclick: alChat })));
   cuerpo.scrollTop = arriba;
   if (foco) cuerpo.querySelector(`[data-plan="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });

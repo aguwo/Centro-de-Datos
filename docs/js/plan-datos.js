@@ -99,15 +99,15 @@ export function planDe(filas) {
 
 // Paso 302: todos los planes, del más nuevo al más antiguo. notas: { id, titulo, creado_en }; filas: las respuestas en modo
 // plan y los encargos enviados { creado, texto, plan, nota, encargado, info }. Aprobado = de ese plan salió un encargo: el
-// mensaje del envío dice que salieron del modo plan (encargos.mjs del cerebro) o el encargo nombra la nota.
+// mensaje del envío dice que salieron del modo plan (encargos.mjs del cerebro) o, si
+// ya habían salido, es el primer encargo después del plan y nombra su nota. Otro que solo la cita no cuenta.
 const TITULO_PLAN = /^plan (\d{4}-\d{2}-\d{2})(?!\d)/i;
 export function listaDePlanes(notas, filas) {
   const aprobados = new Set();
   let actual = null;
   for (const f of [...filas].sort((a, b) => Date.parse(a.creado) - Date.parse(b.creado))) {
     if (f.encargado) {
-      if (actual && /salimos del modo plan/i.test(f.texto ?? "")) aprobados.add(actual);
-      for (const n of notas) if (f.info?.includes(n.id)) aprobados.add(n.id);
+      if (actual && (/salimos del modo plan/i.test(f.texto ?? "") || f.info?.includes(actual))) aprobados.add(actual);
       actual = null;
     } else if (f.plan === true) actual = f.nota ?? null;
   }

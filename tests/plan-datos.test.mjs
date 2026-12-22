@@ -84,7 +84,8 @@ test("la lista de planes: del más nuevo al más antiguo, y cuáles se aprobaron
     plan("c", "2026-12-22T12:00:00Z"),
     envio("Enviado. Salimos del modo plan.", "2026-12-22T11:30:00Z"), plan(null, "2026-12-22T11:20:00Z"), // un plan que no alcanzó a tener nota: tampoco a «b»
     plan("b", "2026-12-22T11:00:00Z"),
-    envio("Enviado.", "2026-12-21T12:00:00Z", "Ver la nota d."),
+    envio("Enviado.", "2026-12-21T13:00:00Z", "Revisa las notas b y c."), // solo las cita
+    envio("Enviado.", "2026-12-21T12:00:00Z", "Ver la nota d."), plan("nota d", "2026-12-21T11:00:00Z"), // salió del modo y después lo mandó
     envio("Enviado. Salimos del modo plan.", "2026-12-20T12:00:00Z"), plan("a", "2026-12-20T11:00:00Z"),
   ];
   assert.deepEqual(listaDePlanes(notas.map((x) => (x.id === "d" ? { ...x, id: "nota d" } : x)), filas).map((p) => [p.id, p.fecha, p.aprobado]),
