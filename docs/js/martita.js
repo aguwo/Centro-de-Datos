@@ -32,7 +32,7 @@ import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { recibirEncargos, quitarEncargo, encargosVistos, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarLados, pestana } from "./lados.js"; // paso 289
-import { archivosDe } from "./archivos-usados.js";
+import { archivosDe, repartir } from "./archivos-usados.js";
 import { iniciarVoz, dichoEnVivo } from "./voz-panel.js"; // paso 286
 import { tarjetaDe, ultimoDeLaCharla, venceA } from "./tarjetas-datos.js"; // paso 290
 import { dibujarTarjeta } from "./tarjetas.js";
@@ -425,20 +425,36 @@ function mensaje(f, t) {
       el("button", { type: "button", className: "reintentar", textContent: "Reintentar", onclick: () => reintentar(f) }));
   }
   const usados = suyo ? archivosDe(f.datos) : [];
-  const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}${t?.titulo ? " con-tarjeta" : ""}` }, burbuja, usados.length ? pestanitas(usados) : "", pie);
+  const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}${t?.titulo ? " con-tarjeta" : ""}` }, burbuja, usados.length ? pestanitas(usados, f.id) : "", pie);
   x.dataset.estado = f.estado;
   x.dataset.id = f.id;
   x.setAttribute("aria-label", suyo ? "Martita dice" : "Tú dices");
   return x;
 }
-// Paso 289: bajo la respuesta, una pestañita por archivo que usó. Una nota abre su ficha; uno del servidor copia su ruta.
-function pestanitas(usados) {
-  return el("ul", { className: "chat-usados", ariaLabel: "Archivos que usó" }, ...usados.map((a) => {
-    const b = el("button", { type: "button", title: a.detalle, ariaLabel: a.detalle + (a.ruta ? " (copiar la ruta)" : ""), onclick: () => (a.ruta ? copiar(a.ruta) : abrirUsado(a.id)) },
-      icono(a.ruta ? "base" : "libro"), el("span", { textContent: a.nombre }));
-    b.classList.toggle("cambio", a.cambio);
-    return el("li", {}, b);
-  }));
+// Pasos 289 y 291: bajo la respuesta, hablada o escrita, una pestañita por nota o archivo que consultó. Una nota es un enlace:
+// tocarla abre su ficha y Ctrl + clic (o «abrir en otra pestaña») la abre aparte. Un archivo del servidor copia su ruta.
+const desplegados = new Set(); // las respuestas donde abriste «N más»: siguen abiertas al redibujar
+function pestanitas(usados, clave) {
+  const { aLaVista, plegados } = repartir(usados), lista = el("ul", { className: "chat-usados", ariaLabel: "Lo que consultó" });
+  const dibujar = () => {
+    const todo = desplegados.has(clave);
+    lista.replaceChildren(...[...aLaVista, ...(todo ? plegados : [])].map((a) => el("li", {}, pestanita(a))));
+    if (plegados.length) lista.append(el("li", {}, el("button", { type: "button", ariaExpanded: String(todo), textContent: todo ? "Ver menos" : `${plegados.length} más`,
+      title: "Lo que encontró al buscar", onclick: () => { todo ? desplegados.delete(clave) : desplegados.add(clave); dibujar(); lista.lastElementChild.firstElementChild.focus(); } })));
+  };
+  dibujar();
+  return lista;
+}
+function pestanita(a) {
+  const dentro = [icono(a.ruta ? "base" : a.visto ? "lupa" : "libro"), el("span", { textContent: a.nombre })];
+  const x = a.ruta ? el("button", { type: "button", title: a.detalle, ariaLabel: a.detalle + " (copiar la ruta)", onclick: () => copiar(a.ruta) }, ...dentro)
+    : el("a", { href: "#cosa:" + encodeURIComponent(a.id), title: a.detalle, ariaLabel: a.detalle, onclick: (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      abrirUsado(a.id);
+    } }, ...dentro);
+  x.classList.toggle("cambio", a.cambio);
+  return x;
 }
 function abrirUsado(id) {
   if (!datos.nodo.has(id)) return avisar("No la encuentro: puede estar archivada o borrada");
