@@ -4183,7 +4183,10 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .caja-bloque { display: block; width: 100%; height: 0; border: 0; background: transparent; }
 .usa-bloque { display: block; margin-top: var(--espacio-3); font-size: var(--letra-xs); color: var(--suave); }
 /* Paso 306: los bloques programados en una página, sus permisos y su lista en Ajustes. Lo que pregunta la web va fuera del iframe. */
-.aviso-bloque { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); max-height: 60%; overflow: auto; padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: color-mix(in srgb, var(--acento) 8%, transparent); font-size: var(--letra-s); }
+.aviso-bloque { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: color-mix(in srgb, var(--acento) 8%, transparent); font-size: var(--letra-s); }
+/* Con un aviso se desliza el bloque entero: así sus botones nunca quedan escondidos, tampoco en el celular. */
+.cuerpo-pagina > .programado:has(> .aviso-bloque:not([hidden])) { overflow: auto; }
+.cuerpo-pagina > .programado:has(> .aviso-bloque:not([hidden])) > .dibujo-bloque { flex: none; overflow: visible; }
 .aviso-bloque[hidden] { display: none; }
 .aviso-bloque p { flex: 1 0 100%; margin: 0; overflow-wrap: anywhere; }
 .sitios-bloque { flex: 1 0 100%; font-size: var(--letra-xs); }

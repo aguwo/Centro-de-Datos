@@ -93,6 +93,7 @@ vale(!(await adentro(ana, "Pendientes").innerText()).includes("Secreto de Beto")
 vale((await tarjeta(ana, "Pendientes").locator(".aviso-bloque").innerText()).includes("https://a.example.com/dolar"), "el aviso dice qué sitios usa");
 vale(salidas.length === 0 && (await adentro(ana, "Pendientes").innerText()).includes("sin dolar"), "sin permiso no sale nada a internet");
 await ana.screenshot({ path: "/fotos/pc.png" }); await cel.locator(".programado").scrollIntoViewIfNeeded(); await cel.screenshot({ path: "/fotos/celular.png" });
+vale(await tarjeta(cel, "Pendientes").evaluate((x) => { const b = x.querySelector(".aviso-bloque button:last-child"); x.scrollTop = 9999; b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), v = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return v === b; }), "en el celular se alcanza el botón «Apagar» del aviso");
 for (const [p, n] of [[ana, "PC"], [cel, "celular"]]) vale(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se desborda en " + n);
 
 // ---------- 2. Redibujar la página no recarga la caja ----------
@@ -156,14 +157,14 @@ await rest(ANA, "rpc/compartir_bloque", { method: "POST", body: JSON.stringify({
 const beto = await entrar(BETO, PIEZA, { celular: true });
 await espera(async () => { await releer(beto); return beto.evaluate(() => import("/js/bloques-datos.js").then((m) => m.deOtros().length)); }, "Beto lo ve ofrecido");
 await beto.getByRole("button", { name: "Editar página" }).click(); await beto.getByRole("button", { name: "+ Bloque" }).click();
-await beto.getByRole("button", { name: "Programado", exact: true }).click(); await beto.screenshot({ path: "/fotos/galeria-celular.png" });
+await beto.getByRole("button", { name: "Programado", exact: true }).click(); await beto.waitForTimeout(700); await beto.screenshot({ path: "/fotos/galeria-celular.png" });
 vale(await beto.locator(".opcion-forma", { hasText: "Constancia de hábitos" }).count() === 1, "el gráfico de hábitos sigue disponible, para cualquiera");
 await beto.locator(".opcion-forma", { hasText: "Pendientes" }).click(); await beto.getByRole("button", { name: "Agregar a la página" }).click(); await beto.getByRole("button", { name: "Listo" }).click();
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Revisarlo" }).waitFor();
 vale(await beto.locator("iframe").count() === 0, "no corre nada antes de que Beto acepte");
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Revisarlo" }).click();
 vale(!(await beto.locator(".permiso-bloque input").evaluateAll((xs) => xs.some((x) => x.checked))), "no hereda ningún permiso");
-await beto.screenshot({ path: "/fotos/revisar-celular.png" });
+await beto.waitForTimeout(700); await beto.screenshot({ path: "/fotos/revisar-celular.png" });
 await beto.locator(".permiso-bloque input").first().check(); await beto.locator(".botones-bloque").getByRole("button", { name: "Guardar" }).click();
 await dice(beto, "Pendientes", "Secreto de Beto");
 vale(!(await adentro(beto, "Pendientes").innerText()).includes("Comprar pan"), "con la sesión de Beto: no ve lo privado de Ana");

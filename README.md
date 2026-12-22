@@ -59,6 +59,10 @@ widgets.js       las ventanas como piezas y cómo se arma un apartado con sus co
 bloques.js       los bloques de un apartado: se ve uno a la vez, con un selector de tarjetas
 editar.js        editar un apartado: mover, quitar y agregar piezas; se guarda en tu cuenta
 secciones.js     las vistas por carpeta, armadas por secciones
+caja.js          la caja aislada donde corre un bloque programado (con caja-marco.js y caja-reglas.js)
+manifiesto.js    qué puede pedir un bloque programado (el MCP usa una copia idéntica)
+programados.js   el marco de un bloque programado: abrirlo, cerrarlo y preguntar permisos
+bloques-datos.js, bloques-servicios.js, bloques-panel.js   sus permisos y versiones, lo que la web hace por él y sus ventanas
 formas.js        cómo se ve cada categoría (la «apariencia» de su tipo)
 ficha.js         la ficha de cualquier cosa: la ventana grande con sus datos y conexiones
 panel.js         el formulario para crear o editar, y las propiedades de los tipos
@@ -112,6 +116,7 @@ version.js       el número de versión de la web (se ve en Ajustes)
 npm test                                                   # agente MCP, web y panel del servidor, con datos falsos
 DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuenta ve y toca solo lo suyo
 npm run test:caja   # los bloques programados no se escapan de su caja (tres navegadores, con Docker)
+npm run test:bloques # de punta a punta: una IA crea un bloque por MCP y la web lo muestra (Docker, base temporal)
 ```
 
 - **`npm test`** necesita Node 22.18 o más nuevo, que entienda TypeScript. En el servidor se corre con la imagen oficial: `docker run --rm -v "$PWD":/app:ro -w /app node:22.22-alpine npm test`.
