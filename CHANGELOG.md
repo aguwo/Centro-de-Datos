@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 289, desde el 8 de diciembre de 2026.
+Pasos 242 a 290, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.48 · 22 de diciembre de 2026 · Encargos y comandos en tarjetas, y la voz y el chat por fin iguales
+
+- Martita: cada **encargo a Claude Code** y cada **comando** se ve en una tarjeta con título («Servidor - modificación de…»), sesión, resumen y estado, y el detalle plegado. Nada de código suelto. La tarjeta de un encargo es una sola y va cambiando: espera tu «sí», en curso, terminado.
+- **Voz y chat, lo mismo**: lo que hablas aparece al tiro en el chat, con la misma forma que lo escrito. El panel de voz deja de repetirlo: queda con el estado, los controles y la cuenta para tu «sí».
+- Un comando que espera tu «sí» se ve siempre entero. Los botones dicen a qué pregunta contestan, así un aviso de otro encargo que terminó no se queda con tu «sí» (pueden correr hasta cinco a la vez).
+- Nuevos: `tarjetas.js`, `tarjetas-datos.js`. Sin SQL. El título, el resumen y los encargos largos necesitan el cerebro (rama `tarjetas-y-simultaneos`) andando; con el de antes, la tarjeta sale con lo que haya.
 
 ### v0.13.47 · 22 de diciembre de 2026 · Encargos y avisos a un lado del chat, y los archivos que usó Martita
 

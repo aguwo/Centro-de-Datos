@@ -1,0 +1,116 @@
+// Paso 290: qué mensajes de Martita se ven como tarjeta (encargos a Claude Code y comandos en el servidor) y qué dice cada
+// una: título, sesión, resumen, estado y los detalles que se despliegan. La misma en el chat, por voz y en la pestaña
+// Encargos. Un encargo tiene UNA tarjeta de propuesta que va cambiando de estado, y otra con su resultado al terminar.
+// Funciones puras, con pruebas (tests/tarjetas.test.mjs); las dibuja tarjetas.js.
+import { botonesDe } from "./aprobar.js";
+import { ESTADOS, limpio } from "./encargos-datos.js";
+
+const corto = (t, max) => {
+  const x = String(t ?? "").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim();
+  return x.length <= max ? x : `${x.slice(0, max).replace(/\s+\S*$/, "")}…`;
+};
+// Los encargos de antes no traen título ni resumen: salen de su sesión («web.menu» → «Web - menu») y de lo que se pidió.
+export function tituloDeEncargo({ titulo, sesion }) {
+  if (titulo) return titulo;
+  const [area, tema] = String(sesion ?? "").split(".");
+  return tema ? `${area.charAt(0).toUpperCase()}${area.slice(1)} - ${tema.replaceAll("-", " ")}` : "Encargo a Claude Code";
+}
+export const resumenDeEncargo = (e) => e.resumen || corto(e.texto, 160) || "No quedó guardado qué se pidió.";
+
+// El primer párrafo cuenta el resultado; lo demás se despliega.
+export function resumenDeResultado(texto) {
+  const t = String(texto ?? "").trim(), resumen = corto(t.split(/\n\s*\n|\n(?=\s*[-*•\d])/)[0], 220);
+  return { resumen, hayMas: corto(t, Infinity) !== resumen };
+}
+
+// Lo que se propuso en un mensaje, venga del chat o de la voz, con la misma forma.
+export function propuestaDe(f) {
+  const { encargo: c, encargo_voz: v } = f?.datos ?? {};
+  if (f?.autor !== "martita" || !(c || v)) return null;
+  return { id: c?.id ?? v?.id ?? null, texto: c?.encargo ?? v?.texto ?? "", sesion: (c ?? v).sesion ?? "", titulo: (c ?? v).titulo, resumen: (c ?? v).resumen,
+    sigue: (c ?? v).sigue, voz: !c, vence: v?.vence };
+}
+// El mensaje que espera tu respuesta: el último, saltándose los avisos de otros encargos que terminaron entremedio.
+export function ultimoDeLaCharla(filas) {
+  for (let i = filas.length - 1; i >= 0; i--) if (!filas[i].datos?.encargo_listo) return filas[i];
+  return null;
+}
+const espera = (f, ahora) => { const p = propuestaDe(f); return p?.voz ? ahora < p.vence : !!botonesDe(f, ahora); };
+// Cuándo deja de esperar (para redibujar justo ahí), o null.
+export function venceA(f, ahora = Date.now()) {
+  if (!f || !(propuestaDe(f) || f.datos?.comando) || !espera(f, ahora)) return null;
+  return propuestaDe(f)?.voz ? f.datos.encargo_voz.vence : Date.parse(f.creado) + 10 * 60e3;
+}
+
+const COMANDOS = {
+  espera: ESTADOS.espera, contestando: { nombre: "Un momento…", tono: "acento" }, listo: { nombre: "Hecho", tono: "bien" },
+  fallo: { nombre: "Falló", tono: "alerta" }, no: { nombre: "No se corrió", tono: "suave" }, repetida: { nombre: "Sigue más abajo", tono: "suave" },
+};
+const ENCARGOS = { ...ESTADOS, contestando: COMANDOS.contestando, no: { nombre: "No se mandó", tono: "suave" }, cancelado: { nombre: "Cancelado", tono: "suave" } };
+
+// filas: la conversación, de lo más viejo a lo más nuevo; encargos: los de encargosDe (envíos y resultados).
+// Devuelve la tarjeta de ese mensaje, { texto } si es un mensaje corriente que va más corto, o null si va tal cual.
+export function tarjetaDe(f, filas, encargos = [], ahora = Date.now()) {
+  if (f?.autor !== "martita") return null;
+  const d = f.datos ?? {};
+  if (d.encargo_listo) return resultado(f, encargos);
+  if (d.comando) return comando(f, filas, ahora);
+  if (d.ejecutado) return ejecutado(f);
+  const p = propuestaDe(f);
+  if (!p) return null;
+  const aqui = filas.indexOf(f);
+  // Te la volvió a preguntar: la tarjeta ya está más arriba; aquí basta lo que dijo.
+  if (p.id && filas.some((x, i) => i < aqui && propuestaDe(x)?.id === p.id)) return { texto: f.texto.split("\n\n")[0] };
+  const activo = ultimoDeLaCharla(filas), suya = (x) => (p.id ? propuestaDe(x)?.id === p.id : x === f);
+  const mandado = encargos.find((e) => (p.id ? e.id === p.id : e.desde && e.desde >= f.creado && e.texto === p.texto && e.sesion === p.sesion));
+  const deId = (clave) => p.id && filas.some((x) => x.datos?.[clave] === p.id);
+  const estado = mandado ? mandado.estado : deId("encargo_cancelado") ? "cancelado" : deId("encargo_fallo") ? "no"
+    : suya(activo) && espera(activo, ahora) ? "espera" : contestando(filas, suya, ahora) ? "contestando" : "no";
+  return {
+    tipo: "encargo", titulo: tituloDeEncargo(p), sesion: p.sesion, sigue: p.sigue, ...ENCARGOS[estado], estado, resumen: resumenDeEncargo(p),
+    detalles: [{ nombre: "Encargo completo", texto: p.texto }],
+    ...(estado === "espera" && (p.voz ? { nota: "Dile «sí» o «no» en voz alta." } : { botones: botonesDe(activo, ahora)?.botones, propuesta: activo.id, ...conBoton(filas, activo) })),
+  };
+}
+// Llegó el aviso de otro encargo después: un «sí» escrito contestaría ese aviso.
+const conBoton = (filas, activo) => (filas.at(-1) === activo ? {} : { nota: "Después de esto terminó otro encargo: contesta con el botón." });
+// Tu respuesta va en camino: lo último es tuyo, justo después de la propuesta, y ella todavía no contesta.
+function contestando(filas, suya, ahora) {
+  const charla = filas.filter((x) => !x.datos?.encargo_listo), u = charla.at(-1);
+  return u?.autor === "agustin" && suya(charla.at(-2))
+    // Un comando puede tardar diez minutos. Lo hablado se guarda ya «listo», y ella contesta en segundos.
+    && ahora - Date.parse(u.creado) < (["pendiente", "procesando"].includes(u.estado) ? 11 * 60e3 : u.canal === "voz" && u.estado === "listo" ? 30e3 : 0);
+}
+function resultado(f, encargos) {
+  const d = f.datos, e = encargos.find((x) => x.id === d.encargo_listo) ?? {}, texto = limpio(f.texto), { resumen, hayMas } = resumenDeResultado(texto);
+  const estado = e.estado === "fallo" || d.ok === false ? "fallo" : "listo";
+  return { tipo: "encargo", titulo: tituloDeEncargo({ ...d.encargo_info, ...(e.titulo && { titulo: e.titulo }) }), sesion: d.encargo_info?.sesion ?? "", ...ENCARGOS[estado], estado, resumen,
+    detalles: hayMas ? [{ nombre: "Resultado completo", texto, formato: true }] : [] };
+}
+
+// ---------- Comandos en el servidor ----------
+// El título sale del comando mismo (nunca de lo que diga Martita): solo si es ENTERO una de estas formas.
+export function tituloDeComando(c) {
+  const reinicia = /^systemctl restart ([A-Za-z0-9][\w@.-]*)$/.exec(c), instala = /^apt-get install -y --no-remove ([a-z0-9+. -]+)$/.exec(c);
+  return reinicia ? `Servidor - reiniciar ${reinicia[1]}` : instala ? `Servidor - instalar ${instala[1]}` : "Servidor - comando de administrador";
+}
+function comando(f, filas, ahora) {
+  const c = f.datos.comando, texto = c.comando, despues = filas.slice(filas.indexOf(f) + 1);
+  const cerro = despues.find((x) => x.datos?.ejecutado === texto || x.datos?.comando?.comando === texto);
+  const activo = ultimoDeLaCharla(filas) === f && espera(f, ahora);
+  const estado = cerro?.datos.ejecutado ? ejecutado(cerro).estado : cerro ? "repetida" : activo ? "espera" : contestando(filas, (x) => x === f, ahora) ? "contestando" : "no";
+  const segunda = c.nivel === "instalar" && c.paso === 2;
+  return { tipo: "comando", titulo: tituloDeComando(texto), ...COMANDOS[estado], estado,
+    resumen: cerro?.datos.ejecutado ? "Lo aprobaste y corrió; el resultado está más abajo." : estado !== "espera" ? "Corre como administrador en el servidor."
+      : segunda ? `Segunda vez: instalar puede romper el servidor. Si estás seguro, escribe «instalar ${c.paquetes}».`
+      : c.nivel === "instalar" ? "Instala programas en el servidor. Te lo pregunto dos veces." : "Corre como administrador. Léelo bien antes de decir que sí.",
+    // Mientras espera tu «sí» el comando se ve siempre: es lo que apruebas.
+    detalles: [{ nombre: "Comando", codigo: texto, fijo: estado === "espera" }],
+    ...(estado === "espera" && { botones: botonesDe(f, ahora).botones, propuesta: f.id, ...conBoton(filas, f) }) };
+}
+function ejecutado(f) {
+  const [, dice, salida] = /^([^\n]*)\n```\n([\s\S]*)\n```\s*$/.exec(f.texto) ?? [null, f.texto, ""];
+  const estado = /^(Falló|No pude)/.test(f.texto) ? "fallo" : "listo";
+  return { tipo: "comando", titulo: tituloDeComando(f.datos.ejecutado), ...COMANDOS[estado], estado, resumen: dice === "Hecho." ? "Terminó sin errores." : dice,
+    detalles: [...(salida && salida !== "(sin salida)" ? [{ nombre: "Lo que respondió", codigo: salida }] : []), { nombre: "Comando", codigo: f.datos.ejecutado }] };
+}

@@ -30,10 +30,12 @@ import { conectarServidor, enLinea } from "./servidor.js";
 import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
-import { recibirEncargos, quitarEncargo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
+import { recibirEncargos, quitarEncargo, encargosVistos, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarLados, pestana } from "./lados.js"; // paso 289
 import { archivosDe } from "./archivos-usados.js";
-import { iniciarVoz } from "./voz-panel.js"; // paso 286
+import { iniciarVoz, dichoEnVivo } from "./voz-panel.js"; // paso 286
+import { tarjetaDe, ultimoDeLaCharla, venceA } from "./tarjetas-datos.js"; // paso 290
+import { dibujarTarjeta } from "./tarjetas.js";
 import { clavesPorVencer } from "./claves-vencen.js";
 import { vencimientosDeBoveda } from "./boveda.js"; // paso 285
 import { hoyTexto } from "./fechas.js";
@@ -77,7 +79,7 @@ function mirar(boton = document.querySelector(".dock .martita")) {
   if (abierto()) { dibujarAvisos(); pintarEncargos(); }
 }
 document.addEventListener("datos", () => mirar());
-setInterval(() => mirar(), 60_000);
+setInterval(() => { mirar(); if (abierto()) dibujarMensajes(); }, 60_000);
 
 // ---------- El chat: los datos ----------
 const CONVERSACION = "principal"; // la misma de la consola: una sola conversación con Martita
@@ -99,8 +101,8 @@ function esperando() {
 }
 
 // Paso 287: los encargos a Claude Code, en su pestaña lateral (encargos.js, lados.js).
-const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ordenados().at(-1), bloques); };
-const refrescarEncargos = () => traerEncargos(() => C.conectado).then(() => { if (abierto()) pintarEncargos(); });
+const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ultimoDeLaCharla(ordenados()), bloques); };
+const refrescarEncargos = () => traerEncargos(() => C.conectado).then(() => { if (abierto()) { pintarEncargos(); dibujarMensajes(); } });
 
 // Lo que llega (de la base, del tiempo real o de lo que acabas de escribir) se junta por id.
 function recibir(filas) {
@@ -201,11 +203,13 @@ function marcarVisto(siempre) {
 }
 
 // ---------- Escribir ----------
-async function enviar(texto) {
+// propuesta: el id del mensaje que contesta un botón (paso 290): con varios encargos a la vez, el aviso de otro puede haber
+// quedado en medio, y así el «sí» llega a la que tocaste.
+async function enviar(texto, propuesta) {
   texto = texto.trim();
   if (!texto) return;
-  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto };
-  recibir([{ ...fila, estado: "pendiente", error: null, datos: {}, responde_a: null, creado: new Date().toISOString(), local: true }]);
+  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...(propuesta && { datos: { propuesta } }) };
+  recibir([{ datos: {}, ...fila, estado: "pendiente", error: null, responde_a: null, creado: new Date().toISOString(), local: true }]);
   bajar(true);
   const { error } = await db.from("martita_mensajes").insert(fila);
   if (error) recibir([{ id: fila.id, estado: "error", error: `No se envió: ${error.message}`, local: true }]);
@@ -218,7 +222,7 @@ async function reintentar(f) {
     const { error } = await db.from("martita_mensajes").delete().eq("id", f.id);
     if (error) { avisar(`No pude reintentar: ${error.message}`); return traer(); }
   }
-  enviar(f.texto);
+  enviar(f.texto, f.datos?.propuesta);
 }
 
 // ---------- El cajón ----------
@@ -227,6 +231,7 @@ export function iniciarMartita() {
   pintarCabeza();
   iniciarLados();
   iniciarVoz(); // paso 286: el micrófono y su panel
+  document.addEventListener("voz-dice", () => { if (abierto()) dibujarMensajes(); }); // paso 290: lo hablado se ve aquí, no en el panel
   document.addEventListener("asistente", pintarCabeza); // paso 145: su nombre y su logo
   const form = $("chat-form"), campo = $("chat-texto"), boton = form.querySelector(".enviar");
   boton.replaceChildren(icono("flecha"));
@@ -333,7 +338,12 @@ function soloDelDueno() {
     el("button", { type: "button", className: "pildora", textContent: "Conectar tu IA", onclick: () => { cajon("martita", false); ir("ajustes"); } }));
 }
 
-let esperaCarga;
+// Paso 290: lo que se acaba de decir por voz se ve al tiro en el chat; cuando llega su mensaje guardado, toma su lugar.
+function hablado(filas) {
+  const ultimas = filas.filter((f) => f.canal === "voz").slice(-6);
+  return dichoEnVivo().filter((v) => !ultimas.some((f) => f.autor === v.autor && f.texto.trim() === v.texto.trim()));
+}
+let esperaCarga, vence;
 function dibujarMensajes() {
   const lista = $("chat-mensajes");
   if (!lista) return;
@@ -353,14 +363,24 @@ function dibujarMensajes() {
   else if (!C.cargado) hijos.push(pieza("cargando", "", () => cargando("Trayendo la conversación…"))); // paso 238: el logo del asistente
   else if (!C.filas.size) hijos.push(pieza("vacio", "", vacio));
   if (C.hayMas) hijos.push(pieza("mas", "", () => el("button", { type: "button", className: "chat-mas", textContent: "Ver mensajes anteriores", onclick: anteriores })));
+  const filas = ordenados(), encargos = encargosVistos();
   let dia = "";
-  for (const f of ordenados()) {
+  for (const f of filas) {
     const d = new Date(f.creado).toLocaleDateString("sv-SE");
     if (d !== dia) { dia = d; hijos.push(pieza("dia-" + d, nombreDelDia(d), () => el("p", { className: "chat-dia", textContent: nombreDelDia(d) }))); }
-    hijos.push(pieza(f.id, firma(f), () => mensaje(f)));
+    const t = tarjetaDe(f, filas, encargos);
+    const era = elementos.has(f.id) || !elementos.has(`hablado-${f.autor}-${f.texto.trim()}`); // si ya se veía (hablado), no vuelve a entrar
+    const x = pieza(f.id, firma(f, t), () => mensaje(f, t));
+    if (!era) x.classList.add("sin-entrada");
+    hijos.push(x);
   }
-  // Pasos 225 y 271: Martita espera tu «sí» (borrar, un comando o un encargo): bajo su pregunta, los botones (aprobar.js).
-  const ultimo = ordenados().at(-1), pide = botonesDe(ultimo);
+  for (const v of hablado(filas)) hijos.push(pieza(`hablado-${v.autor}-${v.texto.trim()}`, "", () => el("article", { className: `chat-msg ${v.autor === "martita" ? "de-martita" : "mio"}` }, el("div", { className: "burbuja", textContent: v.texto }))));
+  // Una tarjeta que espera deja de esperar sola, justo al vencer.
+  clearTimeout(vence);
+  const hasta = venceA(ultimoDeLaCharla(filas));
+  if (hasta) vence = setTimeout(() => { if (abierto()) dibujarMensajes(); }, hasta - Date.now() + 100);
+  // Paso 225: Martita espera tu «sí» para borrar: bajo su pregunta, los botones. Los de comandos y encargos van en su tarjeta.
+  const ultimo = filas.at(-1), pide = ultimo?.datos?.comando || ultimo?.datos?.encargo ? null : botonesDe(ultimo);
   if (pide) {
     hijos.push(pieza("confirmar-" + ultimo.id, "", () => el("div", { className: "chat-confirmar", role: "group", ariaLabel: pide.pregunta },
       ...pide.botones.map((b) => el("button", { type: "button", className: b.peligro ? "peligro" : "", textContent: b.texto, onclick: () => enviar(b.manda) })))));
@@ -384,12 +404,13 @@ function dibujarMensajes() {
   else if (lista.lastElementChild !== antes) $("chat-bajar").hidden = false;
 }
 
-const firma = (f) => [f.estado, f.texto, f.error, f.local, f.canal, f.datos?.herramientas?.length ?? 0].join("|");
+const firma = (f, t) => [f.estado, f.texto, f.error, f.local, f.canal, f.datos?.herramientas?.length ?? 0, t ? JSON.stringify(t) : ""].join("|");
 
-function mensaje(f) {
+function mensaje(f, t) {
   const suyo = f.autor === "martita";
-  const burbuja = el("div", { className: "burbuja" });
-  if (suyo) burbuja.append(...bloques(f.texto));
+  const burbuja = t?.titulo ? dibujarTarjeta(t, { clave: f.id, bloques, enviar }) : el("div", { className: "burbuja" });
+  if (t?.titulo) { /* la tarjeta ya lo dice todo */ }
+  else if (suyo) burbuja.append(...bloques(t?.texto ?? f.texto));
   else burbuja.textContent = f.texto; // lo tuyo, tal cual lo escribiste
   const pie = el("div", { className: "chat-pie" }, el("time", { dateTime: f.creado, textContent: new Date(f.creado).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) }));
   if (f.canal && f.canal !== "web") pie.append(el("span", { textContent: "por " + (PUERTAS[f.canal] ?? f.canal) }));
@@ -397,14 +418,14 @@ function mensaje(f) {
     const hizo = herramientas(f.datos);
     if (hizo) pie.append(el("span", { className: "hizo" + (f.datos?.borrados?.length ? " borro" : ""), textContent: hizo, title: detalle(f.datos) }));
     if (!f.local) pie.append(botonDeVoz(f));
-    pie.append(el("button", { type: "button", className: "copiar", textContent: "Copiar", ariaLabel: "Copiar la respuesta", onclick: () => copiar(f.texto) }));
+    pie.append(el("button", { type: "button", className: "copiar", textContent: "Copiar", ariaLabel: "Copiar la respuesta", onclick: () => copiar(t?.titulo ? [t.titulo, t.resumen, ...t.detalles.map((d) => d.texto ?? d.codigo)].join("\n\n") : f.texto) }));
   }
   if (f.estado === "error") {
     pie.append(el("span", { className: "fallo", textContent: f.error || "Martita no pudo responder" }),
       el("button", { type: "button", className: "reintentar", textContent: "Reintentar", onclick: () => reintentar(f) }));
   }
   const usados = suyo ? archivosDe(f.datos) : [];
-  const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}` }, burbuja, usados.length ? pestanitas(usados) : "", pie);
+  const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}${t?.titulo ? " con-tarjeta" : ""}` }, burbuja, usados.length ? pestanitas(usados) : "", pie);
   x.dataset.estado = f.estado;
   x.dataset.id = f.id;
   x.setAttribute("aria-label", suyo ? "Martita dice" : "Tú dices");
