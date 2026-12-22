@@ -32,6 +32,7 @@ import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { recibirEncargos, quitarEncargo, encargosVistos, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarLados, pestana } from "./lados.js"; // paso 289
+import { iniciarPlan, actualizarPlan, olvidarPlan } from "./plan.js"; // paso 298
 import { archivosDe } from "./archivos-usados.js";
 import { notasUsadas } from "./notas-usadas.js"; // paso 292
 import { iniciarVoz, dichoEnVivo } from "./voz-panel.js"; // paso 286
@@ -80,7 +81,7 @@ function mirar(boton = document.querySelector(".dock .martita")) {
   if (abierto()) { dibujarAvisos(); pintarEncargos(); }
 }
 document.addEventListener("datos", () => mirar());
-setInterval(() => { mirar(); if (abierto()) dibujarMensajes(); }, 60_000);
+setInterval(() => { mirar(); if (abierto()) { dibujarMensajes(); pintarPlan(); } }, 60_000);
 
 // ---------- El chat: los datos ----------
 const CONVERSACION = "principal"; // la misma de la consola: una sola conversación con Martita
@@ -168,6 +169,7 @@ function desconectar() {
   elementos.clear();
   olvidarVoz();
   olvidarEncargos();
+  olvidarPlan();
   $("chat-mensajes")?.replaceChildren();
   vigilarEspera();
 }
@@ -231,6 +233,7 @@ async function reintentar(f) {
 export function iniciarMartita() {
   pintarCabeza();
   iniciarLados();
+  iniciarPlan(); // paso 298
   iniciarVoz(); // paso 286: el micrófono y su panel
   document.addEventListener("voz-dice", () => { if (abierto()) dibujarMensajes(); }); // paso 290: lo hablado se ve aquí, no en el panel
   document.addEventListener("asistente", pintarCabeza); // paso 145: su nombre y su logo
@@ -279,14 +282,23 @@ export function alAbrirMartita() {
   }
   dibujarAvisos();
   pintarEncargos();
+  pintarPlan();
   dibujarMensajes();
   bajar();
   marcarVisto();
   if (sesion.dueno !== false && matchMedia("(hover: hover)").matches) $("chat-texto").focus({ preventScroll: true }); // en el teléfono no: abriría el teclado
 }
 
+// Paso 298: la ventana del plan (plan.js). Con una tarjeta o una respuesta pendiente no ofrece botones de un toque.
+function pintarPlan() {
+  if (!C.conectado || sesion.dueno === false || !C.cargado) return;
+  const filas = ordenados(), ultimo = ultimoDeLaCharla(filas), pide = botonesDe(ultimo);
+  actualizarPlan({ filas, enviar, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
+    ocupado: !!(pide || venceA(ultimo) || esperando().length) });
+}
 function alCambiar() {
   vigilarEspera();
+  pintarPlan();
   if (abierto()) { dibujarMensajes(); marcarVisto(); }
   mirar();
 }

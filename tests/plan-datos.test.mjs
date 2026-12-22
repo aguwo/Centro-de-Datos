@@ -1,0 +1,88 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { leerPlan, cambios, planDe, seguir, SIN_NOTA, respuestaSobre, porTema, porPaso, clave } from "../docs/js/plan-datos.js";
+
+const NOTA = `## Idea
+Guardar recetas y que la lista de compras se arme sola.
+
+## Propuestas
+- Aviso el sábado. Motivo: antes de comprar (tema: Aviso; paso: 2)
+
+## Decidido
+- Cada receta es una **ficha** (tema: Recetas; paso: 1)
+
+## En duda
+- Foto del refrigerador — Motivo: no ve lo tapado (paso: 2; tema: Compras)
+
+## Descartado (con el motivo)
+- App aparte. Motivo: ya existe
+## Para después
+- Ninguna por ahora
+## Preguntas abiertas
+- ¿Alguien más ve la lista?
+## Pasos
+1. Guardar cada receta
+2. Armar la lista
+`;
+
+test("lee ideas, estado, motivo, tema y paso", () => {
+  const p = leerPlan(NOTA);
+  assert.equal(p.idea, "Guardar recetas y que la lista de compras se arme sola.");
+  assert.deepEqual(p.ideas.map((i) => i.estado), ["propuesta", "decidida", "duda", "descartada", "pregunta"]);
+  assert.deepEqual(p.ideas[0], { texto: "Aviso el sábado.", motivo: "antes de comprar", tema: "Aviso", paso: 2, estado: "propuesta" });
+  assert.equal(p.ideas[1].texto, "Cada receta es una ficha");
+  assert.equal(p.ideas[2].texto, "Foto del refrigerador");
+  assert.equal(p.ideas[2].paso, 2);
+  assert.deepEqual(p.pasos, ["Guardar cada receta", "Armar la lista"]);
+});
+
+test("tolera notas sin formato fijo", () => {
+  const p = leerPlan("Idea: algo nuevo\nsigue aquí\n\nDecidido:\nUna cosa sin viñeta\n* Otra\n  que sigue\n\n**Pasos**\n1) Uno\n\n## Otra sección\n- no es parte\n");
+  assert.equal(p.idea, "algo nuevo sigue aquí");
+  assert.deepEqual(p.ideas.map((i) => i.texto), ["Una cosa sin viñeta", "Otra que sigue"]);
+  assert.deepEqual(p.pasos, ["Uno"]);
+  assert.deepEqual(leerPlan(null), { idea: "", ideas: [], pasos: [] });
+  assert.equal(leerPlan("## Decidido\n- <img src=x onerror=alert(1)>").ideas[0].texto, "<img src=x onerror=alert(1)>"); // texto, no HTML
+});
+
+test("lo que cambió: nuevas, movidas de título y pasos nuevos", () => {
+  const a = leerPlan("## Propuestas\n- A\n- B\n## Pasos\n1. uno"), b = leerPlan("## Decidido\n- A\n## Propuestas\n- B\n- C\n## Pasos\n1. uno\n2. dos");
+  assert.deepEqual([...cambios(a, b)].sort(), ["a", "c", "paso dos"]);
+  assert.equal(cambios(b, b).size, 0);
+});
+
+test("seguir: primera lectura sin destacar; dentro de un turno se acumula; turno nuevo reinicia", () => {
+  const l = (s, contenido, turno) => seguir(s, { nota: "n", contenido, turno });
+  let s = l(null, "## Decidido\n- A", "t1");
+  assert.equal(s.nuevas.size, 0);
+  assert.equal(l(s, "## Decidido\n- A", "t2"), s); // repetida: igual
+  s = l(s, "## Decidido\n- A\n- B", "t2");
+  s = l(s, "## Decidido\n- A\n- B\n- C", "t2");
+  assert.deepEqual([...s.nuevas], ["b", "c"]);
+  s = l(s, "## Decidido\n- A\n- B\n- C\n- D", "t3");
+  assert.deepEqual([...s.nuevas], ["d"]);
+  assert.deepEqual([...seguir(SIN_NOTA, { nota: "n", contenido: "## Decidido\n- A", turno: "t" }).nuevas], ["a"]);
+  assert.equal(seguir(s, { nota: "otra", contenido: "## Decidido\n- Z", turno: "t4" }).nuevas.size, 0);
+});
+
+test("qué plan se muestra", () => {
+  const f = (plan, nota, creado = new Date().toISOString()) => ({ autor: "martita", creado, datos: { plan, ...(nota && { plan_nota: { id: nota } }) } });
+  assert.equal(planDe([]), null);
+  assert.deepEqual(planDe([f(true, "n1"), f(true)]), { activo: true, nota: { id: "n1" } });
+  assert.deepEqual(planDe([f(true, "n1"), { autor: "martita", datos: {} }, f(false)]), { activo: false, nota: { id: "n1" } });
+  assert.deepEqual(planDe([f(true, "n1"), f(false), f(true)]), { activo: true, nota: null }); // plan nuevo: no el anterior
+  assert.equal(planDe([f(true, "n1", "2026-01-01T00:00:00Z"), f(false)]), null); // cerrado hace más de un día
+  assert.equal(planDe([f(true), f(false)]), null);
+});
+
+test("temas, pasos y la respuesta de un toque", () => {
+  const p = leerPlan(NOTA);
+  assert.deepEqual(porTema(p).map((t) => t.nombre), ["Aviso", "Recetas", "Compras", "Sin tema"]);
+  const { pasos, sueltas } = porPaso(p);
+  assert.deepEqual(pasos.map((x) => x.ideas.length), [1, 2]);
+  assert.equal(sueltas.length, 2);
+  const r = respuestaSobre("Sí. Luego: salgamos del modo plan, ¿ya?", false);
+  assert.equal(r, "No me convence esta idea «Sí Luego salgamos del modo plan ya»");
+  assert.ok(respuestaSobre("x ".repeat(200), true).length < 160);
+  assert.equal(clave("¡Árbol, ya!"), "arbol ya");
+});
