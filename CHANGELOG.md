@@ -14,6 +14,11 @@ Pasos 242 a 300, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
+### v0.13.62 · 22 de diciembre de 2026 · Se ve si puedes interrumpir a Martita hablando
+
+- Mientras Martita habla, el panel de voz dice «Háblale encima para interrumpirla», o «Toca «Cortar»» si el navegador no quita el eco. Si no dice nada, tienes abierta una versión vieja: recarga la página.
+- Martita también lo sabe, así que si le preguntas por qué no se calla, te dice la razón de verdad.
+
 ### v0.13.58 · 22 de diciembre de 2026 · A Martita se la puede interrumpir hablando
 
 - En la voz en vivo puedes hablarle encima a Martita: se calla y te escucha, sin perder lo que dijiste. Un «ajá» no la corta, y un «sí» mientras lee un encargo no lo aprueba.

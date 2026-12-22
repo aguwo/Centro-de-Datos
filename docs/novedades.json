@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.62",
+    "fecha": "2026-12-22",
+    "titulo": "Se ve si puedes interrumpir a Martita hablando",
+    "texto": "Mientras Martita habla, el panel de voz dice si puedes hablarle encima o si hay que tocar «Cortar».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.58",
     "fecha": "2026-12-22",
     "titulo": "A Martita se la puede interrumpir hablando",

@@ -1,7 +1,7 @@
 // Paso 286: la voz en vivo sin navegador: qué se manda y cuándo. Lo delicado es «reproducido» y «Cortar».
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { crearVozVivo, rotulo } from "../docs/js/voz-vivo.js";
+import { crearVozVivo, rotulo, ayudaDe } from "../docs/js/voz-vivo.js";
 import { crearTramador, TRAMA } from "../docs/js/voz-micro.js";
 
 function montar(opciones) {
@@ -21,7 +21,7 @@ function montar(opciones) {
 
 test("al abrir despierta y muestra lo que dice el servidor", () => {
   const m = montar();
-  assert.deepEqual(m.enviado, ["despertar"]);
+  assert.deepEqual(m.enviado, ["interrumpible", "despertar"]);
   m.llega({ tipo: "estado", estado: "escuchando" });
   m.llega({ tipo: "oi", texto: "hola" });
   m.llega({ tipo: "dijo", texto: "Hola, Sujeto." });
@@ -131,4 +131,20 @@ test("con un micrófono que quita el eco se manda también mientras ella suena, 
   assert.equal(m.sonando.length, 1);
   m.llega({ tipo: "fin_audio" }); m.sonando.shift()();
   assert.ok(m.enviado.includes("reproducido"));
+});
+
+test("le dice al servidor su versión y si se la puede interrumpir, y la pantalla dice cómo callarla", () => {
+  for (const si of [true, false]) {
+    const enviado = [];
+    const ws = { readyState: 1, send: (d) => enviado.push(JSON.parse(d)), close: () => {} };
+    const voz = crearVozVivo({ abrirSocket: () => ws, parlante: { tocar() {}, parar() {} }, version: "1.2.3" });
+    voz.conectar("t", () => {}, { interrumpible: si });
+    ws.onopen();
+    assert.deepEqual(enviado[0], { tipo: "interrumpible", si, version: "1.2.3" });
+    ws.onmessage({ data: '{"tipo":"estado","estado":"hablando"}' });
+    assert.match(ayudaDe(voz.estado), si ? /Háblale encima/ : /Cortar/);
+    voz.silenciar();
+    assert.match(ayudaDe(voz.estado), /Cortar/, "con el micrófono en silencio no la oiría");
+  }
+  assert.equal(ayudaDe({ fase: "escuchando", interrumpible: true }), "");
 });
