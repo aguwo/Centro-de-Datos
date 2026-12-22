@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 288, desde el 8 de diciembre de 2026.
+Pasos 242 a 289, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.47 · 22 de diciembre de 2026 · Encargos y avisos a un lado del chat, y los archivos que usó Martita
+
+- Martita: **Encargos** y **Avisos** pasan a pestañas a un lado de su cajón, con su número. Al tocarlas se abre su panel al lado (en el teléfono, encima del chat) y al tocarlas de nuevo se pliega.
+- Bajo cada respuesta, una pestañita por archivo que usó: las notas abren su ficha (con el ícono de color si las cambió) y los archivos del servidor copian su ruta. Vale para las respuestas nuevas.
+- Nuevos: `lados.js`, `archivos-usados.js`. Sin SQL. Las pestañitas necesitan el cambio del cerebro (ya en su `main`) andando.
 
 ### v0.13.46 · 22 de diciembre de 2026 · Se acabó el error «JWT expired»
 
