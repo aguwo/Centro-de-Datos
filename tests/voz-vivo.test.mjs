@@ -146,5 +146,6 @@ test("le dice al servidor su versión y si se la puede interrumpir, y la pantall
     voz.silenciar();
     assert.match(ayudaDe(voz.estado), /Cortar/, "con el micrófono en silencio no la oiría");
   }
+  assert.match(ayudaDe({ fase: "avisando", interrumpible: true }), /Háblale encima/);
   assert.equal(ayudaDe({ fase: "escuchando", interrumpible: true }), "");
 });

@@ -99,7 +99,7 @@ export function crearVozVivo({ abrirSocket, parlante, version = "", alCambiar = 
 
 // Paso 304: mientras ella habla, cómo callarla. Si no sale ninguna de las dos, la web abierta es una versión vieja.
 export const ayudaDe = ({ fase, mudo, interrumpible }) => fase === "durmiendo" ? "Toca «Hablar» para seguir."
-  : fase !== "hablando" ? "" : interrumpible && !mudo ? "Háblale encima para interrumpirla." : "Toca «Cortar» para interrumpirla.";
+  : !["hablando", "avisando"].includes(fase) ? "" : interrumpible && !mudo ? "Háblale encima para interrumpirla." : "Toca «Cortar» para interrumpirla.";
 
 // Lo que dice la pantalla en cada momento.
 export function rotulo({ fase, mudo }) {
