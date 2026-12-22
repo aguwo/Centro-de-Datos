@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.56",
+    "fecha": "2026-12-22",
+    "titulo": "El plan con Martita, a la vista",
+    "texto": "Con Martita en modo plan, la pestaña «Plan» muestra lo que van armando, en vivo, de cinco maneras: documento, tablero, árbol de ideas, línea de pasos y foco. En el computador ocupa toda la pantalla, con el chat al costado; en el celular se abre con «Ver plan». Lo que cambia con cada respuesta se destaca.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.55",
     "fecha": "2026-12-22",
     "titulo": "Se ve cuando Martita está en modo plan",

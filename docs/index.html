@@ -102,13 +102,16 @@
       <button class="redondo" data-cerrar aria-label="Cerrar a Martita">×</button>
     </header>
     <div class="chat-medio">
-      <nav id="chat-lados" class="chat-lados" aria-label="Encargos y avisos" hidden>
+      <nav id="chat-lados" class="chat-lados" aria-label="Plan, encargos y avisos" hidden>
+        <button type="button" aria-controls="chat-plan" aria-expanded="false" hidden><span>Plan</span></button>
         <button type="button" aria-controls="chat-encargos" aria-expanded="false" hidden><span>Encargos</span></button>
         <button type="button" aria-controls="chat-avisos" aria-expanded="false" hidden><span>Avisos</span></button>
       </nav>
+      <section id="chat-plan" class="chat-plan" aria-label="Plan" hidden></section>
       <section id="chat-encargos" class="chat-avisos chat-encargos" aria-label="Encargos a Claude Code" hidden></section>
       <section id="chat-avisos" class="chat-avisos" aria-label="Avisos" hidden></section>
       <div class="chat-cuerpo">
+        <button id="chat-plan-tira" class="plan-tira" type="button" hidden></button>
         <div id="chat-mensajes" class="chat-mensajes" role="log" aria-label="Conversación con Martita"></div>
         <button id="chat-bajar" class="chat-bajar" type="button" hidden>Mensajes nuevos ↓</button>
         <section id="chat-voz" class="chat-voz" aria-label="Voz en vivo con Martita" hidden></section>

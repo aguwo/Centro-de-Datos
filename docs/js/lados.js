@@ -1,4 +1,4 @@
-// Paso 289: las pestañas laterales del cajón de Martita (Encargos y Avisos), plegables. Van en un riel a la izquierda de
+// Paso 289: las pestañas laterales del cajón de Martita (Plan, Encargos y Avisos), plegables. Van en un riel a la izquierda de
 // la conversación: al tocar una se abre su panel al lado (en pantallas angostas, encima de la conversación) y al tocarla
 // de nuevo se pliega. Una a la vez. Quien dibuja cada panel dice con pestana() cuánto hay y si se muestra.
 import { el, $ } from "./base.js";
@@ -24,9 +24,13 @@ function marcar() {
     $(id).hidden = !si;
   }
   riel.hidden = botones.every((b) => b.hidden);
-  $("martita").classList.toggle("con-lado", !!abierto);
+  $("martita").classList.toggle("con-lado", !!abierto && abierto !== "chat-plan");
+  $("martita").classList.toggle("con-plan", abierto === "chat-plan"); // paso 298: el plan ocupa toda la pantalla
   document.querySelector("#martita .chat-cuerpo").inert = !!abierto && tapa.matches; // tapada: que no reciba foco ni teclas
 }
+export const ladoAbierto = () => abierto;
+export function abrirLado(id) { if (abierto !== id && !boton(id)?.hidden) { abierto = id; marcar(); } }
+export function cerrarLado() { if (abierto) { abierto = null; marcar(); } }
 // hay: ¿se muestra la pestaña?; n: el número (0 = sin número); tono: su color; texto: lo que dice un lector de pantalla.
 export function pestana(id, { hay, n = 0, tono = "acento", texto }) {
   const b = boton(id);
