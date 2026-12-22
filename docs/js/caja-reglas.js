@@ -5,6 +5,8 @@ export const TOPES = {
   codigo: 100_000,    // caracteres del código de un bloque
   dibujo: 300_000,    // caracteres de lo que dibuja de una vez (HTML + CSS)
   elementos: 4_000,   // elementos en pantalla
+  hondo: 10,          // elementos uno dentro de otro (muy anidados, el navegador se pega acomodándolos)
+  reglas: 500,        // reglas de CSS
   mensajes: 200,      // mensajes por segundo; más que eso, se cierra
   pedidos: 30,        // datos que puede pedir por minuto
   aLaVez: 4,          // pedidos sin respuesta al mismo tiempo

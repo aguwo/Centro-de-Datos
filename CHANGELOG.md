@@ -17,7 +17,7 @@ Pasos 242 a 305, desde el 8 de diciembre de 2026.
 ### v0.13.63 · 22 de diciembre de 2026 · Una caja cerrada para los bloques programados
 
 - El código de un bloque programado corre en una caja cerrada: no ve tu sesión, tus claves ni la página, no sale a internet y no puede cambiar nada. Cada dato se lo pide a la web, y la web decide si se lo entrega.
-- Si un bloque falla o se queda pegado, se cierra solo, lo dice y el resto de la web sigue. Corre solo mientras lo estás viendo.
+- Si el código de un bloque falla o se queda pegado, se cierra solo, lo dice y el resto de la web sigue. Corre solo mientras lo estás viendo.
 - «Bloque de prueba» en la barra (solo la cuenta dueña del servidor): cuántas veces marcaste cada hábito, por semana. Toca un hábito para ver solo ese.
 - Para probar que nada se escapa: `npm run test:caja` (Chromium, Firefox y WebKit).
 

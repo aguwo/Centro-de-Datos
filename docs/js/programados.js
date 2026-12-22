@@ -47,34 +47,40 @@ function bytesDeLaLetra(nombre) {
 }
 
 // Un widget (widgets.js) con un bloque programado adentro. Corre solo mientras se ve: fuera de la pantalla se cierra.
+// La marca «abierto» se borra al cerrar el bloque o al salir bien de la página. Si sigue ahí al cargar, la página se cayó o se
+// pegó con el bloque puesto (nadie puede ponerle tope de memoria): no se abre solo de nuevo, se pregunta.
+const marca = (cual) => "caja-abierta:" + cual;
+const conSesion = (f) => { try { return f(sessionStorage); } catch { return null; } };
 const bloqueProgramado = (cual) => (v) => {
   const b = PROGRAMADOS[cual];
   const estado = el("p", { className: "vacio", role: "status" }), lugar = el("div", { className: "lugar-caja" });
   v.append(lugar, estado, el("small", { className: "usa-bloque", textContent: b.usa }));
   let caja = null, abriendo = false, fallo = false, seVe = false, apagar, vieja = "", letra = "";
 
-  const cerrar = () => { caja?.cerrar(); caja = null; };
+  const desmarcar = () => conSesion((s) => s.removeItem(marca(cual)));
+  const cerrar = () => { caja?.cerrar(); caja = null; desmarcar(); };
   const conLetra = async () => {
     const nombre = getComputedStyle(document.documentElement).getPropertyValue("--sans").match(/^\s*"([^"]+)"/)?.[1];
     if (!nombre || nombre === letra || !caja) return;
     const suya = caja, bytes = await bytesDeLaLetra(nombre);
     if (bytes && caja === suya) { letra = nombre; caja.letra(nombre, bytes); }
   };
+  const fallar = (texto) => {
+    caja = null; fallo = true; desmarcar();
+    lugar.style.minHeight = "";
+    estado.replaceChildren("Este bloque se detuvo. " + texto + " ", el("button", { type: "button", textContent: "Volver a abrirlo", onclick: () => { fallo = false; abrir(); } }));
+  };
   async function abrir() {
     if (caja || abriendo || fallo || !datos.cargado) return;
     abriendo = true;
     estado.textContent = "Cargando…";
-    const fallar = (texto) => {
-      caja = null; fallo = true;
-      lugar.style.minHeight = "";
-      estado.replaceChildren("Este bloque se detuvo. " + texto + " ", el("button", { type: "button", textContent: "Volver a abrirlo", onclick: () => { fallo = false; abrir(); } }));
-    };
     try {
       const r = await fetch(new URL(b.archivo, import.meta.url));
       if (!r.ok) throw new Error("No se encontró su código.");
       const codigo = await r.text();
-      if (!seVe) return (estado.textContent = "");
+      if (!seVe || document.hidden) return (estado.textContent = "");
       letra = "";
+      conSesion((s) => s.setItem(marca(cual), "1"));
       caja = abrirCaja(lugar, { nombre: b.nombre, codigo, permisos: b.permisos, servicios: SERVICIOS, estilo: estiloDeLaWeb(), alFallar: fallar,
         alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; } });
       if (fallo) caja = null; else conLetra();
@@ -86,6 +92,8 @@ const bloqueProgramado = (cual) => (v) => {
     if (seVe && !document.hidden) abrir();
     else apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, 3000);
   };
+  addEventListener("pagehide", desmarcar);
+  if (conSesion((s) => s.getItem(marca(cual)))) fallar("La última vez la página se cerró mal con él abierto.");
   new IntersectionObserver((xs) => { seVe = xs.at(-1).isIntersecting; revisar(); }).observe(v);
   document.addEventListener("visibilitychange", revisar);
   const alEstilo = () => { caja?.estilo(estiloDeLaWeb()); conLetra(); };

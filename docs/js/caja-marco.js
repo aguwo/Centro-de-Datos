@@ -49,6 +49,21 @@ export function marco(T) {
     "viewbox preserveaspectratio d x y x1 y1 x2 y2 cx cy r rx ry dx dy points transform pathlength fill fill-opacity fill-rule stroke stroke-width " +
     "stroke-opacity stroke-dasharray stroke-dashoffset stroke-linecap stroke-linejoin opacity text-anchor dominant-baseline font-size font-weight").split(" "));
   const vale = (n) => ATRIBUTOS.has(n) || /^(aria|data)-[a-z0-9-]+$/.test(n);
+  // El CSS también tiene lista: con filtros, animaciones o sombras a montones un dibujo chico deja pegada la web entera (el
+  // iframe suele compartir proceso con ella, y ahí ni el vigía alcanza a cortarlo).
+  const CSS = new RegExp("^(color|background|border|margin|padding|width|height|min-|max-|display$|flex|grid|gap|row-gap|column-gap|align|justify|place|order$|font|line-height|letter-spacing|" +
+    "text-(align|anchor|decoration|transform|overflow|wrap|indent)|white-space|word-|overflow|opacity$|cursor|fill|stroke|position$|top$|left$|right$|bottom$|inset|z-index|transform$|box-sizing|vertical-align|" +
+    "list-style|table-layout|visibility|outline|content$|aspect-ratio|pointer-events|user-select|-webkit-user-select|dominant-baseline|paint-order)");
+  const podar = (estilo) => { for (const n of [...estilo]) if (!CSS.test(n)) estilo.removeProperty(n); };
+  function podarReglas(de, cuenta) {
+    for (let i = de.cssRules.length - 1; i >= 0; i--) {
+      const x = de.cssRules[i], nombre = x.constructor.name;
+      if (!["CSSStyleRule", "CSSMediaRule", "CSSNestedDeclarations"].includes(nombre) || x.selectorText?.includes(":has(")) { de.deleteRule(i); continue; }
+      if (++cuenta.n > T.reglas) throw new Error("El bloque usa demasiadas reglas de CSS.");
+      if (x.style) podar(x.style);
+      if (x.cssRules?.length) podarReglas(x, cuenta);
+    }
+  }
   const NS = "http://www.w3.org/2000/svg", raiz = document.getElementById("bloque"), hoja = document.getElementById("hoja");
   let puerto, w, cerrado = false;
 
@@ -60,7 +75,8 @@ export function marco(T) {
   };
 
   // Copia lo permitido a elementos nuevos. Lo que no está en la lista se bota con todo lo de adentro.
-  function copiar(de, a, cuenta) {
+  function copiar(de, a, cuenta, hondo = 1) {
+    if (hondo > T.hondo && de.childElementCount) throw new Error("El bloque anida demasiados elementos.");
     for (const x of de.childNodes) {
       if (x.nodeType === 3) { a.append(x.data); continue; }
       if (x.nodeType !== 1) continue;
@@ -69,8 +85,9 @@ export function marco(T) {
       if (!(svg ? SVG : HTML).has(tag)) continue;
       const y = svg ? document.createElementNS(NS, tag) : document.createElement(tag);
       for (const { name, value } of x.attributes) if (vale(name.toLowerCase())) y.setAttribute(name, value);
+      if (y.hasAttribute("style")) podar(y.style);
       if (tag === "button") y.type = "button";
-      copiar(x, y, cuenta);
+      copiar(x, y, cuenta, hondo + 1);
       a.append(y);
     }
   }
@@ -83,7 +100,7 @@ export function marco(T) {
     try {
       const nuevo = document.createDocumentFragment();
       copiar(new DOMParser().parseFromString(html, "text/html").body, nuevo, { n: 0 }); // un documento suelto: no corre ni pide nada
-      if (hoja.textContent !== css) hoja.textContent = css;
+      if (hoja.textContent !== css) { hoja.textContent = css; podarReglas(hoja.sheet, { n: 0 }); }
       raiz.replaceChildren(nuevo);
     } catch (e) { return cerrar(e.message); }
     if (foco) [...raiz.querySelectorAll("[data-accion]")].find((x) => llave(x) === foco)?.focus({ preventScroll: true });
@@ -108,8 +125,11 @@ export function marco(T) {
       porDibujar = m;
       if (!esperando) { esperando = true; setTimeout(dibujar, Math.max(16, costo * 5)); } // lo caro se dibuja menos seguido
     } else if (["pide", "pong", "error"].includes(m?.t)) {
-      if (m.t === "error") return cerrar(String(m.texto));
-      puerto.postMessage(m.t === "pong" ? { t: "pong", n: m.n } : { t: "pide", id: m.id, op: m.op, que: m.que });
+      // Se mira antes de pasarlo: reenviar un texto de cientos de MB, una y otra vez, bota la pestaña.
+      if (m.t === "error") return cerrar(typeof m.texto === "string" ? m.texto.slice(0, 300) : "El bloque falló.");
+      if (m.t === "pong") { if (Number.isInteger(m.n)) puerto.postMessage({ t: "pong", n: m.n }); return; }
+      if (!Number.isInteger(m.id) || typeof m.op !== "string" || typeof m.que !== "string" || m.op.length + m.que.length > 240) return cerrar("El bloque hizo un pedido que no se entiende.");
+      puerto.postMessage({ t: "pide", id: m.id, op: m.op, que: m.que });
     }
   }
   const poner = ({ variables, oscuro }) => {

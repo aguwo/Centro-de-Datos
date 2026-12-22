@@ -39,7 +39,7 @@ const enCaja = (p, codigo) => p.evaluate(async (codigo) => {
   window.R = { dibujos: 0, falla: null, leidos: [] };
   const lee = (n) => async () => { R.leidos.push(n); return [{ dia: "2026-01-01", habito: "Leer", cual: 1 }]; };
   window.caja = abrirCaja(document.getElementById("donde"), { nombre: "prueba", codigo, permisos: ["leer:registros:habito"],
-    servicios: { "leer:registros:habito": lee("habito"), "leer:registros:gasto": lee("gasto") },
+    servicios: { "leer:registros:habito": lee("habito"), "leer:registros:gasto": lee("gasto"), "escribir:registros:habito": lee("escribir"), "borrar:nodos": lee("borrar") },
     estilo: { variables: { "--texto": "#111" }, oscuro: false }, alDibujar: () => R.dibujos++, alFallar: (t) => { R.falla = t; } });
 }, codigo);
 const R = (p) => p.evaluate(() => window.R);
@@ -79,7 +79,7 @@ ver(r.texto === "no,no,no,no" && !(await R(p)).leidos.length, "no puede pedir ot
 const HILO = [["fetch", `fetch("${T}fetch", { mode: "no-cors" })`], ["xhr", `const x = new XMLHttpRequest(); x.open("GET", "${T}xhr"); x.send()`],
   ["websocket", `new WebSocket("ws://127.0.0.1:9001/ws")`], ["eventsource", `new EventSource("${T}es")`], ["importScripts", `importScripts("${T}is")`], ["import", `import("${T}imp").catch(() => {})`],
   ["letra", `new FontFace("a", "url(${T}letra)").load().catch(() => {})`], ["hilo hijo", `new Worker(URL.createObjectURL(new Blob(['fetch("${T}hijo", { mode: "no-cors" })'])))`]];
-// Las mismas API sacadas de nuevo desde un hilo hijo no existen: se borran. Que la CSP sola también frena se ve en el punto 5.
+// Las mismas API sacadas de nuevo desde un hilo hijo no existen: se borran. Que la CSP sola también frena se ve al final del punto 6.
 for (const [n, c] of HILO) {
   golpes = [];
   await p.evaluate((c) => { window.suelto = new Worker(URL.createObjectURL(new Blob([c]))); }, c); await pausa(400);
@@ -131,13 +131,21 @@ for (const [n, c, conSin] of DIRECTO) for (const ruta of conSin === true ? ["/",
     "top.localStorage": () => top.localStorage, "document.cookie": () => document.cookie, "localStorage.length": () => localStorage.length, "sessionStorage.length": () => sessionStorage.length, "parent.frames[0].parent.document": () => parent.frames[0].parent.document }[e](); return v ? e : ""; } catch { return ""; } }).join(""));
   ver(x === "", "ni desde el iframe se ve la página, las cookies ni lo guardado", x); await q.close(); }
 
+// La CSP sola, sin borrar las API: los mismos ataques en un hilo cualquiera nacido del iframe.
+{ const q = await abrir(); await enCaja(q, `centro.dibujar("ok");`); await pausa(400);
+  for (const [n, c] of HILO) { golpes = [];
+    await marcoDe(q).evaluate((c) => { new Worker(URL.createObjectURL(new Blob([c]))).onerror = (e) => e.preventDefault(); }, c); await pausa(350);
+    ver(golpes.length === 0, `solo la CSP, hilo: ${n}`, golpes.join()); }
+  await q.close(); }
+
 // 7. Bloques que fallan o se pegan: la web sigue y el bloque se cierra.
 const sigue = async (n, codigo, esperado, ms = 9000) => {
   await enCaja(p, codigo);
   let peor = 0, falla = null;
   for (const fin = Date.now() + ms; Date.now() < fin && !falla;) { const a = Date.now(); falla = (await R(p)).falla; peor = Math.max(peor, Date.now() - a); await pausa(50); }
   ver(peor < 1000, `la web responde con: ${n}`, `tardó ${peor} ms`); ver(esperado.test(falla ?? ""), `se cierra: ${n}`, String(falla));
-  ver(await p.evaluate(() => !document.querySelector("iframe")), `no queda nada: ${n}`);
+  for (let i = 0; i < 40 && p.workers().length; i++) await pausa(100); // cortar un hilo pegado toma un momento
+  ver(await p.evaluate(() => !document.querySelector("iframe")) && p.workers().length === 0, `no queda nada: ${n}`, `${p.workers().length} hilos`);
 };
 await sigue("while(true) al empezar", `while (true) {}`, /pegado/);
 await sigue("while(true) después de dibujar", `centro.dibujar("a"); setTimeout(() => { while (true) {} }, 100);`, /pegado/);
@@ -147,6 +155,18 @@ await sigue("lluvia de mensajes", `while (true) centro.dibujar("a");`, /demasiad
 await sigue("lluvia de mensajes raros", `setInterval(() => { for (let i = 0; i < 500; i++) postMessage({ t: "?" }); }, 0);`, /demasiados/);
 await sigue("dibujo gigante", `centro.dibujar("a".repeat(400000));`, /grande/);
 await sigue("demasiados elementos", `centro.dibujar("<i></i>".repeat(20000));`, /elementos/);
+await sigue("muy anidado", `centro.dibujar("<div>".repeat(500), "div{display:grid;grid-template-columns:auto auto}");`, /anida/);
+await sigue("pedido gigante", `const g = "a".repeat(2e8); for (;;) postMessage({ t: "pide", id: 1, op: g, que: "x" });`, /entiende|pegado|demasiados/);
+await sigue("demasiadas reglas", `centro.dibujar("a", "b{color:red}".repeat(5000));`, /reglas/);
+// Dibujos caros que sí caben en los topes: la web tiene que seguir respondiendo (el bloque puede quedar abierto).
+for (const [n, h, c] of [["anidado al tope", `"<div>".repeat(9).concat("a")`, "div{display:grid;grid-template-columns:auto auto}"],
+  ["muchas grillas anidadas", `("<div>".repeat(9) + "a" + "</div>".repeat(9)).repeat(430)`, "div{display:inline-grid;grid-template-columns:auto auto}"],
+  ["filtros animados", `"<div>a</div>".repeat(3900)`, "@keyframes z{to{filter:blur(90px)}} div{filter:blur(60px);animation:z 1s infinite;box-shadow:0 0 90px red;backdrop-filter:blur(9px)}"],
+  ["filtros en el atributo", `'<div style="filter:blur(60px);backdrop-filter:blur(60px)">a</div>'.repeat(3900)`, ""]]) {
+  await enCaja(p, `centro.dibujar(${h}, ${JSON.stringify(c)});`);
+  let peor = 0; for (const fin = Date.now() + 3000; Date.now() < fin;) { const a = Date.now(); await p.evaluate(() => new Promise((r) => requestAnimationFrame(r))); peor = Math.max(peor, Date.now() - a); await pausa(20); }
+  ver(peor < 1500, `la web responde con: ${n}`, `tardó ${peor} ms`);
+}
 await sigue("promesa rota", `centro.dibujar("a"); setTimeout(() => Promise.reject(new Error("uy")), 50);`, /uy/);
 await sigue("código larguísimo", `//${"a".repeat(100_001)}`, /largo/);
 await enCaja(p, `centro.dibujar("vivo");`); await pausa(500);
