@@ -5,14 +5,16 @@ import { SUPABASE_URL, SUPABASE_KEY } from "../config.js";
 import { sesionDelToken } from "./historial-datos.js";
 import { valoresPropios } from "./propias.js";
 import { usarPropias } from "./tabla.js";
+import { conSesionRenovada } from "./sesion-vencida.js";
 
 // Paso 281: cada escritura dice que viene de la web (SQL 0049 lo anota en el historial como «canal»). Solo a la base
 // (/rest/v1/): las Edge Functions (ej. alimentos) no dejan pasar encabezados que no conocen (CORS) y fallarían.
+const aLaBase = conSesionRenovada((url, init) => fetch(url, init), () => db.auth); // paso 288: «JWT expired» se renueva y se repite
 const conCanal = (url, init = {}) => {
   if (!String(url).includes("/rest/v1/")) return fetch(url, init);
   const headers = new Headers(init.headers);
   headers.set("x-centro-canal", "web");
-  return fetch(url, { ...init, headers });
+  return aLaBase(url, { ...init, headers });
 };
 export const db = createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: conCanal } });
 // Paso 143: ¿la cuenta con que entraste es dueña del servidor? El servidor y el chat con Martita son solo suyos (SQL 0033;

@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 287, desde el 8 de diciembre de 2026.
+Pasos 242 a 288, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.46 · 22 de diciembre de 2026 · Se acabó el error «JWT expired»
+
+- Si la base responde «JWT expired» (el permiso de una hora venció: reloj del aparato atrasado o pestaña que despertó), la web renueva la sesión y repite la consulta una sola vez, también al guardar. Si no se puede, dice «Tu sesión venció. Entra de nuevo con Google» o que revises tu internet.
+- Nuevo: `sesion-vencida.js`. Sin SQL.
 
 ### v0.13.45 · 22 de diciembre de 2026 · Tus encargos a Claude Code, a la vista
 
