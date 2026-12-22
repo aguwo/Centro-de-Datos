@@ -5,7 +5,8 @@
 import { db, el, $, sesion } from "./base.js";
 import { VOZ_URL } from "../config.js";
 import { icono } from "./dibujos.js";
-import { crearVozVivo, rotulo } from "./voz-vivo.js";
+import { VERSION } from "./version.js";
+import { crearVozVivo, rotulo, ayudaDe } from "./voz-vivo.js";
 
 let voz = null, audio = null, reloj = null, turno = 0;
 const piezas = {};
@@ -74,7 +75,7 @@ export async function empezarVoz() {
   const a = audio = { ctx, micro: null };
   voz = crearVozVivo({
     abrirSocket: (token) => new WebSocket(VOZ_URL, ["martita", `sesion.${token}`]),
-    parlante: parlanteDe(ctx), alCambiar: dibujar,
+    parlante: parlanteDe(ctx), version: VERSION, alCambiar: dibujar,
   });
   mostrar(true);
   dibujar({ ...voz.estado, fase: "conectando" });
@@ -134,7 +135,7 @@ function dibujar(v) {
   p.caja.dataset.fase = v.fase;
   p.caja.toggleAttribute("data-mudo", v.mudo);
   p.rotulo.textContent = rotulo(v);
-  p.ayuda.textContent = v.fase === "durmiendo" ? "Toca «Hablar» para seguir." : "";
+  p.ayuda.textContent = ayudaDe(v);
   p.problema.textContent = v.problema; p.problema.hidden = !v.problema;
   p.encargo.hidden = !v.encargo;
   avisarDicho(v);

@@ -4,8 +4,8 @@
 const SILENCIO = new ArrayBuffer(640); // una trama callada
 
 // abrirSocket(token) → WebSocket; parlante = { tocar(bytes, hz, alTerminar), parar() }; alCambiar(estado) al cambiar algo.
-export function crearVozVivo({ abrirSocket, parlante, alCambiar = () => {}, ahora = Date.now }) {
-  const v = { fase: "cerrada", mudo: false, oi: "", dijo: "", encargo: null, problema: "" };
+export function crearVozVivo({ abrirSocket, parlante, version = "", alCambiar = () => {}, ahora = Date.now }) {
+  const v = { fase: "cerrada", mudo: false, oi: "", dijo: "", encargo: null, problema: "", interrumpible: false };
   let quitaEco = false; // el micrófono descuenta lo que suena: se la puede interrumpir hablando
   let ws = null, hz = 22050, sonando = 0, finLlegado = false, botando = false, tanda = 0;
   const cambiar = (x) => { Object.assign(v, x); alCambiar(v); };
@@ -54,11 +54,11 @@ export function crearVozVivo({ abrirSocket, parlante, alCambiar = () => {}, ahor
     // despertar: false al reconectar una sesión que estaba en pausa (no se pone a escuchar sola).
     conectar(token, alCortarse = () => {}, { despertar = true, interrumpible = quitaEco } = {}) {
       quitaEco = interrumpible;
-      cambiar({ fase: "conectando", problema: "" });
+      cambiar({ fase: "conectando", problema: "", interrumpible: quitaEco });
       const este = ws = abrirSocket(token);
       let abierto = false;
       este.binaryType = "arraybuffer";
-      este.onopen = () => { abierto = true; if (quitaEco) mandar({ tipo: "interrumpible" }); if (despertar) mandar({ tipo: "despertar" }); };
+      este.onopen = () => { abierto = true; mandar({ tipo: "interrumpible", si: quitaEco, version }); if (despertar) mandar({ tipo: "despertar" }); };
       este.onmessage = (e) => { if (este === ws) alMensaje(e); };
       este.onclose = (e) => {
         if (este !== ws) return;
@@ -96,6 +96,10 @@ export function crearVozVivo({ abrirSocket, parlante, alCambiar = () => {}, ahor
     },
   };
 }
+
+// Paso 304: mientras ella habla, cómo callarla. Si no sale ninguna de las dos, la web abierta es una versión vieja.
+export const ayudaDe = ({ fase, mudo, interrumpible }) => fase === "durmiendo" ? "Toca «Hablar» para seguir."
+  : !["hablando", "avisando"].includes(fase) ? "" : interrumpible && !mudo ? "Háblale encima para interrumpirla." : "Toca «Cortar» para interrumpirla.";
 
 // Lo que dice la pantalla en cada momento.
 export function rotulo({ fase, mudo }) {
