@@ -35,7 +35,7 @@ import { iniciarLados, pestana } from "./lados.js"; // paso 289
 import { archivosDe } from "./archivos-usados.js";
 import { notasUsadas } from "./notas-usadas.js"; // paso 292
 import { iniciarVoz, dichoEnVivo } from "./voz-panel.js"; // paso 286
-import { tarjetaDe, ultimoDeLaCharla, venceA } from "./tarjetas-datos.js"; // paso 290
+import { tarjetaDe, ultimoDeLaCharla, venceA, enModoPlan } from "./tarjetas-datos.js"; // paso 290
 import { dibujarTarjeta } from "./tarjetas.js";
 import { clavesPorVencer } from "./claves-vencen.js";
 import { vencimientosDeBoveda } from "./boveda.js"; // paso 285
@@ -298,6 +298,12 @@ function dibujarEstado() {
   const vivo = enLinea();
   t.textContent = !C.servidor || sesion.dueno === false ? "" : vivo ? "En línea" : "El servidor no responde: te leerá cuando vuelva";
   t.dataset.vivo = vivo;
+  // Paso 297: el modo plan (Martita piensa con Opus), activado por el chat o por voz.
+  const plan = sesion.dueno !== false && enModoPlan(ordenados()), modo = $("chat-modo");
+  if ((modo.textContent !== "") !== plan) {
+    modo.textContent = plan ? "Modo plan" : "";
+    modo.title = plan ? "Piensa con Opus. Para salir, dile «salgamos del modo plan»." : "";
+  }
   $("martita").classList.toggle("pensando", esperando().some((f) => f.estado === "procesando"));
 }
 

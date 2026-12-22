@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.55",
+    "fecha": "2026-12-22",
+    "titulo": "Se ve cuando Martita está en modo plan",
+    "texto": "Si le dices «modo plan» a Martita, por escrito o por voz, piensa contigo una idea a fondo con un modelo más potente. Mientras dura, arriba del chat dice «Modo plan». Para salir, dile «salgamos del modo plan».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.54",
     "fecha": "2026-12-22",
     "titulo": "Tus notas, con negritas, títulos y listas",

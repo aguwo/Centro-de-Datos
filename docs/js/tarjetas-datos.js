@@ -114,3 +114,7 @@ function ejecutado(f) {
   return { tipo: "comando", titulo: tituloDeComando(f.datos.ejecutado), ...COMANDOS[estado], estado, resumen: dice === "Hecho." ? "Terminó sin errores." : dice,
     detalles: [...(salida && salida !== "(sin salida)" ? [{ nombre: "Lo que respondió", codigo: salida }] : []), { nombre: "Comando", codigo: f.datos.ejecutado }] };
 }
+
+// Paso 297: ¿está en modo plan? Lo dice la última respuesta que lo cuenta (`datos.plan`); los avisos de encargos y reels no lo
+// traen. filas: del más viejo al más nuevo.
+export const enModoPlan = (filas) => filas.findLast((f) => f.autor === "martita" && typeof f.datos?.plan === "boolean")?.datos.plan === true;
