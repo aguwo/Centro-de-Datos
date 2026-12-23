@@ -21,6 +21,13 @@ Pasos 242 a 323, desde el 8 de diciembre de 2026.
 - Una barra con un tramo por paso muestra cuáles están hechos, cuál va a medias y cuál te espera, aunque se terminen en desorden.
 - Se toca la fila entera para abrir el plan, y la lista usa todo el ancho de la ventana.
 
+### v0.13.80 · 23 de diciembre de 2026 · Los pasos de un plan son tareas
+
+- Al aprobar un plan, cada paso pasa a ser una tarea de su proyecto (si ya existía, se usa esa, sin moverla). La nota del plan solo dice cuáles son y en qué orden; el texto, el hito, el PR y el encargo van en la tarea.
+- El sistema marca la tarea Hecha cuando se cumple su hito. Si la marcas tú, el plan te cree; si la reabres, no se vuelve a cerrar sola.
+- En el proyecto, las tareas de un plan salen plegadas bajo él, con cuántas van hechas.
+- Los planes que siguen siendo texto se ven igual que antes: se convierten cuando esta versión está publicada y Martita tiene su parte instalada.
+
 ### v0.13.78 · 23 de diciembre de 2026 · Unir un PR sin salir de la web
 
 - Botón «Unir el PR #N» en el paso de un plan que espera un PR y en el aviso del encargo que lo dejó. El toque no une: Martita contesta con una tarjeta que dice qué cambia, si pasaron las pruebas (según Claude Code, porque GitHub no las corre) y qué queda después, y se une con tu «sí».

@@ -9,6 +9,7 @@
 import { db, el, $, datos } from "./base.js";
 import { pestana, abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
 import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, leerPlan, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
+import { tareasDe, componer } from "./plan-tareas.js";
 import { encargosDe, CLAVES } from "./encargos-datos.js";
 import { avanceDe, preparacionDe, quePasos, leerAvance, estadoDePlan, prsPendientes } from "./avance-datos.js";
 import { mirarPrs, prsGuardados } from "./github.js";
@@ -88,14 +89,26 @@ export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenza
   pintar();
 }
 
+// Paso 322: los pasos de un plan aprobado son tareas; la nota solo dice cuáles. Las de otra persona no cuentan, igual que en el cerebro.
+async function leerTareas(contenidos) {
+  const ids = [...new Set(contenidos.flatMap(tareasDe))], van = new Map();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data, error } = await db.from("nodos").select("id, titulo, estado, contenido, tipos!inner(clave)").eq("tipos.clave", "tarea").in("id", ids.slice(i, i + 100)).eq("archivado", false).is("compartido_en", null);
+    if (error) return null;
+    for (const x of data) van.set(x.id, x);
+  }
+  return van;
+}
+
 async function leerNota() {
   const id = P.plan?.nota?.id;
   if (!id) return;
   const n = ++P.pedido;
   const { data, error } = await db.from("nodos").select("contenido").eq("id", id).maybeSingle();
+  const tareas = data && await leerTareas([data.contenido]);
   if (n !== P.pedido || id !== P.plan?.nota?.id) return; // llegó tarde: ya se pidió otra
-  P.falla = !!error || !data;
-  if (!P.falla) P.leido = seguir(P.leido, { nota: id, contenido: data.contenido ?? "", turno: P.turno });
+  P.falla = !!error || !data || !tareas;
+  if (!P.falla) P.leido = seguir(P.leido, { nota: id, contenido: componer(data.contenido, tareas), turno: P.turno });
   pintar();
   if (!P.falla) leerAvanceDe(id);
 }
@@ -156,9 +169,11 @@ async function traerLista() {
     leerEncargos(),
   ]);
   if (n !== P.pedidoLista) return;
-  P.fallaLista = !!(notas.error || filas.error);
+  const tareas = notas.error ? null : await leerTareas(notas.data.map((x) => x.contenido));
+  if (n !== P.pedidoLista) return;
+  P.fallaLista = !!(notas.error || filas.error || !tareas);
   if (P.fallaLista) return pintar();
-  const contenidos = new Map(notas.data.map((x) => [x.id, x.contenido ?? ""]));
+  const contenidos = new Map(notas.data.map((x) => [x.id, componer(x.contenido, tareas)]));
   P.lista = listaDePlanes(notas.data, filas.data).map((p) => ({ ...p, contenido: contenidos.get(p.id), pasos: leerPlan(contenidos.get(p.id)).pasos }));
   P.fallaLista = !!encargos.error;
   if (!encargos.error) P.encargosLista = encargos.data;

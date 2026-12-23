@@ -17,6 +17,7 @@ import { hoyTexto, diasEntre, corto } from "./fechas.js";
 import { cambiar, cambiarProps, completar } from "./acciones.js";
 import { mostrarPanel, formulario, camposDe, tienePropiedad } from "./panel.js";
 import { listaDeTareas, seccion, porFecha, agregarTarea } from "./tareas.js";
+import { porPlan } from "./plan-tareas.js";
 import { proximaVez } from "./agenda.js";
 import { icono, portada, elegir as adivinar, progreso, anillo, pastilla, moverConSuavidad } from "./dibujos.js";
 
@@ -290,7 +291,9 @@ export function tablero(v, ctx) {
     }));
   const { form, cuando, campo } = agregarTarea(() => cajaDe(ctx)?.id);
   const cuerpo = el("div"); // el tablero mide lo que su contenido; cada columna se desliza por dentro si no cabe
-  v.append(el("div", { className: "barra-tareas" }, vistas, form), cuando, cuerpo);
+  // Paso 322: las tareas de un plan van plegadas bajo él, para no mezclarse con las sueltas. Tu proyecto recuerda cuál abriste.
+  const planes = el("div", { className: "tareas-de-planes" }), abiertos = new Set();
+  v.append(el("div", { className: "barra-tareas" }, vistas, form), cuando, planes, cuerpo);
   let antes = {}; // qué se mostraba (proyecto y vista) y qué tareas había en qué estado (paso 60)
 
   return () => {
@@ -304,7 +307,17 @@ export function tablero(v, ctx) {
     // Si es el mismo proyecto y la misma vista y alguna tarea cambió de estado (o llegó o se fue), las tarjetas viajan
     // a su lugar nuevo; si no, se dibuja de una (abrir otro proyecto o un redibujo sin cambios no anima nada).
     const ahora = { vista: n.id + vista, firma: ts.map((t) => t.id + estadoDe(t)).join() };
-    const dibujar = () => cuerpo.replaceChildren(vista === "lista" ? enLista(ts, n) : enTablero(ts, n, ctx));
+    const { planes: deUnPlan, sueltas } = porPlan(ts, datos.conexiones, datos.nodo);
+    planes.replaceChildren(...deUnPlan.map(({ plan, tareas }) => {
+      const nombre = plan.titulo.replace(/^plan \d{4}-\d{2}-\d{2}\s*:?\s*/i, "") || plan.titulo;
+      const d = el("details", { open: abiertos.has(plan.id) },
+        el("summary", {}, el("span", { className: "nombre", textContent: `Plan: ${nombre}` }), el("small", { textContent: `${tareas.filter(terminada).length} de ${tareas.length} hechas` })),
+        listaDeTareas(tareas, { conFecha: true, sinCaja: true }),
+        el("button", { type: "button", className: "mas", textContent: "Ver la nota del plan", onclick: () => mostrarPanel(plan.id) }));
+      d.addEventListener("toggle", () => (d.open ? abiertos.add(plan.id) : abiertos.delete(plan.id)));
+      return d;
+    }));
+    const dibujar = () => cuerpo.replaceChildren(vista === "lista" ? enLista(sueltas, n) : enTablero(sueltas, n, ctx));
     ahora.vista === antes.vista && ahora.firma !== antes.firma ? moverConSuavidad(cuerpo, dibujar) : dibujar();
     antes = ahora;
   };

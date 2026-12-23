@@ -56,6 +56,7 @@ export function leerAvance(contenido) {
       else if (/^(ia|tu ia|mcp)$/.test(k)) fila.ia = valor(resto);
       else if (/^sesion(es)?$/.test(k)) fila.sesiones.push(...(resto.match(NOMBRE_SESION) ?? []));
       else if (/^encargos?$/.test(k)) fila.encargos.push(...(resto.match(ID) ?? []));
+      else if (/^(hecha|confirmado)$/.test(k)) fila.hecha = true;
       else if (k === "estado") Object.assign(fila, leerEstado(resto));
     }
     filas.push(fila);
@@ -222,10 +223,12 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
     const todosPrs = numeros.map((n) => ({ n, ...prs.get(n) })), vivos = todosPrs.filter((x) => x.estado !== "cerrado");
     const dicho = filas.filter((f) => f.estado).at(-1); // lo último que se anotó manda
     const fila = { prs: vivos.length || dicho?.estado === "terminado" ? vivos : todosPrs, sql: ultimoDe("sql"), ia: ultimoDe("ia"), terminado: dicho?.estado === "terminado", faltan: dicho?.faltan ?? [], hito: hitos.has(i + 1) };
-    const reqs = requisitos(fila, suyos[0]), pendiente = toca(i + 1, suyos, reqs, fila, ahora);
+    // Paso 322: su tarea está Hecha. Si la marcaste tú, el plan te cree aunque quede algo sin unir; un PR nuevo va en otra tarea.
+    const hecha = dicho?.estado === "terminado" && dicho.hecha;
+    const reqs = requisitos(fila, suyos[0]), pendiente = hecha ? null : toca(i + 1, suyos, reqs, fila, ahora);
     // Sin PR de la web no hay cómo comprobarlo: solo termina si la nota lo dice.
     // Con hito, termina cuando el cerebro lo comprobó (paso 319).
-    const completo = fila.terminado ? !reqs.some((r) => r.estado === "falta") : !fila.hito && fila.prs.length > 0 && reqs.every((r) => r.estado === "hecho" || r.estado === "nohace");
+    const completo = hecha ? true : fila.terminado ? !reqs.some((r) => r.estado === "falta") : !fila.hito && fila.prs.length > 0 && reqs.every((r) => r.estado === "hecho" || r.estado === "nohace");
     const ultimo = suyos[0];
     const estado = suyos.some((e) => e.estado === "curso") ? "curso"
       : pendiente && pendiente.tipo !== "reintentar" ? "toca"
