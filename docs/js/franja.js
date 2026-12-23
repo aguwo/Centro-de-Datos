@@ -9,7 +9,7 @@ import { hacerMovibles, rejilla } from "./mover-bloques.js";
 import { medidaEn, tamanoConTecla } from "./grilla.js";
 import { limpiarSecciones, esProgramado, conPendientes, conCambio, topeDeVista } from "./vista-carpeta.js";
 import { tarjetaProgramada, ponerTarjeta, programadosQueHay } from "./programados.js";
-import { esperanEn, yaPuestoEn } from "./bloques-datos.js";
+import { esperanEn, yaPuestoEn, guardandoFijos } from "./bloques-datos.js";
 import { llaveDeFijos } from "./paginas-fijas.js";
 import { TOPES } from "./receta.js";
 import { escritorioActivo, enEscritorio } from "./escritorio.js";
@@ -32,9 +32,9 @@ export function franja(a) {
     const nuevas = borrador, viejas = antes, tope = topeDeVista(nuevas);
     if (tope) return avisar(tope);
     if (JSON.stringify(nuevas) === JSON.stringify(viejas)) return salir();
-    const guardado = nuevas.length
+    const guardado = guardandoFijos(() => (nuevas.length
       ? escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: nuevas }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(llave, nuevas))
-      : escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave));
+      : escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave))));
     // Los que esperaban y ya tienen su lugar, o que quitaste, dejan de esperar. Si no se guardó, siguen.
     const listos = esperanEn(a.id).filter((id) => [...nuevas, ...viejas].some((s) => s.programado === id));
     if (await guardado) { if (listos.length) await yaPuestoEn(a.id, listos); salir(); }
@@ -94,7 +94,7 @@ export function franja(a) {
   const boton = (textContent, onclick, mas) => el("button", { type: "button", textContent, onclick, ...mas });
 
   function dibujar() {
-    if (!datos.cargado || movibles.ocupado()) return;
+    if (!datos.cargado || !seccion.parentElement || movibles.ocupado()) return;
     const puestas = guardadas(), esperan = esperanEn(a.id), editando = !!borrador;
     secciones = borrador ?? conPendientes(puestas, esperan) ?? [];
     if (!editando && !avisado && esperan.some((id) => !secciones.some((s) => s.programado === id))) {
@@ -103,7 +103,7 @@ export function franja(a) {
     }
     const hay = editando || secciones.length > 0;
     seccion.hidden = !hay;
-    seccion.parentElement?.classList.toggle("con-franja", hay);
+    seccion.parentElement.classList.toggle("con-franja", hay);
     if (hay && !mirando) (mirando = new ResizeObserver(conSuAlto)).observe(seccion.parentElement);
     conSuAlto();
     seccion.toggleAttribute("data-teclas", editando); // las flechas son del bloque, no del escritorio

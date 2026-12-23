@@ -62,6 +62,7 @@ secciones.js     las vistas por carpeta, armadas por secciones
 caja.js          la caja aislada donde corre un bloque programado (con caja-marco.js y caja-reglas.js)
 manifiesto.js    qué puede pedir un bloque programado (el MCP usa una copia idéntica)
 programados.js   el marco de un bloque programado: abrirlo, cerrarlo y preguntar permisos
+franja.js        los bloques programados de una página fija, al final (paginas-fijas.js: cuáles, igual en el MCP)
 bloques-datos.js, bloques-servicios.js, bloques-panel.js   sus permisos y versiones, lo que la web hace por él y sus ventanas
 formas.js        cómo se ve cada categoría (la «apariencia» de su tipo)
 ficha.js         la ficha de cualquier cosa: la ventana grande con sus datos y conexiones

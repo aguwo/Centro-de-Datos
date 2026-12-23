@@ -4211,6 +4211,7 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .franja-bloques[hidden], .editando > .franja-bloques { display: none; }
 .cabeza-franja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-2); }
 .acciones-franja { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.acciones-franja button:not(.principal) { background: var(--vidrio-fuerte); } /* va sobre la foto: que se lea */
 /* Con la franja, lo de siempre conserva su alto (la página se desliza) y no se aprieta para hacerle lugar (conSuAlto en franja.js). */
 .con-franja > :is(.columnas, .grupos-widgets) { flex: none; }
 /* En el escritorio infinito cada sección mide lo mismo: sus ventanas quedan como sin bloques y la franja asoma abajo. */

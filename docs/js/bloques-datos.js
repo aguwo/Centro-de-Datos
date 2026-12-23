@@ -3,7 +3,7 @@
 // Cuando algo cambia avisa con el evento «bloques».
 import { db, datos, avisarError } from "./base.js";
 import { revisarManifiesto } from "./manifiesto.js";
-import { ESPERA, llaveDeEspera } from "./paginas-fijas.js";
+import { ESPERA, FIJOS, llaveDeEspera } from "./paginas-fijas.js";
 
 export const bloques = {
   esperan: new Set(),   // paso 307: las filas bloque-en:<página fija>:<id>, los que esperan su lugar en una página fija
@@ -24,11 +24,17 @@ export const deOtros = () => [...bloques.todos.values()].filter((b) => !esMio(b)
 export const pendientesDe = (pagina) => misBloques().filter((b) => b.pagina_id === pagina && !b.archivado);
 
 const avisar = () => document.dispatchEvent(new Event("bloques"));
+// Cuántas veces se ha guardado algo de las páginas fijas aquí: una lectura que partió antes trae lo viejo y no se usa.
+let guardados = 0;
+export async function guardandoFijos(trabajo) {
+  guardados++;
+  try { return await trabajo(); } finally { guardados++; recargarBloques(); }
+}
 async function leer() {
-  const yo = datos.yo;
+  const yo = datos.yo, sello = guardados;
   const [b, p, a, e] = await Promise.all([db.from("bloques").select("id, owner_id, nombre, para_que, version, pagina_id, compartido_en, archivado, creado").order("creado"),
     db.from("bloque_permisos").select("bloque_id, version, encendido, internet, escribir, visto"), db.from("bloques_apagados").select("cual"),
-    db.from("disposiciones").select("apartado").like("apartado", ESPERA + "%")]);
+    db.from("disposiciones").select("apartado, columnas").or(`apartado.like.${ESPERA}%,apartado.like.${FIJOS}%`).order("apartado")]);
   if (yo !== datos.yo) return;
   revisado = Date.now();
   if (b.error || p.error || a.error) {
@@ -39,11 +45,17 @@ async function leer() {
     return avisar();
   }
   fallas = 0; bloques.falta = false;
-  const firma = JSON.stringify([b.data, p.data, a.data, e.data]);
+  const firma = JSON.stringify([b.data, p.data, a.data, sello === guardados && e.data]);
   const igual = bloques.hay && bloques.apagados && firma === leer.firma;
   leer.firma = firma;
   bloques.hay = true;
-  if (e.data) bloques.esperan = new Set(e.data.map((x) => x.apartado)); // si falló, queda lo que había
+  if (e.data && sello === guardados) { // si falló, queda lo que había
+    bloques.esperan = new Set(e.data.map((x) => x.apartado).filter((k) => k.startsWith(ESPERA)));
+    // Lo ya puesto llega junto: disposiciones no avisa en tiempo real, y si no, al darle su lugar en el computador el
+    // bloque desaparecería del celular hasta la próxima recarga.
+    for (const k of [...datos.disposiciones.keys()]) if (k.startsWith(FIJOS)) datos.disposiciones.delete(k);
+    for (const x of e.data) if (x.apartado.startsWith(FIJOS)) datos.disposiciones.set(x.apartado, x.columnas);
+  }
   bloques.todos = new Map(b.data.map((x) => [x.id, x]));
   bloques.permisos = new Map(p.data.map(({ bloque_id, ...x }) => [bloque_id, x]));
   bloques.apagados = new Set(a.data.map((x) => x.cual));
@@ -106,7 +118,7 @@ export async function yaPuestoEn(pagina, ids) {
   const llaves = ids.map((id) => llaveDeEspera(pagina, id));
   for (const k of llaves) bloques.esperan.delete(k);
   leer.firma = null;
-  const { error } = await db.from("disposiciones").delete().in("apartado", llaves);
+  const { error } = await guardandoFijos(() => db.from("disposiciones").delete().in("apartado", llaves));
   if (error) avisarError(error.message);
   await recargarBloques();
 }

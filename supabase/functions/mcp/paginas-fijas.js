@@ -9,6 +9,7 @@ export const PAGINAS_FIJAS = {
 // En la tabla disposiciones: los bloques de esa página, con su orden y su tamaño ([{ programado, ancho, alto }], como en una
 // página de carpeta), y una fila por cada uno que espera su lugar (lo dejó tu IA, o tú desde la ventana del bloque). Van en
 // filas aparte para que nadie tenga que reescribir la lista, que puede estar abierta y a medio editar.
-export const llaveDeFijos = (pagina) => "programados:" + pagina;
+export const FIJOS = "programados:";
+export const llaveDeFijos = (pagina) => FIJOS + pagina;
 export const ESPERA = "bloque-en:";
 export const llaveDeEspera = (pagina, bloque) => `${ESPERA}${pagina}:${bloque}`;
