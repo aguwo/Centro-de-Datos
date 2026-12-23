@@ -117,8 +117,35 @@ console.log("\nCancelar, fallar, descartar y sitios de internet");
   await contesta(m, { nombre: "Dólar", para_que: "", codigo: `let t; try { t = JSON.parse((await centro.internet("https://a.example.com/dolar")).texto).valor; } catch (e) { t = e.message; } centro.dibujar("<p>dolar " + t + "</p>");`, permisos: [], sitios: ["https://a.example.com/dolar"] });
   await muestra(p, a, "Falta que permitas"); const { salidas } = await import("./comun.mjs"); vale(!salidas.length, "sin permitirlo no sale nada a internet");
   await c.getByRole("button", { name: "Permitir internet" }).click(); await muestra(p, a, "dolar 950");
+  const si = c.getByRole("button", { name: "Aprobar" }), campo = c.locator(".cambios-boceto textarea"), cambia = c.getByRole("button", { name: "Pedir el cambio" });
+  const dos = (extra) => ({ nombre: "Dólar", para_que: "", codigo: `let t; try { t = JSON.parse((await centro.internet("https://a.example.com/dolar")).texto).valor; } catch (e) { t = e.message; } try { await centro.internet("https://b.example.com/x"); } catch {} ${extra} centro.dibujar("<p>dos " + t + "</p>");`, permisos: [], sitios: ["https://a.example.com/dolar", "https://b.example.com/x"] });
+  // Lo aceptado es ese sitio, no «internet»: ni pidiendo otro de frente, ni con una versión de por medio que falló.
+  for (const extra of ["noExiste();", ""]) {
+    await campo.fill("suma otro sitio"); await cambia.click(); m = await esperaPedido("se pide otra versión"); await contesta(m, dos(extra)); await mirar(p);
+    if (extra) { m = await esperaPedido("la que falla se manda a arreglar"); await rest(ANA, "martita_mensajes?id=eq." + m.id, { method: "PATCH", body: JSON.stringify({ estado: "error", error: "no pude" }) }); await muestra(p, a, "dolar 950"); }
+  }
+  await muestra(p, a, "dos Falta que permitas");
+  vale(!salidas.some((x) => x.includes("b.example.com")) && await c.getByRole("button", { name: "Permitir internet" }).isVisible(), "un sitio nuevo vuelve a preguntar, y no salió nada hacia él");
+  // Aprobar solo lo que ya se vio: una versión que nunca dibujó no se puede.
+  await campo.fill("una que no dibuja"); await cambia.click(); await contesta(await esperaPedido("otra"), { nombre: "Muda", para_que: "", codigo: "await new Promise(() => {}); centro.dibujar('');", permisos: [], sitios: [] });
+  await mirar(p); await p.waitForTimeout(1500); vale(await si.isDisabled(), "sin haberse dibujado, no se puede aprobar");
+  await campo.fill("vuelve"); await cambia.click(); await contesta(await esperaPedido("y otra"), { nombre: "Dólar", para_que: "", codigo: "centro.dibujar('<p>buena</p>');", permisos: [], sitios: [] }); await muestra(p, a, "buena");
+  await espera(() => si.isEnabled(), "dibujada y con sus permisos a la vista, sí");
+  // Aprobar a medias (falla el permiso) y después otra versión: un solo bloque, con lo último aprobado.
+  const n0 = (await rest(ANA, "bloques?select=id")).length;
+  await p.route("**/rpc/permitir_bloque", (r) => r.fulfill({ status: 500, json: { message: "se cortó" } })); await si.click(); await p.waitForTimeout(1500); await p.unroute("**/rpc/permitir_bloque");
+  vale((await rest(ANA, "bloques?select=id")).length === n0 + 1 && await c.locator(".boceto").isVisible(), "si se corta a medias, el boceto sigue ahí");
+  await p.reload(); await p.waitForTimeout(3000); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await ir(p, a); await muestra(p, a, "buena");
+  await campo.fill("otra más"); await cambia.click(); await contesta(await esperaPedido("se cambia después de cortarse"), { nombre: "Final", para_que: "", codigo: "centro.dibujar('<p>final</p>');", permisos: [], sitios: [] }); await muestra(p, a, "final"); await espera(() => si.isEnabled(), "lista"); await si.click();
+  await espera(() => c.locator(".hueco-bloque").isVisible(), "se aprueba"); { const bs = await rest(ANA, "bloques?select=id,version&order=creado.desc"), [ult] = await rest(ANA, `bloque_versiones?bloque_id=eq.${bs[0].id}&order=version.desc&limit=1`); vale(bs.length === n0 + 1 && ult.codigo.includes("final"), "no quedó repetido, y tiene lo último aprobado"); }
+  // La primera falla, y su arreglo también: nada que aprobar.
+  await c.locator(".hueco-bloque").click(); await c.locator(".pedir-bloque textarea").first().fill("rota"); await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
+  const rota = { nombre: "Rota", para_que: "", codigo: "centro.dibujar(noExiste);", permisos: [], sitios: [] };
+  await contesta(await esperaPedido("uno nuevo"), rota); await mirar(p); m = await esperaPedido("se manda a arreglar"); vale((await rest(ANA, "martita_mensajes", { method: "POST", body: JSON.stringify({ conversacion: m.conversacion, canal: "web", autor: "agustin", texto: "x", estado: "procesando", id_externo: m.id_externo }) })).code === "23505", "con dos pestañas, el arreglo se pide una sola vez");
+  await contesta(m, rota); await mirar(p); await p.waitForTimeout(2000); vale(await si.isDisabled(), "una versión rota no se puede aprobar");
+  await c.getByRole("button", { name: "Pedir que lo arregle" }).click(); await esperaPedido("se pide a mano");
   const antes = await foto(); await c.getByRole("button", { name: "Descartar" }).click(); vale(await c.locator(".boceto").isVisible(), "descartar pregunta antes"); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click();
-  await espera(() => c.locator(".hueco-bloque").isVisible(), "descartado, vuelve el botón"); vale(await foto() === antes, "y no quedó nada");
+  await espera(() => c.locator(".hueco-bloque").isVisible(), "descartado, vuelve el botón"); vale(await foto() === antes && !(await pendiente()), "no quedó nada, y Martita deja de trabajar en eso");
 }
 
 console.log("\nOtra cuenta");

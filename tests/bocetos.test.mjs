@@ -1,7 +1,7 @@
 // Paso 321: qué boceto hay abierto en cada página, sacado de las filas del buzón.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bocetosAbiertos, trabajando, sinTomar, arreglarSolo, claveDe, nuevaConversacion } from "../docs/js/bocetos-datos.js";
+import { bocetosAbiertos, trabajando, sinTomar, demora, arreglarSolo, claveDe, nuevaConversacion } from "../docs/js/bocetos-datos.js";
 
 let n = 0;
 const fila = (conversacion, mas) => ({ id: "f" + ++n, conversacion, autor: "agustin", estado: "listo", intentos: 0, creado: `2026-12-23T10:00:${String(n).padStart(2, "0")}Z`, texto: "x", ...mas });
@@ -28,6 +28,8 @@ test("sin que Martita lo tome en 40 s, se dice", () => {
   assert.equal(sinTomar(b, t + 50_000), true);
   b.ultimo.intentos = 1;
   assert.equal(sinTomar(b, t + 50_000), false);
+  assert.equal(demora(b, t + 50_000), false);
+  assert.equal(demora(b, t + 301_000), true);
 });
 test("arreglar solo: una vez por versión, y nunca un arreglo de un arreglo", () => {
   const p = fila("bloque:hoy:1"), v = fila("bloque:hoy:1", { autor: "martita", nombre: "T", responde_a: p.id }), uno = (fs) => bocetosAbiertos(fs).get("hoy");
@@ -35,4 +37,11 @@ test("arreglar solo: una vez por versión, y nunca un arreglo de un arreglo", ()
   const f = fila("bloque:hoy:1", { falla: "uy", sobre: v.id }), w = fila("bloque:hoy:1", { autor: "martita", nombre: "T", responde_a: f.id });
   assert.equal(arreglarSolo(uno([p, v, f]), v), false);
   assert.equal(arreglarSolo(uno([p, v, f, w]), w), false);
+});
+test("«listo» sin su respuesta sigue en curso, y lo guardado no cuenta como pedido", () => {
+  const p = fila("bloque:hoy:1"), v = fila("bloque:hoy:1", { autor: "martita", nombre: "T", responde_a: p.id }), g = { id: "b", version: 1, de: v.id };
+  assert.equal(trabajando(bocetosAbiertos([p]).get("hoy")), true);
+  const b = bocetosAbiertos([p, v, fila("bloque:hoy:1", { guardado: g })]).get("hoy");
+  assert.equal(trabajando(b), false);
+  assert.deepEqual(b.guardado, g);
 });

@@ -1,10 +1,10 @@
 // Paso 321: leer, pedir, cancelar, aprobar y descartar los bocetos de Martita. Avisa con el evento «bocetos».
 import { db, datos, sesion, avisarError } from "./base.js";
 import { revisarManifiesto, escrituras } from "./manifiesto.js";
-import { permitir, ponerEnFija, recargarBloques, bloques } from "./bloques-datos.js";
+import { permitir, ponerEnFija, archivarBloque, recargarBloques, bloques } from "./bloques-datos.js";
 import { PREFIJO, CANCELADO, bocetosAbiertos, trabajando, nuevaConversacion } from "./bocetos-datos.js";
 
-const CAMPOS = "id, conversacion, autor, estado, error, intentos, responde_a, creado, texto, pagina:datos->boceto->pagina, parte:datos->boceto->parte, sobre:datos->boceto->>sobre, falla:datos->boceto->>falla, fin:datos->boceto->>fin, nombre:datos->boceto->>nombre";
+const CAMPOS = "id, conversacion, autor, estado, error, intentos, responde_a, creado, texto, pagina:datos->boceto->pagina, parte:datos->boceto->parte, sobre:datos->boceto->>sobre, falla:datos->boceto->>falla, fin:datos->boceto->>fin, guardado:datos->boceto->guardado, nombre:datos->boceto->>nombre";
 export let bocetos = new Map(); // página -> su boceto abierto
 const codigos = new Map(); // id de la respuesta -> { nombre, para_que, codigo, manifiesto }: una versión no cambia nunca
 let de = null, canal = null, leyendo = null, otra = false, firma = "";
@@ -44,21 +44,41 @@ document.addEventListener("visibilitychange", () => { if (de && !document.hidden
 
 const poner = async (fila) => {
   const { error } = await db.from("martita_mensajes").insert({ canal: "web", autor: "agustin", ...fila });
-  if (error) avisarError(error.message);
+  const repetido = error?.code === "23505"; // ya lo pidió otra pestaña u otro aparato (id_externo)
+  if (error && !repetido) avisarError(error.message);
   await recargarBocetos();
-  return !error;
+  return !error || repetido;
 };
-/** El primer pedido (sin boceto) o un cambio. parte: lo que se señaló; sobre: la versión a la vista; falla: el error que dio. */
-export const pedir = (pagina, texto, { boceto, ...mas } = {}) => poner({ conversacion: boceto?.conversacion ?? nuevaConversacion(pagina), texto, estado: "procesando", datos: { boceto: { pagina, ...mas } } });
+/** El primer pedido (sin boceto) o un cambio. parte: lo que se señaló; sobre: la versión a la vista; falla: el error que dio.
+ *  unaVez: una clave; con la misma, la base acepta un solo pedido aunque haya dos pestañas. */
+export const pedir = (pagina, texto, { boceto, unaVez, ...mas } = {}) => poner({ ...(unaVez && { id_externo: unaVez }), conversacion: boceto?.conversacion ?? nuevaConversacion(pagina), texto, estado: "procesando", datos: { boceto: { pagina, ...mas } } });
+async function cortar(b) {
+  const { error } = await db.from("martita_mensajes").update({ estado: "error", error: CANCELADO }).eq("conversacion", b.conversacion).eq("estado", "procesando").select("id");
+  if (error) avisarError(error.message);
+  return !error;
+}
 export async function cancelar(b) {
-  const { error } = await db.from("martita_mensajes").update({ estado: "error", error: CANCELADO }).eq("id", b.ultimo.id).eq("estado", "procesando").select("id");
-  if (error) { avisarError(error.message); return false; }
+  if (!await cortar(b)) return false;
   if (!b.versiones.length) return descartar(b);
   await recargarBocetos();
   return true;
 }
 const cerrar = (b, fin, mas) => poner({ conversacion: b.conversacion, texto: fin === "aprobado" ? "Aprobado." : "Descartado.", estado: "listo", datos: { boceto: { fin, ...mas } } });
-export const descartar = (b) => cerrar(b, "descartado");
+/** Descartar corta lo que Martita esté haciendo (no gasta más cupo) y archiva el bloque si una aprobación quedó a medias. */
+export async function descartar(b) {
+  if (trabajando(b) && !await cortar(b)) return false;
+  const hay = await comoEsta(b);
+  if (!hay) return false;
+  const g = hay.guardado;
+  if (g && !await archivarBloque(g.id, true)) return false;
+  return cerrar(b, "descartado");
+}
+// Lo último de la base, por si otra pestaña ya lo aprobó, lo descartó o lo guardó: { cerrado, guardado }, o null si no se pudo leer.
+async function comoEsta(b) {
+  const { data, error } = await db.from("martita_mensajes").select("fin:datos->boceto->>fin, guardado:datos->boceto->guardado").eq("conversacion", b.conversacion).eq("autor", "agustin").order("creado");
+  if (error) { avisarError(error.message); return null; }
+  return { cerrado: data.some((f) => f.fin), guardado: data.findLast((f) => f.guardado)?.guardado };
+}
 
 export async function versionDeBoceto(id) {
   if (!codigos.has(id)) {
@@ -72,15 +92,19 @@ export async function versionDeBoceto(id) {
 }
 
 // Aprobar: recién aquí existe el bloque. Se guarda el mismo código que está a la vista, y lo que escribe queda permitido (el
-// boceto lo dice antes del botón). Si algo falla a medias, al apretar de nuevo sigue desde ahí y no crea otro.
-const guardados = new Map(); // conversación -> { id, version }
+// boceto lo dice antes del botón). Lo guardado queda anotado en la conversación: si algo falla a medias, al apretar de nuevo
+// sigue desde ahí; y si entretanto cambió el boceto, el mismo bloque recibe el código nuevo antes de encenderse.
 export async function aprobar(b, version, pagina, { internet = false } = {}) {
   const v = await versionDeBoceto(version);
-  let g = guardados.get(b.conversacion);
-  if (!g) {
-    const { data, error } = await db.rpc("guardar_bloque", { p_bloque: null, p_nombre: v.nombre, p_para_que: v.para_que, p_codigo: v.codigo, p_manifiesto: v.manifiesto, p_pagina: pagina.carpeta ?? null });
+  const hay = await comoEsta(b);
+  if (!hay) return false;
+  let g = hay.guardado;
+  if (hay.cerrado) { await recargarBocetos(); return false; }
+  if (g?.de !== version) {
+    const { data, error } = await db.rpc("guardar_bloque", { p_bloque: g?.id ?? null, p_nombre: v.nombre, p_para_que: v.para_que, p_codigo: v.codigo, p_manifiesto: v.manifiesto, p_pagina: pagina.carpeta ?? null });
     if (error || !data?.[0]) { avisarError(error?.message ?? "No se pudo guardar el bloque."); return false; }
-    guardados.set(b.conversacion, g = { id: data[0].id, version: data[0].version });
+    g = { id: data[0].id, version: data[0].version, de: version };
+    if (!await poner({ conversacion: b.conversacion, texto: "Guardado.", estado: "listo", datos: { boceto: { guardado: g } } })) return false;
   }
   if (!await permitir(g.id, g.version, { encendido: true, internet, escribir: escrituras(v.manifiesto).length > 0 })) return false;
   if (pagina.fija && !await ponerEnFija(g.id, pagina.fija)) return false;

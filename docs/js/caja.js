@@ -54,7 +54,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
   f.title = nombre;
   f.srcdoc = paginaDeLaCaja(crypto.randomUUID(), estilo.oscuro);
 
-  let abierta = true, cargo = false, dibujo = false, espera = false, faltas = 0, latidos = 0, n = 0, van = 0;
+  let abierta = true, cargo = false, dibujo = false, cambiando = 0, espera = false, faltas = 0, latidos = 0, n = 0, van = 0;
   const cerrar = () => {
     if (!abierta) return;
     abierta = false;
@@ -94,7 +94,8 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     const m = leerMensaje(data);
     if (!m) return;
     if (m.t === "alto") f.style.height = m.px + "px";
-    else if (m.t === "dibujado") { if (!dibujo) { dibujo = true; alDibujar(); } }
+    else if (m.t === "cambiado") cambiando--;
+    else if (m.t === "dibujado") { if (!dibujo && !cambiando) { dibujo = true; alDibujar(); } }
     else if (m.t === "pong") { if (m.n === n) { espera = false; faltas = 0; } }
     else if (m.t === "error") fallar(m.texto || "El bloque falló.");
     else if (m.t === "archivo") darArchivo(m.nombre);
@@ -112,6 +113,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     if (o.codigo.length > TOPES.codigo) return fallar("El código del bloque es demasiado largo.");
     atender = crearPortero(o);
     espera = dibujo = false; faltas = latidos = 0;
+    cambiando++; // un «dibujado» que venía en camino es del código anterior
     mandar({ t: "codigo", codigo: o.codigo });
   };
   return { codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => mandar({ t: "ve", ve: si }), cerrar };

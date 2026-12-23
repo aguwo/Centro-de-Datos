@@ -12,7 +12,7 @@ import { bloques } from "./bloques-datos.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { TOPES } from "./receta.js";
 import { pedir, cancelar, descartar, aprobar, versionDeBoceto } from "./bocetos.js";
-import { trabajando, sinTomar, arreglarSolo, CANCELADO } from "./bocetos-datos.js";
+import { trabajando, sinTomar, demora, arreglarSolo, CANCELADO } from "./bocetos-datos.js";
 
 const EN_BOCETO = "Es un boceto: al aprobarlo, esto ya funciona.";
 /**
@@ -36,7 +36,7 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
 
   function abrir(b, pagina) {
     const id = "cambio-boceto-" + ++cuantos;
-    let puestos = 0, aLaVista = null, conInternet = false, parte = null, senalando = false, vieja = "", quieto = false, listo = null;
+    let puestos = 0, aLaVista = null, dibujada = null, parte = null, senalando = false, vieja = "", quieto = false, listo = null;
     const titulo = el("h4"), dibujo = el("div", { className: "dibujo-bloque" }), espera = el("div", { className: "espera-boceto" });
     const tarjeta = el("section", { className: "grupo-carpeta programado tarjeta-boceto" }, titulo, espera, dibujo);
     Object.assign(tarjeta.dataset, { ancho: anchoDe({}), anchoCelular: 2, alto: altoDe({}) });
@@ -57,26 +57,29 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
     abajo.dataset.teclas = ""; // las flechas son del cuadro, no del escritorio
     for (const t of ["touchstart", "touchend"]) abajo.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
 
+    // Los sitios de internet que él aceptó. Una versión recibe datos solo si todos los suyos están aquí: pedir uno nuevo vuelve a preguntar.
+    const aceptados = new Set(), conInternet = (m) => m.sitios.length > 0 && m.sitios.every((s) => aceptados.has(s));
     const fallidas = new Map(); // versión -> el error que dio al abrirse
     const ultima = () => b.versiones.at(-1);
     const m = motor(dibujo, {
       cual: "boceto:" + b.conversacion, tarjeta, puede: () => !!aLaVista && !quieto && !!bloques.apagados && !bloques.apagados.has("todos"),
       fuente: async () => {
-        const v = await versionDeBoceto(aLaVista);
-        return { nombre: v.nombre, codigo: v.codigo, ...serviciosDelBoceto(v.manifiesto, { carpeta: pagina.carpeta ?? null, conInternet, alIntentar: () => decir(EN_BOCETO) }) };
+        const de = aLaVista, v = await versionDeBoceto(de);
+        return { de, nombre: v.nombre, codigo: v.codigo, ...serviciosDelBoceto(v.manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: conInternet(v.manifiesto), alIntentar: () => decir(EN_BOCETO) }) };
       },
+      alMostrar: ({ de }) => { dibujada = de; pintar(); },
       alCaer: (texto) => {
         // Una versión que no anda: se le pide a Martita que la arregle (una vez) y mientras tanto se vuelve a la última que sí.
-        fallidas.set(aLaVista, texto);
+        fallidas.set(aLaVista, texto); dibujada = null;
         const suya = b.versiones.find((v) => v.id === aLaVista);
-        if (suya && arreglarSolo(b, suya)) arreglar();
+        if (suya && arreglarSolo(b, suya)) arreglar("arreglo:" + suya.id);
         const buena = b.versiones.slice(0, b.versiones.indexOf(suya)).findLast((v) => !fallidas.has(v.id));
         if (buena) { aLaVista = buena.id; m.reabrir(); }
         pintar();
       },
       alSenalar: (p) => { parte = { texto: p.texto, camino: p.camino, html: p.html }; pintarParte(); if (matchMedia("(hover: hover)").matches) campo.focus({ preventScroll: true }); },
     });
-    const arreglar = () => pedir(pagina, "El boceto falló al abrirse.", { boceto: b, sobre: ultima().id, falla: fallidas.get(ultima().id).slice(0, 300) });
+    const arreglar = (unaVez) => pedir(pagina, "El boceto falló al abrirse.", { boceto: b, unaVez, sobre: ultima().id, falla: fallidas.get(ultima().id).slice(0, 300) });
 
     let dicho = "";
     const decir = (texto) => { dicho = texto; pintar(); };
@@ -96,10 +99,14 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
       campo.value = ""; escrito.delete(b.clave); dicho = "";
       modoSenalar(false);
     }
+    // Se aprueba solo lo que ya se vio dibujado y con su lista de permisos puesta.
+    const sePuedeAprobar = () => !trabajando(b) && !!aLaVista && dibujada === aLaVista && uso.dataset.version === aLaVista;
     async function poner() {
       if (puestos >= TOPES.bloques) return avisar(`Una página lleva hasta ${TOPES.bloques} bloques. Quita uno para poner este.`);
-      const { nombre } = await versionDeBoceto(aLaVista);
-      if (await aprobar(b, aLaVista, pagina, { internet: conInternet })) { alAprobar(); avisar(`«${nombre}» quedó puesto en «${pagina.nombre}».`); }
+      const de = dibujada; // lo que está a la vista ahora, aunque llegue otra mientras tanto
+      if (!sePuedeAprobar()) return;
+      const { nombre, manifiesto } = await versionDeBoceto(de);
+      if (await aprobar(b, de, pagina, { internet: conInternet(manifiesto) })) { alAprobar(); avisar(`«${nombre}» quedó puesto en «${pagina.nombre}».`); }
     }
     const reintentar = () => { const u = b.ultimo; return pedir(pagina, u.texto, { boceto: b, ...(u.sobre && { sobre: u.sobre }), ...(u.parte && { parte: u.parte }), ...(u.falla && { falla: u.falla }) }); };
 
@@ -110,10 +117,12 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
       titulo.replaceChildren(version?.nombre ?? "Tu bloque", el("small", { textContent: "Boceto" }));
       espera.hidden = hay; dibujo.hidden = !hay;
       cambios.hidden = !hay; decidir.hidden = !hay;
-      for (const x of [mandar, senalar, si]) x.disabled = va;
+      for (const x of [mandar, senalar]) x.disabled = va;
+      si.disabled = !sePuedeAprobar();
       if (!hay) espera.replaceChildren(...(va ? [listo ??= cargando("Martita está programando tu bloque…")] : []), el("p", { textContent: `Pediste: «${u.texto}»` }));
       const lineas = [];
       if (sinTomar(b)) lineas.push(el("p", { textContent: "Martita todavía no lo toma. Puede que esté apagada o que falte reiniciarla. Tu pedido queda esperando." }));
+      else if (demora(b)) lineas.push(el("p", { textContent: "Está tardando más de lo normal. Puedes cancelarlo y pedirlo de nuevo." }));
       else if (va) lineas.push(el("p", { textContent: u.falla ? "Falló al abrirse. Martita ya lo está arreglando…" : hay ? "Martita está haciendo el cambio…" : "Suele tardar menos de un minuto. Puedes seguir usando la web: aparece aquí mismo." }));
       else if (u.estado === "error" && u.error !== CANCELADO) lineas.push(el("p", {}, el("b", { textContent: "No salió. " }), u.error ?? "Martita no pudo hacerlo."));
       else if (fallo) lineas.push(el("p", {}, el("b", { textContent: aLaVista !== ultima().id ? "Lo último falló al abrirse, así que ves la versión anterior. " : "El boceto falló al abrirse. " }), fallo));
@@ -121,18 +130,21 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
       else if (version) lineas.push(el("p", { textContent: version.texto }));
       const conError = !va && u.estado === "error" && u.error !== CANCELADO, roto = !va && !conError && fallo;
       const botones = [va && boton("Cancelar", (e) => ocupado(e.currentTarget, () => cancelar(b))), conError && boton("Reintentar", (e) => ocupado(e.currentTarget, reintentar), "principal"),
-        roto && boton("Pedir que lo arregle", (e) => ocupado(e.currentTarget, arreglar)), conError && !hay && boton("Cerrar", () => descartar(b))].filter(Boolean);
+        roto && boton("Pedir que lo arregle", (e) => ocupado(e.currentTarget, () => arreglar())), conError && !hay && boton("Cerrar", () => descartar(b))].filter(Boolean);
       // Igual a lo que ya se ve, no se toca: se redibuja cada pocos segundos y se perdería el foco (y un lector lo repetiría).
       const clave = lineas.map((x) => x.textContent).join() + botones.map((x) => x.textContent).join();
       if (estado.dataset.clave !== clave) { estado.dataset.clave = clave; estado.replaceChildren(...lineas, ...(botones.length ? [el("div", { className: "botones-bloque" }, ...botones)] : [])); }
-      if (!version || uso.dataset.de === aLaVista + conInternet) return;
+      if (!version) return;
       const de = aLaVista, v = await versionDeBoceto(de).catch(() => null);
       if (!v || de !== aLaVista) return;
-      uso.dataset.de = de + conInternet;
+      const acepto = conInternet(v.manifiesto);
+      if (uso.dataset.de === de + acepto) return;
+      uso.dataset.de = de + acepto; uso.dataset.version = de;
       const { lee, escribe } = usoDe(v.manifiesto), sitios = v.manifiesto.sitios.length;
       uso.replaceChildren(el("p", { textContent: [lee ? lee + "." : "No lee tus datos.", escribe ? `Al aprobarlo podrá escribir sin preguntar: ${escribe[0].toLowerCase()}${escribe.slice(1)}.` : "No escribe nada.", sitios ? "" : "No usa internet."].filter(Boolean).join(" ") }),
-        ...(sitios ? [el("p", { textContent: conInternet ? "Recibe datos de internet, solo de aquí:" : "Quiere recibir datos de internet, solo de aquí:" }), listaDeSitios(v.manifiesto),
-          ...(conInternet ? [] : [boton("Permitir internet", () => { conInternet = true; internet.bajarTodos(v.manifiesto.sitios).then(() => m.cambio()); m.reemplazar(); pintar(); })])] : []));
+        ...(sitios ? [el("p", { textContent: acepto ? "Recibe datos de internet, solo de aquí:" : "Quiere recibir datos de internet, solo de aquí:" }), listaDeSitios(v.manifiesto),
+          ...(acepto ? [] : [boton("Permitir internet", () => { for (const s of v.manifiesto.sitios) aceptados.add(s); internet.bajarTodos(v.manifiesto.sitios).then(() => m.cambio()); m.reemplazar(); pintar(); })])] : []));
+      si.disabled = !sePuedeAprobar();
     }
 
     const alDato = async () => { // cambió algo del centro: al bloque se le avisa solo si es de lo que lee
@@ -151,11 +163,10 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
         b = nuevo; pagina = donde; puestos = van;
         const u = ultima();
         if (u && u.id !== vista) {
+          const primera = vista === null;
           vista = u.id; aLaVista = u.id; dicho = ""; vieja = "";
-          versionDeBoceto(u.id).then((v) => { if (aLaVista === u.id && !v.manifiesto.sitios.length) conInternet = false; }, () => {});
-          // Con internet ya permitido, una versión que pide otro sitio vuelve a preguntar.
-          if (conInternet) { const antes = b.versiones.at(-2); Promise.all([versionDeBoceto(u.id), antes && versionDeBoceto(antes.id)]).then(([n, a]) => { if (!a || n.manifiesto.sitios.some((s) => !a.manifiesto.sitios.includes(s))) { conInternet = false; m.reemplazar(); pintar(); } }, () => {}); }
-          m.reemplazar();
+          // La primera al abrir respeta la marca de caída (motor): si la web se cerró mal con ella, no se abre sola.
+          if (primera) m.revisar(); else m.reemplazar();
           alDato();
         }
         pintar();

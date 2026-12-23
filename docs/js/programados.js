@@ -62,11 +62,11 @@ function bytesDeLaLetra(nombre) {
 // pegó con el bloque puesto (nadie puede ponerle tope de memoria): no se abre solo de nuevo, se pregunta.
 const marca = (cual) => "caja-abierta:" + cual;
 const conSesion = (f) => { try { return f(sessionStorage); } catch { return null; } };
-// alCaer(texto): el bloque falló andando. alSenalar(parte): la persona señaló una parte (los dos, para el boceto del paso 321).
-export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {}, alCaer = () => {}, alSenalar }) {
+// alMostrar(b): se dibujó b, lo que entregó fuente(). alCaer(texto): el bloque falló andando. alSenalar(parte): la persona señaló una parte (los dos, para el boceto del paso 321).
+export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {}, alCaer = () => {}, alMostrar = () => {}, alSenalar }) {
   const estado = el("p", { className: "vacio", role: "status" }), lugar = el("div", { className: "lugar-caja" });
   donde.append(lugar, estado);
-  let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true, senalando = false;
+  let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true, senalando = false, puesto = null, cambios = 0;
 
   const marcar = () => conSesion((s) => s.setItem(marca(cual), "1"));
   const desmarcar = () => conSesion((s) => s.removeItem(marca(cual)));
@@ -93,8 +93,8 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
       if (mio !== turno) return; // se cerró o cambió mientras se leía
       if (!sePuede()) { estado.textContent = ""; return; }
       letra = "";
-      marcar();
-      caja = abrirCaja(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: (t) => { fallar(t); alCaer(t); }, alSenalar, alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; } });
+      marcar(); puesto = b;
+      caja = abrirCaja(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: (t) => { fallar(t); alCaer(t); }, alSenalar, alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; alMostrar(puesto); } });
       if (fallo) caja = null; else { conLetra(); if (senalando) caja.senalar(true); }
     } catch (e) { if (mio === turno) fallar(e.message); } finally { if (mio === turno) abriendo = false; }
   }
@@ -121,11 +121,12 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     revisar,
     cambio: () => caja?.cambio(),
     senalar(si) { senalando = si; caja?.senalar(si); },
-    // Lo que ahora entrega fuente(), en la misma caja: cambia solo lo distinto (caja-marco.js). Cerrada o caída, se abre de nuevo.
+    // Lo que ahora entrega fuente(), en la misma caja: cambia solo lo distinto (caja-marco.js). Cerrada o caída, se abre de nuevo:
+    // solo para un código nuevo, porque olvida que el de antes falló.
     async reemplazar() {
       if (!caja) return this.reabrir();
-      const suya = caja;
-      try { const b = await fuente(); if (caja === suya) caja.codigo(b); } catch (e) { if (caja === suya) { cerrar(); fallar(e.message); } }
+      const suya = caja, mio = ++cambios, vale = () => caja === suya && mio === cambios; // solo lo último pedido
+      try { const b = await fuente(); if (vale()) { puesto = b; caja.codigo(b); } } catch (e) { if (vale()) { cerrar(); fallar(e.message); } }
     },
     seVe: () => seVe && !document.hidden,
     reabrir() { cerrar(); fallo = false; estado.textContent = ""; revisar(); },

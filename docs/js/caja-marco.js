@@ -553,7 +553,7 @@ export function marco(T) {
       if (m.t === "letra") return new FontFace(m.nombre, m.bytes, { weight: "100 900" }).load().then((f) => { document.fonts.add(f); }, () => {});
       if (m.t === "archivo") return llegoArchivo(m);
       if (m.t === "ve") { seVe = m.ve; movimiento(); if (seVe) mirarFluidez(); return; }
-      if (m.t === "codigo") return cambiarCodigo(m.codigo);
+      if (m.t === "codigo") { cambiarCodigo(m.codigo); return puerto.postMessage({ t: "cambiado" }); } // lo dibujado desde aquí ya es del nuevo
       if (m.t === "senalar") return senalar(m.si);
       if (m.t === "respuesta") { const id = pedidos.get(m.id); if (id === undefined) return; pedidos.delete(m.id); m.id = id; }
       if (!cerrado) w.postMessage(m);
