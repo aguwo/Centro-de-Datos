@@ -346,7 +346,15 @@ const solo51 = await entrar(ANA, CASA, { sin52: true, celular: true }); await di
 vale(!(await solo51.locator("#mensaje").innerText()), "sin el SQL 0052 el bloque abre igual, sin la foto y sin avisos");
 await solo51.getByRole("button", { name: "Editar página" }).click(); await solo51.getByRole("button", { name: "+ Bloque" }).click(); await solo51.getByRole("button", { name: "Programado", exact: true }).click();
 await solo51.locator(".opcion-forma", { hasText: "Muestra visual" }).click(); await solo51.getByRole("button", { name: "Agregar a la página" }).click(); await solo51.getByRole("button", { name: "Listo" }).click();
-await dice(solo51, "Muestra visual", "Refugio Los Coigües"); await adentro(solo51, "Muestra visual").getByRole("button", { name: "Ver otra hora" }).click();
+await dice(solo51, "Muestra visual", "Refugio Los Coigües");
+const entera = () => tarjeta(solo51, "Muestra visual").evaluate((t) => { const m = t.querySelector("iframe").getBoundingClientRect(), d = t.getBoundingClientRect(); return [Math.round(d.bottom - m.top), t.dataset.alto]; });
+const boton = async () => { const [queda, alto] = await entera(), b = await adentro(solo51, "Muestra visual").evaluate(() => document.querySelector("button").getBoundingClientRect().bottom); return [Math.round(b), queda, alto]; };
+for (const [ancho, altoVista, tema] of [[320, 700, "light"], [320, 700, "dark"], [1000, 800, "light"], [1000, 800, "dark"], [390, 844, "light"]]) {
+  await solo51.setViewportSize({ width: ancho, height: altoVista }); await solo51.emulateMedia({ colorScheme: tema }); await tarjeta(solo51, "Muestra visual").scrollIntoViewIfNeeded(); await solo51.waitForTimeout(900);
+  const [b, queda, alto] = await boton(); vale(b <= queda, `la muestra cabe hasta el botón a ${ancho} px ${tema} (botón ${b}, visible ${queda}, alto ${alto})`);
+  await tarjeta(solo51, "Muestra visual").screenshot({ path: `/fotos/muestra-${ancho}-${tema}.png` });
+}
+await adentro(solo51, "Muestra visual").getByRole("button", { name: "Ver otra hora" }).click();
 await dice(solo51, "Muestra visual", "Tocaste 1 vez"); await solo51.waitForTimeout(800); await solo51.screenshot({ path: "/fotos/muestra-celular.png" });
 vale(await solo51.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "y nada se desborda");
 
