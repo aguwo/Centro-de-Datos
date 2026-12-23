@@ -75,7 +75,9 @@ test("si GitHub no contesta, no se sabe y no cuenta", () => {
 
 test("sin PR ni nada anotado, un encargo terminado no basta", () => {
   const a = de("", [{ id: E1, estado: "listo", plan: { id: PLAN, paso: 1, texto: PASOS[0] } }]);
-  assert.equal(a.pasos[0].estado, "falta");
+  assert.equal(a.pasos[0].estado, "nose");
+  assert.equal(a.pasos[1].estado, "falta");
+  assert.equal(de("").anotado, false);
   assert.deepEqual(a.pasos[0].requisitos, []);
   assert.equal(de("- Paso 1: x | estado: terminado").pasos[0].estado, "listo");
 });

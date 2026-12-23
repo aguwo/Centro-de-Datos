@@ -22,6 +22,7 @@ export function recibirEncargos(nuevas) {
     else if (id && !(tocados.get(id) > Date.parse(f.creado))) tocados.delete(id); // un toque viejo ya contestado no suelta el nuevo
   }
 }
+export const encargosPidiendo = () => pidiendo(); // paso 309: el avance del plan
 export const encargosVistos = () => encargosDe(filas.values(), null, undefined, pidiendo()); // para las tarjetas del chat
 export const quitarEncargo = (id) => filas.delete(id);
 export async function traerEncargos(vigente) {

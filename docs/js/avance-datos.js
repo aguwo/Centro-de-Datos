@@ -148,12 +148,14 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
       : pendiente && pendiente.tipo !== "reintentar" ? "toca"
       : completo ? "listo"
       : ["fallo", "perdido"].includes(ultimo?.estado) ? "fallo"
-      : fila.prs.length && reqs.some((r) => r.estado === "nose") && !reqs.some((r) => r.estado === "falta") ? "nose" : "falta";
+      // Algo se hizo pero no hay cómo saber si quedó terminado: no es lo mismo que «Falta».
+      : (fila.prs.length && reqs.some((r) => r.estado === "nose") && !reqs.some((r) => r.estado === "falta")) || (!reqs.length && ultimo?.estado === "listo") ? "nose" : "falta";
     return { numero: i + 1, texto, estado, requisitos: reqs, encargos: suyos, toca: estado === "listo" || estado === "curso" ? null : pendiente };
   });
   const orden = { si: 0, unir: 1, reintentar: 2, pedir: 3 };
   const teToca = lista.map((p) => p.toca).filter(Boolean).sort((a, b) => orden[a.tipo] - orden[b.tipo] || a.paso - b.paso);
-  return { pasos: lista, sueltos, teToca, ...resumir(lista, sueltos) };
+  const anotado = avance.length > 0 || lista.some((p) => p.encargos.length) || sueltos.length > 0;
+  return { pasos: lista, sueltos, teToca, anotado, ...resumir(lista, sueltos) };
 }
 
 const unir = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} y ${l.at(-1)}` : String(l[0]));
