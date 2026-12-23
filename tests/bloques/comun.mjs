@@ -1,4 +1,4 @@
-// Lo que comparten web.mjs y bocetos.mjs (paso 321): la web, la sesión, la base y la IA de prueba. Ver correr.sh. Ana (dueña del servidor) y Beto comparten el proyecto «Viaje». La IA de Ana crea los bloques.
+// Lo que comparten web.mjs y bocetos.mjs (paso 324): la web, la sesión, la base y la IA de prueba. Ver correr.sh. Ana (dueña del servidor) y Beto comparten el proyecto «Viaje». La IA de Ana crea los bloques.
 import { chromium, webkit, devices } from "playwright";
 import { createClient } from "@supabase/supabase-js";
 import http from "node:http";

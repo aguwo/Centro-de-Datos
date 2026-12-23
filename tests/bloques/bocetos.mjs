@@ -1,4 +1,4 @@
-// Paso 321: ver correr.sh. Ana (la cuenta dueña) le pide un bloque a Martita, lo ve en boceto, lo cambia y lo aprueba. Aquí
+// Paso 324: ver correr.sh. Ana (la cuenta dueña) le pide un bloque a Martita, lo ve en boceto, lo cambia y lo aprueba. Aquí
 // Martita es de mentira: contesta en el buzón lo mismo que el cerebro (bocetos.mjs de martita/cerebro). Beto no es dueño.
 import { webkit } from "playwright";
 import { readFileSync } from "node:fs";
@@ -138,6 +138,16 @@ console.log("\nCancelar, fallar, descartar y sitios de internet");
   await p.reload(); await p.waitForTimeout(3000); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await ir(p, a); await muestra(p, a, "buena");
   await campo.fill("otra más"); await cambia.click(); await contesta(await esperaPedido("se cambia después de cortarse"), { nombre: "Final", para_que: "", codigo: "centro.dibujar('<p>final</p>');", permisos: [], sitios: [] }); await muestra(p, a, "final"); await espera(() => si.isEnabled(), "lista"); await si.click();
   await espera(() => c.locator(".hueco-bloque").isVisible(), "se aprueba"); { const bs = await rest(ANA, "bloques?select=id,version&order=creado.desc"), [ult] = await rest(ANA, `bloque_versiones?bloque_id=eq.${bs[0].id}&order=version.desc&limit=1`); vale(bs.length === n0 + 1 && ult.codigo.includes("final"), "no quedó repetido, y tiene lo último aprobado"); }
+  // Una versión se cae justo cuando llega la siguiente: la culpa no es de la nueva, que se abre igual.
+  await c.locator(".hueco-bloque").click(); await c.locator(".pedir-bloque textarea").first().fill("tarde"); await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
+  await contesta(await esperaPedido("uno que se caerá"), { nombre: "Tarde", para_que: "", codigo: `centro.dibujar('<button data-accion="x">tarde</button>'); await new Promise((r) => centro.alTocar(r)); noExiste();`, permisos: [], sitios: [] }); await muestra(p, a, "tarde");
+  await campo.fill("otra"); await cambia.click(); m = await esperaPedido("y otra detrás");
+  let suelta, pidio = false; const lenta = new Promise((r) => { suelta = r; }), codigoDe = (u) => u.pathname.endsWith("/martita_mensajes") && u.searchParams.get("select")?.startsWith("boceto:");
+  await p.route(codigoDe, async (r) => { pidio = true; await lenta; await r.fallback(); });
+  await contesta(m, { nombre: "Nueva", para_que: "", codigo: "centro.dibujar('<p>nueva</p>');", permisos: [], sitios: [] }); await mirar(p); await espera(() => pidio, "llega la nueva");
+  await dentro(p, a).getByRole("button", { name: "tarde" }).click(); await p.waitForTimeout(800); suelta(); await muestra(p, a, "nueva"); await p.unroute(codigoDe);
+  await espera(() => si.isEnabled(), "la nueva se puede aprobar"); vale(!(await pendiente()), "y no se le pide a Martita arreglar nada");
+  await c.getByRole("button", { name: "Descartar" }).click(); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click(); await espera(() => c.locator(".hueco-bloque").isVisible(), "descartado");
   // La primera falla, y su arreglo también: nada que aprobar.
   await c.locator(".hueco-bloque").click(); await c.locator(".pedir-bloque textarea").first().fill("rota"); await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
   const rota = { nombre: "Rota", para_que: "", codigo: "centro.dibujar(noExiste);", permisos: [], sitios: [] };

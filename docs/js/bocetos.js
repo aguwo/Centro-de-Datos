@@ -1,4 +1,4 @@
-// Paso 321: leer, pedir, cancelar, aprobar y descartar los bocetos de Martita. Avisa con el evento «bocetos».
+// Paso 324: leer, pedir, cancelar, aprobar y descartar los bocetos de Martita. Avisa con el evento «bocetos».
 import { db, datos, sesion, avisarError } from "./base.js";
 import { revisarManifiesto, escrituras } from "./manifiesto.js";
 import { permitir, ponerEnFija, archivarBloque, recargarBloques, bloques } from "./bloques-datos.js";

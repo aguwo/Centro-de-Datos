@@ -1,4 +1,4 @@
-// Paso 321: qué boceto hay abierto en cada página, sacado de las filas del buzón.
+// Paso 324: qué boceto hay abierto en cada página, sacado de las filas del buzón.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { bocetosAbiertos, trabajando, sinTomar, demora, arreglarSolo, claveDe, nuevaConversacion } from "../docs/js/bocetos-datos.js";

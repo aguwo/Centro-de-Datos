@@ -39,7 +39,7 @@ const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscur
  * @param {HTMLElement} donde
  * @param {{ nombre: string, codigo: string, permisos: string[], servicios: Record<string, (datos?: unknown) => Promise<unknown>>,
  *   estilo: { variables: Record<string, string>, oscuro: boolean },
- *   archivos?: { lista: { nombre: string, tipo: string }[], leer: (nombre: string) => Promise<ArrayBuffer> }, alDibujar?: () => void, alFallar?: (texto: string) => void,
+ *   archivos?: { lista: { nombre: string, tipo: string }[], leer: (nombre: string) => Promise<ArrayBuffer> }, alDibujar?: () => void, alFallar?: (texto: string, elAnterior: boolean) => void,
  *   alSenalar?: (parte: { texto: string, camino: string, html: string }) => void }} o
  * @returns {{ codigo(o: { codigo: string, permisos: string[], servicios: object }): void, senalar(si: boolean): void, estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
  */
@@ -62,7 +62,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     puerto.close();
     f.remove(); // con el iframe se va también su hilo
   };
-  const fallar = (texto) => { if (abierta) { cerrar(); alFallar(texto); } };
+  const fallar = (texto) => { if (abierta) { cerrar(); alFallar(texto, cambiando > 0); } }; // true: falló el código anterior, cuando el nuevo ya iba en camino
   // Una imagen o una letra del bloque: solo las suyas, una vez cada una, y revisada de nuevo aquí (pudo guardarla otra persona).
   const dados = new Set();
   async function darArchivo(nombre) {
@@ -108,7 +108,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     f.contentWindow.postMessage({ hilo: String(hilo), codigo, estilo, letras: archivos.lista.filter((a) => a.tipo.startsWith("font/")).map((a) => a.nombre) }, "*", [suyo]); // "*": su origen es nulo, no hay otro que poner
   };
   donde.append(f);
-  // Paso 321: el mismo bloque con otro código, sin cerrar la caja (caja-marco.js). El vigía parte de cero con el hilo nuevo.
+  // Paso 324: el mismo bloque con otro código, sin cerrar la caja (caja-marco.js). El vigía parte de cero con el hilo nuevo.
   const otroCodigo = (o) => {
     if (o.codigo.length > TOPES.codigo) return fallar("El código del bloque es demasiado largo.");
     atender = crearPortero(o);

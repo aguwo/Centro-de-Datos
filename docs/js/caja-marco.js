@@ -503,7 +503,7 @@ export function marco(T) {
     nuevo.onmessage = (x) => { if (w === nuevo) delHilo(x.data); };
     nuevo.onerror = (x) => { x.preventDefault(); if (w === nuevo) cerrar(x.message || "El código del bloque no se puede leer."); };
   }
-  // Paso 321: otro código en la misma caja (un boceto que cambió). El hilo viejo se corta y lo dibujado se queda: el primer
+  // Paso 324: otro código en la misma caja (un boceto que cambió). El hilo viejo se corta y lo dibujado se queda: el primer
   // dibujo del nuevo cambia solo lo distinto, así lo demás no parpadea ni parte de nuevo sus animaciones.
   function cambiarCodigo(codigo) {
     if (cerrado) return;
@@ -516,7 +516,7 @@ export function marco(T) {
     movimiento();
   }
 
-  // ---------- Señalar una parte (paso 321) ----------
+  // ---------- Señalar una parte (paso 324) ----------
   // Mientras se señala, un toque no llega al bloque: marca lo tocado y le cuenta a la web qué es. Lo mismo otra vez: lo que lo rodea.
   let senalando = false;
   function senalar(si) {

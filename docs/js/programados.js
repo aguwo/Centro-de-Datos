@@ -62,7 +62,7 @@ function bytesDeLaLetra(nombre) {
 // pegó con el bloque puesto (nadie puede ponerle tope de memoria): no se abre solo de nuevo, se pregunta.
 const marca = (cual) => "caja-abierta:" + cual;
 const conSesion = (f) => { try { return f(sessionStorage); } catch { return null; } };
-// alMostrar(b): se dibujó b, lo que entregó fuente(). alCaer(texto): el bloque falló andando. alSenalar(parte): la persona señaló una parte (los dos, para el boceto del paso 321).
+// alMostrar(b): se dibujó b, lo que entregó fuente(). alCaer(texto, b): el bloque b falló andando. alSenalar(parte): la persona señaló una parte (los dos, para el boceto del paso 324).
 export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {}, alCaer = () => {}, alMostrar = () => {}, alSenalar }) {
   const estado = el("p", { className: "vacio", role: "status" }), lugar = el("div", { className: "lugar-caja" });
   donde.append(lugar, estado);
@@ -94,7 +94,10 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
       if (!sePuede()) { estado.textContent = ""; return; }
       letra = "";
       marcar(); puesto = b;
-      caja = abrirCaja(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: (t) => { fallar(t); alCaer(t); }, alSenalar, alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; alMostrar(puesto); } });
+      caja = abrirCaja(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: (t, elAnterior) => {
+        fallar(t);
+        if (elAnterior) yo.reabrir(); else alCaer(t, puesto); // se cayó el que ya se iba: el nuevo no tiene la culpa
+      }, alSenalar, alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; alMostrar(puesto); } });
       if (fallo) caja = null; else { conLetra(); if (senalando) caja.senalar(true); }
     } catch (e) { if (mio === turno) fallar(e.message); } finally { if (mio === turno) abriendo = false; }
   }
@@ -117,16 +120,16 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
   document.addEventListener("visibilitychange", revisar);
   const alEstilo = new MutationObserver(() => { caja?.estilo(estiloDeLaWeb()); conLetra(); });
   alEstilo.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "data-tema", "data-estilo"] });
-  return {
+  const yo = {
     revisar,
     cambio: () => caja?.cambio(),
     senalar(si) { senalando = si; caja?.senalar(si); },
     // Lo que ahora entrega fuente(), en la misma caja: cambia solo lo distinto (caja-marco.js). Cerrada o caída, se abre de nuevo:
     // solo para un código nuevo, porque olvida que el de antes falló.
     async reemplazar() {
-      if (!caja) return this.reabrir();
-      const suya = caja, mio = ++cambios, vale = () => caja === suya && mio === cambios; // solo lo último pedido
-      try { const b = await fuente(); if (vale()) { puesto = b; caja.codigo(b); } } catch (e) { if (vale()) { cerrar(); fallar(e.message); } }
+      if (!caja) return yo.reabrir();
+      const suya = caja, mio = ++cambios, vale = () => vivo && mio === cambios; // solo lo último pedido
+      try { const b = await fuente(); if (!vale()) return; if (caja !== suya) return yo.reabrir(); puesto = b; caja.codigo(b); } catch (e) { if (vale()) { cerrar(); fallar(e.message); } }
     },
     seVe: () => seVe && !document.hidden,
     reabrir() { cerrar(); fallo = false; estado.textContent = ""; revisar(); },
@@ -135,6 +138,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
       removeEventListener("pagehide", desmarcar); document.removeEventListener("visibilitychange", revisar);
     },
   };
+  return yo;
 }
 const deLaWeb = (cual) => async () => {
   const b = PROGRAMADOS[cual], r = await fetch(new URL(b.archivo, import.meta.url));

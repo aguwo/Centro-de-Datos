@@ -1,7 +1,7 @@
 // Paso 311: «Crear bloque», al final de cada página donde cabe un bloque programado (franja.js y pagina.js). Es un hueco
 // punteado en el lugar donde va a quedar el bloque; al tocarlo se abre ahí mismo un cuadro para escribir qué se quiere.
 // «Copiar pedido» deja el texto completo, con la página incluida (pedido-bloque.js), para pegarlo en la IA de cada persona.
-// Paso 321: en la cuenta dueña el pedido le llega a Martita, que lo programa y lo muestra aquí mismo como boceto (boceto.js).
+// Paso 324: en la cuenta dueña el pedido le llega a Martita, que lo programa y lo muestra aquí mismo como boceto (boceto.js).
 // Se dibuja aparte de los bloques y dura entre dibujos: un cambio de afuera no borra lo escrito.
 import { el, datos, sesion, avisar, irA, ocupado } from "./base.js";
 import { icono } from "./dibujos.js";

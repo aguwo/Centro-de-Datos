@@ -1,4 +1,4 @@
-// Paso 321: el boceto que Martita programó, en el lugar donde va a quedar el bloque (lo pone crear-bloque.js; solo para la
+// Paso 324: el boceto que Martita programó, en el lugar donde va a quedar el bloque (lo pone crear-bloque.js; solo para la
 // cuenta dueña). Es el bloque verdadero corriendo en su caja: lee datos reales, pero aquí no existe cómo escribir ni está
 // instalado en ninguna parte. Se le piden cambios con palabras, señalando una parte si hace falta, y se aprueba o se descarta.
 import { el, db, datos, dia, ocupado, avisar } from "./base.js";
@@ -68,9 +68,11 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
         return { de, nombre: v.nombre, codigo: v.codigo, ...serviciosDelBoceto(v.manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: conInternet(v.manifiesto), alIntentar: () => decir(EN_BOCETO) }) };
       },
       alMostrar: ({ de }) => { dibujada = de; pintar(); },
-      alCaer: (texto) => {
+      alCaer: (texto, { de }) => {
         // Una versión que no anda: se le pide a Martita que la arregle (una vez) y mientras tanto se vuelve a la última que sí.
-        fallidas.set(aLaVista, texto); dibujada = null;
+        fallidas.set(de, texto);
+        if (de !== aLaVista) return; // ya venía otra: esa se abre sola
+        dibujada = null;
         const suya = b.versiones.find((v) => v.id === aLaVista);
         if (suya && arreglarSolo(b, suya)) arreglar("arreglo:" + suya.id);
         const buena = b.versiones.slice(0, b.versiones.indexOf(suya)).findLast((v) => !fallidas.has(v.id));

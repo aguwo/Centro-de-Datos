@@ -1,4 +1,4 @@
-// Paso 321: los bocetos de bloques que Martita le programa a la cuenta dueña, sacados del buzón (martita_mensajes, SQL 0030 y
+// Paso 324: los bocetos de bloques que Martita le programa a la cuenta dueña, sacados del buzón (martita_mensajes, SQL 0030 y
 // 0033: solo la cuenta dueña lee y escribe ahí). Un boceto NO es un bloque: su código vive en datos.boceto de la respuesta y
 // recién al aprobarlo se guarda en «bloques». Función pura, sin base ni página: tests/bocetos.test.mjs.
 //

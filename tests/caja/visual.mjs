@@ -98,7 +98,7 @@ await f.click("button"); await pausa(300); await f.click("button"); await pausa(
 ver(await dice() === "ab", "un lienzo que cambia de nombre pasa a su pintor", await dice());
 await p.close();
 
-// Paso 321. Otro código en la misma caja: cambia solo lo distinto, y lo atrasado del hilo viejo no llega al nuevo.
+// Paso 324. Otro código en la misma caja: cambia solo lo distinto, y lo atrasado del hilo viejo no llega al nuevo.
 p = await pagina(); f = await abre(p, `centro.alTocar((a) => centro.dibujar("<b>tocaste " + a + "</b>"));
   centro.lienzo("l", (x, w, h) => { x.fillStyle = "red"; x.fillRect(0, 0, w, h); });
   centro.dibujar('<h2 class="t">Uno</h2><div class="g">quieto</div><canvas data-lienzo="l" style="height:20px"></canvas><button data-accion="uno">tocar</button>', "@keyframes g{to{transform:rotate(360deg)}}.g{animation:g 60s linear infinite}"); centro.leer("nodos:nota");`);
