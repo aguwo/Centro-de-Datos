@@ -10,6 +10,7 @@ type Falso = Repositorio & {
   entradas: EntradaHistorial[]; abiertos: string[]; pedidosHistorial: FiltroHistorial[]; conversaciones: (string | null)[];
 };
 const guardados: any[] = [];
+const puestos: string[][] = [];
 function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
   const nodos: Nodo[] = comun?.nodos ?? [];
   const conexiones: string[] = comun?.conexiones ?? [];
@@ -38,6 +39,7 @@ function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
     async versionDeBloque() { return null; },
     async guardarBloque(b) { guardados.push(b); return { id: "b", version: 1, encendido: true, internet: false, escribir: false }; },
     async archivarBloque() {},
+    async ponerEnPaginaFija(bloque, pagina) { if (pagina === "historial") throw new Error("se cayó"); puestos.push([bloque, pagina]); },
     async esPagina(id) { return id === "pag"; },
     async nombresQuien() {
       return new Map([["sesion:mar", "Martita"]]);
@@ -773,4 +775,15 @@ test("crear_bloque: revisa el manifiesto, no da permisos y dice qué falta acept
   for (const mal of [{ permisos: ["borrar:nodos:tarea"] }, { permisos: ["leer:nodos:clave"] }, { permisos: ["leer:nodos:nada"] }, { sitios: ["http://a.example.com/"] }, { sitios: ["https://192.168.1.1/"] }, { nombre: "" }, { codigo: "" }])
     assert.equal((await crear(mal)).isError, true, JSON.stringify(mal));
   assert.equal(guardados.length, antes);
+  // Paso 307: en una página fija, con pagina en vez de dentro.
+  const fija = (await crear({ dentro: undefined, pagina: "hoy" })).structuredContent.resultado;
+  assert.match(fija.queda_en, /«Hoy»/);
+  assert.equal(fija.aviso, undefined);
+  assert.deepEqual(puestos, [["b", "hoy"]]);
+  assert.equal(guardados.at(-1).pagina, undefined, "«hoy» no llega donde va un id");
+  const van = guardados.length;
+  for (const mal of [{ dentro: undefined }, { pagina: "hoy" }, { dentro: undefined, pagina: "ajustes" }, { dentro: undefined, pagina: "toString" }])
+    assert.equal((await crear(mal)).isError, true, JSON.stringify(mal));
+  assert.equal(guardados.length, van);
+  assert.match((await crear({ dentro: undefined, pagina: "historial" })).structuredContent.resultado.aviso, /No lo crees de nuevo/);
 });

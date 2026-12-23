@@ -4206,3 +4206,13 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .lista-bloques ul, .lista-quitados { display: grid; margin: 0; padding: 0; list-style: none; }
 :is(.lista-bloques, .lista-quitados) li { display: flex; align-items: center; gap: var(--espacio-3); padding: var(--espacio-2) 0; border-top: 1px solid var(--linea); }
 :is(.lista-bloques, .lista-quitados) li:first-child { border-top: 0; }
+/* Paso 307: los bloques programados de una página fija (franja.js): al final, después de sus ventanas. */
+.franja-bloques { flex: none; display: grid; gap: var(--espacio-3); min-width: 0; }
+.franja-bloques[hidden], .editando > .franja-bloques { display: none; }
+.cabeza-franja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-2); }
+.acciones-franja { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+/* Con la franja, lo de siempre conserva su alto (la página se desliza) y no se aprieta para hacerle lugar (conSuAlto en franja.js). */
+.con-franja > :is(.columnas, .grupos-widgets) { flex: none; }
+/* En el escritorio infinito cada sección mide lo mismo: sus ventanas quedan como sin bloques y la franja asoma abajo. */
+.con-escritorio #mundo > .con-franja { overflow-y: auto; scrollbar-width: thin; }
+.escritorio.lejos .caja-bloque { pointer-events: none; } /* de lejos, el clic lleva a la sección */
