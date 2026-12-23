@@ -12,7 +12,8 @@ export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, hora = "
   const x = el("div", { className: "tarjeta" },
     el("div", { className: "tarjeta-cabeza" }, icono(t.tipo === "comando" ? "base" : "chip"), el("b", { textContent: t.titulo })),
     el("div", { className: "tarjeta-datos" }, el("span", { className: "tarjeta-estado", textContent: t.nombre }),
-      t.sesion ? el("span", { className: "tarjeta-sesion", textContent: t.sesion + (t.sigue ? " · sigue la anterior" : ""), title: "La sesión de Claude Code" }) : "", hora),
+      t.sesion ? el("span", { className: "tarjeta-sesion", textContent: t.sesion + (t.sigue ? " · sigue la anterior" : ""), title: "La sesión de Claude Code" }) : "",
+      t.modelo ? el("span", { className: "tarjeta-sesion", textContent: t.modelo, title: "El modelo con que trabaja Claude Code" }) : "", hora),
     el("p", { textContent: t.resumen }));
   for (const d of t.detalles) x.append(detalle(d, `${clave}:${d.nombre}`, bloques));
   if (t.subs) x.append(subsesiones(t, `${clave}:subs`));
