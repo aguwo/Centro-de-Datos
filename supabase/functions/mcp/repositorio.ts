@@ -85,6 +85,14 @@ export function crearRepositorio(
         p_codigo: codigo ?? null, p_manifiesto: manifiesto ?? null, p_pagina: pagina ?? null })) as any[];
       return filas[0];
     },
+    async archivosDeBloque(id) {
+      const { data, error } = await db.from("bloque_archivos").select("nombre, tipo, peso").eq("bloque_id", id).order("nombre");
+      return error ? [] : (data as any[]); // sin el SQL 0052 no hay archivos, y lo demás sigue
+    },
+    async guardarArchivoDeBloque(id, nombre, datos) {
+      const { error } = await db.rpc("guardar_archivo_de_bloque", { p_bloque: id, p_nombre: nombre, p_datos: datos });
+      if (error) throw new Error(["PGRST202", "PGRST205", "42P01", "42883"].includes(error.code) ? "Guardar archivos en un bloque todavía no está disponible (falta el SQL 0052)." : error.message);
+    },
     async archivarBloque(id) {
       deBloques(await db.rpc("archivar_bloque", { p_bloque: id, p_archivado: true }));
     },

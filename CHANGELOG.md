@@ -10,9 +10,18 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 316, desde el 8 de diciembre de 2026.
+Pasos 242 a 318, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.76 · 23 de diciembre de 2026 · Los bloques pueden usar todo lo visual
+
+- Un bloque programado ya puede tener sombras, desenfoques, filtros, degradados, máscaras, transformaciones y animaciones.
+- También imágenes y letras propias, guardadas en el bloque y nunca traídas de otro sitio. Se suben en el bloque: «⋯», «Permisos y código», «Imágenes y letras». Las fotos se achican y pierden el lugar y la fecha escondidos.
+- Y dibujo libre, para lo que no se puede armar con cajas.
+- Al tocar algo cambia solo esa parte: lo demás sigue como estaba y las animaciones no empiezan de nuevo.
+- Fuera de la vista todo se detiene, y se respeta «reducir movimiento» del teléfono.
+- La protección es la misma: el bloque no ve tu sesión ni tus claves, no manda nada afuera y dibuja solo en su espacio. Los bloques de antes siguen iguales.
 
 ### v0.13.74 · 23 de diciembre de 2026 · El plan en tres vistas, y la lista dice cómo va cada uno
 

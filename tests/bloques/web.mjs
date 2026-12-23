@@ -33,7 +33,7 @@ async function ia(quien, name, args) { // la IA conectada: el servidor MCP de ve
 for (let i = 0; i < 60; i++) { try { if (Array.isArray(await rest(ANA, "bloques"))) break; } catch { /* todavía parte */ } await new Promise((z) => setTimeout(z, 500)); }
 
 const nav = await chromium.launch(), salidas = [];
-async function entrar(quien, pagina, { celular, sinSql, iphone } = {}) {
+async function entrar(quien, pagina, { celular, sinSql, sin52, iphone } = {}) {
   const ctx = await (iphone ?? nav).newContext({ ...(iphone ? devices["iPhone 14"] : celular ? devices["Pixel 7"] : { viewport: { width: 1360, height: 1000 } }), locale: "es-CL", timezoneId: "America/Santiago", serviceWorkers: "block" });
   const user = { id: quien, aud: "authenticated", role: "authenticated", email: "x@example.com", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
   const ses = { access_token: token(quien, { session_id: "s-" + quien.slice(0, 4) }), refresh_token: "r", token_type: "bearer", expires_in: 7200, expires_at: Math.floor(Date.now() / 1000) + 7200, user };
@@ -43,6 +43,7 @@ async function entrar(quien, pagina, { celular, sinSql, iphone } = {}) {
     const q = r.request(), u = new URL(q.url());
     if (u.origin === U && u.pathname.startsWith("/rest/v1/")) {
       const ruta = u.pathname.slice(9) + u.search;
+      if (sin52 && ruta.startsWith("bloque_archivos")) return r.fulfill({ status: 404, json: { code: "PGRST205", message: "no existe" } });
       if (sinSql && /^(bloque|rpc\/bloque)/.test(ruta)) return r.fulfill({ status: 404, json: { code: "PGRST205", message: "no existe" } });
       if (q.method() === "OPTIONS") return r.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" } });
       const x = await fetch(BASE + "/" + ruta, { method: q.method(), headers: Object.fromEntries(Object.entries(q.headers()).filter(([k]) => ["authorization", "content-type", "prefer", "accept", "range", "x-centro-canal"].includes(k))), body: q.postData() ?? undefined });
@@ -312,9 +313,54 @@ await espera(() => ana.evaluate(() => getSelection().toString().includes("guia_d
 await ir(ana, "ajustes");
 vale(!(await ana.locator("#ajustes .crear-bloque, #archivos .crear-bloque, #mapa .crear-bloque, #claves .crear-bloque").count()), "no está en Ajustes, Claves, Archivos ni el Mapa");
 
-// ---------- 11. Sin el SQL la web sigue igual ----------
+// ---------- 11. Imágenes y letras propias (paso 318) ----------
+console.log("Con imágenes");
+const CON_FOTO = `centro.dibujar('<img src="archivo:mi-foto" alt="foto" style="width:80px;box-shadow:0 9px 20px #0006;filter:saturate(2)"><p style="font-family:gloock">con foto</p><button data-accion="x">tocar</button>');`;
+const conFoto = await ia(ANA, "crear_bloque", { nombre: "Fotos", codigo: CON_FOTO, dentro: "Casa" });
+vale(conFoto.faltan_archivos?.endsWith("mi-foto"), "al crearlo, avisa qué archivo falta");
+await ana.evaluate((c) => { location.hash = "#pagina:" + c; }, CASA); await ana.waitForTimeout(900);
+await dice(ana, "Fotos", "con foto");
+const letra = await ia(ANA, "guardar_imagen_o_letra", { bloque: conFoto.bloque, nombre: "gloock", datos: readFileSync(WEB + "/bloques/muestra/gloock.woff2").toString("base64") });
+vale(letra.tipo === "font/woff2", "la IA guarda una letra " + JSON.stringify(letra.error ?? ""));
+vale((await ia(ANA, "guardar_imagen_o_letra", { bloque: conFoto.bloque, nombre: "gloock", datos: readFileSync(WEB + "/bloques/muestra/gloock.woff2").toString("base64") })).error?.includes("ya tiene"), "y no puede reemplazarla");
+vale((await ia(BETO, "guardar_imagen_o_letra", { bloque: conFoto.bloque, nombre: "otra", datos: readFileSync(WEB + "/bloques/muestra/gloock.woff2").toString("base64") })).error, "Beto no guarda nada en un bloque de Ana");
+await releer(ana);
+await ana.evaluate((id) => import("/js/bloques-panel.js").then((m) => m.abrirBloque(id)), conFoto.bloque);
+await ana.getByText("Imágenes y letras (1)").waitFor();
+await ana.locator("dialog[open] input[type=file]").setInputFiles({ name: "Mi Foto.webp", mimeType: "image/webp", buffer: readFileSync(WEB + "/bloques/muestra/cerros.webp") });
+await ana.getByText("Imágenes y letras (2)").waitFor({ timeout: 8000 }).catch(() => {});
+vale(await ana.locator("dialog[open]").getByText("mi-foto", { exact: true }).count() === 1, "la persona sube una foto y ve su nombre");
+await ana.screenshot({ path: "/fotos/imagenes-y-letras.png" });
+await ana.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
+const seVe = (p) => espera(async () => { await releer(p); await tarjeta(p, "Fotos").scrollIntoViewIfNeeded({ timeout: 1000 }); return adentro(p, "Fotos").evaluate(() => document.images[0].naturalWidth > 0 && document.images[0].src.startsWith("blob:") && [...document.fonts].some((f) => f.family.includes("gloock") && f.status === "loaded"), null, { timeout: 1000 }); }, "el bloque muestra la foto y la letra, desde la base");
+await seVe(ana);
+vale((await rest(BETO, "bloque_archivos?select=nombre")).length === 0, "Beto no ve los archivos de un bloque que no le comparten");
+await ana.evaluate((id) => import("/js/bloques-panel.js").then((m) => m.abrirBloque(id)), conFoto.bloque);
+await ana.getByRole("button", { name: "Quitar «mi-foto»" }).click(); vale(await ana.getByText("Imágenes y letras (2)").count() === 1, "quitar pregunta antes"); await ana.getByRole("button", { name: "Quitar «mi-foto»" }).click();
+await espera(async () => (await rest(ANA, "bloque_archivos?select=nombre")).length === 1, "y al confirmar se borra");
+await ana.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
+// La muestra: solo la cuenta dueña la tiene en la lista, y corre sin el SQL 0052.
+const ofrece = (p) => p.evaluate(() => import("/js/programados.js").then((m) => m.programadosQueHay(() => false).some((b) => b.id === "muestra")));
+vale(await ofrece(ana) && !(await ofrece(beto)), "la muestra visual se ofrece solo a la cuenta dueña");
+const solo51 = await entrar(ANA, CASA, { sin52: true, celular: true }); await dice(solo51, "Fotos", "con foto");
+vale(!(await solo51.locator("#mensaje").innerText()), "sin el SQL 0052 el bloque abre igual, sin la foto y sin avisos");
+await solo51.getByRole("button", { name: "Editar página" }).click(); await solo51.getByRole("button", { name: "+ Bloque" }).click(); await solo51.getByRole("button", { name: "Programado", exact: true }).click();
+await solo51.locator(".opcion-forma", { hasText: "Muestra visual" }).click(); await solo51.getByRole("button", { name: "Agregar a la página" }).click(); await solo51.getByRole("button", { name: "Listo" }).click();
+await dice(solo51, "Muestra visual", "Refugio Los Coigües");
+const entera = () => tarjeta(solo51, "Muestra visual").evaluate((t) => { const m = t.querySelector("iframe").getBoundingClientRect(), d = t.getBoundingClientRect(); return [Math.round(d.bottom - m.top), t.dataset.alto]; });
+const boton = async () => { const [queda, alto] = await entera(), b = await adentro(solo51, "Muestra visual").evaluate(() => document.querySelector("button").getBoundingClientRect().bottom); return [Math.round(b), queda, alto]; };
+for (const [ancho, altoVista, tema] of [[320, 700, "light"], [320, 700, "dark"], [1000, 800, "light"], [1000, 800, "dark"], [390, 844, "light"]]) {
+  await solo51.setViewportSize({ width: ancho, height: altoVista }); await solo51.emulateMedia({ colorScheme: tema }); await tarjeta(solo51, "Muestra visual").scrollIntoViewIfNeeded(); await solo51.waitForTimeout(900);
+  const [b, queda, alto] = await boton(); vale(b <= queda, `la muestra cabe hasta el botón a ${ancho} px ${tema} (botón ${b}, visible ${queda}, alto ${alto})`);
+  await tarjeta(solo51, "Muestra visual").screenshot({ path: `/fotos/muestra-${ancho}-${tema}.png` });
+}
+await adentro(solo51, "Muestra visual").getByRole("button", { name: "Ver otra hora" }).click();
+await dice(solo51, "Muestra visual", "Tocaste 1 vez"); await solo51.waitForTimeout(800); await solo51.screenshot({ path: "/fotos/muestra-celular.png" });
+vale(await solo51.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "y nada se desborda");
+
+// ---------- 12. Sin el SQL la web sigue igual ----------
 const sin = await entrar(ANA, CASA, { sinSql: true }); await sin.waitForTimeout(2500);
 vale(await sin.locator(".cuerpo-pagina > .grupo-carpeta:not(.programado)").count() >= 1 && !(await sin.locator("#mensaje").innerText()), "sin el SQL 0051 la página se ve y no hay avisos de error");
 vale(await sin.locator("#pagina .crear-bloque").isHidden(), "y no ofrece crear bloques");
-for (const [n, p] of Object.entries({ ana, cel, beto, sin, tel })) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
+for (const [n, p] of Object.entries({ ana, cel, beto, sin, tel, solo51 })) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
 console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); await iphone.close(); process.exit(mal ? 1 : 0);
