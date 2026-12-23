@@ -405,11 +405,15 @@ function comoVa() {
 }
 // Paso 323: un tramo por paso, con el estado de cada uno (no siempre se terminan en orden).
 const tramos = (va) => el("span", { className: "plan-tramos", ariaHidden: "true" }, ...va.pasos.map((e) => el("i", { className: `tramo-${e}` })));
-// Lo único que importa ahora de un plan: lo que te espera o, si no hay nada tuyo, el paso en que va.
+// Lo único que importa ahora de un plan: lo que te espera (y de qué paso) y el paso en que va. Con algo tuyo, el paso solo si corre.
+const corriendo = (va) => va?.estado === "ejecutando" || !!va?.pasos.includes("curso");
 function ahoraDe(va) {
-  if (va?.falta) return [el("p", { className: "plan-fila-toca" }, el("strong", { textContent: va.falta.que }), va.mas ? ` y ${va.mas} más` : ""),
-    va.falta.razon ? el("p", { className: "plan-fila-ahora", textContent: va.falta.razon }) : ""];
-  return va?.actual ? [el("p", { className: "plan-fila-ahora" }, el("span", { textContent: `Paso ${va.actual.numero}` }), ` ${va.actual.texto}`)] : [];
+  const f = va?.falta, paso = (n, texto) => el("p", { className: "plan-fila-ahora" }, el("span", { textContent: n }), ` ${texto}`);
+  if (!f) return va?.actual ? [paso(`Paso ${va.actual.numero}`, va.actual.texto)] : [];
+  const que = f.paso && !/\bpaso \d/.test(f.que) ? `${f.que} (paso ${f.paso})` : f.que;
+  return [el("p", { className: "plan-fila-toca" }, el("strong", { textContent: que }), va.mas ? ` y ${va.mas} más` : ""),
+    f.razon ? el("p", { className: "plan-fila-ahora", textContent: f.razon }) : "",
+    corriendo(va) && va.actual ? paso(`Paso ${va.actual.numero} en marcha`, va.actual.texto) : ""];
 }
 function filaDePlan(p, va) {
   const [estado, tono] = va ? ESTADOS_PLAN[va.estado] : [P.fallaLista ? "Sin revisar" : "Revisando…", "despues"];
@@ -417,10 +421,11 @@ function filaDePlan(p, va) {
   // El título abre el plan y su ::after cubre la fila entera; «Comenzar» queda encima.
   const abrir = el("button", { type: "button", className: "plan-fila-abrir", textContent: titulo, onclick: () => abrirPlan(p) });
   abrir.dataset.plan = p.id;
+  abrir.setAttribute("aria-describedby", `plan-va-${p.id} plan-ahora-${p.id}`); // el lector oye el estado y lo que falta
   const cuenta = !va ? "" : !va.total ? "Sin pasos" : va.sinAnotar ? "Sin avance anotado" : `${va.hechos} de ${va.total}`;
   return el("li", { className: `plan-fila e-${tono}` },
-    el("div", { className: "plan-fila-texto" }, abrir, ...ahoraDe(va)),
-    el("div", { className: "plan-fila-va" }, el("span", { className: "plan-fila-estado", textContent: estado }),
+    el("div", { className: "plan-fila-texto" }, abrir, el("div", { id: `plan-ahora-${p.id}`, className: "plan-fila-detalle" }, ...ahoraDe(va))),
+    el("div", { id: `plan-va-${p.id}`, className: "plan-fila-va" }, el("span", { className: "plan-fila-estado", textContent: estado }),
       cuenta ? el("span", { className: "plan-fila-cuenta" }, cuenta, va.total && !va.sinAnotar ? el("span", { className: "plan-oculto", textContent: " pasos hechos" }) : "") : "",
       va?.total ? tramos(va) : ""),
     c && P.comenzar ? el("button", { type: "button", className: "pildora plan-comenzar", disabled: P.ocupado, textContent: `${verbo} el paso ${c.numero}`,
@@ -429,7 +434,7 @@ function filaDePlan(p, va) {
 // Bajo el título, solo lo que se mueve; con todo quieto, cuántos hay.
 function resumenDeLista(va) {
   if (P.fallaLista) return P.lista ? "No pude actualizar la lista" : "No pude leer tus planes";
-  const n = (e) => va.filter((x) => x?.estado === e).length, toca = n("toca"), corre = n("ejecutando");
+  const toca = va.filter((x) => x?.estado === "toca").length, corre = va.filter(corriendo).length;
   return [toca && cuantas(toca, "te espera", "te esperan"), corre && `${corre} en marcha`].filter(Boolean).join(", ") || cuantas(va.length, "plan", "planes");
 }
 function pintarLista(caja) {

@@ -565,6 +565,8 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .plan-fila { position: relative; display: grid; gap: var(--espacio-3); padding: var(--espacio-5) var(--espacio-3); margin-inline: calc(var(--espacio-3) * -1); border-radius: var(--radio-m); }
 .plan-fila + .plan-fila::before { content: ""; position: absolute; inset: 0 var(--espacio-3) auto; border-top: 1px solid var(--linea); }
 .plan-fila-texto { display: grid; gap: var(--espacio-1); justify-items: start; align-content: start; min-width: 0; }
+.plan-fila-detalle { display: grid; gap: var(--espacio-1); }
+.plan-fila-detalle:empty { display: none; }
 .plan-fila-abrir { scale: none; min-height: 0; padding: 0; border: 0; background: none; text-align: left; font-size: var(--letra-l); font-weight: 600; line-height: 1.3; letter-spacing: var(--interletra-titulo); color: var(--texto); text-wrap: pretty; }
 .plan-fila-abrir::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .plan-fila-abrir:focus-visible { outline: 0; }
