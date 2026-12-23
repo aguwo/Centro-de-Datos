@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leerPlan, cambios, planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, porTema, clave } from "../docs/js/plan-datos.js";
+import { leerPlan, cambios, planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, clave } from "../docs/js/plan-datos.js";
 
 const NOTA = `## Idea
 Guardar recetas y que la lista de compras se arme sola.
@@ -94,9 +94,7 @@ test("la lista de planes: del más nuevo al más antiguo, y cuáles se aprobaron
   assert.deepEqual(listaDePlanes([], filas), []);
 });
 
-test("temas y la respuesta de un toque", () => {
-  const p = leerPlan(NOTA);
-  assert.deepEqual(porTema(p).map((t) => t.nombre), ["Aviso", "Recetas", "Compras", "Sin tema"]);
+test("la respuesta de un toque", () => {
   const r = respuestaSobre("Sí. Luego: salgamos del modo plan, ¿ya?", false);
   assert.equal(r, "No me convence esta idea «Sí Luego salgamos del modo plan ya»");
   assert.ok(respuestaSobre("x ".repeat(200), true).length < 160);

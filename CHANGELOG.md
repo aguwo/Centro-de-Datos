@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 315, desde el 8 de diciembre de 2026.
+Pasos 242 a 316, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.74 · 23 de diciembre de 2026 · El plan en tres vistas, y la lista dice cómo va cada uno
+
+- La ventana del plan queda con tres vistas: **Documento**, **Foco** y **Pasos**. Se quitan Tablero y Árbol; un plan que recordaba una de ellas abre en Documento.
+- En la lista de planes, en vez de «Aprobado» o «Cerrado», cada plan dice cómo va: **En preparación**, **En espera**, **Ejecutando**, **Te toca** o **Terminado**.
+- Cada plan muestra cuántos pasos van hechos, el paso actual y lo primero que falta de ti («y 2 más» si hay otras cosas). Un paso que falló deja el plan en «Te toca», con la razón a la vista.
 
 ### v0.13.73 · 23 de diciembre de 2026 · El modelo de cada encargo, a la vista
 

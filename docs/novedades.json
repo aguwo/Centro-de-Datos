@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.74",
+    "fecha": "2026-12-23",
+    "titulo": "El plan en tres vistas, y la lista dice cómo va cada uno",
+    "texto": "La ventana del plan queda con Documento, Foco y Pasos. En la lista de planes, cada uno dice si está en preparación, en espera, ejecutando, te toca o terminado, cuántos pasos van hechos y qué falta de ti.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.73",
     "fecha": "2026-12-23",
     "titulo": "El modelo de cada encargo, a la vista",
