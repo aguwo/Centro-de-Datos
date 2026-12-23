@@ -22,7 +22,7 @@ function dibujo(nombre, clase = "") {
   return s;
 }
 
-const hora = (t) => new Date(t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+const hora = (t) => new Date(t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const oculto = (textContent) => el("span", { className: "plan-oculto", textContent });
 const estado = (tono, texto) => el("span", { className: `avance-estado t-${tono}` }, dibujo(tono), texto);
 const vaA = (texto) => el("span", { className: "avance-va", ariaHidden: "true" }, texto, dibujo("abre"));
@@ -134,7 +134,7 @@ export function dibujarAvance(a, o) {
     el("h4", {}, dibujo(n ? "toca" : "listo"), n ? `Te toca (${n})` : "Te toca: nada"),
     n ? el("ul", {}, ...a.teToca.map((t, i) => pendiente(o, t, i === principal))) : "");
   const ir = (k) => {
-    const li = sigue.closest(".avance").querySelectorAll(".avance-paso")[k - 1];
+    const li = sigue.closest(".plan-avance").querySelectorAll(".avance-paso")[k - 1];
     li.querySelector("details").open = true;
     li.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     li.querySelector("summary").focus({ preventScroll: true });
@@ -150,7 +150,7 @@ export function dibujarAvance(a, o) {
         return el("p", { className: "plan-vacio", textContent: `${k ? `Paso ${k}` : "Sin paso"}: ${tituloDeEncargo(e)}${sub ? ` (${sub.nombre})` : ""}` });
       }))));
   const sueltas = a.plan.ideas.filter((i) => !(i.paso >= 1 && i.paso <= a.plan.pasos.length) && i.estado === "decidida");
-  return el("div", { className: "avance" },
+  return el("div", { className: "plan-avance" },
     el("div", { className: "avance-vistazo" }, va, teToca, sigue),
     el("h4", { className: "plan-oculto", textContent: "Los pasos" }),
     el("ol", { className: "avance-pasos" }, ...a.pasos.map((p) => paso(o, p, a.plan.ideas, abre))),
