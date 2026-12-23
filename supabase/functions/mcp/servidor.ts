@@ -4,6 +4,7 @@
 import { buscarClaves } from "./claves.ts";
 import { aplicarReemplazos, cortarBien, ErrorHerramienta, type Reemplazo } from "./reemplazos.ts";
 import { enPalabras, LIMITES, revisarManifiesto } from "./manifiesto.js";
+import { PAGINAS_FIJAS } from "./paginas-fijas.js";
 import { GUIA_DE_BLOQUES } from "./guia-bloques.ts";
 import { diaDe, hoy, ocurreEl, sumarDias, ZONA } from "./dias.ts";
 
@@ -195,6 +196,8 @@ export interface Repositorio {
   versionDeBloque(id: string, version: number): Promise<{ codigo: string; manifiesto: Manifiesto } | null>;
   guardarBloque(b: GuardarBloque): Promise<{ id: string; version: number; encendido: boolean; internet: boolean; escribir: boolean }>;
   archivarBloque(id: string): Promise<void>;
+  /** Paso 307: lo deja al final de una página fija de la web (paginas-fijas.js). */
+  ponerEnPaginaFija(bloque: string, pagina: string): Promise<void>;
   /** ¿Esa carpeta se abre como página en la web? (ella o una de sus carpetas de arriba está en la barra). */
   esPagina(id: string): Promise<boolean>;
   /** Un tipo por clave: si tienes tu propia versión, esa en vez de la plantilla. */
@@ -323,7 +326,7 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
 // Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
-export const VERSION = "0.13.64";
+export const VERSION = "0.13.65";
 
 type Herramienta = {
   name: string;
@@ -682,7 +685,9 @@ const CAMPOS_BLOQUE = {
   codigo: { ...texto, description: "JavaScript sin framework que usa solo `centro` (ver guia_de_bloques)" },
   permisos: { type: "array", items: texto, description: "Qué usa: leer:nodos:<tipo>, leer:contenido:<tipo>, leer:registros:<clase>, crear:nodos:<tipo>, cambiar:nodos:<tipo>, archivar:nodos:<tipo>, anotar:registros:<clase>. Solo lo que necesita" },
   sitios: { type: "array", items: texto, description: `Direcciones https completas y fijas de donde recibe datos (hasta ${LIMITES.sitios}). Solo si hace falta internet` },
-  dentro: { ...dentro, description: "La página donde aparece: una carpeta tuya que esté como página en la web (id o ruta)" },
+  dentro: { ...dentro, description: "La página donde aparece, si es una carpeta tuya que está como página en la web (id o ruta). Si es una de las fijas, usa pagina" },
+  pagina: { type: "string", enum: Object.keys(PAGINAS_FIJAS), description: "La página donde aparece, si es una de las fijas de la web: " +
+    Object.entries(PAGINAS_FIJAS).map(([k, n]) => `${k} = ${n}`).join(", ") + ". Si la persona dice «Hoy» o «Finanzas», es esta. servidor solo la ve la cuenta dueña" },
 };
 /** Revisa y guarda. Nada de aquí da internet ni escritura: eso lo acepta la persona en la web. */
 async function guardarBloque(repo: Repositorio, a: any) {
@@ -690,6 +695,8 @@ async function guardarBloque(repo: Repositorio, a: any) {
   if (a.nombre !== undefined && (typeof a.nombre !== "string" || !a.nombre.trim() || a.nombre.length > 80)) throw new ErrorHerramienta("nombre va de 1 a 80 letras.");
   if (a.para_que !== undefined && (typeof a.para_que !== "string" || a.para_que.length > 500)) throw new ErrorHerramienta("para_que es un texto de hasta 500 letras.");
   if (a.codigo !== undefined && (typeof a.codigo !== "string" || !a.codigo.trim() || new TextEncoder().encode(a.codigo).length > LIMITES.codigo)) throw new ErrorHerramienta(`codigo es un texto de hasta ${LIMITES.codigo} bytes.`);
+  if (a.pagina !== undefined && !(typeof a.pagina === "string" && Object.hasOwn(PAGINAS_FIJAS, a.pagina))) throw new ErrorHerramienta(`pagina es una de: ${Object.keys(PAGINAS_FIJAS).join(", ")}. Para una carpeta tuya usa dentro.`);
+  if (a.pagina && a.dentro) throw new ErrorHerramienta("Va en una sola página: pagina (una fija) o dentro (una carpeta).");
   let manifiesto: Manifiesto | undefined;
   if (!a.bloque || a.permisos !== undefined || a.sitios !== undefined) {
     // Al cambiar, lo que no se manda queda como estaba.
@@ -706,6 +713,9 @@ async function guardarBloque(repo: Repositorio, a: any) {
     }
   }
   const g = await repo.guardarBloque({ bloque: a.bloque, nombre: a.nombre?.trim(), para_que: a.para_que, codigo: a.codigo, manifiesto, pagina: a.dentro });
+  // Ya está guardado: si esto falla se avisa, no se da error (la IA lo crearía de nuevo).
+  let sinLugar = "";
+  if (a.pagina) await repo.ponerEnPaginaFija(g.id, a.pagina).catch((e) => { sinLugar = `El bloque quedó guardado, pero no se pudo poner en «${(PAGINAS_FIJAS as Record<string, string>)[a.pagina]}»: ${e.message}. No lo crees de nuevo: prueba cambiar_bloque con bloque y pagina.`; });
   const m = manifiesto ?? (await repo.versionDeBloque(g.id, g.version))?.manifiesto;
   const uso = m ? enPalabras(m) : { lee: "", escribe: "" };
   const falta = [
@@ -716,7 +726,7 @@ async function guardarBloque(repo: Repositorio, a: any) {
     bloque: g.id, version: g.version, encendido: g.encendido, usa: { lee: uso.lee || "nada", escribe: uso.escribe || "nada", sitios: m?.sitios ?? [] },
     ...(falta.length ? { la_persona_debe_aceptar_en_la_web: falta } : {}),
     ...(a.dentro && !(await repo.esPagina(a.dentro)) ? { aviso: "Esa carpeta todavía no es una página: la persona tiene que hacer clic derecho en ella, en Archivos, y elegir convertirla en página. Ahí aparecerá el bloque." } : {}),
-    ...(!a.dentro && !a.bloque ? { aviso: "No quedó en ninguna página: se pone con «Editar página», «+ Bloque», «Programado»." } : {}),
+    ...(sinLugar ? { aviso: sinLugar } : a.pagina ? { queda_en: `Al final de «${(PAGINAS_FIJAS as Record<string, string>)[a.pagina]}». La persona lo mueve o lo agranda con «Editar bloques».` } : {}),
   };
 }
 
@@ -729,17 +739,18 @@ export const HERRAMIENTAS: Herramienta[] = [
   },
   {
     name: "crear_bloque",
-    description: "Crea un bloque programado y lo pone, encendido, al final de una página de la web de la persona. Lee primero guia_de_bloques. " +
+    description: "Crea un bloque programado y lo pone, encendido, al final de una página de la web de la persona: una fija como Hoy o Finanzas (pagina) o una carpeta suya (dentro). Lee primero guia_de_bloques. " +
       "Úsalo solo cuando la persona pide un bloque. No puede darle internet ni escritura: eso lo acepta ella en la web. Dile qué datos y sitios usa.",
-    inputSchema: { type: "object", properties: CAMPOS_BLOQUE, required: ["nombre", "codigo", "dentro"] },
+    inputSchema: { type: "object", properties: CAMPOS_BLOQUE, required: ["nombre", "codigo"] },
     ejecutar: async (repo, a) => {
-      for (const k of ["nombre", "codigo", "dentro"]) if (!a[k]) throw new ErrorHerramienta(`Falta ${k}.`);
+      for (const k of ["nombre", "codigo"]) if (!a[k]) throw new ErrorHerramienta(`Falta ${k}.`);
+      if (!a.dentro && !a.pagina) throw new ErrorHerramienta("Falta la página: pagina (una fija, como hoy) o dentro (una carpeta).");
       return guardarBloque(repo, { ...a, bloque: undefined });
     },
   },
   {
     name: "cambiar_bloque",
-    description: "Guarda una versión nueva de un bloque programado tuyo (o lo pone en otra página). Lo que no mandes queda igual; codigo va entero. " +
+    description: "Guarda una versión nueva de un bloque programado tuyo (o lo pone además en otra página, con pagina o dentro; donde ya estaba lo quita la persona en la web). Lo que no mandes queda igual; codigo va entero. " +
       "Si pide sitios o escrituras nuevas, la persona los vuelve a aceptar. A quienes se lo compartieron les sigue la versión que aceptaron.",
     inputSchema: { type: "object", properties: { bloque: { ...texto, description: "El id completo del bloque" }, ...CAMPOS_BLOQUE }, required: ["bloque"] },
     ejecutar: async (repo, a) => guardarBloque(repo, { ...a, bloque: idDeBloque(a.bloque) }),

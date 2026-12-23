@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 306, desde el 8 de diciembre de 2026.
+Pasos 242 a 307, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.65 · 22 de diciembre de 2026 · Bloques programados en cualquier página, también en Hoy
+
+- Un bloque programado ya puede ir en las páginas fijas de la web (Hoy, Esta semana, Productividad, Proyectos, Universidad, Salud, Finanzas, Wiki, Historial y Servidor), sin convertir antes una carpeta en página. Queda al final, en «Tus bloques», y lo de siempre no cambia ni se achica.
+- «Editar bloques» los mueve, los agranda o los quita; «Ponerlo en», en la ventana del bloque, lo lleva a otra página. Tu IA lo pone directo: «ponlo en Hoy».
+- No van en Ajustes ni en Claves (ahí se dan permisos y se escribe tu contraseña maestra), ni en Archivos y el Mapa, que ocupan toda la pantalla.
+- `crear_bloque` y `cambiar_bloque` aceptan `pagina`, además de `dentro`. Sin SQL; hay que publicar `mcp`.
 
 ### v0.13.64 · 22 de diciembre de 2026 · Bloques que programa tu IA
 

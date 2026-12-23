@@ -2,6 +2,7 @@
 // El cliente se crea con el token del usuario, así que Row Level Security filtra todo:
 // el agente nunca puede leer ni escribir datos de otra persona.
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { llaveDeEspera } from "./paginas-fijas.js";
 import { aplicarReemplazos } from "./reemplazos.ts";
 import type { Bloque, EntradaHistorial, FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
 
@@ -86,6 +87,12 @@ export function crearRepositorio(
     },
     async archivarBloque(id) {
       deBloques(await db.rpc("archivar_bloque", { p_bloque: id, p_archivado: true }));
+    },
+    async ponerEnPaginaFija(bloque, pagina) {
+      if (pagina === "servidor" && !revisar(await db.rpc("es_dueno_del_servidor"))) throw new Error("esa página solo la tiene la cuenta dueña del servidor");
+      revisar(await db.from("disposiciones").upsert({ apartado: llaveDeEspera(pagina, bloque), columnas: [] }, { onConflict: "owner_id,apartado" }));
+      // disposiciones no avisa en tiempo real y bloques sí: guardarlo sin cambios hace que la web abierta lo muestre al tiro.
+      await db.rpc("guardar_bloque", { p_bloque: bloque, p_nombre: null, p_para_que: null, p_codigo: null, p_manifiesto: null, p_pagina: null });
     },
     async esPagina(id) {
       const fila = revisar(await db.from("arbol").select("camino").eq("id", id).maybeSingle()) as any;
