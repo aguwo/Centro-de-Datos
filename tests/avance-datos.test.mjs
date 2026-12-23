@@ -1,0 +1,119 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { leerAvance, pasoDe, repartir, requisitos, avanceDe } from "../docs/js/avance-datos.js";
+import { leerPlan } from "../docs/js/plan-datos.js";
+import { encargosDe, renuevaEn } from "../docs/js/encargos-datos.js";
+import { loQueToca, mirarPr } from "../docs/js/github.js";
+
+const PLAN = "11111111-1111-1111-1111-111111111111";
+const E1 = "aaaaaaaa-0000-0000-0000-000000000001", E2 = "aaaaaaaa-0000-0000-0000-000000000002";
+const PASOS = ["Guardar cada receta con sus ingredientes", "Armar la lista de compras de la semana", "Avisar el sábado en la mañana"];
+const nota = (avance) => `## Idea\nRecetas.\n\n## Pasos\n${PASOS.map((p, i) => `${i + 1}. ${p}`).join("\n")}\n\n## Avance\n${avance}`;
+const unido = { estado: "unido", sql: false, ia: false, publicado: true };
+const de = (avance, encargos = [], prs = new Map(), ahora) => avanceDe({ planId: PLAN, pasos: PASOS, contenido: nota(avance), encargos, prs, ahora });
+
+test("la sección «## Avance» no la lee el plan como ideas ni pasos", () => {
+  const p = leerPlan(nota("- Paso 1: Guardar cada receta con sus ingredientes | PR #7"));
+  assert.deepEqual(p.pasos, PASOS);
+  assert.equal(p.ideas.length, 0);
+});
+
+test("lee una línea de avance", () => {
+  const [f] = leerAvance(nota(`- Paso 2: ${PASOS[1]} | PR #7 y #9 | base de datos: no hace falta | IA: falta | sesión: recetas.lista | encargo: ${E1}`));
+  assert.deepEqual(f, { numero: 2, texto: PASOS[1], prs: [7, 9], sql: "no", ia: "falta", sesiones: ["recetas.lista"], encargos: [E1], terminado: false });
+});
+
+test("un paso se reconoce por su texto aunque el plan se haya reordenado; el número solo sirve si el texto no calza", () => {
+  assert.equal(pasoDe(PASOS, { texto: PASOS[2], numero: 1 }), 2);
+  assert.equal(pasoDe(PASOS, { texto: "Otra cosa escrita distinto", numero: 2 }), 1);
+  assert.equal(pasoDe(PASOS, { texto: "", numero: 9 }), null);
+});
+
+test("reparte encargos: por su plan, por la nota y los reintentos; los de otro plan no entran", () => {
+  const encargos = [
+    { id: E1, plan: { id: PLAN, paso: 3, texto: PASOS[1] }, sesion: "a.b", hasta: "2026-12-01" },
+    { id: E2, reintentoDe: E1, sesion: "a.b", hasta: "2026-12-02" },
+    { id: "x", plan: { id: "otro", paso: 1, texto: PASOS[0] }, sesion: "recetas.vieja" },
+    { id: "y", sesion: "recetas.vieja" },
+    { id: "z", sesion: "otra.cosa" },
+  ];
+  const r = repartir(PLAN, PASOS, leerAvance(nota(`- Paso 1: ${PASOS[0]} | sesión: recetas.vieja`)), encargos);
+  assert.deepEqual(r.porPaso.map((l) => l.map((e) => e.id)), [["y"], [E2, E1], []]);
+});
+
+test("una sesión reutilizada en dos pasos no se adivina", () => {
+  const r = repartir(PLAN, PASOS, leerAvance(nota(`- Paso 1: x | sesión: a.b\n- Paso 2: y | sesión: a.b`)), [{ id: "y", sesion: "a.b" }]);
+  assert.deepEqual(r.porPaso.map((l) => l.length), [0, 0, 0]);
+});
+
+test("un PR abierto no es un paso terminado: te toca unir", () => {
+  const a = de("- Paso 1: x | PR #7", [], new Map([[7, { estado: "abierto", sql: null, ia: null, publicado: false }]]));
+  assert.equal(a.pasos[0].estado, "toca");
+  assert.equal(a.teToca[0].tipo, "unir");
+  assert.equal(a.titulo, "0 de 3 terminados");
+});
+
+test("unido, publicado y sin SQL ni conector: terminado", () => {
+  const a = de("- Paso 1: x | PR #7", [], new Map([[7, unido]]));
+  assert.equal(a.pasos[0].estado, "listo");
+  assert.equal(a.titulo, "1 de 3 terminados");
+});
+
+test("unido pero el conector cambió y nadie anotó que se publicó: falta, y se puede pedir", () => {
+  const a = de("- Paso 1: x | PR #7", [], new Map([[7, { ...unido, ia: true }]]));
+  assert.equal(a.pasos[0].requisitos.find((r) => r.id === "ia").estado, "falta");
+  assert.equal(a.teToca[0].tipo, "pedir");
+  assert.equal(de("- Paso 1: x | PR #7 | IA: publicada", [], new Map([[7, { ...unido, ia: true }]])).pasos[0].estado, "listo");
+});
+
+test("si GitHub no contesta, no se sabe y no cuenta", () => {
+  const a = de("- Paso 1: x | PR #7");
+  assert.equal(a.pasos[0].estado, "nose");
+  assert.ok(a.pasos[0].requisitos.some((r) => r.estado === "nose"));
+  assert.equal(a.titulo, "0 de 3 terminados");
+});
+
+test("sin PR ni nada anotado, un encargo terminado no basta", () => {
+  const a = de("", [{ id: E1, estado: "listo", plan: { id: PLAN, paso: 1, texto: PASOS[0] } }]);
+  assert.equal(a.pasos[0].estado, "falta");
+  assert.deepEqual(a.pasos[0].requisitos, []);
+  assert.equal(de("- Paso 1: x | estado: terminado").pasos[0].estado, "listo");
+});
+
+test("requisitos: con dos PR tienen que cumplir los dos", () => {
+  const r = requisitos({ prs: [{ n: 1, ...unido }, { n: 2, estado: "abierto", publicado: false }], sql: null, ia: null });
+  assert.equal(r.find((x) => x.id === "unido").estado, "falta");
+});
+
+test("un fallo por cupo deja reintentar recién cuando se renueva, aunque sea al día siguiente", () => {
+  const texto = "Claude Code no pudo.\n\nYou've hit your 5-hour limit · resets 2:20am (America/Santiago)";
+  const fallo = "2026-12-23T02:00:00Z"; // 23:00 del 22 en Santiago
+  assert.equal(renuevaEn(texto, fallo), Date.parse("2026-12-23T05:20:00Z"));
+  assert.equal(renuevaEn("sin cupo", fallo), null);
+  const filas = [
+    { id: "1", creado: "2026-12-23T01:00:00Z", texto: "Enviado", datos: { encargado: E1, encargo_info: { texto: "hazlo", sesion: "a.b", plan: { id: PLAN, paso: 1, texto: PASOS[0] } } } },
+    { id: "2", creado: fallo, texto, datos: { encargo_listo: E1, ok: false } },
+  ];
+  const antes = Date.parse("2026-12-23T03:00:00Z"), despues = Date.parse("2026-12-23T06:00:00Z");
+  const [e] = encargosDe(filas, null, antes);
+  assert.equal(e.plan.paso, 1);
+  assert.equal(de("", [e], new Map(), antes).teToca[0].renueva, Date.parse("2026-12-23T05:20:00Z"));
+  assert.equal(de("", [e], new Map(), despues).teToca[0].renueva, null);
+  assert.equal(de("", [e], new Map(), despues).pasos[0].estado, "fallo");
+});
+
+test("lo que toca un PR: el VERSION de todos los pasos no es publicar el conector", () => {
+  const version = { filename: "supabase/functions/mcp/servidor.ts", patch: "@@ -1 +1 @@\n-const VERSION = \"1\";\n+const VERSION = \"2\";" };
+  assert.deepEqual(loQueToca([version, { filename: "docs/js/a.js" }]), { sql: false, ia: false });
+  assert.deepEqual(loQueToca([{ ...version, patch: `${version.patch}\n+otra();` }, { filename: "supabase/0052_x.sql" }]), { sql: true, ia: true });
+});
+
+test("estado de un PR: unido y publicado queda guardado; si GitHub falla, se conserva lo sabido", async () => {
+  const pide = async (url) => (url.includes("/files") ? [] : url.includes("/statuses") ? [{ state: "success" }]
+    : url.includes("/deployments") ? [{ id: 1 }] : { merged_at: "2026-12-01T00:00:00Z", merge_commit_sha: "abc", state: "closed" });
+  const p = await mirarPr(7, undefined, pide, 1000);
+  assert.deepEqual([p.estado, p.publicado, p.final], ["unido", true, true]);
+  const falla = async () => { throw new Error("403"); };
+  assert.equal(await mirarPr(7, p, falla, 9e9), p);
+  assert.deepEqual(await mirarPr(8, undefined, falla), { visto: 0 });
+});

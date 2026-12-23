@@ -8,6 +8,7 @@
 //   reintento_de: id                     → en un encargado: es el reintento de ese, que no se pudo
 //   reintento_fallo: id                  → ese ya no se puede reintentar (el servidor no lo tiene guardado)
 //   reintentar: id                       → en un mensaje tuyo: tocaste «Reintentar»
+// Desde el paso 309, encargo, encargo_voz y encargo_info traen `plan` {id, paso, texto} si el encargo es de un plan.
 // El id es el mismo desde la propuesta hasta el resultado (los de antes del paso 290 no lo traen al proponer). Pueden
 // correr hasta cinco a la vez. Función pura, con pruebas (tests/encargos.test.mjs).
 import { botonesDe } from "./aprobar.js";
@@ -32,12 +33,36 @@ const SUBS = { curso: { nombreEstado: "Trabajando", tono: "acento" }, listo: { n
 const subsDe = (s) => (Array.isArray(s.subs) ? s.subs : []).map((x) => ({ nombre: String(x.nombre), tipo: String(x.tipo ?? ""), hora: isNaN(Date.parse(x.desde)) ? "" : diaYHora(x.desde), ...(SUBS[x.estado] ?? SUBS.medias) }));
 const GUARDADO = 7 * 24 * 60 * 60e3; // el servidor guarda una semana lo aprobado
 
+const LIMITE = /You've hit your ([\w -]*?) ?limit\s*·\s*resets ([^()\n]+?)\s*(?:\(([^)]+)\))?\s*(?:\n|$)/i;
+const HORA = /^(?:([A-Za-z]{3,9} \d{1,2}),? (?:at )?)?(\d{1,2})(?::(\d\d))?\s*([ap]m)$/i;
+
+// Paso 309: cuándo se renueva el cupo (instante), o null si no se entiende. Lo que dice es hora de su zona: la primera vez
+// que el reloj de allá marque esa hora (ese día, si lo dice) después de que falló.
+export function renuevaEn(texto, desde) {
+  const [, , cuando, zona = "America/Santiago"] = LIMITE.exec(texto ?? "") ?? [];
+  const [, dia, h, min = "00", ap] = HORA.exec(cuando ?? "") ?? [];
+  const t0 = Date.parse(desde);
+  if (!h || isNaN(t0)) return null;
+  let reloj;
+  try { reloj = new Intl.DateTimeFormat("en-US", { timeZone: zona, hour12: false, month: "numeric", day: "numeric", hour: "numeric", minute: "numeric" }); }
+  catch { return null; }
+  const meta = ((h % 12) + (/pm/i.test(ap) ? 12 : 0)) * 60 + Number(min);
+  const fecha = dia && new Date(`${dia}, 2000 12:00`);
+  if (dia && isNaN(fecha)) return null;
+  // Minuto a minuto (hasta ocho días): así no hay que hacer cuentas con los cambios de hora de cada zona.
+  for (let t = Math.ceil(t0 / 60e3) * 60e3; t < t0 + 8 * 24 * 3600e3; t += 60e3) {
+    const p = Object.fromEntries(reloj.formatToParts(t).map((x) => [x.type, Number(x.value)]));
+    if ((p.hour % 24) * 60 + p.minute === meta && (!fecha || (p.month === fecha.getMonth() + 1 && p.day === fecha.getDate()))) return t;
+  }
+  return null;
+}
+
 // Por qué no se pudo, si fue por el cupo: «You've hit your 5-hour limit · resets 9:20pm (America/Santiago)».
 export function motivoDeLimite(texto, desde) {
-  const [, cual, cuando, zona] = /You've hit your ([\w -]*?) ?limit\s*·\s*resets ([^()\n]+?)\s*(?:\(([^)]+)\))?\s*(?:\n|$)/i.exec(texto ?? "") ?? [];
+  const [, cual, cuando, zona] = LIMITE.exec(texto ?? "") ?? [];
   if (cuando === undefined) return "";
   const cupo = /5.hour|session/i.test(cual) ? "tu cupo de 5 horas de Claude" : /week/i.test(cual) ? "tu cupo semanal de Claude" : "tu cupo de Claude";
-  const [, dia, h, min = "00", ap] = /^(?:([A-Za-z]{3,9} \d{1,2}),? (?:at )?)?(\d{1,2})(?::(\d\d))?\s*([ap]m)$/i.exec(cuando) ?? [];
+  const [, dia, h, min = "00", ap] = HORA.exec(cuando) ?? [];
   if (!h) return `Se acabó ${cupo}. Se renueva: ${cuando}.`;
   const hora = `${String((h % 12) + (/pm/i.test(ap) ? 12 : 0)).padStart(2, "0")}:${min}`;
   const d = dia && new Date(`${dia}, ${new Date(desde).getFullYear()} 12:00`);
@@ -61,6 +86,8 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
     e.sesion ||= d.encargo_info?.sesion ?? "";
     e.titulo ||= d.encargo_info?.titulo;
     e.resumen ||= d.encargo_info?.resumen;
+    if (d.encargo_info?.plan) e.plan ??= d.encargo_info.plan;
+    if (d.reintento_de) e.reintentoDe = d.reintento_de;
     if (d.encargado) e.desde = f.creado;
     else Object.assign(e, { hasta: f.creado, estado: d.ok ?? /^Claude Code terminó/.test(f.texto) ? "listo" : "fallo", resultado: limpio(f.texto) });
     por.set(id, e);
@@ -71,6 +98,7 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
     if (s) Object.assign(e, { enlace: s.enlace, subs: s.subs, cuantas: s.cuantas });
     if (e.estado !== "fallo" && e.estado !== "perdido") continue;
     e.motivo = motivoDeLimite(e.resultado, e.hasta);
+    e.renueva = renuevaEn(e.resultado, e.hasta);
     if (hijos.has(e.id)) e.reintento = "hecho";
     else if (yaNo.has(e.id)) e.reintento = "no";
     else if (pidiendo.has(e.id)) e.reintento = "pidiendo";
@@ -82,8 +110,8 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
 }
 function pendiente(f, ahora) {
   const { encargo, encargo_voz: voz } = f?.datos ?? {};
-  if (encargo && !f.datos.comando && botonesDe(f, ahora)) return { id: f.id, estado: "espera", texto: encargo.encargo ?? "", sesion: encargo.sesion ?? "", titulo: encargo.titulo, resumen: encargo.resumen, desde: f.creado };
-  if (voz && f.autor === "martita" && ahora < voz.vence) return { id: f.id, estado: "espera", texto: voz.texto ?? "", sesion: voz.sesion ?? "", titulo: voz.titulo, resumen: voz.resumen, desde: f.creado, voz: true, vence: voz.vence };
+  if (encargo && !f.datos.comando && botonesDe(f, ahora)) return { id: f.id, estado: "espera", ...(encargo.plan && { plan: encargo.plan }), texto: encargo.encargo ?? "", sesion: encargo.sesion ?? "", titulo: encargo.titulo, resumen: encargo.resumen, desde: f.creado };
+  if (voz && f.autor === "martita" && ahora < voz.vence) return { id: f.id, estado: "espera", ...(voz.plan && { plan: voz.plan }), texto: voz.texto ?? "", sesion: voz.sesion ?? "", titulo: voz.titulo, resumen: voz.resumen, desde: f.creado, voz: true, vence: voz.vence };
   return null;
 }
 
