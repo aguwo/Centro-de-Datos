@@ -130,7 +130,7 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
       if (!v || de !== aLaVista) return;
       uso.dataset.de = de + conInternet;
       const { lee, escribe } = usoDe(v.manifiesto), sitios = v.manifiesto.sitios.length;
-      uso.replaceChildren(el("p", { textContent: [lee ? lee + "." : "No lee tus datos.", escribe ? `Al aprobarlo también podrá escribir sin preguntar: ${escribe}.` : "No escribe nada.", sitios ? "" : "No usa internet."].filter(Boolean).join(" ") }),
+      uso.replaceChildren(el("p", { textContent: [lee ? lee + "." : "No lee tus datos.", escribe ? `Al aprobarlo podrá escribir sin preguntar: ${escribe[0].toLowerCase()}${escribe.slice(1)}.` : "No escribe nada.", sitios ? "" : "No usa internet."].filter(Boolean).join(" ") }),
         ...(sitios ? [el("p", { textContent: conInternet ? "Recibe datos de internet, solo de aquí:" : "Quiere recibir datos de internet, solo de aquí:" }), listaDeSitios(v.manifiesto),
           ...(conInternet ? [] : [boton("Permitir internet", () => { conInternet = true; internet.bajarTodos(v.manifiesto.sitios).then(() => m.cambio()); m.reemplazar(); pintar(); })])] : []));
     }
