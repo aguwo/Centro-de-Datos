@@ -99,7 +99,12 @@ function pendiente(o, t, primero) {
   const id = `av-toca-${t.paso}`, detalle = el("p", { textContent: `Paso ${t.paso}. ${t.por}` });
   const entera = (control, va) => el("li", { className: "entera" }, el("div", { className: "avance-punta" }, el("span", {}, control), vaA(va)), detalle);
   if (t.tipo === "si") return entera(el("button", { type: "button", id, className: "avance-todo", textContent: t.que, onclick: o.alChat }), "Ver la tarjeta");
-  if (t.tipo === "unir") return entera(afuera(enlacePr(t.pr), { id, className: "avance-todo", textContent: t.que }), `Abrir el PR #${t.pr}`);
+  // Paso 320: el toque pide la tarjeta de ese PR en el chat; se une recién con tu «sí» ahí.
+  if (t.tipo === "unir") {
+    const unir = el("button", { type: "button", id, className: `avance-boton${primero ? " principal" : ""}`, textContent: `Unir el PR #${t.pr}`, disabled: o.ocupado || !o.unir });
+    unir.onclick = () => { unir.disabled = true; o.unir(t.pr); };
+    return el("li", {}, el("b", { textContent: t.que }), detalle, el("div", { className: "avance-botones" }, unir, afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
+  }
   let boton;
   if (t.tipo === "reintentar") boton = botonReintentar(o, t, id, primero ? "principal" : "");
   else {
@@ -148,12 +153,12 @@ const tira = (pasos) => el("div", { className: "avance-tira", role: "group", ari
 const pasos = (o, a, abre) => [el("h4", { className: "plan-oculto", textContent: "Los pasos" }), el("ol", { className: "avance-pasos" }, ...a.pasos.map((p) => paso(o, p, abre)))];
 
 // a: preparacionDe(…), o avanceDe(…) más aprobado, falla y sinGitHub.
-// o: { nombre, ocupado, abiertos, alChat, enviar, reintentar, nuevo } (nuevo: marca el paso que acaba de cambiar)
+// o: { nombre, ocupado, abiertos, alChat, enviar, reintentar, unir, nuevo } (nuevo: marca el paso que acaba de cambiar)
 export function dibujarAvance(a, o) {
   const avisar = (texto) => (texto ? el("p", { className: "avance-aviso", role: "status", textContent: texto }) : "");
   if (!a.aprobado) return el("div", { className: "plan-avance" }, avisar(a.falla && "No pude leer los encargos de este plan: puede que algún paso ya haya partido."), tira(a.pasos), ...pasos(o, a));
   const n = a.teToca.length, abre = urgente(a.pasos);
-  const principal = a.teToca.findIndex((t) => t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "pedir" && !o.ocupado);
+  const principal = a.teToca.findIndex((t) => t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "unir" ? !o.ocupado && !!o.unir : t.tipo === "pedir" && !o.ocupado);
   const aviso = [a.falla && "No pude leer los encargos de este plan.", a.sinGitHub && "No pude consultar GitHub: algunos datos quedan sin comprobar o pueden estar atrasados."].filter(Boolean).join(" ");
   const va = el("section", { className: "avance-va-todo", ariaLabel: "Cómo va" },
     el("h4", { textContent: a.anotado ? a.titulo : "Sin avance anotado todavía" }),

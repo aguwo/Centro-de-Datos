@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.78",
+    "fecha": "2026-12-23",
+    "titulo": "Unir un PR sin salir de la web",
+    "texto": "Cuando un paso de un plan o un encargo deja un PR listo, puedes unirlo desde aquí: Martita te muestra qué cambia, si pasaron las pruebas y qué queda después, y lo une con tu «sí». También se lo puedes pedir por el chat o hablando (ahí se confirma con «únelo»).",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.77",
     "fecha": "2026-12-23",
     "titulo": "Cada paso con su hito, y un botón para comenzar",

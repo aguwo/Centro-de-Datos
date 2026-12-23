@@ -7,6 +7,7 @@
 //   sesion_claude {enlace, subs, cuantas} → en el último encargado de cada sesión (paso 308): su enlace en claude.ai y sus subagentes
 //   reintento_de: id                     → en un encargado: es el reintento de ese, que no se pudo
 //   reintento_fallo: id                  → ese ya no se puede reintentar (el servidor no lo tiene guardado)
+//   prs: [números]                       → en un encargo_listo (paso 320): los PR de la web que nombra y seguían abiertos al terminar
 //   reintentar: id                       → en un mensaje tuyo: tocaste «Reintentar»
 // Desde el paso 309, encargo, encargo_voz y encargo_info traen `plan` {id, paso, texto} si el encargo es de un plan.
 // El id es el mismo desde la propuesta hasta el resultado (los de antes del paso 290 no lo traen al proponer). Pueden
@@ -32,6 +33,8 @@ export const enlaceValido = (x) => (/^https:\/\/claude\.ai\/code\/session_[A-Za-
 const SUBS = { curso: { nombreEstado: "Trabajando", tono: "acento" }, listo: { nombreEstado: "Terminó", tono: "bien" }, medias: { nombreEstado: "Quedó a medias", tono: "alerta" } };
 const subsDe = (s) => (Array.isArray(s.subs) ? s.subs : []).map((x) => ({ nombre: String(x.nombre), tipo: String(x.tipo ?? ""), hora: isNaN(Date.parse(x.desde)) ? "" : diaYHora(x.desde), ...(SUBS[x.estado] ?? SUBS.medias) }));
 const GUARDADO = 7 * 24 * 60 * 60e3; // el servidor guarda una semana lo aprobado
+
+export const prsDe = (d) => (Array.isArray(d?.prs) ? d.prs.filter((n) => Number.isInteger(n) && n > 0).slice(0, 5) : []);
 
 const LIMITE = /You've hit your ([\w -]*?) ?limit\s*·\s*resets ([^()\n]+?)\s*(?:\(([^)]+)\))?\s*(?:\n|$)/i;
 const HORA = /^(?:([A-Za-z]{3,9} \d{1,2}),? (?:at )?)?(\d{1,2})(?::(\d\d))?\s*([ap]m)$/i;
@@ -96,7 +99,7 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
     if (d.encargo_info?.plan) e.plan ??= d.encargo_info.plan;
     if (d.reintento_de) e.reintentoDe = d.reintento_de;
     if (d.encargado) e.desde = f.creado;
-    else Object.assign(e, { hasta: f.creado, estado: d.ok ?? /^Claude Code terminó/.test(f.texto) ? "listo" : "fallo", resultado: limpio(f.texto) });
+    else Object.assign(e, { hasta: f.creado, estado: d.ok ?? /^Claude Code terminó/.test(f.texto) ? "listo" : "fallo", resultado: limpio(f.texto), prs: prsDe(d) });
     por.set(id, e);
   }
   for (const e of por.values()) {

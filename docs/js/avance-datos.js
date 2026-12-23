@@ -184,7 +184,7 @@ function toca(n, encargos, reqs, fila, ahora) {
   }
   // Después del fallo: no se pide unir un trabajo que quedó a medias.
   const abierto = fila.prs.find((p) => p.estado === "abierto");
-  if (abierto && !["fallo", "perdido"].includes(ultimo?.estado)) return { tipo: "unir", paso: n, que: "Une el cambio", por: "El PR espera por ti en GitHub.", pr: abierto.n };
+  if (abierto && !["fallo", "perdido"].includes(ultimo?.estado)) return { tipo: "unir", paso: n, que: "Une el cambio", por: "Primero ves qué trae; se une con tu «sí».", pr: abierto.n };
   if (reqs.find((r) => r.id === "unido" && r.estado !== "hecho")) return null;
   if (falta("sql")) return { tipo: "pedir", paso: n, que: "Pide que se aplique el cambio en la base de datos", por: "El PR ya está unido.", pedido: "aplica el SQL", boton: "Pedir que se aplique" };
   if (falta("ia")) return { tipo: "pedir", paso: n, que: "Pide que se publique para tu IA", por: "El PR ya está unido.", pedido: "publica el conector para mi IA", boton: "Pedir que se publique" };
