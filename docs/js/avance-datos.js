@@ -361,7 +361,7 @@ export function estadoDePlan({ planId, pasos, contenido, encargos = [], prs = ne
   const paso = a.pasos.find((p) => p.encargos.some((e) => e.estado === "curso")) ?? a.pasos[(faltan[0]?.paso ?? 0) - 1] ?? a.pasos.find((p) => p.estado !== "listo");
   const primero = faltan[0];
   const comenzar = estado === "espera" ? a.comenzar : null; // paso 319
-  return { estado, hechos, total, sinAnotar: estado === "espera" && !hechos && !filas.length && !suyos.length,
+  return { estado, hechos, total, pasos: a.pasos.map((p) => p.estado), sinAnotar: estado === "espera" && !hechos && !filas.length && !suyos.length,
     actual: terminado || !paso ? null : { numero: paso.numero, texto: paso.texto },
     falta: primero ? { que: primero.que, paso: primero.paso ?? null, ...(primero.razon && { razon: primero.razon }) } : null, mas: Math.max(0, faltan.length - 1), comenzar };
 }

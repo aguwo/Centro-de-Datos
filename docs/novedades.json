@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.81",
+    "fecha": "2026-12-23",
+    "titulo": "La lista de planes, de un vistazo",
+    "texto": "La lista de planes de Martita muestra primero lo que te espera. Cada plan dice en qué va y trae una barra con un tramo por paso, para ver cuánto falta sin leer. Tocas la fila entera para abrirlo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.78",
     "fecha": "2026-12-23",
     "titulo": "Unir un PR sin salir de la web",
