@@ -4224,7 +4224,7 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 /* Paso 311: «Crear bloque» (crear-bloque.js): un hueco punteado donde va a quedar el bloque, y ahí mismo el cuadro para pedirlo. */
 .crear-bloque { min-width: 0; }
 :is(.crear-bloque, .hueco-bloque, .pedir-bloque, .pedir-bloque details)[hidden], .sin-bloques > :is(.cabeza-franja, .cuerpo-pagina) { display: none; }
-.hueco-bloque { display: flex; align-items: center; justify-content: center; gap: var(--espacio-2); width: 100%; min-height: 48px; border: 2px dashed color-mix(in srgb, var(--texto) 38%, transparent); border-radius: var(--radio); background: var(--vidrio-fuerte); font-weight: 600; }
+.hueco-bloque { display: flex; align-items: center; justify-content: center; gap: var(--espacio-2); width: 100%; min-height: 48px; border: 2px dashed var(--suave); border-radius: var(--radio); background: var(--vidrio-fuerte); font-weight: 600; }
 .hueco-bloque svg { width: 18px; height: 18px; color: var(--acento); }
 @media (hover: hover) { .hueco-bloque:hover { border-color: var(--acento); } }
 .pedir-bloque { display: grid; gap: var(--espacio-3); padding: var(--espacio-4) var(--espacio-5); border: 1px solid var(--borde); border-radius: var(--radio); background: var(--vidrio-fuerte); box-shadow: var(--borde-luz), var(--sombra); --alto-control: 44px; }

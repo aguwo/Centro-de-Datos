@@ -53,7 +53,7 @@ export function franja(a) {
     const hay = programadosQueHay((id) => secciones.some((s) => s.programado === id));
     const d = flotante("Poner un bloque", hay.length ? el("div", { className: "opciones-forma" }, ...hay.map((b) => el("button", { type: "button", className: "opcion-forma",
       onclick: () => { d.close(); enfocar = secciones.length; cambiar([...secciones, { programado: b.id }]); } }, el("span", {}, el("b", { textContent: b.nombre }), el("small", { textContent: b.detalle })))))
-      : el("p", { className: "vacio", textContent: "Ya están todos en esta página. Para uno nuevo: «Crear bloque», al final de la página." }));
+      : el("p", { className: "vacio", textContent: "Ya están todos en esta página. Para uno nuevo, termina de editar y toca «Crear bloque», al final de la página." }));
   }
   const mover = (orden, i, conTeclado) => {
     const nuevas = orden.map((k) => secciones[k]), j = nuevas.indexOf(secciones[i]);
@@ -99,7 +99,7 @@ export function franja(a) {
     pagina.classList.toggle("con-franja", hay);
     if (!fijo) return;
     if (g.scrollHeight > g.clientHeight + 1) g.style.height = g.scrollHeight + "px";
-    pagina.scrollTop = y;
+    if (pagina.scrollTop !== y) pagina.scrollTop = y; // ponerlo igual cortaría un deslizamiento en curso (abrir «Crear bloque»)
     if (medida === g) return;
     // Una ventana que crece sola (algo que se despliega) también cuenta.
     medida = g;

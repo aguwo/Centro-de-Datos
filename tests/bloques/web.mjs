@@ -298,7 +298,15 @@ await ana.evaluate((c) => import("/js/base.js").then((m) => { m.datos.disposicio
 await caja(ana, "pagina").locator(".hueco-bloque").click(); vale(await caja(ana, "pagina").locator("textarea").inputValue() === "", "en otra carpeta parte vacío");
 await ana.evaluate((c) => { location.hash = "#pagina:" + c; }, CASA); await ana.waitForTimeout(900);
 vale(await caja(ana, "pagina").locator("textarea").isHidden() && await caja(ana, "pagina").locator("textarea").inputValue() === "Mis gastos en « pagina »", "y al volver sigue lo escrito");
+vale(await ana.evaluate(() => import("/js/crear-bloque.js").then((m) => m.pedidoAMedias())), "cerrado, lo escrito igual frena la recarga automática");
+await caja(ana, "pagina").locator(".hueco-bloque").click(); const ej = caja(ana, "pagina").locator(".ejemplos-pedido button");
+vale(await ej.first().isDisabled(), "un ejemplo no pisa lo que escribiste");
+await caja(ana, "pagina").locator("textarea").fill(""); await ej.first().click(); await ej.nth(1).click();
+vale(await caja(ana, "pagina").locator("textarea").inputValue() === await ej.nth(1).innerText(), "vacío, se puede probar uno y otro"); await caja(ana, "pagina").getByRole("button", { name: "Cerrar" }).click();
 await ana.getByRole("button", { name: "Editar página" }).click(); vale(await caja(ana, "pagina").isHidden(), "editando la página no se ofrece"); await ana.getByRole("button", { name: "Volver a como estaba" }).click();
+const nueva = await entrar(ANA, CASA); await nueva.setViewportSize({ width: 1440, height: 820 }); await ir(nueva, "hoy"); await nueva.waitForTimeout(1500);
+await caja(nueva, "hoy").locator(".hueco-bloque").click(); await nueva.waitForTimeout(1200); await nueva.screenshot({ path: "/fotos/crear-primera-vez.png" });
+vale(await seToca(caja(nueva, "hoy").getByRole("button", { name: "Copiar pedido" })), "recién abierta la web, la primera vez también baja hasta el cuadro"); await nueva.close();
 await ana.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error("no")); }); await caja(ana, "pagina").locator(".hueco-bloque").click(); await caja(ana, "pagina").getByRole("button", { name: "Copiar pedido" }).click();
 await espera(() => ana.evaluate(() => getSelection().toString().includes("guia_de_bloques")), "si no se puede copiar, queda el texto marcado");
 await ir(ana, "ajustes");

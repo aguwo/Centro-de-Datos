@@ -11,10 +11,12 @@ import { TOPES } from "./receta.js";
 // Cosas que un bloque puede hacer hoy: mostrar datos y tocar botones (sin campos, enlaces ni fotos).
 const EJEMPLOS = ["Mis gastos del mes, por categoría", "Mis tareas de la semana, para marcarlas", "Cuántos días seguidos llevo con cada hábito"];
 let cuantos = 0;
+const borradores = []; // lo escrito en cada cuadro de la web, para pedidoAMedias
 
 /** alCambiar(): se abrió o se cerró. Devuelve { caja, dibujar(pagina, { ver, cuantosHay }), abierto() }. */
 export function crearBloque({ alCambiar = () => {} } = {}) {
   const id = "pedido-bloque-" + ++cuantos, escrito = new Map(); // página -> lo que se iba escribiendo
+  borradores.push(escrito);
   let pagina = null, puestos = 0, abierto = false, yo = null;
   const clave = () => pagina?.fija ?? pagina?.carpeta;
 
@@ -23,9 +25,10 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   const estado = el("p", { className: "estado-pedido", role: "status" });
   const entero = el("pre", { tabIndex: 0 });
   const detalle = el("details", { hidden: true }, el("summary", { textContent: "Ver el pedido completo" }), entero);
+  const ejemplos = EJEMPLOS.map((t) => el("button", { type: "button", textContent: t, onclick: () => { campo.value = t; alEscribir(); campo.focus({ preventScroll: true }); } }));
   const cuadro = el("section", { className: "pedir-bloque", hidden: true },
     el("label", { htmlFor: id, textContent: "¿Qué quieres ver o hacer aquí?" }), campo,
-    el("div", { className: "ejemplos-pedido", role: "group", ariaLabel: "Ejemplos" }, ...EJEMPLOS.map((t) => el("button", { type: "button", textContent: t, onclick: () => { campo.value = t; alEscribir(); campo.focus(); } }))),
+    el("div", { className: "ejemplos-pedido", role: "group", ariaLabel: "Ejemplos" }, ...ejemplos),
     el("p", { className: "pista", textContent: "Copia el pedido y pégalo en tu IA. Cuando ella lo cree, el bloque aparece al final de esta página." }),
     el("div", { className: "botones-bloque" }, el("button", { type: "button", className: "principal", textContent: "Copiar pedido", onclick: copiar }),
       el("button", { type: "button", textContent: "Cerrar", onclick: () => cerrar() })),
@@ -34,7 +37,12 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   const caja = el("div", { className: "crear-bloque", hidden: true }, hueco, cuadro);
 
   const pedido = () => armarPedido(campo.value, pagina);
-  const pintarPedido = () => { const hay = !!campo.value.trim(); detalle.hidden = !hay; if (hay) entero.textContent = pedido(); else detalle.open = false; };
+  function pintarPedido() {
+    const hay = !!campo.value.trim(), propio = hay && !EJEMPLOS.includes(campo.value);
+    for (const b of ejemplos) b.disabled = propio; // un ejemplo no pisa lo que escribiste
+    detalle.hidden = !hay;
+    if (hay) entero.textContent = pedido(); else detalle.open = false;
+  }
   function alEscribir() {
     escrito.set(clave(), campo.value);
     estado.replaceChildren();
@@ -95,5 +103,5 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     },
   };
 }
-/** ¿Hay un pedido escrito a la vista? La web no se recarga sola encima de él (main.js). */
-export const pedidoAMedias = () => [...document.querySelectorAll(".pedir-bloque:not([hidden]) textarea")].some((t) => t.value.trim());
+/** ¿Hay un pedido escrito, aunque su cuadro esté cerrado? La web no se recarga sola encima de él (main.js). */
+export const pedidoAMedias = () => borradores.some((b) => [...b.values()].some((t) => t.trim()));
