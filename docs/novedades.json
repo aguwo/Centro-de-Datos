@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.73",
+    "fecha": "2026-12-23",
+    "titulo": "El modelo de cada encargo, a la vista",
+    "texto": "En la tarjeta de un encargo se ve si Claude Code trabajará con Sonnet o con Opus, antes de tu «sí» y después.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.72",
     "fecha": "2026-12-23",
     "titulo": "Ningún paso de un plan queda en «No se sabe»",

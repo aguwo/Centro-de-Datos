@@ -4,7 +4,7 @@
 import { db, el, $ } from "./base.js";
 import { pestana } from "./lados.js"; // paso 289
 import { dibujarTarjeta, olvidarTarjetas } from "./tarjetas.js"; // paso 290
-import { tituloDeEncargo, resumenDeEncargo, sesionDeEncargo } from "./tarjetas-datos.js";
+import { tituloDeEncargo, resumenDeEncargo, sesionDeEncargo, modeloDeEncargo } from "./tarjetas-datos.js";
 import { encargosDe, tituloDe, cuando, activo, ESTADOS, CLAVES } from "./encargos-datos.js";
 
 const FILAS = 40; // envío + resultado: unos 20 encargos
@@ -65,7 +65,7 @@ export function dibujarEncargos(ultimo, bloques, reintentar) {
 // La misma tarjeta del chat (tarjetas.js), con lo que se pidió y el resultado en un solo lugar.
 function fila(e, bloques, reintentar) {
   const li = el("li", {}, dibujarTarjeta({
-    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, ...ESTADOS[e.estado], estado: e.estado, resumen: e.motivo || resumenDeEncargo(e), ...sesionDeEncargo(e),
+    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, modelo: modeloDeEncargo(e), ...ESTADOS[e.estado], estado: e.estado, resumen: e.motivo || resumenDeEncargo(e), ...sesionDeEncargo(e),
     detalles: [e.resultado && { nombre: "Resultado", texto: e.resultado, formato: true }, e.texto && { nombre: "Encargo completo", texto: e.texto }].filter(Boolean),
     nota: e.estado !== "espera" ? sesionDeEncargo(e).nota : e.voz ? "Dile «sí» o «no» en voz alta." : "Contéstale en el chat.",
   }, { clave: `lado:${e.id}`, bloques, reintentar, hora: el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) }));

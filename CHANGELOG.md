@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 314, desde el 8 de diciembre de 2026.
+Pasos 242 a 315, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.73 · 23 de diciembre de 2026 · El modelo de cada encargo, a la vista
+
+- La tarjeta de un encargo a Claude Code dice si trabaja con **Sonnet** o con **Opus**: antes de tu «sí», mientras corre y al terminar. Los encargos de antes no lo tienen anotado y siguen igual.
 
 ### v0.13.72 · 23 de diciembre de 2026 · Ningún paso de un plan queda en «No se sabe»
 

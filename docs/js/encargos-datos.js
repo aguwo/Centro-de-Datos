@@ -90,6 +90,7 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
     const e = por.get(id) ?? { id, texto: "", sesion: "" };
     e.texto ||= d.encargo_info?.texto ?? "";
     e.sesion ||= d.encargo_info?.sesion ?? "";
+    e.modelo ||= d.encargo_info?.modelo; // paso 315
     e.titulo ||= d.encargo_info?.titulo;
     e.resumen ||= d.encargo_info?.resumen;
     if (d.encargo_info?.plan) e.plan ??= d.encargo_info.plan;
@@ -116,8 +117,8 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
 }
 function pendiente(f, ahora) {
   const { encargo, encargo_voz: voz } = f?.datos ?? {};
-  if (encargo && !f.datos.comando && botonesDe(f, ahora)) return { id: f.id, estado: "espera", ...(encargo.plan && { plan: encargo.plan }), texto: encargo.encargo ?? "", sesion: encargo.sesion ?? "", titulo: encargo.titulo, resumen: encargo.resumen, desde: f.creado };
-  if (voz && f.autor === "martita" && ahora < voz.vence) return { id: f.id, estado: "espera", ...(voz.plan && { plan: voz.plan }), texto: voz.texto ?? "", sesion: voz.sesion ?? "", titulo: voz.titulo, resumen: voz.resumen, desde: f.creado, voz: true, vence: voz.vence };
+  if (encargo && !f.datos.comando && botonesDe(f, ahora)) return { id: f.id, estado: "espera", ...(encargo.plan && { plan: encargo.plan }), texto: encargo.encargo ?? "", sesion: encargo.sesion ?? "", modelo: encargo.modelo, titulo: encargo.titulo, resumen: encargo.resumen, desde: f.creado };
+  if (voz && f.autor === "martita" && ahora < voz.vence) return { id: f.id, estado: "espera", ...(voz.plan && { plan: voz.plan }), texto: voz.texto ?? "", sesion: voz.sesion ?? "", modelo: voz.modelo, titulo: voz.titulo, resumen: voz.resumen, desde: f.creado, voz: true, vence: voz.vence };
   return null;
 }
 
