@@ -1,4 +1,6 @@
-// Paso 309: dibuja el avance de un plan aprobado dentro de la vista «Pasos» (plan.js). Qué dice sale de avance-datos.js.
+// Paso 309: dibuja la vista «Pasos» de un plan (plan.js). Qué dice sale de avance-datos.js.
+// Paso 313: un solo diseño. Mientras se planea, las mismas tarjetas dicen «Por hacer», sin contador, «Te toca» ni sesiones. Las
+// ideas y sus motivos no van aquí: están en «Documento».
 // Lo que abre algo se toca entero (el título es el enlace y su ::after cubre la tarjeta); lo que hace algo tiene su botón,
 // y hay un solo botón principal. Todo el texto de afuera va con textContent.
 import { el } from "./base.js";
@@ -9,7 +11,7 @@ import { tituloDeEncargo, resumenDeEncargo, resumenDeResultado } from "./tarjeta
 
 const DIBUJOS = {
   listo: "m5 12.5 4.5 4.5L19 7.5", curso: "M12 3a9 9 0 1 1-8.5 6M12 7.5V12l3 2", toca: "M12 4v10M12 19.2v.1", fallo: "m6 6 12 12M18 6 6 18",
-  falta: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", nose: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18.5v.1", nohace: "M6 12h12",
+  falta: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", hacer: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", nose: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18.5v.1", nohace: "M6 12h12",
   abre: "M8 16 17 7M9.5 7H17v7.5", baja: "m6 9 6 6 6-6",
 };
 function dibujo(nombre, clase = "") {
@@ -110,13 +112,17 @@ function pendiente(o, t, primero) {
 // Los pasos que empiezan abiertos: el primero que te necesita o, si ninguno, el que está en curso.
 const urgente = (pasos) => (pasos.find((p) => p.estado === "toca" || p.estado === "fallo") ?? pasos.find((p) => p.estado === "curso"))?.numero;
 
-function paso(o, p, ideas, abre) {
-  const k = `avance/paso ${p.texto}`, decididas = ideas.filter((i) => i.paso === p.numero && i.estado === "decidida");
-  const resumen = el("summary", { id: `av-paso-${p.numero}` },
+function paso(o, p, abre) {
+  const porHacer = p.estado === "hacer"; // todavía no hay nada que abrir: la tarjeta no se despliega
+  const resumen = el(porHacer ? "div" : "summary", { id: `av-paso-${p.numero}`, className: "avance-cabeza" },
     el("span", { className: "avance-bola", ariaHidden: "true" }, dibujo(p.estado)),
     el("h4", {}, el("span", { textContent: `Paso ${p.numero}` }), p.texto),
-    el("span", { className: "avance-lado" }, el("span", { className: `avance-estado t-${p.estado}`, textContent: ESTADOS_PASO[p.estado] }), dibujo("baja")));
-  return el("li", { className: `avance-paso b-${p.estado}` }, pliegue(o, k, "", resumen, p.numero === abre,
+    el("span", { className: "avance-lado" }, el("span", { className: `avance-estado t-${p.estado}`, textContent: ESTADOS_PASO[p.estado] }), porHacer ? "" : dibujo("baja")));
+  if (porHacer) {
+    resumen.tabIndex = -1; // recibe el foco al llegar desde la tira
+    return o.nuevo(el("li", { className: `avance-paso b-${p.estado}` }, resumen), p.texto);
+  }
+  return o.nuevo(el("li", { className: `avance-paso b-${p.estado}` }, pliegue(o, `avance/paso ${p.texto}`, "", resumen, p.numero === abre,
     el("div", { className: "avance-dentro" },
       el("div", { className: "avance-zonas" },
         el("section", {}, el("h5", { textContent: "Para darlo por terminado" }), p.requisitos.length
@@ -125,44 +131,45 @@ function paso(o, p, ideas, abre) {
             : p.estado === "toca" ? "Claude Code terminó. Falta que confirmes si quedó listo."
             : "Todavía no hay nada anotado. Termina cuando está programado, unido y publicado." })),
         el("section", {}, el("h5", { textContent: "Sesiones de Claude Code" }), p.encargos.length
-          ? el("ul", { className: "avance-sesiones" }, ...p.encargos.map((e) => tarjeta(o, e, p.numero))) : el("p", { className: "plan-vacio", textContent: "Todavía ninguna." }))),
-      decididas.length ? pliegue(o, `${k}/decidido`, "avance-decidido", el("summary", { id: `av-dec-${p.numero}` }, `Lo decidido (${decididas.length})`, dibujo("baja")), false,
-        el("ul", {}, ...decididas.map((i) => o.linea(i)))) : "")));
+          ? el("ul", { className: "avance-sesiones" }, ...p.encargos.map((e) => tarjeta(o, e, p.numero))) : el("p", { className: "plan-vacio", textContent: "Todavía ninguna." })))))), p.texto);
 }
 
-// a: avanceDe(…) más plan, falla y sinGitHub. o: { nombre, ocupado, abiertos, alChat, enviar, reintentar, linea }
+const ir = (e, n) => {
+  const li = e.currentTarget.closest(".plan-avance").querySelectorAll(".avance-paso")[n - 1], d = li.querySelector("details");
+  if (d) d.open = true;
+  li.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  li.querySelector(".avance-cabeza").focus({ preventScroll: true });
+};
+const tira = (pasos) => el("div", { className: "avance-tira", role: "group", ariaLabel: "Ir a un paso" }, ...pasos.map((p) => el("button", { type: "button", id: `av-ir-${p.numero}`, className: `b-${p.estado}`,
+  ariaLabel: `Paso ${p.numero}, ${p.texto}: ${ESTADOS_PASO[p.estado]}`, onclick: (e) => ir(e, p.numero) }, dibujo(p.estado), el("span", { textContent: p.numero }))));
+const pasos = (o, a, abre) => [el("h4", { className: "plan-oculto", textContent: "Los pasos" }), el("ol", { className: "avance-pasos" }, ...a.pasos.map((p) => paso(o, p, abre)))];
+
+// a: preparacionDe(…), o avanceDe(…) más aprobado, falla y sinGitHub.
+// o: { nombre, ocupado, abiertos, alChat, enviar, reintentar, nuevo } (nuevo: marca el paso que acaba de cambiar)
 export function dibujarAvance(a, o) {
+  const avisar = (texto) => (texto ? el("p", { className: "avance-aviso", role: "status", textContent: texto }) : "");
+  if (!a.aprobado) return el("div", { className: "plan-avance" }, avisar(a.falla && "No pude leer los encargos de este plan: puede que algún paso ya haya partido."), tira(a.pasos), ...pasos(o, a));
   const n = a.teToca.length, abre = urgente(a.pasos);
   const principal = a.teToca.findIndex((t) => t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "pedir" && !o.ocupado);
   const aviso = [a.falla && "No pude leer los encargos de este plan.", a.sinGitHub && "No pude consultar GitHub: algunos datos quedan sin comprobar o pueden estar atrasados."].filter(Boolean).join(" ");
   const va = el("section", { className: "avance-va-todo", ariaLabel: "Cómo va" },
     el("h4", { textContent: a.anotado ? a.titulo : "Sin avance anotado todavía" }),
     el("p", { textContent: a.anotado ? a.resumen : "Aparece aquí cuando un paso se encargue o se anote en la nota del plan." }),
-    aviso ? el("p", { className: "avance-aviso", role: "status", textContent: aviso }) : "");
+    avisar(aviso));
   const teToca = el("section", { className: `avance-toca${n ? "" : " nada"}`, ariaLabel: "Te toca" },
     el("h4", {}, dibujo(n ? "toca" : "listo"), n ? `Te toca (${n})` : "Te toca: nada"),
     n ? el("ul", {}, ...a.teToca.map((t, i) => pendiente(o, t, i === principal))) : "");
-  const ir = (k) => {
-    const li = sigue.closest(".plan-avance").querySelectorAll(".avance-paso")[k - 1];
-    li.querySelector("details").open = true;
-    li.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    li.querySelector("summary").focus({ preventScroll: true });
-  };
   const [primero, ...demas] = a.corriendo;
   const sigue = el("section", { className: "avance-sigue", ariaLabel: "Los pasos y qué corre ahora" },
-    el("div", { className: "avance-tira", role: "group", ariaLabel: "Ir a un paso" }, ...a.pasos.map((p) => el("button", { type: "button", id: `av-ir-${p.numero}`, className: `b-${p.estado}`,
-      ariaLabel: `Paso ${p.numero}, ${p.texto}: ${ESTADOS_PASO[p.estado]}`, onclick: () => ir(p.numero) }, dibujo(p.estado), el("span", { textContent: p.numero })))),
+    tira(a.pasos),
     el("div", { className: "avance-ahora" }, dibujo("curso"), el("div", {},
       el("p", {}, el("b", { textContent: "Ahora: " }), !primero ? "nadie está trabajando." : a.corriendo.length === 1 ? "una sesión trabajando." : `${a.corriendo.length} sesiones trabajando.`),
       ...[primero, ...demas].filter(Boolean).map(({ pasos, e }) => {
         const sub = e.subs?.find((s) => s.nombreEstado === "Trabajando");
         return el("p", { className: "plan-vacio", textContent: `${pasos.length > 1 ? `Pasos ${pasos.join(", ")}` : pasos.length ? `Paso ${pasos[0]}` : "Sin paso"}: ${tituloDeEncargo(e)}${sub ? ` (${sub.nombre})` : ""}` });
       }))));
-  const sueltas = a.plan.ideas.filter((i) => !(i.paso >= 1 && i.paso <= a.plan.pasos.length) && i.estado === "decidida");
   return el("div", { className: "plan-avance" },
     el("div", { className: "avance-vistazo" }, va, teToca, sigue),
-    el("h4", { className: "plan-oculto", textContent: "Los pasos" }),
-    el("ol", { className: "avance-pasos" }, ...a.pasos.map((p) => paso(o, p, a.plan.ideas, abre))),
-    a.sueltos.length ? el("section", {}, el("h4", { textContent: "Del plan, sin paso" }), el("ul", { className: "avance-sesiones" }, ...a.sueltos.map((e) => tarjeta(o, e, 0)))) : "",
-    sueltas.length ? el("section", {}, el("h4", { textContent: "Decidido sin paso" }), el("ul", {}, ...sueltas.map((i) => o.linea(i)))) : "");
+    ...pasos(o, a, abre),
+    a.sueltos.length ? el("section", {}, el("h4", { textContent: "Del plan, sin paso" }), el("ul", { className: "avance-sesiones" }, ...a.sueltos.map((e) => tarjeta(o, e, 0)))) : "");
 }

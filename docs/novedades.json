@@ -7,6 +7,13 @@
     "importancia": "normal"
   },
   {
+    "version": "0.13.71",
+    "fecha": "2026-12-23",
+    "titulo": "Un solo diseño en la vista «Pasos» del plan",
+    "texto": "La vista «Pasos» de un plan se ve igual mientras lo planeas y cuando ya está aprobado. Dice solo qué se hace y cómo va; las ideas y sus motivos están en «Documento».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.69",
     "fecha": "2026-12-23",
     "titulo": "Crear bloque, desde cada página",

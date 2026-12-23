@@ -20,6 +20,12 @@ Pasos 242 a 314, desde el 8 de diciembre de 2026.
 - Si lo que falta se puede comprobar (unir el PR, reiniciar un servicio), se cierra solo. Si solo lo sabes tú, aparece en «Te toca» con el botón «Ya está listo».
 - Si GitHub no contesta, el requisito dice «Sin comprobar» y vale lo anotado en la nota.
 
+### v0.13.71 · 23 de diciembre de 2026 · Un solo diseño en la vista «Pasos» del plan
+
+- La vista «Pasos» se ve igual mientras planeas y cuando el plan ya está aprobado. Antes eran dos diseños.
+- Mientras se planea, todos los pasos dicen «Por hacer», sin contador ni «Te toca». Si retomas un plan que ya partió, se sigue viendo lo hecho.
+- «Pasos» dice solo qué se hace y cómo va: las ideas y sus motivos quedan en «Documento».
+
 ### v0.13.69 · 23 de diciembre de 2026 · Crear bloque, desde cada página
 
 - Al final de cada página donde cabe un bloque programado (Hoy, Finanzas y las demás fijas, y tus carpetas en la barra) hay un botón «Crear bloque». Se abre ahí mismo un cuadro para escribir qué quieres ver o hacer.
