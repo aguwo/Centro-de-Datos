@@ -67,6 +67,13 @@ export function leerAvance(contenido) {
 // lo escribe el cerebro (hitos.mjs) con lo que pudo comprobar. Map número → { hitos: [{ texto, estado: hecho | falta }], tuyo }.
 //   - Paso 3: tarea D2 hecha; tarea D3 hecha | va: falta tarea D3 hecha
 // tuyo: no hay nada que comprobar ni que encargar, lo confirma Agustín.
+// Lo que no calza con una de estas formas lo confirma él: las mismas que entiende el cerebro (tipoDe, hitos.mjs).
+function comprobable(texto) {
+  const k = clave(texto), entre = /[«"“][^»"”]+[»"”]/.test(texto);
+  if (/\b(no|sin)\b/.test(clave(texto.replace(/[«"“].*?[»"”]/g, " ")))) return false;
+  return /^(\d+ )?prs?\b.*\bunidos?\b/.test(k) || /^(base de datos|sql)\b.*\baplicad[oa]s?$/.test(k) || /^(conector|mcp)\b.*\bpublicado$/.test(k) || /^cerebro( [0-9a-f]{7,40})? instalado$/.test(k)
+    || /^(servicio .+|.+ service) reiniciado$/.test(k) || (entre && /^((nota|decision) .*\b(creada|escrita|anotada)|tarea .*\b(hecha|terminada))$/.test(k)) || /^tarea [a-z]\d{1,3}[a-z]? (hecha|terminada)$/.test(k);
+}
 export function leerHitos(contenido) {
   const van = new Map();
   let dentro = false;
@@ -79,7 +86,7 @@ export function leerHitos(contenido) {
     const partes = (t) => t.split(";").map((x) => x.replace(/\.$/, "").trim()).filter(Boolean);
     const va = campos.find((c) => /^va\s*:/i.test(c))?.replace(/^va\s*:\s*/i, ""), faltan = new Set(partes((va ?? "").replace(/^falta\s*/i, "")).map(clave));
     const hitos = partes(cabeza).map((texto) => ({ texto, estado: va && (/^cumplido\b/i.test(va) || (/^falta\b/i.test(va) && !faltan.has(clave(texto)))) ? "hecho" : "falta" }));
-    if (hitos.length) van.set(Number(m[1]), { hitos, tuyo: hitos.every((h) => /^(lo )?confirma\b/.test(clave(h.texto))) });
+    if (hitos.length) van.set(Number(m[1]), { hitos, tuyo: !hitos.some((h) => comprobable(h.texto)) });
   }
   return van;
 }

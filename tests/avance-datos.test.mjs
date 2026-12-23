@@ -331,6 +331,9 @@ test("317: el paso que solo confirma Agustín le toca cuando los de antes termin
   const v = va317(nota317(h, LISTOS));
   assert.deepEqual([v.estado, v.comenzar, v.falta.paso], ["toca", null, 3]);
   assert.equal(va317(nota317(h, fila317(1, "estado: terminado"))).comenzar.numero, 2);
+  assert.equal(va317(nota317([PR, PR, "Agustín elige el diseño"], LISTOS)).estado, "toca"); // lo que no se puede comprobar
+  for (const x of ["2 PR unidos y publicados", "PR #7 unido", "base de datos aplicada", "conector publicado", "cerebro a1b2c3d instalado", "martita-voz.service reiniciado", "decisión «Sin nombre» creada", "tarea D3 hecha"]) assert.equal(leerHitos(nota317([x])).get(1).tuyo, false, x);
+  for (const x of ["PR sin unir", "tarea hecha", "nota creada", "que quede bonito"]) assert.equal(leerHitos(nota317([x])).get(1).tuyo, true, x);
 });
 
 test("317: con hito, un PR unido no basta para darlo por terminado", () => {
