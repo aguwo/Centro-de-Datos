@@ -1,18 +1,19 @@
 // Paso 298: la ventana del plan. Mientras Martita está en modo plan, su nota se ve en vivo en la pestaña «Plan» del cajón,
-// en cinco vistas sobre el mismo plan (documento, tablero, árbol, pasos y foco). En computador ocupa toda la pantalla con
+// en tres vistas sobre el mismo plan (documento, foco y pasos; desde el paso 316 ya no hay tablero ni árbol). En computador ocupa toda la pantalla con
 // el chat al costado; en el celular va encima del chat y una tira arriba de él cuenta lo nuevo.
 // Paso 302: sin un plan en curso, la pestaña muestra la lista de todos los planes; al tocar uno se abre aquí mismo.
+// Paso 316: la lista dice cómo va cada plan de verdad (estadoDePlan, avance-datos.js) y qué falta de ti.
 // Pasos 309 y 313: la vista «Pasos» dice qué se hace y cómo va, con un solo diseño (avance.js, avance-datos.js, github.js).
 // La nota puede traer texto de afuera: todo se pone con textContent, nunca como HTML.
 import { db, el, $, datos } from "./base.js";
 import { pestana, abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
-import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, porTema, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
+import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, leerPlan, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
 import { encargosDe, CLAVES } from "./encargos-datos.js";
-import { avanceDe, preparacionDe, quePasos, leerAvance } from "./avance-datos.js";
+import { avanceDe, preparacionDe, quePasos, leerAvance, estadoDePlan, prsPendientes } from "./avance-datos.js";
 import { mirarPrs, prsGuardados } from "./github.js";
 import { dibujarAvance } from "./avance.js";
 
-const VISTAS = { documento: "Documento", tablero: "Tablero", arbol: "Árbol", pasos: "Pasos", foco: "Foco" };
+const VISTAS = { documento: "Documento", foco: "Foco", pasos: "Pasos" };
 const SIGNOS = { propuesta: "○", duda: "!", pregunta: "?", decidida: "✓", descartada: "✕", despues: "◷" };
 const GUARDADAS = "martita-plan-vistas"; // { id de la nota: vista }, en este navegador
 const celular = matchMedia("(max-width: 900px)");
@@ -23,6 +24,8 @@ const P = {
   mirando: null,       // la nota del plan que abriste desde la lista
   pedidoLista: 0,
   fallaLista: false,
+  encargosLista: null, // paso 316: los mensajes de encargos, para saber cómo va cada plan (null: no se han podido leer)
+  prsLista: new Map(), // lo que dice GitHub de los PR sin terminar de esos planes
   estado: "Cerrado",   // de uno que ya no está en curso: Cerrado o Aprobado
   leido: null,         // seguir(): la nota leída y lo que cambió (null: todavía no se ha mirado)
   turno: null,         // el último mensaje de Agustín
@@ -139,17 +142,31 @@ async function leerMensajes() {
     if (data.length < 1000) return { data: todas };
   }
 }
-// Todos los planes: sus notas y, de la conversación, cuáles terminaron en un encargo.
+// Paso 316: lo que la conversación dice de los encargos, para el estado de cada plan. Los 500 más recientes.
+const leerEncargos = () => db.from("martita_mensajes").select("id, texto, datos, creado")
+  .or(CLAVES.map((k) => `datos->>${k}.not.is.null`).join(",")).order("creado", { ascending: false }).limit(500);
+// Todos los planes: sus notas y, de la conversación, cuáles terminaron en un encargo y cómo va cada uno.
 async function traerLista() {
   const n = ++P.pedidoLista;
-  const [notas, filas] = await Promise.all([
-    db.from("nodos").select("id, titulo, creado_en, tipos!inner(clave)").eq("tipos.clave", "nota").eq("archivado", false).eq("owner_id", datos.yo) // sin los que otra persona comparte contigo
+  const [notas, filas, encargos] = await Promise.all([
+    db.from("nodos").select("id, titulo, creado_en, contenido, tipos!inner(clave)").eq("tipos.clave", "nota").eq("archivado", false).eq("owner_id", datos.yo) // sin los que otra persona comparte contigo
       .ilike("titulo", "plan ____-__-__%").order("creado_en", { ascending: false }),
     leerMensajes(),
+    leerEncargos(),
   ]);
   if (n !== P.pedidoLista) return;
   P.fallaLista = !!(notas.error || filas.error);
-  if (!P.fallaLista) P.lista = listaDePlanes(notas.data, filas.data);
+  if (P.fallaLista) return pintar();
+  const contenidos = new Map(notas.data.map((x) => [x.id, x.contenido ?? ""]));
+  P.lista = listaDePlanes(notas.data, filas.data).map((p) => ({ ...p, contenido: contenidos.get(p.id), pasos: leerPlan(contenidos.get(p.id)).pasos }));
+  P.fallaLista = !!encargos.error;
+  if (!encargos.error) P.encargosLista = encargos.data;
+  pintar();
+  const numeros = prsPendientes(P.lista);
+  if (!numeros.length) return;
+  const prs = await mirarPrs(numeros);
+  if (n !== P.pedidoLista) return;
+  P.prsLista = prs;
   pintar();
 }
 function abrirPlan({ id, titulo }) {
@@ -176,7 +193,7 @@ function dejarPlan() {
 }
 
 export function olvidarPlan() {
-  Object.assign(P, { lista: null, mirando: null, fallaLista: false });
+  Object.assign(P, { lista: null, mirando: null, fallaLista: false, encargosLista: null, prsLista: new Map() });
   P.pedidoLista++;
   soltar();
   pintar();
@@ -247,17 +264,6 @@ const VER = {
     const orden = plan.pasos.length ? el("div", { className: "plan-orden" }, el("h4", { textContent: "Pasos" }),
       el("ol", {}, ...plan.pasos.map((t, n) => conNuevo(el("li", { className: "plan-item" }, el("span", { className: "plan-num", textContent: n + 1 }), el("span", { textContent: t })), `paso ${clave(t)}`)))) : "";
     return el("div", { className: "plan-doc" }, falta, principal, orden);
-  },
-  tablero(plan) {
-    const columnas = [["Propuestas", de(plan, "propuesta", "duda")], ["Preguntas", de(plan, "pregunta")], ["Decidido", de(plan, "decidida")], ["Fuera del plan", de(plan, "descartada", "despues")]];
-    const ficha = (i) => conNuevo(el("li", { className: `plan-ficha e-${i.estado}` }, etiqueta(i.estado), el("span", { className: "plan-texto", textContent: i.texto }), i.motivo ? el("small", { textContent: i.motivo }) : ""), clave(i.texto));
-    return el("div", { className: "plan-tablero" }, ...columnas.map(([nombre, ideas]) =>
-      el("section", {}, el("h4", { textContent: `${nombre} ${ideas.length}` }), ideas.length ? el("ul", {}, ...ideas.map(ficha)) : vacio("Nada"))));
-  },
-  arbol(plan, nombre) {
-    const hoja = (i) => el("li", {}, conNuevo(el("div", { className: `plan-nodo plan-hoja e-${i.estado}` }, etiqueta(i.estado), el("span", { className: "plan-texto", textContent: i.texto }), i.motivo ? el("small", { textContent: i.motivo }) : ""), clave(i.texto)));
-    return el("div", { className: "plan-arbol" }, el("span", { className: "plan-nodo plan-raiz", textContent: nombre }),
-      el("ul", {}, ...porTema(plan).map((t) => el("li", {}, el("span", { className: "plan-nodo plan-rama", textContent: t.nombre }), el("ul", {}, ...t.ideas.map(hoja))))));
   },
   // avance: pasosActuales()
   pasos(plan, nombre, avance) {
@@ -367,19 +373,38 @@ function pintar() {
 
 // Sin plan en curso: todos los planes. La fecha es la del título de la nota.
 const dia = (f) => new Date(`${f}T12:00:00`).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
+// Paso 316: el estado de cada plan, con su signo y su color.
+const ESTADOS_PLAN = {
+  toca: ["Te toca", "duda", "!"], ejecutando: ["Ejecutando", "propuesta", "▸"], terminado: ["Terminado", "decidida", "✓"],
+  espera: ["En espera", "despues", "◷"], preparacion: ["En preparación", "despues", "○"],
+};
+// null: todavía no se sabe (no llegaron los encargos).
+function comoVa() {
+  if (!P.encargosLista) return (P.lista ?? []).map(() => null);
+  const filas = new Map([...P.encargosLista, ...P.chat].map((f) => [f.id, f]));
+  const encargos = encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo);
+  return (P.lista ?? []).map((p) => estadoDePlan({ planId: p.id, pasos: p.pasos, contenido: p.contenido, aprobado: p.aprobado, encargos, prs: P.prsLista }));
+}
+function filaDePlan(p, va) {
+  const [nombre, tono, signo] = va ? ESTADOS_PLAN[va.estado] : [P.fallaLista ? "Sin revisar" : "Revisando…", "despues", "·"];
+  const hechos = va?.total ? `${va.sinAnotar ? "Sin avance anotado" : `${va.hechos} de ${va.total} ${va.total === 1 ? "paso hecho" : "pasos hechos"}`}` : va ? "Sin pasos anotados" : "";
+  const b = el("button", { type: "button", onclick: () => abrirPlan(p) }, el("b", { textContent: nombreDe(p.titulo) }),
+    el("span", { className: `plan-estado e-${tono}` }, el("span", { className: "plan-signo", textContent: signo, ariaHidden: "true" }), nombre),
+    va ? el("span", { className: "plan-va", textContent: va.actual ? `${hechos}. Paso ${va.actual.numero}: ${va.actual.texto}` : va.total ? hechos : `${hechos}.` }) : "",
+    va?.falta ? el("span", { className: "plan-toca" }, el("strong", { textContent: va.falta.que }), va.mas ? ` y ${va.mas} más` : "") : "",
+    va?.falta?.razon ? el("span", { className: "plan-razon", textContent: va.falta.razon }) : "",
+    el("time", { dateTime: p.fecha, textContent: dia(p.fecha) }));
+  b.dataset.plan = p.id;
+  return el("li", {}, b);
+}
 function pintarLista(caja) {
-  const firma = JSON.stringify(["lista", P.lista, P.fallaLista]);
+  const va = comoVa();
+  const firma = JSON.stringify(["lista", (P.lista ?? []).map((p) => [p.id, p.titulo]), va, P.fallaLista]);
   if (firma === P.firma && caja.firstChild) return;
   P.firma = firma;
   const viejo = caja.querySelector(".plan-lista"), arriba = viejo?.parentElement.scrollTop ?? 0;
-  const foco = viejo?.contains(document.activeElement) ? document.activeElement.dataset.plan : null;
-  const cuerpo = el("div", { className: "plan-cuerpo" }, el("ul", { className: "plan-lista" }, ...(P.lista ?? []).map((p) => {
-    const b = el("button", { type: "button", onclick: () => abrirPlan(p) }, el("b", { textContent: nombreDe(p.titulo) }),
-      el("span", { className: `plan-estado e-${p.aprobado ? "decidida" : "despues"}` }, el("span", { className: "plan-signo", textContent: p.aprobado ? "✓" : "–", ariaHidden: "true" }), p.aprobado ? "Aprobado" : "Cerrado"),
-      el("time", { dateTime: p.fecha, textContent: dia(p.fecha) }));
-    b.dataset.plan = p.id;
-    return el("li", {}, b);
-  })));
+  const foco = viejo?.contains(document.activeElement) ? document.activeElement.closest("[data-plan]")?.dataset.plan : null;
+  const cuerpo = el("div", { className: "plan-cuerpo" }, el("ul", { className: "plan-lista" }, ...(P.lista ?? []).map((p, i) => filaDePlan(p, va[i]))));
   caja.replaceChildren(el("header", { className: "plan-cabeza" }, el("div", { className: "plan-titulo" }, el("h3", { textContent: "Planes" }),
     el("p", { textContent: P.fallaLista ? (P.lista ? "No pude actualizar la lista" : "No pude leer tus planes") : cuantas(P.lista.length, "plan", "planes") }))), cuerpo,
     el("footer", { className: "plan-pie solo-celular" }, el("button", { type: "button", className: "pildora plan-al-chat", textContent: "Al chat", onclick: alChat })));
