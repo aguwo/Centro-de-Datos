@@ -2,10 +2,15 @@
 // en cinco vistas sobre el mismo plan (documento, tablero, árbol, pasos y foco). En computador ocupa toda la pantalla con
 // el chat al costado; en el celular va encima del chat y una tira arriba de él cuenta lo nuevo.
 // Paso 302: sin un plan en curso, la pestaña muestra la lista de todos los planes; al tocar uno se abre aquí mismo.
+// Paso 309: en un plan aprobado, la vista «Pasos» muestra el avance (avance.js, avance-datos.js, github.js).
 // La nota puede traer texto de afuera: todo se pone con textContent, nunca como HTML.
 import { db, el, $, datos } from "./base.js";
 import { pestana, abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
 import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, porTema, porPaso, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
+import { encargosDe, CLAVES } from "./encargos-datos.js";
+import { avanceDe, leerAvance } from "./avance-datos.js";
+import { mirarPrs, prsGuardados } from "./github.js";
+import { dibujarAvance } from "./avance.js";
 
 const VISTAS = { documento: "Documento", tablero: "Tablero", arbol: "Árbol", pasos: "Pasos", foco: "Foco" };
 const SIGNOS = { propuesta: "○", duda: "!", pregunta: "?", decidida: "✓", descartada: "✕", despues: "◷" };
@@ -31,6 +36,11 @@ const P = {
   abiertos: new Map(), // «vista/clave» → details abierto o cerrado por ti
   alturas: new Map(),  // vista → dónde ibas
   destacado: "",       // para llevarte a lo nuevo una sola vez
+  // Paso 309: el avance. Lo leído de la base para este plan, lo de la conversación y lo que dice GitHub.
+  avance: null,        // { nota, filas, prs, falla }
+  pedidoAvance: 0,
+  chat: [], ultimo: null, reintentar: null, pidiendo: new Set(),
+  reloj: null,         // para volver a dibujar cuando se renueva el cupo
 };
 
 // Paso 301: cada plan abre en la última vista que usaste en él; uno que nunca has tocado, en documento.
@@ -46,7 +56,8 @@ function guardarVista(v) {
 }
 
 // ---------- Lo que llega de la conversación ----------
-export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar }) {
+export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, ultimo = null, reintentar = null, pidiendo = new Set() }) {
+  Object.assign(P, { chat: filas.filter((f) => CLAVES.some((k) => f.datos?.[k])), ultimo, reintentar, pidiendo });
   const ultima = filas.findLast((f) => f.autor === "martita");
   P.turno = filas.findLast((f) => f.autor !== "martita")?.id ?? null;
   Object.assign(P, { ocupado, encargo, enviar, bajar });
@@ -82,13 +93,45 @@ async function leerNota() {
   P.falla = !!error || !data;
   if (!P.falla) P.leido = seguir(P.leido, { nota: id, contenido: data.contenido ?? "", turno: P.turno });
   pintar();
+  if (!P.falla && !P.plan.activo) leerAvanceDe(id);
+}
+
+// Paso 309: los encargos de este plan (los que lo dicen y los que la nota nombra) y el estado de sus PR.
+async function leerAvanceDe(id) {
+  const n = ++P.pedidoAvance, contenido = leido().contenido;
+  const lineas = leerAvance(contenido), ids = lineas.flatMap((l) => l.encargos), sesiones = lineas.flatMap((l) => l.sesiones);
+  // ids y sesiones ya vienen filtrados por forma (avance-datos.js): se pueden poner en el filtro.
+  const filtro = [`datos->encargo_info->plan->>id.eq.${encodeURIComponent(id)}`, "datos->>reintento_de.not.is.null",
+    ...(sesiones.length ? [`datos->encargo_info->>sesion.in.(${sesiones.join(",")})`] : []),
+    ...(ids.length ? [`datos->>encargado.in.(${ids.join(",")})`, `datos->>encargo_listo.in.(${ids.join(",")})`] : [])].join(",");
+  const numeros = [...new Set(lineas.flatMap((l) => l.prs))];
+  const poner = (cambio) => {
+    if (n !== P.pedidoAvance || id !== P.plan?.nota?.id) return false; // llegó tarde
+    P.avance = { ...(P.avance?.nota === id ? P.avance : { nota: id, filas: [], prs: prsGuardados(), falla: false }), ...cambio };
+    pintar();
+    return true;
+  };
+  const { data, error } = await db.from("martita_mensajes").select("id, texto, datos, creado").or(filtro).order("creado", { ascending: false }).limit(300);
+  if (!poner(error ? { falla: true } : { filas: data, falla: false })) return;
+  if (numeros.length) poner({ prs: await mirarPrs(numeros) });
+}
+
+// Lo que dibuja la vista «Pasos» de un plan aprobado, o null (se muestra como siempre).
+function avanceActual() {
+  const id = P.plan?.nota?.id, plan = leido().plan;
+  if (!id || P.plan.activo || !plan.pasos.length || P.avance?.nota !== id) return null;
+  const filas = new Map([...P.avance.filas, ...P.chat].map((f) => [f.id, f]));
+  const todos = encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo);
+  const aprobado = P.estado === "Aprobado" || leerAvance(leido().contenido).length > 0 || todos.some((e) => e.plan?.id === id && e.estado !== "espera");
+  return aprobado ? { ...avanceDe({ planId: id, pasos: plan.pasos, contenido: leido().contenido, encargos: todos, prs: P.avance.prs }),
+    plan, falla: P.avance.falla, sinGitHub: [...P.avance.prs.values()].some((p) => !p.estado || p.viejo) } : null;
 }
 
 // La API da hasta mil filas por vez.
 async function leerMensajes() {
   const todas = [];
   for (let desde = 0; ; desde += 1000) {
-    const { data, error } = await db.from("martita_mensajes").select("creado, texto, plan:datos->plan, nota:datos->plan_nota->>id, encargado:datos->>encargado, info:datos->encargo_info->>texto")
+    const { data, error } = await db.from("martita_mensajes").select("creado, texto, plan:datos->plan, nota:datos->plan_nota->>id, planDeEncargo:datos->encargo_info->plan->>id, encargado:datos->>encargado, info:datos->encargo_info->>texto")
       .or("datos->>plan.eq.true,datos->>encargado.not.is.null").order("creado", { ascending: false }).order("id").range(desde, desde + 999);
     if (error) return { error };
     todas.push(...data);
@@ -141,6 +184,9 @@ function soltar() {
   Object.assign(P, { plan: null, leido: null, estaba: false, falla: false, firma: "", respuesta: undefined, destacado: "" });
   sinNota = null;
   P.pedido++;
+  P.pedidoAvance++;
+  P.avance = null;
+  clearTimeout(P.reloj);
   P.abiertos.clear();
   P.alturas.clear();
 }
@@ -276,11 +322,17 @@ function pintar() {
   if (!hay) { caja.replaceChildren(); P.firma = ""; return; }
   if (!P.plan) return pintarLista(caja);
   const v = vista(), estado = P.estado = P.lista?.find((p) => p.id === P.plan.nota?.id)?.aprobado ? "Aprobado" : "Cerrado", cargando = !P.leido && !P.falla, nombre = nombreDe(P.plan.nota?.titulo);
-  const firma = JSON.stringify([v, nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, estado, cargando]);
+  const avance = v === "pasos" ? avanceActual() : null;
+  clearTimeout(P.reloj);
+  // El cupo se renueva a una hora: ahí «Reintentar» se activa solo.
+  const renueva = Math.min(...(avance?.teToca ?? []).map((t) => t.renueva).filter(Boolean));
+  if (Number.isFinite(renueva)) P.reloj = setTimeout(() => { P.firma = ""; pintar(); }, Math.min(renueva - Date.now() + 500, 2 ** 31 - 1));
+  const firma = JSON.stringify([v, nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, estado, cargando,
+    avance && [avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.pasos, avance.sueltos]]);
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
   if (viejo) P.alturas.set(viejo.dataset.vista, viejo.scrollTop);
-  const enfocado = viejo?.contains(document.activeElement), arriba = caja.querySelector(".plan-cabeza")?.contains(document.activeElement) ? document.activeElement.dataset.vista ?? "volver" : null;
+  const enfocado = viejo?.contains(document.activeElement), foco = enfocado ? document.activeElement.id : "", arriba = caja.querySelector(".plan-cabeza")?.contains(document.activeElement) ? document.activeElement.dataset.vista ?? "volver" : null;
   P.firma = firma;
 
   const decididas = de(plan, "decidida").length;
@@ -299,7 +351,8 @@ function pintar() {
     })));
   const hayAlgo = plan.ideas.length || plan.idea || plan.pasos.length;
   const cuerpo = el("div", { className: "plan-cuerpo", tabIndex: 0, role: "region", ariaLabel: `Plan, vista ${VISTAS[v]}` },
-    hayAlgo ? VER[v](plan, nombre) : P.falla || cargando ? "" : vacio(activo ? "Todavía no hay ideas. Aparecen aquí a medida que conversan." : "Este plan quedó sin ideas anotadas."));
+    avance ? dibujarAvance(avance, { nombre, ocupado: P.ocupado, abiertos: P.abiertos, alChat, enviar: (t) => { P.ocupado = true; P.enviar(t); }, reintentar: P.reintentar, linea })
+      : hayAlgo ? VER[v](plan, nombre) : P.falla || cargando ? "" : vacio(activo ? "Todavía no hay ideas. Aparecen aquí a medida que conversan." : "Este plan quedó sin ideas anotadas."));
   cuerpo.dataset.vista = v;
   const pie = el("footer", { className: "plan-pie" });
   if (P.encargo) pie.append(el("span", {}, el("b", { textContent: "Listo para mandar. " }), "Contéstale en la tarjeta del chat."));
@@ -307,7 +360,9 @@ function pintar() {
   pie.classList.toggle("solo-celular", !P.encargo);
   caja.replaceChildren(cabeza, cuerpo, pie);
   cuerpo.scrollTop = P.alturas.get(v) ?? 0;
-  if (enfocado) cuerpo.focus({ preventScroll: true });
+  const antesEnfocado = foco && cuerpo.querySelector(`#${CSS.escape(foco)}`);
+  if (antesEnfocado) antesEnfocado.focus({ preventScroll: true });
+  else if (enfocado) cuerpo.focus({ preventScroll: true });
   else if (arriba) cabeza.querySelector(arriba === "volver" ? ".plan-volver" : `[data-vista="${arriba}"]`)?.focus({ preventScroll: true });
   // Lo nuevo, a la vista (una vez por cambio).
   const marcaNueva = [...nuevas()].join("|");

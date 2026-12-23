@@ -30,7 +30,7 @@ import { conectarServidor, enLinea } from "./servidor.js";
 import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
-import { recibirEncargos, quitarEncargo, encargosVistos, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
+import { recibirEncargos, quitarEncargo, encargosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarLados, pestana } from "./lados.js"; // paso 289
 import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan } from "./plan.js"; // paso 298
 import { archivosDe } from "./archivos-usados.js";
@@ -296,7 +296,7 @@ export function alAbrirMartita() {
 function pintarPlan() {
   if (!C.conectado || sesion.dueno === false || !C.cargado) return;
   const filas = ordenados(), ultimo = ultimoDeLaCharla(filas), pide = botonesDe(ultimo);
-  actualizarPlan({ filas, enviar, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
+  actualizarPlan({ filas, enviar, reintentar: reintentarEncargo, pidiendo: encargosPidiendo(), ultimo, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
     ocupado: !!(pide || venceA(ultimo) || esperando().length) });
 }
 function alCambiar() {

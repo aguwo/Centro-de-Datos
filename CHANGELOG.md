@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 308, desde el 8 de diciembre de 2026.
+Pasos 242 a 309, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.67 · 23 de diciembre de 2026 · El avance de tus planes, en la vista Pasos
+
+- En un plan aprobado, la vista «Pasos» muestra el avance: cuántos pasos van terminados, lo que te toca (unir un cambio, decir «sí», reintentar o pedir que se publique), una barra para saltar a cada paso, qué se está haciendo ahora y, en cada paso, qué falta para terminarlo, sus sesiones de Claude Code y lo decidido.
+- Un paso está terminado cuando está programado, unido y publicado. Si está unido y publicado en la web se lee de GitHub (repo público, sin llaves); lo que no se puede saber dice «No se sabe» y no cuenta.
+- El PR de cada paso, y si falta la base de datos o publicar para tu IA, se anotan en la sección «## Avance» de la nota del plan. Sirve también para los encargos de antes.
+- El plan y el paso de cada encargo los pone el cerebro de Martita (rama `avance-del-plan` de `martita/cerebro`, por instalar).
 
 ### v0.13.66 · 22 de diciembre de 2026 · Encargos: abrir la sesión, sub sesiones y reintentar
 

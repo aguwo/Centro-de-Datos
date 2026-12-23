@@ -1,0 +1,175 @@
+// Paso 309: el avance de un plan aprobado (vista «Pasos»). Funciones puras, con pruebas (tests/avance-datos.test.mjs).
+// De dónde sale cada dato (lo que no se sabe queda en null y la pantalla lo dice; nunca se inventa):
+//   - plan y paso de un encargo: datos.encargo_info.plan { id, paso, texto } (lo pone el cerebro al proponerlo)
+//   - lo anotado a mano o por Claude Code: la sección «## Avance» de la nota del plan, una línea por paso:
+//       - Paso 4: <texto del paso> | PR #314 | base de datos: no | IA: falta | sesión: area.tema | encargo: <id>
+//     Sirve también para los encargos de antes, que no traen plan ni paso.
+//   - si el PR está unido, publicado y qué toca: la API pública de GitHub (github.js)
+import { clave } from "./plan-datos.js";
+
+const VALORES = [[/^(no|no hace falta|no lleva|no aplica)$/, "no"], [/^(falta|pendiente|sin (aplicar|publicar))$/, "falta"], [/^(si|hech[oa]|aplicad[oa]|publicad[oa]|listo)$/, "hecho"]];
+const valor = (t) => VALORES.find(([re]) => re.test(clave(t)))?.[1] ?? null;
+const NOMBRE_SESION = /[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*/g;
+const ID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
+
+export function leerAvance(contenido) {
+  const filas = [];
+  let dentro = false;
+  for (const linea of String(contenido ?? "").split(/\r?\n/)) {
+    const titulo = /^\s{0,3}#{1,6}\s+(.*)$/.exec(linea);
+    if (titulo) { dentro = /^avance\b/.test(clave(titulo[1])); continue; }
+    const item = dentro && /^\s*[-*•]\s+(.*)$/.exec(linea);
+    if (!item) continue;
+    const [primero, ...campos] = item[1].replace(/\*\*|`/g, "").split("|").map((x) => x.trim());
+    const cabeza = /^paso\s+(\d+)\s*[:.—-]?\s*(.*)$/i.exec(primero);
+    const fila = { numero: cabeza ? Number(cabeza[1]) : null, texto: cabeza ? cabeza[2] : primero, prs: [], sql: null, ia: null, sesiones: [], encargos: [], terminado: false };
+    for (const c of campos) {
+      const [, nombre = "", resto = c] = /^([^:]{1,30}):\s*(.*)$/.exec(c) ?? [];
+      const k = clave(nombre);
+      if (/^prs?\b/.test(clave(c))) fila.prs.push(...[...c.matchAll(/#(\d{1,6})\b/g)].map((m) => Number(m[1])));
+      else if (/^(base de datos|sql)$/.test(k)) fila.sql = valor(resto);
+      else if (/^(ia|tu ia|mcp)$/.test(k)) fila.ia = valor(resto);
+      else if (/^sesion(es)?$/.test(k)) fila.sesiones.push(...(resto.match(NOMBRE_SESION) ?? []));
+      else if (/^encargos?$/.test(k)) fila.encargos.push(...(resto.match(ID) ?? []));
+      else if (k === "estado") fila.terminado = clave(resto) === "terminado";
+    }
+    filas.push(fila);
+  }
+  return filas;
+}
+
+// ¿A qué paso (índice) va esto? Primero por el texto (el número cambia si el plan se reordena); el número, solo si el texto no
+// calza con ningún paso. null: del plan, pero sin paso.
+export function pasoDe(pasos, { texto, numero }) {
+  const k = clave(texto ?? "");
+  if (k) {
+    const igual = pasos.findIndex((p) => clave(p) === k);
+    if (igual >= 0) return igual;
+    // La nota de avance puede traer el comienzo del paso y no la frase entera.
+    const parte = pasos.flatMap((p, i) => (k.length >= 20 && (clave(p).startsWith(k) || k.startsWith(clave(p))) ? [i] : []));
+    if (parte.length === 1) return parte[0];
+  }
+  return Number.isInteger(numero) && numero >= 1 && numero <= pasos.length ? numero - 1 : null;
+}
+
+// Los encargos de un plan: los que lo dicen (e.plan) y los que la nota nombra (por id o, solo en la línea, por sesión). Un
+// reintento hereda el paso del que no se pudo.
+export function repartir(planId, pasos, avance, encargos) {
+  const porPaso = pasos.map(() => []), sueltos = [];
+  const porId = new Map(encargos.map((e) => [e.id, e]));
+  const lugar = (e, vistos = new Set()) => {
+    vistos.add(e.id);
+    // 1) la nota lo nombra por su id
+    const nombrado = avance.find((f) => f.encargos.includes(e.id));
+    if (nombrado) return { indice: pasoDe(pasos, nombrado) };
+    // 2) lo trae él mismo
+    if (e.plan) return e.plan.id === planId ? { indice: pasoDe(pasos, { texto: e.plan.texto, numero: e.plan.paso }) } : null;
+    // 3) es un reintento
+    const viejo = porId.get(e.reintentoDe);
+    if (viejo && !vistos.has(viejo.id)) return lugar(viejo, vistos);
+    // 4) la nota nombra su sesión, para los de antes. Una sesión sirve para varios temas: solo en líneas sin id de encargo, y
+    // si la nombra una sola.
+    const lineas = avance.filter((f) => !f.encargos.length && f.sesiones.includes(e.sesion));
+    return lineas.length === 1 ? { indice: pasoDe(pasos, lineas[0]) } : null;
+  };
+  for (const e of encargos) {
+    const l = lugar(e);
+    if (!l) continue;
+    (l.indice === null ? sueltos : porPaso[l.indice]).push(e);
+  }
+  const fecha = (e) => e.hasta ?? e.desde ?? "";
+  for (const lista of [...porPaso, sueltos]) lista.sort((a, b) => fecha(b).localeCompare(fecha(a)));
+  return { porPaso, sueltos };
+}
+
+// pr: lo que dice GitHub { n, estado: "abierto"|"unido"|"cerrado", publicado: true|false|null, sql: bool|null, ia: bool|null }
+// o { n } si no se pudo consultar. Devuelve los requisitos de un paso; estado: hecho | falta | nohace | nose.
+export function requisitos({ prs, sql, ia, terminado }) {
+  if (!prs.length) {
+    // Sin PR de la web (cosas del servidor o del cerebro): vale lo que diga la nota.
+    const r = [];
+    if (sql === "falta" || sql === "hecho") r.push({ id: "sql", nombre: "Base de datos", estado: sql === "hecho" ? "hecho" : "falta" });
+    if (ia === "falta" || ia === "hecho") r.push({ id: "ia", nombre: "Publicado para tu IA", estado: ia === "hecho" ? "hecho" : "falta" });
+    return r;
+  }
+  const de = (x) => (x === true ? "hecho" : x === false ? "falta" : "nose");
+  // Con varios PR, todos tienen que cumplir: basta uno que falte para que falte, y uno sin saber para que no se sepa.
+  const todos = (f) => { const v = prs.map(f); return v.includes("falta") ? "falta" : v.includes("nose") ? "nose" : "hecho"; };
+  const unido = todos((p) => (p.estado ? de(p.estado === "unido") : "nose"));
+  const pendiente = (declarado, k) => {
+    if (declarado === "no") return "nohace";
+    if (declarado) return declarado === "hecho" ? "hecho" : "falta";
+    if (prs.some((p) => p[k] === true)) return "falta"; // el PR lo trae y nadie anotó que se hizo
+    return prs.every((p) => p[k] === false) ? "nohace" : "nose";
+  };
+  const r = [
+    { id: "programado", nombre: "Programado", estado: "hecho" },
+    { id: "unido", nombre: "Unido a la web", estado: unido, prs },
+    { id: "sql", nombre: "Base de datos", estado: pendiente(sql, "sql") },
+    { id: "web", nombre: "Publicado en la web", estado: unido === "hecho" ? todos((p) => de(p.publicado)) : unido === "nose" ? "nose" : "falta" },
+    { id: "ia", nombre: "Publicado para tu IA", estado: pendiente(ia, "ia") },
+  ];
+  if (terminado) for (const x of r) if (x.estado === "nose") x.estado = "hecho"; // lo anotó quien lo cerró
+  return r;
+}
+
+export const ESTADOS_PASO = { listo: "Terminado", curso: "En curso", toca: "Te toca", fallo: "No pudo", falta: "Falta", nose: "No se sabe" };
+
+// Lo que te toca en un paso (como mucho una cosa). ahora: para saber si ya se renovó el cupo.
+function toca(n, encargos, reqs, fila, ahora) {
+  const ultimo = encargos[0];
+  if (ultimo?.estado === "espera") return { tipo: "si", paso: n, que: "Di «sí» para empezar", por: "Contesta en la tarjeta del chat." };
+  if (encargos.some((e) => e.estado === "curso")) return null;
+  const falta = (id) => reqs.find((r) => r.id === id)?.estado === "falta";
+  const abierto = fila.prs.find((p) => p.estado === "abierto");
+  if (abierto) return { tipo: "unir", paso: n, que: "Une el cambio", por: "El PR espera por ti en GitHub.", pr: abierto.n };
+  if (["fallo", "perdido"].includes(ultimo?.estado) && ["si", "pidiendo"].includes(ultimo.reintento)) {
+    const espera = ultimo.renueva && ahora < ultimo.renueva;
+    return { tipo: "reintentar", paso: n, id: ultimo.id, pidiendo: ultimo.reintento === "pidiendo", renueva: espera ? ultimo.renueva : null,
+      que: espera ? "Podrás reintentar cuando se renueve tu cupo" : "Ya puedes reintentar", por: ultimo.motivo || "No pudo terminar." };
+  }
+  if (reqs.find((r) => r.id === "unido" && r.estado !== "hecho")) return null;
+  if (falta("sql")) return { tipo: "pedir", paso: n, que: "Pide que se aplique el cambio en la base de datos", por: "El PR ya está unido.", pedido: "aplica el SQL", boton: "Pedir que se aplique" };
+  if (falta("ia")) return { tipo: "pedir", paso: n, que: "Pide que se publique para tu IA", por: "El PR ya está unido.", pedido: "publica el conector para mi IA", boton: "Pedir que se publique" };
+  return null;
+}
+
+// Todo lo que dibuja la vista. prs: Map número → lo que dice GitHub.
+export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), ahora = Date.now() }) {
+  const avance = leerAvance(contenido), { porPaso, sueltos } = repartir(planId, pasos, avance, encargos);
+  const lista = pasos.map((texto, i) => {
+    const filas = avance.filter((f) => pasoDe(pasos, f) === i), suyos = porPaso[i];
+    const numeros = [...new Set(filas.flatMap((f) => f.prs))];
+    const ultimoDe = (k) => filas.map((f) => f[k]).filter(Boolean).at(-1) ?? null;
+    // Uno cerrado sin unir y reemplazado por otro no cuenta.
+    const todosPrs = numeros.map((n) => ({ n, ...prs.get(n) })), vivos = todosPrs.filter((x) => x.estado !== "cerrado");
+    const fila = { prs: vivos.length ? vivos : todosPrs, sql: ultimoDe("sql"), ia: ultimoDe("ia"), terminado: filas.some((f) => f.terminado) };
+    const reqs = requisitos(fila), pendiente = toca(i + 1, suyos, reqs, fila, ahora);
+    // Sin PR de la web no hay cómo comprobarlo: solo termina si la nota lo dice.
+    const completo = fila.terminado ? !reqs.some((r) => r.estado === "falta") : fila.prs.length > 0 && reqs.every((r) => r.estado === "hecho" || r.estado === "nohace");
+    const ultimo = suyos[0];
+    const estado = suyos.some((e) => e.estado === "curso") ? "curso"
+      : pendiente && pendiente.tipo !== "reintentar" ? "toca"
+      : completo ? "listo"
+      : ["fallo", "perdido"].includes(ultimo?.estado) ? "fallo"
+      // Algo se hizo pero no hay cómo saber si quedó terminado: no es lo mismo que «Falta».
+      : (fila.prs.length && reqs.some((r) => r.estado === "nose") && !reqs.some((r) => r.estado === "falta")) || (!reqs.length && ultimo?.estado === "listo") ? "nose" : "falta";
+    return { numero: i + 1, texto, estado, requisitos: reqs, encargos: suyos, toca: estado === "listo" || estado === "curso" ? null : pendiente };
+  });
+  const orden = { si: 0, unir: 1, reintentar: 2, pedir: 3 };
+  const teToca = lista.map((p) => p.toca).filter(Boolean).sort((a, b) => orden[a.tipo] - orden[b.tipo] || a.paso - b.paso);
+  const anotado = avance.length > 0 || lista.some((p) => p.encargos.length) || sueltos.length > 0;
+  return { pasos: lista, sueltos, teToca, anotado, ...resumir(lista, sueltos) };
+}
+
+const unir = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} y ${l.at(-1)}` : String(l[0]));
+function resumir(pasos, sueltos) {
+  const de = (e) => pasos.filter((p) => p.estado === e).map((p) => p.numero);
+  const frase = (l, uno, varios) => (l.length ? [l.length > 1 ? `Los pasos ${unir(l)} ${varios}.` : `El paso ${l[0]} ${uno}.`] : []);
+  const listos = de("listo").length;
+  const titulo = `${listos} de ${pasos.length} terminados`;
+  const resumen = listos === pasos.length ? "El plan está completo y publicado."
+    : [...frase(de("toca"), "te espera", "te esperan"), ...frase(de("fallo"), "no pudo terminar", "no pudieron terminar"), ...frase(de("curso"), "está en curso", "están en curso")].join(" ") || "Nada en curso.";
+  const corriendo = [...pasos.flatMap((p) => p.encargos.filter((e) => e.estado === "curso").map((e) => ({ paso: p.numero, e }))), ...sueltos.filter((e) => e.estado === "curso").map((e) => ({ paso: null, e }))];
+  return { titulo, resumen, corriendo };
+}
