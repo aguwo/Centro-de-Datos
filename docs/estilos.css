@@ -567,6 +567,8 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .plan-toca strong { font-weight: 600; color: var(--aviso); }
 .plan-razon { color: var(--suave); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 @media (hover: hover) { .plan-volver:hover { color: var(--texto); } .plan-lista button:hover { border-color: color-mix(in srgb, var(--acento) 55%, transparent); } }
+/* Paso 319: comenzar un plan en espera */
+.plan-lista .plan-comenzar { display: block; width: auto; min-height: 44px; margin-top: var(--espacio-1); padding-block: 0; text-align: center; font-weight: 600; border-color: var(--acento); }
 /* Documento */
 .plan-falta { margin-bottom: var(--espacio-4); padding: var(--espacio-3); border: 1px solid color-mix(in srgb, var(--aviso) 55%, transparent); border-radius: var(--radio-m); }
 .plan-falta.nada { border-color: var(--linea); }
@@ -4236,6 +4238,10 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .plan-avance .avance-aviso { margin-top: var(--espacio-2); font-size: var(--letra-s); color: var(--aviso); }
 .avance-toca { align-self: start; padding: var(--espacio-3) var(--espacio-4); border: 1px solid var(--aviso); border-radius: var(--radio); background: var(--aviso-suave); }
 .avance-toca.nada { border-color: var(--linea); background: none; }
+.avance-toca.avance-comenzar { border-color: var(--acento); background: none; }
+.avance-comenzar p { margin-top: var(--espacio-1); overflow-wrap: anywhere; }
+.plan-cuerpo .plan-avance .avance-comenzar h4 svg { color: var(--acento); }
+.avance-hito { display: block; font-size: var(--letra-s); font-weight: 400; color: var(--suave); }
 .plan-cuerpo .plan-avance .avance-toca h4 { display: flex; align-items: center; gap: var(--espacio-2); font-size: var(--letra-l); color: var(--texto); }
 .avance-toca h4 svg { color: var(--aviso); }
 .avance-toca.nada h4 svg { color: var(--bien); }

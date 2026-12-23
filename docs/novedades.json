@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.77",
+    "fecha": "2026-12-23",
+    "titulo": "Cada paso con su hito, y un botón para comenzar",
+    "texto": "En tus planes, cada paso dice qué lo da por terminado y se marca solo cuando se cumple. Los que están en espera traen un botón para comenzar el paso que sigue: Martita te muestra qué va a hacer y no parte sin tu sí.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.76",
     "fecha": "2026-12-23",
     "titulo": "Los bloques pueden usar todo lo visual",

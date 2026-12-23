@@ -31,7 +31,7 @@ const P = {
   turno: null,         // el último mensaje de Agustín
   ocupado: true,       // hay una tarjeta o una respuesta pendiente: sin botones de un toque
   encargo: false,      // hay un encargo esperando su «sí»
-  enviar: null, bajar: null,
+  enviar: null, bajar: null, comenzar: null,
   estaba: false,       // ¿estaba activo el modo la última vez?
   pedido: 0,           // para botar lecturas atrasadas
   falla: false,
@@ -59,11 +59,11 @@ function guardarVista(v) {
 }
 
 // ---------- Lo que llega de la conversación ----------
-export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, ultimo = null, reintentar = null, pidiendo = new Set() }) {
+export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenzar = null, ultimo = null, reintentar = null, pidiendo = new Set() }) {
   Object.assign(P, { chat: filas.filter((f) => CLAVES.some((k) => f.datos?.[k])), ultimo, reintentar, pidiendo });
   const ultima = filas.findLast((f) => f.autor === "martita");
   P.turno = filas.findLast((f) => f.autor !== "martita")?.id ?? null;
-  Object.assign(P, { ocupado, encargo, enviar, bajar });
+  Object.assign(P, { ocupado, encargo, enviar, bajar, comenzar });
   const antes = P.plan, curso = planDe(filas);
   if (curso) P.mirando = null;
   else if (antes?.activo) {
@@ -126,7 +126,7 @@ function pasosActuales() {
   const encargos = encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo);
   const que = quePasos({ planId: id, leyo, contenido, encargos, aprobado: P.lista || P.fallaLista ? P.estado === "Aprobado" : null });
   if (que === "cargando") return null;
-  if (que === "preparacion") return { ...preparacionDe(plan.pasos), falla: leyo && P.avance.falla };
+  if (que === "preparacion") return { ...preparacionDe(plan.pasos, contenido), falla: leyo && P.avance.falla };
   return { ...avanceDe({ planId: id, pasos: plan.pasos, contenido, encargos, prs: P.avance.prs }), aprobado: true,
     falla: P.avance.falla, sinGitHub: [...P.avance.prs.values()].some((p) => !p.estado || p.viejo) };
 }
@@ -270,6 +270,7 @@ const VER = {
     if (!plan.pasos.length) return vacio("Todavía no hay pasos.");
     if (!avance) return vacio("Abriendo…");
     return dibujarAvance(avance, { nombre, ocupado: P.ocupado, abiertos: P.abiertos, alChat, enviar: (t) => { P.ocupado = true; P.enviar(t); }, reintentar: P.reintentar,
+      comenzar: P.comenzar && ((n) => comenzarPaso(P.plan.nota, n)),
       nuevo: (li, texto) => conNuevo(li, `paso ${clave(texto)}`) });
   },
   foco(plan) {
@@ -306,6 +307,13 @@ function elegir(v) {
   $("chat-plan").querySelector(`[data-vista="${v}"]`)?.focus({ preventScroll: true });
 }
 
+// Paso 319: «Comenzar». Lleva al chat, donde Martita contesta con la tarjeta del encargo y espera tu «sí».
+function comenzarPaso({ id, titulo }, n) {
+  if (P.ocupado || !P.comenzar) return;
+  P.ocupado = true;
+  P.comenzar({ plan: id, paso: n }, `Comenzar el paso ${n} del plan «${nombreDe(titulo)}»`);
+  alChat();
+}
 const alChat = () => { cerrarLado(); P.bajar?.(); };
 
 function pintar() {
@@ -328,7 +336,7 @@ function pintar() {
   // Con avance, el plan está aprobado aunque la lista de planes todavía no lo sepa.
   const dice = avance?.aprobado ? "Aprobado" : estado;
   const firma = JSON.stringify([v, nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, dice, cargando,
-    avance && [avance.aprobado, avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.pasos, avance.sueltos]]);
+    avance && [avance.aprobado, avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.comenzar, avance.pasos, avance.sueltos]]);
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
   if (viejo) P.alturas.set(viejo.dataset.vista, viejo.scrollTop);
@@ -395,11 +403,13 @@ function filaDePlan(p, va) {
     va?.falta?.razon ? el("span", { className: "plan-razon", textContent: va.falta.razon }) : "",
     el("time", { dateTime: p.fecha, textContent: dia(p.fecha) }));
   b.dataset.plan = p.id;
-  return el("li", {}, b);
+  const c = va?.comenzar;
+  return el("li", {}, b, c && P.comenzar ? el("button", { type: "button", className: "avance-boton plan-comenzar", disabled: P.ocupado, textContent: `${c.seguir ? "Seguir" : "Comenzar"} el paso ${c.numero}`,
+    ariaLabel: `${c.seguir ? "Seguir" : "Comenzar"} el paso ${c.numero} de ${nombreDe(p.titulo)}`, onclick: () => comenzarPaso(p, c.numero) }) : "");
 }
 function pintarLista(caja) {
   const va = comoVa();
-  const firma = JSON.stringify(["lista", (P.lista ?? []).map((p) => [p.id, p.titulo]), va, P.fallaLista]);
+  const firma = JSON.stringify(["lista", (P.lista ?? []).map((p) => [p.id, p.titulo]), va, P.fallaLista, P.ocupado]);
   if (firma === P.firma && caja.firstChild) return;
   P.firma = firma;
   const viejo = caja.querySelector(".plan-lista"), arriba = viejo?.parentElement.scrollTop ?? 0;

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leerAvance, pasoDe, repartir, requisitos, avanceDe, hayAvance, quePasos, preparacionDe, ESTADOS_PASO, estadoDePlan, prsPendientes } from "../docs/js/avance-datos.js";
+import { leerHitos, leerAvance, pasoDe, repartir, requisitos, avanceDe, hayAvance, quePasos, preparacionDe, ESTADOS_PASO, estadoDePlan, prsPendientes } from "../docs/js/avance-datos.js";
 import { leerPlan } from "../docs/js/plan-datos.js";
 import { encargosDe, renuevaEn } from "../docs/js/encargos-datos.js";
 import { loQueToca, mirarPr, mirarTodos } from "../docs/js/github.js";
@@ -292,4 +292,52 @@ test("un paso terminado no se deshace por lo que GitHub dijo antes, y sus PR no 
   const r = va(avance, { prs: new Map([[7, { estado: "abierto", publicado: false }]]) });
   assert.equal(r.hechos, 1);
   assert.deepEqual(prsPendientes([{ contenido: nota(avance), pasos: PASOS }]), [8]);
+});
+
+// ---------- paso 319: hitos y «Comenzar» ----------
+const PASOS_319 = ["Construir la caja aislada para los bloques.", "Probar la caja con un bloque de verdad.", "Seguir con los permisos de los bloques."];
+const nota319 = (hitos, avance = "") => `## Pasos\n${PASOS_319.map((p, i) => `${i + 1}. ${p}`).join("\n")}\n\n## Hitos\n${hitos.map((h, i) => `- Paso ${i + 1}: ${h}`).join("\n")}${avance && `\n\n## Avance\n${avance}`}`;
+const fila319 = (n, resto) => `- Paso ${n}: ${PASOS_319[n - 1]} | ${resto}`;
+const va319 = (contenido, x = {}) => estadoDePlan({ planId: "p", pasos: PASOS_319, contenido, aprobado: true, ...x });
+const LISTOS = [fila319(1, "estado: terminado"), fila319(2, "estado: terminado")].join("\n");
+const PR = "PR unido y publicado";
+
+test("319: lee los hitos y lo que el cerebro comprobó", () => {
+  const h = leerHitos(nota319(["PR #7 unido; tarea D3 hecha | va: falta tarea D3 hecha", "lo confirma Agustín | va: cumplido", `${PR} | modelo: opus`]));
+  assert.deepEqual(h.get(1).hitos.map((x) => x.estado), ["hecho", "falta"]);
+  assert.deepEqual([h.get(2).hitos[0].estado, h.get(2).tuyo, h.get(3).hitos[0].estado, h.get(3).tuyo], ["hecho", true, "falta", false]);
+  assert.equal(leerHitos("## Pasos\n1. a").size, 0);
+});
+
+test("319: un plan en espera ofrece comenzar el paso que sigue", () => {
+  const v = va319(nota319([PR, PR, PR], LISTOS));
+  assert.deepEqual([v.estado, v.hechos, v.comenzar.numero, v.comenzar.seguir], ["espera", 2, 3, false]);
+});
+
+test("319: con el primer PR de dos, el paso no termina ni te toca: se puede seguir", () => {
+  const v = va319(nota319([PR, PR, "2 PR unidos y publicados"], `${LISTOS}\n${fila319(3, "PR #7 | base de datos: no | IA: no | estado: falta hacer 1 PR más")}`), { prs: new Map([[7, { estado: "unido", publicado: true, sql: false, ia: false, final: true }]]) });
+  assert.deepEqual([v.estado, v.hechos, v.falta, v.comenzar.numero, v.comenzar.seguir], ["espera", 2, null, 3, true]);
+});
+
+test("319: sin botón si algo corre, espera tu «sí», falló, te toca, terminó o no está aprobado", () => {
+  const e = (estado) => ({ encargos: [{ id: "e", estado, desde: "2026-12-23T10:00:00Z", plan: { id: "p", paso: 3, texto: PASOS_319[2] } }] });
+  const n = nota319([PR, PR, PR], LISTOS), con = (resto) => nota319([PR, PR, PR], `${LISTOS}\n${fila319(3, resto)}`);
+  for (const [contenido, x] of [[n, e("curso")], [n, e("espera")], [n, e("fallo")], [con("PR #7 | estado: falta unir el PR #7"), {}], [con("estado: falta aplicar la base de datos"), {}], [con("estado: en curso"), {}], [con("estado: terminado"), {}]]) assert.equal(va319(contenido, x).comenzar, null, contenido);
+  assert.equal(va319(nota319([PR, PR, PR]), { aprobado: false }).comenzar, null);
+});
+
+test("319: el paso que solo confirma Agustín le toca cuando los de antes terminaron", () => {
+  const h = [PR, PR, "lo confirma Agustín"];
+  const v = va319(nota319(h, LISTOS));
+  assert.deepEqual([v.estado, v.comenzar, v.falta.paso], ["toca", null, 3]);
+  assert.equal(va319(nota319(h, fila319(1, "estado: terminado"))).comenzar.numero, 2);
+  assert.equal(va319(nota319([PR, PR, "Agustín elige el diseño"], LISTOS)).estado, "toca"); // lo que no se puede comprobar
+  for (const x of ["2 PR unidos y publicados", "PR #7 unido", "base de datos aplicada", "conector publicado", "cerebro a1b2c3d instalado", "martita-voz.service reiniciado", "decisión «Sin nombre» creada", "tarea D3 hecha"]) assert.equal(leerHitos(nota319([x])).get(1).tuyo, false, x);
+  for (const x of ["PR sin unir", "tarea hecha", "nota creada", "que quede bonito"]) assert.equal(leerHitos(nota319([x])).get(1).tuyo, true, x);
+});
+
+test("319: con hito, un PR unido no basta para darlo por terminado", () => {
+  const prs = new Map([[7, { estado: "unido", publicado: true, sql: false, ia: false, final: true }]]);
+  assert.equal(va319(nota319([PR, PR, PR], fila319(1, "PR #7 | estado: falta comprobar PR unido y publicado")), { prs }).hechos, 0);
+  assert.equal(va319(nota319([PR, PR, PR], fila319(1, "PR #7 | estado: terminado")), { prs }).hechos, 1);
 });

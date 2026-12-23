@@ -80,6 +80,7 @@ function botonReintentar(o, t, id, clase) {
   return boton;
 }
 
+const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const PALABRA = { hecho: "Hecho", falta: "Falta", nohace: "No hace falta", nose: "Sin comprobar" };
 const TONO = { hecho: "listo", falta: "falta", nohace: "nohace", nose: "nose" };
 function requisito(paso, r) {
@@ -116,7 +117,7 @@ function paso(o, p, abre) {
   const porHacer = p.estado === "hacer"; // todavía no hay nada que abrir: la tarjeta no se despliega
   const resumen = el(porHacer ? "div" : "summary", { id: `av-paso-${p.numero}`, className: "avance-cabeza" },
     el("span", { className: "avance-bola", ariaHidden: "true" }, dibujo(p.estado)),
-    el("h4", {}, el("span", { textContent: `Paso ${p.numero}` }), p.texto),
+    el("h4", {}, el("span", { textContent: `Paso ${p.numero}` }), p.texto, porHacer && p.hitos.length ? el("small", { className: "avance-hito", textContent: `Termina con: ${p.hitos.map((h) => h.texto).join("; ")}.` }) : ""),
     el("span", { className: "avance-lado" }, el("span", { className: `avance-estado t-${p.estado}`, textContent: ESTADOS_PASO[p.estado] }), porHacer ? "" : dibujo("baja")));
   if (porHacer) {
     resumen.tabIndex = -1; // recibe el foco al llegar desde la tira
@@ -125,9 +126,11 @@ function paso(o, p, abre) {
   return o.nuevo(el("li", { className: `avance-paso b-${p.estado}` }, pliegue(o, `avance/paso ${p.texto}`, "", resumen, p.numero === abre,
     el("div", { className: "avance-dentro" },
       el("div", { className: "avance-zonas" },
-        el("section", {}, el("h5", { textContent: "Para darlo por terminado" }), p.requisitos.length
+        el("section", {}, el("h5", { textContent: "Para darlo por terminado" }),
+          p.hitos.length ? el("ul", { className: "avance-lista avance-hitos" }, ...p.hitos.map((h) => requisito(p.numero, { id: "hito", nombre: mayuscula(h.texto), estado: p.estado === "listo" ? "hecho" : h.estado }))) : "",
+          p.requisitos.length
           ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(p.numero, r)))
-          : el("p", { className: "plan-vacio", textContent: p.estado === "listo" ? "Está anotado como terminado en la nota del plan."
+          : p.hitos.length ? "" : el("p", { className: "plan-vacio", textContent: p.estado === "listo" ? "Está anotado como terminado en la nota del plan."
             : p.estado === "toca" ? "Claude Code terminó. Falta que confirmes si quedó listo."
             : "Todavía no hay nada anotado. Termina cuando está programado, unido y publicado." })),
         el("section", {}, el("h5", { textContent: "Sesiones de Claude Code" }), p.encargos.length
@@ -156,9 +159,16 @@ export function dibujarAvance(a, o) {
     el("h4", { textContent: a.anotado ? a.titulo : "Sin avance anotado todavía" }),
     el("p", { textContent: a.anotado ? a.resumen : "Aparece aquí cuando un paso se encargue o se anote en la nota del plan." }),
     avisar(aviso));
-  const teToca = el("section", { className: `avance-toca${n ? "" : " nada"}`, ariaLabel: "Te toca" },
+  const teToca = a.comenzar ? null : el("section", { className: `avance-toca${n ? "" : " nada"}`, ariaLabel: "Te toca" },
     el("h4", {}, dibujo(n ? "toca" : "listo"), n ? `Te toca (${n})` : "Te toca: nada"),
     n ? el("ul", {}, ...a.teToca.map((t, i) => pendiente(o, t, i === principal))) : "");
+  // paso 319: en espera, el paso que sigue y su botón. El toque arma la propuesta en el chat; se manda con tu «sí» en esa tarjeta.
+  const c = a.comenzar && el("section", { className: "avance-toca avance-comenzar", ariaLabel: "Lo que sigue" },
+    el("h4", {}, dibujo("hacer"), `Sigue el paso ${a.comenzar.numero}`), el("p", { textContent: a.comenzar.texto }),
+    a.comenzar.hitos.length ? el("p", { textContent: `Termina con: ${a.comenzar.hitos.map((h) => h.texto).join("; ")}.` }) : "",
+    el("p", { textContent: "Martita te muestra qué va a hacer y con qué modelo. No parte hasta que digas «sí»." }),
+    el("button", { type: "button", id: "av-comenzar", className: "avance-boton principal", disabled: o.ocupado || !o.comenzar, textContent: `${a.comenzar.seguir ? "Seguir" : "Comenzar"} el paso ${a.comenzar.numero}`,
+      onclick: (e) => { e.currentTarget.disabled = true; o.comenzar(a.comenzar.numero); } }));
   const [primero, ...demas] = a.corriendo;
   const sigue = el("section", { className: "avance-sigue", ariaLabel: "Los pasos y qué corre ahora" },
     tira(a.pasos),
@@ -169,7 +179,7 @@ export function dibujarAvance(a, o) {
         return el("p", { className: "plan-vacio", textContent: `${pasos.length > 1 ? `Pasos ${pasos.join(", ")}` : pasos.length ? `Paso ${pasos[0]}` : "Sin paso"}: ${tituloDeEncargo(e)}${sub ? ` (${sub.nombre})` : ""}` });
       }))));
   return el("div", { className: "plan-avance" },
-    el("div", { className: "avance-vistazo" }, va, teToca, sigue),
+    el("div", { className: "avance-vistazo" }, va, c || teToca, sigue),
     ...pasos(o, a, abre),
     a.sueltos.length ? el("section", {}, el("h4", { textContent: "Del plan, sin paso" }), el("ul", { className: "avance-sesiones" }, ...a.sueltos.map((e) => tarjeta(o, e, 0)))) : "");
 }

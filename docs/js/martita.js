@@ -208,16 +208,17 @@ function marcarVisto(siempre) {
 // ---------- Escribir ----------
 // propuesta: el id del mensaje que contesta un botón (paso 290): con varios encargos a la vez, el aviso de otro puede haber
 // quedado en medio, y así el «sí» llega a la que tocaste.
-async function enviar(texto, propuesta, reintentar) {
+async function enviar(texto, propuesta, reintentar, comenzar) {
   texto = texto.trim();
   if (!texto) return;
-  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }) } }) };
+  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }) } }) };
   recibir([{ datos: {}, ...fila, estado: "pendiente", error: null, responde_a: null, creado: new Date().toISOString(), local: true }]);
   bajar(true);
   const { error } = await db.from("martita_mensajes").insert(fila);
   if (error) recibir([{ id: fila.id, estado: "error", error: `No se envió: ${error.message}`, local: true }]);
 }
 // Paso 308: «Reintentar» en un encargo que no se pudo. Va solo cuál; lo que se manda es lo que ya aprobaste.
+const comenzarPlan = (pide, texto) => enviar(texto, null, null, pide); // paso 319: { plan, paso }
 const reintentarEncargo = (id) => enviar("Reintentar", null, id);
 // Reintentar: el que falló se borra (era tuyo) y se manda de nuevo, así la conversación queda limpia.
 async function reintentar(f) {
@@ -227,7 +228,7 @@ async function reintentar(f) {
     const { error } = await db.from("martita_mensajes").delete().eq("id", f.id);
     if (error) { avisar(`No pude reintentar: ${error.message}`); return traer(); }
   }
-  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar);
+  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar);
 }
 
 // ---------- El cajón ----------
@@ -296,7 +297,7 @@ export function alAbrirMartita() {
 function pintarPlan() {
   if (!C.conectado || sesion.dueno === false || !C.cargado) return;
   const filas = ordenados(), ultimo = ultimoDeLaCharla(filas), pide = botonesDe(ultimo);
-  actualizarPlan({ filas, enviar, reintentar: reintentarEncargo, pidiendo: encargosPidiendo(), ultimo, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
+  actualizarPlan({ filas, enviar, comenzar: comenzarPlan, reintentar: reintentarEncargo, pidiendo: encargosPidiendo(), ultimo, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
     ocupado: !!(pide || venceA(ultimo) || esperando().length) });
 }
 function alCambiar() {
