@@ -1181,6 +1181,17 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .agregar { display: flex; gap: 8px; margin: 2px 0 4px; }
 .agregar input { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio); color: inherit; font: inherit; }
 .hechas summary { cursor: pointer; }
+/* Paso 322: en un proyecto, las tareas de cada plan plegadas bajo él (proyectos.js) */
+.tareas-de-planes { display: grid; gap: 8px; }
+.tareas-de-planes:not(:empty) { margin: 8px 0 12px; }
+.tareas-de-planes details { min-width: 0; padding: 0 14px; border: 1px solid var(--linea); border-radius: var(--radio-m); }
+.tareas-de-planes summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; min-height: var(--alto-control); padding: 6px 0; cursor: pointer; }
+.tareas-de-planes summary::before { content: "›"; color: var(--suave); }
+.tareas-de-planes details[open] > summary::before { transform: rotate(90deg); }
+.tareas-de-planes summary .nombre { flex: 1; min-width: 0; font-weight: 600; text-wrap: pretty; }
+.tareas-de-planes summary small { font-size: var(--letra-s); color: var(--suave); }
+.tareas-de-planes .tareas .nombre { white-space: normal; }
+.tareas-de-planes .mas { margin: 4px 0 10px; }
 .proyectos { list-style: none; margin: 0 -12px; padding: 0; display: grid; gap: 2px; align-content: start; }
 .filtro { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 0; border-radius: var(--radio-m); text-align: left; }
 @media (hover: hover) { .filtro:hover { background: color-mix(in srgb, var(--texto) 8%, transparent); } }

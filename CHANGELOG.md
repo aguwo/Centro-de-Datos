@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 320, desde el 8 de diciembre de 2026.
+Pasos 242 a 322, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.80 · 23 de diciembre de 2026 · Los pasos de un plan son tareas
+
+- Al aprobar un plan, cada paso pasa a ser una tarea de su proyecto (si ya existía, se usa esa, sin moverla). La nota del plan solo dice cuáles son y en qué orden; el texto, el hito, el PR y el encargo van en la tarea.
+- El sistema marca la tarea Hecha cuando se cumple su hito. Si la marcas tú, el plan te cree; si la reabres, no se vuelve a cerrar sola.
+- En el proyecto, las tareas de un plan salen plegadas bajo él, con cuántas van hechas.
+- Los planes que siguen siendo texto se ven igual que antes: se convierten cuando esta versión está publicada y Martita tiene su parte instalada.
 
 ### v0.13.78 · 23 de diciembre de 2026 · Unir un PR sin salir de la web
 
