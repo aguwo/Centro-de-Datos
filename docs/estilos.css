@@ -642,8 +642,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .tarjeta-cuerpo li { display: list-item; padding: 0; border-radius: 0; background: none; animation: none; }
 .tarjeta-cuerpo pre { margin: 0; padding: 10px 12px; border-radius: var(--radio-s); white-space: pre-wrap; background: color-mix(in srgb, var(--texto) 8%, transparent); }
 .tarjeta-cuerpo code { font: var(--letra-s)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-.tarjeta-lista { display: grid; gap: 2px; margin: 0; font-size: var(--letra-s); } /* paso 320: qué trae un PR */
-.tarjeta-lista dt { color: var(--suave); }
+.tarjeta-lista { grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; font-size: var(--letra-s); } /* paso 320: qué trae un PR */
 .tarjeta-lista dd { margin: 0 0 6px; overflow-wrap: anywhere; }
 .tarjeta-lista dd.ojo { font-weight: 600; }
 .tarjeta-botones { display: flex; flex-wrap: wrap; gap: 8px; }

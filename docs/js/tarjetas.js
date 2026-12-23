@@ -27,7 +27,7 @@ export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, ho
   const deSesion = [
     t.reintentar && reintentar && el("button", { type: "button", className: "principal", disabled: t.pidiendo, textContent: t.pidiendo ? "Reintentando…" : "Reintentar", onclick: (ev) => { ev.currentTarget.disabled = true; reintentar(t.reintentar); } }),
     t.enlace && el("a", { href: t.enlace, target: "_blank", rel: "noopener noreferrer", textContent: "Abrir en Claude", title: "Se abre con tu cuenta de Claude" }),
-    ...(unir ? t.porUnir ?? [] : []).map((n) => el("button", { type: "button", className: "principal", textContent: `Unir el PR #${n}`, onclick: (ev) => { ev.currentTarget.disabled = true; unir(n); } })),
+    ...(unir ? t.porUnir ?? [] : []).map((n) => el("button", { type: "button", className: "principal", textContent: `Unir el PR #${n}`, onclick: (ev) => { const x = ev.currentTarget; x.disabled = true; setTimeout(() => { x.disabled = false; }, 5000); unir(n); } })), // si cancelas, se puede pedir de nuevo
     t.pr && el("a", { href: enlacePr(t.pr), target: "_blank", rel: "noopener noreferrer", textContent: "Ver en GitHub" }),
   ].filter(Boolean);
   if (deSesion.length) x.append(el("div", { className: "tarjeta-botones" }, ...deSesion));
