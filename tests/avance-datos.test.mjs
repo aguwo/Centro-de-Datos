@@ -199,3 +199,13 @@ test("ninguna combinación deja un paso en «No se sabe»", () => {
     if (a.pasos[0].estado === "falta") assert.ok(a.pasos[0].requisitos.length, "si falta algo, se dice qué");
   }
 });
+
+test("lo anotado como falta no se esconde si ningún requisito lo dice; un PR cerrado no tapa un terminado", () => {
+  const listo = { id: E1, estado: "listo" }, prs = new Map([[7, unido]]);
+  for (const x of ["publicar el conector", "aplicar el SQL", "comprobar que el PR ande en el iPhone", "unir el PR #70"]) {
+    const a = de(`- Paso 1: x | PR #7 | estado: falta ${x} | encargo: ${E1}`, [listo], prs);
+    assert.equal(a.pasos[0].estado, "toca", x);
+  }
+  assert.equal(de("- Paso 1: x | PR #7 | estado: falta unir el PR #7", [listo], prs).pasos[0].estado, "listo");
+  assert.equal(de("- Paso 1: x | PR #7 | estado: terminado", [], new Map([[7, { estado: "cerrado" }]])).pasos[0].estado, "listo");
+});

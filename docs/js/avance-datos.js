@@ -23,8 +23,16 @@ function leerEstado(t) {
   if (/^(no pudo|fallo)\b/.test(k)) return { estado: "fallo" };
   return { estado: "falta", faltan: t.replace(/^(falta|pendiente)( de)?\b[:,\s]*/i, "").split(/\s*[;,]\s*/).map((x) => x.replace(/\.$/, "").trim()).filter(Boolean) };
 }
-// Lo que ya muestran los requisitos del PR, la base de datos y la IA no se repite.
-const OTRO_REQUISITO = /^(unir|que unas|comprobar|rehacer)\b.*\bpr\b|^(aplicar|correr)\b.*\b(sql|base de datos|migracion)\b|^publicar (el |la |para )?(tu ia|mi ia|ia|mcp|conector)\b/;
+// Lo anotado como falta que ya se ve en otro requisito (el PR, la base de datos o la IA) no se repite. Lo demás, siempre se muestra.
+const DE_PR = /^(unir|que unas|comprobar|rehacer) (el |tu )?pr\b(?: (\d+))?(?: que se cerro sin unir)?$/; // como en el cerebro (avance.mjs); clave() quita el «#»
+const DE_SQL = /^(aplicar|correr)\b.*\b(sql|base de datos|migracion)\b/, DE_IA = /^publicar (el |la |para )?(tu ia|mi ia|ia|mcp|conector)\b/;
+function otros(faltan, { prs, sql, ia }, reqs) {
+  const yaDice = (id, declarado) => declarado === "no" || declarado === "hecho" || reqs.some((r) => r.id === id && r.estado === "falta");
+  return faltan.filter((x) => {
+    const k = clave(x), pr = prs.length && DE_PR.exec(k);
+    return !(pr ? !pr[3] || prs.some((p) => p.n === Number(pr[3])) : DE_SQL.test(k) ? yaDice("sql", sql) : DE_IA.test(k) && yaDice("ia", ia));
+  }).map((x) => ({ id: "otro", nombre: x[0].toUpperCase() + x.slice(1), estado: "falta" }));
+}
 
 export function leerAvance(contenido) {
   const filas = [];
@@ -99,13 +107,12 @@ export function repartir(planId, pasos, avance, encargos) {
 // pr: lo que dice GitHub { n, estado: "abierto"|"unido"|"cerrado", publicado: true|false|null, sql: bool|null, ia: bool|null }
 // o { n } si no se pudo consultar. Devuelve los requisitos de un paso; estado: hecho | falta | nohace | nose.
 export function requisitos({ prs, sql, ia, terminado, faltan = [] }, ultimo) {
-  const otros = faltan.filter((x) => !(OTRO_REQUISITO.test(clave(x)) && (prs.length || sql || ia))).map((x) => ({ id: "otro", nombre: x[0].toUpperCase() + x.slice(1), estado: "falta" }));
   if (!prs.length) {
     // Sin PR de la web (cosas del servidor o del cerebro): vale lo que diga la nota.
     const r = [];
     if (sql === "falta" || sql === "hecho") r.push({ id: "sql", nombre: "Base de datos", estado: sql === "hecho" ? "hecho" : "falta" });
     if (ia === "falta" || ia === "hecho") r.push({ id: "ia", nombre: "Publicado para tu IA", estado: ia === "hecho" ? "hecho" : "falta" });
-    return [...r, ...otros];
+    return [...r, ...otros(faltan, { prs, sql, ia }, r)];
   }
   const de = (x) => (x === true ? "hecho" : x === false ? "falta" : "nose");
   // Con varios PR, todos tienen que cumplir: basta uno que falte para que falte, y uno sin saber para que no se sepa.
@@ -126,7 +133,7 @@ export function requisitos({ prs, sql, ia, terminado, faltan = [] }, ultimo) {
     { id: "ia", nombre: "Publicado para tu IA", estado: pendiente(ia, "ia") },
   ];
   if (terminado) for (const x of r) if (x.estado === "nose") x.estado = "hecho"; // lo anotó quien lo cerró
-  return [...r, ...otros];
+  return [...r, ...otros(faltan, { prs, sql, ia }, r)];
 }
 
 export const ESTADOS_PASO = { listo: "Terminado", curso: "En curso", toca: "Te toca", fallo: "No pudo", falta: "Falta" };
@@ -149,9 +156,9 @@ function toca(n, encargos, reqs, fila, ahora) {
   if (falta("sql")) return { tipo: "pedir", paso: n, que: "Pide que se aplique el cambio en la base de datos", por: "El PR ya está unido.", pedido: "aplica el SQL", boton: "Pedir que se aplique" };
   if (falta("ia")) return { tipo: "pedir", paso: n, que: "Pide que se publique para tu IA", por: "El PR ya está unido.", pedido: "publica el conector para mi IA", boton: "Pedir que se publique" };
   // Lo que el código no puede comprobar lo cierra él, diciéndoselo a Martita (su herramienta paso_terminado).
-  const otros = reqs.filter((r) => r.id === "otro").map((r) => r.nombre), confirmar = { tipo: "pedir", paso: n, pedido: "márcalo terminado: ya quedó listo", boton: "Ya está listo" };
-  if (otros.length && !/^que confirmes/i.test(otros[0])) return { ...confirmar, que: `Falta ${unir(otros.map((x) => x[0].toLowerCase() + x.slice(1)))}`, por: "Cuando esté hecho, márcalo." };
-  if (otros.length || (!fila.terminado && !fila.prs.length && ultimo?.estado === "listo")) return { ...confirmar, que: "Confirma si quedó listo", por: "Claude Code terminó y no hay cómo comprobarlo." };
+  const quedan = reqs.filter((r) => r.id === "otro").map((r) => r.nombre), confirmar = { tipo: "pedir", paso: n, pedido: "márcalo terminado: ya quedó listo", boton: "Ya está listo" };
+  if (quedan.length && !/^que confirmes/i.test(quedan[0])) return { ...confirmar, que: `Falta ${unir(quedan.map((x) => x[0].toLowerCase() + x.slice(1)))}`, por: "Cuando esté hecho, márcalo." };
+  if (quedan.length || (!fila.terminado && !fila.prs.length && ultimo?.estado === "listo")) return { ...confirmar, que: "Confirma si quedó listo", por: "Claude Code terminó y no hay cómo comprobarlo." };
   return null;
 }
 
@@ -165,7 +172,7 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
     // Uno cerrado sin unir y reemplazado por otro no cuenta.
     const todosPrs = numeros.map((n) => ({ n, ...prs.get(n) })), vivos = todosPrs.filter((x) => x.estado !== "cerrado");
     const dicho = filas.filter((f) => f.estado).at(-1); // lo último que se anotó manda
-    const fila = { prs: vivos.length ? vivos : todosPrs, sql: ultimoDe("sql"), ia: ultimoDe("ia"), terminado: dicho?.estado === "terminado", faltan: dicho?.faltan ?? [] };
+    const fila = { prs: vivos.length || dicho?.estado === "terminado" ? vivos : todosPrs, sql: ultimoDe("sql"), ia: ultimoDe("ia"), terminado: dicho?.estado === "terminado", faltan: dicho?.faltan ?? [] };
     const reqs = requisitos(fila, suyos[0]), pendiente = toca(i + 1, suyos, reqs, fila, ahora);
     // Sin PR de la web no hay cómo comprobarlo: solo termina si la nota lo dice.
     const completo = fila.terminado ? !reqs.some((r) => r.estado === "falta") : fila.prs.length > 0 && reqs.every((r) => r.estado === "hecho" || r.estado === "nohace");
