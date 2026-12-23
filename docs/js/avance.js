@@ -48,8 +48,9 @@ function pliegue(o, k, clase, resumen, abierto, ...hijos) {
   return d;
 }
 
-function tarjeta(o, e) {
-  const [tono, nombre] = SESION[e.estado] ?? SESION.perdido, titulo = tituloDeEncargo(e), id = `av-${e.id}`;
+// n: el paso donde va (un encargo puede salir en varios: los id llevan el paso).
+function tarjeta(o, e, n) {
+  const [tono, nombre] = SESION[e.estado] ?? SESION.perdido, titulo = tituloDeEncargo(e), id = `av-${n}-${e.id}`;
   const enlace = e.estado === "espera" ? el("button", { type: "button", id, className: "avance-todo", textContent: titulo, onclick: o.alChat })
     : e.enlace ? afuera(e.enlace, { id, className: "avance-todo" }) : null;
   if (e.enlace && e.estado !== "espera") enlace.append(titulo, oculto(", abrir en Claude"));
@@ -60,11 +61,21 @@ function tarjeta(o, e) {
     el("p", { textContent: frase(e) }));
   if (e.subs?.length) {
     const cuantas = Math.max(e.cuantas ?? 0, e.subs.length);
-    x.append(pliegue(o, `avance/subs ${e.id}`, "avance-encima", el("summary", { id: `av-subs-${e.id}` }, `Sub sesiones (${cuantas})`, dibujo("baja")), false,
+    x.append(pliegue(o, `avance/subs ${n} ${e.id}`, "avance-encima", el("summary", { id: `av-subs-${n}-${e.id}` }, `Sub sesiones (${cuantas})`, dibujo("baja")), false,
       el("ul", { className: "avance-subs" }, ...e.subs.map((s) => el("li", {}, el("b", { textContent: s.nombre }),
         el("div", { className: "avance-datos" }, estado(SUB[s.tono === "bien" ? "listo" : s.tono === "acento" ? "curso" : "medias"], s.nombreEstado), el("span", { textContent: [s.tipo, s.hora].filter(Boolean).join(" · ") })))))));
   }
+  if (["fallo", "perdido"].includes(e.estado) && ["si", "pidiendo"].includes(e.reintento)) {
+    x.append(botonReintentar(o, { id: e.id, pidiendo: e.reintento === "pidiendo", renueva: e.renueva > Date.now() ? e.renueva : null }, `av-re-${n}-${e.id}`, "avance-encima"));
+  }
   return x;
+}
+
+function botonReintentar(o, t, id, clase) {
+  const boton = el("button", { type: "button", id, className: `avance-boton ${clase}`, disabled: t.pidiendo || !!t.renueva || !o.reintentar,
+    textContent: t.pidiendo ? "Reintentando…" : t.renueva ? `Reintentar a las ${hora(t.renueva)}` : "Reintentar" });
+  boton.onclick = () => { boton.disabled = true; o.reintentar(t.id); };
+  return boton;
 }
 
 const PALABRA = { hecho: "Hecho", falta: "Falta", nohace: "No hace falta", nose: "No se sabe" };
@@ -86,13 +97,10 @@ function pendiente(o, t, primero) {
   const entera = (control, va) => el("li", { className: "entera" }, el("div", { className: "avance-punta" }, el("span", {}, control), vaA(va)), detalle);
   if (t.tipo === "si") return entera(el("button", { type: "button", id, className: "avance-todo", textContent: t.que, onclick: o.alChat }), "Ver la tarjeta");
   if (t.tipo === "unir") return entera(afuera(enlacePr(t.pr), { id, className: "avance-todo", textContent: t.que }), `Abrir el PR #${t.pr}`);
-  const boton = el("button", { type: "button", id, className: `avance-boton${primero ? " principal" : ""}` });
-  if (t.tipo === "reintentar") {
-    boton.textContent = t.pidiendo ? "Reintentando…" : t.renueva ? `Reintentar a las ${hora(t.renueva)}` : "Reintentar";
-    boton.disabled = t.pidiendo || !!t.renueva || !o.reintentar;
-    boton.onclick = () => { boton.disabled = true; o.reintentar(t.id); };
-  } else {
-    boton.textContent = t.boton;
+  let boton;
+  if (t.tipo === "reintentar") boton = botonReintentar(o, t, id, primero ? "principal" : "");
+  else {
+    boton = el("button", { type: "button", id, className: `avance-boton${primero ? " principal" : ""}`, textContent: t.boton });
     boton.disabled = o.ocupado;
     boton.onclick = () => { boton.disabled = true; o.enviar(`Para el paso ${t.paso} del plan «${o.nombre}», ${t.pedido}.`); };
   }
@@ -116,7 +124,7 @@ function paso(o, p, ideas, abre) {
           : el("p", { className: "plan-vacio", textContent: p.estado === "nose" ? "No se sabe si quedó terminado: no hay un PR ni está anotado en la nota."
             : "Todavía no hay nada anotado. Termina cuando está programado, unido y publicado." })),
         el("section", {}, el("h5", { textContent: "Sesiones de Claude Code" }), p.encargos.length
-          ? el("ul", { className: "avance-sesiones" }, ...p.encargos.map((e) => tarjeta(o, e))) : el("p", { className: "plan-vacio", textContent: "Todavía ninguna." }))),
+          ? el("ul", { className: "avance-sesiones" }, ...p.encargos.map((e) => tarjeta(o, e, p.numero))) : el("p", { className: "plan-vacio", textContent: "Todavía ninguna." }))),
       decididas.length ? pliegue(o, `${k}/decidido`, "avance-decidido", el("summary", { id: `av-dec-${p.numero}` }, `Lo decidido (${decididas.length})`, dibujo("baja")), false,
         el("ul", {}, ...decididas.map((i) => o.linea(i)))) : "")));
 }
@@ -145,15 +153,15 @@ export function dibujarAvance(a, o) {
       ariaLabel: `Paso ${p.numero}, ${p.texto}: ${ESTADOS_PASO[p.estado]}`, onclick: () => ir(p.numero) }, dibujo(p.estado), el("span", { textContent: p.numero })))),
     el("div", { className: "avance-ahora" }, dibujo("curso"), el("div", {},
       el("p", {}, el("b", { textContent: "Ahora: " }), !primero ? "nadie está trabajando." : a.corriendo.length === 1 ? "una sesión trabajando." : `${a.corriendo.length} sesiones trabajando.`),
-      ...[primero, ...demas].filter(Boolean).map(({ paso: k, e }) => {
+      ...[primero, ...demas].filter(Boolean).map(({ pasos, e }) => {
         const sub = e.subs?.find((s) => s.nombreEstado === "Trabajando");
-        return el("p", { className: "plan-vacio", textContent: `${k ? `Paso ${k}` : "Sin paso"}: ${tituloDeEncargo(e)}${sub ? ` (${sub.nombre})` : ""}` });
+        return el("p", { className: "plan-vacio", textContent: `${pasos.length > 1 ? `Pasos ${pasos.join(", ")}` : pasos.length ? `Paso ${pasos[0]}` : "Sin paso"}: ${tituloDeEncargo(e)}${sub ? ` (${sub.nombre})` : ""}` });
       }))));
   const sueltas = a.plan.ideas.filter((i) => !(i.paso >= 1 && i.paso <= a.plan.pasos.length) && i.estado === "decidida");
   return el("div", { className: "plan-avance" },
     el("div", { className: "avance-vistazo" }, va, teToca, sigue),
     el("h4", { className: "plan-oculto", textContent: "Los pasos" }),
     el("ol", { className: "avance-pasos" }, ...a.pasos.map((p) => paso(o, p, a.plan.ideas, abre))),
-    a.sueltos.length ? el("section", {}, el("h4", { textContent: "Del plan, sin paso" }), el("ul", { className: "avance-sesiones" }, ...a.sueltos.map((e) => tarjeta(o, e)))) : "",
+    a.sueltos.length ? el("section", {}, el("h4", { textContent: "Del plan, sin paso" }), el("ul", { className: "avance-sesiones" }, ...a.sueltos.map((e) => tarjeta(o, e, 0)))) : "",
     sueltas.length ? el("section", {}, el("h4", { textContent: "Decidido sin paso" }), el("ul", {}, ...sueltas.map((i) => o.linea(i)))) : "");
 }

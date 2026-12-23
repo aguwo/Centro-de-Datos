@@ -107,7 +107,7 @@ test("un fallo por cupo deja reintentar recién cuando se renueva, aunque sea al
 test("lo que toca un PR: el VERSION de todos los pasos no es publicar el conector", () => {
   const version = { filename: "supabase/functions/mcp/servidor.ts", patch: "@@ -1 +1 @@\n-const VERSION = \"1\";\n+const VERSION = \"2\";" };
   assert.deepEqual(loQueToca([version, { filename: "docs/js/a.js" }]), { sql: false, ia: false });
-  assert.deepEqual(loQueToca([{ ...version, patch: `${version.patch}\n+otra();` }, { filename: "supabase/0052_x.sql" }]), { sql: true, ia: true });
+  assert.deepEqual(loQueToca([{ ...version, patch: `${version.patch}\n+otra();` }, { filename: "supabase/migrations/0052_x.sql" }]), { sql: true, ia: true });
 });
 
 test("estado de un PR: unido y publicado queda guardado; si GitHub falla, se conserva lo sabido", async () => {
@@ -144,4 +144,21 @@ test("una sesión reutilizada no arrastra encargos ajenos, un PR reemplazado no 
   assert.equal(de("- Paso 1: x | PR #300 y #310", [], prs).pasos[0].estado, "listo");
   assert.notEqual(de("- Paso 1: x | base de datos: hecho").pasos[0].estado, "listo");
   assert.equal(de("- Paso 1: x | base de datos: hecho | estado: terminado").pasos[0].estado, "listo");
+});
+
+test("un encargo que hizo varios pasos sale en todos, y en «Ahora» cuenta una vez", () => {
+  const e = { id: E1, estado: "curso", sesion: "a.b", plan: { id: PLAN } };
+  const a = de(`- Paso 1: ${PASOS[0]} | encargo: ${E1}\n- Paso 3: ${PASOS[2]} | encargo: ${E1}\n- Paso 3: ${PASOS[2]} | encargo: ${E1}`, [e]);
+  assert.deepEqual(a.pasos.map((p) => p.encargos.length), [1, 0, 1]);
+  assert.deepEqual(a.corriendo.map((c) => c.pasos), [[1, 3]]);
+});
+
+test("un PR abierto de un trabajo a medias no está «Programado» ni pide unirlo", () => {
+  const prs = new Map([[7, { estado: "abierto", sql: null, ia: null, publicado: false }]]);
+  const fallo = { id: E1, estado: "fallo", reintento: "si", plan: { id: PLAN, paso: 1, texto: PASOS[0] } };
+  const a = de("- Paso 1: x | PR #7", [fallo], prs);
+  assert.equal(a.pasos[0].requisitos[0].estado, "falta");
+  assert.equal(a.teToca[0].tipo, "reintentar");
+  assert.equal(de("- Paso 1: x | PR #7", [], prs).pasos[0].requisitos[0].estado, "nose");
+  assert.equal(de("- Paso 1: x | PR #7", [{ ...fallo, estado: "listo" }], prs).pasos[0].requisitos[0].estado, "hecho");
 });
