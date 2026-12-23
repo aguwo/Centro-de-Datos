@@ -1,4 +1,4 @@
-// Paso 317: cuánto cuesta cada tope de la caja, para elegirlos midiendo. No es una prueba: imprime milisegundos.
+// Paso 318: cuánto cuesta cada tope de la caja, para elegirlos midiendo. No es una prueba: imprime milisegundos.
 //   tests/caja/correr.sh medir     (los tres navegadores, de a uno)
 import * as pw from "playwright";
 import http from "node:http";

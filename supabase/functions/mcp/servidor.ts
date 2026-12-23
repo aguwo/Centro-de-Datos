@@ -197,7 +197,7 @@ export interface Repositorio {
   versionDeBloque(id: string, version: number): Promise<{ codigo: string; manifiesto: Manifiesto } | null>;
   guardarBloque(b: GuardarBloque): Promise<{ id: string; version: number; encendido: boolean; internet: boolean; escribir: boolean }>;
   archivarBloque(id: string): Promise<void>;
-  /** Paso 317 (SQL 0052): sus imágenes y letras, sin los datos. Vacío si la base todavía no tiene la tabla. */
+  /** Paso 318 (SQL 0052): sus imágenes y letras, sin los datos. Vacío si la base todavía no tiene la tabla. */
   archivosDeBloque(id: string): Promise<{ nombre: string; tipo: string; peso: number }[]>;
   guardarArchivoDeBloque(id: string, nombre: string, datos: string): Promise<void>;
   /** Paso 307: lo deja al final de una página fija de la web (paginas-fijas.js). */
@@ -330,7 +330,7 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
 // Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
-export const VERSION = "0.13.75";
+export const VERSION = "0.13.76";
 
 type Herramienta = {
   name: string;

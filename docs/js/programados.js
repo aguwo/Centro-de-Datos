@@ -14,7 +14,7 @@ import { anchoDe, altoDe } from "./resumenes.js";
 // Los que vienen con la web. Su código está en docs/bloques/.
 export const PROGRAMADOS = {
   habitos: { nombre: "Constancia de hábitos", archivo: "../bloques/habitos.js", permisos: ["leer:registros:habito"], usa: "Solo lee tus hábitos. No escribe ni usa internet." },
-  // Paso 317: usa todo lo que la caja deja dibujar, con datos inventados. La ve solo la cuenta dueña: sirve para probar en un teléfono.
+  // Paso 318: usa todo lo que la caja deja dibujar, con datos inventados. La ve solo la cuenta dueña: sirve para probar en un teléfono.
   muestra: { nombre: "Muestra visual", archivo: "../bloques/muestra.js", permisos: [], usa: "Datos inventados. No lee nada tuyo.", soloDuena: true,
     archivos: [{ nombre: "cerros", tipo: "image/webp", ruta: "../bloques/muestra/cerros.webp" }, { nombre: "gloock", tipo: "font/woff2", ruta: "../bloques/muestra/gloock.woff2" }] },
 };
@@ -104,7 +104,7 @@ function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVer
     // Escondida, el celular puede botar la página sin avisar, y eso no es una caída: la marca va solo con la pestaña a la vista.
     if (document.hidden) desmarcar(); else if (caja) marcar();
     alVerse(seVe && !document.hidden);
-    caja?.ve(seVe && !document.hidden); // paso 317: fuera de la vista, las animaciones se detienen al momento
+    caja?.ve(seVe && !document.hidden); // paso 318: fuera de la vista, las animaciones se detienen al momento
     if (!puede()) { cerrar(); estado.textContent = ""; lugar.style.minHeight = ""; } // apagado: al momento
     else if (seVe && !document.hidden) abrir();
     else apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, 3000);

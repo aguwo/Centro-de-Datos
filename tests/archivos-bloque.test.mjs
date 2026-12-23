@@ -1,4 +1,4 @@
-// Paso 317: qué imágenes y letras acepta un bloque. Lo que manda es el contenido, no el nombre ni lo que diga quien lo sube.
+// Paso 318: qué imágenes y letras acepta un bloque. Lo que manda es el contenido, no el nombre ni lo que diga quien lo sube.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

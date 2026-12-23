@@ -313,7 +313,7 @@ await espera(() => ana.evaluate(() => getSelection().toString().includes("guia_d
 await ir(ana, "ajustes");
 vale(!(await ana.locator("#ajustes .crear-bloque, #archivos .crear-bloque, #mapa .crear-bloque, #claves .crear-bloque").count()), "no está en Ajustes, Claves, Archivos ni el Mapa");
 
-// ---------- 11. Imágenes y letras propias (paso 317) ----------
+// ---------- 11. Imágenes y letras propias (paso 318) ----------
 console.log("Con imágenes");
 const CON_FOTO = `centro.dibujar('<img src="archivo:mi-foto" alt="foto" style="width:80px;box-shadow:0 9px 20px #0006;filter:saturate(2)"><p style="font-family:gloock">con foto</p><button data-accion="x">tocar</button>');`;
 const conFoto = await ia(ANA, "crear_bloque", { nombre: "Fotos", codigo: CON_FOTO, dentro: "Casa" });

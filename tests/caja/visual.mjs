@@ -1,4 +1,4 @@
-// Paso 317: lo visual de la caja funciona: cambia solo una parte, las animaciones y los lienzos siguen, la pausa y «menos
+// Paso 318: lo visual de la caja funciona: cambia solo una parte, las animaciones y los lienzos siguen, la pausa y «menos
 // movimiento» mandan, y los bloques de antes se ven igual. Con fotos de la muestra si hay /fotos.
 import * as pw from "playwright";
 import http from "node:http";

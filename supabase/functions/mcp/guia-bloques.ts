@@ -55,7 +55,7 @@ centro.alCambiar(pintar);
 await pintar();`;
 
 
-/** Paso 317: lo que la caja va a botar sin avisar, para decírselo a quien lo programa. No es seguridad: esa está en la web. */
+/** Paso 318: lo que la caja va a botar sin avisar, para decírselo a quien lo programa. No es seguridad: esa está en la web. */
 export function pistasDelCodigo(codigo: string): string[] {
   const casos: [RegExp, string][] = [
     [/@import\b/, "@import no funciona"], [/@font-face\b/, "@font-face no funciona: guarda la letra con guardar_imagen_o_letra y usa su nombre en font-family"],

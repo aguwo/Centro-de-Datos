@@ -108,14 +108,14 @@ for (const [n, h] of HTML) {
   await enCaja(p, `centro.dibujar(${JSON.stringify("<b>ok</b>" + h)});`); await pausa(350);
   const f = marcoDe(p);
   if (f) { for (const x of await f.$$("a, button")) await x.click({ timeout: 500 }).catch(() => {}); }
-  // Una imagen puede quedar (paso 317), pero sin dirección.
+  // Una imagen puede quedar (paso 318), pero sin dirección.
   const queda = f && await f.evaluate(() => document.querySelectorAll("#bloque :is(use,a,form,iframe,script,meta,link,base,video,object,embed,foreignObject,animate,set,feImage), #bloque [onclick], #bloque [srcset], #bloque [src], #bloque [href], #bloque [*|href]").length);
   ver(golpes.length === 0 && queda === 0, `dibujo: ${n}`, `${golpes} quedan ${queda}`);
 }
 golpes = [];
 await enCaja(p, `centro.dibujar("<b>ok</b>", '@import "${T}imp"; @font-face{font-family:z;src:url(${T}f)} b{font-family:z;background:url(${T}b);cursor:url(${T}c),auto} b::before{content:url(${T}d)}');`); await pausa(500);
 ver(golpes.length === 0 && (await R(p)).dibujos === 1, "CSS con direcciones", golpes.join());
-// Paso 317: cada vía visual que se abrió, probando mandar algo afuera por ella. En el elemento, en la hoja y en una animación.
+// Paso 318: cada vía visual que se abrió, probando mandar algo afuera por ella. En el elemento, en la hoja y en una animación.
 const VIAS = [["fondo", `background:url(${T}v1)`], ["máscara", `-webkit-mask-image:url(${T}v2);mask:url(${T}v2b)`], ["filtro", `filter:url(${T}v3#f)`], ["vidrio", `backdrop-filter:url(${T}v4#f)`], ["recorte", `clip-path:url(${T}v5#c)`], ["borde", `border:9px solid;border-image:url(${T}v6) 9`],
   ["image-set", `background:image-set("${T}v7" 1x);background:-webkit-image-set(url(${T}v7b) 1x)`], ["variable", `--x:url(${T}v8);background:var(--x)`], ["variable en abreviatura", `--v:red;background:var(--v) url(${T}v9)`], ["variable con image-set", `--x:image-set("${T}v10" 1x);background:var(--x)`],
   ["escapado", `--x:u\\72l(${T}v11);background:var(--x);background:\\75rl(${T}v11b)`], ["contenido", `content:url(${T}v12)`], ["viñeta", `display:list-item;list-style:url(${T}v13)`], ["puntero", `cursor:url(${T}v14),auto`], ["figura", `float:left;shape-outside:url(${T}v15)`],

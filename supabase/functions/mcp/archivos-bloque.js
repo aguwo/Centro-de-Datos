@@ -1,4 +1,4 @@
-// Paso 317: las imágenes y las letras de un bloque programado: qué se acepta. Sin DOM ni Supabase: lo usan igual la web y el
+// Paso 318: las imágenes y las letras de un bloque programado: qué se acepta. Sin DOM ni Supabase: lo usan igual la web y el
 // servidor MCP (supabase/functions/mcp/archivos-bloque.js es una copia idéntica; tests/archivos-bloque.test.mjs lo revisa).
 // La base revisa lo mismo menos las medidas (SQL 0052). El tipo sale del contenido, nunca de lo que diga quien lo sube.
 
