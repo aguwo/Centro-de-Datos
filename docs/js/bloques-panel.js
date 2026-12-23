@@ -1,8 +1,9 @@
 // Paso 306 (D2): ver y manejar los bloques programados: qué usa cada uno, encenderlo o apagarlo, su código, compartirlo y
 // archivarlo. Y el apagado para todos, que ve solo la cuenta dueña. Está en Ajustes y en el «⋯» de cada bloque.
-import { el, datos, flotante, sesion, avisar, nombreDe, ocupado } from "./base.js";
-import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivarBloque, compartirBloque, apagarBloques, bloquesDeTodos } from "./bloques-datos.js";
+import { el, datos, flotante, sesion, avisar, nombreDe, ocupado, irA } from "./base.js";
+import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivarBloque, compartirBloque, apagarBloques, bloquesDeTodos, ponerEnFija, esperanEn } from "./bloques-datos.js";
 import { enPalabras } from "./manifiesto.js";
+import { PAGINAS_FIJAS, llaveDeFijos } from "./paginas-fijas.js";
 
 const CLASES = { gasto: "gastos", ingreso: "ingresos", transferencia: "transferencias", habito: "hábitos cumplidos", medida: "medidas", comida: "comidas", riego: "riegos", asistencia: "asistencia" };
 export const usoDe = (m) => enPalabras(m, (c, op) => (op.endsWith("registros") ? CLASES[c] ?? c : `«${datos.tipo.get(c)?.nombre ?? c}»`));
@@ -13,6 +14,22 @@ export function listaDeSitios(m) {
     personales ? el("p", { className: "ojo-bloque", textContent: "Ojo: también usa tus datos. La web no lo deja mandarlos afuera, pero revisa que estas direcciones no lleven nada tuyo escrito. Cada persona responde por los bloques que enciende." }) : "");
 }
 const boton = (textContent, onclick, className = "") => el("button", { type: "button", textContent, className, onclick: (e) => ocupado(e.currentTarget, async () => onclick(e)) });
+
+// Paso 307: poner el bloque en una página fija. Queda al final; ahí se mueve. En una de carpeta: «Editar página», «+ Bloque».
+function ponerEnPagina(b, alPoner) {
+  const elegir = el("select", { ariaLabel: "Ponerlo en una página" }, el("option", { value: "", textContent: "Elige una página" }),
+    ...Object.entries(PAGINAS_FIJAS).filter(([k]) => k !== "servidor" || sesion.dueno).map(([value, textContent]) => el("option", { value, textContent })));
+  const poner = async () => {
+    const cual = elegir.value, nombre = PAGINAS_FIJAS[cual], ver = { texto: "Ver", hacer: () => irA(cual) };
+    if (!cual) return elegir.focus();
+    const esta = (datos.disposiciones.get(llaveDeFijos(cual)) ?? []).some((s) => s?.programado === b.id) || esperanEn(cual).includes(b.id);
+    if (!esta && !(await ponerEnFija(b.id, cual))) return;
+    alPoner();
+    avisar(esta ? `Ya está en «${nombre}»` : `«${b.nombre}» quedó al final de «${nombre}»`, ver);
+  };
+  return el("div", { className: "compartir-bloque" }, el("span", { textContent: "Ponerlo en" }), elegir, boton("Poner", poner),
+    el("small", { textContent: "Al final de esa página. En una carpeta tuya: «Editar página», «+ Bloque»." }));
+}
 
 /** La ventana de un bloque. */
 export async function abrirBloque(id) {
@@ -45,6 +62,7 @@ export async function abrirBloque(id) {
           if (!b.archivado) avisar(`«${b.nombre}» archivado`, { texto: "Deshacer", hacer: () => archivarBloque(id, false) });
           d.close();
         }) : ""),
+      b.archivado ? "" : ponerEnPagina(b, () => d.close()),
       mio && compartidos.length ? el("label", { className: "compartir-bloque" }, el("span", { textContent: "Compartir en" }), elegir,
         el("small", { textContent: "Los demás ven su código y su nombre, no tus datos. Cada uno decide si lo enciende." })) : "",
       el("details", { className: "codigo-bloque" }, el("summary", { textContent: "Ver su código" }), el("pre", { tabIndex: 0, textContent: v.codigo }),

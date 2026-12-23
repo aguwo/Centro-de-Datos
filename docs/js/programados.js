@@ -4,10 +4,12 @@
 import { el, db, datos, dia, nombreDe, pedirRecarga } from "./base.js";
 import { abrirCaja } from "./caja.js";
 import { habitosParaElBloque, TOPES } from "./caja-reglas.js";
-import { bloques, esMio, apagadoGeneral, versionDe, permitir } from "./bloques-datos.js";
+import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir } from "./bloques-datos.js";
 import { serviciosDe, crearInternet, CADA } from "./bloques-servicios.js";
 import { abrirBloque, usoDe, listaDeSitios } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
+import { anchoEn } from "./grilla.js";
+import { anchoDe, altoDe } from "./resumenes.js";
 
 // Los que vienen con la web. Su código está en docs/bloques/.
 export const PROGRAMADOS = {
@@ -149,7 +151,8 @@ export function habitosProgramado(v) {
 const internet = crearInternet();
 const boton = (textContent, onclick, className = "") => el("button", { type: "button", textContent, className, onclick });
 
-export function tarjetaProgramada(id) {
+// lugar: la página donde está. El mismo bloque puede estar abierto en dos, y cada uno lleva su marca de caída.
+export function tarjetaProgramada(id, lugar) {
   const propio = Object.hasOwn(PROGRAMADOS, id);
   const titulo = el("h4"), aviso = el("div", { className: "aviso-bloque", hidden: true }), dibujo = el("div", { className: "dibujo-bloque" });
   const pie = el("small", { className: "usa-bloque" });
@@ -171,7 +174,7 @@ export function tarjetaProgramada(id) {
     return !!p && await permitir(id, p.version, { ...p, escribir: true }) && corre();
   }
   const m = motor(dibujo, {
-    cual: id, puede: corre, tarjeta: seccion,
+    cual: `${id}@${lugar}`, puede: corre, tarjeta: seccion,
     // Los sitios se bajan mientras la tarjeta se ve, pida lo que pida el bloque y aunque se haya caído (bloques-servicios.js).
     alVerse: (seVe) => {
       const sitios = seVe && corre() && mio()?.internet && version ? version.manifiesto.sitios : null;
@@ -245,6 +248,23 @@ export function tarjetaProgramada(id) {
   document.addEventListener("bloques", alCambiar);
   return { id, seccion, actualizar, opciones,
     desmontar() { document.removeEventListener("bloques", alCambiar); responder(false); clearInterval(reloj); m.desmontar(); seccion.remove(); } };
+}
+// Los que se pueden poner en una página: los de la web, los tuyos y los que te comparten, menos los que ya están en ella.
+export const programadosQueHay = (puesto) => [...Object.entries(PROGRAMADOS).map(([id, b]) => ({ id, nombre: b.nombre, detalle: b.usa })),
+  ...misBloques().filter((b) => !b.archivado).map((b) => ({ id: b.id, nombre: b.nombre, detalle: b.para_que || "Lo programó tu IA" })),
+  ...deOtros().map((b) => ({ id: b.id, nombre: b.nombre, detalle: "Compartido contigo: te pide permiso antes de correr" }))].filter((b) => !puesto(b.id));
+// Deja la tarjeta con el tamaño y el lugar de su sección y, editando, con sus controles. La usan pagina.js y franja.js.
+export function ponerTarjeta(t, s, i, { clave, editando, quitar }) {
+  const x = t.seccion;
+  Object.assign(x.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave });
+  for (const b of x.querySelectorAll(":scope > .esquina-bloque, :scope > .barra-bloque")) b.remove();
+  x.toggleAttribute("tabindex", editando);
+  if (editando) {
+    x.tabIndex = 0;
+    x.append(el("div", { className: "barra-bloque" }, el("div", { className: "chips-bloque" }), el("button", { type: "button", className: "boton-icono quitar-bloque", textContent: "×", title: "Quitar el bloque", ariaLabel: "Quitar el bloque", onclick: quitar })),
+      el("button", { type: "button", className: "esquina-bloque", tabIndex: -1, ariaHidden: "true", title: "Estirar" }));
+  }
+  return x;
 }
 function firmaDe(permisos) {
   const lee = (que) => new Set(permisos.filter((p) => p.startsWith(`leer:${que}:`)).map((p) => p.split(":")[2]));

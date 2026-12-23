@@ -21,6 +21,13 @@ Pasos 242 a 308, desde el 8 de diciembre de 2026.
 - Si un encargo no se pudo, dice el motivo; si fue por tu cupo de Claude, a qué hora se renueva. «Reintentar» lo manda de nuevo en la misma sesión, para que siga donde quedó. Tu toque es el «sí», y cada fallo se reintenta una vez.
 - Sin SQL. Antes de unir hay que instalar `encargo.py` y actualizar y reiniciar a Martita.
 
+### v0.13.65 · 22 de diciembre de 2026 · Bloques programados en cualquier página, también en Hoy
+
+- Un bloque programado ya puede ir en las páginas fijas de la web (Hoy, Esta semana, Productividad, Proyectos, Universidad, Salud, Finanzas, Wiki, Historial y Servidor), sin convertir antes una carpeta en página. Queda al final, en «Tus bloques», y lo de siempre no cambia ni se achica.
+- «Editar bloques» los mueve, los agranda o los quita; «Ponerlo en», en la ventana del bloque, lo lleva a otra página. Tu IA lo pone directo: «ponlo en Hoy».
+- No van en Ajustes ni en Claves (ahí se dan permisos y se escribe tu contraseña maestra), ni en Archivos y el Mapa, que ocupan toda la pantalla.
+- `crear_bloque` y `cambiar_bloque` aceptan `pagina`, además de `dentro`. Sin SQL; hay que publicar `mcp`.
+
 ### v0.13.64 · 22 de diciembre de 2026 · Bloques que programa tu IA
 
 - Le pides un bloque a tu IA (la que conectaste) y aparece encendido en la página que digas. Dice qué datos y qué sitios usa, con un botón para apagarlo.

@@ -45,6 +45,8 @@ import { novedades } from "./novedades.js";
 import { reportes } from "./reportes.js";
 import { tuAsistente } from "./asistente.js";
 import { APARTADOS } from "./apartados.js";
+import { franja } from "./franja.js"; // paso 307
+import { PAGINAS_FIJAS } from "./paginas-fijas.js";
 import { paginaCarpeta } from "./pagina.js";
 import { wiki } from "./wiki.js";
 import { historial } from "./historial.js";
@@ -272,6 +274,7 @@ export function montar(a, extra) {
   const seccion = el("section", { id: a.id, className: "apartado con-widgets oculto" }, cabeza, barra);
   const ctx = { barra, cambiar(campos) { Object.assign(ctx, campos); dibujar(); } };
   let armada = { clave: null, grilla: null, redibujar: [] };
+  const bloques = Object.hasOwn(PAGINAS_FIJAS, a.id) ? franja(a) : null; // paso 307: tus bloques programados, al final
   const editable = !a.lugar && a.editable !== false;
   if (editable) seccion.append(el("button", { className: "boton-icono editar-apartado", title: "Editar apartado", ariaLabel: "Editar apartado",
     onclick: () => (ctx.editando ? salir() : ctx.cambiar({ editando: disposicionDe(a), antes: [], despues: [] })) }, icono("secciones")));
@@ -403,6 +406,9 @@ export function montar(a, extra) {
     // Paso 99: en el escritorio, de cuándo habla la sección («Esta semana») va chico arriba del nombre.
     titulo.replaceChildren(a.momento ? el("small", { className: "sobre-titulo", textContent: a.momento }) : "", a.titulo?.() ?? a.nombre);
     for (const r of armada.redibujar) r();
+    // Después de la grilla y fuera de ella: si se moviera con cada cambio, sus cajas se recargarían.
+    if (bloques && !bloques.seccion.isConnected) armada.grilla.after(bloques.seccion);
+    if (bloques) seguro(bloques.dibujar)();
   }
   return { seccion, dibujar, ctx };
 }

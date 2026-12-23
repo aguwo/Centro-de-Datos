@@ -19,8 +19,8 @@ import { hacerMovibles, rejilla } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
   esProgramado, conPendientes, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden, conPagina, ordenNuevo, caminoDePagina } from "./vista-carpeta.js";
-import { tarjetaProgramada, PROGRAMADOS } from "./programados.js";
-import { misBloques, deOtros, pendientesDe, yaPuesto } from "./bloques-datos.js";
+import { tarjetaProgramada, ponerTarjeta, programadosQueHay } from "./programados.js";
+import { pendientesDe, yaPuesto } from "./bloques-datos.js";
 import { armarBloque } from "./bloque.js";
 import { TOPES } from "./receta.js";
 import { anchoDe, altoDe } from "./resumenes.js";
@@ -260,9 +260,7 @@ export function paginaCarpeta(v, ctx) {
     const quitar = (i) => { quitados.push(secciones[i]); enfocar = Math.min(i, secciones.length - 2); ctx.cambiar({ editandoVista: secciones.filter((_, k) => k !== i) }); };
     // Los programados que se pueden poner aquí: los de la web, los tuyos y los que te comparten. Uno por página.
     const puesto = (id) => secciones.some((s) => s.programado === id);
-    const programados = () => [...Object.entries(PROGRAMADOS).map(([id, b]) => ({ id, nombre: b.nombre, detalle: b.usa })),
-      ...misBloques().filter((b) => !b.archivado).map((b) => ({ id: b.id, nombre: b.nombre, detalle: b.para_que || "Lo programó tu IA" })),
-      ...deOtros().map((b) => ({ id: b.id, nombre: b.nombre, detalle: "Compartido contigo: te pide permiso antes de correr" }))].filter((b) => !puesto(b.id));
+    const programados = () => programadosQueHay(puesto);
     const nombreDelBloque = (s) => (esProgramado(s) ? programados().find((b) => b.id === s.programado)?.nombre ?? "Bloque programado" : s.titulo ?? tituloDe(s.muestra) ?? "Bloque");
     const verQuitados = () => {
       const lista = [...quitados.map((s) => ({ s })).reverse(), ...limpiarQuitados(datos.disposiciones.get(llaveDeQuitados(n.id)))].filter(({ s }) => !esProgramado(s) || !puesto(s.programado));
@@ -384,18 +382,9 @@ export function paginaCarpeta(v, ctx) {
 
     // Paso 306: un bloque programado. Editando se detiene (al moverlo, su caja se recargaría) y muestra solo su nombre.
     function programadoDe(s, i) {
-      const t = tarjetas.get(s.programado) ?? tarjetas.set(s.programado, tarjetaProgramada(s.programado)).get(s.programado);
+      const t = tarjetas.get(s.programado) ?? tarjetas.set(s.programado, tarjetaProgramada(s.programado, n.id)).get(s.programado);
       t.actualizar({ carpeta: n.id, editando: enEdicion });
-      const x = t.seccion;
-      Object.assign(x.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s) });
-      for (const b of x.querySelectorAll(":scope > .esquina-bloque, :scope > .barra-bloque")) b.remove();
-      x.toggleAttribute("tabindex", enEdicion);
-      if (enEdicion) {
-        x.tabIndex = 0;
-        x.append(el("div", { className: "barra-bloque" }, el("div", { className: "chips-bloque" }), el("button", { type: "button", className: "boton-icono quitar-bloque", textContent: "×", title: "Quitar el bloque", ariaLabel: "Quitar el bloque", onclick: () => quitar(i) })),
-          el("button", { type: "button", className: "esquina-bloque", tabIndex: -1, ariaHidden: "true", title: "Estirar" }));
-      }
-      return x;
+      return ponerTarjeta(t, s, i, { clave: clave(s), editando: enEdicion, quitar: () => quitar(i) });
     }
 
     // Paso 246: al redibujar, la tabla queda desplazada donde estaba y el teclado en la misma celda.

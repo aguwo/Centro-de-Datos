@@ -7,6 +7,13 @@
     "importancia": "normal"
   },
   {
+    "version": "0.13.65",
+    "fecha": "2026-12-22",
+    "titulo": "Bloques programados en cualquier página, también en Hoy",
+    "texto": "Un bloque que programa tu IA ya puede ir en Hoy, Finanzas, Salud y las demás páginas de la web, no solo en tus carpetas. Pídeselo a tu IA («ponlo en Hoy»), o abre el bloque en Ajustes → Bloques programados y elige «Ponerlo en». Queda al final de la página, en «Tus bloques»: con «Editar bloques» lo mueves, lo agrandas o lo quitas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.64",
     "fecha": "2026-12-22",
     "titulo": "Bloques que programa tu IA",
