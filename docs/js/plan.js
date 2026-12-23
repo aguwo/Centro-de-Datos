@@ -2,13 +2,13 @@
 // en cinco vistas sobre el mismo plan (documento, tablero, árbol, pasos y foco). En computador ocupa toda la pantalla con
 // el chat al costado; en el celular va encima del chat y una tira arriba de él cuenta lo nuevo.
 // Paso 302: sin un plan en curso, la pestaña muestra la lista de todos los planes; al tocar uno se abre aquí mismo.
-// Paso 309: en un plan aprobado, la vista «Pasos» muestra el avance (avance.js, avance-datos.js, github.js).
+// Pasos 309 y 313: la vista «Pasos» dice qué se hace y cómo va, con un solo diseño (avance.js, avance-datos.js, github.js).
 // La nota puede traer texto de afuera: todo se pone con textContent, nunca como HTML.
 import { db, el, $, datos } from "./base.js";
 import { pestana, abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
-import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, porTema, porPaso, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
+import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, porTema, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
 import { encargosDe, CLAVES } from "./encargos-datos.js";
-import { avanceDe, leerAvance } from "./avance-datos.js";
+import { avanceDe, preparacionDe, hayAvance, leerAvance } from "./avance-datos.js";
 import { mirarPrs, prsGuardados } from "./github.js";
 import { dibujarAvance } from "./avance.js";
 
@@ -93,7 +93,7 @@ async function leerNota() {
   P.falla = !!error || !data;
   if (!P.falla) P.leido = seguir(P.leido, { nota: id, contenido: data.contenido ?? "", turno: P.turno });
   pintar();
-  if (!P.falla && !P.plan.activo) leerAvanceDe(id);
+  if (!P.falla) leerAvanceDe(id);
 }
 
 // Paso 309: los encargos de este plan (los que lo dicen y los que la nota nombra) y el estado de sus PR.
@@ -116,15 +116,16 @@ async function leerAvanceDe(id) {
   if (numeros.length) poner({ prs: await mirarPrs(numeros) });
 }
 
-// Lo que dibuja la vista «Pasos» de un plan aprobado, o null (se muestra como siempre).
-function avanceActual() {
-  const id = P.plan?.nota?.id, plan = leido().plan;
-  if (!id || P.plan.activo || !plan.pasos.length || P.avance?.nota !== id) return null;
-  const filas = new Map([...P.avance.filas, ...P.chat].map((f) => [f.id, f]));
-  const todos = encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo);
-  const aprobado = P.estado === "Aprobado" || leerAvance(leido().contenido).length > 0 || todos.some((e) => e.plan?.id === id && e.estado !== "espera");
-  return aprobado ? { ...avanceDe({ planId: id, pasos: plan.pasos, contenido: leido().contenido, encargos: todos, prs: P.avance.prs }),
-    plan, falla: P.avance.falla, sinGitHub: [...P.avance.prs.values()].some((p) => !p.estado || p.viejo) } : null;
+// Lo que dibuja la vista «Pasos»: el avance o, mientras se planea, los pasos por hacer. null: todavía no se sabe cuál.
+function pasosActuales() {
+  const id = P.plan.nota?.id, { plan, contenido } = leido(), leyo = !!id && P.avance?.nota === id;
+  const filas = leyo ? new Map([...P.avance.filas, ...P.chat].map((f) => [f.id, f])) : new Map();
+  const encargos = encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo);
+  const con = hayAvance({ planId: id, contenido, encargos, aprobado: P.estado === "Aprobado" });
+  if (!leyo && (con || !P.plan.activo)) return null; // no se dice «Por hacer» de algo que quizás está hecho
+  if (!con) return { ...preparacionDe(plan.pasos), falla: leyo && P.avance.falla };
+  return { ...avanceDe({ planId: id, pasos: plan.pasos, contenido, encargos, prs: P.avance.prs }), aprobado: true,
+    falla: P.avance.falla, sinGitHub: [...P.avance.prs.values()].some((p) => !p.estado || p.viejo) };
 }
 
 // La API da hasta mil filas por vez.
@@ -258,21 +259,12 @@ const VER = {
     return el("div", { className: "plan-arbol" }, el("span", { className: "plan-nodo plan-raiz", textContent: nombre }),
       el("ul", {}, ...porTema(plan).map((t) => el("li", {}, el("span", { className: "plan-nodo plan-rama", textContent: t.nombre }), el("ul", {}, ...t.ideas.map(hoja))))));
   },
-  pasos(plan) {
-    const { pasos, sueltas } = porPaso(plan);
-    if (!pasos.length) return el("div", {}, vacio("Todavía no hay pasos."), ...grupo("Ideas", plan.ideas, true));
-    const paso = (p) => {
-      const pendientes = p.ideas.filter((i) => ABIERTAS.includes(i.estado)), fuera = p.ideas.filter((i) => i.estado === "descartada");
-      const vivas = p.ideas.filter((i) => i.estado !== "descartada"), listo = !pendientes.length && vivas.some((i) => i.estado === "decidida");
-      const li = el("li", { className: listo ? "listo e-decidida" : pendientes.length ? "e-pregunta" : "e-despues" },
-        el("span", { className: "plan-bola", textContent: listo ? "✓" : p.numero, ariaHidden: "true" }),
-        el("h4", { textContent: p.texto }),
-        el("span", { className: "plan-estado", textContent: pendientes.length ? `Falta decidir ${pendientes.length}` : listo ? "Listo" : "Sin decisiones" }),
-        el("ul", {}, ...vivas.map((i) => linea(i, i.estado !== "decidida"))),
-        fuera.length ? pliegue(`paso ${clave(p.texto)}`, cuantas(fuera.length, "descartada", "descartadas"), false, fuera) : "");
-      return conNuevo(li, `paso ${clave(p.texto)}`);
-    };
-    return el("div", {}, el("ol", { className: "plan-pasos" }, ...pasos.map(paso)), ...grupo("Sin paso todavía", sueltas, true));
+  // avance: pasosActuales()
+  pasos(plan, nombre, avance) {
+    if (!plan.pasos.length) return vacio("Todavía no hay pasos.");
+    if (!avance) return vacio("Abriendo…");
+    return dibujarAvance(avance, { nombre, ocupado: P.ocupado, abiertos: P.abiertos, alChat, enviar: (t) => { P.ocupado = true; P.enviar(t); }, reintentar: P.reintentar,
+      nuevo: (li, texto) => conNuevo(li, `paso ${clave(texto)}`) });
   },
   foco(plan) {
     const f = faltan(plan), a = f[0], vivas = plan.ideas.filter((i) => i.estado !== "descartada");
@@ -322,15 +314,15 @@ function pintar() {
   if (!hay) { caja.replaceChildren(); P.firma = ""; return; }
   if (!P.plan) return pintarLista(caja);
   const v = vista(), estado = P.estado = P.lista?.find((p) => p.id === P.plan.nota?.id)?.aprobado ? "Aprobado" : "Cerrado", cargando = !P.leido && !P.falla, nombre = nombreDe(P.plan.nota?.titulo);
-  const avance = v === "pasos" ? avanceActual() : null;
+  const avance = v === "pasos" && plan.pasos.length ? pasosActuales() : null;
   clearTimeout(P.reloj);
   // El cupo se renueva a una hora: ahí «Reintentar» se activa solo.
   const renueva = Math.min(...(avance?.teToca ?? []).map((t) => t.renueva).filter(Boolean));
   if (Number.isFinite(renueva)) P.reloj = setTimeout(() => { P.firma = ""; pintar(); }, Math.min(renueva - Date.now() + 500, 2 ** 31 - 1));
   // Con avance, el plan está aprobado aunque la lista de planes todavía no lo sepa.
-  const dice = avance ? "Aprobado" : estado;
+  const dice = avance?.aprobado ? "Aprobado" : estado;
   const firma = JSON.stringify([v, nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, dice, cargando,
-    avance && [avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.pasos, avance.sueltos]]);
+    avance && [avance.aprobado, avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.pasos, avance.sueltos]]);
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
   if (viejo) P.alturas.set(viejo.dataset.vista, viejo.scrollTop);
@@ -353,8 +345,7 @@ function pintar() {
     })));
   const hayAlgo = plan.ideas.length || plan.idea || plan.pasos.length;
   const cuerpo = el("div", { className: "plan-cuerpo", tabIndex: 0, role: "region", ariaLabel: `Plan, vista ${VISTAS[v]}` },
-    avance ? dibujarAvance(avance, { nombre, ocupado: P.ocupado, abiertos: P.abiertos, alChat, enviar: (t) => { P.ocupado = true; P.enviar(t); }, reintentar: P.reintentar, linea })
-      : hayAlgo ? VER[v](plan, nombre) : P.falla || cargando ? "" : vacio(activo ? "Todavía no hay ideas. Aparecen aquí a medida que conversan." : "Este plan quedó sin ideas anotadas."));
+    hayAlgo ? VER[v](plan, nombre, avance) : P.falla || cargando ? "" : vacio(activo ? "Todavía no hay ideas. Aparecen aquí a medida que conversan." : "Este plan quedó sin ideas anotadas."));
   cuerpo.dataset.vista = v;
   const pie = el("footer", { className: "plan-pie" });
   if (P.encargo) pie.append(el("span", {}, el("b", { textContent: "Listo para mandar. " }), "Contéstale en la tarjeta del chat."));
