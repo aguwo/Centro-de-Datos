@@ -20,7 +20,7 @@ test("la sección «## Avance» no la lee el plan como ideas ni pasos", () => {
 
 test("lee una línea de avance", () => {
   const [f] = leerAvance(nota(`- Paso 2: ${PASOS[1]} | PR #7 y #9 | base de datos: no hace falta | IA: falta | sesión: recetas.lista | encargo: ${E1}`));
-  assert.deepEqual(f, { numero: 2, texto: PASOS[1], prs: [7, 9], sql: "no", ia: "falta", sesiones: ["recetas.lista"], encargos: [E1], terminado: false });
+  assert.deepEqual(f, { numero: 2, texto: PASOS[1], prs: [7, 9], sql: "no", ia: "falta", sesiones: ["recetas.lista"], encargos: [E1], estado: null, faltan: [] });
 });
 
 test("un paso se reconoce por su texto aunque el plan se haya reordenado; el número solo sirve si el texto no calza", () => {
@@ -66,16 +66,18 @@ test("unido pero el conector cambió y nadie anotó que se publicó: falta, y se
   assert.equal(de("- Paso 1: x | PR #7 | IA: publicada", [], new Map([[7, { ...unido, ia: true }]])).pasos[0].estado, "listo");
 });
 
-test("si GitHub no contesta, no se sabe y no cuenta", () => {
+test("si GitHub no contesta, falta comprobarlo y no cuenta, salvo que la nota lo dé por terminado", () => {
   const a = de("- Paso 1: x | PR #7");
-  assert.equal(a.pasos[0].estado, "nose");
+  assert.equal(a.pasos[0].estado, "falta");
+  assert.equal(de("- Paso 1: x | PR #7 | estado: terminado").pasos[0].estado, "listo");
   assert.ok(a.pasos[0].requisitos.some((r) => r.estado === "nose"));
   assert.equal(a.titulo, "0 de 3 terminados");
 });
 
-test("sin PR ni nada anotado, un encargo terminado no basta", () => {
+test("sin PR ni nada anotado, un encargo terminado pide confirmar", () => {
   const a = de("", [{ id: E1, estado: "listo", plan: { id: PLAN, paso: 1, texto: PASOS[0] } }]);
-  assert.equal(a.pasos[0].estado, "nose");
+  assert.equal(a.pasos[0].estado, "toca");
+  assert.equal(a.teToca[0].boton, "Ya está listo");
   assert.equal(a.pasos[1].estado, "falta");
   assert.equal(de("").anotado, false);
   assert.deepEqual(a.pasos[0].requisitos, []);
@@ -161,6 +163,51 @@ test("un PR abierto de un trabajo a medias no está «Programado» ni pide unirl
   assert.equal(a.teToca[0].tipo, "reintentar");
   assert.equal(de("- Paso 1: x | PR #7", [], prs).pasos[0].requisitos[0].estado, "nose");
   assert.equal(de("- Paso 1: x | PR #7", [{ ...fallo, estado: "listo" }], prs).pasos[0].requisitos[0].estado, "hecho");
+});
+
+// Paso 314: ningún paso con un encargo terminado queda sin un estado claro.
+test("el estado que escribe el cerebro: falta qué, no pudo y terminado", () => {
+  const listo = { id: E1, estado: "listo", plan: { id: PLAN, paso: 1, texto: PASOS[0] } }, abierto = new Map([[7, { estado: "abierto", sql: null, ia: null, publicado: false }]]);
+  const uno = (campos, e = listo, prs) => de(`- Paso 1: ${PASOS[0]} | ${campos} | encargo: ${E1}`, e ? [e] : [], prs);
+  const r = uno("estado: falta reiniciar martita.service, probar por voz");
+  assert.equal(r.pasos[0].estado, "toca");
+  assert.equal(r.teToca[0].que, "Falta reiniciar martita.service y probar por voz");
+  assert.deepEqual(r.pasos[0].requisitos.map((x) => x.nombre), ["Reiniciar martita.service", "Probar por voz"]);
+  assert.equal(uno("estado: falta que confirmes si quedó listo").teToca[0].que, "Confirma si quedó listo");
+  assert.equal(uno("estado: en curso").pasos[0].estado, "toca");
+  assert.equal(uno("estado: terminado").pasos[0].estado, "listo");
+  // El PR ya es un requisito: no sale dos veces, y toca unirlo.
+  const p = uno("PR #7 | estado: falta unir el PR #7", listo, abierto);
+  assert.equal(p.teToca[0].tipo, "unir");
+  assert.ok(!p.pasos[0].requisitos.some((x) => x.id === "otro"));
+  // Unido y publicado, pero falta algo más: no está terminado.
+  assert.equal(uno("PR #7 | estado: falta probar en el iPhone", listo, new Map([[7, unido]])).pasos[0].estado, "toca");
+  assert.equal(uno("estado: no pudo, se acabó el cupo", null).pasos[0].estado, "fallo");
+  assert.equal(uno("estado: no pudo, se acabó el cupo", { ...listo, estado: "fallo" }).pasos[0].estado, "fallo");
+});
+
+test("con varias líneas de un paso manda la última que dice su estado", () => {
+  assert.equal(de("- Paso 1: x | estado: falta la segunda parte\n- Paso 1: x | estado: terminado\n- Paso 1: x | sesión: a.b").pasos[0].estado, "listo");
+  assert.equal(de("- Paso 1: x | estado: terminado\n- Paso 1: x | estado: no pudo, sin cupo").pasos[0].estado, "fallo");
+});
+
+test("ninguna combinación deja un paso en «No se sabe»", () => {
+  const prs = [undefined, {}, { estado: "abierto" }, { estado: "cerrado" }, unido, { ...unido, sql: null, ia: null, publicado: null }];
+  for (const estado of ["listo", "fallo", "perdido"]) for (const pr of prs) for (const dicho of ["", " | estado: terminado", " | estado: en curso", " | estado: falta algo", " | estado: no pudo, x", " | estado: quizás"]) {
+    const a = de(`- Paso 1: ${PASOS[0]}${pr ? " | PR #7" : ""}${dicho} | encargo: ${E1}`, [{ id: E1, estado }], pr?.estado ? new Map([[7, pr]]) : new Map());
+    assert.ok(["listo", "toca", "fallo", "falta"].includes(a.pasos[0].estado));
+    if (a.pasos[0].estado === "falta") assert.ok(a.pasos[0].requisitos.length, "si falta algo, se dice qué");
+  }
+});
+
+test("lo anotado como falta no se esconde si ningún requisito lo dice; un PR cerrado no tapa un terminado", () => {
+  const listo = { id: E1, estado: "listo" }, prs = new Map([[7, unido]]);
+  for (const x of ["publicar el conector", "aplicar el SQL", "comprobar que el PR ande en el iPhone", "unir el PR #70"]) {
+    const a = de(`- Paso 1: x | PR #7 | estado: falta ${x} | encargo: ${E1}`, [listo], prs);
+    assert.equal(a.pasos[0].estado, "toca", x);
+  }
+  assert.equal(de("- Paso 1: x | PR #7 | estado: falta unir el PR #7", [listo], prs).pasos[0].estado, "listo");
+  assert.equal(de("- Paso 1: x | PR #7 | estado: terminado", [], new Map([[7, { estado: "cerrado" }]])).pasos[0].estado, "listo");
 });
 
 test("mientras se planea no hay avance; lo que ya consta manda aunque el plan se retome (paso 313)", () => {

@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 313, desde el 8 de diciembre de 2026.
+Pasos 242 a 314, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.72 · 23 de diciembre de 2026 · Ningún paso de un plan queda en «No se sabe»
+
+- Cuando un encargo de un plan termina, su paso siempre dice cómo quedó: terminado, qué falta o que no pudo. «No se sabe» ya no existe.
+- Si lo que falta se puede comprobar (unir el PR, reiniciar un servicio), se cierra solo. Si solo lo sabes tú, aparece en «Te toca» con el botón «Ya está listo».
+- Si GitHub no contesta, el requisito dice «Sin comprobar» y vale lo anotado en la nota.
 
 ### v0.13.71 · 23 de diciembre de 2026 · Un solo diseño en la vista «Pasos» del plan
 
