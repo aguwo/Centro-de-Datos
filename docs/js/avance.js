@@ -78,7 +78,7 @@ function botonReintentar(o, t, id, clase) {
   return boton;
 }
 
-const PALABRA = { hecho: "Hecho", falta: "Falta", nohace: "No hace falta", nose: "No se sabe" };
+const PALABRA = { hecho: "Hecho", falta: "Falta", nohace: "No hace falta", nose: "Sin comprobar" };
 const TONO = { hecho: "listo", falta: "falta", nohace: "nohace", nose: "nose" };
 function requisito(paso, r) {
   const linea = (...x) => el("div", {}, ...x);
@@ -86,7 +86,7 @@ function requisito(paso, r) {
     return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: PALABRA[r.estado] }),
       el("ul", { className: "avance-prs" }, ...r.prs.map((p) => el("li", { className: "entera" },
         afuera(enlacePr(p.n), { id: `av-pr-${paso}-${p.n}`, className: "avance-todo", textContent: `Ver PR #${p.n}` }),
-        el("small", { textContent: p.estado === "unido" ? "Unido" : p.estado === "abierto" ? "Abierto" : p.estado === "cerrado" ? "Cerrado sin unir" : "No se sabe" }))))));
+        el("small", { textContent: p.estado === "unido" ? "Unido" : p.estado === "abierto" ? "Abierto" : p.estado === "cerrado" ? "Cerrado sin unir" : "Sin comprobar" }))))));
   }
   return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: PALABRA[r.estado] })));
 }
@@ -121,7 +121,8 @@ function paso(o, p, ideas, abre) {
       el("div", { className: "avance-zonas" },
         el("section", {}, el("h5", { textContent: "Para darlo por terminado" }), p.requisitos.length
           ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(p.numero, r)))
-          : el("p", { className: "plan-vacio", textContent: p.estado === "nose" ? "No se sabe si quedó terminado: no hay un PR ni está anotado en la nota."
+          : el("p", { className: "plan-vacio", textContent: p.estado === "listo" ? "Está anotado como terminado en la nota del plan."
+            : p.estado === "toca" ? "Claude Code terminó. Falta que confirmes si quedó listo."
             : "Todavía no hay nada anotado. Termina cuando está programado, unido y publicado." })),
         el("section", {}, el("h5", { textContent: "Sesiones de Claude Code" }), p.encargos.length
           ? el("ul", { className: "avance-sesiones" }, ...p.encargos.map((e) => tarjeta(o, e, p.numero))) : el("p", { className: "plan-vacio", textContent: "Todavía ninguna." }))),
@@ -133,7 +134,7 @@ function paso(o, p, ideas, abre) {
 export function dibujarAvance(a, o) {
   const n = a.teToca.length, abre = urgente(a.pasos);
   const principal = a.teToca.findIndex((t) => t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "pedir" && !o.ocupado);
-  const aviso = [a.falla && "No pude leer los encargos de este plan.", a.sinGitHub && "No pude consultar GitHub: algunos datos no se saben o pueden estar atrasados."].filter(Boolean).join(" ");
+  const aviso = [a.falla && "No pude leer los encargos de este plan.", a.sinGitHub && "No pude consultar GitHub: algunos datos quedan sin comprobar o pueden estar atrasados."].filter(Boolean).join(" ");
   const va = el("section", { className: "avance-va-todo", ariaLabel: "Cómo va" },
     el("h4", { textContent: a.anotado ? a.titulo : "Sin avance anotado todavía" }),
     el("p", { textContent: a.anotado ? a.resumen : "Aparece aquí cuando un paso se encargue o se anote en la nota del plan." }),

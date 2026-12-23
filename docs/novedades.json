@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.72",
+    "fecha": "2026-12-23",
+    "titulo": "Ningún paso de un plan queda en «No se sabe»",
+    "texto": "Cuando un encargo termina, su paso siempre dice cómo quedó: terminado, qué falta o que no pudo. Si falta algo que solo tú sabes, lo cierras con «Ya está listo».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.69",
     "fecha": "2026-12-23",
     "titulo": "Crear bloque, desde cada página",
