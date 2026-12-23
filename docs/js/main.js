@@ -20,6 +20,7 @@
 import { traerDeLaBase } from "./apariencia.js";
 import "./menu.js"; // paso 106: el clic derecho de toda la web (el zoom) // primero: así la web se pinta con tu estilo desde el comienzo
 import "./clic-derecho.js"; // paso 127: y sobre tus cosas (tareas, eventos...), lo que se les puede hacer
+import { pedidoAMedias } from "./crear-bloque.js"; // paso 311
 import { db, $, avisar, recargar, escucharCambios, dejarDeEscuchar, escribiendoEn, irA } from "./base.js";
 import { iniciarCarcasa, apartadoActual, dibujarTodo } from "./carcasa.js";
 import { enfocar } from "./mapa.js";
@@ -47,7 +48,7 @@ const hayVersionNueva = async () => {
   return Date.parse(r?.headers.get("last-modified")) > tuVersion + 1000;
 };
 const ofrecer = () => avisar("Hay una versión nueva de la web.", { texto: "Actualizar", hacer: () => location.reload() });
-const ocupado = () => !$("panel").classList.contains("oculto") || !!document.querySelector("dialog[open]") || escribiendoEn(document.body);
+const ocupado = () => !$("panel").classList.contains("oculto") || !!document.querySelector("dialog[open]") || escribiendoEn(document.body) || pedidoAMedias();
 document.addEventListener("visibilitychange", async () => {
   if (!document.hidden && (await hayVersionNueva())) ocupado() ? ofrecer() : location.reload();
 });

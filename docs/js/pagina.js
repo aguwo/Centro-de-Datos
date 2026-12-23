@@ -22,6 +22,7 @@ import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagi
 import { tarjetaProgramada, ponerTarjeta, programadosQueHay } from "./programados.js";
 import { pendientesDe, yaPuesto } from "./bloques-datos.js";
 import { armarBloque } from "./bloque.js";
+import { crearBloque } from "./crear-bloque.js";
 import { TOPES } from "./receta.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, resumen } from "./piezas.js";
@@ -133,7 +134,8 @@ export function paginaCarpeta(v, ctx) {
   const cabeza = el("div", { className: "cabeza-carpeta" });
   const cuerpo = el("div", { className: "cuerpo-pagina" });
   const anuncio = el("p", { className: "para-lector", ariaLive: "polite" });
-  v.append(cabeza, cuerpo, anuncio);
+  const crear = crearBloque(); // paso 311: después de los bloques, fuera de la grilla
+  v.append(cabeza, cuerpo, crear.caja, anuncio);
   let armada; // la carpeta que se dibujó la vez anterior
   let antes = null; // cómo estaba la vista al empezar a editar
   let enfocar = null; // el bloque (su lugar) que se queda con el teclado después de redibujar
@@ -209,6 +211,7 @@ export function paginaCarpeta(v, ctx) {
     if (!camino) {
       cabeza.replaceChildren();
       soltar();
+      crear.dibujar(null);
       return cuerpo.replaceChildren(el("p", { className: "vacio entero", textContent: "Esta página ya no está. Haz clic derecho en una carpeta de Archivos para convertirla en página." }),
         el("button", { textContent: "Ir a Archivos", onclick: () => irA("archivos") }));
     }
@@ -402,6 +405,7 @@ export function paginaCarpeta(v, ctx) {
     else if (celda) (marcada(celda) ?? marcada(celda.replace(/\|barra\|[^|]+$/, "|barra|forma")))?.focus();
     else if (cosa) cuerpo.querySelector(`[data-id="${CSS.escape(cosa)}"]`)?.focus();
     enfocar = null;
+    crear.dibujar({ nombre: n.titulo, carpeta: n.id }, { ver: !enEdicion, cuantosHay: secciones.length });
   }
 }
 // Paso 306: deja en caja esos hijos y en ese orden sin sacar de la página los que ya estaban en su lugar (replaceChildren

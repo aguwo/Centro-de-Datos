@@ -4221,6 +4221,27 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .con-franja > :is(.columnas, .grupos-widgets) { flex: none; }
 /* En el escritorio infinito cada sección mide lo mismo: sus ventanas quedan como sin bloques y la franja asoma abajo. */
 .con-escritorio #mundo > .con-franja { overflow-y: auto; scrollbar-width: thin; }
+/* Paso 311: «Crear bloque» (crear-bloque.js): un hueco punteado donde va a quedar el bloque, y ahí mismo el cuadro para pedirlo. */
+.crear-bloque { min-width: 0; }
+:is(.crear-bloque, .hueco-bloque, .pedir-bloque, .pedir-bloque details)[hidden], .sin-bloques > :is(.cabeza-franja, .cuerpo-pagina) { display: none; }
+.hueco-bloque { display: flex; align-items: center; justify-content: center; gap: var(--espacio-2); width: 100%; min-height: 48px; border: 2px dashed var(--suave); border-radius: var(--radio); background: var(--vidrio-fuerte); font-weight: 600; }
+.hueco-bloque svg { width: 18px; height: 18px; color: var(--acento); }
+@media (hover: hover) { .hueco-bloque:hover { border-color: var(--acento); } }
+.pedir-bloque { display: grid; gap: var(--espacio-3); padding: var(--espacio-4) var(--espacio-5); border: 1px solid var(--borde); border-radius: var(--radio); background: var(--vidrio-fuerte); box-shadow: var(--borde-luz), var(--sombra); --alto-control: 44px; }
+.pedir-bloque label { font-size: var(--letra-l); font-weight: 600; }
+.pedir-bloque textarea { width: 100%; box-sizing: border-box; min-height: 84px; padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio); font-size: var(--letra-l); line-height: 1.45; resize: vertical; }
+.pedir-bloque p { margin: 0; overflow-wrap: anywhere; }
+.ejemplos-pedido { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.ejemplos-pedido button { text-align: start; }
+.estado-pedido { font-size: var(--letra-m); }
+.estado-pedido:empty { display: none; }
+.pedir-bloque summary { cursor: pointer; font-size: var(--letra-s); color: var(--suave); }
+.pedir-bloque pre { margin: var(--espacio-2) 0 0; padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); font: inherit; font-size: var(--letra-s); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Cerrado y sin bloques va en el margen que ya tiene la página abajo (88 px): las ventanas miden lo mismo y la rueda sigue moviendo el escritorio. */
+@media (min-width: 900px) {
+  .franja-bloques.solo-crear { height: 0; margin-top: -20px; }
+  .solo-crear > .crear-bloque { position: relative; top: 20px; }
+}
 .escritorio.lejos .caja-bloque { pointer-events: none; } /* de lejos, el clic lleva a la sección */
 
 /* Paso 309: el avance de un plan aprobado (avance.js), dentro de la vista «Pasos». --c es el color de cada estado. */

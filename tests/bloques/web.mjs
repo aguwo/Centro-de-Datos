@@ -1,5 +1,5 @@
 // Paso 306: ver correr.sh. Ana (dueña del servidor) y Beto comparten el proyecto «Viaje». La IA de Ana crea los bloques.
-import { chromium, devices } from "playwright";
+import { chromium, webkit, devices } from "playwright";
 import { createClient } from "@supabase/supabase-js";
 import http from "node:http";
 import { createHmac } from "node:crypto";
@@ -33,8 +33,8 @@ async function ia(quien, name, args) { // la IA conectada: el servidor MCP de ve
 for (let i = 0; i < 60; i++) { try { if (Array.isArray(await rest(ANA, "bloques"))) break; } catch { /* todavía parte */ } await new Promise((z) => setTimeout(z, 500)); }
 
 const nav = await chromium.launch(), salidas = [];
-async function entrar(quien, pagina, { celular, sinSql } = {}) {
-  const ctx = await nav.newContext({ ...(celular ? devices["Pixel 7"] : { viewport: { width: 1360, height: 1000 } }), locale: "es-CL", timezoneId: "America/Santiago", serviceWorkers: "block" });
+async function entrar(quien, pagina, { celular, sinSql, iphone } = {}) {
+  const ctx = await (iphone ?? nav).newContext({ ...(iphone ? devices["iPhone 14"] : celular ? devices["Pixel 7"] : { viewport: { width: 1360, height: 1000 } }), locale: "es-CL", timezoneId: "America/Santiago", serviceWorkers: "block" });
   const user = { id: quien, aud: "authenticated", role: "authenticated", email: "x@example.com", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
   const ses = { access_token: token(quien, { session_id: "s-" + quien.slice(0, 4) }), refresh_token: "r", token_type: "bearer", expires_in: 7200, expires_at: Math.floor(Date.now() / 1000) + 7200, user };
   await ctx.addInitScript(([k, v]) => { if (self === top) localStorage.setItem(k, v); }, [`sb-${new URL(U).hostname.split(".")[0]}-auth-token`, JSON.stringify(ses)]);
@@ -195,7 +195,7 @@ const loDeSiempre = (p, a) => p.evaluate((x) => { const s = document.getElementB
 const aLaVista = (p, a, nombre) => espera(async () => { await releer(p); await fijo(p, a, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }); return fijo(p, a, nombre).locator("iframe").evaluate((x) => { const r = x.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 60) / 2) === x; }, null, { timeout: 1000 }); }, `«${nombre}» se ve en ${a}`);
 const FIJO = `const t = await centro.leer("nodos:tarea"); centro.dibujar("<p>tengo " + t.length + " tareas</p>");`;
 const siempre = {};
-for (const [n, p] of [["pc", ana], ["celular", cel]]) for (const a of ["hoy", "finanzas"]) { await ir(p, a); siempre[n + a] = await loDeSiempre(p, a); vale(await p.locator(`#${a} > .franja-bloques`).isHidden(), `sin bloques, la franja no se ve (${a}, ${n})`); await p.screenshot({ path: `/fotos/${a}-${n}-antes.png` }); }
+for (const [n, p] of [["pc", ana], ["celular", cel]]) for (const a of ["hoy", "finanzas"]) { await ir(p, a); siempre[n + a] = await loDeSiempre(p, a); vale(await p.locator(`#${a} > .franja-bloques .cabeza-franja`).isHidden() && await p.locator(`#${a} .hueco-bloque`).isVisible(), `sin bloques, solo se ve «Crear bloque» (${a}, ${n})`); await p.screenshot({ path: `/fotos/${a}-${n}-antes.png` }); }
 const enHoy = await ia(ANA, "crear_bloque", { nombre: "Cuenta", codigo: FIJO, permisos: ["leer:nodos:tarea"], pagina: "hoy" });
 vale(enHoy.encendido && enHoy.queda_en?.includes("Hoy") && !enHoy.aviso, "el MCP lo pone en Hoy " + JSON.stringify(enHoy.error ?? enHoy.aviso ?? ""));
 const enFin = await ia(ANA, "crear_bloque", { nombre: "Plata", codigo: FIJO, permisos: ["leer:nodos:tarea"], pagina: "finanzas" });
@@ -243,7 +243,7 @@ await ir(cel, "hoy"); await espera(async () => { await releer(cel); return await
 await espera(async () => !(await fila("bloque-en:hoy:" + enHoy.bloque)) && !!(await fila("bloque-en:finanzas:" + enHoy.bloque)), "deja de esperar en Hoy, y en Finanzas sigue");
 vale(!(await fila("apartado:hoy")) && !(await fila("apartado:finanzas")), "no toca la disposición de la página");
 await ana.locator("#hoy .acciones-franja button").click(); await fijo(ana, "hoy", "Cuenta").locator(".quitar-bloque").click(); await fijo(ana, "hoy", "Constancia").locator(".quitar-bloque").click(); await ana.locator("#hoy .acciones-franja .principal").click();
-await espera(async () => !(await fila("programados:hoy")) && await ana.locator("#hoy > .franja-bloques").isHidden(), "quitados los dos, Hoy queda como antes");
+await espera(async () => !(await fila("programados:hoy")) && await ana.locator("#hoy > .franja-bloques .cabeza-franja").isHidden(), "quitados los dos, Hoy queda como antes");
 vale(await ana.evaluate(() => document.activeElement?.id) === "hoy-titulo", "y el teclado queda en el título");
 vale(await loDeSiempre(ana, "hoy") === siempre.pchoy, "y mide lo mismo que al principio");
 await ana.evaluate((x) => import("/js/bloques-panel.js").then((m) => m.abrirBloque(x)), enHoy.bloque);
@@ -253,8 +253,68 @@ await ana.reload(); await ana.waitForTimeout(3000); await ir(ana, "hoy"); await 
 await ir(cel, "hoy"); await aLaVista(cel, "hoy", "Cuenta");
 await cel.evaluate((c) => { location.hash = "#pagina:" + c; location.reload(); }, CASA); await cel.waitForTimeout(3000); await dice(cel, "Pendientes", "version dos");
 
-// ---------- 10. Sin el SQL la web sigue igual ----------
+// ---------- 10. «Crear bloque» en cada página (paso 311) ----------
+console.log("Crear bloque");
+const iphone = await webkit.launch(), tel = await entrar(ANA, CASA, { iphone });
+const caja = (p, a) => p.locator(a === "pagina" ? "#pagina .crear-bloque" : `#${a} > .franja-bloques .crear-bloque`);
+for (const x of await rest(ANA, "disposiciones?select=apartado")) if (/^(programados|bloque-en):/.test(x.apartado)) await rest(ANA, "disposiciones?apartado=eq." + x.apartado, { method: "DELETE" });
+for (const p of [ana, tel]) await releer(p);
+const FIJAS = ["hoy", "semana", "productividad", "salud-hoy", "finanzas-hoy", "proyectos", "universidad", "salud", "finanzas", "wiki", "servidor", "historial"];
+for (const [n, p] of [["pc", ana], ["iPhone", tel]]) for (const a of FIJAS) {
+  await ir(p, a); await espera(() => caja(p, a).locator(".hueco-bloque").isVisible(), `está en ${a} (${n})`);
+  const con = await loDeSiempre(p, a), desliza = () => p.evaluate((x) => { const s = document.getElementById(x); return s.scrollHeight > s.clientHeight + 1; }, a), deslizaCon = await desliza();
+  await p.evaluate((x) => { document.querySelector(`#${x} > .franja-bloques`).style.display = "none"; }, a); await p.waitForTimeout(150);
+  const sin = await loDeSiempre(p, a), deslizaSin = await desliza(); await p.evaluate((x) => { document.querySelector(`#${x} > .franja-bloques`).style.display = ""; }, a);
+  vale(con === sin && (n !== "pc" || deslizaCon === deslizaSin), `y no mueve lo de siempre (${a}, ${n})` + (con === sin ? "" : ` ${con} | ${sin}`));
+}
+await ana.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://127.0.0.1:8080" });
+await tel.evaluate(() => { navigator.clipboard.writeText = async (t) => { window.copiado = t; }; }); // WebKit de prueba no deja leer el portapapeles
+const copiado = (p) => (p === ana ? p.evaluate(() => navigator.clipboard.readText()) : p.evaluate(() => window.copiado));
+const seToca = (l) => l.evaluate((b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
+for (const [n, p] of [["pc", ana], ["iPhone", tel]]) for (const a of ["hoy", "finanzas", "pagina"]) {
+  if (a === "pagina") { await p.evaluate((c) => { location.hash = "#pagina:" + c; }, CASA); await p.waitForTimeout(900); } else await ir(p, a);
+  if (n === "pc") await p.waitForTimeout(1500); // que la cámara termine de llegar
+  const c = caja(p, a), antes = n === "pc" ? await p.evaluate(() => document.getElementById("mundo").style.transform) : "";
+  await c.locator(".hueco-bloque").click(); await p.waitForTimeout(900);
+  vale(await c.locator("textarea").evaluate((t) => t === document.activeElement), `se abre ahí mismo, listo para escribir (${a}, ${n})`);
+  const b = c.getByRole("button", { name: "Copiar pedido" });
+  vale(await seToca(b) && await seToca(c.locator("textarea")), `al abrir, el campo y «Copiar pedido» quedan a la vista y nada los tapa (${a}, ${n})`);
+  await b.click(); vale((await c.locator(".estado-pedido").innerText()).includes("Escribe primero"), "vacío, lo dice");
+  await c.locator("textarea").fill("Mis gastos en « " + a + " »"); await p.keyboard.press("ArrowLeft");
+  await ajeno(p); await releer(p); await p.waitForTimeout(400);
+  vale(await c.locator("textarea").evaluate((t) => t === document.activeElement && t.value.startsWith("Mis gastos")), `un redibujo no borra lo escrito (${a}, ${n})`);
+  await b.click(); await espera(async () => (await c.locator(".estado-pedido").innerText()).includes("Pedido copiado"), "avisa que lo copió");
+  const t = await copiado(p); vale(t.includes("Mis gastos en « " + a) && t.includes(a === "pagina" ? `dentro: "${CASA}"` : `pagina: "${a}"`), `el pedido lleva la página (${a}, ${n})`);
+  await p.screenshot({ path: `/fotos/crear-${a}-${n}.png` });
+  vale(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `nada se desborda (${a}, ${n})`);
+  await c.locator("textarea").press("Escape"); await p.waitForTimeout(300);
+  vale(await c.locator(".hueco-bloque").evaluate((x) => x === document.activeElement), "Esc lo cierra y el teclado vuelve al botón");
+  if (n === "pc" && a !== "pagina") vale(await p.evaluate(() => document.getElementById("mundo").style.transform) === antes, "y no movió el escritorio");
+  await p.screenshot({ path: `/fotos/hueco-${a}-${n}.png` });
+}
+const VIAJE = "a0000000-0000-0000-0000-000000000004"; // otra carpeta de Ana, convertida en página
+await rest(ANA, "disposiciones", { method: "POST", body: JSON.stringify({ owner_id: ANA, apartado: "pagina:" + VIAJE, columnas: [] }) });
+await ana.evaluate((c) => import("/js/base.js").then((m) => { m.datos.disposiciones.set("pagina:" + c, []); location.hash = "#pagina:" + c; }), VIAJE); await ana.waitForTimeout(900);
+await caja(ana, "pagina").locator(".hueco-bloque").click(); vale(await caja(ana, "pagina").locator("textarea").inputValue() === "", "en otra carpeta parte vacío");
+await ana.evaluate((c) => { location.hash = "#pagina:" + c; }, CASA); await ana.waitForTimeout(900);
+vale(await caja(ana, "pagina").locator("textarea").isHidden() && await caja(ana, "pagina").locator("textarea").inputValue() === "Mis gastos en « pagina »", "y al volver sigue lo escrito");
+vale(await ana.evaluate(() => import("/js/crear-bloque.js").then((m) => m.pedidoAMedias())), "cerrado, lo escrito igual frena la recarga automática");
+await caja(ana, "pagina").locator(".hueco-bloque").click(); const ej = caja(ana, "pagina").locator(".ejemplos-pedido button");
+vale(await ej.first().isDisabled(), "un ejemplo no pisa lo que escribiste");
+await caja(ana, "pagina").locator("textarea").fill(""); await ej.first().click(); await ej.nth(1).click();
+vale(await caja(ana, "pagina").locator("textarea").inputValue() === await ej.nth(1).innerText(), "vacío, se puede probar uno y otro"); await caja(ana, "pagina").getByRole("button", { name: "Cerrar" }).click();
+await ana.getByRole("button", { name: "Editar página" }).click(); vale(await caja(ana, "pagina").isHidden(), "editando la página no se ofrece"); await ana.getByRole("button", { name: "Volver a como estaba" }).click();
+const nueva = await entrar(ANA, CASA); await nueva.setViewportSize({ width: 1440, height: 820 }); await ir(nueva, "hoy"); await nueva.waitForTimeout(1500);
+await caja(nueva, "hoy").locator(".hueco-bloque").click(); await nueva.waitForTimeout(1200); await nueva.screenshot({ path: "/fotos/crear-primera-vez.png" });
+vale(await seToca(caja(nueva, "hoy").getByRole("button", { name: "Copiar pedido" })), "recién abierta la web, la primera vez también baja hasta el cuadro"); await nueva.close();
+await ana.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error("no")); }); await caja(ana, "pagina").locator(".hueco-bloque").click(); await caja(ana, "pagina").getByRole("button", { name: "Copiar pedido" }).click();
+await espera(() => ana.evaluate(() => getSelection().toString().includes("guia_de_bloques")), "si no se puede copiar, queda el texto marcado");
+await ir(ana, "ajustes");
+vale(!(await ana.locator("#ajustes .crear-bloque, #archivos .crear-bloque, #mapa .crear-bloque, #claves .crear-bloque").count()), "no está en Ajustes, Claves, Archivos ni el Mapa");
+
+// ---------- 11. Sin el SQL la web sigue igual ----------
 const sin = await entrar(ANA, CASA, { sinSql: true }); await sin.waitForTimeout(2500);
 vale(await sin.locator(".cuerpo-pagina > .grupo-carpeta:not(.programado)").count() >= 1 && !(await sin.locator("#mensaje").innerText()), "sin el SQL 0051 la página se ve y no hay avisos de error");
-for (const [n, p] of Object.entries({ ana, cel, beto, sin })) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
-console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); process.exit(mal ? 1 : 0);
+vale(await sin.locator("#pagina .crear-bloque").isHidden(), "y no ofrece crear bloques");
+for (const [n, p] of Object.entries({ ana, cel, beto, sin, tel })) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
+console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); await iphone.close(); process.exit(mal ? 1 : 0);
