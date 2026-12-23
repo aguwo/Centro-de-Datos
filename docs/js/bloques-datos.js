@@ -11,6 +11,7 @@ export const bloques = {
   falta: false,         // la base todavía no tiene las tablas (distinto de no haber podido leerlas: eso se reintenta)
   todos: new Map(),     // id -> { id, owner_id, nombre, para_que, version, pagina_id, compartido_en, archivado }
   permisos: new Map(),  // id -> lo mío: { version, encendido, internet, escribir, visto }
+  archivos: new Map(),  // paso 312: id -> [{ nombre, tipo, peso }], sus imágenes y letras (sin los datos)
   apagados: null,       // Set de «todos» y de ids; null mientras no se sabe (y sin saberlo no se abre ninguno)
 };
 let fallas = 0; // lecturas seguidas que fallaron: a la segunda ya no se sabe si algo se apagó, y se cierran
@@ -32,9 +33,10 @@ export async function guardandoFijos(trabajo) {
 }
 async function leer() {
   const yo = datos.yo, sello = guardados;
-  const [b, p, a, e] = await Promise.all([db.from("bloques").select("id, owner_id, nombre, para_que, version, pagina_id, compartido_en, archivado, creado").order("creado"),
+  const [b, p, a, e, f] = await Promise.all([db.from("bloques").select("id, owner_id, nombre, para_que, version, pagina_id, compartido_en, archivado, creado").order("creado"),
     db.from("bloque_permisos").select("bloque_id, version, encendido, internet, escribir, visto"), db.from("bloques_apagados").select("cual"),
-    db.from("disposiciones").select("apartado, columnas").or(`apartado.like.${ESPERA}%,apartado.like.${FIJOS}%`).order("apartado")]);
+    db.from("disposiciones").select("apartado, columnas").or(`apartado.like.${ESPERA}%,apartado.like.${FIJOS}%`).order("apartado"),
+    db.from("bloque_archivos").select("bloque_id, nombre, tipo, peso").order("nombre")]); // si falta el SQL 0052, nadie tiene archivos y lo demás sigue
   if (yo !== datos.yo) return;
   revisado = Date.now();
   if (b.error || p.error || a.error) {
@@ -45,7 +47,7 @@ async function leer() {
     return avisar();
   }
   fallas = 0; bloques.falta = false;
-  const firma = JSON.stringify([b.data, p.data, a.data, sello === guardados && e.data]);
+  const firma = JSON.stringify([b.data, p.data, a.data, sello === guardados && e.data, f.data]);
   const igual = bloques.hay && bloques.apagados && firma === leer.firma;
   leer.firma = firma;
   bloques.hay = true;
@@ -58,6 +60,7 @@ async function leer() {
   }
   bloques.todos = new Map(b.data.map((x) => [x.id, x]));
   bloques.permisos = new Map(p.data.map(({ bloque_id, ...x }) => [bloque_id, x]));
+  if (f.data) bloques.archivos = new Map(Object.entries(Object.groupBy(f.data, (x) => x.bloque_id)));
   bloques.apagados = new Set(a.data.map((x) => x.cual));
   if (!canal) escuchar();
   if (!igual) avisar();
@@ -76,8 +79,8 @@ function escuchar() {
 document.addEventListener("datos", () => {
   if (datos.yo === de) return;
   de = datos.yo;
-  bloques.todos = new Map(); bloques.permisos = new Map(); bloques.esperan = new Set(); bloques.apagados = null; bloques.hay = bloques.falta = false; fallas = 0; leer.firma = null;
-  codigos.clear();
+  bloques.todos = new Map(); bloques.permisos = new Map(); bloques.esperan = new Set(); bloques.archivos = new Map(); bloques.apagados = null; bloques.hay = bloques.falta = false; fallas = 0; leer.firma = null;
+  codigos.clear(); bajados.clear();
   if (canal) { db.removeChannel(canal); canal = null; }
   if (de) recargarBloques(); else avisar();
 });
@@ -99,6 +102,25 @@ export async function versionDe(id, version) {
   }
   return codigos.get(k);
 }
+
+// Las imágenes y letras de un bloque (paso 312). Un archivo no cambia nunca con el mismo nombre, salvo que se quite y se suba otro.
+const bajados = new Map();
+export const archivosDe = (id) => bloques.archivos.get(id) ?? [];
+export async function leerArchivo(id, nombre) {
+  const k = `${id}:${nombre}:${archivosDe(id).find((a) => a.nombre === nombre)?.peso}`;
+  if (!bajados.has(k)) {
+    const { data, error } = await db.rpc("leer_archivo_de_bloque", { p_bloque: id, p_nombre: nombre });
+    if (error || !data) throw new Error("No se pudo leer el archivo.");
+    bajados.set(k, Uint8Array.from(atob(data), (c) => c.charCodeAt(0)).buffer);
+  }
+  return bajados.get(k);
+}
+export function subirArchivo(id, nombre, bytes) {
+  let t = "";
+  for (let i = 0; i < bytes.length; i += 32768) t += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  return llamar("guardar_archivo_de_bloque", { p_bloque: id, p_nombre: nombre, p_datos: btoa(t) });
+}
+export const quitarArchivo = (id, nombre) => { for (const k of bajados.keys()) if (k.startsWith(`${id}:${nombre}:`)) bajados.delete(k); return llamar("quitar_archivo_de_bloque", { p_bloque: id, p_nombre: nombre }); };
 
 async function llamar(funcion, args) {
   const { error } = await db.rpc(funcion, args);

@@ -1,10 +1,10 @@
 // Paso 305 (D1): los bloques programados dentro de la web: se les buscan los datos y se dibuja su marco (título, cargando,
 // error). Paso 306 (D2): los que hace la IA de cada persona (bloques-datos.js), con lo que ella les deja hacer, además del
 // que viene con la web (el gráfico de hábitos, de solo lectura).
-import { el, db, datos, dia, nombreDe, pedirRecarga } from "./base.js";
+import { el, db, datos, dia, nombreDe, pedirRecarga, sesion } from "./base.js";
 import { abrirCaja } from "./caja.js";
 import { habitosParaElBloque, TOPES } from "./caja-reglas.js";
-import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir } from "./bloques-datos.js";
+import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivosDe, leerArchivo } from "./bloques-datos.js";
 import { serviciosDe, crearInternet, CADA } from "./bloques-servicios.js";
 import { abrirBloque, usoDe, listaDeSitios } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
@@ -14,6 +14,9 @@ import { anchoDe, altoDe } from "./resumenes.js";
 // Los que vienen con la web. Su código está en docs/bloques/.
 export const PROGRAMADOS = {
   habitos: { nombre: "Constancia de hábitos", archivo: "../bloques/habitos.js", permisos: ["leer:registros:habito"], usa: "Solo lee tus hábitos. No escribe ni usa internet." },
+  // Paso 312: usa todo lo que la caja deja dibujar, con datos inventados. La ve solo la cuenta dueña: sirve para probar en un teléfono.
+  muestra: { nombre: "Muestra visual", archivo: "../bloques/muestra.js", permisos: [], usa: "Datos inventados. No lee nada tuyo.", soloDuena: true,
+    archivos: [{ nombre: "cerros", tipo: "image/webp", ruta: "../bloques/muestra/cerros.webp" }, { nombre: "gloock", tipo: "font/woff2", ruta: "../bloques/muestra/gloock.woff2" }] },
 };
 
 // Lo que la web sabe entregar. Cada servicio arma su consulta entera: del bloque no llega ningún filtro.
@@ -101,6 +104,7 @@ function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVer
     // Escondida, el celular puede botar la página sin avisar, y eso no es una caída: la marca va solo con la pestaña a la vista.
     if (document.hidden) desmarcar(); else if (caja) marcar();
     alVerse(seVe && !document.hidden);
+    caja?.ve(seVe && !document.hidden); // paso 312: fuera de la vista, las animaciones se detienen al momento
     if (!puede()) { cerrar(); estado.textContent = ""; lugar.style.minHeight = ""; } // apagado: al momento
     else if (seVe && !document.hidden) abrir();
     else apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, 3000);
@@ -126,7 +130,11 @@ function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVer
 const deLaWeb = (cual) => async () => {
   const b = PROGRAMADOS[cual], r = await fetch(new URL(b.archivo, import.meta.url));
   if (!r.ok) throw new Error("No se encontró su código.");
-  return { nombre: b.nombre, codigo: await r.text(), permisos: b.permisos, servicios: SERVICIOS };
+  return { nombre: b.nombre, codigo: await r.text(), permisos: b.permisos, servicios: SERVICIOS, archivos: { lista: b.archivos ?? [], leer: async (nombre) => {
+    const x = await fetch(new URL(b.archivos.find((a) => a.nombre === nombre).ruta, import.meta.url));
+    if (!x.ok) throw new Error("No se encontró.");
+    return x.arrayBuffer();
+  } } };
 };
 // Los de la web también obedecen al apagado de todos. Si la base todavía no lo tiene corren igual; si no se pudo leer, esperan.
 const deLaWebPuede = () => bloques.falta || (!!bloques.apagados && !bloques.apagados.has("todos"));
@@ -187,7 +195,7 @@ export function tarjetaProgramada(id, lugar) {
       const p = mio(), v = version = await versionDe(id, p.version);
       const manifiesto = { ...v.manifiesto, sitios: p.internet ? v.manifiesto.sitios : [] };
       m.revisar(); // ya se sabe de qué sitios baja
-      return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, ...serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: pedirRecarga }) };
+      return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: pedirRecarga }) };
     },
   });
   dibujo.append(pie);
@@ -235,7 +243,7 @@ export function tarjetaProgramada(id, lugar) {
   function actualizar(con = {}) {
     if (con.carpeta !== undefined) carpeta = con.carpeta;
     if (con.editando !== undefined) editando = con.editando;
-    const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta]);
+    const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta, ...(propio ? [] : archivosDe(id).map((a) => a.nombre + a.peso))]);
     if (!corre()) responder(false);
     if (nueva !== clave) { clave = nueva; clearInterval(reloj); reloj = null; version = null; dijoNo = false; responder(false); m.reabrir(); }
     const visto = JSON.stringify([editando, b(), p, bloques.hay, [...bloques.apagados ?? ["?"]]]);
@@ -250,7 +258,7 @@ export function tarjetaProgramada(id, lugar) {
     desmontar() { document.removeEventListener("bloques", alCambiar); responder(false); clearInterval(reloj); m.desmontar(); seccion.remove(); } };
 }
 // Los que se pueden poner en una página: los de la web, los tuyos y los que te comparten, menos los que ya están en ella.
-export const programadosQueHay = (puesto) => [...Object.entries(PROGRAMADOS).map(([id, b]) => ({ id, nombre: b.nombre, detalle: b.usa })),
+export const programadosQueHay = (puesto) => [...Object.entries(PROGRAMADOS).filter(([, b]) => !b.soloDuena || sesion.dueno).map(([id, b]) => ({ id, nombre: b.nombre, detalle: b.usa })),
   ...misBloques().filter((b) => !b.archivado).map((b) => ({ id: b.id, nombre: b.nombre, detalle: b.para_que || "Lo programó tu IA" })),
   ...deOtros().map((b) => ({ id: b.id, nombre: b.nombre, detalle: "Compartido contigo: te pide permiso antes de correr" }))].filter((b) => !puesto(b.id));
 // Deja la tarjeta con el tamaño y el lugar de su sección y, editando, con sus controles. La usan pagina.js y franja.js.

@@ -5,29 +5,43 @@
 //      lo guardado en el navegador, y no puede abrir ventanas, mandar formularios ni mover la página de arriba.
 //   2. Su CSP (abajo): nada de internet. Y la de index.html, frame-src 'none': el iframe tampoco puede navegar
 //      (cambiar su dirección sería otra forma de mandar datos afuera, y la CSP de adentro no lo impide).
+//      img-src blob: (paso 312) deja ver solo imágenes que ya están aquí adentro: una dirección blob: nunca sale a internet.
 //   3. Dentro del iframe el bloque corre en un hilo (caja-marco.js), sin página. Solo pide dibujar.
 // Todo lo que pide pasa por el portero (caja-reglas.js). No importa base.js: la caja no sabe de Supabase.
 import { hilo, marco } from "./caja-marco.js";
 import { TOPES, leerMensaje, crearPortero } from "./caja-reglas.js";
+import { revisarArchivo } from "./archivos-bloque.js";
 
-const CSP = (nonce) => `default-src 'none'; script-src 'nonce-${nonce}'; worker-src blob:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'`;
+const CSP = (nonce) => `default-src 'none'; script-src 'nonce-${nonce}'; worker-src blob:; img-src blob:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'`;
 const BASE = `*{box-sizing:border-box}html,body{margin:0;background:transparent;overflow:hidden}
 body{font:var(--letra-m,14px)/1.5 var(--sans,system-ui);letter-spacing:var(--interletra-texto,0);color:var(--texto)}
+img{max-width:100%;height:auto}canvas{display:block;width:100%;height:150px}
 button{font:inherit;letter-spacing:inherit;color:inherit}:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}`;
 
+// Lo que manda la caja sobre el bloque: la pausa, menos movimiento y los topes. Va en la primera capa, donde «!important» le
+// gana a cualquier regla del bloque; el nombre de la capa cambia cada vez para que no pueda escribir en ella.
+const TODO = (s) => `${s},${s}::before,${s}::after`;
+const NADA = "filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;mix-blend-mode:normal!important;mask-image:none!important;-webkit-mask-image:none!important;will-change:auto!important;animation:none!important;transition:none!important";
+const MANDA = `${TODO("html[en-pausa] *")}{animation-play-state:paused!important}
+${TODO("html[liviano] *")}{${NADA}}${TODO("[sin-efectos]")}{${NADA}}
+[sin-relleno]{fill:none!important;stroke:none!important}
+:is(mask,pattern,clipPath,marker) *{mask:none!important;filter:none!important;clip-path:none!important;marker:none!important}
+@media (prefers-reduced-motion:reduce){${TODO("*")}{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}}`;
+
 const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscuro ? ' style="color-scheme:dark"' : ""}><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="${CSP(nonce)}"><style>${BASE}</style><style id="hoja"></style></head>
+<meta http-equiv="Content-Security-Policy" content="${CSP(nonce)}"><style>@layer c${nonce}{${MANDA}}${BASE}</style></head>
 <body><div id="bloque" style="display:flow-root"></div><script nonce="${nonce}">(${marco})(${JSON.stringify(TOPES)})</script></body></html>`;
 
 /**
  * Abre un bloque dentro de `donde`.
  * @param {HTMLElement} donde
  * @param {{ nombre: string, codigo: string, permisos: string[], servicios: Record<string, (datos?: unknown) => Promise<unknown>>,
- *   estilo: { variables: Record<string, string>, oscuro: boolean }, alDibujar?: () => void, alFallar?: (texto: string) => void }} o
- * @returns {{ estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, cerrar(): void }}
+ *   estilo: { variables: Record<string, string>, oscuro: boolean },
+ *   archivos?: { lista: { nombre: string, tipo: string }[], leer: (nombre: string) => Promise<ArrayBuffer> }, alDibujar?: () => void, alFallar?: (texto: string) => void }} o
+ * @returns {{ estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
  */
-export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, alDibujar = () => {}, alFallar = () => {} }) {
-  if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { estilo() {}, letra() {}, cambio() {}, cerrar() {} }; }
+export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {} }) {
+  if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
   const atender = crearPortero({ permisos, servicios });
   const { port1: puerto, port2: suyo } = new MessageChannel();
   const f = document.createElement("iframe");
@@ -46,6 +60,20 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     f.remove(); // con el iframe se va también su hilo
   };
   const fallar = (texto) => { if (abierta) { cerrar(); alFallar(texto); } };
+  // Una imagen o una letra del bloque: solo las suyas, una vez cada una, y revisada de nuevo aquí (pudo guardarla otra persona).
+  const dados = new Set();
+  async function darArchivo(nombre) {
+    if (dados.has(nombre)) return;
+    dados.add(nombre);
+    const no = (error) => mandar({ t: "archivo", nombre, error });
+    if (!archivos.lista.some((a) => a.nombre === nombre)) return no(`El bloque no tiene un archivo «${nombre}».`);
+    try {
+      const bytes = await archivos.leer(nombre), r = revisarArchivo(new Uint8Array(bytes));
+      if (!r.ok) return no(r.error);
+      const copia = bytes.slice(0);
+      mandar({ t: "archivo", nombre, tipo: r.tipo, bytes: copia }, [copia]);
+    } catch { no(`No se pudo leer el archivo «${nombre}».`); }
+  }
   const mandar = (m, pasar = []) => { if (abierta) puerto.postMessage(m, pasar); };
 
   // El vigía. Cuenta latidos y no segundos: si el equipo se durmió, no lo da por pegado al despertar.
@@ -66,13 +94,14 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     else if (m.t === "dibujado") { if (!dibujo) { dibujo = true; alDibujar(); } }
     else if (m.t === "pong") { if (m.n === n) { espera = false; faltas = 0; } }
     else if (m.t === "error") fallar(m.texto || "El bloque falló.");
+    else if (m.t === "archivo") darArchivo(m.nombre);
     else mandar(await atender(m));
   };
   f.onload = () => {
     if (cargo) return fallar("El bloque intentó salir de su caja y se cerró."); // una segunda carga: cambió de dirección
     cargo = true;
-    f.contentWindow.postMessage({ hilo: String(hilo), codigo, estilo }, "*", [suyo]); // "*": su origen es nulo, no hay otro que poner
+    f.contentWindow.postMessage({ hilo: String(hilo), codigo, estilo, letras: archivos.lista.filter((a) => a.tipo.startsWith("font/")).map((a) => a.nombre) }, "*", [suyo]); // "*": su origen es nulo, no hay otro que poner
   };
   donde.append(f);
-  return { estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), cerrar };
+  return { estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => mandar({ t: "ve", ve: si }), cerrar };
 }

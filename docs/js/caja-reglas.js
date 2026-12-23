@@ -1,12 +1,20 @@
 // Paso 305 (D1): las reglas de la caja, sin página (se prueban en tests/caja.test.mjs).
 // Todo lo que llega de la caja se trata como hostil: aquí se revisa y aquí se decide qué se entrega.
 
+import { NOMBRE_ARCHIVO } from "./archivos-bloque.js";
+
 export const TOPES = {
   codigo: 100_000,    // caracteres del código de un bloque
   dibujo: 300_000,    // caracteres de lo que dibuja de una vez (HTML + CSS)
   elementos: 4_000,   // elementos en pantalla
-  hondo: 8,          // elementos uno dentro de otro (muy anidados, el navegador se pega acomodándolos)
-  reglas: 500,        // reglas de CSS
+  hondo: 24,         // elementos uno dentro de otro (muy anidados, el navegador se pega acomodándolos)
+  reglas: 3_000,      // reglas de CSS, contando los pasos de cada animación
+  filtro: 12e6,       // filtros, desenfoques, máscaras y mezclas: píxeles que tocan, sumados (paso 312, medidos en tests/caja/medir.mjs)
+  sombras: 800,       // sombras
+  animados: 300,      // elementos moviéndose a la vez
+  lienzos: 8,         // <canvas> en un dibujo
+  lienzo: 4e6,        // píxeles de cada uno
+  archivos: 12,       // imágenes y letras de un bloque
   mensajes: 200,      // mensajes por segundo; más que eso, se cierra
   pedidos: 30,        // datos que puede pedir por minuto
   datos: 20_000,      // caracteres de lo que manda en un pedido (lo que quiere escribir)
@@ -24,6 +32,7 @@ export function leerMensaje(m) {
   if (!m || typeof m !== "object") return null;
   if (m.t === "alto") return Number.isFinite(m.px) ? { t: "alto", px: Math.min(TOPES.alto[1], Math.max(TOPES.alto[0], Math.ceil(m.px))) } : null;
   if (m.t === "dibujado") return { t: "dibujado" };
+  if (m.t === "archivo") return typeof m.nombre === "string" && NOMBRE_ARCHIVO.test(m.nombre) ? { t: "archivo", nombre: m.nombre } : null;
   if (m.t === "pong") return Number.isInteger(m.n) ? { t: "pong", n: m.n } : null;
   if (m.t === "error") return { t: "error", texto: String(typeof m.texto === "string" ? m.texto : "").slice(0, 300) };
   if (m.t === "pide") {
