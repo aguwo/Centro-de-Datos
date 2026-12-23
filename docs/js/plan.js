@@ -124,7 +124,7 @@ function avanceActual() {
   const todos = encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo);
   const aprobado = P.estado === "Aprobado" || leerAvance(leido().contenido).length > 0 || todos.some((e) => e.plan?.id === id && e.estado !== "espera");
   return aprobado ? { ...avanceDe({ planId: id, pasos: plan.pasos, contenido: leido().contenido, encargos: todos, prs: P.avance.prs }),
-    plan, falla: P.avance.falla, sinGitHub: [...P.avance.prs.values()].some((p) => !p.estado) } : null;
+    plan, falla: P.avance.falla, sinGitHub: [...P.avance.prs.values()].some((p) => !p.estado || p.viejo) } : null;
 }
 
 // La API da hasta mil filas por vez.

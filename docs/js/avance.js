@@ -125,7 +125,7 @@ function paso(o, p, ideas, abre) {
 export function dibujarAvance(a, o) {
   const n = a.teToca.length, abre = urgente(a.pasos);
   const principal = a.teToca.findIndex((t) => t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "pedir" && !o.ocupado);
-  const aviso = [a.falla && "No pude leer los encargos de este plan.", a.sinGitHub && "No pude consultar GitHub: algunos datos no se saben."].filter(Boolean).join(" ");
+  const aviso = [a.falla && "No pude leer los encargos de este plan.", a.sinGitHub && "No pude consultar GitHub: algunos datos no se saben o pueden estar atrasados."].filter(Boolean).join(" ");
   const va = el("section", { className: "avance-va-todo", ariaLabel: "Cómo va" },
     el("h4", { textContent: a.anotado ? a.titulo : "Sin avance anotado todavía" }),
     el("p", { textContent: a.anotado ? a.resumen : "Aparece aquí cuando un paso se encargue o se anote en la nota del plan." }),

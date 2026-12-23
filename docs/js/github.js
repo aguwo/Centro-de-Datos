@@ -17,9 +17,10 @@ export function loQueToca(archivos) {
   };
 }
 
-// guardado: lo que ya se sabía de ese PR; pide(url) → json. Devuelve lo nuevo, o lo guardado si GitHub no contesta.
+// guardado: lo que ya se sabía de ese PR; pide(url) → json. Devuelve lo nuevo; si GitHub no contesta, lo guardado marcado
+// como viejo. error.cupo: se acabaron las consultas de la hora.
 export async function mirarPr(n, guardado, pide, ahora = Date.now()) {
-  if (guardado?.final || (guardado && ahora - guardado.visto < VIGENCIA)) return guardado;
+  if (guardado?.final || (guardado && !guardado.viejo && ahora - guardado.visto < VIGENCIA)) return guardado;
   try {
     const pr = await pide(`${API}/pulls/${n}`);
     const estado = pr.merged_at ? "unido" : pr.state === "open" ? "abierto" : "cerrado";
@@ -27,38 +28,51 @@ export async function mirarPr(n, guardado, pide, ahora = Date.now()) {
     if (estado !== "abierto" && (sql === null || ia === null)) ({ sql, ia } = loQueToca(await pide(`${API}/pulls/${n}/files?per_page=100`)));
     let publicado = false;
     if (estado === "unido") {
-      publicado = null;
       const [dep] = await pide(`${API}/deployments?sha=${encodeURIComponent(pr.merge_commit_sha)}&environment=github-pages`);
-      if (dep) publicado = (await pide(`${API}/deployments/${Number(dep.id)}/statuses`)).some((s) => s.state === "success");
-      // Otro merge pudo adelantarse a publicar: si no hay despliegue propio, se compara con el último que salió bien.
-      else publicado = await despuesPublicado(pr.merged_at, pide);
+      // Sin despliegue propio que haya salido bien (Pages lo cancela si entra otro merge encima), se mira uno posterior.
+      publicado = (dep && await salioBien(dep.id, pide)) || await despuesPublicado(pr.merged_at, pide);
     }
     return { estado, sql, ia, publicado, visto: ahora, final: estado === "unido" && publicado === true && sql !== null };
-  } catch {
-    return guardado ?? { visto: 0 };
+  } catch (e) {
+    return { ...(guardado ?? { visto: 0 }), viejo: true, ...(e?.cupo && { cupo: true }) };
   }
 }
+const salioBien = async (id, pide) => (await pide(`${API}/deployments/${Number(id)}/statuses`)).some((s) => s.state === "success");
 async function despuesPublicado(unido, pide) {
   const [ultimo] = await pide(`${API}/deployments?environment=github-pages&per_page=1`);
   if (!ultimo || !(Date.parse(ultimo.created_at) > Date.parse(unido))) return false;
-  return (await pide(`${API}/deployments/${Number(ultimo.id)}/statuses`)).some((s) => s.state === "success") ? true : null;
+  return (await salioBien(ultimo.id, pide)) ? true : null;
+}
+
+// Map número → estado, para todos los pedidos: de a uno y a lo más 12 consultados. Si GitHub dice que se acabó la cuota, no se
+// le pide nada más durante un cuarto de hora.
+const PAUSA = 15 * 60e3;
+export async function mirarTodos(numeros, guardados, pide, ahora = Date.now()) {
+  const van = new Map();
+  let consultados = 0;
+  for (const n of numeros.filter((x) => Number.isInteger(x) && x > 0)) {
+    const g = guardados[n];
+    const enPausa = ahora - (guardados.pausa ?? 0) < PAUSA;
+    if (!g?.final && (enPausa || consultados >= 12)) { van.set(n, { ...(g ?? { visto: 0 }), ...((enPausa || !g) && { viejo: true }) }); continue; }
+    const p = await mirarPr(n, g, pide, ahora);
+    if (p !== g) consultados++;
+    if (p.cupo) guardados.pausa = ahora;
+    van.set(n, p);
+    if (p.estado && !p.viejo) guardados[n] = p;
+  }
+  return van;
 }
 
 const leer = () => { try { return JSON.parse(localStorage.getItem(GUARDADOS)) ?? {}; } catch { return {}; } };
 const pedir = async (url) => {
   const r = await fetch(url, { headers: { Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(15_000) });
-  if (!r.ok) throw new Error(`GitHub ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(`GitHub ${r.status}`), { cupo: r.status === 403 || r.status === 429 });
   return r.json();
 };
-// Map número → estado. De a uno, para no gastar la cuota si GitHub empieza a negarse.
 export async function mirarPrs(numeros) {
-  const guardados = leer(), van = new Map();
-  for (const n of numeros.filter((x) => Number.isInteger(x) && x > 0).slice(0, 12)) {
-    const p = await mirarPr(n, guardados[n], pedir);
-    van.set(n, p);
-    if (p.estado) guardados[n] = p;
-  }
-  try { localStorage.setItem(GUARDADOS, JSON.stringify(Object.fromEntries(Object.entries(guardados).slice(-60)))); } catch { /* sin almacenamiento */ }
+  const guardados = leer(), van = await mirarTodos(numeros, guardados, pedir);
+  const { pausa, ...prs } = guardados;
+  try { localStorage.setItem(GUARDADOS, JSON.stringify({ ...Object.fromEntries(Object.entries(prs).slice(-60)), ...(pausa && { pausa }) })); } catch { /* sin almacenamiento */ }
   return van;
 }
-export const prsGuardados = () => new Map(Object.entries(leer()).map(([n, p]) => [Number(n), p]));
+export const prsGuardados = () => new Map(Object.entries(leer()).filter(([n]) => n !== "pausa").map(([n, p]) => [Number(n), p]));

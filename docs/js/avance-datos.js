@@ -39,7 +39,7 @@ export function leerAvance(contenido) {
 }
 
 // ¿A qué paso (índice) va esto? Primero por el texto (el número cambia si el plan se reordena); el número, solo si el texto no
-// calza con ningún paso y es el único dato. null: del plan, pero sin paso.
+// calza con ningún paso. null: del plan, pero sin paso.
 export function pasoDe(pasos, { texto, numero }) {
   const k = clave(texto ?? "");
   if (k) {
@@ -67,8 +67,9 @@ export function repartir(planId, pasos, avance, encargos) {
     // 3) es un reintento
     const viejo = porId.get(e.reintentoDe);
     if (viejo && !vistos.has(viejo.id)) return lugar(viejo, vistos);
-    // 4) la nota nombra su sesión (una sesión puede servir para varios temas: solo si la nombra una sola línea)
-    const lineas = avance.filter((f) => f.sesiones.includes(e.sesion));
+    // 4) la nota nombra su sesión, para los de antes. Una sesión sirve para varios temas: solo en líneas sin id de encargo, y
+    // si la nombra una sola.
+    const lineas = avance.filter((f) => !f.encargos.length && f.sesiones.includes(e.sesion));
     return lineas.length === 1 ? { indice: pasoDe(pasos, lineas[0]) } : null;
   };
   for (const e of encargos) {
@@ -140,9 +141,12 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
     const filas = avance.filter((f) => pasoDe(pasos, f) === i), suyos = porPaso[i];
     const numeros = [...new Set(filas.flatMap((f) => f.prs))];
     const ultimoDe = (k) => filas.map((f) => f[k]).filter(Boolean).at(-1) ?? null;
-    const fila = { prs: numeros.map((n) => ({ n, ...prs.get(n) })), sql: ultimoDe("sql"), ia: ultimoDe("ia"), terminado: filas.some((f) => f.terminado) };
+    // Uno cerrado sin unir y reemplazado por otro no cuenta.
+    const todosPrs = numeros.map((n) => ({ n, ...prs.get(n) })), vivos = todosPrs.filter((x) => x.estado !== "cerrado");
+    const fila = { prs: vivos.length ? vivos : todosPrs, sql: ultimoDe("sql"), ia: ultimoDe("ia"), terminado: filas.some((f) => f.terminado) };
     const reqs = requisitos(fila), pendiente = toca(i + 1, suyos, reqs, fila, ahora);
-    const completo = fila.terminado ? !reqs.some((r) => r.estado === "falta") : reqs.length > 0 && reqs.every((r) => r.estado === "hecho" || r.estado === "nohace");
+    // Sin PR de la web no hay cómo comprobarlo: solo termina si la nota lo dice.
+    const completo = fila.terminado ? !reqs.some((r) => r.estado === "falta") : fila.prs.length > 0 && reqs.every((r) => r.estado === "hecho" || r.estado === "nohace");
     const ultimo = suyos[0];
     const estado = suyos.some((e) => e.estado === "curso") ? "curso"
       : pendiente && pendiente.tipo !== "reintentar" ? "toca"

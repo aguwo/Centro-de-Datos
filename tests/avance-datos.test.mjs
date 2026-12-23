@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { leerAvance, pasoDe, repartir, requisitos, avanceDe } from "../docs/js/avance-datos.js";
 import { leerPlan } from "../docs/js/plan-datos.js";
 import { encargosDe, renuevaEn } from "../docs/js/encargos-datos.js";
-import { loQueToca, mirarPr } from "../docs/js/github.js";
+import { loQueToca, mirarPr, mirarTodos } from "../docs/js/github.js";
 
 const PLAN = "11111111-1111-1111-1111-111111111111";
 const E1 = "aaaaaaaa-0000-0000-0000-000000000001", E2 = "aaaaaaaa-0000-0000-0000-000000000002";
@@ -117,5 +117,31 @@ test("estado de un PR: unido y publicado queda guardado; si GitHub falla, se con
   assert.deepEqual([p.estado, p.publicado, p.final], ["unido", true, true]);
   const falla = async () => { throw new Error("403"); };
   assert.equal(await mirarPr(7, p, falla, 9e9), p);
-  assert.deepEqual(await mirarPr(8, undefined, falla), { visto: 0 });
+  assert.deepEqual(await mirarPr(8, undefined, falla), { visto: 0, viejo: true });
+});
+
+test("sin cuota de GitHub se deja de preguntar y lo sabido queda marcado como viejo", async () => {
+  let veces = 0;
+  const falla = async () => { veces++; throw Object.assign(new Error("403"), { cupo: true }); };
+  const guardados = { 9: { estado: "abierto", visto: 0 } };
+  const van = await mirarTodos([8, 9], guardados, falla, 1e9);
+  assert.equal(veces, 1);
+  assert.deepEqual([van.get(9).estado, van.get(9).viejo], ["abierto", true]);
+  await mirarTodos([8, 9], guardados, falla, 1e9 + 60e3);
+  assert.equal(veces, 1);
+});
+
+test("un merge cuyo despliegue se canceló cuenta como publicado si salió uno posterior", async () => {
+  const pide = async (url) => (url.includes("/files") ? [] : url.includes("/1/statuses") ? [{ state: "failure" }] : url.includes("/statuses") ? [{ state: "success" }]
+    : url.includes("?sha=") ? [{ id: 1 }] : url.includes("/deployments?") ? [{ id: 2, created_at: "2026-12-02T00:00:00Z" }] : { merged_at: "2026-12-01T00:00:00Z", state: "closed" });
+  assert.equal((await mirarPr(7, undefined, pide, 1000)).publicado, true);
+});
+
+test("una sesión reutilizada no arrastra encargos ajenos, un PR reemplazado no bloquea y sin PR solo cierra la nota", () => {
+  const ajeno = { id: E2, estado: "curso", sesion: "a.b" };
+  assert.notEqual(de(`- Paso 1: ${PASOS[0]} | sesión: a.b | encargo: ${E1}`, [ajeno]).pasos[0].estado, "curso");
+  const prs = new Map([[300, { estado: "cerrado", sql: false, ia: false, publicado: false }], [310, unido]]);
+  assert.equal(de("- Paso 1: x | PR #300 y #310", [], prs).pasos[0].estado, "listo");
+  assert.notEqual(de("- Paso 1: x | base de datos: hecho").pasos[0].estado, "listo");
+  assert.equal(de("- Paso 1: x | base de datos: hecho | estado: terminado").pasos[0].estado, "listo");
 });
