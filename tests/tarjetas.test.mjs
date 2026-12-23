@@ -131,3 +131,19 @@ test("modo plan: manda la última respuesta que lo dice, aunque después lleguen
   assert.equal(enModoPlan(activo), true);
   assert.equal(enModoPlan([...activo, ella("f", 5, { plan: false })]), false);
 });
+
+test("paso 308: en curso lleva su sesión; si no se pudo, el motivo, el encargo entero y Reintentar", () => {
+  const sesion_claude = { enlace: "https://claude.ai/code/session_01Abc", cuantas: 30, subs: [{ nombre: "Revisar", tipo: "dwight", estado: "listo", desde: hace(9) }] };
+  const filas = [ella("p", 50, { encargo: E }), tu("s", 45), ella("m", 40, { encargado: "e1", encargo_info: info, sesion_claude })];
+  let t = ver("p", filas);
+  assert.deepEqual([t.estado, t.enlace, t.subs.length, t.cuantas, t.reintentar], ["curso", sesion_claude.enlace, 1, 30, undefined]);
+  filas.push(ella("r", 5, { encargo_listo: "e1", ok: false, encargo_info: info }, "Claude Code no pudo.\n\nYou've hit your 5-hour limit · resets 9:20pm (America/Santiago)"));
+  t = ver("r", filas);
+  assert.deepEqual([t.estado, t.resumen, t.reintentar, t.enlace], ["fallo", "Se acabó tu cupo de 5 horas de Claude. Se renueva a las 21:20.", "e1", sesion_claude.enlace]);
+  assert.deepEqual(t.detalles.map((d) => d.nombre), ["Resultado completo", "Encargo completo"]);
+  assert.deepEqual([ver("p", filas).enlace, ver("p", filas).reintentar], [sesion_claude.enlace, undefined]);
+  filas.push(ella("n", 1, { encargado: "e2", reintento_de: "e1", encargo_info: info }));
+  t = ver("r", filas);
+  assert.equal(t.reintentar, undefined);
+  assert.match(t.nota, /Ya lo reintentaste/);
+});

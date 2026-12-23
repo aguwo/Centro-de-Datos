@@ -4,18 +4,23 @@
 import { db, el, $ } from "./base.js";
 import { pestana } from "./lados.js"; // paso 289
 import { dibujarTarjeta, olvidarTarjetas } from "./tarjetas.js"; // paso 290
-import { tituloDeEncargo, resumenDeEncargo } from "./tarjetas-datos.js";
+import { tituloDeEncargo, resumenDeEncargo, sesionDeEncargo } from "./tarjetas-datos.js";
 import { encargosDe, tituloDe, cuando, activo, ESTADOS, CLAVES } from "./encargos-datos.js";
 
 const FILAS = 40; // envío + resultado: unos 20 encargos
 const VISIBLES = 10;
 const filas = new Map(); // aparte de las del chat: son más viejas y le correrían su «Ver mensajes anteriores»
+const pidiendo = new Set(); // paso 308: los que acabas de tocar en «Reintentar»; los suelta la respuesta de Martita
 let falla = "", firma = "", vence = null;
 
 export function recibirEncargos(nuevas) {
-  for (const f of nuevas) if (CLAVES.some((k) => f.datos?.[k])) filas.set(f.id, f);
+  for (const f of nuevas) {
+    if (CLAVES.some((k) => f.datos?.[k])) filas.set(f.id, f);
+    const id = f.autor === "agustin" && f.datos?.reintentar;
+    if (id) pidiendo[["pendiente", "procesando"].includes(f.estado) && Date.now() - Date.parse(f.creado) < 10 * 60e3 ? "add" : "delete"](id);
+  }
 }
-export const encargosVistos = () => encargosDe(filas.values(), null); // para las tarjetas del chat
+export const encargosVistos = () => encargosDe(filas.values(), null, undefined, pidiendo); // para las tarjetas del chat
 export const quitarEncargo = (id) => filas.delete(id);
 export async function traerEncargos(vigente) {
   const { data, error } = await db.from("martita_mensajes").select("id, texto, datos, creado")
@@ -25,7 +30,7 @@ export async function traerEncargos(vigente) {
   if (data) recibirEncargos(data);
 }
 export function olvidarEncargos() {
-  filas.clear(); olvidarTarjetas();
+  filas.clear(); pidiendo.clear(); olvidarTarjetas();
   clearTimeout(vence);
   falla = firma = "";
   const caja = $("chat-encargos");
@@ -33,34 +38,34 @@ export function olvidarEncargos() {
 }
 
 // bloques: cómo dibuja martita.js un texto de Martita (con textContent, nunca como HTML).
-export function dibujarEncargos(ultimo, bloques) {
+export function dibujarEncargos(ultimo, bloques, reintentar) {
   const caja = $("chat-encargos");
   if (!caja) return;
-  const lista = encargosDe(filas.values(), ultimo).slice(0, VISIBLES);
+  const lista = encargosDe(filas.values(), ultimo, undefined, pidiendo).slice(0, VISIBLES);
   pestana("chat-encargos", { hay: lista.length > 0 || !!falla, n: lista.filter(activo).length, texto: tituloDe(lista),
     tono: falla ? "alerta" : lista[0]?.estado === "espera" ? "aviso" : "acento" });
   // El que espera tu «sí» hablado vale segundos: al vencer se saca solo, sin esperar el repaso de cada minuto.
   clearTimeout(vence);
-  if (lista[0]?.voz) vence = setTimeout(() => dibujarEncargos(ultimo, bloques), lista[0].vence - Date.now() + 50);
+  if (lista[0]?.voz) vence = setTimeout(() => dibujarEncargos(ultimo, bloques, reintentar), lista[0].vence - Date.now() + 50);
   // Se rehace solo si algo cambió (si no, solo los «hace 5 min»): así no se pierde lo que abriste, marcaste o leías.
-  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.texto])]);
+  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.texto, e.enlace, e.subs, e.cuantas, e.reintento])]);
   if (ahora === firma) return caja.querySelectorAll("time").forEach((t) => { t.textContent = cuando(t.dateTime); });
   firma = ahora;
   const arriba = caja.scrollTop;
   const foco = caja.contains(document.activeElement) ? document.activeElement.closest("li")?.dataset.id : null;
   caja.replaceChildren(el("h3", { textContent: tituloDe(lista) }),
     falla ? el("p", { className: "chat-error", role: "alert", textContent: falla }) : "",
-    el("ul", {}, ...lista.map((e) => fila(e, bloques))));
+    el("ul", {}, ...lista.map((e) => fila(e, bloques, reintentar))));
   caja.scrollTop = arriba;
   if (foco) caja.querySelector(`li[data-id="${CSS.escape(foco)}"]`)?.querySelector("summary")?.focus({ preventScroll: true });
 }
 // La misma tarjeta del chat (tarjetas.js), con lo que se pidió y el resultado en un solo lugar.
-function fila(e, bloques) {
+function fila(e, bloques, reintentar) {
   const li = el("li", {}, dibujarTarjeta({
-    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, ...ESTADOS[e.estado], estado: e.estado, resumen: resumenDeEncargo(e),
+    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, ...ESTADOS[e.estado], estado: e.estado, resumen: e.motivo || resumenDeEncargo(e), ...sesionDeEncargo(e),
     detalles: [e.resultado && { nombre: "Resultado", texto: e.resultado, formato: true }, e.texto && { nombre: "Encargo completo", texto: e.texto }].filter(Boolean),
-    nota: e.estado !== "espera" ? "" : e.voz ? "Dile «sí» o «no» en voz alta." : "Contéstale en el chat.",
-  }, { clave: `lado:${e.id}`, bloques, hora: el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) }));
+    nota: e.estado !== "espera" ? sesionDeEncargo(e).nota : e.voz ? "Dile «sí» o «no» en voz alta." : "Contéstale en el chat.",
+  }, { clave: `lado:${e.id}`, bloques, reintentar, hora: el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) }));
   li.dataset.id = e.id;
   return li;
 }

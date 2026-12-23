@@ -3,7 +3,7 @@
 // Encargos. Un encargo tiene UNA tarjeta de propuesta que va cambiando de estado, y otra con su resultado al terminar.
 // Funciones puras, con pruebas (tests/tarjetas.test.mjs); las dibuja tarjetas.js.
 import { botonesDe } from "./aprobar.js";
-import { ESTADOS, limpio } from "./encargos-datos.js";
+import { ESTADOS, limpio, activo as activoEncargo } from "./encargos-datos.js";
 
 const corto = (t, max) => {
   const x = String(t ?? "").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim();
@@ -21,6 +21,13 @@ export const resumenDeEncargo = (e) => e.resumen || corto(e.texto, 160) || "No q
 export function resumenDeResultado(texto) {
   const t = String(texto ?? "").trim(), resumen = corto(t.split(/\n\s*\n|\n(?=\s*[-*•\d])/)[0], 220);
   return { resumen, hayMas: corto(t, Infinity) !== resumen };
+}
+
+// Paso 308: lo que lleva la tarjeta de un encargo mandado: el enlace a su sesión de Claude, sus sub sesiones y «Reintentar».
+export function sesionDeEncargo(e) {
+  const nota = e.reintento === "hecho" ? "Ya lo reintentaste: mira el más nuevo." : "";
+  return { ...(e.enlace && { enlace: e.enlace }), ...(e.subs?.length && { subs: e.subs, cuantas: Math.max(e.cuantas, e.subs.length) }),
+    ...(["si", "pidiendo"].includes(e.reintento) && { reintentar: e.id, pidiendo: e.reintento === "pidiendo" }), ...(nota && { nota }) };
 }
 
 // Lo que se propuso en un mensaje, venga del chat o de la voz, con la misma forma.
@@ -69,6 +76,7 @@ export function tarjetaDe(f, filas, encargos = [], ahora = Date.now()) {
   return {
     tipo: "encargo", titulo: tituloDeEncargo(p), sesion: p.sesion, sigue: p.sigue, ...ENCARGOS[estado], estado, resumen: resumenDeEncargo(p),
     detalles: [{ nombre: "Encargo completo", texto: p.texto }],
+    ...(mandado && (activoEncargo(mandado) || mandado.estado === "perdido" ? sesionDeEncargo(mandado) : mandado.enlace && { enlace: mandado.enlace })), // terminado, lo demás va en su resultado
     ...(estado === "espera" && (p.voz ? { nota: "Dile «sí» o «no» en voz alta." } : { botones: botonesDe(activo, ahora)?.botones, propuesta: activo.id, ...conBoton(filas, activo) })),
   };
 }
@@ -84,8 +92,9 @@ function contestando(filas, suya, ahora) {
 function resultado(f, encargos) {
   const d = f.datos, e = encargos.find((x) => x.id === d.encargo_listo) ?? {}, texto = limpio(f.texto), { resumen, hayMas } = resumenDeResultado(texto);
   const estado = e.estado === "fallo" || d.ok === false ? "fallo" : "listo";
-  return { tipo: "encargo", titulo: tituloDeEncargo({ ...d.encargo_info, ...(e.titulo && { titulo: e.titulo }) }), sesion: d.encargo_info?.sesion ?? "", ...ENCARGOS[estado], estado, resumen,
-    detalles: hayMas ? [{ nombre: "Resultado completo", texto, formato: true }] : [] };
+  return { tipo: "encargo", titulo: tituloDeEncargo({ ...d.encargo_info, ...(e.titulo && { titulo: e.titulo }) }), sesion: d.encargo_info?.sesion ?? "", ...ENCARGOS[estado], estado, resumen: e.motivo || resumen,
+    detalles: [...(hayMas || e.motivo ? [{ nombre: "Resultado completo", texto, formato: true }] : []),
+      ...(e.reintento && e.texto ? [{ nombre: "Encargo completo", texto: e.texto }] : [])], ...sesionDeEncargo(e) };
 }
 
 // ---------- Comandos en el servidor ----------

@@ -103,7 +103,7 @@ function esperando() {
 }
 
 // Paso 287: los encargos a Claude Code, en su pestaña lateral (encargos.js, lados.js).
-const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ultimoDeLaCharla(ordenados()), bloques); };
+const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ultimoDeLaCharla(ordenados()), bloques, reintentarEncargo); };
 const refrescarEncargos = () => traerEncargos(() => C.conectado).then(() => { if (abierto()) { pintarEncargos(); dibujarMensajes(); } });
 
 // Lo que llega (de la base, del tiempo real o de lo que acabas de escribir) se junta por id.
@@ -208,15 +208,17 @@ function marcarVisto(siempre) {
 // ---------- Escribir ----------
 // propuesta: el id del mensaje que contesta un botón (paso 290): con varios encargos a la vez, el aviso de otro puede haber
 // quedado en medio, y así el «sí» llega a la que tocaste.
-async function enviar(texto, propuesta) {
+async function enviar(texto, propuesta, reintentar) {
   texto = texto.trim();
   if (!texto) return;
-  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...(propuesta && { datos: { propuesta } }) };
+  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }) } }) };
   recibir([{ datos: {}, ...fila, estado: "pendiente", error: null, responde_a: null, creado: new Date().toISOString(), local: true }]);
   bajar(true);
   const { error } = await db.from("martita_mensajes").insert(fila);
   if (error) recibir([{ id: fila.id, estado: "error", error: `No se envió: ${error.message}`, local: true }]);
 }
+// Paso 308: «Reintentar» en un encargo que no se pudo. Va solo cuál; lo que se manda es lo que ya aprobaste.
+const reintentarEncargo = (id) => enviar("Reintentar", null, id);
 // Reintentar: el que falló se borra (era tuyo) y se manda de nuevo, así la conversación queda limpia.
 async function reintentar(f) {
   C.filas.delete(f.id);
@@ -225,7 +227,7 @@ async function reintentar(f) {
     const { error } = await db.from("martita_mensajes").delete().eq("id", f.id);
     if (error) { avisar(`No pude reintentar: ${error.message}`); return traer(); }
   }
-  enviar(f.texto, f.datos?.propuesta);
+  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar);
 }
 
 // ---------- El cajón ----------
@@ -428,7 +430,7 @@ const firma = (f, t) => [f.estado, f.texto, f.error, f.local, f.canal, f.datos?.
 
 function mensaje(f, t) {
   const suyo = f.autor === "martita";
-  const burbuja = t?.titulo ? dibujarTarjeta(t, { clave: f.id, bloques, enviar }) : el("div", { className: "burbuja" });
+  const burbuja = t?.titulo ? dibujarTarjeta(t, { clave: f.id, bloques, enviar, reintentar: reintentarEncargo }) : el("div", { className: "burbuja" });
   if (t?.titulo) { /* la tarjeta ya lo dice todo */ }
   else if (suyo) burbuja.append(...bloques(t?.texto ?? f.texto));
   else burbuja.textContent = f.texto; // lo tuyo, tal cual lo escribiste
