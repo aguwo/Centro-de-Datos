@@ -38,7 +38,7 @@ export function crearVozVivo({ abrirSocket, parlante, version = "", alCambiar = 
     cortar() { callar(); cambiar({ dijo: "", encargo: null }); },
     oi(m) { cambiar({ oi: m.texto, dijo: "" }); },
     dijo(m) { cambiar({ dijo: m.texto }); },
-    encargo(m) { cambiar({ encargo: m.encargo ? { texto: m.encargo, hasta: ahora() + m.ms, vigencia: m.vigencia } : null }); },
+    encargo(m) { cambiar({ encargo: m.encargo ? { texto: m.encargo, unir: Number.isInteger(m.unir), hasta: ahora() + m.ms, vigencia: m.vigencia } : null }); },
     error(m) { cambiar({ problema: m.texto }); },
   };
   function alMensaje({ data }) {

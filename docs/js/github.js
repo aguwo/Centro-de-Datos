@@ -69,6 +69,13 @@ const pedir = async (url) => {
   if (!r.ok) throw Object.assign(new Error(`GitHub ${r.status}`), { cupo: r.status === 403 || r.status === 429 });
   return r.json();
 };
+// Paso 320: Martita avisó que lo unió. Se anota ya, y lo demás (publicado, SQL) se vuelve a mirar en la próxima vuelta. true: no se sabía.
+export function anotarUnido(n) {
+  const g = leer(), p = g[n];
+  if (p?.estado === "unido") return false;
+  try { localStorage.setItem(GUARDADOS, JSON.stringify({ ...g, [n]: { sql: p?.sql ?? null, ia: p?.ia ?? null, estado: "unido", publicado: null, visto: 0, final: false } })); } catch { /* sin almacenamiento */ }
+  return true;
+}
 export async function mirarPrs(numeros) {
   const guardados = leer(), van = await mirarTodos(numeros, guardados, pedir);
   const { pausa, ...prs } = guardados;

@@ -41,7 +41,8 @@ export function olvidarEncargos() {
 }
 
 // bloques: cómo dibuja martita.js un texto de Martita (con textContent, nunca como HTML).
-export function dibujarEncargos(ultimo, bloques, reintentar) {
+// unidos: los PR que ya se unieron (paso 320); unir(n): pide la tarjeta de ese PR.
+export function dibujarEncargos(ultimo, bloques, reintentar, unidos = new Set(), unir = null) {
   const caja = $("chat-encargos");
   if (!caja) return;
   const lista = encargosDe(filas.values(), ultimo, undefined, pidiendo()).slice(0, VISIBLES);
@@ -49,26 +50,26 @@ export function dibujarEncargos(ultimo, bloques, reintentar) {
     tono: falla ? "alerta" : lista[0]?.estado === "espera" ? "aviso" : "acento" });
   // El que espera tu «sí» hablado vale segundos: al vencer se saca solo, sin esperar el repaso de cada minuto.
   clearTimeout(vence);
-  if (lista[0]?.voz) vence = setTimeout(() => dibujarEncargos(ultimo, bloques, reintentar), lista[0].vence - Date.now() + 50);
+  if (lista[0]?.voz) vence = setTimeout(() => dibujarEncargos(ultimo, bloques, reintentar, unidos, unir), lista[0].vence - Date.now() + 50);
   // Se rehace solo si algo cambió (si no, solo los «hace 5 min»): así no se pierde lo que abriste, marcaste o leías.
-  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.texto, e.enlace, e.subs, e.cuantas, e.reintento])]);
+  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.texto, e.enlace, e.subs, e.cuantas, e.reintento, (e.prs ?? []).filter((n) => !unidos.has(n))])]);
   if (ahora === firma) return caja.querySelectorAll("time").forEach((t) => { t.textContent = cuando(t.dateTime); });
   firma = ahora;
   const arriba = caja.scrollTop;
   const foco = caja.contains(document.activeElement) ? document.activeElement.closest("li")?.dataset.id : null;
   caja.replaceChildren(el("h3", { textContent: tituloDe(lista) }),
     falla ? el("p", { className: "chat-error", role: "alert", textContent: falla }) : "",
-    el("ul", {}, ...lista.map((e) => fila(e, bloques, reintentar))));
+    el("ul", {}, ...lista.map((e) => fila(e, bloques, reintentar, unidos, unir))));
   caja.scrollTop = arriba;
   if (foco) caja.querySelector(`li[data-id="${CSS.escape(foco)}"]`)?.querySelector("summary")?.focus({ preventScroll: true });
 }
 // La misma tarjeta del chat (tarjetas.js), con lo que se pidió y el resultado en un solo lugar.
-function fila(e, bloques, reintentar) {
+function fila(e, bloques, reintentar, unidos, unir) {
   const li = el("li", {}, dibujarTarjeta({
-    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, modelo: modeloDeEncargo(e), ...ESTADOS[e.estado], estado: e.estado, resumen: e.motivo || resumenDeEncargo(e), ...sesionDeEncargo(e),
+    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, modelo: modeloDeEncargo(e), ...ESTADOS[e.estado], estado: e.estado, resumen: e.motivo || resumenDeEncargo(e), ...sesionDeEncargo(e), porUnir: (e.prs ?? []).filter((n) => !unidos.has(n)),
     detalles: [e.resultado && { nombre: "Resultado", texto: e.resultado, formato: true }, e.texto && { nombre: "Encargo completo", texto: e.texto }].filter(Boolean),
     nota: e.estado !== "espera" ? sesionDeEncargo(e).nota : e.voz ? "Dile «sí» o «no» en voz alta." : "Contéstale en el chat.",
-  }, { clave: `lado:${e.id}`, bloques, reintentar, hora: el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) }));
+  }, { clave: `lado:${e.id}`, bloques, reintentar, unir, hora: el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) }));
   li.dataset.id = e.id;
   return li;
 }

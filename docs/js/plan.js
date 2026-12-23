@@ -31,7 +31,7 @@ const P = {
   turno: null,         // el último mensaje de Agustín
   ocupado: true,       // hay una tarjeta o una respuesta pendiente: sin botones de un toque
   encargo: false,      // hay un encargo esperando su «sí»
-  enviar: null, bajar: null, comenzar: null,
+  enviar: null, bajar: null, comenzar: null, unir: null,
   estaba: false,       // ¿estaba activo el modo la última vez?
   pedido: 0,           // para botar lecturas atrasadas
   falla: false,
@@ -59,11 +59,11 @@ function guardarVista(v) {
 }
 
 // ---------- Lo que llega de la conversación ----------
-export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenzar = null, ultimo = null, reintentar = null, pidiendo = new Set() }) {
+export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenzar = null, unir = null, ultimo = null, reintentar = null, pidiendo = new Set() }) {
   Object.assign(P, { chat: filas.filter((f) => CLAVES.some((k) => f.datos?.[k])), ultimo, reintentar, pidiendo });
   const ultima = filas.findLast((f) => f.autor === "martita");
   P.turno = filas.findLast((f) => f.autor !== "martita")?.id ?? null;
-  Object.assign(P, { ocupado, encargo, enviar, bajar, comenzar });
+  Object.assign(P, { ocupado, encargo, enviar, bajar, comenzar, unir });
   const antes = P.plan, curso = planDe(filas);
   if (curso) P.mirando = null;
   else if (antes?.activo) {
@@ -270,6 +270,7 @@ const VER = {
     if (!plan.pasos.length) return vacio("Todavía no hay pasos.");
     if (!avance) return vacio("Abriendo…");
     return dibujarAvance(avance, { nombre, ocupado: P.ocupado, abiertos: P.abiertos, alChat, enviar: (t) => { P.ocupado = true; P.enviar(t); }, reintentar: P.reintentar,
+      unir: P.unir && unirPr,
       comenzar: P.comenzar && ((n) => comenzarPaso(P.plan.nota, n)),
       nuevo: (li, texto) => conNuevo(li, `paso ${clave(texto)}`) });
   },
@@ -314,6 +315,15 @@ function comenzarPaso({ id, titulo }, n) {
   P.comenzar({ plan: id, paso: n }, `Comenzar el paso ${n} del plan «${nombreDe(titulo)}»`);
   alChat();
 }
+// Paso 320: «Unir». Lleva al chat, donde sale la tarjeta de ese PR y espera tu «sí».
+function unirPr(n) {
+  if (P.ocupado || !P.unir) return;
+  P.ocupado = true;
+  P.unir(n);
+  alChat();
+}
+// Se unió un PR (lo avisó Martita): el avance abierto se mira de nuevo.
+export function volverAMirarPrs() { if (P.plan?.nota?.id && P.avance?.nota === P.plan.nota.id) leerAvanceDe(P.plan.nota.id); }
 const alChat = () => { cerrarLado(); P.bajar?.(); };
 
 function pintar() {

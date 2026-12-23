@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 319, desde el 8 de diciembre de 2026.
+Pasos 242 a 320, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.78 · 23 de diciembre de 2026 · Unir un PR sin salir de la web
+
+- Botón «Unir el PR #N» en el paso de un plan que espera un PR y en el aviso del encargo que lo dejó. El toque no une: Martita contesta con una tarjeta que dice qué cambia, si pasaron las pruebas (según Claude Code, porque GitHub no las corre) y qué queda después, y se une con tu «sí».
+- También se le puede pedir por el chat («une el 325») o hablando; por voz se confirma con «únelo», un «sí» no basta. Por Instagram no se une.
+- Se une solo la versión que mostró la tarjeta: si el PR cambió, choca o ya no está abierto, no se une y dice por qué. La base de datos y el conector van aparte, y la tarjeta avisa si hacen falta.
+- Al unirse, el plan se pone al día en el momento.
 
 ### v0.13.77 · 23 de diciembre de 2026 · Cada paso con su hito, y un botón para comenzar
 

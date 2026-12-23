@@ -159,3 +159,34 @@ test("el modelo con que trabaja se ve al proponer (chat y voz), mandado y termin
     assert.equal(encargosDe(filas, null, ahora)[0].modelo, modelo);
   }
 });
+
+// ---------- Unir un PR (paso 320) ----------
+const U = { id: "u1", pr: 325, titulo: "Paso 320 · Unir", cambia: "Un botón.", pruebas: "si", pendientes: ["aplicar la base de datos"], despues: "" };
+test("PR: la tarjeta dice qué cambia, las pruebas y lo que queda, y se contesta con sus botones", () => {
+  const t = ver("p", [ella("p", 5, { unir: U })]);
+  assert.equal(t.estado, "espera"); assert.equal(t.titulo, "Unir el PR #325"); assert.equal(t.propuesta, "p"); assert.deepEqual(t.botones.map((b) => b.manda), ["Sí", "No"]);
+  assert.deepEqual(t.datos.map((d) => d[0]), ["Qué cambia", "Pruebas", "Queda después"]);
+  assert.match(t.datos[1][1], /según Claude Code/); assert.match(t.datos[2][1], /Aplicar la base de datos\. Este botón no lo hace/);
+  for (const pruebas of ["nosabe", undefined, "<b>sí</b>"]) assert.match(ver("p", [ella("p", 5, { unir: { ...U, pruebas } })]).datos[1][1], /No consta/);
+});
+test("PR: espera, un momento, unido; o no se unió; vencida; y la vieja manda a la nueva", () => {
+  const p = ella("p", 60, { unir: U }), est = (...mas) => ver("p", [p, ...mas]).estado;
+  assert.equal(est(tu("s", 5, "Sí", "procesando")), "contestando");
+  assert.equal(est(tu("s", 5), ella("r", 1, { unido: 325, unir_id: "u1" })), "listo");
+  assert.equal(est(ella("r", 1, { unir_fallo: "u1" })), "fallo"); assert.equal(est(ella("r", 1, { unir_cancelado: "u1" })), "cancelado");
+  assert.equal(est(ella("r", 1, { unir: { ...U, id: "u2" } })), "repetida"); assert.equal(est(ella("r", 1, {})), "no");
+  assert.equal(ver("v", [ella("v", 11 * 60, { unir: U })]).botones, undefined);
+  assert.equal(venceA(p, ahora), Date.parse(p.creado) + 10 * 60e3);
+});
+test("PR hablado: se confirma con «únelo», sin botones", () => {
+  const f = ella("v", 5, { unir_voz: { ...U, vence: ahora + 30e3 } }), t = ver("v", [f]);
+  assert.equal(t.estado, "espera"); assert.equal(t.botones, undefined); assert.match(t.nota, /únelo/); assert.equal(venceA(f, ahora), ahora + 30e3);
+  assert.equal(venceA(f, ahora + 31e3), null);
+});
+test("el aviso de un encargo ofrece unir los PR que dejó, hasta que se unen", () => {
+  const a = ella("a", 60, { encargo_listo: "e9", ok: true, prs: [325, "7", -1, 326], encargo_info: info }, "Claude Code terminó.\n\nListo.");
+  assert.deepEqual(ver("a", [a]).porUnir, [325, 326]);
+  assert.deepEqual(ver("a", [a, ella("r", 1, { unido: 325, unir_id: "u1" })]).porUnir, [326]);
+  assert.deepEqual(ver("a", [a, { ...tu("s", 1), datos: { unido: 325 } }]).porUnir, [325, 326]); // solo lo dice Martita
+  assert.deepEqual(encargosDe([a], null, ahora)[0].prs, [325, 326]);
+});

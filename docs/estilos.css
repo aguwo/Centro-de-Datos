@@ -642,6 +642,10 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .tarjeta-cuerpo li { display: list-item; padding: 0; border-radius: 0; background: none; animation: none; }
 .tarjeta-cuerpo pre { margin: 0; padding: 10px 12px; border-radius: var(--radio-s); white-space: pre-wrap; background: color-mix(in srgb, var(--texto) 8%, transparent); }
 .tarjeta-cuerpo code { font: var(--letra-s)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.tarjeta-lista { display: grid; gap: 2px; margin: 0; font-size: var(--letra-s); } /* paso 320: qué trae un PR */
+.tarjeta-lista dt { color: var(--suave); }
+.tarjeta-lista dd { margin: 0 0 6px; overflow-wrap: anywhere; }
+.tarjeta-lista dd.ojo { font-weight: 600; }
 .tarjeta-botones { display: flex; flex-wrap: wrap; gap: 8px; }
 .tarjeta-botones button { padding: 7px 16px; border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 600; }
 .tarjeta-botones a { display: inline-flex; align-items: center; padding: 7px 0; font-size: var(--letra-s); font-weight: 600; color: var(--texto); text-decoration: underline; text-underline-offset: 3px; }
@@ -4250,6 +4254,8 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .avance-toca p { font-size: var(--letra-s); }
 .plan-avance { --alto-control: 44px; }
 .avance-boton { min-height: var(--alto-control); margin-top: var(--espacio-2); }
+.avance-botones { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espacio-3); } /* paso 320 */
+.avance-botones a { display: inline-flex; align-items: center; min-height: var(--alto-control); color: var(--texto); }
 .avance-sigue { display: grid; gap: var(--espacio-3); align-content: start; }
 .avance-tira { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(44px, 2.5rem), 1fr)); gap: 4px; }
 .avance-tira button { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 3.5rem; padding: 4px 0; border: 0; border-bottom: 4px solid var(--c); border-radius: var(--radio-xs);
