@@ -3,6 +3,7 @@
 // el chat al costado; en el celular va encima del chat y una tira arriba de él cuenta lo nuevo.
 // Paso 302: sin un plan en curso, la pestaña muestra la lista de todos los planes; al tocar uno se abre aquí mismo.
 // Paso 316: la lista dice cómo va cada plan de verdad (estadoDePlan, avance-datos.js) y qué falta de ti.
+// Paso 323: la lista, rediseñada: una fila por plan con lo que importa ahora y un tramo por paso.
 // Pasos 309 y 313: la vista «Pasos» dice qué se hace y cómo va, con un solo diseño (avance.js, avance-datos.js, github.js).
 // La nota puede traer texto de afuera: todo se pone con textContent, nunca como HTML.
 import { db, el, $, datos } from "./base.js";
@@ -404,13 +405,12 @@ function pintar() {
   }
 }
 
-// Sin plan en curso: todos los planes. La fecha es la del título de la nota.
-const dia = (f) => new Date(`${f}T12:00:00`).toLocaleDateString("es-CL", { day: "numeric", month: "long", year: "numeric" });
-// Paso 316: el estado de cada plan, con su signo y su color.
+// Sin plan en curso: todos los planes. Paso 316: el estado de cada uno, con su palabra y su color, y su lugar en la lista (paso 323).
 const ESTADOS_PLAN = {
-  toca: ["Te toca", "duda", "!"], ejecutando: ["Ejecutando", "propuesta", "▸"], terminado: ["Terminado", "decidida", "✓"],
-  espera: ["En espera", "despues", "◷"], preparacion: ["En preparación", "despues", "○"],
+  toca: ["Te toca", "duda"], ejecutando: ["Ejecutando", "propuesta"], espera: ["En espera", "despues"],
+  preparacion: ["En preparación", "despues"], terminado: ["Terminado", "decidida"],
 };
+const LUGAR = Object.keys(ESTADOS_PLAN);
 // null: todavía no se sabe (no llegaron los encargos).
 function comoVa() {
   if (!P.encargosLista) return (P.lista ?? []).map(() => null);
@@ -418,19 +418,39 @@ function comoVa() {
   const encargos = encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo);
   return (P.lista ?? []).map((p) => estadoDePlan({ planId: p.id, pasos: p.pasos, contenido: p.contenido, aprobado: p.aprobado, encargos, prs: P.prsLista }));
 }
+// Paso 323: un tramo por paso, con el estado de cada uno (no siempre se terminan en orden).
+const tramos = (va) => el("span", { className: "plan-tramos", ariaHidden: "true" }, ...va.pasos.map((e) => el("i", { className: `tramo-${e}` })));
+// Lo único que importa ahora de un plan: lo que te espera (y de qué paso) y el paso en que va. Con algo tuyo, el paso solo si corre.
+const corriendo = (va) => va?.estado === "ejecutando" || !!va?.pasos.includes("curso");
+function ahoraDe(va) {
+  const f = va?.falta, paso = (n, texto) => el("p", { className: "plan-fila-ahora" }, el("span", { textContent: n }), ` ${texto}`);
+  if (!f) return va?.actual ? [paso(`Paso ${va.actual.numero}`, va.actual.texto)] : [];
+  const que = f.paso && !/\bpaso \d/.test(f.que) ? `${f.que} (paso ${f.paso})` : f.que;
+  return [el("p", { className: "plan-fila-toca" }, el("strong", { textContent: que }), va.mas ? ` y ${va.mas} más` : ""),
+    f.razon ? el("p", { className: "plan-fila-ahora", textContent: f.razon }) : "",
+    corriendo(va) && va.actual ? paso(`Paso ${va.actual.numero} en marcha`, va.actual.texto) : ""];
+}
 function filaDePlan(p, va) {
-  const [nombre, tono, signo] = va ? ESTADOS_PLAN[va.estado] : [P.fallaLista ? "Sin revisar" : "Revisando…", "despues", "·"];
-  const hechos = va?.total ? `${va.sinAnotar ? "Sin avance anotado" : `${va.hechos} de ${va.total} ${va.total === 1 ? "paso hecho" : "pasos hechos"}`}` : va ? "Sin pasos anotados" : "";
-  const b = el("button", { type: "button", onclick: () => abrirPlan(p) }, el("b", { textContent: nombreDe(p.titulo) }),
-    el("span", { className: `plan-estado e-${tono}` }, el("span", { className: "plan-signo", textContent: signo, ariaHidden: "true" }), nombre),
-    va ? el("span", { className: "plan-va", textContent: va.actual ? `${hechos}. Paso ${va.actual.numero}: ${va.actual.texto}` : va.total ? hechos : `${hechos}.` }) : "",
-    va?.falta ? el("span", { className: "plan-toca" }, el("strong", { textContent: va.falta.que }), va.mas ? ` y ${va.mas} más` : "") : "",
-    va?.falta?.razon ? el("span", { className: "plan-razon", textContent: va.falta.razon }) : "",
-    el("time", { dateTime: p.fecha, textContent: dia(p.fecha) }));
-  b.dataset.plan = p.id;
-  const c = va?.comenzar;
-  return el("li", {}, b, c && P.comenzar ? el("button", { type: "button", className: "avance-boton plan-comenzar", disabled: P.ocupado, textContent: `${c.seguir ? "Seguir" : "Comenzar"} el paso ${c.numero}`,
-    ariaLabel: `${c.seguir ? "Seguir" : "Comenzar"} el paso ${c.numero} de ${nombreDe(p.titulo)}`, onclick: () => comenzarPaso(p, c.numero) }) : "");
+  const [estado, tono] = va ? ESTADOS_PLAN[va.estado] : [P.fallaLista ? "Sin revisar" : "Revisando…", "despues"];
+  const nombre = nombreDe(p.titulo), titulo = nombre.charAt(0).toUpperCase() + nombre.slice(1), c = va?.comenzar, verbo = c?.seguir ? "Seguir" : "Comenzar";
+  // El título abre el plan y su ::after cubre la fila entera; «Comenzar» queda encima.
+  const abrir = el("button", { type: "button", className: "plan-fila-abrir", textContent: titulo, onclick: () => abrirPlan(p) });
+  abrir.dataset.plan = p.id;
+  abrir.setAttribute("aria-describedby", `plan-va-${p.id} plan-ahora-${p.id}`); // el lector oye el estado y lo que falta
+  const cuenta = !va ? "" : !va.total ? "Sin pasos" : va.sinAnotar ? "Sin avance anotado" : `${va.hechos} de ${va.total}`;
+  return el("li", { className: `plan-fila e-${tono}` },
+    el("div", { className: "plan-fila-texto" }, abrir, el("div", { id: `plan-ahora-${p.id}`, className: "plan-fila-detalle" }, ...ahoraDe(va))),
+    el("div", { id: `plan-va-${p.id}`, className: "plan-fila-va" }, el("span", { className: "plan-fila-estado", textContent: estado }),
+      cuenta ? el("span", { className: "plan-fila-cuenta" }, cuenta, va.total && !va.sinAnotar ? el("span", { className: "plan-oculto", textContent: " pasos hechos" }) : "") : "",
+      va?.total ? tramos(va) : ""),
+    c && P.comenzar ? el("button", { type: "button", className: "pildora plan-comenzar", disabled: P.ocupado, textContent: `${verbo} el paso ${c.numero}`,
+      ariaLabel: `${verbo} el paso ${c.numero} de ${nombre}`, onclick: () => comenzarPaso(p, c.numero) }) : "");
+}
+// Bajo el título, solo lo que se mueve; con todo quieto, cuántos hay.
+function resumenDeLista(va) {
+  if (P.fallaLista) return P.lista ? "No pude actualizar la lista" : "No pude leer tus planes";
+  const toca = va.filter((x) => x?.estado === "toca").length, corre = va.filter(corriendo).length;
+  return [toca && cuantas(toca, "te espera", "te esperan"), corre && `${corre} en marcha`].filter(Boolean).join(", ") || cuantas(va.length, "plan", "planes");
 }
 function pintarLista(caja) {
   const va = comoVa();
@@ -438,10 +458,13 @@ function pintarLista(caja) {
   if (firma === P.firma && caja.firstChild) return;
   P.firma = firma;
   const viejo = caja.querySelector(".plan-lista"), arriba = viejo?.parentElement.scrollTop ?? 0;
-  const foco = viejo?.contains(document.activeElement) ? document.activeElement.closest("[data-plan]")?.dataset.plan : null;
-  const cuerpo = el("div", { className: "plan-cuerpo" }, el("ul", { className: "plan-lista" }, ...(P.lista ?? []).map((p, i) => filaDePlan(p, va[i]))));
+  const foco = viejo?.contains(document.activeElement) ? document.activeElement.closest("li")?.querySelector("[data-plan]")?.dataset.plan : null;
+  // Primero lo que te espera y al final lo terminado; dentro de cada estado, del más nuevo al más antiguo.
+  const filas = (P.lista ?? []).map((p, i) => [p, va[i]]);
+  if (va.every(Boolean)) filas.sort((a, b) => LUGAR.indexOf(a[1].estado) - LUGAR.indexOf(b[1].estado));
+  const cuerpo = el("div", { className: "plan-cuerpo" }, el("ul", { className: "plan-lista" }, ...filas.map(([p, v]) => filaDePlan(p, v))));
   caja.replaceChildren(el("header", { className: "plan-cabeza" }, el("div", { className: "plan-titulo" }, el("h3", { textContent: "Planes" }),
-    el("p", { textContent: P.fallaLista ? (P.lista ? "No pude actualizar la lista" : "No pude leer tus planes") : cuantas(P.lista.length, "plan", "planes") }))), cuerpo,
+    el("p", { textContent: resumenDeLista(va) }))), cuerpo,
     el("footer", { className: "plan-pie solo-celular" }, el("button", { type: "button", className: "pildora plan-al-chat", textContent: "Al chat", onclick: alChat })));
   cuerpo.scrollTop = arriba;
   if (foco) cuerpo.querySelector(`[data-plan="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });

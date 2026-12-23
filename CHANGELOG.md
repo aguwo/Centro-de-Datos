@@ -21,6 +21,13 @@ Pasos 242 a 324, desde el 8 de diciembre de 2026.
 - Se le piden cambios con palabras o señalando una parte; cambia solo lo distinto, sin dibujarse entero de nuevo.
 - Si una versión falla al abrirse, vuelve la anterior y Martita la arregla (una vez sola; después lo decides tú).
 
+### v0.13.81 · 23 de diciembre de 2026 · La lista de planes, de un vistazo
+
+- Primero los planes que te esperan, después los que están en marcha, y al final los terminados, más discretos.
+- Cada plan dice solo lo que importa ahora: lo que falta de ti o el paso en que va. Se quitó la fecha y la frase con la cuenta de pasos.
+- Una barra con un tramo por paso muestra cuáles están hechos, cuál va a medias y cuál te espera, aunque se terminen en desorden.
+- Se toca la fila entera para abrir el plan, y la lista usa todo el ancho de la ventana.
+
 ### v0.13.80 · 23 de diciembre de 2026 · Los pasos de un plan son tareas
 
 - Al aprobar un plan, cada paso pasa a ser una tarea de su proyecto (si ya existía, se usa esa, sin moverla). La nota del plan solo dice cuáles son y en qué orden; el texto, el hito, el PR y el encargo van en la tarea.

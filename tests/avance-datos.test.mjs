@@ -241,6 +241,8 @@ test("estado del plan: en preparación, en espera, ejecutando y terminado", () =
   assert.deepEqual([espera.estado, espera.hechos, espera.total, espera.sinAnotar, espera.actual.numero], ["espera", 0, 3, true, 1]);
   const corre = va("- Paso 1: x | estado: terminado", { encargos: [enc(E1, "curso", 2)] });
   assert.deepEqual([corre.estado, corre.hechos, corre.actual.numero, corre.falta], ["ejecutando", 1, 2, null]);
+  // Paso 323: un estado por paso, en su lugar, aunque se terminen en desorden.
+  assert.deepEqual(va("- Paso 3: x | estado: terminado", { encargos: [enc(E1, "curso", 2)] }).pasos, ["falta", "curso", "listo"]);
   assert.equal(va("", { encargos: [enc(E1, "curso")] }).estado, "ejecutando"); // un encargo sin paso
   const todo = va(PASOS.map((p, i) => `- Paso ${i + 1}: ${p} | estado: terminado`).join("\n"));
   assert.deepEqual([todo.estado, todo.hechos, todo.actual, todo.falta], ["terminado", 3, null, null]);
