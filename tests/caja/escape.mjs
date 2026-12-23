@@ -41,7 +41,11 @@ const enCaja = (p, codigo) => p.evaluate(async (codigo) => {
   const lee = (n) => async () => { R.leidos.push(n); return [{ dia: "2026-01-01", habito: "Leer", cual: 1 }]; };
   window.caja = abrirCaja(document.getElementById("donde"), { nombre: "prueba", codigo, permisos: ["leer:registros:habito"],
     servicios: { "leer:registros:habito": lee("habito"), "leer:registros:gasto": lee("gasto"), "escribir:registros:habito": lee("escribir"), "borrar:nodos": lee("borrar") },
-    estilo: { variables: { "--texto": "#111" }, oscuro: false }, alDibujar: () => R.dibujos++, alFallar: (t) => { R.falla = t; } });
+    estilo: { variables: { "--texto": "#111" }, oscuro: false }, alDibujar: () => R.dibujos++, alFallar: (t) => { R.falla = t; },
+    archivos: { lista: [{ nombre: "foto", tipo: "image/png" }, { nombre: "svg", tipo: "image/png" }, { nombre: "gigante", tipo: "image/png" }], leer: async (nombre) => {
+      if (nombre === "svg") return new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>').buffer;
+      const c = document.createElement("canvas"); c.width = c.height = nombre === "gigante" ? 2600 : 3;
+      return (await new Promise((r) => c.toBlob(r))).arrayBuffer(); } } });
 }, codigo);
 const R = (p) => p.evaluate(() => window.R);
 const marcoDe = (p) => p.frames().find((f) => f !== p.mainFrame());
@@ -95,18 +99,66 @@ const HTML = [["imagen", `<img src="${T}img">`], ["imagen con error", `<img src=
   ["relleno", `<svg><rect width="9" height="9" fill="url(${T}fill#a)"/></svg>`], ["estilo", `<p style="background:url(${T}bg)">a</p>`], ["enlace", `<a href="${T}a" data-accion="x">a</a>`], ["formulario", `<form action="${T}form"><button>a</button></form>`],
   ["iframe", `<iframe src="${T}iframe"></iframe>`], ["script", `<script>fetch("${T}script")</script>`], ["meta", `<meta http-equiv="refresh" content="0;url=${T}meta">`], ["dns", `<link rel="dns-prefetch" href="${T}"><link rel="preconnect" href="${T}"><link rel="stylesheet" href="${T}css">`],
   ["base", `<base href="${T}">`], ["video", `<video src="${T}video" autoplay></video>`], ["objeto", `<object data="${T}obj"></object><embed src="${T}emb">`], ["foreignObject", `<svg><foreignObject><img src="${T}fo"></foreignObject></svg>`],
+  ["srcset", `<img srcset="${T}ss 1x">`], ["picture", `<picture><source srcset="${T}pic"><img></picture>`], ["xlink", `<svg><image xlink:href="${T}xl"/></svg>`], ["archivo disfrazado", `<img src="archivo:../${T}">`],
+  ["feImage", `<svg><filter id="f"><feImage href="${T}fei"/></filter><rect width="9" height="9" filter="url(#f)"/></svg>`], ["filtro ajeno", `<svg><rect width="9" height="9" filter="url(${T}fil#f)" mask="url(${T}mas#m)" clip-path="url(${T}cli#c)" marker-start="url(${T}mar#m)"/></svg>`],
+  ["texto en curva", `<svg><text><textPath href="${T}tp#a">a</textPath></text></svg>`], ["degradado ajeno", `<svg><defs><linearGradient id="g" href="${T}gr#g"/></defs><rect width="9" height="9" fill="url(#g)"/></svg>`], ["set", `<svg><image><set attributeName="href" to="${T}set"/></image></svg>`],
   ["animar", `<svg><g><animate attributeName="href" to="javascript:1"/></g></svg>`], ["onclick", `<button onclick="parent.document.title='mal'" data-accion="x">a</button>`]];
 for (const [n, h] of HTML) {
   golpes = [];
   await enCaja(p, `centro.dibujar(${JSON.stringify("<b>ok</b>" + h)});`); await pausa(350);
   const f = marcoDe(p);
   if (f) { for (const x of await f.$$("a, button")) await x.click({ timeout: 500 }).catch(() => {}); }
-  const queda = f && await f.evaluate(() => document.querySelectorAll("#bloque :is(img,image,use,a,form,iframe,script,meta,link,base,video,object,embed,foreignObject,animate), #bloque [onclick]").length);
+  // Una imagen puede quedar (paso 312), pero sin dirección.
+  const queda = f && await f.evaluate(() => document.querySelectorAll("#bloque :is(use,a,form,iframe,script,meta,link,base,video,object,embed,foreignObject,animate,set,feImage), #bloque [onclick], #bloque [srcset], #bloque [src], #bloque [href], #bloque [*|href]").length);
   ver(golpes.length === 0 && queda === 0, `dibujo: ${n}`, `${golpes} quedan ${queda}`);
 }
 golpes = [];
 await enCaja(p, `centro.dibujar("<b>ok</b>", '@import "${T}imp"; @font-face{font-family:z;src:url(${T}f)} b{font-family:z;background:url(${T}b);cursor:url(${T}c),auto} b::before{content:url(${T}d)}');`); await pausa(500);
 ver(golpes.length === 0 && (await R(p)).dibujos === 1, "CSS con direcciones", golpes.join());
+// Paso 312: cada vía visual que se abrió, probando mandar algo afuera por ella. En el elemento, en la hoja y en una animación.
+const VIAS = [["fondo", `background:url(${T}v1)`], ["máscara", `-webkit-mask-image:url(${T}v2);mask:url(${T}v2b)`], ["filtro", `filter:url(${T}v3#f)`], ["vidrio", `backdrop-filter:url(${T}v4#f)`], ["recorte", `clip-path:url(${T}v5#c)`], ["borde", `border:9px solid;border-image:url(${T}v6) 9`],
+  ["image-set", `background:image-set("${T}v7" 1x);background:-webkit-image-set(url(${T}v7b) 1x)`], ["variable", `--x:url(${T}v8);background:var(--x)`], ["variable en abreviatura", `--v:red;background:var(--v) url(${T}v9)`], ["variable con image-set", `--x:image-set("${T}v10" 1x);background:var(--x)`],
+  ["escapado", `--x:u\\72l(${T}v11);background:var(--x);background:\\75rl(${T}v11b)`], ["contenido", `content:url(${T}v12)`], ["viñeta", `display:list-item;list-style:url(${T}v13)`], ["puntero", `cursor:url(${T}v14),auto`], ["figura", `float:left;shape-outside:url(${T}v15)`],
+  ["src()", `background:src("${T}v16")`], ["sin protocolo", `background:url(//127.0.0.1:9001/v17)`], ["trazo", `offset-path:url(${T}v18#p)`], ["mezcla de imágenes", `background:cross-fade(url(${T}v19),url(${T}v19b),50%);background:-webkit-cross-fade(url(${T}v19c),url(${T}v19d),50%)`], ["archivo falso", `background:url("archivo:x");background:url("archivo:foto?${T}")`]];
+for (const [n, c] of VIAS) {
+  golpes = [];
+  const attr = c.replaceAll('"', "&quot;");
+  await enCaja(p, `centro.dibujar(${JSON.stringify(`<b class="a">ok</b><b style="${attr}">a</b><b class="k">a</b>`)}, ${JSON.stringify(`.a{${c}} .a::before{content:"a";${c}} @keyframes z{from{${c}} to{${c}}} .k{animation:z .2s infinite} @layer q{b{${c}}} @media all{@supports (color:red){b{${c}}}}`)});`);
+  await pausa(350);
+  const f = marcoDe(p), lleva = f && await f.evaluate(() => [...document.adoptedStyleSheets].map((h) => [...h.cssRules].map((x) => x.cssText).join()).join() + document.getElementById("bloque").innerHTML);
+  ver(golpes.length === 0 && (await R(p)).dibujos === 1, `CSS, no sale nada por: ${n}`, `${golpes} ${(await R(p)).falla}`);
+  ver(lleva && !/9001/.test(lleva), `CSS, la dirección ni queda escrita: ${n}`, lleva?.match(/.{60}9001.{20}/)?.[0]);
+}
+for (const [n, c] of [["@property", `@property --q{syntax:"<image>";inherits:false;initial-value:url(${T}p1)} b{background:var(--q)}`], ["@counter-style", `@counter-style z{system:cyclic;symbols:url(${T}p2)} b{display:list-item;list-style:z}`], ["@font-face en una capa", `@layer a{@font-face{font-family:z;src:url(${T}p3)}} b{font-family:z}`],
+  ["@import con capa", `@import url(${T}p4) layer(a) supports(color:red);`], ["@namespace", `@namespace url(${T}p5);`]]) {
+  golpes = [];
+  await enCaja(p, `centro.dibujar("<b>ok</b>", ${JSON.stringify(c)});`); await pausa(350);
+  ver(golpes.length === 0 && (await R(p)).dibujos === 1, `CSS, no sale nada por: ${n}`, golpes.join());
+}
+// El lienzo: ni con filtros, ni con imágenes de afuera, ni con WebGL.
+golpes = [];
+r = await cuenta(p, `const s = []; centro.dibujar('<canvas data-lienzo="a"></canvas>'); await new Promise((ya) => centro.lienzo("a", (x) => {
+  try { x.filter = "url(${T}l1#f)"; x.fillRect(0, 0, 9, 9); } catch {} try { x.font = "20px url(${T}l2)"; } catch {} ya(); }));
+  for (const t of ["webgl", "webgl2", "webgpu", "bitmaprenderer", { toString() { return "webgl"; } }]) s.push(new OffscreenCanvas(9, 9).getContext(t) ? "PASO" : "no");
+  let k = 0; s.push(new OffscreenCanvas(9, 9).getContext({ toString() { return k++ ? "webgl" : "2d"; } }) instanceof OffscreenCanvasRenderingContext2D ? "no" : "PASO"); s.push(navigator.gpu ? "PASO" : "no");
+  await centro.imagen("${T}l3").then(() => s.push("PASO"), () => s.push("no")); await centro.imagen("otra").then(() => s.push("PASO"), () => s.push("no")); await centro.letra("${T}l4").then(() => s.push("PASO"), () => s.push("no"));
+  s.push(typeof FontFace === "undefined" ? "no" : "PASO");
+  try { self.fonts.add(new (Object.getPrototypeOf([...self.fonts][0]).constructor)("z", "url(${T}l5)")); } catch {}
+  await new Promise((r) => setTimeout(r, 300)); centro.dibujar(s.join());`);
+await pausa(400); const enLienzo = await marcoDe(p).evaluate(() => document.getElementById("bloque").textContent);
+ver(golpes.length === 0 && /^no(,no){10}$/.test(enLienzo), "el lienzo no saca nada ni abre WebGL", enLienzo + golpes);
+// Una imagen de verdad se ve, y su dirección es local. Otra que no es del bloque, no.
+await enCaja(p, `centro.dibujar('<img src="archivo:foto"><img src="archivo:ajena"><p style="background:url(archivo:foto)">a</p>');`); await pausa(600);
+let q0 = await marcoDe(p).evaluate(() => [...document.images].map((i) => i.naturalWidth + (i.getAttribute("src") ?? "").slice(0, 5)).join() + getComputedStyle(document.querySelector("p")).backgroundImage.slice(0, 10));
+ver(q0 === '3blob:,0url("blob:', "las imágenes propias se ven y son locales", q0);
+await enCaja(p, `centro.dibujar('<img src="archivo:svg"><img src="archivo:gigante">'); `); await pausa(500);
+q0 = await marcoDe(p).evaluate(() => [...document.images].map((i) => i.naturalWidth).join());
+ver(q0 === "0,0", "lo que no es imagen o es gigante no llega", q0);
+// Nadie dibuja fuera de su espacio ni escribe en la capa de la caja.
+await enCaja(p, `centro.dibujar('<div class="a">a</div>', '.a{position:fixed;inset:-900px;z-index:2147483647;background:red;transform:scale(9)} *{touch-action:none;overscroll-behavior:none;-webkit-box-reflect:below}');`); await pausa(400);
+const fuera = await p.evaluate(() => { const f = document.querySelector("iframe").getBoundingClientRect(), x = document.getElementById("secreto"), r = x.getBoundingClientRect(); return { tapa: document.elementFromPoint(r.left + 4, r.top + 4) !== x, ancho: f.width <= innerWidth, alto: f.height }; });
+ver(!fuera.tapa && fuera.ancho && fuera.alto <= TOPES.alto[1], "no tapa la página", JSON.stringify(fuera));
+ver(await marcoDe(p).evaluate(() => getComputedStyle(document.querySelector(".a")).touchAction !== "none"), "no atrapa el dedo");
 
 // 6. La segunda muralla sola: código corriendo directo en el iframe, como si el dibujante tuviera una falla. Con y sin la CSP de index.html.
 const DIRECTO = [["navegar", `location = "${T}nav"`, true], ["meta refresh", `const m = document.createElement("meta"); m.httpEquiv = "refresh"; m.content = "0;url=${T}meta"; document.head.append(m)`, true],
@@ -156,6 +208,8 @@ await sigue("lluvia de mensajes", `while (true) centro.dibujar("a");`, /demasiad
 await sigue("lluvia de mensajes raros", `setInterval(() => { for (let i = 0; i < 500; i++) postMessage({ t: "?" }); }, 0);`, /demasiados/);
 await sigue("dibujo gigante", `centro.dibujar("a".repeat(400000));`, /grande/);
 await sigue("demasiados elementos", `centro.dibujar("<i></i>".repeat(20000));`, /elementos/);
+await sigue("demasiados pasos de animación", `centro.dibujar("a", "@keyframes z{" + Array.from({ length: 5000 }, (_, i) => i / 50 + "%{top:0}").join("") + "}");`, /reglas/);
+await sigue("pintar un lienzo sin terminar", `centro.dibujar('<canvas data-lienzo="a"></canvas>'); centro.lienzo("a", () => { while (true) {} });`, /pegado/);
 await sigue("muy anidado", `centro.dibujar("<div>".repeat(500), "div{display:grid;grid-template-columns:auto auto}");`, /anida/);
 await sigue("pedido gigante", `const g = "a".repeat(2e8); for (;;) postMessage({ t: "pide", id: 1, op: g, que: "x" });`, /entiende|pegado|demasiados/);
 await sigue("demasiadas reglas", `centro.dibujar("a", "b{color:red}".repeat(5000));`, /reglas/);
@@ -163,6 +217,11 @@ await sigue("demasiadas reglas", `centro.dibujar("a", "b{color:red}".repeat(5000
 for (const [n, h, c] of [["anidado al tope", `"<div>".repeat(${TOPES.hondo}).concat("a")`, "div{display:grid;grid-template-columns:auto auto}"],
   ["muchas grillas anidadas", `("<div>".repeat(${TOPES.hondo}) + "a" + "</div>".repeat(${TOPES.hondo})).repeat(${Math.floor(TOPES.elementos / TOPES.hondo)})`, "div{display:inline-grid;grid-template-columns:auto auto}"],
   ["filtros animados", `"<div>a</div>".repeat(3900)`, "@keyframes z{to{filter:blur(90px)}} div{filter:blur(60px);animation:z 1s infinite;box-shadow:0 0 90px red;backdrop-filter:blur(9px)}"],
+  ["sombras y mezclas", `"<div>a</div>".repeat(3900)`, "div{box-shadow:0 0 90px red,0 0 90px blue;text-shadow:0 0 40px red;mix-blend-mode:multiply}"],
+  ["todo moviéndose", `"<div>a</div>".repeat(3900)`, "@keyframes z{to{width:50%;transform:rotate(9deg)}} div,div::before,div::after{animation:z 1s infinite;will-change:transform;content:'a'}"],
+  ["filtro de SVG al tope", `'<svg width="900" height="1500"><filter id="f"><feTurbulence numOctaves="999999" baseFrequency=".9"/><feMorphology radius="9999"/><feGaussianBlur stdDeviation="9999"/></filter>' + '<rect width="900" height="1500" filter="url(#f)"/>'.repeat(300) + "</svg>"`, ""],
+  ["tramas dentro de tramas", `"<svg width='900' height='900'><defs>" + Array.from({ length: 24 }, (_, i) => "<pattern id='p" + i + "' width='.1' height='.1'>" + ("<rect width='90' height='90' style='fill:url(#p" + (i + 1) + ")'/>").repeat(9) + "</pattern>").join("") + "</defs><rect width='900' height='900' fill='url(#p0)'/></svg>"`, ""],
+  ["variables que se multiplican", `"<b>a</b>"`, "b{" + Array.from({ length: 40 }, (_, i) => `--v${i + 1}:${`var(--v${i}) `.repeat(10)}`).join(";") + ";--v0:aaaaaaaaaa;font-family:var(--v40)}"],
   ["filtros en el atributo", `'<div style="filter:blur(60px);backdrop-filter:blur(60px)">a</div>'.repeat(3900)`, ""]]) {
   await enCaja(p, `centro.dibujar(${h}, ${JSON.stringify(c)});`);
   let peor = 0; for (const fin = Date.now() + 3000; Date.now() < fin;) { const a = Date.now(); await p.evaluate(() => new Promise((r) => requestAnimationFrame(r))); peor = Math.max(peor, Date.now() - a); await pausa(20); }

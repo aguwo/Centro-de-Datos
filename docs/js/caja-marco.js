@@ -23,10 +23,11 @@ export function hilo(colores, menos) {
     OffscreenCanvas.prototype.getContext = function (tipo, o) { return String(tipo) === "2d" ? deVerdad.call(this, "2d", o) : null; };
   }
 
-  // Dibujo libre: el iframe entrega cada <canvas data-lienzo="x"> y aquí se pinta, sin pasar por la página.
+  // Dibujo libre: se pinta aquí, en un lienzo que no está en la página, y cada cuadro terminado va al iframe, que lo pone en su
+  // <canvas data-lienzo="x">. (Pasarle el lienzo del iframe al hilo sería más directo, pero WebKit a veces no muestra lo pintado.)
   const pintores = new Map(), vivos = new Map(), enPausa = [];
   let seVe = true, reloj = 0, antes = 0, pedido = false;
-  const toca = (v, p) => p && (v.sucio || (p.animar && seVe && !menos));
+  const toca = (v, p) => p && !v.enviado && (v.sucio || (p.animar && seVe && !menos));
   function cuadro(ahora) {
     pedido = false;
     if (seVe) reloj += Math.min(100, Math.max(0, ahora - antes)); // en pausa el tiempo no corre: al volver sigue donde iba
@@ -41,6 +42,9 @@ export function hilo(colores, menos) {
         const x = v.x ??= v.lienzo.getContext("2d");
         x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.setTransform(v.densidad, 0, 0, v.densidad, 0, 0);
         try { p.pintar(x, v.ancho, v.alto, menos ? 0 : reloj / 1000); } finally { x.restore(); }
+        const mapa = v.lienzo.transferToImageBitmap();
+        v.enviado = true; // el siguiente, cuando este ya esté puesto: si la página va lenta, no se acumulan
+        mandar({ t: "cuadro", nombre, mapa }, [mapa]);
       } catch (e) { return self.fallo(e); }
     }
     programar();
@@ -68,8 +72,9 @@ export function hilo(colores, menos) {
       if (p) m.ok ? p.bien(m.datos) : p.mal(new Error(m.error));
     } else if (m.t === "toque") for (const f of oyentes.toque) f(m.accion, m.valor);
     else if (m.t === "cambio") for (const f of oyentes.cambio) f();
-    else if (m.t === "lienzo") { vivos.set(m.nombre, { lienzo: m.lienzo, ancho: m.ancho, alto: m.alto, densidad: m.densidad, sucio: true }); programar(); }
-    else if (m.t === "mide") { const v = vivos.get(m.nombre); if (v) { Object.assign(v, { ancho: m.ancho, alto: m.alto, densidad: m.densidad, sucio: true }); programar(); } }
+    else if (m.t === "lienzo") { vivos.set(m.nombre, { lienzo: new OffscreenCanvas(1, 1), ancho: m.ancho, alto: m.alto, densidad: m.densidad, sucio: true }); programar(); }
+    else if (m.t === "mide") { const v = vivos.get(m.nombre); if (v && (v.ancho !== m.ancho || v.alto !== m.alto || v.densidad !== m.densidad)) { Object.assign(v, { ancho: m.ancho, alto: m.alto, densidad: m.densidad, sucio: true }); programar(); } }
+    else if (m.t === "puesto") { const v = vivos.get(m.nombre); if (v) { v.enviado = false; programar(); } }
     else if (m.t === "sin-lienzo") vivos.delete(m.nombre);
     else if (m.t === "colores") { colores = m.variables; ensuciar(); }
     else if (m.t === "mueve") {
@@ -154,6 +159,7 @@ export function marco(T) {
     if (cerrado) return;
     cerrado = true;
     w?.terminate();
+    raiz.replaceChildren(); document.adoptedStyleSheets = []; // antes de que el navegador intente acomodarlo
     puerto.postMessage({ t: "error", texto });
   };
 
@@ -211,7 +217,10 @@ export function marco(T) {
     for (const n of [...estilo]) if (raro(estilo.getPropertyValue(n))) estilo.removeProperty(n);
     if (raro(estilo.cssText)) estilo.cssText = ""; // quedó escondida en una abreviatura con var()
   }
-  const carosAlMover = new Set(); // las animaciones que mueven filtros o sombras
+  const funciones = (t) => (!t || t === "none" ? 0 : (t.match(/\w\(/g) ?? []).length);
+  const radio = (t) => Math.max(0, ...[...(t ?? "").matchAll(/(?:blur|drop-shadow)\([^)]*?([\d.]+)px\)/g)].map((m) => Number(m[1])));
+  const difusa = (t) => Math.max(0, ...[...(t ?? "").matchAll(/(?:-?[\d.]+px\s+){2}([\d.]+)px/g)].map((m) => Number(m[1]))); // lo difuso de una sombra
+  const carosAlMover = new Map(); // las animaciones que mueven filtros o sombras -> el desenfoque más grande que alcanzan
   function podarReglas(de, cuenta) {
     for (let i = de.cssRules.length - 1; i >= 0; i--) {
       const x = de.cssRules[i], nombre = x.constructor.name;
@@ -221,7 +230,8 @@ export function marco(T) {
         for (const k of x.cssRules) {
           if (++cuenta.n > T.reglas) throw new Error("El bloque usa demasiadas reglas de CSS.");
           podar(k.style);
-          if (/filter|shadow/.test(k.style.cssText)) carosAlMover.add(x.name);
+          for (const n of ["display", "column-count", "column-width"]) k.style.removeProperty(n);
+          if (/filter|shadow/.test(k.style.cssText)) carosAlMover.set(x.name, Math.max(carosAlMover.get(x.name) ?? 0, radio(k.style.filter), radio(k.style.backdropFilter), difusa(k.style.boxShadow)));
         }
         continue;
       }
@@ -267,7 +277,7 @@ export function marco(T) {
         if (u) y.setAttribute(svg ? "href" : "src", u);
         if (!svg) { y.alt = x.getAttribute("alt") ?? ""; y.draggable = false; }
       } else if (tag === "textPath" && /^#[\w-]+$/.test(suyo)) y.setAttribute("href", suyo);
-      if (y.hasAttribute("style")) podar(y.style, true);
+      if (y.hasAttribute("style")) { podar(y.style, true); y.setAttribute("style", y.style.cssText); } // sin lo que no se entendió
       if (tag === "button") y.type = "button";
       copiar(x, y, cuenta, hondo + 1);
       a.append(y);
@@ -281,7 +291,8 @@ export function marco(T) {
   const calza = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.localName === b.localName && a.namespaceURI === b.namespaceURI));
   const NUESTROS = new Set(["sin-efectos", "sin-relleno"]);
   function igualarAtributos(a, b) {
-    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !NUESTROS.has(name)) a.removeAttribute(name);
+    const medidas = a.localName === "canvas"; // el ancho y el alto de un lienzo los pone la caja según lo que se pinta
+    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !NUESTROS.has(name) && !(medidas && /^(width|height)$/.test(name))) a.removeAttribute(name);
     for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   }
   function igualar(a, b) {
@@ -313,10 +324,17 @@ export function marco(T) {
   }
 
   // ---------- Los topes de lo que cuesta ----------
+  // Una grilla dentro de otra dentro de otra: en WebKit (el del iPhone) cada nivel multiplica lo que tarda. Con 8 son 0,3 s;
+  // con 16, minutos. Con las columnas de texto pasa lo mismo y antes: cada una cuenta por cuatro. Todo lo demás aguanta 24
+  // niveles. Se mira antes de que el navegador acomode nada.
+  function contarGrillas(x, van) {
+    const c = getComputedStyle(x);
+    van += /grid/.test(c.display) + (c.columnCount !== "auto" || c.columnWidth !== "auto" ? 4 : 0);
+    if (van > T.grillas) throw new Error(`El bloque anida demasiadas grillas de CSS (hasta ${T.grillas}) o columnas de texto (hasta ${T.grillas / 4}).`);
+    for (const y of x.children) contarGrillas(y, van);
+  }
   // Un dibujo chico con filtros o sombras a montones deja pegada la web entera (el iframe suele compartir proceso con ella, y
   // ahí ni el vigía alcanza a cortarlo). Se suma lo que cuesta cada elemento, en orden; al que no cabe se le quitan los efectos.
-  const funciones = (t) => (!t || t === "none" ? 0 : (t.match(/\w\(/g) ?? []).length);
-  const radio = (t) => Math.max(0, ...[...(t ?? "").matchAll(/(?:blur|drop-shadow)\([^)]*?([\d.]+)px\)/g)].map((m) => Number(m[1])));
   function limitarEfectos(css, html) {
     for (const x of raiz.querySelectorAll("[sin-efectos], [sin-relleno]")) { x.removeAttribute("sin-efectos"); x.removeAttribute("sin-relleno"); }
     // Una trama dentro de otra se multiplica en cada nivel.
@@ -331,10 +349,11 @@ export function marco(T) {
         if (p && c.content === "none") continue;
         const fondo = c.backdropFilter ?? c.webkitBackdropFilter, id = c.filter.match(/#([^"')]+)/)?.[1], anima = c.animationName !== "none" ? c.animationName.split(", ") : [];
         let f = funciones(c.filter) + funciones(fondo) + (id ? document.getElementById(id)?.childElementCount ?? 0 : 0) + (c.mixBlendMode !== "normal") + ((c.maskImage ?? c.webkitMaskImage ?? "none") !== "none");
-        const caro = anima.some((n) => carosAlMover.has(n));
+        const caro = anima.some((n) => carosAlMover.has(n)), suya = difusa(c.boxShadow);
         if (caro) f = (f + 1) * 3;
         if (f) {
-          const r = x.getBoundingClientRect(), borde = 6 * Math.max(radio(c.filter), radio(fondo), caro ? 20 : 0);
+          const r = x.getBoundingClientRect(), borde = 6 * Math.max(radio(c.filter), radio(fondo), ...anima.map((n) => carosAlMover.get(n) ?? 0)) + 4 * suya;
+          f *= 1 + suya / 30; // desenfocar algo que además tiene una sombra grande cuesta mucho más en WebKit
           filtro += f * ((p ? parseFloat(c.width) || r.width : r.width) + borde) * ((p ? parseFloat(c.height) || r.height : r.height) + borde) + f * 2000;
         }
         for (const s of [c.boxShadow, c.textShadow]) if (s && s !== "none") sombra += (s.match(/(rgb|color|lab|lch|hsl)a?\(/g) ?? [1]).length;
@@ -379,13 +398,22 @@ export function marco(T) {
   function atenderLienzos() {
     for (const [c, nombre] of lienzos) if (!raiz.contains(c)) { lienzos.delete(c); alMedir.unobserve(c); if (![...lienzos.values()].includes(nombre)) w.postMessage({ t: "sin-lienzo", nombre }); }
     for (const c of raiz.querySelectorAll("canvas[data-lienzo]")) {
-      if (lienzos.has(c) || c.entregado || lienzos.size >= T.lienzos || !c.transferControlToOffscreen) continue;
-      c.entregado = true;
+      if (lienzos.has(c) || lienzos.size >= T.lienzos || [...lienzos.values()].includes(c.dataset.lienzo)) continue;
       lienzos.set(c, c.dataset.lienzo);
-      const lienzo = c.transferControlToOffscreen();
-      w.postMessage({ t: "lienzo", lienzo, ...medida(c) }, [lienzo]);
+      w.postMessage({ t: "lienzo", ...medida(c) });
       alMedir.observe(c);
     }
+  }
+
+  function ponerCuadro({ nombre, mapa }) {
+    if (!(mapa instanceof ImageBitmap)) return;
+    const c = [...lienzos].find(([, n]) => n === nombre)?.[0];
+    if (c && mapa.width * mapa.height <= T.lienzo * 1.01) {
+      if (c.width !== mapa.width || c.height !== mapa.height) { c.width = mapa.width; c.height = mapa.height; }
+      c.getContext("bitmaprenderer").transferFromImageBitmap(mapa);
+    }
+    mapa.close();
+    if (c) w.postMessage({ t: "puesto", nombre });
   }
 
   let porDibujar = null, esperando = false, costo = 0;
@@ -400,7 +428,10 @@ export function marco(T) {
       ponerHoja(css);
       copiar(new DOMParser().parseFromString(texto, "text/html").body, nuevo, cuenta); // un documento suelto: no corre ni pide nada
       if (faltan) hojaDe = null; // al llegar el archivo se revisa de nuevo
+      // Con @container, mirar un estilo ya obliga a acomodar: ahí no se alcanza a revisar antes y el tope general es el de las grillas.
+      if (cuenta.hondo > T.grillas && /container/i.test(css + texto)) throw new Error(`Con @container, el bloque anida hasta ${T.grillas} elementos.`);
       igualar(raiz, nuevo);
+      if (cuenta.hondo > T.grillas || /column/i.test(css + texto)) for (const x of raiz.children) contarGrillas(x, 0);
       for (const n of letras) if (!archivos.has(n) && (css.includes(n) || texto.includes(n))) pedirArchivo(n);
       limitarEfectos(css, texto);
     } catch (e) { return cerrar(e.message); }
@@ -422,8 +453,9 @@ export function marco(T) {
     if (cerrado) return;
     const ahora = performance.now();
     if (ahora - desde > 1000) { desde = ahora; van = 0; }
-    if (++van > T.mensajes) return cerrar("El bloque manda demasiados mensajes.");
-    if (m?.t === "dibuja") {
+    if (++van > T.mensajes + (lienzos.size && T.cuadros)) return cerrar("El bloque manda demasiados mensajes.");
+    if (m?.t === "cuadro") ponerCuadro(m);
+    else if (m?.t === "dibuja") {
       if (typeof m.html !== "string" || typeof m.css !== "string" || m.html.length + m.css.length > T.dibujo) return cerrar("El bloque dibuja algo demasiado grande.");
       porDibujar = m;
       pronto();

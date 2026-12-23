@@ -39,6 +39,8 @@ function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
     async versionDeBloque() { return null; },
     async guardarBloque(b) { guardados.push(b); return { id: "b", version: 1, encendido: true, internet: false, escribir: false }; },
     async archivarBloque() {},
+    async archivosDeBloque() { return [{ nombre: "foto", tipo: "image/png", peso: 9 }]; },
+    async guardarArchivoDeBloque(id, nombre) { guardados.push({ bloque: id, nombre }); },
     async ponerEnPaginaFija(bloque, pagina) { if (pagina === "historial") throw new Error("se cayó"); puestos.push([bloque, pagina]); },
     async esPagina(id) { return id === "pag"; },
     async nombresQuien() {
@@ -155,12 +157,12 @@ test("las notificaciones responden 202 sin cuerpo", async () => {
   assert.equal(status, 202);
 });
 
-test("tools/list incluye las 24 herramientas", async () => {
+test("tools/list incluye las 25 herramientas", async () => {
   const { json } = await llamar(repoFalso(), { jsonrpc: "2.0", id: 2, method: "tools/list" });
   assert.deepEqual(
     json.result.tools.map((t: any) => t.name).sort(),
     ["actualizar_nodo", "agenda_de_hoy", "anotar_registro", "archivar_bloque", "borrar_nodo", "borrar_registro", "buscar_nodos", "cambiar_bloque", "cierre_del_dia",
-     "conectar_nodos", "consultar_registros", "crear_bloque", "crear_nodo", "desconectar_nodos", "editar_registro", "guardar_tipo", "guia_de_bloques",
+     "conectar_nodos", "consultar_registros", "crear_bloque", "crear_nodo", "desconectar_nodos", "editar_registro", "guardar_imagen_o_letra", "guardar_tipo", "guia_de_bloques",
      "listar_tipos", "mover_nodos", "que_cambio", "ver_arbol", "ver_bloques", "ver_historial", "ver_nodo"],
   );
 });
@@ -760,6 +762,21 @@ test("repositorio.historial: filtros que llegan a Supabase (nodo como nodo u otr
   assert.ok(crearRepositorio(db, "u", () => otro).conConversacion!("x"));
 });
 
+test("guardar_imagen_o_letra revisa antes de guardar, y crear_bloque dice qué falta o no se verá", async () => {
+  const repo = repoFalso(), id = "11111111-1111-1111-1111-111111111111";
+  const usa = async (name: string, args: any) => (await llamar(repo, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })).json.result;
+  const png = Buffer.concat([Buffer.from("89504e470d0a1a0a0000000d49484452", "hex"), Buffer.from([0, 0, 0, 40, 0, 0, 0, 30])]);
+  const bien = await usa("guardar_imagen_o_letra", { bloque: id, nombre: "foto", datos: png.toString("base64") });
+  assert.equal(bien.structuredContent.resultado.mide, "40 × 30");
+  for (const mas of [{ nombre: "Foto.png" }, { nombre: "../x" }, { datos: "%%%" }, { datos: Buffer.from("<svg onload=x>").toString("base64") }, { bloque: "x" }])
+    assert.equal((await usa("guardar_imagen_o_letra", { bloque: id, nombre: "foto", datos: png.toString("base64"), ...mas })).isError, true, JSON.stringify(mas));
+  const r0 = (await usa("crear_bloque", { nombre: "x", codigo: `centro.dibujar('<img src="archivo:foto"><img src="archivo:otra"><use href="#a"/>', "@import 'x'")`, pagina: "hoy" }));
+  assert.ok(!r0.isError, r0.content?.[0]?.text);
+  const r = r0.structuredContent.resultado;
+  assert.match(r.faltan_archivos, /: otra$/);
+  assert.equal(r.no_va_a_verse.length, 2);
+  puestos.length = guardados.length = 0; // los comparten las pruebas de abajo
+});
 test("crear_bloque: revisa el manifiesto, no da permisos y dice qué falta aceptar", async () => {
   const repo = repoFalso();
   const crear = async (mas: Record<string, unknown>) => (await llamar(repo, { jsonrpc: "2.0", id: 1, method: "tools/call",

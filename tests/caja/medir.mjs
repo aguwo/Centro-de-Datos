@@ -31,10 +31,11 @@ async function mide(nombre, codigo, topes = {}) {
 }
 const libre = { filtro: 1e15, sombras: 1e9, animados: 1e9 }, d = (h, c) => `centro.dibujar(${h}, ${JSON.stringify(c)})`;
 await mide("vacío", `centro.dibujar("a")`);
-for (const n of [8, 16, 24, 32]) for (const [que, c] of [["bloques", "div{padding:1px}"], ["grillas", "div{display:grid;grid-template-columns:auto auto}"], ["flex en columna", "div{display:flex;flex-direction:column;flex-wrap:wrap}"], ["inline-grid", "div{display:inline-grid;grid-template-columns:auto auto}"],
+for (const n of [8, 24, 32]) for (const [que, c] of [["bloques", "div{padding:1px}"], ["tablas", "div{display:inline-table}"], ["flex en fila", "div{display:inline-flex;flex-wrap:wrap;max-width:99%}"], ["columnas", "div{columns:2}"], ["absolutos", "div{position:absolute;padding:1px}"], ["flex en columna", "div{display:flex;flex-direction:column;flex-wrap:wrap}"],
   ["ancho a la medida", "div{width:fit-content;float:left}"], ["contenedores", "div{container-type:inline-size}@container (min-width:9px){div{display:grid;grid-template-columns:auto auto}}"]])
-  await mide(`${que}, ${n} niveles`, d(`("<div>".repeat(${n}) + "a" + "</div>".repeat(${n})).repeat(${Math.floor(3900 / n)})`, c), { hondo: 40 });
-for (const n of [500, 3000, 6000]) await mide(`${n} reglas con 4000 elementos`, d(`"<i class=x>a</i>".repeat(3999)`, Array.from({ length: n }, (_, i) => `.a${i} .b${i},.x:nth-child(${i}n){color:#${String(i % 900 + 100)}}`).join("")), { reglas: 9999, dibujo: 9e6 });
+  await mide(`${que}, ${n} niveles`, d(`("<div>".repeat(${n}) + "a" + "</div>".repeat(${n})).repeat(${Math.floor(3900 / n)})`, c), { hondo: 40, grillas: 40 });
+for (const n of [6, 8, 10, 12]) await mide(`grillas, ${n} niveles`, d(`("<div>".repeat(${n}) + "a" + "</div>".repeat(${n})).repeat(${Math.floor(3900 / n)})`, "div{display:grid;grid-template-columns:auto auto}"), { hondo: 40, grillas: 40 });
+for (const n of [500, 2000, 6000]) await mide(`${n} reglas con 4000 elementos`, `centro.dibujar("<i class=x>a</i>".repeat(3999), Array.from({ length: ${n} }, (_, i) => ".a" + i + " .b" + i + ",.x:nth-child(" + i + "n){color:#" + String(i % 900 + 100) + "}").join(""))`, { reglas: 9999, dibujo: 9e6 });
 for (const n of [16, 40, 100]) await mide(`${n} desenfoques animados de 300×100`, d(`"<div>a</div>".repeat(${n})`, "@keyframes z{to{transform:translateX(9px)}} div{width:300px;height:100px;filter:blur(20px);background:red;animation:z 1s infinite}"), libre);
 for (const n of [4, 12, 30]) await mide(`${n} vidrios de 340×200`, d(`"<div>a</div>".repeat(${n})`, "div{width:340px;height:200px;margin:-150px 0 0;backdrop-filter:blur(20px);background:#f001}"), libre);
 for (const n of [200, 800, 3900]) await mide(`${n} sombras`, d(`"<div>a</div>".repeat(${n})`, "div{height:20px;box-shadow:0 8px 40px red}"), libre);

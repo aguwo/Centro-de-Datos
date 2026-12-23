@@ -43,6 +43,8 @@ test("topes: por minuto, a la vez y filas; y el error de la base no se le cuenta
 test("los mensajes raros se botan y lo demás llega recortado", () => {
   for (const m of [null, 1, "x", {}, { t: "otro" }, { t: "alto", px: "9" }, { t: "alto", px: NaN }, { t: "pong", n: "1" }, { t: "pide", id: 1, op: {}, que: "x" }, { t: "pide", id: 1, op: "leer", que: "x".repeat(400) }])
     assert.equal(leerMensaje(m), null);
+  for (const nombre of [undefined, 1, "", "a", "../x", "https://x", "A", "x".repeat(41)]) assert.equal(leerMensaje({ t: "archivo", nombre }), null);
+  assert.deepEqual(leerMensaje({ t: "archivo", nombre: "foto", bloque: "otro" }), { t: "archivo", nombre: "foto" });
   assert.deepEqual(leerMensaje({ t: "alto", px: 1e9 }), { t: "alto", px: TOPES.alto[1] });
   assert.equal(leerMensaje({ t: "error", texto: "x".repeat(9999) }).texto.length, 300);
   assert.deepEqual(leerMensaje({ t: "pide", id: 1, op: "leer", que: "x", filtro: "or=1" }), { t: "pide", id: 1, op: "leer", que: "x" });
@@ -57,5 +59,5 @@ test("las murallas siguen puestas", () => {
   const pagina = leer("index.html"), caja = leer("js/caja.js");
   assert.match(pagina, /<meta charset="utf-8">\s*(<!--[\s\S]*?-->\s*)?<meta http-equiv="Content-Security-Policy" content="frame-src 'none'">/); // antes de cualquier otra cosa
   assert.match(caja, /setAttribute\("sandbox", "allow-scripts"\)/);
-  assert.match(caja, /default-src 'none'; script-src 'nonce-\$\{nonce\}'; worker-src blob:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'/);
+  assert.match(caja, /default-src 'none'; script-src 'nonce-\$\{nonce\}'; worker-src blob:; img-src blob:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'/);
 });

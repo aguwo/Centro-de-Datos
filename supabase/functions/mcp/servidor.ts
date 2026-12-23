@@ -5,7 +5,8 @@ import { buscarClaves } from "./claves.ts";
 import { aplicarReemplazos, cortarBien, ErrorHerramienta, type Reemplazo } from "./reemplazos.ts";
 import { enPalabras, LIMITES, revisarManifiesto } from "./manifiesto.js";
 import { PAGINAS_FIJAS } from "./paginas-fijas.js";
-import { GUIA_DE_BLOQUES } from "./guia-bloques.ts";
+import { GUIA_DE_BLOQUES, archivosNombrados, pistasDelCodigo } from "./guia-bloques.ts";
+import { NOMBRE_ARCHIVO, TOPES_ARCHIVO, revisarArchivo } from "./archivos-bloque.js";
 import { diaDe, hoy, ocurreEl, sumarDias, ZONA } from "./dias.ts";
 
 export type Nodo = {
@@ -196,6 +197,9 @@ export interface Repositorio {
   versionDeBloque(id: string, version: number): Promise<{ codigo: string; manifiesto: Manifiesto } | null>;
   guardarBloque(b: GuardarBloque): Promise<{ id: string; version: number; encendido: boolean; internet: boolean; escribir: boolean }>;
   archivarBloque(id: string): Promise<void>;
+  /** Paso 312 (SQL 0052): sus imágenes y letras, sin los datos. Vacío si la base todavía no tiene la tabla. */
+  archivosDeBloque(id: string): Promise<{ nombre: string; tipo: string; peso: number }[]>;
+  guardarArchivoDeBloque(id: string, nombre: string, datos: string): Promise<void>;
   /** Paso 307: lo deja al final de una página fija de la web (paginas-fijas.js). */
   ponerEnPaginaFija(bloque: string, pagina: string): Promise<void>;
   /** ¿Esa carpeta se abre como página en la web? (ella o una de sus carpetas de arriba está en la barra). */
@@ -326,7 +330,7 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
 // Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
-export const VERSION = "0.13.69";
+export const VERSION = "0.13.70";
 
 type Herramienta = {
   name: string;
@@ -717,6 +721,8 @@ async function guardarBloque(repo: Repositorio, a: any) {
   let sinLugar = "";
   if (a.pagina) await repo.ponerEnPaginaFija(g.id, a.pagina).catch((e) => { sinLugar = `El bloque quedó guardado, pero no se pudo poner en «${(PAGINAS_FIJAS as Record<string, string>)[a.pagina]}»: ${e.message}. No lo crees de nuevo: prueba cambiar_bloque con bloque y pagina.`; });
   const m = manifiesto ?? (await repo.versionDeBloque(g.id, g.version))?.manifiesto;
+  const nombrados = a.codigo ? archivosNombrados(a.codigo) : [], hay = nombrados.length ? (await repo.archivosDeBloque(g.id)).map((x) => x.nombre) : [];
+  const sinSubir = nombrados.filter((x) => !hay.includes(x)), ojo = a.codigo ? pistasDelCodigo(a.codigo) : [];
   const uso = m ? enPalabras(m) : { lee: "", escribe: "" };
   const falta = [
     m?.sitios.length && !g.internet && "recibir datos de internet (hasta entonces centro.internet falla: muestra algo igual)",
@@ -724,6 +730,8 @@ async function guardarBloque(repo: Repositorio, a: any) {
   ].filter(Boolean);
   return {
     bloque: g.id, version: g.version, encendido: g.encendido, usa: { lee: uso.lee || "nada", escribe: uso.escribe || "nada", sitios: m?.sitios ?? [] },
+    ...(sinSubir.length ? { faltan_archivos: `Guárdalos con guardar_imagen_o_letra o pídele a la persona que los suba en la web: ${sinSubir.join(", ")}` } : {}),
+    ...(ojo.length ? { no_va_a_verse: ojo } : {}),
     ...(falta.length ? { la_persona_debe_aceptar_en_la_web: falta } : {}),
     ...(a.dentro && !(await repo.esPagina(a.dentro)) ? { aviso: "Esa carpeta todavía no es una página: la persona tiene que hacer clic derecho en ella, en Archivos, y elegir convertirla en página. Ahí aparecerá el bloque." } : {}),
     ...(sinLugar ? { aviso: sinLugar } : a.pagina ? { queda_en: `Al final de «${(PAGINAS_FIJAS as Record<string, string>)[a.pagina]}». La persona lo mueve o lo agranda con «Editar bloques».` } : {}),
@@ -764,7 +772,24 @@ export const HERRAMIENTAS: Herramienta[] = [
       if (a.bloque === undefined) return { bloques: todos };
       const b = todos.find((x) => x.id === idDeBloque(a.bloque));
       if (!b) throw new ErrorHerramienta("No existe ese bloque.");
-      return { ...b, ...(await repo.versionDeBloque(b.id, b.version)) };
+      return { ...b, ...(await repo.versionDeBloque(b.id, b.version)), archivos: await repo.archivosDeBloque(b.id) };
+    },
+  },
+  {
+    name: "guardar_imagen_o_letra",
+    description: "Guarda una imagen (PNG, JPG o WebP sin movimiento) o una letra (WOFF2) dentro de un bloque programado tuyo, para usarla en su código con «archivo:nombre» (ver guia_de_bloques). Hasta 1 MB. " +
+      "Sirve para archivos chicos que ya tengas en base64; si la persona tiene la foto, es más fácil que la suba ella en la web: en el bloque, «⋯», Permisos y código, Imágenes y letras. No reemplaza: para otra versión usa otro nombre. Solo imágenes y letras que la persona pueda usar.",
+    inputSchema: { type: "object", properties: { bloque: { ...texto, description: "El id completo del bloque" }, nombre: { ...texto, description: "De 2 a 40: minúsculas sin tilde, números o guiones, sin extensión. Ej. foto-portada" }, datos: { ...texto, description: "El archivo en base64, sin «data:…»" } }, required: ["bloque", "nombre", "datos"] },
+    ejecutar: async (repo, a) => {
+      const id = idDeBloque(a.bloque);
+      if (typeof a.nombre !== "string" || !NOMBRE_ARCHIVO.test(a.nombre)) throw new ErrorHerramienta("nombre va de 2 a 40: minúsculas sin tilde, números o guiones, sin extensión.");
+      if (typeof a.datos !== "string" || a.datos.length > TOPES_ARCHIVO.bytes * 1.4) throw new ErrorHerramienta("datos es el archivo en base64, de hasta 1 MB.");
+      let bytes: Uint8Array;
+      try { bytes = Uint8Array.from(atob(a.datos.replace(/\s/g, "")), (c) => c.charCodeAt(0)); } catch { throw new ErrorHerramienta("datos no es base64."); }
+      const r = revisarArchivo(bytes);
+      if (!r.ok) throw new ErrorHerramienta(r.error);
+      await repo.guardarArchivoDeBloque(id, a.nombre, a.datos.replace(/\s/g, ""));
+      return { ok: true, tipo: r.tipo, peso: bytes.length, ...(r.ancho ? { mide: `${r.ancho} × ${r.alto}` } : {}), se_usa: r.tipo === "font/woff2" ? `font-family: ${a.nombre}` : `archivo:${a.nombre}` };
     },
   },
   {

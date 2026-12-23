@@ -8,11 +8,13 @@ export const TOPES = {
   dibujo: 300_000,    // caracteres de lo que dibuja de una vez (HTML + CSS)
   elementos: 4_000,   // elementos en pantalla
   hondo: 24,         // elementos uno dentro de otro (muy anidados, el navegador se pega acomodándolos)
-  reglas: 3_000,      // reglas de CSS, contando los pasos de cada animación
-  filtro: 12e6,       // filtros, desenfoques, máscaras y mezclas: píxeles que tocan, sumados (paso 312, medidos en tests/caja/medir.mjs)
+  grillas: 8,         // grillas de CSS una dentro de otra
+  reglas: 2_000,      // reglas de CSS, contando los pasos de cada animación
+  filtro: 6e6,        // filtros, desenfoques, máscaras y mezclas: píxeles que tocan, sumados (paso 312, medidos en tests/caja/medir.mjs)
   sombras: 800,       // sombras
   animados: 300,      // elementos moviéndose a la vez
   lienzos: 8,         // <canvas> en un dibujo
+  cuadros: 1_000,     // cuadros de esos lienzos por segundo, entre todos
   lienzo: 4e6,        // píxeles de cada uno
   archivos: 12,       // imágenes y letras de un bloque
   mensajes: 200,      // mensajes por segundo; más que eso, se cierra

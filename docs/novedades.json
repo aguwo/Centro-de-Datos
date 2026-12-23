@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.70",
+    "fecha": "2026-12-23",
+    "titulo": "Los bloques pueden usar todo lo visual",
+    "texto": "Tus bloques programados ya pueden tener fotos, letras propias, sombras, animaciones y dibujos. Las imágenes se suben en el mismo bloque: «⋯», «Permisos y código».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.69",
     "fecha": "2026-12-23",
     "titulo": "Crear bloque, desde cada página",
