@@ -201,7 +201,7 @@ function desplazable(t) {
 // Al arrastrar, el escritorio va pegado al puntero; al soltar sigue con la velocidad que llevaba y frena solo.
 function controles(ir) {
   const vista = $("escritorio");
-  const seArrastra = (t) => !t.closest("#minimapa, .postit, button, a, input, select, textarea, [draggable='true']") && (!t.closest(".ventana") || t.closest(".ventana > h3"));
+  const seArrastra = (t) => !t.closest("#minimapa, .postit, .franja-bloques, button, a, input, select, textarea, [draggable='true']") && (!t.closest(".ventana") || t.closest(".ventana > h3"));
   let tomado = null;
   vista.addEventListener("pointerdown", (e) => {
     if (!escritorioActivo() || e.button !== 0 || !seArrastra(e.target)) return;

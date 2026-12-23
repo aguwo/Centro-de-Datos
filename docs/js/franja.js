@@ -12,7 +12,7 @@ import { tarjetaProgramada, ponerTarjeta, programadosQueHay } from "./programado
 import { esperanEn, yaPuestoEn, guardandoFijos } from "./bloques-datos.js";
 import { llaveDeFijos } from "./paginas-fijas.js";
 import { TOPES } from "./receta.js";
-import { escritorioActivo, enEscritorio } from "./escritorio.js";
+import { escritorioActivo } from "./escritorio.js";
 
 /** La franja de un apartado: { seccion, dibujar }. */
 export function franja(a) {
@@ -22,12 +22,12 @@ export function franja(a) {
   const seccion = el("section", { className: "franja-bloques", ariaLabel: "Tus bloques", hidden: true },
     el("div", { className: "cabeza-franja" }, el("h2", { className: "titulo-bloque sobre-foto" }, icono("bloques"), "Tus bloques"), acciones), cuerpo, anuncio);
   const tarjetas = new Map(), claves = new Map(); // id del bloque -> su tarjeta (dura entre dibujos), y su clave para animarla
-  let borrador = null, antes = null, secciones = [], enfocar = null, avisado = false;
+  let borrador = null, antes = null, secciones = [], enfocar = null, avisado = false, de = null;
 
   const guardadas = () => limpiarSecciones(datos.disposiciones.get(llave)).filter(esProgramado);
   const cambiar = (nuevas) => { borrador = nuevas; dibujar(); };
   const empezar = () => { antes = borrador = secciones; dibujar(); acciones.querySelector(".principal")?.focus(); };
-  const salir = () => { antes = borrador = null; dibujar(); acciones.querySelector("button")?.focus(); };
+  const salir = () => { antes = borrador = null; dibujar(); (seccion.hidden ? titulo() : acciones.querySelector("button"))?.focus(); };
   async function listo() {
     const nuevas = borrador, viejas = antes, tope = topeDeVista(nuevas);
     if (tope) return avisar(tope);
@@ -39,7 +39,13 @@ export function franja(a) {
     const listos = esperanEn(a.id).filter((id) => [...nuevas, ...viejas].some((s) => s.programado === id));
     if (await guardado) { if (listos.length) await yaPuestoEn(a.id, listos); salir(); }
   }
-  const quitar = (i) => { enfocar = Math.min(i, secciones.length - 2); cambiar(secciones.filter((_, k) => k !== i)); };
+  // Si ya no queda franja, el teclado vuelve al título de la página.
+  const titulo = () => { const t = document.getElementById(a.id + "-titulo"); if (t) t.tabIndex = -1; return t; };
+  const quitar = (i) => {
+    enfocar = secciones.length > 1 ? Math.min(i, secciones.length - 2) : null;
+    cambiar(secciones.filter((_, k) => k !== i));
+    if (!secciones.length) acciones.querySelector("button")?.focus();
+  };
   function agregar() {
     const hay = programadosQueHay((id) => secciones.some((s) => s.programado === id));
     const d = flotante("Poner un bloque", hay.length ? el("div", { className: "opciones-forma" }, ...hay.map((b) => el("button", { type: "button", className: "opcion-forma",
@@ -70,8 +76,7 @@ export function franja(a) {
     orden.splice(j, 0, ...orden.splice(i, 1));
     mover(orden, i, true);
   };
-  // En el escritorio infinito, arrastrar aquí mueve el bloque y no la cámara (escritorio.js); con los dedos, tampoco pasa de sección.
-  seccion.addEventListener("pointerdown", (e) => e.stopPropagation());
+  // Editando, deslizar de lado con los dedos no pasa de sección. (Que arrastrar no mueva la cámara lo dice escritorio.js.)
   for (const t of ["touchstart", "touchend"]) seccion.addEventListener(t, (e) => { if (borrador) e.stopPropagation(); }, { passive: true });
   cuerpo.oncontextmenu = (e) => {
     if (borrador) return e.preventDefault(); // mantener el dedo levanta el bloque
@@ -79,22 +84,31 @@ export function franja(a) {
     if (opciones?.length) menuEn(e, opciones);
   };
   // Las ventanas de la página conservan el alto que tienen sin franja (sus listas se deslizan por dentro igual que siempre); si
-  // no les alcanza, el de su contenido. En el celular cada una ya mide lo suyo.
-  const conSuAlto = () => {
-    const pagina = seccion.parentElement, g = pagina?.querySelector(":scope > .columnas");
-    if (!g) return;
-    g.style.height = g.style.minHeight = "";
-    if (seccion.hidden || !escritorioActivo() || !pagina.clientHeight) return;
-    const alto = pagina.clientHeight - parseFloat(getComputedStyle(pagina).paddingBottom) - g.offsetTop;
-    if (!enEscritorio(a)) return void (g.style.minHeight = alto + "px");
-    g.style.height = alto + "px";
+  // no les alcanza, el de su contenido. En el celular cada una ya mide lo suyo. El alto nunca se suelta para medir: las
+  // listas y la página perderían el lugar por donde ibas.
+  let mira = null, medida = null;
+  function conSuAlto() {
+    const pagina = seccion.parentElement, g = pagina.querySelector(":scope > .columnas"), hay = !seccion.hidden;
+    const fijo = g && hay && escritorioActivo();
+    if (fijo && !pagina.clientHeight) return; // escondida: se mide al mostrarla (el observador avisa)
+    const y = pagina.scrollTop;
+    if (g) g.style.height = fijo ? pagina.clientHeight - parseFloat(getComputedStyle(pagina).paddingBottom) - g.offsetTop + "px" : "";
+    pagina.classList.toggle("con-franja", hay);
+    if (!fijo) return;
     if (g.scrollHeight > g.clientHeight + 1) g.style.height = g.scrollHeight + "px";
-  };
-  let mirando = null;
+    pagina.scrollTop = y;
+    if (medida === g) return;
+    // Una ventana que crece sola (algo que se despliega) también cuenta.
+    medida = g;
+    mira?.disconnect();
+    mira = new ResizeObserver(conSuAlto);
+    for (const x of [pagina, ...g.querySelectorAll(".ventana")]) mira.observe(x);
+  }
   const boton = (textContent, onclick, mas) => el("button", { type: "button", textContent, onclick, ...mas });
 
   function dibujar() {
     if (!datos.cargado || !seccion.parentElement || movibles.ocupado()) return;
+    if (de !== datos.yo) { de = datos.yo; borrador = antes = null; avisado = false; } // otra cuenta: lo que se editaba no es suyo
     const puestas = guardadas(), esperan = esperanEn(a.id), editando = !!borrador;
     secciones = borrador ?? conPendientes(puestas, esperan) ?? [];
     if (!editando && !avisado && esperan.some((id) => !secciones.some((s) => s.programado === id))) {
@@ -103,8 +117,6 @@ export function franja(a) {
     }
     const hay = editando || secciones.length > 0;
     seccion.hidden = !hay;
-    seccion.parentElement.classList.toggle("con-franja", hay);
-    if (hay && !mirando) (mirando = new ResizeObserver(conSuAlto)).observe(seccion.parentElement);
     conSuAlto();
     seccion.toggleAttribute("data-teclas", editando); // las flechas son del bloque, no del escritorio
     cuerpo.classList.toggle("editando-pagina", editando);

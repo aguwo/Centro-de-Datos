@@ -201,6 +201,7 @@ vale(enHoy.encendido && enHoy.queda_en?.includes("Hoy") && !enHoy.aviso, "el MCP
 const enFin = await ia(ANA, "crear_bloque", { nombre: "Plata", codigo: FIJO, permisos: ["leer:nodos:tarea"], pagina: "finanzas" });
 const movido = await ia(ANA, "cambiar_bloque", { bloque: enHoy.bloque, pagina: "finanzas" });
 vale(movido.version === 1 && !movido.error, "cambiar_bloque lo pone además en Finanzas, sin versión nueva");
+vale(/solo la tiene la cuenta dueña/.test((await ia(BETO, "crear_bloque", { nombre: "S", codigo: FIJO, pagina: "servidor" })).aviso), "a quien no es la dueña se le avisa que no tiene Servidor");
 vale((await ia(BETO, "cambiar_bloque", { bloque: enHoy.bloque, pagina: "hoy" })).error, "Beto no puede cambiar el de Ana");
 for (const [n, p] of [["pc", ana], ["celular", cel]]) for (const [a, nombre] of [["hoy", "Cuenta"], ["finanzas", "Plata"]]) {
   await ir(p, a); await aLaVista(p, a, nombre);
@@ -210,8 +211,22 @@ for (const [n, p] of [["pc", ana], ["celular", cel]]) for (const [a, nombre] of 
   if (a === "hoy") { await p.evaluate(() => document.getElementById("hoy").scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({ path: `/fotos/hoy-${n}-arriba.png` }); }
   vale(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `nada se desborda (${a}, ${n})`);
 }
+// Redibujar no mueve la página ni las listas de adentro, y una lista larga se sigue deslizando por dentro.
+for (const [a, w] of [["hoy", "plan-de-hoy"], ["productividad", "tareas"], ["historial", "historial"]]) {
+  if (a !== "hoy") await ia(ANA, "cambiar_bloque", { bloque: enHoy.bloque, pagina: a });
+  await ir(ana, a); await releer(ana); await ana.waitForTimeout(500);
+  const r = await ana.evaluate(async ([a, w]) => {
+    const s = document.getElementById(a), v = s.querySelector(".w-" + w), g = s.querySelector(":scope > .columnas"), alto = g.offsetHeight;
+    const lista = document.createElement("div"); lista.style.cssText = "flex:1;min-height:0;overflow:auto"; lista.innerHTML = "<p>x</p>".repeat(200); v.append(lista);
+    const redibujar = () => document.dispatchEvent(new Event("bloques")), cuadro = () => new Promise((z) => setTimeout(z, 200));
+    redibujar(); await cuadro(); s.scrollTop = 200; lista.scrollTop = 500; await cuadro(); const antes = [s.scrollTop, lista.scrollTop];
+    redibujar(); await cuadro(); const ahora = [s.scrollTop, lista.scrollTop], igual = g.offsetHeight === alto; lista.remove(); s.scrollTop = 0; redibujar(); return { antes, ahora, igual };
+  }, [a, w]);
+  vale(r.antes[1] === 500 && r.antes[0] > 50 && JSON.stringify(r.antes) === JSON.stringify(r.ahora) && r.igual, `redibujar conserva por dónde ibas (${a}) ${JSON.stringify(r)}`);
+}
 await ir(ana, "hoy"); vale(!(await fijo(ana, "hoy", "Cuenta").innerText()).includes("se detuvo"), "el mismo bloque en dos páginas no parece caído");
 const mundo = () => ana.evaluate(() => document.getElementById("mundo").style.transform);
+await ana.waitForTimeout(2000); // que la cámara termine de llegar
 const camara = await mundo(); const paso = async (q) => { const m = await mundo(); if (m !== camara) console.log("       cámara tras", q, camara, "→", m); };
 await ana.locator("#hoy .acciones-franja button").click();
 await ana.waitForTimeout(500); await paso("Editar"); await ana.getByRole("button", { name: "+ Bloque" }).locator("visible=true").click(); await ana.locator(".opcion-forma", { hasText: "Constancia de hábitos" }).click(); await ana.waitForTimeout(500); await paso("agregar");
@@ -229,6 +244,7 @@ await espera(async () => !(await fila("bloque-en:hoy:" + enHoy.bloque)) && !!(aw
 vale(!(await fila("apartado:hoy")) && !(await fila("apartado:finanzas")), "no toca la disposición de la página");
 await ana.locator("#hoy .acciones-franja button").click(); await fijo(ana, "hoy", "Cuenta").locator(".quitar-bloque").click(); await fijo(ana, "hoy", "Constancia").locator(".quitar-bloque").click(); await ana.locator("#hoy .acciones-franja .principal").click();
 await espera(async () => !(await fila("programados:hoy")) && await ana.locator("#hoy > .franja-bloques").isHidden(), "quitados los dos, Hoy queda como antes");
+vale(await ana.evaluate(() => document.activeElement?.id) === "hoy-titulo", "y el teclado queda en el título");
 vale(await loDeSiempre(ana, "hoy") === siempre.pchoy, "y mide lo mismo que al principio");
 await ana.evaluate((x) => import("/js/bloques-panel.js").then((m) => m.abrirBloque(x)), enHoy.bloque);
 await ana.getByLabel("Ponerlo en una página").selectOption({ label: "Hoy" }); await ana.waitForTimeout(500); await ana.screenshot({ path: "/fotos/ponerlo-en.png" });
