@@ -1,0 +1,21 @@
+// Paso 311: el pedido que la persona le pega a su IA para que le haga un bloque. Lo arma la web con lo que ella escribió y la
+// página donde está, así no hay que nombrarla. Función pura: tests/pedido-bloque.test.mjs.
+// Las reglas para programarlo no van aquí: las entrega la herramienta guia_de_bloques del MCP.
+export const LARGO = 2000; // letras del pedido
+const enUnaLinea = (t) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+
+/** pagina: { nombre, fija: "hoy" } si es una página fija (paginas-fijas.js), o { nombre, carpeta: <id> } si es una carpeta. */
+export function armarPedido(texto, { nombre, fija, carpeta }) {
+  const quiero = String(texto ?? "").trim().slice(0, LARGO);
+  return `Hazme un bloque programado para mi página «${enUnaLinea(nombre)}» del Centro de datos.
+
+Lo que quiero ver o hacer ahí:
+${quiero}
+
+Cómo hacerlo, con el conector Centro de datos:
+1. Lee primero guia_de_bloques.
+2. Créalo con crear_bloque y ${fija ? `pagina: "${fija}"` : `dentro: "${carpeta}"`}, para que quede en esa página.
+3. Usa los colores, las letras y los espacios de la web, y que se lea bien en el celular y en el computador.
+4. Pide solo los permisos que necesite. Si algo de lo que quiero no se puede, dímelo en simple y haz lo más parecido.
+Si no tienes ese conector, no escribas el código: dime que falta conectarlo.`;
+}

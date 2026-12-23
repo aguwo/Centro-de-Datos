@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 310, desde el 8 de diciembre de 2026.
+Pasos 242 a 311, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.69 · 23 de diciembre de 2026 · Crear bloque, desde cada página
+
+- Al final de cada página donde cabe un bloque programado (Hoy, Finanzas y las demás fijas, y tus carpetas en la barra) hay un botón «Crear bloque». Se abre ahí mismo un cuadro para escribir qué quieres ver o hacer.
+- «Copiar pedido» deja el texto listo para pegarlo en tu IA. La página va incluida: no hay que nombrarla.
+- Lo escrito se conserva si cierras el cuadro o vas a otra página. Las ventanas de cada página siguen midiendo lo mismo.
+- No está en Ajustes, Claves, Archivos ni el Mapa, donde un bloque no puede vivir (paso 307).
 
 ### v0.13.68 · 23 de diciembre de 2026 · Arreglos del avance de los planes
 

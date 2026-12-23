@@ -1,5 +1,5 @@
 // Paso 307: los bloques programados de una página fija (Hoy, Finanzas...). Van en una franja al final, con la misma grilla y
-// las mismas tarjetas que una página de carpeta (pagina.js). Sin bloques no se ve y la página queda como siempre.
+// las mismas tarjetas que una página de carpeta (pagina.js). Sin bloques se ve solo «Crear bloque» (paso 311) y la página queda como siempre.
 // No toca las ventanas de la página ni lo que guarda «Editar apartado»: va en su propia fila (paginas-fijas.js).
 import { el, db, datos, escribir, avisar, flotante, ocupado } from "./base.js";
 import { icono } from "./dibujos.js";
@@ -13,6 +13,7 @@ import { esperanEn, yaPuestoEn, guardandoFijos } from "./bloques-datos.js";
 import { llaveDeFijos } from "./paginas-fijas.js";
 import { TOPES } from "./receta.js";
 import { escritorioActivo } from "./escritorio.js";
+import { crearBloque } from "./crear-bloque.js";
 
 /** La franja de un apartado: { seccion, dibujar }. */
 export function franja(a) {
@@ -21,13 +22,15 @@ export function franja(a) {
   const anuncio = el("p", { className: "para-lector", ariaLive: "polite" });
   const seccion = el("section", { className: "franja-bloques", ariaLabel: "Tus bloques", hidden: true },
     el("div", { className: "cabeza-franja" }, el("h2", { className: "titulo-bloque sobre-foto" }, icono("bloques"), "Tus bloques"), acciones), cuerpo, anuncio);
+  const crear = crearBloque({ alCambiar: () => dibujar() });
+  seccion.append(crear.caja);
   const tarjetas = new Map(), claves = new Map(); // id del bloque -> su tarjeta (dura entre dibujos), y su clave para animarla
   let borrador = null, antes = null, secciones = [], enfocar = null, avisado = false, de = null;
 
   const guardadas = () => limpiarSecciones(datos.disposiciones.get(llave)).filter(esProgramado);
   const cambiar = (nuevas) => { borrador = nuevas; dibujar(); };
   const empezar = () => { antes = borrador = secciones; dibujar(); acciones.querySelector(".principal")?.focus(); };
-  const salir = () => { antes = borrador = null; dibujar(); (seccion.hidden ? titulo() : acciones.querySelector("button"))?.focus(); };
+  const salir = () => { antes = borrador = null; dibujar(); (secciones.length ? acciones.querySelector("button") : titulo())?.focus(); };
   async function listo() {
     const nuevas = borrador, viejas = antes, tope = topeDeVista(nuevas);
     if (tope) return avisar(tope);
@@ -39,7 +42,7 @@ export function franja(a) {
     const listos = esperanEn(a.id).filter((id) => [...nuevas, ...viejas].some((s) => s.programado === id));
     if (await guardado) { if (listos.length) await yaPuestoEn(a.id, listos); salir(); }
   }
-  // Si ya no queda franja, el teclado vuelve al título de la página.
+  // Si ya no quedan bloques, el teclado vuelve al título de la página.
   const titulo = () => { const t = document.getElementById(a.id + "-titulo"); if (t) t.tabIndex = -1; return t; };
   const quitar = (i) => {
     enfocar = secciones.length > 1 ? Math.min(i, secciones.length - 2) : null;
@@ -50,7 +53,7 @@ export function franja(a) {
     const hay = programadosQueHay((id) => secciones.some((s) => s.programado === id));
     const d = flotante("Poner un bloque", hay.length ? el("div", { className: "opciones-forma" }, ...hay.map((b) => el("button", { type: "button", className: "opcion-forma",
       onclick: () => { d.close(); enfocar = secciones.length; cambiar([...secciones, { programado: b.id }]); } }, el("span", {}, el("b", { textContent: b.nombre }), el("small", { textContent: b.detalle })))))
-      : el("p", { className: "vacio", textContent: "Ya están todos en esta página. Pídele uno nuevo a tu IA." }));
+      : el("p", { className: "vacio", textContent: "Ya están todos en esta página. Para uno nuevo: «Crear bloque», al final de la página." }));
   }
   const mover = (orden, i, conTeclado) => {
     const nuevas = orden.map((k) => secciones[k]), j = nuevas.indexOf(secciones[i]);
@@ -88,7 +91,7 @@ export function franja(a) {
   // listas y la página perderían el lugar por donde ibas.
   let mira = null, medida = null;
   function conSuAlto() {
-    const pagina = seccion.parentElement, g = pagina.querySelector(":scope > .columnas"), hay = !seccion.hidden;
+    const pagina = seccion.parentElement, g = pagina.querySelector(":scope > .columnas"), hay = !seccion.hidden && !seccion.classList.contains("solo-crear");
     const fijo = g && hay && escritorioActivo();
     if (fijo && !pagina.clientHeight) return; // escondida: se mide al mostrarla (el observador avisa)
     const y = pagina.scrollTop;
@@ -116,7 +119,10 @@ export function franja(a) {
       avisar(`En «${a.nombre}» no caben más: una página lleva hasta ${TOPES.bloques} bloques. Quita uno y aparece el que falta.`);
     }
     const hay = editando || secciones.length > 0;
-    seccion.hidden = !hay;
+    crear.dibujar({ nombre: a.nombre, fija: a.id }, { ver: !editando, cuantosHay: secciones.length });
+    seccion.hidden = !hay && crear.caja.hidden;
+    seccion.classList.toggle("sin-bloques", !hay);
+    seccion.classList.toggle("solo-crear", !hay && !crear.abierto()); // cabe en el margen de abajo: no mueve nada (estilos.css)
     conSuAlto();
     seccion.toggleAttribute("data-teclas", editando); // las flechas son del bloque, no del escritorio
     cuerpo.classList.toggle("editando-pagina", editando);
