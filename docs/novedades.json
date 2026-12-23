@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.68",
+    "fecha": "2026-12-23",
+    "titulo": "Arreglos del avance de los planes",
+    "texto": "El avance de un plan ya ve los cambios de base de datos, muestra en todos sus pasos un encargo que hizo varios, no da por programado un trabajo a medias y deja reintentar desde la sesión.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.67",
     "fecha": "2026-12-23",
     "titulo": "El avance de tus planes, en la vista Pasos",

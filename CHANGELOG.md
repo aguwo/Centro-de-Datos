@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 309, desde el 8 de diciembre de 2026.
+Pasos 242 a 310, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.68 · 23 de diciembre de 2026 · Arreglos del avance de los planes
+
+- El avance de un plan ve los cambios de base de datos (viven en `supabase/migrations/`).
+- Un encargo que hizo varios pasos sale en todos.
+- Un PR abierto de un trabajo a medias no cuenta como «Programado» ni pide unirlo.
+- «Reintentar» también en la tarjeta de la sesión, y el encabezado dice «Aprobado» cuando hay avance.
 
 ### v0.13.67 · 23 de diciembre de 2026 · El avance de tus planes, en la vista Pasos
 
