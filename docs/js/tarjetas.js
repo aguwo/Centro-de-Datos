@@ -2,29 +2,33 @@
 // y, si espera tu «sí», los botones. La usan el chat (también lo hablado) y la pestaña Encargos.
 import { el } from "./base.js";
 import { icono } from "./dibujos.js";
+import { enlacePr } from "./github.js";
 
 const abiertos = new Set(); // los detalles que abriste: siguen abiertos aunque la tarjeta cambie de estado
 export const olvidarTarjetas = () => abiertos.clear();
 
 // clave: de quién es (para recordar lo abierto); bloques: cómo dibuja martita.js un texto con formato; enviar(texto, propuesta);
-// reintentar(id): tocaste «Reintentar» en uno que no se pudo (paso 308).
-export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, hora = "" }) {
+// reintentar(id): tocaste «Reintentar» en uno que no se pudo (paso 308); unir(n): pides la tarjeta para unir ese PR (paso 320).
+export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, hora = "" }) {
   const x = el("div", { className: "tarjeta" },
-    el("div", { className: "tarjeta-cabeza" }, icono(t.tipo === "comando" ? "base" : "chip"), el("b", { textContent: t.titulo })),
+    el("div", { className: "tarjeta-cabeza" }, icono(t.tipo === "comando" ? "base" : t.tipo === "pr" ? "red" : "chip"), el("b", { textContent: t.titulo })),
     el("div", { className: "tarjeta-datos" }, el("span", { className: "tarjeta-estado", textContent: t.nombre }),
       t.sesion ? el("span", { className: "tarjeta-sesion", textContent: t.sesion + (t.sigue ? " · sigue la anterior" : ""), title: "La sesión de Claude Code" }) : "",
       t.modelo ? el("span", { className: "tarjeta-sesion", textContent: t.modelo, title: "El modelo con que trabaja Claude Code" }) : "", hora),
     el("p", { textContent: t.resumen }));
+  if (t.datos) x.append(el("dl", { className: "tarjeta-lista" }, ...t.datos.flatMap(([que, dice, ojo]) => [el("dt", { textContent: que }), el("dd", { className: ojo ? "ojo" : "", textContent: dice })])));
   for (const d of t.detalles) x.append(detalle(d, `${clave}:${d.nombre}`, bloques));
   if (t.subs) x.append(subsesiones(t, `${clave}:subs`));
   if (t.nota) x.append(el("small", { textContent: t.nota }));
   if (t.botones && enviar) {
     x.append(el("div", { className: "tarjeta-botones", role: "group", ariaLabel: "Tu respuesta" }, ...t.botones.map((b) =>
-      el("button", { type: "button", className: b.peligro ? "principal" : "", textContent: b.texto, onclick: () => enviar(b.manda, t.propuesta) }))));
+      el("button", { type: "button", className: b.peligro ? "principal" : "", textContent: b.texto, onclick: (ev) => { for (const y of ev.currentTarget.parentElement.children) y.disabled = true; enviar(b.manda, t.propuesta); } }))));
   }
   const deSesion = [
     t.reintentar && reintentar && el("button", { type: "button", className: "principal", disabled: t.pidiendo, textContent: t.pidiendo ? "Reintentando…" : "Reintentar", onclick: (ev) => { ev.currentTarget.disabled = true; reintentar(t.reintentar); } }),
     t.enlace && el("a", { href: t.enlace, target: "_blank", rel: "noopener noreferrer", textContent: "Abrir en Claude", title: "Se abre con tu cuenta de Claude" }),
+    ...(unir ? t.porUnir ?? [] : []).map((n) => el("button", { type: "button", className: "principal", textContent: `Unir el PR #${n}`, onclick: (ev) => { const x = ev.currentTarget; x.disabled = true; setTimeout(() => { x.disabled = false; }, 5000); unir(n); } })), // si cancelas, se puede pedir de nuevo
+    t.pr && el("a", { href: enlacePr(t.pr), target: "_blank", rel: "noopener noreferrer", textContent: "Ver en GitHub" }),
   ].filter(Boolean);
   if (deSesion.length) x.append(el("div", { className: "tarjeta-botones" }, ...deSesion));
   x.dataset.estado = t.estado;

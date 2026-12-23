@@ -138,6 +138,7 @@ function dibujar(v) {
   p.ayuda.textContent = ayudaDe(v);
   p.problema.textContent = v.problema; p.problema.hidden = !v.problema;
   p.encargo.hidden = !v.encargo;
+  p.encargo.firstChild.textContent = v.encargo?.unir ? "Di «únelo» o «no» al PR" : "Di «sí» o «no» al encargo"; // paso 320
   avisarDicho(v);
   if (v.encargo) { contar(); reloj ??= setInterval(contar, 500); }
   else { clearInterval(reloj); reloj = null; }

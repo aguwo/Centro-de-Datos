@@ -3,7 +3,7 @@
 // Encargos. Un encargo tiene UNA tarjeta de propuesta que va cambiando de estado, y otra con su resultado al terminar.
 // Funciones puras, con pruebas (tests/tarjetas.test.mjs); las dibuja tarjetas.js.
 import { botonesDe } from "./aprobar.js";
-import { ESTADOS, limpio, activo as activoEncargo } from "./encargos-datos.js";
+import { ESTADOS, limpio, prsDe, activo as activoEncargo } from "./encargos-datos.js";
 
 const corto = (t, max) => {
   const x = String(t ?? "").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim();
@@ -48,7 +48,8 @@ export function ultimoDeLaCharla(filas) {
 const espera = (f, ahora) => { const p = propuestaDe(f); return p?.voz ? ahora < p.vence : !!botonesDe(f, ahora); };
 // Cuándo deja de esperar (para redibujar justo ahí), o null.
 export function venceA(f, ahora = Date.now()) {
-  if (!f || !(propuestaDe(f) || f.datos?.comando) || !espera(f, ahora)) return null;
+  if (f?.autor === "martita" && f.datos?.unir_voz) return ahora < f.datos.unir_voz.vence ? f.datos.unir_voz.vence : null;
+  if (!f || !(propuestaDe(f) || f.datos?.comando || f.datos?.unir) || !espera(f, ahora)) return null;
   return propuestaDe(f)?.voz ? f.datos.encargo_voz.vence : Date.parse(f.creado) + 10 * 60e3;
 }
 
@@ -63,8 +64,9 @@ const ENCARGOS = { ...ESTADOS, contestando: COMANDOS.contestando, no: { nombre: 
 export function tarjetaDe(f, filas, encargos = [], ahora = Date.now()) {
   if (f?.autor !== "martita") return null;
   const d = f.datos ?? {};
-  if (d.encargo_listo) return resultado(f, encargos);
+  if (d.encargo_listo) return resultado(f, encargos, prsUnidos(filas));
   if (d.comando) return comando(f, filas, ahora);
+  if (d.unir || d.unir_voz) return pr(f, filas, ahora);
   if (d.ejecutado) return ejecutado(f);
   const p = propuestaDe(f);
   if (!p) return null;
@@ -92,12 +94,34 @@ function contestando(filas, suya, ahora) {
     // Un comando puede tardar diez minutos. Lo hablado se guarda ya «listo», y ella contesta en segundos.
     && ahora - Date.parse(u.creado) < (["pendiente", "procesando"].includes(u.estado) ? 11 * 60e3 : u.canal === "voz" && u.estado === "listo" ? 30e3 : 0);
 }
-function resultado(f, encargos) {
+function resultado(f, encargos, unidos) {
   const d = f.datos, e = encargos.find((x) => x.id === d.encargo_listo) ?? {}, texto = limpio(f.texto), { resumen, hayMas } = resumenDeResultado(texto);
   const estado = e.estado === "fallo" || d.ok === false ? "fallo" : "listo";
   return { tipo: "encargo", titulo: tituloDeEncargo({ ...d.encargo_info, ...(e.titulo && { titulo: e.titulo }) }), sesion: d.encargo_info?.sesion ?? "", modelo: modeloDeEncargo(d.encargo_info), ...ENCARGOS[estado], estado, resumen: e.motivo || resumen,
     detalles: [...(hayMas || e.motivo ? [{ nombre: "Resultado completo", texto, formato: true }] : []),
-      ...(e.reintento && e.texto ? [{ nombre: "Encargo completo", texto: e.texto }] : [])], ...sesionDeEncargo(e) };
+      ...(e.reintento && e.texto ? [{ nombre: "Encargo completo", texto: e.texto }] : [])], ...sesionDeEncargo(e), porUnir: prsDe(d).filter((n) => !unidos.has(n)) };
+}
+
+// ---------- Unir un PR (paso 320) ----------
+// La tarjeta la arma el cerebro (unir.mjs) con lo que contesta GitHub: datos.unir (se contesta aquí) o datos.unir_voz (hablando,
+// con «únelo»): { id, pr, titulo, cambia, pruebas: si|no|nosabe, pendientes, despues }. Después: unido + unir_id, unir_cancelado, unir_fallo.
+// Los que ya no hay que unir: unidos, o cerrados sin unir.
+export const prsUnidos = (filas) => new Set(filas.filter((f) => f.autor === "martita").map((f) => f.datos?.unido ?? (f.datos?.unir_cerrado ? f.datos.unir_no : null)).filter(Number.isInteger));
+const PRES = { espera: ESTADOS.espera, contestando: COMANDOS.contestando, listo: { nombre: "Unido", tono: "bien" }, fallo: { nombre: "No se unió", tono: "alerta" }, dudoso: { nombre: "No se sabe si se unió: míralo en GitHub", tono: "alerta" },
+  no: { nombre: "No se unió", tono: "suave" }, cancelado: { nombre: "Cancelado", tono: "suave" }, repetida: COMANDOS.repetida };
+const PRUEBAS = { si: "Pasaron, según Claude Code. GitHub no las corre.", no: "No pasaron o no se corrieron, según Claude Code." };
+function pr(f, filas, ahora) {
+  const voz = !f.datos.unir, u = f.datos.unir ?? f.datos.unir_voz, de = (k) => filas.some((x) => x.datos?.[k] === u.id), aqui = filas.indexOf(f);
+  const activa = ultimoDeLaCharla(filas) === f && (voz ? ahora < u.vence : !!botonesDe(f, ahora));
+  const despues = filas.some((x, i) => i > aqui && x.autor === "martita" && x.datos?.unido === u.pr); // se unió con otra tarjeta o en GitHub
+  const estado = de("unir_id") ? "listo" : de("unir_cancelado") ? "cancelado" : de("unir_fallo") ? (filas.some((x) => x.datos?.unir_fallo === u.id && x.datos.unir_dudoso) ? (despues ? "listo" : "dudoso") : "fallo") : activa ? "espera" : contestando(filas, (x) => x === f, ahora) ? "contestando"
+    : filas.some((x, i) => i > aqui && (x.datos?.unir ?? x.datos?.unir_voz)?.pr === u.pr) ? "repetida" : despues ? "listo" : "no";
+  const queda = [...(u.pendientes ?? []).map((x) => x.charAt(0).toUpperCase() + x.slice(1)), u.despues && `El PR dice: ${u.despues}`].filter(Boolean);
+  return { tipo: "pr", titulo: `Unir el PR #${u.pr}`, sesion: "", ...PRES[estado], estado, resumen: u.titulo,
+    datos: [u.cambia && ["Qué cambia", u.cambia], ["Pruebas", PRUEBAS[u.pruebas] ?? "No consta que hayan pasado.", u.pruebas !== "si" && "ojo"],
+      ["Queda después", queda.length ? `${queda.join(". ").replace(/\.$/, "")}. Este botón no lo hace.` : "Nada: sin base de datos ni conector.", (u.pendientes ?? []).length > 0 && "ojo"]].filter(Boolean),
+    detalles: [], pr: u.pr,
+    ...(estado === "espera" && (voz ? { nota: "Di «únelo» o «no» en voz alta. Un «sí» no basta." } : { botones: botonesDe(f, ahora).botones, propuesta: f.id, nota: conBoton(filas, f).nota ?? "Unirlo publica la web de inmediato." })) };
 }
 
 // ---------- Comandos en el servidor ----------

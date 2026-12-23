@@ -31,12 +31,13 @@ import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { recibirEncargos, quitarEncargo, encargosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
-import { iniciarLados, pestana } from "./lados.js"; // paso 289
-import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan } from "./plan.js"; // paso 298
+import { iniciarLados, pestana, cerrarLado } from "./lados.js"; // paso 289
+import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan, volverAMirarPrs } from "./plan.js"; // paso 298
+import { anotarUnido } from "./github.js"; // paso 320
 import { archivosDe } from "./archivos-usados.js";
 import { notasUsadas } from "./notas-usadas.js"; // paso 292
 import { iniciarVoz, dichoEnVivo } from "./voz-panel.js"; // paso 286
-import { tarjetaDe, ultimoDeLaCharla, venceA, enModoPlan } from "./tarjetas-datos.js"; // paso 290
+import { tarjetaDe, prsUnidos, ultimoDeLaCharla, venceA, enModoPlan } from "./tarjetas-datos.js"; // paso 290
 import { dibujarTarjeta } from "./tarjetas.js";
 import { clavesPorVencer } from "./claves-vencen.js";
 import { vencimientosDeBoveda } from "./boveda.js"; // paso 285
@@ -103,7 +104,7 @@ function esperando() {
 }
 
 // Paso 287: los encargos a Claude Code, en su pestaña lateral (encargos.js, lados.js).
-const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ultimoDeLaCharla(ordenados()), bloques, reintentarEncargo); };
+const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ultimoDeLaCharla(ordenados()), bloques, reintentarEncargo, prsUnidos(ordenados()), (n) => { unirPr(n); cerrarLado(); bajar(); }); }; // la tarjeta sale en el chat
 const refrescarEncargos = () => traerEncargos(() => C.conectado).then(() => { if (abierto()) { pintarEncargos(); dibujarMensajes(); } });
 
 // Lo que llega (de la base, del tiempo real o de lo que acabas de escribir) se junta por id.
@@ -112,6 +113,7 @@ function recibir(filas) {
     if (f.conversacion && f.conversacion !== CONVERSACION) continue;
     C.filas.set(f.id, { ...C.filas.get(f.id), ...f, local: f.local ?? false });
   }
+  if (filas.map((f) => f.datos?.unido).filter((n) => Number.isInteger(n) && anotarUnido(n)).length) volverAMirarPrs(); // paso 320
   recibirEncargos(filas.map((f) => C.filas.get(f.id)).filter(Boolean)); // enteras: un error de envío llega solo con su estado
   alCambiar();
 }
@@ -208,10 +210,10 @@ function marcarVisto(siempre) {
 // ---------- Escribir ----------
 // propuesta: el id del mensaje que contesta un botón (paso 290): con varios encargos a la vez, el aviso de otro puede haber
 // quedado en medio, y así el «sí» llega a la que tocaste.
-async function enviar(texto, propuesta, reintentar, comenzar) {
+async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir) {
   texto = texto.trim();
   if (!texto) return;
-  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }) } }) };
+  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }) } }) };
   recibir([{ datos: {}, ...fila, estado: "pendiente", error: null, responde_a: null, creado: new Date().toISOString(), local: true }]);
   bajar(true);
   const { error } = await db.from("martita_mensajes").insert(fila);
@@ -219,6 +221,7 @@ async function enviar(texto, propuesta, reintentar, comenzar) {
 }
 // Paso 308: «Reintentar» en un encargo que no se pudo. Va solo cuál; lo que se manda es lo que ya aprobaste.
 const comenzarPlan = (pide, texto) => enviar(texto, null, null, pide); // paso 319: { plan, paso }
+const unirPr = (n) => enviar(`Unir el PR #${n}`, null, null, null, n); // paso 320: no une; pide su tarjeta, que espera tu «sí»
 const reintentarEncargo = (id) => enviar("Reintentar", null, id);
 // Reintentar: el que falló se borra (era tuyo) y se manda de nuevo, así la conversación queda limpia.
 async function reintentar(f) {
@@ -228,7 +231,7 @@ async function reintentar(f) {
     const { error } = await db.from("martita_mensajes").delete().eq("id", f.id);
     if (error) { avisar(`No pude reintentar: ${error.message}`); return traer(); }
   }
-  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar);
+  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar, f.datos?.unir_pedir);
 }
 
 // ---------- El cajón ----------
@@ -297,7 +300,7 @@ export function alAbrirMartita() {
 function pintarPlan() {
   if (!C.conectado || sesion.dueno === false || !C.cargado) return;
   const filas = ordenados(), ultimo = ultimoDeLaCharla(filas), pide = botonesDe(ultimo);
-  actualizarPlan({ filas, enviar, comenzar: comenzarPlan, reintentar: reintentarEncargo, pidiendo: encargosPidiendo(), ultimo, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
+  actualizarPlan({ filas, enviar, comenzar: comenzarPlan, unir: unirPr, reintentar: reintentarEncargo, pidiendo: encargosPidiendo(), ultimo, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
     ocupado: !!(pide || venceA(ultimo) || esperando().length) });
 }
 function alCambiar() {
@@ -403,7 +406,7 @@ function dibujarMensajes() {
   const hasta = venceA(ultimoDeLaCharla(filas));
   if (hasta) vence = setTimeout(() => { if (abierto()) dibujarMensajes(); }, hasta - Date.now() + 100);
   // Paso 225: Martita espera tu «sí» para borrar: bajo su pregunta, los botones. Los de comandos y encargos van en su tarjeta.
-  const ultimo = filas.at(-1), pide = ultimo?.datos?.comando || ultimo?.datos?.encargo ? null : botonesDe(ultimo);
+  const ultimo = filas.at(-1), pide = ultimo?.datos?.comando || ultimo?.datos?.encargo || ultimo?.datos?.unir ? null : botonesDe(ultimo);
   if (pide) {
     hijos.push(pieza("confirmar-" + ultimo.id, "", () => el("div", { className: "chat-confirmar", role: "group", ariaLabel: pide.pregunta },
       ...pide.botones.map((b) => el("button", { type: "button", className: b.peligro ? "peligro" : "", textContent: b.texto, onclick: () => enviar(b.manda) })))));
@@ -431,7 +434,7 @@ const firma = (f, t) => [f.estado, f.texto, f.error, f.local, f.canal, f.datos?.
 
 function mensaje(f, t) {
   const suyo = f.autor === "martita";
-  const burbuja = t?.titulo ? dibujarTarjeta(t, { clave: f.id, bloques, enviar, reintentar: reintentarEncargo }) : el("div", { className: "burbuja" });
+  const burbuja = t?.titulo ? dibujarTarjeta(t, { clave: f.id, bloques, enviar, reintentar: reintentarEncargo, unir: unirPr }) : el("div", { className: "burbuja" });
   if (t?.titulo) { /* la tarjeta ya lo dice todo */ }
   else if (suyo) burbuja.append(...bloques(t?.texto ?? f.texto));
   else burbuja.textContent = f.texto; // lo tuyo, tal cual lo escribiste

@@ -29,3 +29,9 @@ test("sin propuesta, o si el último mensaje es tuyo, no hay botones", () => {
   assert.equal(manda(msg({ comando: { nivel: "web" } }, 1, "agustin")), null);
   assert.equal(manda(undefined), null);
 });
+
+test("unir un PR (paso 320): «Sí» o «No» a secas, y vale 10 minutos", () => {
+  assert.deepEqual(manda(msg({ unir: { pr: 325 } })), ["Sí", "No"]);
+  assert.equal(manda(msg({ unir: { pr: 325 } }, 11)), null);
+  assert.equal(manda(msg({ unir_voz: { pr: 325 } })), null); // hablado: sin botones
+});
