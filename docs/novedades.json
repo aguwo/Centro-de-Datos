@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.79",
+    "fecha": "2026-12-23",
+    "titulo": "Pídele un bloque a Martita y apruébalo en su lugar",
+    "texto": "En la cuenta dueña del servidor, «Crear bloque» le llega a Martita: lo programa y lo muestra como boceto ahí mismo, con datos reales y sin guardar nada. Le pides cambios (también señalando una parte) y con Aprobar queda puesto. Las demás cuentas siguen con «Copiar pedido».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.78",
     "fecha": "2026-12-23",
     "titulo": "Unir un PR sin salir de la web",
