@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 311, desde el 8 de diciembre de 2026.
+Pasos 242 a 313, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.71 · 23 de diciembre de 2026 · Un solo diseño en la vista «Pasos» del plan
+
+- La vista «Pasos» se ve igual mientras planeas y cuando el plan ya está aprobado. Antes eran dos diseños.
+- Mientras se planea, todos los pasos dicen «Por hacer», sin contador ni «Te toca». Si retomas un plan que ya partió, se sigue viendo lo hecho.
+- «Pasos» dice solo qué se hace y cómo va: las ideas y sus motivos quedan en «Documento».
 
 ### v0.13.69 · 23 de diciembre de 2026 · Crear bloque, desde cada página
 
