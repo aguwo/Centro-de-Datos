@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.75",
+    "fecha": "2026-12-23",
+    "titulo": "Cada paso con su hito, y un botón para comenzar",
+    "texto": "En tus planes, cada paso dice qué lo da por terminado y se marca solo cuando se cumple. Los que están en espera traen un botón para comenzar el paso que sigue: Martita te muestra qué va a hacer y no parte sin tu sí.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.74",
     "fecha": "2026-12-23",
     "titulo": "El plan en tres vistas, y la lista dice cómo va cada uno",
