@@ -105,15 +105,17 @@ function resultado(f, encargos, unidos) {
 // ---------- Unir un PR (paso 320) ----------
 // La tarjeta la arma el cerebro (unir.mjs) con lo que contesta GitHub: datos.unir (se contesta aquí) o datos.unir_voz (hablando,
 // con «únelo»): { id, pr, titulo, cambia, pruebas: si|no|nosabe, pendientes, despues }. Después: unido + unir_id, unir_cancelado, unir_fallo.
-export const prsUnidos = (filas) => new Set(filas.filter((f) => f.autor === "martita" && Number.isInteger(f.datos?.unido)).map((f) => f.datos.unido));
-const PRES = { espera: ESTADOS.espera, contestando: COMANDOS.contestando, listo: { nombre: "Unido", tono: "bien" }, fallo: { nombre: "No se unió", tono: "alerta" },
+// Los que ya no hay que unir: unidos, o cerrados sin unir.
+export const prsUnidos = (filas) => new Set(filas.filter((f) => f.autor === "martita").map((f) => f.datos?.unido ?? (f.datos?.unir_cerrado ? f.datos.unir_no : null)).filter(Number.isInteger));
+const PRES = { espera: ESTADOS.espera, contestando: COMANDOS.contestando, listo: { nombre: "Unido", tono: "bien" }, fallo: { nombre: "No se unió", tono: "alerta" }, dudoso: { nombre: "No se sabe si se unió: míralo en GitHub", tono: "alerta" },
   no: { nombre: "No se unió", tono: "suave" }, cancelado: { nombre: "Cancelado", tono: "suave" }, repetida: COMANDOS.repetida };
 const PRUEBAS = { si: "Pasaron, según Claude Code. GitHub no las corre.", no: "No pasaron o no se corrieron, según Claude Code." };
 function pr(f, filas, ahora) {
   const voz = !f.datos.unir, u = f.datos.unir ?? f.datos.unir_voz, de = (k) => filas.some((x) => x.datos?.[k] === u.id), aqui = filas.indexOf(f);
   const activa = ultimoDeLaCharla(filas) === f && (voz ? ahora < u.vence : !!botonesDe(f, ahora));
-  const estado = de("unir_id") ? "listo" : de("unir_cancelado") ? "cancelado" : de("unir_fallo") ? "fallo" : activa ? "espera" : contestando(filas, (x) => x === f, ahora) ? "contestando"
-    : filas.some((x, i) => i > aqui && (x.datos?.unir ?? x.datos?.unir_voz)?.pr === u.pr) ? "repetida" : "no";
+  const despues = filas.some((x, i) => i > aqui && x.autor === "martita" && x.datos?.unido === u.pr); // se unió con otra tarjeta o en GitHub
+  const estado = de("unir_id") ? "listo" : de("unir_cancelado") ? "cancelado" : de("unir_fallo") ? (filas.some((x) => x.datos?.unir_fallo === u.id && x.datos.unir_dudoso) ? (despues ? "listo" : "dudoso") : "fallo") : activa ? "espera" : contestando(filas, (x) => x === f, ahora) ? "contestando"
+    : filas.some((x, i) => i > aqui && (x.datos?.unir ?? x.datos?.unir_voz)?.pr === u.pr) ? "repetida" : despues ? "listo" : "no";
   const queda = [...(u.pendientes ?? []).map((x) => x.charAt(0).toUpperCase() + x.slice(1)), u.despues && `El PR dice: ${u.despues}`].filter(Boolean);
   return { tipo: "pr", titulo: `Unir el PR #${u.pr}`, sesion: "", ...PRES[estado], estado, resumen: u.titulo,
     datos: [u.cambia && ["Qué cambia", u.cambia], ["Pruebas", PRUEBAS[u.pruebas] ?? "No consta que hayan pasado.", u.pruebas !== "si" && "ojo"],

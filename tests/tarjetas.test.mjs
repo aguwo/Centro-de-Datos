@@ -174,6 +174,9 @@ test("PR: espera, un momento, unido; o no se unió; vencida; y la vieja manda a 
   assert.equal(est(tu("s", 5, "Sí", "procesando")), "contestando");
   assert.equal(est(tu("s", 5), ella("r", 1, { unido: 325, unir_id: "u1" })), "listo");
   assert.equal(est(ella("r", 1, { unir_fallo: "u1" })), "fallo"); assert.equal(est(ella("r", 1, { unir_cancelado: "u1" })), "cancelado");
+  assert.equal(est(ella("r", 1, { unido: 325 })), "listo"); // se unió por otro lado
+  assert.equal(est(ella("r", 2, { unir_cancelado: "u1" }), ella("r2", 1, { unido: 325, unir_id: "u2" })), "cancelado");
+  assert.equal(est(ella("r", 1, { unir_fallo: "u1", unir_dudoso: true })), "dudoso");
   assert.equal(est(ella("r", 1, { unir: { ...U, id: "u2" } })), "repetida"); assert.equal(est(ella("r", 1, {})), "no");
   assert.equal(ver("v", [ella("v", 11 * 60, { unir: U })]).botones, undefined);
   assert.equal(venceA(p, ahora), Date.parse(p.creado) + 10 * 60e3);
@@ -187,6 +190,7 @@ test("el aviso de un encargo ofrece unir los PR que dejó, hasta que se unen", (
   const a = ella("a", 60, { encargo_listo: "e9", ok: true, prs: [325, "7", -1, 326], encargo_info: info }, "Claude Code terminó.\n\nListo.");
   assert.deepEqual(ver("a", [a]).porUnir, [325, 326]);
   assert.deepEqual(ver("a", [a, ella("r", 1, { unido: 325, unir_id: "u1" })]).porUnir, [326]);
+  assert.deepEqual(ver("a", [a, ella("r", 1, { unir_no: 325, unir_cerrado: true })]).porUnir, [326]); assert.deepEqual(ver("a", [a, ella("r", 1, { unir_no: 325 })]).porUnir, [325, 326]);
   assert.deepEqual(ver("a", [a, { ...tu("s", 1), datos: { unido: 325 } }]).porUnir, [325, 326]); // solo lo dice Martita
   assert.deepEqual(encargosDe([a], null, ahora)[0].prs, [325, 326]);
 });

@@ -31,7 +31,7 @@ import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { recibirEncargos, quitarEncargo, encargosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
-import { iniciarLados, pestana } from "./lados.js"; // paso 289
+import { iniciarLados, pestana, cerrarLado } from "./lados.js"; // paso 289
 import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan, volverAMirarPrs } from "./plan.js"; // paso 298
 import { anotarUnido } from "./github.js"; // paso 320
 import { archivosDe } from "./archivos-usados.js";
@@ -104,7 +104,7 @@ function esperando() {
 }
 
 // Paso 287: los encargos a Claude Code, en su pestaña lateral (encargos.js, lados.js).
-const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ultimoDeLaCharla(ordenados()), bloques, reintentarEncargo, prsUnidos(ordenados()), unirPr); };
+const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ultimoDeLaCharla(ordenados()), bloques, reintentarEncargo, prsUnidos(ordenados()), (n) => { unirPr(n); cerrarLado(); bajar(); }); }; // la tarjeta sale en el chat
 const refrescarEncargos = () => traerEncargos(() => C.conectado).then(() => { if (abierto()) { pintarEncargos(); dibujarMensajes(); } });
 
 // Lo que llega (de la base, del tiempo real o de lo que acabas de escribir) se junta por id.
