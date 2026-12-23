@@ -4213,6 +4213,20 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .estado-pedido:empty { display: none; }
 .pedir-bloque summary { cursor: pointer; font-size: var(--letra-s); color: var(--suave); }
 .pedir-bloque pre { margin: var(--espacio-2) 0 0; padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); font: inherit; font-size: var(--letra-s); white-space: pre-wrap; overflow-wrap: anywhere; }
+/* Paso 321: el boceto de Martita (boceto.js). La tarjeta mide lo mismo que medirá el bloque puesto; el borde punteado dice que todavía no lo está. */
+.boceto { display: grid; gap: var(--espacio-3); min-width: 0; }
+.boceto[hidden], .boceto [hidden] { display: none; }
+.cuerpo-pagina > .tarjeta-boceto { border: 2px dashed var(--acento); }
+.cuerpo-pagina .grupo-carpeta.tarjeta-boceto h4 small { margin-inline-start: auto; padding: 0 var(--espacio-2); border-radius: var(--pildora); background: var(--acento-fondo); color: var(--sobre-acento); }
+.espera-boceto { flex: 1; min-height: 0; overflow: auto; display: grid; place-content: center; justify-items: center; gap: var(--espacio-2); text-align: center; color: var(--suave); }
+.espera-boceto p { margin: 0; overflow-wrap: anywhere; }
+.boceto .dibujo-bloque { transition: opacity var(--normal) var(--curva); }
+.boceto.trabajando .dibujo-bloque { opacity: .6; }
+.estado-boceto, .cambios-boceto, .decidir-boceto, .uso-boceto { display: grid; gap: var(--espacio-2); min-width: 0; }
+.decidir-boceto { padding-top: var(--espacio-3); border-top: 1px solid var(--linea); }
+.uso-boceto { font-size: var(--letra-s); color: var(--suave); }
+.boceto textarea { min-height: 64px; }
+.cambios-boceto [aria-pressed="true"] { border-color: var(--acento-fondo); background: var(--acento-fondo); color: var(--sobre-acento); }
 /* Cerrado y sin bloques va en el margen que ya tiene la página abajo (88 px): las ventanas miden lo mismo y la rueda sigue moviendo el escritorio. */
 @media (min-width: 900px) {
   .franja-bloques.solo-crear { height: 0; margin-top: -20px; }

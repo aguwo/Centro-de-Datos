@@ -1,0 +1,133 @@
+// Paso 321: ver correr.sh. Ana (la cuenta dueña) le pide un bloque a Martita, lo ve en boceto, lo cambia y lo aprueba. Aquí
+// Martita es de mentira: contesta en el buzón lo mismo que el cerebro (bocetos.mjs de martita/cerebro). Beto no es dueño.
+import { webkit } from "playwright";
+import { readFileSync } from "node:fs";
+import { WEB, vale, espera, token, ANA, BETO, CASA, PIEZA, rest, nav, entrar, tarjeta, releer, resultado } from "./comun.mjs";
+
+const REAL = readFileSync("boceto-tareas.js", "utf8"); // programado por Martita de verdad
+const buzon = (q = "") => rest(ANA, "martita_mensajes?conversacion=like.bloque:*&order=creado" + q);
+const contesta = async (m, boceto, texto = "Aquí está.") => {
+  await rest(ANA, "martita_mensajes?id=eq." + m.id, { method: "PATCH", body: JSON.stringify({ estado: "listo", intentos: 1 }) });
+  const r = await rest(ANA, "martita_mensajes", { method: "POST", body: JSON.stringify({ conversacion: m.conversacion, canal: "web", autor: "martita", responde_a: m.id, texto, datos: { boceto } }) });
+  if (!r?.[0]) throw new Error(JSON.stringify(r));
+};
+const pendiente = async () => (await buzon("&estado=eq.procesando"))[0];
+const esperaPedido = async (que) => { await espera(pendiente, que); return pendiente(); };
+const hoy = new Date().toLocaleDateString("en-CA", { timeZone: "America/Santiago" });
+await rest(ANA, "nodos?id=in.(a0000000-0000-0000-0000-000000000002,a0000000-0000-0000-0000-000000000003)", { method: "PATCH", body: JSON.stringify({ fecha: hoy + "T15:00:00Z" }) });
+const foto = async () => JSON.stringify([await rest(ANA, "bloques?select=id"), await rest(ANA, "bloque_versiones?select=bloque_id"), await rest(ANA, "bloque_permisos?select=bloque_id"), await rest(ANA, "disposiciones?select=apartado,columnas&order=apartado"), await rest(ANA, "nodos?select=id,titulo,estado,archivado,actualizado_en&order=id"), await rest(ANA, "registros?select=id")]);
+
+const { PARTE } = process.env; // pc, iphone o resto: cada una con su base (correr.sh)
+const iphone = await webkit.launch();
+const pc = PARTE !== "iphone" && await entrar(ANA, CASA), tel = PARTE === "iphone" && await entrar(ANA, CASA, { iphone }), beto = PARTE === "resto" && await entrar(BETO, PIEZA);
+const ir = async (p, a) => { await p.evaluate((x) => (x === "pagina" ? null : import("/js/base.js").then((m) => m.irA(x))), a); await p.waitForTimeout(1200); };
+const mirar = (p) => p.evaluate(() => import("/js/bocetos.js").then((m) => m.recargarBocetos()));
+const lugar = (p, a) => p.locator(a === "pagina" ? "#pagina .crear-bloque" : `#${a} > .franja-bloques .crear-bloque`);
+const dentro = (p, a) => lugar(p, a).locator("iframe").contentFrame();
+const muestra = (p, a, que) => espera(async () => { await mirar(p); await lugar(p, a).locator(".tarjeta-boceto").scrollIntoViewIfNeeded({ timeout: 1000 }); return (await dentro(p, a).locator("body").innerText({ timeout: 1000 })).includes(que); }, `el boceto muestra «${que}»`);
+const cabe = async (p, que) => vale(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se desborda: " + que);
+
+for (const [n, p, a] of [["pc", pc, "hoy"], ["iPhone", tel, "pagina"]].filter((x) => x[1] && !beto)) {
+  console.log(`\nDe punta a punta (${a}, ${n})`);
+  await ir(p, a);
+  const c = lugar(p, a), antes = await foto();
+  // 1. Escribir
+  await c.locator(".hueco-bloque").click();
+  vale(await c.getByRole("button", { name: "Pedírselo a Martita" }).isVisible(), "la cuenta dueña se lo pide a Martita");
+  await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
+  vale((await c.locator(".estado-pedido").innerText()).includes("Escribe primero") && !(await buzon()).some((x) => x.estado === "procesando"), "vacío no manda nada");
+  await c.locator(".pedir-bloque textarea").first().fill("Mis tareas de la semana, para marcarlas");
+  await p.waitForTimeout(400); await p.screenshot({ path: `/fotos/1-escribir-${n}.png` });
+  await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
+  let m = await esperaPedido("el pedido llega al buzón de Martita");
+  vale(m.texto.startsWith("Mis tareas") && m.tomado === null && m.datos.boceto.pagina[a === "hoy" ? "fija" : "carpeta"] === (a === "hoy" ? "hoy" : CASA), "con su página, y sin que lo tome el chat");
+  vale((await rest(ANA, "rpc/martita_tomar", { method: "POST", body: "{}" })).length === 0, "el chat (martita_tomar) no lo ve");
+  await espera(() => c.getByText("Martita está programando tu bloque").isVisible(), "se ve que está trabajando, en su lugar");
+  await p.screenshot({ path: `/fotos/2-espera-${n}.png` });
+  // 2. El boceto
+  await contesta(m, { nombre: "Tareas de la semana", para_que: "Marcar lo de la semana", codigo: REAL, permisos: ["leer:nodos:tarea", "cambiar:nodos:tarea"], sitios: [] }, "Tus tareas de la semana. Toca una para marcarla.");
+  await muestra(p, a, "Regar las plantas");
+  vale(await foto() === antes, "con el boceto a la vista no hay ningún bloque guardado ni nada cambiado");
+  vale((await c.locator(".uso-boceto").innerText()).includes("escribir sin preguntar"), "dice qué podrá escribir al aprobarlo");
+  await dentro(p, a).getByRole("button", { name: "Regar las plantas" }).click(); await p.waitForTimeout(900);
+  vale((await dentro(p, a).locator("body").innerText()).includes("Es un boceto") && await foto() === antes, "tocar un botón avisa que es un boceto y no escribe");
+  await p.waitForTimeout(300); await p.screenshot({ path: `/fotos/3-boceto-${n}.png` }); await cabe(p, "boceto " + n);
+  await c.locator(".decidir-boceto").scrollIntoViewIfNeeded(); await p.waitForTimeout(400); await p.screenshot({ path: `/fotos/3b-decidir-${n}.png` }); await c.locator(".tarjeta-boceto").scrollIntoViewIfNeeded();
+  // 3. Señalar y pedir un cambio
+  await dentro(p, a).locator("body").evaluate(() => { window.antes = document.querySelector(".lista"); });
+  await c.getByRole("button", { name: "Señalar una parte" }).click(); await p.waitForTimeout(300);
+  await dentro(p, a).locator(".num").click();
+  await espera(async () => (await c.locator(".parte-boceto").innerText()).includes("por hacer"), "señalar dice qué parte se tocó");
+  await p.screenshot({ path: `/fotos/4-senalar-${n}.png` });
+  await c.locator(".cambios-boceto textarea").fill("Dilo como «pendientes»");
+  await c.getByRole("button", { name: "Pedir el cambio" }).click();
+  m = await esperaPedido("el cambio le llega a Martita");
+  const [v1] = (await buzon(`&conversacion=eq.${m.conversacion}&autor=eq.martita`));
+  vale(m.datos.boceto.parte?.camino.includes("span.num") && m.datos.boceto.sobre === v1.id, "con la parte señalada y sobre qué versión");
+  await espera(() => c.getByRole("button", { name: "Aprobar" }).isDisabled(), "mientras cambia no se puede aprobar");
+  await contesta(m, { nombre: "Tareas de la semana", para_que: "Marcar lo de la semana", codigo: REAL.replace('" por hacer"', '" pendientes"'), permisos: ["leer:nodos:tarea", "cambiar:nodos:tarea"], sitios: [] }, "Listo, ahora dice pendientes.");
+  await muestra(p, a, "2 pendientes");
+  vale(await dentro(p, a).locator("body").evaluate(() => window.antes === document.querySelector(".lista")), "cambia solo esa parte: la lista es la misma, sin redibujarse");
+  // 4. Una versión que falla: se vuelve a la anterior y se le pide a Martita que la arregle, una vez
+  await c.locator(".cambios-boceto textarea").fill("otra cosa"); await c.getByRole("button", { name: "Pedir el cambio" }).click();
+  await contesta(await esperaPedido("otro cambio"), { nombre: "Rota", para_que: "", codigo: "centro.dibujar(noExiste);", permisos: [], sitios: [] });
+  await mirar(p); m = await esperaPedido("si la versión falla al abrirse, se le pide solo que la arregle");
+  vale(/noExiste/.test(m.datos.boceto.falla ?? ""), "con el error"); await muestra(p, a, "2 pendientes");
+  await contesta(m, { nombre: "Rota", para_que: "", codigo: "centro.dibujar(tampoco);", permisos: [], sitios: [] }); await mirar(p); await p.waitForTimeout(2500);
+  vale(!(await pendiente()) && await c.getByRole("button", { name: "Pedir que lo arregle" }).isVisible(), "y si falla de nuevo no insiste: lo decide él");
+  await muestra(p, a, "2 pendientes");
+  // 5. Recargar no lo pierde
+  await p.reload(); await p.waitForTimeout(3000); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await ir(p, a);
+  await espera(async () => (await mirar(p), await c.locator(".tarjeta-boceto").isVisible()), "al recargar, el boceto sigue ahí");
+  await c.locator(".cambios-boceto textarea").fill("vuelve a lo de antes"); await espera(async () => !(await pendiente()), "sin pedidos dobles");
+  await c.getByRole("button", { name: "Pedir el cambio" }).click();
+  await contesta(await esperaPedido("se sigue desde ahí"), { nombre: "Tareas de la semana", para_que: "x", codigo: REAL, permisos: ["leer:nodos:tarea", "cambiar:nodos:tarea"], sitios: [] });
+  await muestra(p, a, "2 por hacer");
+  vale(await foto() === antes, "después de todo eso sigue sin haber nada guardado");
+  // 6. Aprobar
+  await c.getByRole("button", { name: "Aprobar" }).click();
+  await espera(async () => (await rest(ANA, "bloques?select=nombre")).some((b) => b.nombre === "Tareas de la semana"), "al aprobar queda guardado");
+  const [b] = await rest(ANA, "bloques?select=id,version,pagina_id&order=creado.desc&limit=1"), [per] = await rest(ANA, "bloque_permisos?bloque_id=eq." + b.id), [ver] = await rest(ANA, "bloque_versiones?bloque_id=eq." + b.id);
+  vale(ver.codigo === REAL && b.version === 1, "es exactamente el código aprobado");
+  vale(per.encendido && per.escribir && !per.internet && per.visto, "encendido y con permiso de escribir, sin más preguntas");
+  const puesto = a === "pagina" ? tarjeta(p, "Tareas de la semana") : p.locator("#hoy > .franja-bloques .cuerpo-pagina > .programado:not(.tarjeta-boceto)");
+  await espera(async () => { await releer(p); await puesto.scrollIntoViewIfNeeded({ timeout: 1000 }); return (await puesto.locator("iframe").contentFrame().locator("body").innerText({ timeout: 1000 })).includes("Regar las plantas"); }, "aparece puesto en la página");
+  vale(await c.locator(".boceto").isHidden() && await c.locator(".hueco-bloque").isVisible(), "el boceto se cierra y se puede crear otro");
+  const nombre = n === "pc" ? "Regar las plantas" : "Comprar pan";
+  await puesto.locator("iframe").contentFrame().getByRole("button", { name: nombre }).click();
+  await espera(async () => (await rest(ANA, `nodos?select=estado&titulo=eq.${encodeURIComponent(nombre)}`))[0].estado === "Hecho", "y ahora sí escribe");
+  await p.screenshot({ path: `/fotos/5-puesto-${n}.png` }); await cabe(p, "puesto " + n);
+  await rest(ANA, "nodos?titulo=eq." + encodeURIComponent(nombre), { method: "PATCH", body: JSON.stringify({ estado: "Por hacer" }) });
+}
+
+if (beto) {
+console.log("\nCancelar, fallar, descartar y sitios de internet");
+{ const p = pc, a = "finanzas"; await ir(p, a); const c = lugar(p, a);
+  await c.locator(".hueco-bloque").click(); await c.locator(".pedir-bloque textarea").first().fill("algo que voy a cancelar"); await c.getByRole("button", { name: "Pedírselo a Martita" }).click(); await esperaPedido("se manda");
+  await c.getByRole("button", { name: "Cancelar" }).click();
+  await espera(async () => await c.locator(".pedir-bloque textarea").first().inputValue() === "algo que voy a cancelar" && await c.locator(".pedir-bloque").first().isVisible(), "cancelar devuelve lo escrito al cuadro");
+  vale(!(await pendiente()), "y Martita ya no lo tiene pendiente");
+  await c.getByRole("button", { name: "Pedírselo a Martita" }).click(); let m = await esperaPedido("se manda de nuevo");
+  await rest(ANA, "martita_mensajes?conversacion=neq." + m.conversacion, { method: "PATCH", body: JSON.stringify({ creado: new Date(Date.now() - 120_000).toISOString() }) });
+  await rest(ANA, "martita_mensajes?id=eq." + m.id, { method: "PATCH", body: JSON.stringify({ creado: new Date(Date.now() - 60_000).toISOString() }) });
+  await espera(async () => (await mirar(p), await c.locator(".estado-boceto").innerText()).includes("todavía no lo toma"), "si Martita no lo toma, se dice");
+  await rest(ANA, "martita_mensajes?id=eq." + m.id, { method: "PATCH", body: JSON.stringify({ estado: "error", error: "Se acabó el cupo." }) });
+  await espera(async () => (await mirar(p), await c.locator(".estado-boceto").innerText()).includes("Se acabó el cupo"), "si Martita no puede, dice por qué");
+  await c.getByRole("button", { name: "Reintentar" }).click(); m = await esperaPedido("reintentar lo manda igual"); vale(m.texto === "algo que voy a cancelar", "con el mismo texto");
+  await contesta(m, { nombre: "Dólar", para_que: "", codigo: `let t; try { t = JSON.parse((await centro.internet("https://a.example.com/dolar")).texto).valor; } catch (e) { t = e.message; } centro.dibujar("<p>dolar " + t + "</p>");`, permisos: [], sitios: ["https://a.example.com/dolar"] });
+  await muestra(p, a, "Falta que permitas"); const { salidas } = await import("./comun.mjs"); vale(!salidas.length, "sin permitirlo no sale nada a internet");
+  await c.getByRole("button", { name: "Permitir internet" }).click(); await muestra(p, a, "dolar 950");
+  const antes = await foto(); await c.getByRole("button", { name: "Descartar" }).click(); vale(await c.locator(".boceto").isVisible(), "descartar pregunta antes"); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click();
+  await espera(() => c.locator(".hueco-bloque").isVisible(), "descartado, vuelve el botón"); vale(await foto() === antes, "y no quedó nada");
+}
+
+console.log("\nOtra cuenta");
+await ir(beto, "hoy"); { const c = lugar(beto, "hoy"); await c.locator(".hueco-bloque").click();
+  vale(await c.getByRole("button", { name: "Pedírselo a Martita" }).isHidden() && await c.getByRole("button", { name: "Copiar pedido" }).evaluate((x) => x.classList.contains("principal")), "Beto sigue con «Copiar pedido»");
+  vale((await c.locator(".pista").innerText()).includes("pégalo en tu IA"), "y con el texto de siempre"); await beto.screenshot({ path: "/fotos/6-otra-cuenta.png" }); }
+const intento = await rest(BETO, "martita_mensajes", { method: "POST", body: JSON.stringify({ conversacion: "bloque:hoy:x", canal: "web", autor: "agustin", texto: "hola", estado: "procesando" }) });
+vale(intento?.code === "42501", "y la base no le deja escribirle a Martita " + JSON.stringify(intento));
+vale((await rest(BETO, "martita_mensajes?select=id")).length === 0, "ni ver los bocetos de Ana");
+}
+for (const [n, p] of Object.entries({ pc, tel, beto })) if (p) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
+const [bien, mal] = resultado(); console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); await iphone.close(); process.exit(mal ? 1 : 0);

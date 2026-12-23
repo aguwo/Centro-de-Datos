@@ -1,0 +1,38 @@
+// Paso 321: qué boceto hay abierto en cada página, sacado de las filas del buzón.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { bocetosAbiertos, trabajando, sinTomar, arreglarSolo, claveDe, nuevaConversacion } from "../docs/js/bocetos-datos.js";
+
+let n = 0;
+const fila = (conversacion, mas) => ({ id: "f" + ++n, conversacion, autor: "agustin", estado: "listo", intentos: 0, creado: `2026-12-23T10:00:${String(n).padStart(2, "0")}Z`, texto: "x", ...mas });
+test("la conversación lleva la página, fija o carpeta", () => {
+  assert.match(nuevaConversacion({ fija: "salud-hoy" }), /^bloque:salud-hoy:[0-9a-f-]{36}$/);
+  assert.equal(claveDe({ carpeta: "abc" }), "abc");
+});
+test("el más nuevo sin cerrar de cada página, venga en el orden que venga", () => {
+  const a = fila("bloque:hoy:1"), fin = fila("bloque:hoy:1", { fin: "descartado" }), b = fila("bloque:hoy:2"), v = fila("bloque:hoy:2", { autor: "martita", nombre: "T", responde_a: b.id }), c = fila("bloque:salud:3", { estado: "procesando" });
+  const m = bocetosAbiertos([c, v, fin, b, a]);
+  assert.deepEqual([...m.keys()].sort(), ["hoy", "salud"]);
+  assert.equal(m.get("hoy").conversacion, "bloque:hoy:2");
+  assert.deepEqual(m.get("hoy").versiones, [v]);
+  assert.equal(trabajando(m.get("hoy")), false);
+  assert.equal(trabajando(m.get("salud")), true);
+});
+test("cerrado el último, no revive uno anterior", () => {
+  const m = bocetosAbiertos([fila("bloque:hoy:1"), fila("bloque:hoy:2"), fila("bloque:hoy:2", { fin: "aprobado" })]);
+  assert.equal(m.size, 0);
+});
+test("sin que Martita lo tome en 40 s, se dice", () => {
+  const [b] = bocetosAbiertos([fila("bloque:hoy:1", { estado: "procesando", creado: "2026-12-23T10:00:00Z" })]).values(), t = Date.parse("2026-12-23T10:00:00Z");
+  assert.equal(sinTomar(b, t + 30_000), false);
+  assert.equal(sinTomar(b, t + 50_000), true);
+  b.ultimo.intentos = 1;
+  assert.equal(sinTomar(b, t + 50_000), false);
+});
+test("arreglar solo: una vez por versión, y nunca un arreglo de un arreglo", () => {
+  const p = fila("bloque:hoy:1"), v = fila("bloque:hoy:1", { autor: "martita", nombre: "T", responde_a: p.id }), uno = (fs) => bocetosAbiertos(fs).get("hoy");
+  assert.equal(arreglarSolo(uno([p, v]), v), true);
+  const f = fila("bloque:hoy:1", { falla: "uy", sobre: v.id }), w = fila("bloque:hoy:1", { autor: "martita", nombre: "T", responde_a: f.id });
+  assert.equal(arreglarSolo(uno([p, v, f]), v), false);
+  assert.equal(arreglarSolo(uno([p, v, f, w]), w), false);
+});

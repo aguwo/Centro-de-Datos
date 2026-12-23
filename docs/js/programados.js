@@ -62,10 +62,11 @@ function bytesDeLaLetra(nombre) {
 // pegó con el bloque puesto (nadie puede ponerle tope de memoria): no se abre solo de nuevo, se pregunta.
 const marca = (cual) => "caja-abierta:" + cual;
 const conSesion = (f) => { try { return f(sessionStorage); } catch { return null; } };
-function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {} }) {
+// alCaer(texto): el bloque falló andando. alSenalar(parte): la persona señaló una parte (los dos, para el boceto del paso 321).
+export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {}, alCaer = () => {}, alSenalar }) {
   const estado = el("p", { className: "vacio", role: "status" }), lugar = el("div", { className: "lugar-caja" });
   donde.append(lugar, estado);
-  let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true;
+  let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true, senalando = false;
 
   const marcar = () => conSesion((s) => s.setItem(marca(cual), "1"));
   const desmarcar = () => conSesion((s) => s.removeItem(marca(cual)));
@@ -93,8 +94,8 @@ function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVer
       if (!sePuede()) { estado.textContent = ""; return; }
       letra = "";
       marcar();
-      caja = abrirCaja(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: fallar, alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; } });
-      if (fallo) caja = null; else conLetra();
+      caja = abrirCaja(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: (t) => { fallar(t); alCaer(t); }, alSenalar, alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; } });
+      if (fallo) caja = null; else { conLetra(); if (senalando) caja.senalar(true); }
     } catch (e) { if (mio === turno) fallar(e.message); } finally { if (mio === turno) abriendo = false; }
   }
   // Al salir de la vista (otro apartado, otra pestaña, cerrar sesión) se cierra a los pocos segundos. Guarda su alto para no saltar al volver.
@@ -119,6 +120,13 @@ function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVer
   return {
     revisar,
     cambio: () => caja?.cambio(),
+    senalar(si) { senalando = si; caja?.senalar(si); },
+    // Lo que ahora entrega fuente(), en la misma caja: cambia solo lo distinto (caja-marco.js). Cerrada o caída, se abre de nuevo.
+    async reemplazar() {
+      if (!caja) return this.reabrir();
+      const suya = caja;
+      try { const b = await fuente(); if (caja === suya) caja.codigo(b); } catch (e) { if (caja === suya) { cerrar(); fallar(e.message); } }
+    },
     seVe: () => seVe && !document.hidden,
     reabrir() { cerrar(); fallo = false; estado.textContent = ""; revisar(); },
     desmontar() {
@@ -156,7 +164,7 @@ export function habitosProgramado(v) {
 
 // ---------- Como bloque de una página (pagina.js) ----------
 // La tarjeta dura entre dibujos: un iframe que sale de la página se recarga, así que pagina.js la deja en su lugar.
-const internet = crearInternet();
+export const internet = crearInternet();
 const boton = (textContent, onclick, className = "") => el("button", { type: "button", textContent, className, onclick });
 
 // lugar: la página donde está. El mismo bloque puede estar abierto en dos, y cada uno lleva su marca de caída.
@@ -274,7 +282,7 @@ export function ponerTarjeta(t, s, i, { clave, editando, quitar }) {
   }
   return x;
 }
-function firmaDe(permisos) {
+export function firmaDe(permisos) {
   const lee = (que) => new Set(permisos.filter((p) => p.startsWith(`leer:${que}:`)).map((p) => p.split(":")[2]));
   const tipos = lee("nodos"), clases = lee("registros");
   return JSON.stringify([datos.todos.filter((n) => tipos.has(n.tipos.clave)).map((n) => [n.id, n.actualizado_en, n.titulo, n.estado, n.fecha]),
