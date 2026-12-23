@@ -112,7 +112,7 @@ function recibir(filas) {
     if (f.conversacion && f.conversacion !== CONVERSACION) continue;
     C.filas.set(f.id, { ...C.filas.get(f.id), ...f, local: f.local ?? false });
   }
-  recibirEncargos(filas);
+  recibirEncargos(filas.map((f) => C.filas.get(f.id)).filter(Boolean)); // enteras: un error de envío llega solo con su estado
   alCambiar();
 }
 

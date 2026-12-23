@@ -72,6 +72,7 @@ test("paso 308: se reintenta lo que no se pudo, una vez y mientras el servidor l
   assert.match(de([envio(20), fin(5)]).motivo, /21:20/);
   assert.equal(de([envio(20), fin(5)], new Set(["a"])).reintento, "pidiendo");
   assert.equal(de([envio(20), fin(5), msg("3", { encargado: "b", reintento_de: "a", encargo_info: info }, 1)]).reintento, "hecho");
+  assert.equal(de([envio(20), fin(5), msg("3", { reintento_fallo: "a" }, 1)]).reintento, "no");
   assert.equal(de([envio(90)]).reintento, "si"); // sin noticias
   assert.equal(de([envio(20)]).reintento, undefined);
   assert.equal(de([envio(20), fin(5, true)]).reintento, undefined);

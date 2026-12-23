@@ -6,12 +6,13 @@
 //   encargo_listo: id, ok, encargo_info  → terminó; el texto del mensaje es el resultado
 //   sesion_claude {enlace, subs, cuantas} → en el último encargado de cada sesión (paso 308): su enlace en claude.ai y sus subagentes
 //   reintento_de: id                     → en un encargado: es el reintento de ese, que no se pudo
+//   reintento_fallo: id                  → ese ya no se puede reintentar (el servidor no lo tiene guardado)
 //   reintentar: id                       → en un mensaje tuyo: tocaste «Reintentar»
 // El id es el mismo desde la propuesta hasta el resultado (los de antes del paso 290 no lo traen al proponer). Pueden
 // correr hasta cinco a la vez. Función pura, con pruebas (tests/encargos.test.mjs).
 import { botonesDe } from "./aprobar.js";
 
-export const CLAVES = ["encargado", "encargo_listo"]; // las filas que se piden a la base
+export const CLAVES = ["encargado", "encargo_listo", "reintento_fallo"]; // las filas que se piden a la base
 const SIN_NOTICIAS = 80 * 60e3; // el servidor lo corta a la hora y Martita se rinde a los 75 min: pasado esto, nadie va a avisar
 export const ESTADOS = {
   espera: { nombre: "Espera tu «sí»", tono: "aviso" },
@@ -47,11 +48,12 @@ export function motivoDeLimite(texto, desde) {
 // filas: envíos y resultados; ultimo: el mensaje que espera tu respuesta (ultimoDeLaCharla, tarjetas-datos.js);
 // pidiendo: los ids que acabas de tocar en «Reintentar» y Martita todavía no contesta.
 export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set()) {
-  const por = new Map(), sesiones = new Map(), hijos = new Set();
+  const por = new Map(), sesiones = new Map(), hijos = new Set(), yaNo = new Set();
   for (const f of filas) {
     const s = f.datos?.sesion_claude, nombre = f.datos?.encargo_info?.sesion;
     if (s && nombre && !(sesiones.get(nombre)?.creado > f.creado)) sesiones.set(nombre, { creado: f.creado, enlace: enlaceValido(s.enlace), subs: subsDe(s), cuantas: s.cuantas ?? 0 });
     if (f.datos?.reintento_de) hijos.add(f.datos.reintento_de);
+    if (f.datos?.reintento_fallo) yaNo.add(f.datos.reintento_fallo);
     const d = f.datos ?? {}, id = d.encargado ?? d.encargo_listo;
     if (!id) continue;
     const e = por.get(id) ?? { id, texto: "", sesion: "" };
@@ -70,6 +72,7 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
     if (e.estado !== "fallo" && e.estado !== "perdido") continue;
     e.motivo = motivoDeLimite(e.resultado, e.hasta);
     if (hijos.has(e.id)) e.reintento = "hecho";
+    else if (yaNo.has(e.id)) e.reintento = "no";
     else if (pidiendo.has(e.id)) e.reintento = "pidiendo";
     else if (e.texto && ahora - Date.parse(e.hasta ?? e.desde) < GUARDADO) e.reintento = "si";
   }

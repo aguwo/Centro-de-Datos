@@ -10,17 +10,19 @@ import { encargosDe, tituloDe, cuando, activo, ESTADOS, CLAVES } from "./encargo
 const FILAS = 40; // envío + resultado: unos 20 encargos
 const VISIBLES = 10;
 const filas = new Map(); // aparte de las del chat: son más viejas y le correrían su «Ver mensajes anteriores»
-const pidiendo = new Set(); // paso 308: los que acabas de tocar en «Reintentar»; los suelta la respuesta de Martita
+const tocados = new Map(); // paso 308: los que acabas de tocar en «Reintentar»; los suelta la respuesta de Martita, o diez minutos
+const pidiendo = () => new Set([...tocados].filter(([, desde]) => Date.now() - desde < 10 * 60e3).map(([id]) => id));
 let falla = "", firma = "", vence = null;
 
 export function recibirEncargos(nuevas) {
   for (const f of nuevas) {
     if (CLAVES.some((k) => f.datos?.[k])) filas.set(f.id, f);
     const id = f.autor === "agustin" && f.datos?.reintentar;
-    if (id) pidiendo[["pendiente", "procesando"].includes(f.estado) && Date.now() - Date.parse(f.creado) < 10 * 60e3 ? "add" : "delete"](id);
+    if (id && ["pendiente", "procesando"].includes(f.estado)) tocados.set(id, Date.parse(f.creado));
+    else if (id && !(tocados.get(id) > Date.parse(f.creado))) tocados.delete(id); // un toque viejo ya contestado no suelta el nuevo
   }
 }
-export const encargosVistos = () => encargosDe(filas.values(), null, undefined, pidiendo); // para las tarjetas del chat
+export const encargosVistos = () => encargosDe(filas.values(), null, undefined, pidiendo()); // para las tarjetas del chat
 export const quitarEncargo = (id) => filas.delete(id);
 export async function traerEncargos(vigente) {
   const { data, error } = await db.from("martita_mensajes").select("id, texto, datos, creado")
@@ -30,7 +32,7 @@ export async function traerEncargos(vigente) {
   if (data) recibirEncargos(data);
 }
 export function olvidarEncargos() {
-  filas.clear(); pidiendo.clear(); olvidarTarjetas();
+  filas.clear(); tocados.clear(); olvidarTarjetas();
   clearTimeout(vence);
   falla = firma = "";
   const caja = $("chat-encargos");
@@ -41,7 +43,7 @@ export function olvidarEncargos() {
 export function dibujarEncargos(ultimo, bloques, reintentar) {
   const caja = $("chat-encargos");
   if (!caja) return;
-  const lista = encargosDe(filas.values(), ultimo, undefined, pidiendo).slice(0, VISIBLES);
+  const lista = encargosDe(filas.values(), ultimo, undefined, pidiendo()).slice(0, VISIBLES);
   pestana("chat-encargos", { hay: lista.length > 0 || !!falla, n: lista.filter(activo).length, texto: tituloDe(lista),
     tono: falla ? "alerta" : lista[0]?.estado === "espera" ? "aviso" : "acento" });
   // El que espera tu «sí» hablado vale segundos: al vencer se saca solo, sin esperar el repaso de cada minuto.

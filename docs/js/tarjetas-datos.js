@@ -25,7 +25,7 @@ export function resumenDeResultado(texto) {
 
 // Paso 308: lo que lleva la tarjeta de un encargo mandado: el enlace a su sesión de Claude, sus sub sesiones y «Reintentar».
 export function sesionDeEncargo(e) {
-  const nota = e.reintento === "hecho" ? "Ya lo reintentaste: mira el más nuevo." : "";
+  const nota = e.reintento === "hecho" ? "Ya lo reintentaste: mira el más nuevo." : e.reintento === "no" ? "Este ya no se puede reintentar: pídeselo de nuevo a Martita." : "";
   return { ...(e.enlace && { enlace: e.enlace }), ...(e.subs?.length && { subs: e.subs, cuantas: Math.max(e.cuantas, e.subs.length) }),
     ...(["si", "pidiendo"].includes(e.reintento) && { reintentar: e.id, pidiendo: e.reintento === "pidiendo" }), ...(nota && { nota }) };
 }
