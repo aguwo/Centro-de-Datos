@@ -1,7 +1,7 @@
 // Paso 287: los encargos a Claude Code, armados con los mensajes del buzón.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { encargosDe, tituloDe, cuando } from "../docs/js/encargos-datos.js";
+import { encargosDe, tituloDe, cuando, motivoDeLimite, enlaceValido } from "../docs/js/encargos-datos.js";
 
 const ahora = Date.parse("2026-12-22T12:00:00Z");
 const hace = (min) => new Date(ahora - min * 60e3).toISOString();
@@ -51,4 +51,39 @@ test("cuándo: minutos cerca, después la hora", () => {
   assert.equal(cuando(hace(0), ahora), "recién");
   assert.equal(cuando(hace(12), ahora), "hace 12 min");
   assert.doesNotMatch(cuando(hace(90), ahora), /hace/);
+});
+
+const LIMITE = "Claude Code no pudo.\n\n[Sesión «web.menu»; abrirla a mano: martita-sesion web.menu]\nYou've hit your 5-hour limit · resets 9:20pm (America/Santiago)";
+const URL_OK = "https://claude.ai/code/session_01Abc";
+
+test("paso 308: el enlace y las sub sesiones de la sesión salen en todos sus encargos, con lo más nuevo", () => {
+  const con = (id, enc, min, enlace, sesion = "web.menu") => msg(id, { encargado: enc, encargo_info: { ...info, sesion }, sesion_claude: { enlace, cuantas: 1, subs: [{ nombre: "Revisar", tipo: "dwight", estado: "curso", desde: hace(1) }] } }, min);
+  const lista = encargosDe([con("2", "b", 10, URL_OK), con("1", "a", 50, "https://claude.ai/code/session_vieja"), con("3", "c", 5, "javascript:alert(1)", "web.otra")], null, ahora);
+  const de = (id) => lista.find((e) => e.id === id);
+  assert.deepEqual([de("a").enlace, de("b").enlace, de("c").enlace], [URL_OK, URL_OK, ""]);
+  assert.deepEqual([de("a").subs[0].nombre, de("a").subs[0].nombreEstado, de("a").subs[0].tono], ["Revisar", "Trabajando", "acento"]);
+  for (const x of [`${URL_OK}?a=1`, `${URL_OK}\n`, "https://claude.ai.malo.cl/code/session_1", "http://claude.ai/code/session_1", null, undefined, {}]) assert.equal(enlaceValido(x), "");
+});
+
+test("paso 308: se reintenta lo que no se pudo, una vez y mientras el servidor lo guarda", () => {
+  const envio = (min) => msg("1", { encargado: "a", encargo_info: info }, min), fin = (min, ok = false) => msg("2", { encargo_listo: "a", ok, encargo_info: info }, min, LIMITE);
+  const de = (filas, pidiendo) => encargosDe(filas, null, ahora, pidiendo).find((e) => e.id === "a");
+  assert.equal(de([envio(20), fin(5)]).reintento, "si");
+  assert.match(de([envio(20), fin(5)]).motivo, /21:20/);
+  assert.equal(de([envio(20), fin(5)], new Set(["a"])).reintento, "pidiendo");
+  assert.equal(de([envio(20), fin(5), msg("3", { encargado: "b", reintento_de: "a", encargo_info: info }, 1)]).reintento, "hecho");
+  assert.equal(de([envio(20), fin(5), msg("3", { reintento_fallo: "a" }, 1)]).reintento, "no");
+  assert.equal(de([envio(90)]).reintento, "si"); // sin noticias
+  assert.equal(de([envio(20)]).reintento, undefined);
+  assert.equal(de([envio(20), fin(5, true)]).reintento, undefined);
+  assert.equal(de([envio(9 * 1440), fin(8 * 1440)]).reintento, undefined);
+});
+
+test("paso 308: el motivo del cupo, en palabras y con la hora de renovación", () => {
+  const m = (t) => motivoDeLimite(t, hace(0));
+  assert.equal(m(LIMITE), "Se acabó tu cupo de 5 horas de Claude. Se renueva a las 21:20.");
+  assert.equal(m("You've hit your weekly limit · resets Dec 25, 3pm (America/Santiago)"), "Se acabó tu cupo semanal de Claude. Se renueva el 25 de diciembre a las 15:00.");
+  assert.equal(m("You've hit your limit · resets 12am (UTC)"), "Se acabó tu cupo de Claude. Se renueva a las 00:00 (UTC).");
+  assert.equal(m("You've hit your 5-hour limit · resets mañana"), "Se acabó tu cupo de 5 horas de Claude. Se renueva: mañana.");
+  assert.equal(m("Se cortó la conexión"), "");
 });

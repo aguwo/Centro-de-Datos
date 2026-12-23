@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.66",
+    "fecha": "2026-12-22",
+    "titulo": "Encargos: abrir la sesión, sub sesiones y reintentar",
+    "texto": "Cada encargo a Claude Code tiene ahora «Abrir en Claude», que te lleva a su sesión, y la lista de sus sub sesiones. Si uno no se pudo, ves el motivo, a qué hora se renueva tu cupo si fue por eso, y un botón «Reintentar» que sigue donde quedó.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.65",
     "fecha": "2026-12-22",
     "titulo": "Bloques programados en cualquier página, también en Hoy",

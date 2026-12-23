@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 307, desde el 8 de diciembre de 2026.
+Pasos 242 a 308, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.66 · 22 de diciembre de 2026 · Encargos: abrir la sesión, sub sesiones y reintentar
+
+- Cada encargo a Claude Code tiene «Abrir en Claude»: lleva a su sesión en claude.ai (o la app), con tu cuenta. Sale en el chat y en la pestaña Encargos.
+- «Sub sesiones» muestra los subagentes que abrió Claude Code en esa sesión: su tarea, cuál es, a qué hora partió y si trabaja, terminó o quedó a medias. Mientras corre, cambia sola.
+- Si un encargo no se pudo, dice el motivo; si fue por tu cupo de Claude, a qué hora se renueva. «Reintentar» lo manda de nuevo en la misma sesión, para que siga donde quedó. Tu toque es el «sí», y cada fallo se reintenta una vez.
+- Sin SQL. Antes de unir hay que instalar `encargo.py` y actualizar y reiniciar a Martita.
 
 ### v0.13.65 · 22 de diciembre de 2026 · Bloques programados en cualquier página, también en Hoy
 

@@ -4,11 +4,15 @@
 //   encargo_voz {id, titulo, resumen, texto, sesion, vence} → resumido en voz alta: espera tu «sí» hablado, en esa conversación
 //   encargado: id, encargo_info          → lo aprobaste y se mandó
 //   encargo_listo: id, ok, encargo_info  → terminó; el texto del mensaje es el resultado
+//   sesion_claude {enlace, subs, cuantas} → en el último encargado de cada sesión (paso 308): su enlace en claude.ai y sus subagentes
+//   reintento_de: id                     → en un encargado: es el reintento de ese, que no se pudo
+//   reintento_fallo: id                  → ese ya no se puede reintentar (el servidor no lo tiene guardado)
+//   reintentar: id                       → en un mensaje tuyo: tocaste «Reintentar»
 // El id es el mismo desde la propuesta hasta el resultado (los de antes del paso 290 no lo traen al proponer). Pueden
 // correr hasta cinco a la vez. Función pura, con pruebas (tests/encargos.test.mjs).
 import { botonesDe } from "./aprobar.js";
 
-export const CLAVES = ["encargado", "encargo_listo"]; // las filas que se piden a la base
+export const CLAVES = ["encargado", "encargo_listo", "reintento_fallo"]; // las filas que se piden a la base
 const SIN_NOTICIAS = 80 * 60e3; // el servidor lo corta a la hora y Martita se rinde a los 75 min: pasado esto, nadie va a avisar
 export const ESTADOS = {
   espera: { nombre: "Espera tu «sí»", tono: "aviso" },
@@ -22,10 +26,34 @@ export const activo = (e) => e.estado === "espera" || e.estado === "curso";
 // «Claude Code terminó.\n\n[Sesión «x»; …]\nresultado»: el estado y la sesión ya se ven aparte.
 export const limpio = (t) => String(t ?? "").replace(/^Claude Code (terminó|no pudo)\.\s*/, "").replace(/^\[Sesión «[^»]*»[^\]]*\]\s*/, "").trim();
 
-// filas: envíos y resultados; ultimo: el mensaje que espera tu respuesta (ultimoDeLaCharla, tarjetas-datos.js).
-export function encargosDe(filas, ultimo, ahora = Date.now()) {
-  const por = new Map();
+// Paso 308: solo un enlace a una sesión de Claude Code; cualquier otra cosa se ignora.
+export const enlaceValido = (x) => (/^https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+$/.test(x) ? x : "");
+const SUBS = { curso: { nombreEstado: "Trabajando", tono: "acento" }, listo: { nombreEstado: "Terminó", tono: "bien" }, medias: { nombreEstado: "Quedó a medias", tono: "alerta" } };
+const subsDe = (s) => (Array.isArray(s.subs) ? s.subs : []).map((x) => ({ nombre: String(x.nombre), tipo: String(x.tipo ?? ""), hora: isNaN(Date.parse(x.desde)) ? "" : diaYHora(x.desde), ...(SUBS[x.estado] ?? SUBS.medias) }));
+const GUARDADO = 7 * 24 * 60 * 60e3; // el servidor guarda una semana lo aprobado
+
+// Por qué no se pudo, si fue por el cupo: «You've hit your 5-hour limit · resets 9:20pm (America/Santiago)».
+export function motivoDeLimite(texto, desde) {
+  const [, cual, cuando, zona] = /You've hit your ([\w -]*?) ?limit\s*·\s*resets ([^()\n]+?)\s*(?:\(([^)]+)\))?\s*(?:\n|$)/i.exec(texto ?? "") ?? [];
+  if (cuando === undefined) return "";
+  const cupo = /5.hour|session/i.test(cual) ? "tu cupo de 5 horas de Claude" : /week/i.test(cual) ? "tu cupo semanal de Claude" : "tu cupo de Claude";
+  const [, dia, h, min = "00", ap] = /^(?:([A-Za-z]{3,9} \d{1,2}),? (?:at )?)?(\d{1,2})(?::(\d\d))?\s*([ap]m)$/i.exec(cuando) ?? [];
+  if (!h) return `Se acabó ${cupo}. Se renueva: ${cuando}.`;
+  const hora = `${String((h % 12) + (/pm/i.test(ap) ? 12 : 0)).padStart(2, "0")}:${min}`;
+  const d = dia && new Date(`${dia}, ${new Date(desde).getFullYear()} 12:00`);
+  const fecha = d && !isNaN(d) ? ` el ${d.toLocaleDateString("es-CL", { day: "numeric", month: "long" })}` : dia ? ` (${dia})` : "";
+  return `Se acabó ${cupo}. Se renueva${fecha} a las ${hora}${zona && zona !== "America/Santiago" ? ` (${zona})` : ""}.`;
+}
+
+// filas: envíos y resultados; ultimo: el mensaje que espera tu respuesta (ultimoDeLaCharla, tarjetas-datos.js);
+// pidiendo: los ids que acabas de tocar en «Reintentar» y Martita todavía no contesta.
+export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set()) {
+  const por = new Map(), sesiones = new Map(), hijos = new Set(), yaNo = new Set();
   for (const f of filas) {
+    const s = f.datos?.sesion_claude, nombre = f.datos?.encargo_info?.sesion;
+    if (s && nombre && !(sesiones.get(nombre)?.creado > f.creado)) sesiones.set(nombre, { creado: f.creado, enlace: enlaceValido(s.enlace), subs: subsDe(s), cuantas: s.cuantas ?? 0 });
+    if (f.datos?.reintento_de) hijos.add(f.datos.reintento_de);
+    if (f.datos?.reintento_fallo) yaNo.add(f.datos.reintento_fallo);
     const d = f.datos ?? {}, id = d.encargado ?? d.encargo_listo;
     if (!id) continue;
     const e = por.get(id) ?? { id, texto: "", sesion: "" };
@@ -37,7 +65,17 @@ export function encargosDe(filas, ultimo, ahora = Date.now()) {
     else Object.assign(e, { hasta: f.creado, estado: d.ok ?? /^Claude Code terminó/.test(f.texto) ? "listo" : "fallo", resultado: limpio(f.texto) });
     por.set(id, e);
   }
-  for (const e of por.values()) e.estado ??= ahora - Date.parse(e.desde) > SIN_NOTICIAS ? "perdido" : "curso";
+  for (const e of por.values()) {
+    e.estado ??= ahora - Date.parse(e.desde) > SIN_NOTICIAS ? "perdido" : "curso";
+    const s = sesiones.get(e.sesion);
+    if (s) Object.assign(e, { enlace: s.enlace, subs: s.subs, cuantas: s.cuantas });
+    if (e.estado !== "fallo" && e.estado !== "perdido") continue;
+    e.motivo = motivoDeLimite(e.resultado, e.hasta);
+    if (hijos.has(e.id)) e.reintento = "hecho";
+    else if (yaNo.has(e.id)) e.reintento = "no";
+    else if (pidiendo.has(e.id)) e.reintento = "pidiendo";
+    else if (e.texto && ahora - Date.parse(e.hasta ?? e.desde) < GUARDADO) e.reintento = "si";
+  }
   const lista = [...por.values()].sort((a, b) => activo(b) - activo(a) || (b.hasta ?? b.desde).localeCompare(a.hasta ?? a.desde));
   const p = pendiente(ultimo, ahora);
   return p ? [p, ...lista] : lista;
@@ -54,6 +92,9 @@ export function cuando(iso, ahora = Date.now()) {
   const min = Math.floor((ahora - Date.parse(iso)) / 60e3);
   if (min < 1) return "recién";
   if (min < 60) return `hace ${min} min`;
+  return diaYHora(iso, ahora);
+}
+function diaYHora(iso, ahora = Date.now()) {
   const d = new Date(iso), hora = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
   return d.toDateString() === new Date(ahora).toDateString() ? hora : `${d.toLocaleDateString("es-CL", { day: "numeric", month: "short" })}, ${hora}`;
 }

@@ -650,7 +650,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .tarjeta-datos { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; font-size: var(--letra-s); color: var(--suave); }
 .tarjeta-estado { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--c); }
 .tarjeta-estado::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-.tarjeta[data-estado="curso"] .tarjeta-estado::before { animation: martita-luz var(--ciclo) ease-in-out infinite; }
+.tarjeta[data-estado="curso"] > .tarjeta-datos .tarjeta-estado::before { animation: martita-luz var(--ciclo) ease-in-out infinite; }
 .tarjeta-datos time { margin-left: auto; font-variant-numeric: tabular-nums; }
 .tarjeta p { margin: 0; }
 .tarjeta > small { font-size: var(--letra-s); color: var(--suave); }
@@ -668,7 +668,12 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .tarjeta-cuerpo code { font: var(--letra-s)/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
 .tarjeta-botones { display: flex; flex-wrap: wrap; gap: 8px; }
 .tarjeta-botones button { padding: 7px 16px; border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 600; }
-@media (hover: none) { .tarjeta-botones button { min-height: var(--alto-control); } }
+.tarjeta-botones a { display: inline-flex; align-items: center; padding: 7px 0; font-size: var(--letra-s); font-weight: 600; color: var(--texto); text-decoration: underline; text-underline-offset: 3px; }
+@media (hover: none) { .tarjeta-botones :is(button, a) { min-height: var(--alto-control); } }
+/* Paso 308: las sub sesiones (subagentes) de la sesión de un encargo */
+.tarjeta-cuerpo .tarjeta-subs { display: grid; gap: 8px; padding: 0 0 0 10px; border-left: 2px solid var(--linea); list-style: none; }
+.tarjeta-subs b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.tarjeta-subs small { font-size: var(--letra-s); color: var(--suave); }
 .chat-msg.con-tarjeta { width: 94%; max-width: 94%; }
 .chat-encargos li { display: block; padding: 0; background: none; animation: none; }
 .chat-encargos .tarjeta p { flex: none; font-size: inherit; line-height: inherit; }

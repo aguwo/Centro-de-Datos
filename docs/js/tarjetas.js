@@ -6,19 +6,26 @@ import { icono } from "./dibujos.js";
 const abiertos = new Set(); // los detalles que abriste: siguen abiertos aunque la tarjeta cambie de estado
 export const olvidarTarjetas = () => abiertos.clear();
 
-// clave: de quién es (para recordar lo abierto); bloques: cómo dibuja martita.js un texto con formato; enviar(texto, propuesta).
-export function dibujarTarjeta(t, { clave, bloques, enviar, hora = "" }) {
+// clave: de quién es (para recordar lo abierto); bloques: cómo dibuja martita.js un texto con formato; enviar(texto, propuesta);
+// reintentar(id): tocaste «Reintentar» en uno que no se pudo (paso 308).
+export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, hora = "" }) {
   const x = el("div", { className: "tarjeta" },
     el("div", { className: "tarjeta-cabeza" }, icono(t.tipo === "comando" ? "base" : "chip"), el("b", { textContent: t.titulo })),
     el("div", { className: "tarjeta-datos" }, el("span", { className: "tarjeta-estado", textContent: t.nombre }),
       t.sesion ? el("span", { className: "tarjeta-sesion", textContent: t.sesion + (t.sigue ? " · sigue la anterior" : ""), title: "La sesión de Claude Code" }) : "", hora),
     el("p", { textContent: t.resumen }));
   for (const d of t.detalles) x.append(detalle(d, `${clave}:${d.nombre}`, bloques));
+  if (t.subs) x.append(subsesiones(t, `${clave}:subs`));
   if (t.nota) x.append(el("small", { textContent: t.nota }));
   if (t.botones && enviar) {
     x.append(el("div", { className: "tarjeta-botones", role: "group", ariaLabel: "Tu respuesta" }, ...t.botones.map((b) =>
       el("button", { type: "button", className: b.peligro ? "principal" : "", textContent: b.texto, onclick: () => enviar(b.manda, t.propuesta) }))));
   }
+  const deSesion = [
+    t.reintentar && reintentar && el("button", { type: "button", className: "principal", disabled: t.pidiendo, textContent: t.pidiendo ? "Reintentando…" : "Reintentar", onclick: (ev) => { ev.currentTarget.disabled = true; reintentar(t.reintentar); } }),
+    t.enlace && el("a", { href: t.enlace, target: "_blank", rel: "noopener noreferrer", textContent: "Abrir en Claude", title: "Se abre con tu cuenta de Claude" }),
+  ].filter(Boolean);
+  if (deSesion.length) x.append(el("div", { className: "tarjeta-botones" }, ...deSesion));
   x.dataset.estado = t.estado;
   x.style.setProperty("--c", `var(--${t.tono})`);
   return x;
@@ -28,8 +35,18 @@ function detalle(d, clave, bloques) {
   if (d.codigo) cuerpo.append(el("pre", {}, el("code", { textContent: d.codigo })));
   else if (d.formato) cuerpo.append(...bloques(d.texto));
   else cuerpo.append(el("p", { textContent: d.texto })); // el encargo, tal cual se manda
-  if (d.fijo) return cuerpo;
-  const x = el("details", { open: abiertos.has(clave) }, el("summary", { textContent: d.nombre }), cuerpo);
+  return d.fijo ? cuerpo : plegado(d.nombre, clave, cuerpo);
+}
+// Los subagentes que abrió Claude Code en esa sesión, del más nuevo al más viejo.
+function subsesiones(t, clave) {
+  return plegado(`Sub sesiones (${t.cuantas})`, clave, el("div", { className: "tarjeta-cuerpo" }, el("ul", { className: "tarjeta-subs" }, ...t.subs.map((s) => {
+    const li = el("li", {}, el("b", { textContent: s.nombre }), el("small", {}, el("span", { className: "tarjeta-estado", textContent: s.nombreEstado }), ` ${[s.tipo, s.hora].filter(Boolean).join(" · ")}`));
+    li.style.setProperty("--c", `var(--${s.tono})`);
+    return li;
+  })), t.cuantas > t.subs.length ? el("p", { textContent: `Se ven las ${t.subs.length} más nuevas.` }) : ""));
+}
+function plegado(nombre, clave, cuerpo) {
+  const x = el("details", { open: abiertos.has(clave) }, el("summary", { textContent: nombre }), cuerpo);
   x.ontoggle = () => { 
     if (!x.open) return abiertos.delete(clave);
     if (!abiertos.has(clave)) x.closest(".tarjeta")?.scrollIntoView({ block: "nearest" }); // recién abierto: que se vea entero, con sus botones
