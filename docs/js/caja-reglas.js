@@ -35,6 +35,8 @@ export function leerMensaje(m) {
   if (m.t === "alto") return Number.isFinite(m.px) ? { t: "alto", px: Math.min(TOPES.alto[1], Math.max(TOPES.alto[0], Math.ceil(m.px))) } : null;
   if (m.t === "dibujado") return { t: "dibujado" };
   if (m.t === "archivo") return typeof m.nombre === "string" && NOMBRE_ARCHIVO.test(m.nombre) ? { t: "archivo", nombre: m.nombre } : null;
+  // Paso 321: la parte que la persona señaló. Sale de lo que dibujó el bloque: es un dato para mostrar y citar, nada más.
+  if (m.t === "senalado") return ["texto", "camino", "html"].every((k) => typeof m[k] === "string") ? { t: "senalado", texto: m.texto.slice(0, 120), camino: m.camino.slice(0, 300), html: m.html.slice(0, 500) } : null;
   if (m.t === "pong") return Number.isInteger(m.n) ? { t: "pong", n: m.n } : null;
   if (m.t === "error") return { t: "error", texto: String(typeof m.texto === "string" ? m.texto : "").slice(0, 300) };
   if (m.t === "pide") {

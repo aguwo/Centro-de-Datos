@@ -24,6 +24,8 @@ const TODO = (s) => `${s},${s}::before,${s}::after`;
 const NADA = "filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;mix-blend-mode:normal!important;mask-image:none!important;-webkit-mask-image:none!important;will-change:auto!important;animation:none!important;transition:none!important";
 const MANDA = `${TODO("html[en-pausa] *")}{animation-play-state:paused!important}
 ${TODO("html[liviano] *")}{${NADA}}${TODO("[sin-efectos]")}{${NADA}}
+[senalado]{outline:2px solid var(--acento)!important;outline-offset:2px!important}
+html[senalando] *{cursor:crosshair!important;-webkit-user-select:none!important;user-select:none!important}html[senalando] :disabled{pointer-events:none!important}
 [sin-relleno]{fill:none!important;stroke:none!important}
 :is(mask,pattern,clipPath,marker) *{mask:none!important;filter:none!important;clip-path:none!important;marker:none!important}
 @media (prefers-reduced-motion:reduce){${TODO("*")}{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important;transition-delay:0s!important}}`;
@@ -37,12 +39,13 @@ const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscur
  * @param {HTMLElement} donde
  * @param {{ nombre: string, codigo: string, permisos: string[], servicios: Record<string, (datos?: unknown) => Promise<unknown>>,
  *   estilo: { variables: Record<string, string>, oscuro: boolean },
- *   archivos?: { lista: { nombre: string, tipo: string }[], leer: (nombre: string) => Promise<ArrayBuffer> }, alDibujar?: () => void, alFallar?: (texto: string) => void }} o
- * @returns {{ estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
+ *   archivos?: { lista: { nombre: string, tipo: string }[], leer: (nombre: string) => Promise<ArrayBuffer> }, alDibujar?: () => void, alFallar?: (texto: string) => void,
+ *   alSenalar?: (parte: { texto: string, camino: string, html: string }) => void }} o
+ * @returns {{ codigo(o: { codigo: string, permisos: string[], servicios: object }): void, senalar(si: boolean): void, estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
  */
-export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {} }) {
-  if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
-  const atender = crearPortero({ permisos, servicios });
+export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {} }) {
+  if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { codigo() {}, senalar() {}, estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
+  let atender = crearPortero({ permisos, servicios });
   const { port1: puerto, port2: suyo } = new MessageChannel();
   const f = document.createElement("iframe");
   f.setAttribute("sandbox", "allow-scripts");
@@ -95,6 +98,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     else if (m.t === "pong") { if (m.n === n) { espera = false; faltas = 0; } }
     else if (m.t === "error") fallar(m.texto || "El bloque falló.");
     else if (m.t === "archivo") darArchivo(m.nombre);
+    else if (m.t === "senalado") alSenalar(m);
     else mandar(await atender(m));
   };
   f.onload = () => {
@@ -103,5 +107,12 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     f.contentWindow.postMessage({ hilo: String(hilo), codigo, estilo, letras: archivos.lista.filter((a) => a.tipo.startsWith("font/")).map((a) => a.nombre) }, "*", [suyo]); // "*": su origen es nulo, no hay otro que poner
   };
   donde.append(f);
-  return { estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => mandar({ t: "ve", ve: si }), cerrar };
+  // Paso 321: el mismo bloque con otro código, sin cerrar la caja (caja-marco.js). El vigía parte de cero con el hilo nuevo.
+  const otroCodigo = (o) => {
+    if (o.codigo.length > TOPES.codigo) return fallar("El código del bloque es demasiado largo.");
+    atender = crearPortero(o);
+    espera = dibujo = false; faltas = latidos = 0;
+    mandar({ t: "codigo", codigo: o.codigo });
+  };
+  return { codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => mandar({ t: "ve", ve: si }), cerrar };
 }
