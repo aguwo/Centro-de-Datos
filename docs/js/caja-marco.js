@@ -295,7 +295,7 @@ export function marco(T) {
   const llave = (x) => x?.dataset?.accion && x.dataset.accion + "\n" + (x.dataset.valor ?? "");
   const clave = (x) => (x.nodeType !== 1 ? null : x.dataset.clave ?? (x.localName === "canvas" ? x.dataset.lienzo : null) ?? (x.id || null) ?? llave(x) ?? null);
   const calza = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.localName === b.localName && a.namespaceURI === b.namespaceURI));
-  const NUESTROS = new Set(["sin-efectos", "sin-relleno"]);
+  const NUESTROS = new Set(["sin-efectos", "sin-relleno", "senalado"]);
   function igualarAtributos(a, b) {
     const medidas = a.localName === "canvas"; // el ancho y el alto de un lienzo los pone la caja según lo que se pinta
     for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !NUESTROS.has(name) && !(medidas && /^(width|height)$/.test(name))) a.removeAttribute(name);
@@ -426,7 +426,7 @@ export function marco(T) {
   const pronto = () => { if (!esperando) { esperando = true; setTimeout(dibujar, Math.max(16, costo * 5)); } }; // lo caro se dibuja menos seguido
   function dibujar() {
     esperando = false;
-    if (cerrado) return;
+    if (cerrado || !porDibujar) return;
     const { html: texto, css } = porDibujar, antes = performance.now(), activo = document.activeElement, foco = llave(activo);
     faltan = false;
     try {
@@ -456,7 +456,8 @@ export function marco(T) {
     if (px !== alto) puerto.postMessage({ t: "alto", px: (alto = px) });
   }
 
-  let desde = 0, van = 0;
+  let desde = 0, van = 0, pedido = 0;
+  const pedidos = new Map(); // el número que ve la web -> el del hilo
   function delHilo(m) {
     if (cerrado) return;
     const ahora = performance.now();
@@ -469,13 +470,16 @@ export function marco(T) {
       pronto();
     } else if (m?.t === "archivo") {
       if (!Number.isInteger(m.id) || typeof m.nombre !== "string" || m.nombre.length > 40) return cerrar("El bloque hizo un pedido que no se entiende.");
-      pedirArchivo(m.nombre).then((a) => { if (!cerrado) w.postMessage(a.error ? { t: "respuesta", id: m.id, ok: false, error: a.error } : { t: "respuesta", id: m.id, ok: true, datos: { tipo: a.tipo, bytes: a.bytes } }); });
+      const suyo = w;
+      pedirArchivo(m.nombre).then((a) => { if (!cerrado) suyo.postMessage(a.error ? { t: "respuesta", id: m.id, ok: false, error: a.error } : { t: "respuesta", id: m.id, ok: true, datos: { tipo: a.tipo, bytes: a.bytes } }); });
     } else if (["pide", "pong", "error"].includes(m?.t)) {
       // Se mira antes de pasarlo: reenviar un texto de cientos de MB, una y otra vez, bota la pestaña.
       if (m.t === "error") return cerrar(typeof m.texto === "string" ? m.texto.slice(0, 300) : "El bloque falló.");
       if (m.t === "pong") { if (Number.isInteger(m.n)) puerto.postMessage({ t: "pong", n: m.n }); return; }
       if (!Number.isInteger(m.id) || typeof m.op !== "string" || typeof m.que !== "string" || m.op.length + m.que.length > 360 || (m.datos !== undefined && (typeof m.datos !== "string" || m.datos.length > T.datos))) return cerrar("El bloque hizo un pedido que no se entiende.");
-      puerto.postMessage({ t: "pide", id: m.id, op: m.op, que: m.que, datos: m.datos });
+      // Hacia la web cada pedido lleva un número que no se repite aunque cambie el hilo: una respuesta atrasada no cae en otro.
+      pedidos.set(++pedido, m.id);
+      puerto.postMessage({ t: "pide", id: pedido, op: m.op, que: m.que, datos: m.datos });
     }
   }
   const poner = ({ variables, oscuro }) => {
@@ -490,24 +494,71 @@ export function marco(T) {
   }
   calma.addEventListener("change", movimiento);
 
+  // Echa a andar el código del bloque en un hilo nuevo.
+  let fuente = "", variables = {};
+  function arrancar(codigo) {
+    // Un solo archivo: nuestro hilo primero y el bloque después. Con eso basta «worker-src blob:»; script-src no abre blob:.
+    const url = URL.createObjectURL(new Blob([`(${fuente})(${JSON.stringify(variables)}, ${calma.matches});\n(async () => { "use strict";\n${codigo}\n})().catch(fallo);`], { type: "text/javascript" }));
+    const nuevo = w = new Worker(url);
+    nuevo.onmessage = (x) => { if (w === nuevo) delHilo(x.data); };
+    nuevo.onerror = (x) => { x.preventDefault(); if (w === nuevo) cerrar(x.message || "El código del bloque no se puede leer."); };
+  }
+  // Paso 324: otro código en la misma caja (un boceto que cambió). El hilo viejo se corta y lo dibujado se queda: el primer
+  // dibujo del nuevo cambia solo lo distinto, así lo demás no parpadea ni parte de nuevo sus animaciones.
+  function cambiarCodigo(codigo) {
+    if (cerrado) return;
+    w.terminate();
+    pedidos.clear(); porDibujar = null;
+    for (const c of lienzos.keys()) alMedir.unobserve(c);
+    lienzos.clear(); // el hilo nuevo no los conoce: se le avisan al dibujar
+    senalar(false);
+    arrancar(codigo);
+    movimiento();
+  }
+
+  // ---------- Señalar una parte (paso 324) ----------
+  // Mientras se señala, un toque no llega al bloque: marca lo tocado y le cuenta a la web qué es. Lo mismo otra vez: lo que lo rodea.
+  let senalando = false;
+  function senalar(si) {
+    senalando = si;
+    html.toggleAttribute("senalando", si);
+    if (!si) for (const x of raiz.querySelectorAll("[senalado]")) x.removeAttribute("senalado");
+  }
+  const corto = (t, n) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const nombreDe = (x) => x.localName + (x.getAttribute("class") ? "." + x.getAttribute("class").trim().split(/\s+/).join(".") : "");
+  raiz.addEventListener("click", (e) => {
+    if (!senalando) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    let x = e.target;
+    if (x === raiz) return;
+    if (x.hasAttribute("senalado") && x.parentElement !== raiz) x = x.parentElement;
+    else for (let y = x.parentElement; y && y !== raiz; y = y.parentElement) if (y.hasAttribute("senalado") && y.parentElement !== raiz) { x = y.parentElement; break; }
+    for (const y of raiz.querySelectorAll("[senalado]")) y.removeAttribute("senalado");
+    const camino = [];
+    for (let y = x; y && y !== raiz && camino.length < 5; y = y.parentElement) camino.unshift(nombreDe(y));
+    const pedazo = x.outerHTML;
+    x.setAttribute("senalado", "");
+    puerto.postMessage({ t: "senalado", texto: corto(x.textContent, 120), camino: corto(camino.join(" > "), 300), html: corto(pedazo, 500) });
+  }, true);
+
   addEventListener("message", (e) => {
     if (e.source !== parent || puerto) return;
     puerto = e.ports[0];
-    const { hilo: fuente, codigo, estilo } = e.data;
+    const { codigo, estilo } = e.data;
+    fuente = e.data.hilo; variables = estilo.variables;
     letras = e.data.letras;
     poner(estilo);
     puerto.onmessage = ({ data: m }) => {
-      if (m.t === "estilo") { poner(m.estilo); if (!cerrado) w.postMessage({ t: "colores", variables: m.estilo.variables }); return; }
+      if (m.t === "estilo") { poner(m.estilo); variables = m.estilo.variables; if (!cerrado) w.postMessage({ t: "colores", variables: m.estilo.variables }); return; }
       if (m.t === "letra") return new FontFace(m.nombre, m.bytes, { weight: "100 900" }).load().then((f) => { document.fonts.add(f); }, () => {});
       if (m.t === "archivo") return llegoArchivo(m);
       if (m.t === "ve") { seVe = m.ve; movimiento(); if (seVe) mirarFluidez(); return; }
+      if (m.t === "codigo") { cambiarCodigo(m.codigo); return puerto.postMessage({ t: "cambiado" }); } // lo dibujado desde aquí ya es del nuevo
+      if (m.t === "senalar") return senalar(m.si);
+      if (m.t === "respuesta") { const id = pedidos.get(m.id); if (id === undefined) return; pedidos.delete(m.id); m.id = id; }
       if (!cerrado) w.postMessage(m);
     };
-    // Un solo archivo: nuestro hilo primero y el bloque después. Con eso basta «worker-src blob:»; script-src no abre blob:.
-    const url = URL.createObjectURL(new Blob([`(${fuente})(${JSON.stringify(estilo.variables)}, ${calma.matches});\n(async () => { "use strict";\n${codigo}\n})().catch(fallo);`], { type: "text/javascript" }));
-    w = new Worker(url);
-    w.onmessage = (x) => delHilo(x.data);
-    w.onerror = (x) => { x.preventDefault(); cerrar(x.message || "El código del bloque no se puede leer."); };
+    arrancar(codigo);
     new ResizeObserver(medir).observe(raiz);
   });
   raiz.addEventListener("click", (e) => {

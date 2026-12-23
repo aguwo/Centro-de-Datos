@@ -3,7 +3,7 @@ create or replace function auth.uid() returns uuid language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub', current_setting('request.jwt.claim.sub', true))::uuid $$;
 create role entrada login noinherit; grant anon, authenticated to entrada;
 grant usage on schema public to anon;
-grant select, insert, update, delete on nodos, conexiones, registros, tipos, disposiciones, perfiles to authenticated;
+grant select, insert, update, delete on nodos, conexiones, registros, tipos, disposiciones, perfiles, martita_mensajes to authenticated;
 grant select on arbol, registros_legibles, miembros to authenticated;
 insert into auth.users (id, email) values ('11111111-1111-1111-1111-111111111111', 'ana@example.com'), ('22222222-2222-2222-2222-222222222222', 'beto@example.com');
 insert into servidor_duenos (usuario) values ('11111111-1111-1111-1111-111111111111') on conflict do nothing;

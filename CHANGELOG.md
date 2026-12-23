@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 323, desde el 8 de diciembre de 2026.
+Pasos 242 a 324, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.82 · 23 de diciembre de 2026 · Pídele un bloque a Martita y apruébalo en su lugar
+
+- «Crear bloque», en la cuenta dueña del servidor, le manda el pedido a Martita desde la misma página (las demás siguen con «Copiar pedido», igual que antes).
+- El boceto aparece donde va a quedar: es el bloque de verdad, con datos reales, pero no puede escribir ni queda guardado hasta apretar «Aprobar».
+- Se le piden cambios con palabras o señalando una parte; cambia solo lo distinto, sin dibujarse entero de nuevo.
+- Si una versión falla al abrirse, vuelve la anterior y Martita la arregla (una vez sola; después lo decides tú).
 
 ### v0.13.81 · 23 de diciembre de 2026 · La lista de planes, de un vistazo
 

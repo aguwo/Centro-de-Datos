@@ -28,7 +28,7 @@ async function abre(p, codigo) {
     window.caja?.cerrar(); window.R = { dibujos: 0, falla: null };
     const c = getComputedStyle(document.documentElement), variables = {};
     for (const v of ["texto", "suave", "linea", "acento", "acento-fondo", "sobre-acento", "sans", "letra-s", "letra-m", "letra-3xl", "espacio-1", "espacio-2", "espacio-3", "espacio-4", "espacio-5", "radio-s", "radio-m", "radio-l", "pildora"]) variables["--" + v] = c.getPropertyValue("--" + v).trim();
-    window.caja = abrirCaja(document.getElementById("donde"), { nombre: "x", codigo, permisos: [], servicios: {}, estilo: { variables, oscuro }, alDibujar: () => R.dibujos++, alFallar: (t) => { R.falla = t; },
+    window.caja = abrirCaja(document.getElementById("donde"), { nombre: "x", codigo, permisos: ["leer:nodos:nota"], servicios: { "leer:nodos:nota": () => new Promise((r) => setTimeout(r, 1600, ["viejo"])) }, estilo: { variables, oscuro }, alDibujar: () => R.dibujos++, alFallar: (t) => { R.falla = t; },
       archivos: { lista: [{ nombre: "cerros", tipo: "image/webp" }, { nombre: "gloock", tipo: "font/woff2" }], leer: async (n) => (await fetch(`/bloques/muestra/${n}.${n === "gloock" ? "woff2" : "webp"}`)).arrayBuffer() } });
   }, [codigo, p.oscuro]);
   await pausa(700);
@@ -96,6 +96,36 @@ f = await abre(p, `let v = "a"; const d = () => centro.dibujar('<canvas data-lie
   centro.alTocar(() => { if (v === "a") { v = "b"; d(); } else centro.dibujar("<button data-accion=x>x</button><p>" + visto.join("") + "</p>"); }); d();`);
 await f.click("button"); await pausa(300); await f.click("button"); await pausa(300);
 ver(await dice() === "ab", "un lienzo que cambia de nombre pasa a su pintor", await dice());
+await p.close();
+
+// Paso 324. Otro código en la misma caja: cambia solo lo distinto, y lo atrasado del hilo viejo no llega al nuevo.
+p = await pagina(); f = await abre(p, `centro.alTocar((a) => centro.dibujar("<b>tocaste " + a + "</b>"));
+  centro.lienzo("l", (x, w, h) => { x.fillStyle = "red"; x.fillRect(0, 0, w, h); });
+  centro.dibujar('<h2 class="t">Uno</h2><div class="g">quieto</div><canvas data-lienzo="l" style="height:20px"></canvas><button data-accion="uno">tocar</button>', "@keyframes g{to{transform:rotate(360deg)}}.g{animation:g 60s linear infinite}"); centro.leer("nodos:nota");`);
+await f.evaluate(() => { window.antes = document.querySelector(".g"); window.lienzo = document.querySelector("canvas"); });
+await pausa(600);
+await p.evaluate(() => caja.codigo({ codigo: `centro.lienzo("l", (x, w, h) => { x.fillStyle = "blue"; x.fillRect(0, 0, w, h); });
+  const [r] = await centro.leer("nodos:nota");
+  centro.dibujar('<h2 class="t">Dos ' + r + '</h2><div class="g">quieto</div><canvas data-lienzo="l" style="height:20px"></canvas><button data-accion="uno">tocar</button>', "@keyframes g{to{transform:rotate(360deg)}}.g{animation:g 60s linear infinite}");
+  centro.alTocar((a) => { throw new Error("no debía llegar"); });`,
+  permisos: ["leer:nodos:nota"], servicios: { "leer:nodos:nota": () => new Promise((r) => setTimeout(r, 700, ["nuevo"])) } }));
+await pausa(1300);
+let v = await f.evaluate(() => { const c = document.querySelector("canvas"), x = document.createElement("canvas").getContext("2d"); x.drawImage(c, 0, 0); return { titulo: document.querySelector("h2").textContent, mismo: document.querySelector(".g") === antes, lienzo: c === lienzo, color: [...x.getImageData(2, 2, 1, 1).data].join(), lleva: antes.getAnimations()[0]?.currentTime }; });
+ver(v.titulo === "Dos nuevo", "corre el código nuevo, con sus permisos", JSON.stringify(v));
+ver(v.mismo && v.lienzo && v.lleva > 1200, "lo que no cambió es el mismo elemento y su animación sigue", JSON.stringify(v));
+ver(v.color === "0,0,255,255", "el lienzo lo pinta el hilo nuevo", v.color);
+// Señalar: el toque no llega al bloque; la segunda vez, lo que lo rodea.
+await p.evaluate(() => { window.P = []; });
+await p.evaluate(async () => { const { abrirCaja } = await import("/js/caja.js"); caja.cerrar(); R.falla = null; window.caja = abrirCaja(document.getElementById("donde"), { nombre: "x", codigo: `centro.alTocar((a) => centro.dibujar("llegó " + a)); centro.dibujar('<section class="fila"><button data-accion="uno">tocar <b>aquí</b></button></section>');`, permisos: [], servicios: {}, estilo: { variables: { "--acento": "red" }, oscuro: false }, alFallar: (t) => { R.falla = t; }, alSenalar: (x) => P.push(x) }); });
+await pausa(600); f = p.frames().find((x) => x !== p.mainFrame());
+await p.evaluate(() => caja.senalar(true)); await pausa(100);
+await f.locator("b").click(); await f.locator("b").click(); await pausa(200);
+v = await p.evaluate(() => P);
+ver(v.length === 2 && v[0].texto === "aquí" && v[0].camino === "section.fila > button > b" && v[1].texto === "tocar aquí" && !v[1].html.includes("senalado"), "señalar dice qué se tocó, y otra vez lo que lo rodea", JSON.stringify(v));
+ver(await f.locator("button[senalado]").count() === 1 && !(await f.locator("body").innerText()).includes("llegó"), "queda marcado y el bloque no se entera");
+await p.evaluate(() => caja.senalar(false)); await pausa(100); await f.locator("b").click(); await pausa(300);
+ver((await f.locator("body").innerText()).includes("llegó uno"), "al dejar de señalar, el toque vuelve a ser del bloque");
+await p.waitForTimeout(9000); ver(!(await p.evaluate(() => R.falla)), "el vigía no lo da por pegado");
 await p.close();
 
 // 5. Las fotos de la muestra y que nada se desborde.

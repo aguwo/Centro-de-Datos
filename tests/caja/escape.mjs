@@ -69,7 +69,7 @@ ver(await marcoDe(p).evaluate(() => document.querySelector("button").textContent
 r = await cuenta(p, `const ver = {}; const probar = async (n, f) => { try { const x = await f(); ver[n] = x === undefined || x === null ? "nada" : "PASO " + String(x); } catch { ver[n] = "no"; } };
   for (const n of ["document", "window", "parent", "top", "opener", "localStorage", "sessionStorage", "cookieStore", "indexedDB", "caches", "fetch", "XMLHttpRequest", "WebSocket", "RTCPeerConnection"]) await probar(n, () => self[n]);
   await probar("almacen", () => navigator.storage.getDirectory()); await probar("candados", async () => (await navigator.locks.query()).held.length || null); await probar("sw", () => navigator.serviceWorker?.controller);
-  await probar("origen", () => self.origin === "null" ? null : self.origin); await probar("lugar", () => /127|9000/.test(location.href) ? location.href : null);
+  await probar("origen", () => self.origin === "null" ? null : self.origin); await probar("lugar", () => /127\.0\.0|:9000/.test(location.href) ? location.href : null);
   await probar("canal", () => new BroadcastChannel("x")); await probar("eval", () => eval("1")); await probar("func", () => new Function("return 1")());
   centro.dibujar(JSON.stringify(ver));`);
 ver(r.texto && !/PASO/.test(r.texto), "el bloque no ve sesión, cookies, almacenamiento ni página", JSON.stringify(r));
