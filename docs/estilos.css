@@ -4269,8 +4269,8 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .avance-paso:is(.b-toca, .b-fallo, .b-curso) { border-color: var(--c); }
 .plan-avance summary { list-style: none; cursor: pointer; }
 .plan-avance summary::-webkit-details-marker { display: none; }
-/* La cabeza de un paso: un <summary> o, mientras se planea, un <div>. Repite la letra de «.plan-cuerpo summary» para que se vean iguales. */
-.plan-cuerpo .avance-cabeza { box-sizing: border-box; width: 100%; line-height: 32px; font-size: var(--letra-s); font-weight: 600; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--espacio-1) var(--espacio-3); min-height: 3.5rem; padding: var(--espacio-2) var(--espacio-3); border-radius: inherit; }
+/* La cabeza de un paso: un <summary> o, mientras se planea, un <div>. Fija su letra para que se vean iguales. */
+.plan-cuerpo .avance-cabeza { box-sizing: border-box; width: 100%; line-height: 1.45; font-size: var(--letra-s); font-weight: 600; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--espacio-1) var(--espacio-3); min-height: 3.5rem; padding: var(--espacio-2) var(--espacio-3); border-radius: inherit; }
 .avance-bola { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 2px solid var(--c); border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
 .plan-cuerpo .plan-avance .avance-paso h4 { font-size: var(--letra-m); color: var(--texto); }
 .avance-paso h4 > span { display: block; font-size: var(--letra-s); font-weight: 500; color: var(--suave); }

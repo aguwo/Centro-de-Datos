@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leerAvance, pasoDe, repartir, requisitos, avanceDe, hayAvance, preparacionDe, ESTADOS_PASO } from "../docs/js/avance-datos.js";
+import { leerAvance, pasoDe, repartir, requisitos, avanceDe, hayAvance, quePasos, preparacionDe, ESTADOS_PASO } from "../docs/js/avance-datos.js";
 import { leerPlan } from "../docs/js/plan-datos.js";
 import { encargosDe, renuevaEn } from "../docs/js/encargos-datos.js";
 import { loQueToca, mirarPr, mirarTodos } from "../docs/js/github.js";
@@ -172,6 +172,13 @@ test("mientras se planea no hay avance; lo que ya consta manda aunque el plan se
   assert.equal(si({ encargos: [e("curso")] }), true);
   assert.equal(si({ aprobado: true }), true);
   assert.equal(si({ contenido: nota(`- Paso 1: ${PASOS[0]} | estado: terminado`) }), true);
+  const que = (x) => quePasos({ planId: PLAN, contenido: nueva, leyo: true, aprobado: false, ...x });
+  assert.equal(que({ planId: undefined, leyo: false, aprobado: null }), "preparacion"); // todavía sin nota
+  assert.equal(que({ leyo: false }), "cargando");
+  assert.equal(que({ aprobado: null }), "cargando"); // la lista de planes no ha llegado
+  assert.equal(que({ aprobado: null, encargos: [e("listo")] }), "avance");
+  assert.equal(que({ aprobado: true }), "avance");
+  assert.equal(que({}), "preparacion");
   const p = preparacionDe(PASOS);
   assert.deepEqual(p.pasos.map((x) => [x.numero, x.texto, ESTADOS_PASO[x.estado]]), PASOS.map((t, i) => [i + 1, t, "Por hacer"]));
   assert.deepEqual([p.aprobado, p.titulo, p.teToca], [false, undefined, undefined]);

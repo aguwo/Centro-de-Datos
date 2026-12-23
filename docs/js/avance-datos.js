@@ -140,6 +140,10 @@ function toca(n, encargos, reqs, fila, ahora) {
 // lo hecho. aprobado: lo que dice la lista de planes. Un encargo que espera tu «sí» todavía no parte.
 export const hayAvance = ({ planId, contenido, encargos = [], aprobado = false }) =>
   aprobado || leerAvance(contenido).length > 0 || encargos.some((e) => e.plan?.id === planId && e.estado !== "espera");
+// Qué muestra «Pasos»: "avance", "preparacion" o "cargando". leyo: ya se leyeron sus encargos; aprobado: null si la lista de planes
+// todavía no llega. Mientras falte saber algo no se dice «Por hacer» de un paso que quizás está hecho.
+export const quePasos = ({ planId, leyo, aprobado, ...x }) => !planId ? "preparacion" : !leyo ? "cargando"
+  : hayAvance({ planId, aprobado: aprobado === true, ...x }) ? "avance" : aprobado === null ? "cargando" : "preparacion";
 // Mientras se planea: los mismos pasos, todos por hacer.
 export const preparacionDe = (pasos) => ({ aprobado: false, pasos: pasos.map((texto, i) => ({ numero: i + 1, texto, estado: "hacer" })) });
 

@@ -8,7 +8,7 @@ import { db, el, $, datos } from "./base.js";
 import { pestana, abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
 import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, porTema, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
 import { encargosDe, CLAVES } from "./encargos-datos.js";
-import { avanceDe, preparacionDe, hayAvance, leerAvance } from "./avance-datos.js";
+import { avanceDe, preparacionDe, quePasos, leerAvance } from "./avance-datos.js";
 import { mirarPrs, prsGuardados } from "./github.js";
 import { dibujarAvance } from "./avance.js";
 
@@ -67,7 +67,7 @@ export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, ultimo 
     if (ladoAbierto() === "chat-plan") P.mirando = antes.nota; // se cerró mientras lo mirabas: no se te va de la vista
     traerLista();
   }
-  if (!P.lista && !curso) traerLista();
+  if (!P.lista) traerLista(); // también con un plan en curso: dice si ya estaba aprobado (paso 313)
   const ahora = curso ?? (P.mirando && { activo: false, nota: P.mirando });
   P.plan = ahora;
   if (sinNota && ahora?.nota && antes && !antes.nota) guardarVista(sinNota);
@@ -121,9 +121,9 @@ function pasosActuales() {
   const id = P.plan.nota?.id, { plan, contenido } = leido(), leyo = !!id && P.avance?.nota === id;
   const filas = leyo ? new Map([...P.avance.filas, ...P.chat].map((f) => [f.id, f])) : new Map();
   const encargos = encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo);
-  const con = hayAvance({ planId: id, contenido, encargos, aprobado: P.estado === "Aprobado" });
-  if (!leyo && (con || !P.plan.activo)) return null; // no se dice «Por hacer» de algo que quizás está hecho
-  if (!con) return { ...preparacionDe(plan.pasos), falla: leyo && P.avance.falla };
+  const que = quePasos({ planId: id, leyo, contenido, encargos, aprobado: P.lista || P.fallaLista ? P.estado === "Aprobado" : null });
+  if (que === "cargando") return null;
+  if (que === "preparacion") return { ...preparacionDe(plan.pasos), falla: leyo && P.avance.falla };
   return { ...avanceDe({ planId: id, pasos: plan.pasos, contenido, encargos, prs: P.avance.prs }), aprobado: true,
     falla: P.avance.falla, sinGitHub: [...P.avance.prs.values()].some((p) => !p.estado || p.viejo) };
 }
