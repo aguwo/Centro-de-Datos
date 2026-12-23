@@ -162,7 +162,7 @@ export function dibujarAvance(a, o) {
   const teToca = a.comenzar ? null : el("section", { className: `avance-toca${n ? "" : " nada"}`, ariaLabel: "Te toca" },
     el("h4", {}, dibujo(n ? "toca" : "listo"), n ? `Te toca (${n})` : "Te toca: nada"),
     n ? el("ul", {}, ...a.teToca.map((t, i) => pendiente(o, t, i === principal))) : "");
-  // Paso 317: en espera, el paso que sigue y su botón. El toque arma la propuesta en el chat; se manda con tu «sí» en esa tarjeta.
+  // paso 319: en espera, el paso que sigue y su botón. El toque arma la propuesta en el chat; se manda con tu «sí» en esa tarjeta.
   const c = a.comenzar && el("section", { className: "avance-toca avance-comenzar", ariaLabel: "Lo que sigue" },
     el("h4", {}, dibujo("hacer"), `Sigue el paso ${a.comenzar.numero}`), el("p", { textContent: a.comenzar.texto }),
     a.comenzar.hitos.length ? el("p", { textContent: `Termina con: ${a.comenzar.hitos.map((h) => h.texto).join("; ")}.` }) : "",

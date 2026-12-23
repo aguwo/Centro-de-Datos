@@ -60,6 +60,7 @@ bloques.js       los bloques de un apartado: se ve uno a la vez, con un selector
 editar.js        editar un apartado: mover, quitar y agregar piezas; se guarda en tu cuenta
 secciones.js     las vistas por carpeta, armadas por secciones
 caja.js          la caja aislada donde corre un bloque programado (con caja-marco.js y caja-reglas.js)
+archivos-bloque.js  qué imágenes y letras acepta un bloque programado (el MCP usa una copia idéntica)
 manifiesto.js    qué puede pedir un bloque programado (el MCP usa una copia idéntica)
 programados.js   el marco de un bloque programado: abrirlo, cerrarlo y preguntar permisos
 franja.js        los bloques programados de una página fija, al final (paginas-fijas.js: cuáles, igual en el MCP)
@@ -117,7 +118,8 @@ version.js       el número de versión de la web (se ve en Ajustes)
 ```
 npm test                                                   # agente MCP, web y panel del servidor, con datos falsos
 DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuenta ve y toca solo lo suyo
-npm run test:caja   # los bloques programados no se escapan de su caja (tres navegadores, con Docker)
+npm run test:caja   # los bloques programados no se escapan de su caja y lo visual funciona (tres navegadores, con Docker)
+bash tests/caja/correr.sh medir # cuánto cuesta cada tope de la caja, en milisegundos (no es una prueba)
 npm run test:bloques # de punta a punta: una IA crea un bloque por MCP y la web lo muestra (Docker, base temporal)
 ```
 

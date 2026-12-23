@@ -218,7 +218,7 @@ async function enviar(texto, propuesta, reintentar, comenzar) {
   if (error) recibir([{ id: fila.id, estado: "error", error: `No se envió: ${error.message}`, local: true }]);
 }
 // Paso 308: «Reintentar» en un encargo que no se pudo. Va solo cuál; lo que se manda es lo que ya aprobaste.
-const comenzarPlan = (pide, texto) => enviar(texto, null, null, pide); // paso 317: { plan, paso }
+const comenzarPlan = (pide, texto) => enviar(texto, null, null, pide); // paso 319: { plan, paso }
 const reintentarEncargo = (id) => enviar("Reintentar", null, id);
 // Reintentar: el que falló se borra (era tuyo) y se manda de nuevo, así la conversación queda limpia.
 async function reintentar(f) {

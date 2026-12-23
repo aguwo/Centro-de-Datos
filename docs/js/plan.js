@@ -307,7 +307,7 @@ function elegir(v) {
   $("chat-plan").querySelector(`[data-vista="${v}"]`)?.focus({ preventScroll: true });
 }
 
-// Paso 317: «Comenzar». Lleva al chat, donde Martita contesta con la tarjeta del encargo y espera tu «sí».
+// Paso 319: «Comenzar». Lleva al chat, donde Martita contesta con la tarjeta del encargo y espera tu «sí».
 function comenzarPaso({ id, titulo }, n) {
   if (P.ocupado || !P.comenzar) return;
   P.ocupado = true;

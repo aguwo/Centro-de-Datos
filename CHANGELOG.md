@@ -10,15 +10,24 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 317, desde el 8 de diciembre de 2026.
+Pasos 242 a 319, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
-### v0.13.75 · 23 de diciembre de 2026 · Cada paso con su hito, y un botón para comenzar
+### v0.13.77 · 23 de diciembre de 2026 · Cada paso con su hito, y un botón para comenzar
 
 - Cada paso de un plan muestra su hito: lo que tiene que pasar para darlo por terminado (un PR unido y publicado, la base de datos aplicada, un servicio reiniciado, una nota o tarea, o tu confirmación). El cerebro lo comprueba y marca el paso solo, también lo que se hizo antes de este registro.
 - Los planes «En espera» traen un botón para comenzar el paso que sigue. Martita contesta con la tarjeta del encargo (qué va a hacer y con qué modelo) y no parte sin tu «sí». El mismo paso no se puede mandar dos veces.
 - Un paso que va en dos encargos ya no se da por terminado con el primer PR: queda en espera y se puede seguir.
+
+### v0.13.76 · 23 de diciembre de 2026 · Los bloques pueden usar todo lo visual
+
+- Un bloque programado ya puede tener sombras, desenfoques, filtros, degradados, máscaras, transformaciones y animaciones.
+- También imágenes y letras propias, guardadas en el bloque y nunca traídas de otro sitio. Se suben en el bloque: «⋯», «Permisos y código», «Imágenes y letras». Las fotos se achican y pierden el lugar y la fecha escondidos.
+- Y dibujo libre, para lo que no se puede armar con cajas.
+- Al tocar algo cambia solo esa parte: lo demás sigue como estaba y las animaciones no empiezan de nuevo.
+- Fuera de la vista todo se detiene, y se respeta «reducir movimiento» del teléfono.
+- La protección es la misma: el bloque no ve tu sesión ni tus claves, no manda nada afuera y dibuja solo en su espacio. Los bloques de antes siguen iguales.
 
 ### v0.13.74 · 23 de diciembre de 2026 · El plan en tres vistas, y la lista dice cómo va cada uno
 

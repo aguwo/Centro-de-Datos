@@ -1,8 +1,9 @@
 // Paso 306 (D2): ver y manejar los bloques programados: qué usa cada uno, encenderlo o apagarlo, su código, compartirlo y
 // archivarlo. Y el apagado para todos, que ve solo la cuenta dueña. Está en Ajustes y en el «⋯» de cada bloque.
 import { el, datos, flotante, sesion, avisar, nombreDe, ocupado, irA } from "./base.js";
-import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivarBloque, compartirBloque, apagarBloques, bloquesDeTodos, ponerEnFija, esperanEn } from "./bloques-datos.js";
+import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivarBloque, compartirBloque, apagarBloques, bloquesDeTodos, ponerEnFija, esperanEn, archivosDe, subirArchivo, quitarArchivo } from "./bloques-datos.js";
 import { enPalabras } from "./manifiesto.js";
+import { revisarArchivo, TOPES_ARCHIVO } from "./archivos-bloque.js";
 import { PAGINAS_FIJAS, llaveDeFijos } from "./paginas-fijas.js";
 
 const CLASES = { gasto: "gastos", ingreso: "ingresos", transferencia: "transferencias", habito: "hábitos cumplidos", medida: "medidas", comida: "comidas", riego: "riegos", asistencia: "asistencia" };
@@ -29,6 +30,47 @@ function ponerEnPagina(b, alPoner) {
   };
   return el("div", { className: "compartir-bloque" }, el("span", { textContent: "Ponerlo en" }), elegir, boton("Poner", poner),
     el("small", { textContent: "Al final de esa página. En una carpeta tuya: «Editar página», «+ Bloque»." }));
+}
+
+// Paso 318: sus imágenes y letras. Una foto se achica y se guarda de nuevo antes de subirla: pesa menos y pierde los datos
+// escondidos del teléfono (dónde y cuándo se tomó).
+async function prepararArchivo(archivo) {
+  const bytes = new Uint8Array(await archivo.arrayBuffer());
+  if (!archivo.type.startsWith("image/")) return bytes;
+  const foto = await createImageBitmap(archivo).catch(() => null);
+  if (!foto) return bytes;
+  const escala = Math.min(1, 1600 / Math.max(foto.width, foto.height)), c = el("canvas", { width: Math.max(1, Math.round(foto.width * escala)), height: Math.max(1, Math.round(foto.height * escala)) });
+  c.getContext("2d").drawImage(foto, 0, 0, c.width, c.height);
+  // Safari no guarda WebP: si lo pide, entrega PNG. Ahí una foto va en JPG, y lo que puede tener transparencia queda en PNG.
+  const como = (tipo) => new Promise((r) => c.toBlob(r, tipo, .86));
+  let b = await como("image/webp");
+  if (b?.type !== "image/webp" && archivo.type === "image/jpeg") b = await como("image/jpeg");
+  return b ? new Uint8Array(await b.arrayBuffer()) : bytes;
+}
+const nombreCorto = (t) => t.replace(/\.[^.]*$/, "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 36).padEnd(2, "0");
+function archivosDelBloque(b) {
+  const hay = archivosDe(b.id), error = el("p", { className: "ojo-bloque", role: "alert", hidden: true });
+  const no = (t) => { error.textContent = t; error.hidden = false; };
+  const entrada = el("input", { type: "file", accept: "image/png,image/jpeg,image/webp,.woff2,font/woff2", hidden: true });
+  entrada.onchange = async () => {
+    const f = entrada.files[0];
+    entrada.value = "";
+    if (!f) return;
+    const bytes = await prepararArchivo(f), r = revisarArchivo(bytes);
+    if (!r.ok) return no(r.error);
+    const base = nombreCorto(f.name);
+    let nombre = base;
+    for (let i = 2; hay.some((a) => a.nombre === nombre); i++) nombre = `${base}-${i}`;
+    if (await subirArchivo(b.id, nombre, bytes)) avisar(`Guardado como «${nombre}»`);
+  };
+  const quitar = (a) => { let seguro = false; return el("button", { type: "button", textContent: "Quitar", ariaLabel: `Quitar «${a.nombre}»`, onclick: (e) => {
+    if (seguro) return ocupado(e.currentTarget, () => quitarArchivo(b.id, a.nombre));
+    seguro = true; e.currentTarget.textContent = "Borrar del todo"; e.currentTarget.classList.add("peligro");
+  } }); };
+  return el("details", { className: "codigo-bloque lista-bloques", open: hay.length > 0 }, el("summary", { textContent: `Imágenes y letras (${hay.length})` }),
+    hay.length ? el("ul", {}, ...hay.map((a) => el("li", {}, el("span", {}, el("b", { textContent: a.nombre }), el("small", { textContent: `${a.tipo.startsWith("font/") ? "Letra" : "Imagen"} · ${Math.max(1, Math.round(a.peso / 1000))} KB` })), quitar(a)))) : "",
+    error, hay.length < TOPES_ARCHIVO.porBloque ? boton("Agregar un archivo", () => entrada.click()) : "", entrada,
+    el("div", {}, el("small", { textContent: "PNG, JPG, WebP o WOFF2, hasta 1 MB. Dile a tu IA el nombre que ves aquí para que lo use. Lo ve quien puede ver el bloque." })));
 }
 
 /** La ventana de un bloque. */
@@ -65,6 +107,7 @@ export async function abrirBloque(id) {
       b.archivado ? "" : ponerEnPagina(b, () => d.close()),
       mio && compartidos.length ? el("label", { className: "compartir-bloque" }, el("span", { textContent: "Compartir en" }), elegir,
         el("small", { textContent: "Los demás ven su código y su nombre, no tus datos. Cada uno decide si lo enciende." })) : "",
+      mio && !b.archivado ? archivosDelBloque(b) : "",
       el("details", { className: "codigo-bloque" }, el("summary", { textContent: "Ver su código" }), el("pre", { tabIndex: 0, textContent: v.codigo }),
         el("small", { textContent: mio ? "Para cambiarlo, pídeselo a tu IA." : "Solo su dueño lo puede cambiar." })));
   }
