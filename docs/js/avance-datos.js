@@ -57,26 +57,26 @@ export function pasoDe(pasos, { texto, numero }) {
 export function repartir(planId, pasos, avance, encargos) {
   const porPaso = pasos.map(() => []), sueltos = [];
   const porId = new Map(encargos.map((e) => [e.id, e]));
+  // Los lugares de un encargo (índices de paso; null: sin paso), o null si no es de este plan.
   const lugar = (e, vistos = new Set()) => {
     vistos.add(e.id);
-    // 1) la nota lo nombra por su id
-    const nombrado = avance.find((f) => f.encargos.includes(e.id));
-    if (nombrado) return { indice: pasoDe(pasos, nombrado) };
+    // 1) la nota lo nombra por su id, quizás en varios pasos
+    const nombrado = avance.filter((f) => f.encargos.includes(e.id));
+    if (nombrado.length) {
+      const i = [...new Set(nombrado.map((f) => pasoDe(pasos, f)))], con = i.filter((x) => x !== null);
+      return con.length ? con : [null];
+    }
     // 2) lo trae él mismo
-    if (e.plan) return e.plan.id === planId ? { indice: pasoDe(pasos, { texto: e.plan.texto, numero: e.plan.paso }) } : null;
+    if (e.plan) return e.plan.id === planId ? [pasoDe(pasos, { texto: e.plan.texto, numero: e.plan.paso })] : null;
     // 3) es un reintento
     const viejo = porId.get(e.reintentoDe);
     if (viejo && !vistos.has(viejo.id)) return lugar(viejo, vistos);
     // 4) la nota nombra su sesión, para los de antes. Una sesión sirve para varios temas: solo en líneas sin id de encargo, y
     // si la nombra una sola.
     const lineas = avance.filter((f) => !f.encargos.length && f.sesiones.includes(e.sesion));
-    return lineas.length === 1 ? { indice: pasoDe(pasos, lineas[0]) } : null;
+    return lineas.length === 1 ? [pasoDe(pasos, lineas[0])] : null;
   };
-  for (const e of encargos) {
-    const l = lugar(e);
-    if (!l) continue;
-    (l.indice === null ? sueltos : porPaso[l.indice]).push(e);
-  }
+  for (const e of encargos) for (const i of lugar(e) ?? []) (i === null ? sueltos : porPaso[i]).push(e);
   const fecha = (e) => e.hasta ?? e.desde ?? "";
   for (const lista of [...porPaso, sueltos]) lista.sort((a, b) => fecha(b).localeCompare(fecha(a)));
   return { porPaso, sueltos };
@@ -84,7 +84,7 @@ export function repartir(planId, pasos, avance, encargos) {
 
 // pr: lo que dice GitHub { n, estado: "abierto"|"unido"|"cerrado", publicado: true|false|null, sql: bool|null, ia: bool|null }
 // o { n } si no se pudo consultar. Devuelve los requisitos de un paso; estado: hecho | falta | nohace | nose.
-export function requisitos({ prs, sql, ia, terminado }) {
+export function requisitos({ prs, sql, ia, terminado }, ultimo) {
   if (!prs.length) {
     // Sin PR de la web (cosas del servidor o del cerebro): vale lo que diga la nota.
     const r = [];
@@ -103,7 +103,8 @@ export function requisitos({ prs, sql, ia, terminado }) {
     return prs.every((p) => p[k] === false) ? "nohace" : "nose";
   };
   const r = [
-    { id: "programado", nombre: "Programado", estado: "hecho" },
+    // Un PR abierto no prueba que el trabajo esté completo: la sesión puede seguir, o haber quedado a medias.
+    { id: "programado", nombre: "Programado", estado: unido === "hecho" ? "hecho" : ["curso", "fallo", "perdido"].includes(ultimo?.estado) ? "falta" : ultimo?.estado === "listo" && prs.some((p) => p.estado === "abierto") ? "hecho" : "nose" },
     { id: "unido", nombre: "Unido a la web", estado: unido, prs },
     { id: "sql", nombre: "Base de datos", estado: pendiente(sql, "sql") },
     { id: "web", nombre: "Publicado en la web", estado: unido === "hecho" ? todos((p) => de(p.publicado)) : unido === "nose" ? "nose" : "falta" },
@@ -121,13 +122,14 @@ function toca(n, encargos, reqs, fila, ahora) {
   if (ultimo?.estado === "espera") return { tipo: "si", paso: n, que: "Di «sí» para empezar", por: "Contesta en la tarjeta del chat." };
   if (encargos.some((e) => e.estado === "curso")) return null;
   const falta = (id) => reqs.find((r) => r.id === id)?.estado === "falta";
-  const abierto = fila.prs.find((p) => p.estado === "abierto");
-  if (abierto) return { tipo: "unir", paso: n, que: "Une el cambio", por: "El PR espera por ti en GitHub.", pr: abierto.n };
   if (["fallo", "perdido"].includes(ultimo?.estado) && ["si", "pidiendo"].includes(ultimo.reintento)) {
     const espera = ultimo.renueva && ahora < ultimo.renueva;
     return { tipo: "reintentar", paso: n, id: ultimo.id, pidiendo: ultimo.reintento === "pidiendo", renueva: espera ? ultimo.renueva : null,
       que: espera ? "Podrás reintentar cuando se renueve tu cupo" : "Ya puedes reintentar", por: ultimo.motivo || "No pudo terminar." };
   }
+  // Después del fallo: no se pide unir un trabajo que quedó a medias.
+  const abierto = fila.prs.find((p) => p.estado === "abierto");
+  if (abierto && !["fallo", "perdido"].includes(ultimo?.estado)) return { tipo: "unir", paso: n, que: "Une el cambio", por: "El PR espera por ti en GitHub.", pr: abierto.n };
   if (reqs.find((r) => r.id === "unido" && r.estado !== "hecho")) return null;
   if (falta("sql")) return { tipo: "pedir", paso: n, que: "Pide que se aplique el cambio en la base de datos", por: "El PR ya está unido.", pedido: "aplica el SQL", boton: "Pedir que se aplique" };
   if (falta("ia")) return { tipo: "pedir", paso: n, que: "Pide que se publique para tu IA", por: "El PR ya está unido.", pedido: "publica el conector para mi IA", boton: "Pedir que se publique" };
@@ -144,7 +146,7 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
     // Uno cerrado sin unir y reemplazado por otro no cuenta.
     const todosPrs = numeros.map((n) => ({ n, ...prs.get(n) })), vivos = todosPrs.filter((x) => x.estado !== "cerrado");
     const fila = { prs: vivos.length ? vivos : todosPrs, sql: ultimoDe("sql"), ia: ultimoDe("ia"), terminado: filas.some((f) => f.terminado) };
-    const reqs = requisitos(fila), pendiente = toca(i + 1, suyos, reqs, fila, ahora);
+    const reqs = requisitos(fila, suyos[0]), pendiente = toca(i + 1, suyos, reqs, fila, ahora);
     // Sin PR de la web no hay cómo comprobarlo: solo termina si la nota lo dice.
     const completo = fila.terminado ? !reqs.some((r) => r.estado === "falta") : fila.prs.length > 0 && reqs.every((r) => r.estado === "hecho" || r.estado === "nohace");
     const ultimo = suyos[0];
@@ -170,6 +172,13 @@ function resumir(pasos, sueltos) {
   const titulo = `${listos} de ${pasos.length} terminados`;
   const resumen = listos === pasos.length ? "El plan está completo y publicado."
     : [...frase(de("toca"), "te espera", "te esperan"), ...frase(de("fallo"), "no pudo terminar", "no pudieron terminar"), ...frase(de("curso"), "está en curso", "están en curso")].join(" ") || "Nada en curso.";
-  const corriendo = [...pasos.flatMap((p) => p.encargos.filter((e) => e.estado === "curso").map((e) => ({ paso: p.numero, e }))), ...sueltos.filter((e) => e.estado === "curso").map((e) => ({ paso: null, e }))];
+  // Una sesión por fila, aunque sirva para varios pasos.
+  const porSesion = new Map();
+  for (const [paso, lista] of [...pasos.map((p) => [p.numero, p.encargos]), [null, sueltos]]) for (const e of lista.filter((x) => x.estado === "curso")) {
+    const c = porSesion.get(e.id) ?? { e, pasos: [] };
+    if (paso) c.pasos.push(paso);
+    porSesion.set(e.id, c);
+  }
+  const corriendo = [...porSesion.values()];
   return { titulo, resumen, corriendo };
 }

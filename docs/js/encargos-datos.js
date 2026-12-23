@@ -38,7 +38,13 @@ const HORA = /^(?:([A-Za-z]{3,9} \d{1,2}),? (?:at )?)?(\d{1,2})(?::(\d\d))?\s*([
 
 // Paso 309: cuándo se renueva el cupo (instante), o null si no se entiende. Lo que dice es hora de su zona: la primera vez
 // que el reloj de allá marque esa hora (ese día, si lo dice) después de que falló.
+const renovaciones = new Map(); // calcularlo cuesta, y el chat se redibuja seguido
 export function renuevaEn(texto, desde) {
+  const k = `${desde} ${LIMITE.exec(texto ?? "")?.[0]}`;
+  if (!renovaciones.has(k)) renovaciones.set(k, calcularRenueva(texto, desde));
+  return renovaciones.get(k);
+}
+function calcularRenueva(texto, desde) {
   const [, , cuando, zona = "America/Santiago"] = LIMITE.exec(texto ?? "") ?? [];
   const [, dia, h, min = "00", ap] = HORA.exec(cuando ?? "") ?? [];
   const t0 = Date.parse(desde);

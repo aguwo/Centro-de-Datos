@@ -12,7 +12,7 @@ const soloVersion = (parche) => typeof parche === "string"
 export function loQueToca(archivos) {
   if (!Array.isArray(archivos) || archivos.length >= 100) return { sql: null, ia: null }; // puede haber más páginas
   return {
-    sql: archivos.some((a) => /^supabase\/[^/]+\.sql$/.test(a.filename)),
+    sql: archivos.some((a) => /^supabase\/(.+\/)?[^/]+\.sql$/.test(a.filename)),
     ia: archivos.some((a) => a.filename.startsWith("supabase/functions/mcp/") && !(a.filename.endsWith("/servidor.ts") && soloVersion(a.patch))),
   };
 }

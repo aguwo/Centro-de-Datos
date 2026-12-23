@@ -327,7 +327,9 @@ function pintar() {
   // El cupo se renueva a una hora: ahí «Reintentar» se activa solo.
   const renueva = Math.min(...(avance?.teToca ?? []).map((t) => t.renueva).filter(Boolean));
   if (Number.isFinite(renueva)) P.reloj = setTimeout(() => { P.firma = ""; pintar(); }, Math.min(renueva - Date.now() + 500, 2 ** 31 - 1));
-  const firma = JSON.stringify([v, nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, estado, cargando,
+  // Con avance, el plan está aprobado aunque la lista de planes todavía no lo sepa.
+  const dice = avance ? "Aprobado" : estado;
+  const firma = JSON.stringify([v, nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, dice, cargando,
     avance && [avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.pasos, avance.sueltos]]);
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
@@ -336,8 +338,8 @@ function pintar() {
   P.firma = firma;
 
   const decididas = de(plan, "decidida").length;
-  const sub = P.falla ? "No pude leer la nota del plan" : cargando ? "Abriendo…" : !plan.ideas.length ? (activo ? "Se arma mientras conversan" : estado)
-    : `${activo ? "" : `${estado}. `}${cuantas(decididas, "decidida", "decididas")}, ${f.length ? `${f.length} por decidir` : "nada pendiente"}`;
+  const sub = P.falla ? "No pude leer la nota del plan" : cargando ? "Abriendo…" : !plan.ideas.length ? (activo ? "Se arma mientras conversan" : dice)
+    : `${activo ? "" : `${dice}. `}${cuantas(decididas, "decidida", "decididas")}, ${f.length ? `${f.length} por decidir` : "nada pendiente"}`;
   const volver = activo ? "" : el("button", { type: "button", className: "plan-volver", textContent: "‹ Todos los planes", onclick: () => {
     const id = dejarPlan();
     $("chat-plan").querySelector(`[data-plan="${CSS.escape(id ?? "")}"]`)?.focus();
