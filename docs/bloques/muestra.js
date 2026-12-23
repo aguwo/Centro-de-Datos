@@ -1,4 +1,4 @@
-// Muestra visual (paso 312): un refugio de montaña inventado que usa todo lo que la caja deja dibujar. Sirve para probar un
+// Muestra visual (paso 317): un refugio de montaña inventado que usa todo lo que la caja deja dibujar. Sirve para probar un
 // teléfono: sombra, desenfoque, animación, imagen, letra propia, dibujo libre y un botón que cambia una sola parte.
 const HORAS = [["Ahora", 4, "Viento suave del sur", 9], ["Tarde", 7, "Despejado, buena luz", 5], ["Noche", -3, "Nieve ligera desde las 23", 14]];
 let cual = 0, toques = 0;

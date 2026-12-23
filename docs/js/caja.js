@@ -5,7 +5,7 @@
 //      lo guardado en el navegador, y no puede abrir ventanas, mandar formularios ni mover la página de arriba.
 //   2. Su CSP (abajo): nada de internet. Y la de index.html, frame-src 'none': el iframe tampoco puede navegar
 //      (cambiar su dirección sería otra forma de mandar datos afuera, y la CSP de adentro no lo impide).
-//      img-src blob: (paso 312) deja ver solo imágenes que ya están aquí adentro: una dirección blob: nunca sale a internet.
+//      img-src blob: (paso 317) deja ver solo imágenes que ya están aquí adentro: una dirección blob: nunca sale a internet.
 //   3. Dentro del iframe el bloque corre en un hilo (caja-marco.js), sin página. Solo pide dibujar.
 // Todo lo que pide pasa por el portero (caja-reglas.js). No importa base.js: la caja no sabe de Supabase.
 import { hilo, marco } from "./caja-marco.js";

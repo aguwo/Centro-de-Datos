@@ -1,4 +1,4 @@
--- Prueba del paso 312: los archivos de un bloque. Autora (d), a quien se le comparte (e) y extraño (f). Se corre con tests/probar_bd.sh
+-- Prueba del paso 317: los archivos de un bloque. Autora (d), a quien se le comparte (e) y extraño (f). Se corre con tests/probar_bd.sh
 insert into auth.users (id) values ('d3120000-0000-0000-0000-00000000000d'), ('e3120000-0000-0000-0000-00000000000e'), ('f3120000-0000-0000-0000-00000000000f');
 create table if not exists prueba_c (k text primary key, id uuid);
 grant all on prueba_c to authenticated;

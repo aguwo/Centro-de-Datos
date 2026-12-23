@@ -10,11 +10,11 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 312, desde el 8 de diciembre de 2026.
+Pasos 242 a 317, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
-### v0.13.70 · 23 de diciembre de 2026 · Los bloques pueden usar todo lo visual
+### v0.13.75 · 23 de diciembre de 2026 · Los bloques pueden usar todo lo visual
 
 - Un bloque programado ya puede tener sombras, desenfoques, filtros, degradados, máscaras, transformaciones y animaciones.
 - También imágenes y letras propias, guardadas en el bloque y nunca traídas de otro sitio. Se suben en el bloque: «⋯», «Permisos y código», «Imágenes y letras». Las fotos se achican y pierden el lugar y la fecha escondidos.
@@ -22,6 +22,28 @@ Pasos 242 a 312, desde el 8 de diciembre de 2026.
 - Al tocar algo cambia solo esa parte: lo demás sigue como estaba y las animaciones no empiezan de nuevo.
 - Fuera de la vista todo se detiene, y se respeta «reducir movimiento» del teléfono.
 - La protección es la misma: el bloque no ve tu sesión ni tus claves, no manda nada afuera y dibuja solo en su espacio. Los bloques de antes siguen iguales.
+
+### v0.13.74 · 23 de diciembre de 2026 · El plan en tres vistas, y la lista dice cómo va cada uno
+
+- La ventana del plan queda con tres vistas: **Documento**, **Foco** y **Pasos**. Se quitan Tablero y Árbol; un plan que recordaba una de ellas abre en Documento.
+- En la lista de planes, en vez de «Aprobado» o «Cerrado», cada plan dice cómo va: **En preparación**, **En espera**, **Ejecutando**, **Te toca** o **Terminado**.
+- Cada plan muestra cuántos pasos van hechos, el paso actual y lo primero que falta de ti («y 2 más» si hay otras cosas). Un paso que falló deja el plan en «Te toca», con la razón a la vista.
+
+### v0.13.73 · 23 de diciembre de 2026 · El modelo de cada encargo, a la vista
+
+- La tarjeta de un encargo a Claude Code dice si trabaja con **Sonnet** o con **Opus**: antes de tu «sí», mientras corre y al terminar. Los encargos de antes no lo tienen anotado y siguen igual.
+
+### v0.13.72 · 23 de diciembre de 2026 · Ningún paso de un plan queda en «No se sabe»
+
+- Cuando un encargo de un plan termina, su paso siempre dice cómo quedó: terminado, qué falta o que no pudo. «No se sabe» ya no existe.
+- Si lo que falta se puede comprobar (unir el PR, reiniciar un servicio), se cierra solo. Si solo lo sabes tú, aparece en «Te toca» con el botón «Ya está listo».
+- Si GitHub no contesta, el requisito dice «Sin comprobar» y vale lo anotado en la nota.
+
+### v0.13.71 · 23 de diciembre de 2026 · Un solo diseño en la vista «Pasos» del plan
+
+- La vista «Pasos» se ve igual mientras planeas y cuando el plan ya está aprobado. Antes eran dos diseños.
+- Mientras se planea, todos los pasos dicen «Por hacer», sin contador ni «Te toca». Si retomas un plan que ya partió, se sigue viendo lo hecho.
+- «Pasos» dice solo qué se hace y cómo va: las ideas y sus motivos quedan en «Documento».
 
 ### v0.13.69 · 23 de diciembre de 2026 · Crear bloque, desde cada página
 

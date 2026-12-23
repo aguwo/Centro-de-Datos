@@ -1,9 +1,37 @@
 [
   {
-    "version": "0.13.70",
+    "version": "0.13.75",
     "fecha": "2026-12-23",
     "titulo": "Los bloques pueden usar todo lo visual",
     "texto": "Tus bloques programados ya pueden tener fotos, letras propias, sombras, animaciones y dibujos. Las imágenes se suben en el mismo bloque: «⋯», «Permisos y código».",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.74",
+    "fecha": "2026-12-23",
+    "titulo": "El plan en tres vistas, y la lista dice cómo va cada uno",
+    "texto": "La ventana del plan queda con Documento, Foco y Pasos. En la lista de planes, cada uno dice si está en preparación, en espera, ejecutando, te toca o terminado, cuántos pasos van hechos y qué falta de ti.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.73",
+    "fecha": "2026-12-23",
+    "titulo": "El modelo de cada encargo, a la vista",
+    "texto": "En la tarjeta de un encargo se ve si Claude Code trabajará con Sonnet o con Opus, antes de tu «sí» y después.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.72",
+    "fecha": "2026-12-23",
+    "titulo": "Ningún paso de un plan queda en «No se sabe»",
+    "texto": "Cuando un encargo termina, su paso siempre dice cómo quedó: terminado, qué falta o que no pudo. Si falta algo que solo tú sabes, lo cierras con «Ya está listo».",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.71",
+    "fecha": "2026-12-23",
+    "titulo": "Un solo diseño en la vista «Pasos» del plan",
+    "texto": "La vista «Pasos» de un plan se ve igual mientras lo planeas y cuando ya está aprobado. Dice solo qué se hace y cómo va; las ideas y sus motivos están en «Documento».",
     "importancia": "normal"
   },
   {

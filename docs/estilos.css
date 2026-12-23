@@ -561,6 +561,11 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .plan-lista button { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 2px var(--espacio-3); width: 100%; padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-m); text-align: left; background: color-mix(in srgb, var(--texto) 5%, transparent); }
 .plan-lista b { font-weight: 600; overflow-wrap: anywhere; }
 .plan-lista time { grid-column: 1 / -1; font-size: var(--letra-s); font-weight: 400; color: var(--suave); }
+/* Paso 316: cómo va cada plan */
+.plan-lista button > :is(.plan-va, .plan-toca, .plan-razon) { grid-column: 1 / -1; font-size: var(--letra-s); font-weight: 400; overflow-wrap: anywhere; }
+.plan-va { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.plan-toca strong { font-weight: 600; color: var(--aviso); }
+.plan-razon { color: var(--suave); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 @media (hover: hover) { .plan-volver:hover { color: var(--texto); } .plan-lista button:hover { border-color: color-mix(in srgb, var(--acento) 55%, transparent); } }
 /* Documento */
 .plan-falta { margin-bottom: var(--espacio-4); padding: var(--espacio-3); border: 1px solid color-mix(in srgb, var(--aviso) 55%, transparent); border-radius: var(--radio-m); }
@@ -573,38 +578,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
   .plan-orden { grid-area: 2 / 2; }
   .plan-orden h4 { margin-top: 0; }
 }
-/* Tablero */
-.plan-tablero { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--espacio-2); align-items: start; }
-.plan-tablero section { padding: var(--espacio-2); border-radius: var(--radio-m); background: color-mix(in srgb, var(--texto) 5%, transparent); }
-.plan-tablero h4 { margin: 0 var(--espacio-1) var(--espacio-2); }
-.plan-tablero ul { display: grid; gap: var(--espacio-2); }
-.plan-ficha { position: relative; display: grid; gap: 3px; padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio-fuerte); }
-@container plan (min-width: 720px) { .plan-tablero { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-/* Árbol */
-.plan-nodo { display: inline-block; max-width: 100%; padding: 4px var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); }
-.plan-raiz { font-weight: 600; background: color-mix(in srgb, var(--acento) 16%, transparent); }
-.plan-rama { font-weight: 600; background: color-mix(in srgb, var(--texto) 5%, transparent); }
-.plan-hoja { display: grid; gap: 2px; justify-items: start; max-width: 62ch; border-color: color-mix(in srgb, var(--c) 55%, transparent); }
-.plan-hoja:is(.e-propuesta, .e-duda, .e-pregunta) { border-style: dashed; }
-.plan-cuerpo .plan-arbol ul { margin-left: var(--espacio-3); }
-.plan-arbol li { position: relative; padding: var(--espacio-2) 0 0 var(--espacio-5); }
-.plan-arbol li::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; border-left: 2px solid var(--linea); }
-.plan-arbol li:last-child::before { bottom: auto; height: 22px; }
-.plan-arbol li::after { content: ""; position: absolute; left: 0; top: 21px; width: 14px; border-top: 2px solid var(--linea); }
-/* Pasos */
-.plan-pasos > li { position: relative; padding: 0 0 var(--espacio-5) 38px; border-radius: var(--radio-s); }
-.plan-pasos > li::before { content: ""; position: absolute; left: 12px; top: 28px; bottom: 2px; border-left: 2px solid var(--linea); }
-.plan-pasos > li:last-child::before { display: none; }
-.plan-bola { position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--c); font-size: var(--letra-s); font-weight: 600; }
-.plan-pasos .listo .plan-bola { background: color-mix(in srgb, var(--c) 30%, transparent); }
-.plan-pasos h4, .plan-pasos h4:first-child { margin: 0; font-size: var(--letra-m); line-height: 26px; color: var(--texto); }
-.plan-pasos > li > .plan-estado { font-weight: 500; color: var(--suave); }
 .plan-cuerpo summary { cursor: pointer; width: fit-content; min-height: 32px; line-height: 32px; font-size: var(--letra-s); font-weight: 600; color: var(--suave); }
-@container plan (min-width: 900px) {
-  .plan-pasos { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: var(--espacio-5); }
-  .plan-pasos > li { padding: 38px var(--espacio-2) 0 0; }
-  .plan-pasos > li::before { left: 34px; right: -14px; top: 12px; bottom: auto; border-left: 0; border-top: 2px solid var(--linea); }
-}
 /* Foco */
 .plan-ahora { display: grid; gap: var(--espacio-2); justify-items: start; padding: var(--espacio-5); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); border-radius: var(--radio-l); background: color-mix(in srgb, var(--c) 8%, transparent); }
 .plan-grande { font-size: var(--letra-2xl); font-weight: 600; line-height: 1.3; letter-spacing: var(--interletra-titulo); }
@@ -4244,15 +4218,16 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 }
 .escritorio.lejos .caja-bloque { pointer-events: none; } /* de lejos, el clic lleva a la sección */
 
-/* Paso 309: el avance de un plan aprobado (avance.js), dentro de la vista «Pasos». --c es el color de cada estado. */
+/* Pasos 309 y 313: la vista «Pasos» de un plan (avance.js). --c es el color de cada estado. */
 .plan-avance { display: grid; gap: var(--espacio-4); }
 .plan-avance :is(.b-listo, .t-listo) { --c: var(--bien); }
 .plan-avance :is(.b-curso, .t-curso) { --c: var(--acento); }
 .plan-avance :is(.b-toca, .t-toca) { --c: var(--aviso); }
 .plan-avance :is(.b-fallo, .t-fallo) { --c: var(--alerta); }
-.plan-avance :is(.b-falta, .t-falta, .b-nose, .t-nose, .b-nohace, .t-nohace) { --c: var(--suave); }
+.plan-avance :is(.b-falta, .t-falta, .b-nose, .t-nose, .b-nohace, .t-nohace, .b-hacer, .t-hacer) { --c: var(--suave); }
+.plan-avance .b-hacer.plan-nuevo { --c: var(--acento); }
 .avance-dibujo { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.plan-avance .d-falta { stroke-dasharray: 3 4; }
+.plan-avance :is(.d-falta, .d-hacer) { stroke-dasharray: 3 4; }
 .plan-cuerpo .plan-avance h4 { margin: 0; }
 .plan-avance h5 { margin: 0 0 var(--espacio-2); font-size: var(--letra-m); }
 .avance-vistazo { display: grid; gap: var(--espacio-4); }
@@ -4281,7 +4256,8 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .avance-paso:is(.b-toca, .b-fallo, .b-curso) { border-color: var(--c); }
 .plan-avance summary { list-style: none; cursor: pointer; }
 .plan-avance summary::-webkit-details-marker { display: none; }
-.avance-paso > details > summary { box-sizing: border-box; width: 100%; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--espacio-1) var(--espacio-3); min-height: 3.5rem; padding: var(--espacio-2) var(--espacio-3); border-radius: inherit; }
+/* La cabeza de un paso: un <summary> o, mientras se planea, un <div>. Fija su letra para que se vean iguales. */
+.plan-cuerpo .avance-cabeza { box-sizing: border-box; width: 100%; line-height: 1.45; font-size: var(--letra-s); font-weight: 600; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--espacio-1) var(--espacio-3); min-height: 3.5rem; padding: var(--espacio-2) var(--espacio-3); border-radius: inherit; }
 .avance-bola { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 2px solid var(--c); border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
 .plan-cuerpo .plan-avance .avance-paso h4 { font-size: var(--letra-m); color: var(--texto); }
 .avance-paso h4 > span { display: block; font-size: var(--letra-s); font-weight: 500; color: var(--suave); }
@@ -4309,7 +4285,7 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .avance-va { display: inline-flex; align-items: center; gap: 4px; font-size: var(--letra-s); color: var(--suave); }
 .avance-datos { display: flex; flex-wrap: wrap; gap: 2px var(--espacio-3); font-size: var(--letra-s); color: var(--suave); }
 .avance-encima { position: relative; z-index: 1; justify-self: start; max-width: 100%; }
-.plan-avance :is(.avance-encima, .avance-decidido) > summary { display: flex; align-items: center; gap: 6px; width: fit-content; min-height: var(--alto-control); font-size: var(--letra-s); font-weight: 600; }
+.plan-avance .avance-encima > summary { display: flex; align-items: center; gap: 6px; width: fit-content; min-height: var(--alto-control); font-size: var(--letra-s); font-weight: 600; }
 .avance-subs { display: grid; gap: var(--espacio-2); padding-left: var(--espacio-3); border-left: 2px solid var(--linea); }
 @container plan (min-width: 760px) {
   .avance-vistazo { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto 1fr; gap: var(--espacio-4) var(--espacio-6); }
@@ -4319,11 +4295,11 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
   .avance-zonas { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: var(--espacio-6); }
 }
 @container plan (max-width: 520px) {
-  .avance-paso > details > summary { grid-template-columns: auto minmax(0, 1fr); }
+  .plan-cuerpo .avance-cabeza { grid-template-columns: auto minmax(0, 1fr); }
   .avance-lado { grid-column: 2; justify-content: space-between; }
 }
 @container plan (max-width: 18rem) {
-  .avance-paso > details > summary { grid-template-columns: minmax(0, 1fr); }
+  .plan-cuerpo .avance-cabeza { grid-template-columns: minmax(0, 1fr); }
   .avance-lado { grid-column: 1; flex-wrap: wrap; }
 }
 @media (hover: hover) { .plan-avance .entera:hover { border-color: var(--acento); background-color: color-mix(in srgb, var(--acento) 16%, transparent); } }

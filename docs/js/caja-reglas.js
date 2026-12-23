@@ -10,7 +10,7 @@ export const TOPES = {
   hondo: 24,         // elementos uno dentro de otro (muy anidados, el navegador se pega acomodándolos)
   grillas: 8,         // grillas de CSS una dentro de otra
   reglas: 2_000,      // reglas de CSS, contando los pasos de cada animación
-  filtro: 6e6,        // filtros, desenfoques, máscaras y mezclas: píxeles que tocan, sumados (paso 312, medidos en tests/caja/medir.mjs)
+  filtro: 6e6,        // filtros, desenfoques, máscaras y mezclas: píxeles que tocan, sumados (paso 317, medidos en tests/caja/medir.mjs)
   sombras: 800,       // sombras
   animados: 300,      // elementos moviéndose a la vez
   lienzos: 8,         // <canvas> en un dibujo

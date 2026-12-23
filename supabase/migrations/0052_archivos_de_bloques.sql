@@ -1,4 +1,4 @@
--- Paso 312: las imágenes y las letras de los bloques programados, guardadas aquí y nunca cargadas desde otro sitio.
+-- Paso 317: las imágenes y las letras de los bloques programados, guardadas aquí y nunca cargadas desde otro sitio.
 --
 --   bloque_archivos   hasta 12 por bloque, 1 MB cada uno, 5 MB por bloque y 60 MB por cuenta. Solo PNG, JPG, WebP y WOFF2,
 --                     reconocidos por su contenido. Un archivo no se cambia: otro distinto lleva otro nombre.

@@ -147,3 +147,15 @@ test("paso 308: en curso lleva su sesión; si no se pudo, el motivo, el encargo 
   assert.equal(t.reintentar, undefined);
   assert.match(t.nota, /Ya lo reintentaste/);
 });
+
+test("el modelo con que trabaja se ve al proponer (chat y voz), mandado y terminado; los de antes no lo dicen", () => {
+  for (const [modelo, nombre] of [["sonnet", "Sonnet"], ["opus", "Opus"], [undefined, ""], ["otro", ""]]) {
+    const v = voz(ahora + 30e3);
+    v.encargo_voz.modelo = modelo;
+    assert.equal(ver("p", [ella("p", 5, v)]).modelo, nombre);
+    const filas = [ella("p", 50, { encargo: { ...E, modelo } }), ella("m", 8, { encargado: "e1", encargo_info: { ...info, modelo } }),
+      ella("r", 2, { encargo_listo: "e1", ok: true, encargo_info: { ...info, modelo } }, "Claude Code terminó.\n\nListo.")];
+    assert.deepEqual([ver("p", filas).modelo, ver("r", filas).modelo], [nombre, nombre]);
+    assert.equal(encargosDe(filas, null, ahora)[0].modelo, modelo);
+  }
+});

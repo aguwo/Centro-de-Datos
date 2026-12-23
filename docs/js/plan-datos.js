@@ -140,22 +140,6 @@ export function respuestaSobre(texto, gusta) {
   return `${gusta ? "Me gusta" : "No me convence"} esta idea «${t}»`;
 }
 
-// Las ideas agrupadas por tema (árbol) y por paso (línea de pasos).
-export function porTema(plan) {
-  const temas = new Map();
-  for (const i of plan.ideas) {
-    const k = clave(i.tema) || "~";
-    if (!temas.has(k)) temas.set(k, { nombre: i.tema || "Sin tema", ideas: [] });
-    temas.get(k).ideas.push(i);
-  }
-  return [...temas.entries()].sort(([a], [b]) => (a === "~") - (b === "~")).map(([, v]) => v);
-}
-export function porPaso(plan) {
-  const pasos = plan.pasos.map((texto, n) => ({ numero: n + 1, texto, ideas: plan.ideas.filter((i) => i.paso === n + 1) }));
-  const sueltas = plan.ideas.filter((i) => !(i.paso >= 1 && i.paso <= plan.pasos.length));
-  return { pasos, sueltas };
-}
-
 // Paso 301: la última vista usada en cada plan (id de la nota → vista). Se guardan los 50 más recientes.
 export const recordarVista = (vistas, id, vista) => {
   const { [id]: _, ...resto } = vistas;

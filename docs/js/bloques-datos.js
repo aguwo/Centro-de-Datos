@@ -11,7 +11,7 @@ export const bloques = {
   falta: false,         // la base todavía no tiene las tablas (distinto de no haber podido leerlas: eso se reintenta)
   todos: new Map(),     // id -> { id, owner_id, nombre, para_que, version, pagina_id, compartido_en, archivado }
   permisos: new Map(),  // id -> lo mío: { version, encendido, internet, escribir, visto }
-  archivos: new Map(),  // paso 312: id -> [{ nombre, tipo, peso }], sus imágenes y letras (sin los datos)
+  archivos: new Map(),  // paso 317: id -> [{ nombre, tipo, peso }], sus imágenes y letras (sin los datos)
   apagados: null,       // Set de «todos» y de ids; null mientras no se sabe (y sin saberlo no se abre ninguno)
 };
 let fallas = 0; // lecturas seguidas que fallaron: a la segunda ya no se sabe si algo se apagó, y se cierran
@@ -103,7 +103,7 @@ export async function versionDe(id, version) {
   return codigos.get(k);
 }
 
-// Las imágenes y letras de un bloque (paso 312). Un archivo no cambia nunca con el mismo nombre, salvo que se quite y se suba otro.
+// Las imágenes y letras de un bloque (paso 317). Un archivo no cambia nunca con el mismo nombre, salvo que se quite y se suba otro.
 const bajados = new Map();
 export const archivosDe = (id) => bloques.archivos.get(id) ?? [];
 export async function leerArchivo(id, nombre) {

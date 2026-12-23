@@ -5,7 +5,7 @@
 //            formularios, ni WebRTC, ni cómo navegar. Si se queda pegado, se corta sin trabar la web.
 //   marco()  va en el iframe aislado. Recibe el HTML que pide dibujar el bloque, copia solo las etiquetas y atributos
 //            de su lista y le avisa al hilo lo que tocas. Es código nuestro: el del bloque nunca corre aquí.
-// Paso 312: se abrió a todo lo visual (sombras, filtros, animaciones, imágenes y letras propias, dibujo libre). La pared es
+// Paso 317: se abrió a todo lo visual (sombras, filtros, animaciones, imágenes y letras propias, dibujo libre). La pared es
 // la misma: el bloque sigue en el hilo y sin red; lo que cambió es la lista de lo que puede pedir que se dibuje.
 
 /** Lo que ve el bloque: el objeto `centro`. Es la única puerta hacia la web. */

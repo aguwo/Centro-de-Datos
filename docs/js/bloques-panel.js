@@ -32,7 +32,7 @@ function ponerEnPagina(b, alPoner) {
     el("small", { textContent: "Al final de esa página. En una carpeta tuya: «Editar página», «+ Bloque»." }));
 }
 
-// Paso 312: sus imágenes y letras. Una foto se achica y se guarda de nuevo antes de subirla: pesa menos y pierde los datos
+// Paso 317: sus imágenes y letras. Una foto se achica y se guarda de nuevo antes de subirla: pesa menos y pierde los datos
 // escondidos del teléfono (dónde y cuándo se tomó).
 async function prepararArchivo(archivo) {
   const bytes = new Uint8Array(await archivo.arrayBuffer());
