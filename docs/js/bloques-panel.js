@@ -70,7 +70,7 @@ function archivosDelBloque(b) {
   return el("details", { className: "codigo-bloque lista-bloques", open: hay.length > 0 }, el("summary", { textContent: `Imágenes y letras (${hay.length})` }),
     hay.length ? el("ul", {}, ...hay.map((a) => el("li", {}, el("span", {}, el("b", { textContent: a.nombre }), el("small", { textContent: `${a.tipo.startsWith("font/") ? "Letra" : "Imagen"} · ${Math.max(1, Math.round(a.peso / 1000))} KB` })), quitar(a)))) : "",
     error, hay.length < TOPES_ARCHIVO.porBloque ? boton("Agregar un archivo", () => entrada.click()) : "", entrada,
-    el("small", { textContent: "PNG, JPG, WebP o WOFF2, hasta 1 MB. Dile a tu IA el nombre que ves aquí para que lo use. Lo ve quien puede ver el bloque." }));
+    el("div", {}, el("small", { textContent: "PNG, JPG, WebP o WOFF2, hasta 1 MB. Dile a tu IA el nombre que ves aquí para que lo use. Lo ve quien puede ver el bloque." })));
 }
 
 /** La ventana de un bloque. */

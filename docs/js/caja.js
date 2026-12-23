@@ -15,7 +15,7 @@ import { revisarArchivo } from "./archivos-bloque.js";
 const CSP = (nonce) => `default-src 'none'; script-src 'nonce-${nonce}'; worker-src blob:; img-src blob:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'`;
 const BASE = `*{box-sizing:border-box}html,body{margin:0;background:transparent;overflow:hidden}
 body{font:var(--letra-m,14px)/1.5 var(--sans,system-ui);letter-spacing:var(--interletra-texto,0);color:var(--texto)}
-img{max-width:100%;height:auto}canvas{display:block;width:100%;height:150px}
+img{max-width:100%;height:auto}img:not([src]){opacity:0}canvas{display:block;width:100%;height:150px}
 button{font:inherit;letter-spacing:inherit;color:inherit}:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}`;
 
 // Lo que manda la caja sobre el bloque: la pausa, menos movimiento y los topes. Va en la primera capa, donde «!important» le
