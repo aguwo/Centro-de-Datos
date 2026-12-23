@@ -15,6 +15,8 @@ const valor = (t) => VALORES.find(([re]) => re.test(clave(t)))?.[1] ?? null;
 const NOMBRE_SESION = /[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*/g;
 const ID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
 
+// Como separa el cerebro (avance.mjs).
+const SEPARA = /\s*[;,]\s*(?:y\s+)?|\s+y\s+(?=(?:unir|aplicar|publicar|reiniciar|correr|probar|confirmar|instalar)\b)/;
 // El estado escrito en la nota. Lo que no se entiende es algo que falta: nunca se da por terminado.
 function leerEstado(t) {
   const k = clave(t);
@@ -22,7 +24,7 @@ function leerEstado(t) {
   if (/^(terminad[oa]|list[oa]|hech[oa]|complet[oa])[.!]?$/.test(k)) return { estado: "terminado" };
   if (/^(en curso|trabajando|empezado)\b/.test(k)) return { estado: "curso" };
   if (/^(no pudo|fallo)\b/.test(k)) return { estado: "fallo", motivo: t.replace(/^\s*(no pudo|fall[oó])[\s,:.—-]*/i, "").trim() };
-  return { estado: "falta", faltan: t.replace(/^(falta|pendiente)( de)?\b[:,\s]*/i, "").split(/\s*[;,]\s*/).map((x) => x.replace(/\.$/, "").trim()).filter(Boolean) };
+  return { estado: "falta", faltan: t.replace(/^(falta|pendiente)( de)?\b[:,\s]*/i, "").split(SEPARA).map((x) => x.replace(/\.$/, "").trim()).filter(Boolean) };
 }
 // Lo anotado como falta que ya se ve en otro requisito (el PR, la base de datos o la IA) no se repite. Lo demás, siempre se muestra.
 const DE_PR = /^(unir|que unas|comprobar|rehacer) (el |tu )?pr\b(?: (\d+))?(?: que se cerro sin unir)?$/; // como en el cerebro (avance.mjs); clave() quita el «#»
@@ -253,10 +255,14 @@ function faltaDe(p) {
   if (p.estado === "fallo" || fallado(ultimo) || (!ultimo && p.dicho === "fallo")) return [{ ...de(0, `Decidir sobre el paso ${n}, que no pudo`), razon: porQue(ultimo, p.motivo) }];
   const van = [], prs = p.requisitos.find((r) => r.id === "unido")?.prs ?? [];
   for (const pr of prs) {
-    // Si GitHub no contesta, vale lo que anotó la nota.
-    const anotado = !pr.estado && p.faltan.some((x) => Number(DE_PR.exec(clave(x))?.[3]) === pr.n);
-    if (pr.estado === "abierto" || anotado) van.push(de(2, `Unir el PR #${pr.n}`));
-    else if (pr.estado === "cerrado") van.push(de(2, `Decidir sobre el PR #${pr.n}, que se cerró sin unir`));
+    // Si GitHub no contesta (o solo queda lo de antes), manda lo que anotó la nota: unir, rehacer o nada (comprobar no es tuyo).
+    let estado = pr.estado;
+    if ((!estado || pr.viejo) && p.dicho === "falta") {
+      const verbo = p.faltan.map((x) => DE_PR.exec(clave(x))).find((m) => Number(m?.[3]) === pr.n)?.[1];
+      estado = !verbo || verbo === "comprobar" ? null : verbo === "rehacer" ? "cerrado" : "abierto";
+    }
+    if (estado === "abierto") van.push(de(2, `Unir el PR #${pr.n}`));
+    else if (estado === "cerrado") van.push(de(2, `Decidir sobre el PR #${pr.n}, que se cerró sin unir`));
   }
   for (const r of p.requisitos.filter((x) => x.estado === "falta")) {
     if (r.id === "sql") van.push(de(3, "Aplicar la base de datos"));
@@ -272,6 +278,7 @@ function faltaDe(p) {
   return van;
 }
 
+const SEMANA = 7 * 24 * 3600e3;
 // estado: preparacion | toca | ejecutando | terminado | espera. falta: lo primero tuyo { que, paso, razon? }; mas: cuántas más.
 export function estadoDePlan({ planId, pasos, contenido, encargos = [], prs = new Map(), aprobado = false, ahora = Date.now() }) {
   // De un paso ya anotado como terminado, lo que GitHub dijo antes de quedar definitivo puede estar viejo.
@@ -290,7 +297,8 @@ export function estadoDePlan({ planId, pasos, contenido, encargos = [], prs = ne
   const nuevo = [...suyos].sort((x, y) => fecha(y).localeCompare(fecha(x)))[0];
   for (const e of a.sueltos) {
     if (e.estado === "espera") todo.push({ orden: 1, que: "Di «sí» para empezar", clave: e.id });
-    else if (e === nuevo && fallado(e) && !terminado) todo.push({ orden: 0, que: "Decidir sobre un encargo que no pudo", razon: porQue(e), clave: e.id });
+    // A la semana ya no se puede reintentar ni hay cómo cerrarlo: deja de pesar.
+    else if (e === nuevo && fallado(e) && !terminado && ahora - Date.parse(fecha(e)) < SEMANA) todo.push({ orden: 0, que: "Decidir sobre un encargo que no pudo", razon: porQue(e), clave: e.id });
   }
   todo.sort((x, y) => x.orden - y.orden || (x.paso ?? 0) - (y.paso ?? 0));
   const vistas = new Set(), faltan = todo.filter((x) => !vistas.has(x.clave) && vistas.add(x.clave));

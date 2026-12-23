@@ -159,6 +159,7 @@ async function traerLista() {
   if (P.fallaLista) return pintar();
   const contenidos = new Map(notas.data.map((x) => [x.id, x.contenido ?? ""]));
   P.lista = listaDePlanes(notas.data, filas.data).map((p) => ({ ...p, contenido: contenidos.get(p.id), pasos: leerPlan(contenidos.get(p.id)).pasos }));
+  P.fallaLista = !!encargos.error;
   if (!encargos.error) P.encargosLista = encargos.data;
   pintar();
   const numeros = prsPendientes(P.lista);
@@ -385,7 +386,7 @@ function comoVa() {
   return (P.lista ?? []).map((p) => estadoDePlan({ planId: p.id, pasos: p.pasos, contenido: p.contenido, aprobado: p.aprobado, encargos, prs: P.prsLista }));
 }
 function filaDePlan(p, va) {
-  const [nombre, tono, signo] = va ? ESTADOS_PLAN[va.estado] : ["Revisando…", "despues", "·"];
+  const [nombre, tono, signo] = va ? ESTADOS_PLAN[va.estado] : [P.fallaLista ? "Sin revisar" : "Revisando…", "despues", "·"];
   const hechos = va?.total ? `${va.sinAnotar ? "Sin avance anotado" : `${va.hechos} de ${va.total} ${va.total === 1 ? "paso hecho" : "pasos hechos"}`}` : va ? "Sin pasos anotados" : "";
   const b = el("button", { type: "button", onclick: () => abrirPlan(p) }, el("b", { textContent: nombreDe(p.titulo) }),
     el("span", { className: `plan-estado e-${tono}` }, el("span", { className: "plan-signo", textContent: signo, ariaHidden: "true" }), nombre),

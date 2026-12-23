@@ -232,7 +232,7 @@ test("mientras se planea no hay avance; lo que ya consta manda aunque el plan se
 });
 
 // Paso 316: cómo va un plan en la lista.
-const va = (avance, { encargos = [], prs = new Map(), aprobado = false, pasos = PASOS } = {}) => estadoDePlan({ planId: PLAN, pasos, contenido: nota(avance), encargos, prs, aprobado });
+const va = (avance, { encargos = [], prs = new Map(), aprobado = false, pasos = PASOS, ahora = Date.parse("2026-12-03") } = {}) => estadoDePlan({ planId: PLAN, pasos, contenido: nota(avance), encargos, prs, aprobado, ahora });
 const enc = (id, estado, paso, extra = {}) => ({ id, estado, sesion: "a.b", desde: "2026-12-01", plan: { id: PLAN, ...(paso && { paso, texto: PASOS[paso - 1] }) }, ...extra });
 
 test("estado del plan: en preparación, en espera, ejecutando y terminado", () => {
@@ -261,6 +261,7 @@ test("un encargo sin paso que falló pesa solo si después no hubo otro", () => 
   const malo = enc(E1, "fallo", null, { resultado: "Sin cupo." }), bueno = enc(E2, "listo", null, { desde: "2026-12-02" });
   assert.equal(va("", { aprobado: true, encargos: [malo] }).falta.que, "Decidir sobre un encargo que no pudo");
   assert.equal(va("", { aprobado: true, encargos: [malo, bueno] }).estado, "espera");
+  assert.equal(va("", { aprobado: true, encargos: [malo], ahora: Date.parse("2026-12-20") }).estado, "espera"); // viejo
 });
 
 test("lo primero que falta: fallo, «sí», unir, instalar y probar; el resto se cuenta", () => {
@@ -279,6 +280,11 @@ test("si GitHub no contesta, unir el PR se sigue pidiendo; lo que dice GitHub ah
   const avance = "- Paso 1: x | PR #7 | estado: falta unir el PR #7";
   assert.equal(va(avance).falta.que, "Unir el PR #7");
   assert.notEqual(va(avance, { prs: new Map([[7, unido]]) }).falta?.que, "Unir el PR #7");
+  const viejo = new Map([[7, { estado: "abierto", viejo: true }]]);
+  assert.equal(va("- Paso 1: x | PR #7 | estado: falta reiniciar martita", { prs: viejo }).mas, 0); // el cerebro ya lo vio unido
+  assert.equal(va("- Paso 1: x | PR #7 | estado: falta rehacer el PR #7 que se cerró sin unir").falta.que, "Decidir sobre el PR #7, que se cerró sin unir");
+  assert.equal(va("- Paso 1: x | PR #7 | estado: falta comprobar el PR #7").falta, null);
+  assert.equal(va("- Paso 1: x | PR #7 | estado: falta unir el PR #7 y reiniciar martita", { prs: new Map([[7, unido]]) }).falta.que, "Reiniciar martita");
 });
 
 test("un paso terminado no se deshace por lo que GitHub dijo antes, y sus PR no se consultan", () => {
