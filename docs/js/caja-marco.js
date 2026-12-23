@@ -19,8 +19,8 @@ export function hilo(colores, menos) {
   // El dibujo libre es solo 2D: un programa de WebGL o WebGPU mal hecho congela la tarjeta gráfica, y con ella el teléfono entero.
   try { delete Object.getPrototypeOf(navigator).gpu; } catch { /* no estaba */ }
   if (self.OffscreenCanvas) {
-    const deVerdad = OffscreenCanvas.prototype.getContext;
-    OffscreenCanvas.prototype.getContext = function (tipo, o) { return String(tipo) === "2d" ? deVerdad.call(this, "2d", o) : null; };
+    const deVerdad = OffscreenCanvas.prototype.getContext, aplica = Reflect.apply; // guardada ahora: el bloque puede cambiar «call» y quedarse con la de verdad
+    OffscreenCanvas.prototype.getContext = function (tipo, o) { return String(tipo) === "2d" ? aplica(deVerdad, this, ["2d", o]) : null; };
   }
 
   // Dibujo libre: se pinta aquí, en un lienzo que no está en la página, y cada cuadro terminado va al iframe, que lo pone en su
@@ -150,7 +150,7 @@ export function marco(T) {
   const MAXIMOS = { numoctaves: 5, stddeviation: 100, radius: 20, order: 5 };
   // En el CSS vale todo menos esto: lo que atrapa el dedo o la ventana, y un reflejo que se duplica en cada nivel.
   const VEDADO = /^(-webkit-box-reflect|touch-action|-ms-touch-action|overscroll-behavior|(-webkit-)?app-region|-webkit-touch-callout|behavior|-moz-binding|view-transition-)/;
-  const DE_LA_CAJA = /^(animation|transition|filter|(-webkit-)?(backdrop|mask)|box-shadow|text-shadow|mix-blend|will-change)/;
+  const DE_LA_CAJA = /^(animation|transition|filter|(-webkit-)?(backdrop|mask)|box-shadow|text-shadow|mix-blend|will-change|fill$|stroke$|clip-path|marker)/;
   const REGLAS = new Set(("CSSStyleRule CSSMediaRule CSSNestedDeclarations CSSKeyframesRule CSSSupportsRule CSSContainerRule CSSLayerBlockRule CSSLayerStatementRule CSSPropertyRule CSSStartingStyleRule CSSScopeRule").split(" "));
   const NS = "http://www.w3.org/2000/svg", raiz = document.getElementById("bloque"), html = document.documentElement;
   let puerto, w, cerrado = false;
@@ -183,7 +183,7 @@ export function marco(T) {
     if (error) a.error = error;
     else {
       Object.assign(a, { tipo, bytes });
-      if (tipo.startsWith("image/")) a.url = URL.createObjectURL(new Blob([bytes], { type: tipo }));
+      if (tipo.startsWith("image/")) propias.add(a.url = URL.createObjectURL(new Blob([bytes], { type: tipo })));
       else await new FontFace(nombre, bytes.slice(0)).load().then((f) => { document.fonts.add(f); }, () => { a.error = "Esa letra no se puede leer."; });
     }
     listos.get(nombre)(a); listos.delete(nombre);
@@ -199,9 +199,10 @@ export function marco(T) {
 
   // ---------- El CSS ----------
   // Primera capa contra direcciones (la muralla es la CSP): solo «#algo» del mismo dibujo y las de los archivos del bloque.
+  const propias = new Set(); // solo las direcciones que hizo la caja: el bloque también puede fabricar blob:, y esos nadie los revisó
   const NUESTRO = /url\(\s*(["']?)(#[^"'()\s\\]+|blob:null\/[0-9a-f-]+)\1\s*\)/gi;
   function raro(texto) {
-    const t = texto.replace(NUESTRO, "");
+    const t = texto.replace(NUESTRO, (todo, _, u) => (u[0] === "#" || propias.has(u) ? "" : todo));
     return /(url|src|image|element|paint)\(/i.test(t) || /image-set\([^)]*["']/i.test(t) || /\\0*(75|55|72|52|6c|4c|73|53|69|49)/i.test(t); // «u\72l(» también es url(
   }
   function podar(estilo, enElemento = false) {
@@ -213,13 +214,14 @@ export function marco(T) {
     if (!/[(\\]/.test(estilo.cssText)) return;
     if (/archivo:/i.test(estilo.cssText)) estilo.cssText = estilo.cssText.replace(/url\(\s*(["']?)archivo:([^"'()\s]+)\1\s*\)/gi, (_, __, x) => { const u = direccion(x); return u ? `url("${u}")` : "linear-gradient(transparent,transparent)"; });
     // Una imagen de puntero se dibuja fuera del bloque.
-    if (/url\(/i.test(estilo.getPropertyValue("cursor"))) estilo.removeProperty("cursor");
+    if (/url\(|var\(/i.test(estilo.getPropertyValue("cursor"))) estilo.removeProperty("cursor");
     for (const n of [...estilo]) if (raro(estilo.getPropertyValue(n))) estilo.removeProperty(n);
     if (raro(estilo.cssText)) estilo.cssText = ""; // quedó escondida en una abreviatura con var()
   }
   const funciones = (t) => (!t || t === "none" ? 0 : (t.match(/\w\(/g) ?? []).length);
   const radio = (t) => Math.max(0, ...[...(t ?? "").matchAll(/(?:blur|drop-shadow)\([^)]*?([\d.]+)px\)/g)].map((m) => Number(m[1])));
   const difusa = (t) => Math.max(0, ...[...(t ?? "").matchAll(/(?:-?[\d.]+px\s+){2}([\d.]+)px/g)].map((m) => Number(m[1]))); // lo difuso de una sombra
+  const SIMPLE = /^\s*(-?[\d.]+(%|[a-z]+)?|#[0-9a-f]{3,8}|(rgb|hsl|hwb|lab|lch|oklab|oklch|color)a?\([^()]*\))\s*$/i;
   const carosAlMover = new Map(); // las animaciones que mueven filtros o sombras -> el desenfoque más grande que alcanzan
   function podarReglas(de, cuenta) {
     for (let i = de.cssRules.length - 1; i >= 0; i--) {
@@ -231,6 +233,8 @@ export function marco(T) {
           if (++cuenta.n > T.reglas) throw new Error("El bloque usa demasiadas reglas de CSS.");
           podar(k.style);
           for (const n of ["display", "column-count", "column-width"]) k.style.removeProperty(n);
+          // Una variable que cambia sola podría traer una grilla o un filtro después de revisar: se animan números y colores.
+          for (const n of [...k.style]) if (n.startsWith("--") && !SIMPLE.test(k.style.getPropertyValue(n))) k.style.removeProperty(n);
           if (/filter|shadow/.test(k.style.cssText)) carosAlMover.set(x.name, Math.max(carosAlMover.get(x.name) ?? 0, radio(k.style.filter), radio(k.style.backdropFilter), difusa(k.style.boxShadow)));
         }
         continue;
@@ -240,7 +244,8 @@ export function marco(T) {
     }
   }
   // La hoja se revisa suelta y recién después se pone: así nada de lo que se bota alcanza a pedirse.
-  let hojaDe = null, conEfectos = false;
+  // Para saber si hay efectos se mira lo que entendió el navegador, no lo escrito: «f\\69lter» también es filter.
+  let hojaDe = null, enHoja = "";
   const EFECTOS = /filter|shadow|animation|blend|mask|will-change|translatez|3d|perspective/i;
   function ponerHoja(css) {
     if (hojaDe === css) return;
@@ -249,7 +254,7 @@ export function marco(T) {
     carosAlMover.clear();
     podarReglas(hoja, { n: 0 });
     document.adoptedStyleSheets = [hoja];
-    hojaDe = css; conEfectos = EFECTOS.test(css);
+    hojaDe = css; enHoja = [...hoja.cssRules].map((x) => x.cssText).join("\n");
   }
 
   // ---------- El HTML ----------
@@ -277,7 +282,8 @@ export function marco(T) {
         if (u) y.setAttribute(svg ? "href" : "src", u);
         if (!svg) { y.alt = x.getAttribute("alt") ?? ""; y.draggable = false; }
       } else if (tag === "textPath" && /^#[\w-]+$/.test(suyo)) y.setAttribute("href", suyo);
-      if (y.hasAttribute("style")) { podar(y.style, true); y.setAttribute("style", y.style.cssText); } // sin lo que no se entendió
+      if (y.hasAttribute("style")) { podar(y.style, true); y.setAttribute("style", y.style.cssText); cuenta.css.push(y.style.cssText); } // sin lo que no se entendió
+      for (const n of ["filter", "mask"]) if (y.hasAttribute(n)) cuenta.css.push(n);
       if (tag === "button") y.type = "button";
       copiar(x, y, cuenta, hondo + 1);
       a.append(y);
@@ -335,20 +341,20 @@ export function marco(T) {
   }
   // Un dibujo chico con filtros o sombras a montones deja pegada la web entera (el iframe suele compartir proceso con ella, y
   // ahí ni el vigía alcanza a cortarlo). Se suma lo que cuesta cada elemento, en orden; al que no cabe se le quitan los efectos.
-  function limitarEfectos(css, html) {
+  function limitarEfectos(css) {
     for (const x of raiz.querySelectorAll("[sin-efectos], [sin-relleno]")) { x.removeAttribute("sin-efectos"); x.removeAttribute("sin-relleno"); }
     // Una trama dentro de otra se multiplica en cada nivel.
     const tramas = [...raiz.querySelectorAll("pattern *")].filter((x) => { const c = getComputedStyle(x); return [c.fill, c.stroke].some((v) => { const id = v.match(/#([^"')]+)/)?.[1]; return id && document.getElementById(id)?.localName === "pattern"; }); });
     for (const x of tramas) x.setAttribute("sin-relleno", "");
-    if (!conEfectos && !EFECTOS.test(html)) return;
+    if (!EFECTOS.test(css)) return;
     const partes = /:(before|after)/.test(css) ? [null, "::before", "::after"] : [null], sobran = [], van = { filtro: 0, sombra: 0, mueve: 0 };
     for (const x of raiz.querySelectorAll("*")) {
       let filtro = 0, sombra = 0, mueve = 0;
       for (const p of partes) {
         const c = getComputedStyle(x, p);
         if (p && c.content === "none") continue;
-        const fondo = c.backdropFilter ?? c.webkitBackdropFilter, id = c.filter.match(/#([^"')]+)/)?.[1], anima = c.animationName !== "none" ? c.animationName.split(", ") : [];
-        let f = funciones(c.filter) + funciones(fondo) + (id ? document.getElementById(id)?.childElementCount ?? 0 : 0) + (c.mixBlendMode !== "normal") + ((c.maskImage ?? c.webkitMaskImage ?? "none") !== "none");
+        const fondo = c.backdropFilter ?? c.webkitBackdropFilter, ids = [...`${c.filter} ${fondo}`.matchAll(/#([^"')]+)/g)], anima = c.animationName !== "none" ? c.animationName.split(", ") : [];
+        let f = funciones(c.filter) + funciones(fondo) + ids.reduce((s, [, id]) => s + (document.getElementById(id)?.childElementCount ?? 0), 0) + (c.mixBlendMode !== "normal") + ((c.maskImage ?? c.webkitMaskImage ?? "none") !== "none");
         const caro = anima.some((n) => carosAlMover.has(n)), suya = difusa(c.boxShadow);
         if (caro) f = (f + 1) * 3;
         if (f) {
@@ -396,7 +402,7 @@ export function marco(T) {
   }
   const alMedir = new ResizeObserver((xs) => { for (const { target: c } of xs) if (!cerrado && lienzos.has(c)) w.postMessage({ t: "mide", ...medida(c) }); });
   function atenderLienzos() {
-    for (const [c, nombre] of lienzos) if (!raiz.contains(c)) { lienzos.delete(c); alMedir.unobserve(c); if (![...lienzos.values()].includes(nombre)) w.postMessage({ t: "sin-lienzo", nombre }); }
+    for (const [c, nombre] of lienzos) if (!raiz.contains(c) || c.dataset.lienzo !== nombre) { lienzos.delete(c); alMedir.unobserve(c); if (![...lienzos.values()].includes(nombre)) w.postMessage({ t: "sin-lienzo", nombre }); }
     for (const c of raiz.querySelectorAll("canvas[data-lienzo]")) {
       if (lienzos.has(c) || lienzos.size >= T.lienzos || [...lienzos.values()].includes(c.dataset.lienzo)) continue;
       lienzos.set(c, c.dataset.lienzo);
@@ -416,7 +422,7 @@ export function marco(T) {
     if (c) w.postMessage({ t: "puesto", nombre });
   }
 
-  let porDibujar = null, esperando = false, costo = 0;
+  let porDibujar = null, esperando = false, costo = 0, conEfectos = false;
   const pronto = () => { if (!esperando) { esperando = true; setTimeout(dibujar, Math.max(16, costo * 5)); } }; // lo caro se dibuja menos seguido
   function dibujar() {
     esperando = false;
@@ -424,16 +430,18 @@ export function marco(T) {
     const { html: texto, css } = porDibujar, antes = performance.now(), activo = document.activeElement, foco = llave(activo);
     faltan = false;
     try {
-      const nuevo = document.createDocumentFragment(), cuenta = { n: 0, hondo: 0 };
+      const nuevo = document.createDocumentFragment(), cuenta = { n: 0, hondo: 0, css: [] };
       ponerHoja(css);
       copiar(new DOMParser().parseFromString(texto, "text/html").body, nuevo, cuenta); // un documento suelto: no corre ni pide nada
       if (faltan) hojaDe = null; // al llegar el archivo se revisa de nuevo
+      const todoElCss = enHoja + "\n" + cuenta.css.join("\n");
       // Con @container, mirar un estilo ya obliga a acomodar: ahí no se alcanza a revisar antes y el tope general es el de las grillas.
-      if (cuenta.hondo > T.grillas && /container/i.test(css + texto)) throw new Error(`Con @container, el bloque anida hasta ${T.grillas} elementos.`);
+      if (cuenta.hondo > T.grillas && /container/i.test(todoElCss)) throw new Error(`Con @container, el bloque anida hasta ${T.grillas} elementos.`);
       igualar(raiz, nuevo);
-      if (cuenta.hondo > T.grillas || /column/i.test(css + texto)) for (const x of raiz.children) contarGrillas(x, 0);
+      if (cuenta.hondo > T.grillas || /column/i.test(todoElCss)) for (const x of raiz.children) contarGrillas(x, 0);
       for (const n of letras) if (!archivos.has(n) && (css.includes(n) || texto.includes(n))) pedirArchivo(n);
-      limitarEfectos(css, texto);
+      limitarEfectos(todoElCss);
+      conEfectos = EFECTOS.test(todoElCss);
     } catch (e) { return cerrar(e.message); }
     if (foco && document.activeElement !== activo) [...raiz.querySelectorAll("[data-accion]")].find((x) => llave(x) === foco)?.focus({ preventScroll: true });
     medir(); // obliga a acomodar la página: así el costo cuenta también el CSS

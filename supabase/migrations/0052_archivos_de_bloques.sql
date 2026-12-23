@@ -20,14 +20,16 @@ create table if not exists public.bloque_archivos (
 alter table public.bloque_archivos enable row level security;
 
 -- ¿Puedo ver este archivo? Las versiones ya vienen filtradas por su propia seguridad (0051), por eso no es security definer.
-create or replace function public.veo_archivo_de_bloque(p_bloque uuid, p_nombre text) returns boolean
+-- Una imagen se nombra «archivo:foto» o entre comillas; una letra va suelta en el CSS (font-family: titular).
+create or replace function public.veo_archivo_de_bloque(p_bloque uuid, p_nombre text, p_tipo text) returns boolean
 language sql stable set search_path = '' as $$
   select exists (select 1 from public.bloques b where b.id = p_bloque and (b.owner_id = (select auth.uid())
-    or exists (select 1 from public.bloque_versiones v where v.bloque_id = b.id and v.codigo ~ ('(^|[^a-z0-9-])' || p_nombre || '($|[^a-z0-9-])'))));
+    or exists (select 1 from public.bloque_versiones v where v.bloque_id = b.id and (v.codigo ~ ('(archivo:' || p_nombre || '($|[^a-z0-9-])|["''`]' || p_nombre || '["''`])')
+      or (p_tipo like 'font/%' and v.codigo ~ ('(^|[^a-z0-9-])' || p_nombre || '($|[^a-z0-9-])'))))));
 $$;
 drop policy if exists bloque_archivos_leer on public.bloque_archivos;
 create policy bloque_archivos_leer on public.bloque_archivos for select to authenticated
-  using (public.veo_archivo_de_bloque(bloque_id, nombre));
+  using (public.veo_archivo_de_bloque(bloque_id, nombre, tipo));
 
 do $$ begin
   if exists (select from pg_roles where rolname = 'anon') then revoke all on public.bloque_archivos from anon; end if;
@@ -83,7 +85,7 @@ begin
 end $$;
 
 do $$ declare f text; begin
-  foreach f in array array['veo_archivo_de_bloque(uuid, text)', 'guardar_archivo_de_bloque(uuid, text, text)', 'leer_archivo_de_bloque(uuid, text)', 'quitar_archivo_de_bloque(uuid, text)'] loop
+  foreach f in array array['veo_archivo_de_bloque(uuid, text, text)', 'guardar_archivo_de_bloque(uuid, text, text)', 'leer_archivo_de_bloque(uuid, text)', 'quitar_archivo_de_bloque(uuid, text)'] loop
     execute 'revoke all on function public.' || f || ' from public';
     if exists (select from pg_roles where rolname = 'anon') then execute 'revoke all on function public.' || f || ' from anon'; end if;
     execute 'grant execute on function public.' || f || ' to authenticated';

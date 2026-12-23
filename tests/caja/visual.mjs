@@ -92,6 +92,10 @@ const dice = () => f.evaluate(() => document.querySelector("p").textContent);
 ver(await dice() === "390,100,1400,780,1", "el lienzo mide lo suyo y dibuja con la imagen y la letra", await dice());
 await p.setViewportSize({ width: 320, height: 800 }); await pausa(500);
 ver((await dice()).startsWith("320,100,1400,640,"), "y se repinta al cambiar de ancho", await dice());
+f = await abre(p, `let v = "a"; const d = () => centro.dibujar('<canvas data-lienzo="' + v + '"></canvas><button data-accion="x">x</button><p></p>'); const visto = []; for (const n of ["a", "b"]) centro.lienzo(n, () => { visto.push(n); });
+  centro.alTocar(() => { if (v === "a") { v = "b"; d(); } else centro.dibujar("<button data-accion=x>x</button><p>" + visto.join("") + "</p>"); }); d();`);
+await f.click("button"); await pausa(300); await f.click("button"); await pausa(300);
+ver(await dice() === "ab", "un lienzo que cambia de nombre pasa a su pintor", await dice());
 await p.close();
 
 // 5. Las fotos de la muestra y que nada se desborde.

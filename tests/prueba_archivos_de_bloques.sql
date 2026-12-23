@@ -17,7 +17,7 @@ select responder_invitacion('d3120000-0000-0000-0000-0000000000d1', true);
 set request.jwt.claim.sub = 'd3120000-0000-0000-0000-00000000000d';
 set request.jwt.claims = '{"sub":"d3120000-0000-0000-0000-00000000000d","client_id":"mi-ia"}';
 do $$ declare r record; png text := encode('\x89504e470d0a1a0a00'::bytea, 'base64'); m jsonb := '{"permisos":[],"sitios":[]}'; begin
-  select * into r from guardar_bloque(null, 'Con foto', '', 'centro.dibujar(''<img src="archivo:foto">'')', m, null);
+  select * into r from guardar_bloque(null, 'Con foto', '', '/* la privada no se usa */ centro.dibujar(''<img src="archivo:foto">'')', m, null);
   insert into prueba_c values ('b', r.id);
   assert (select tipo from guardar_archivo_de_bloque(r.id, 'foto', png)) = 'image/png', 'la IA debería poder agregar';
   perform guardar_archivo_de_bloque(r.id, 'privada', png);

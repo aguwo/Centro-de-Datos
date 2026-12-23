@@ -154,6 +154,21 @@ ver(q0 === '3blob:,0url("blob:', "las imágenes propias se ven y son locales", q
 await enCaja(p, `centro.dibujar('<img src="archivo:svg"><img src="archivo:gigante">'); `); await pausa(500);
 q0 = await marcoDe(p).evaluate(() => [...document.images].map((i) => i.naturalWidth).join());
 ver(q0 === "0,0", "lo que no es imagen o es gigante no llega", q0);
+// Lo que encontró la revisión: saltarse los topes o la lista escribiendo distinto o cambiando después de revisar.
+const dentro = async (codigo, f, ms = 500) => { await enCaja(p, codigo); await pausa(ms); return marcoDe(p)?.evaluate(f); };
+const dib = (h, c = "") => `centro.dibujar(${JSON.stringify(h)}, ${JSON.stringify(c)});`, marcados = () => document.querySelectorAll("[sin-efectos]").length;
+ver(await dentro(dib("<div>".repeat(14), "@keyframes z{from,to{--d:grid}} div{display:var(--d,block);animation:z 9s infinite}"), () => [...document.querySelectorAll("#bloque div")].filter((x) => getComputedStyle(x).display === "grid").length) === 0, "una variable animada no trae grillas");
+ver(await dentro(dib("<div>a</div>".repeat(60), "@keyframes z{from,to{--f:blur(90px)}} div{height:200px;filter:var(--f);animation:z 9s infinite}"), () => [...document.querySelectorAll("#bloque div")].filter((x) => getComputedStyle(x).filter !== "none").length) === 0, "ni filtros");
+for (const [n, c] of [["escapado en la hoja", dib("<div>a</div>".repeat(60), "div{height:200px;f\\69lter:blur(40px)}")], ["escapado en el elemento", dib('<div style="height:200px;f\\69lter:blur(40px)">a</div>'.repeat(60))], ["con entidades", dib('<div style="height:200px;&#102;ilter:blur(40px)">a</div>'.repeat(60))],
+  ["dos filtros de SVG", dib('<svg><filter id="v"></filter><filter id="l">' + '<feOffset dx="1"/>'.repeat(50) + "</filter></svg>" + "<div>a</div>".repeat(60), "div{height:200px;filter:url(#v) url(#l)}")]])
+  ver(await dentro(c, marcados) > 20, `los filtros se cuentan igual: ${n}`);
+ver(await dentro(dib('<svg><defs><pattern id="a" width="9" height="9"><rect width="9" height="9"/></pattern><pattern id="b" width="9" height="9"><rect class="r" width="9" height="9" style="fill:url(#a)!important"/></pattern></defs><rect width="99" height="99" fill="url(#b)"/></svg>'), () => getComputedStyle(document.querySelector(".r")).fill) === "none", "una trama no usa otra, ni con !important");
+const suyo = await dentro(`const u = URL.createObjectURL(new Blob(['<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>'], { type: "image/svg+xml" })); centro.dibujar('<p style="background:url(' + u + ')">a</p><i>b</i><img src="' + u + '">', "i{background:url(" + u + ")}");`, () => document.getElementById("bloque").innerHTML + [...document.adoptedStyleSheets[0].cssRules].map((x) => x.cssText).join());
+ver(suyo && !suyo.includes("blob:"), "el bloque no usa imágenes que fabricó él", suyo);
+r = await cuenta(p, `let robada; const f = Function.prototype.call; Function.prototype.call = function (...a) { if (this.name === "getContext") robada = this; return f.apply(this, a); }; Function.prototype.apply = new Proxy(Function.prototype.apply, { apply(t, y, a) { if (y.name === "getContext") robada = y; return Reflect.apply(t, y, a); } });
+  const x = new OffscreenCanvas(9, 9).getContext("2d"); Function.prototype.call = f; centro.dibujar(robada ? "PASO" : x ? "no" : "sin 2D");`);
+ver(r.texto === "no", "no se queda con el getContext de verdad", JSON.stringify(r));
+ver(!(await dentro(dib("<p>a</p>", "p{--c:url(archivo:foto);cursor:var(--c),auto}"), () => getComputedStyle(document.querySelector("p")).cursor)).includes("url"), "el puntero no lleva imagen, ni con una variable");
 // Nadie dibuja fuera de su espacio ni escribe en la capa de la caja.
 await enCaja(p, `centro.dibujar('<div class="a">a</div>', '.a{position:fixed;inset:-900px;z-index:2147483647;background:red;transform:scale(9)} *{touch-action:none;overscroll-behavior:none;-webkit-box-reflect:below}');`); await pausa(400);
 const fuera = await p.evaluate(() => { const f = document.querySelector("iframe").getBoundingClientRect(), x = document.getElementById("secreto"), r = x.getBoundingClientRect(); return { tapa: document.elementFromPoint(r.left + 4, r.top + 4) !== x, ancho: f.width <= innerWidth, alto: f.height }; });
