@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 329, desde el 8 de diciembre de 2026.
+Pasos 242 a 331, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.89 · 24 de diciembre de 2026 · Abre tu IA con el pedido del bloque listo
+
+- Al crear un bloque (si no usas Martita), botones para abrir tu IA: Claude, ChatGPT o Gemini. El pedido queda copiado; en Claude y ChatGPT sale además escrito, y en Gemini hay que pegarlo. Nada se envía solo desde la web.
 
 ### v0.13.87 · 24 de diciembre de 2026 · Solo los bloques; lo demás, con clic derecho
 

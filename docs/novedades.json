@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.89",
+    "fecha": "2026-12-24",
+    "titulo": "Abre tu IA con el pedido del bloque listo",
+    "texto": "Al crear un bloque, toca Claude, ChatGPT o Gemini: se abre tu IA y el pedido queda copiado. En Claude y ChatGPT sale ya escrito; en Gemini, pégalo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.87",
     "fecha": "2026-12-24",
     "titulo": "Solo los bloques; lo demás, con clic derecho",
