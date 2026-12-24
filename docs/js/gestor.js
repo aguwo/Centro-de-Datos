@@ -14,6 +14,7 @@ import { tituloDeEncargo } from "./tarjetas-datos.js";
 import { tareasDe } from "./plan-tareas.js";
 import { clave } from "./plan-datos.js";
 import { conversaciones, ponerAlDia, olvidarConversaciones, vistaDeConversacion, refrescarConversaciones, irAlMensaje, buscarEnConversaciones } from "./conversacion.js";
+import { cuadroDeEscribir, olvidarEscribir } from "./escribir.js";
 import { claveDeConversacion, sumarConversaciones, sueltaDe, nombreDeModelo } from "./conversacion-datos.js";
 import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUnir, buscarEn, sumarEnSeccion, nombreDePlan } from "./gestor-datos.js";
 
@@ -132,6 +133,16 @@ function conversar(titulo) {
   pintar();
   campo.focus();
 }
+// Paso 337: la copia es una sesión nueva, así que pasa por el «sí» de siempre: se pide en el chat.
+function conversarCopia(sesion, texto) {
+  verMartita();
+  G.dos = null;
+  const campo = $("chat-texto");
+  if (!campo.value.trim()) campo.value = `Sigue la sesión ${sesion} en una copia: ${texto}`;
+  campo.dispatchEvent(new Event("input"));
+  pintar();
+  campo.focus();
+}
 function dialogoDePlan() {
   const titulo = el("input", { type: "text", id: "np-titulo", maxLength: 120, autocomplete: "off", placeholder: "Ej.: preparar el semestre" });
   const caja = el("select", { id: "np-caja" }, ...proyectos().map((p) => el("option", { value: p.id, textContent: p.titulo })), el("option", { value: "", textContent: "Bandeja" }));
@@ -210,7 +221,8 @@ function panelSesion(j, nombre = G.ses, segunda = false) {
     ...(G.tab === "subs" && !segunda ? [el("ul", { className: "gestor-subs" }, ...subs.map((x) => el("li", {}, el("div", {}, el("b", { textContent: x.nombre }), nota([x.tipo, x.hora].filter(Boolean).join(" · "))), conEstado(x.nombreEstado, x.tono))))]
       // Con la conversación guardada, abajo queda solo la tarjeta de ahora (el «sí», reintentar, unir); sin ella, todas.
       : [...(charla ? [charla, ...(s.encargos.length ? [tarjeta(s.ultimo)] : [])] : s.encargos.map(tarjeta)),
-      s.ultimo.estado === "espera" ? boton("Ver la tarjeta", () => { G.dos = null; verMartita(); pintar(); G.otra.bajar(); }, { className: "principal" }) : ""]))];
+      s.ultimo.estado === "espera" ? boton("Ver la tarjeta", () => { G.dos = null; verMartita(); pintar(); G.otra.bajar(); }, { className: "principal" }) : ""])),
+  cuadroDeEscribir(s.clave, (texto) => conversarCopia(s.clave, texto))];
 }
 export function pintar() {
   const m = $("martita");
@@ -225,6 +237,7 @@ export function pintar() {
     m.classList.remove("dos");
     G.dos = G.antes = G.pedida = null;
     olvidarConversaciones();
+    olvidarEscribir();
     return;
   }
   ponerAlDia(pintar);

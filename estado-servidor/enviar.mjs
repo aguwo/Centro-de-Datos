@@ -9,11 +9,13 @@
 //   aparte           paso 220: cada hora (y al arrancar) mide cómo se usa Claude Code (flujo.mjs) y lo deja en
 //                    servidor_flujo, una fila por día; borra lo de hace más de 120 días
 //   aparte           paso 335: sube las conversaciones de Claude Code, ya sin claves (conversaciones.mjs, SQL 0053)
+//   aparte           paso 337: pasa a las sesiones de Claude Code lo que escribes en la web (ordenes.mjs, SQL 0054)
 // Solo SALE hacia Supabase: no abre ningún puerto, así que no cambia nada de la seguridad del servidor.
 import { medir } from "./medir.mjs";
 import { URL, LLAVE, renovar } from "./sesion.mjs";
 import { contestar, leerRaices } from "./archivos.mjs";
 import { subirConversaciones } from "./conversaciones.mjs";
+import { atenderOrdenes } from "./ordenes.mjs";
 import { medirFlujo, diaLocal, GUARDAR_DIAS as FLUJO_DIAS } from "./flujo.mjs";
 
 export const INTERVALO = Number(process.env.INTERVALO ?? 5) * 1000;
@@ -37,7 +39,7 @@ async function pedir(ruta, { method = "GET", body, prefer } = {}) {
   });
   if (r.status === 401) sesion = null; // el token se venció antes de tiempo: la próxima vuelta pide otro
   if (!r.ok) throw Object.assign(new Error(`${method} ${ruta.split("?")[0]}: ${r.status} ${await r.text()}`), { status: r.status });
-  return method === "GET" ? r.json() : null;
+  return method === "GET" || prefer?.includes("return=representation") ? r.json() : null;
 }
 // Para que dos vueltas no pidan sesión al mismo tiempo (Supabase cambia la llave en cada renovación: la segunda fallaría).
 let renovando = null;
@@ -129,4 +131,4 @@ async function correr() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); medirElFlujo(); subirConversaciones(pedir); }
+if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); medirElFlujo(); subirConversaciones(pedir); atenderOrdenes(pedir); }

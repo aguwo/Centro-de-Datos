@@ -18,6 +18,7 @@ for f in tests/stub_supabase.sql $(ls supabase/migrations/*.sql | grep -v 0019_e
   supabase/migrations/0050_boveda.sql tests/prueba_boveda.sql supabase/migrations/0050_boveda.sql \
   supabase/migrations/0051_bloques_programados.sql tests/prueba_bloques.sql \
   supabase/migrations/0052_archivos_de_bloques.sql tests/prueba_archivos_de_bloques.sql \
-  supabase/migrations/0053_conversaciones.sql tests/prueba_conversaciones.sql supabase/migrations/0053_conversaciones.sql; do
+  supabase/migrations/0053_conversaciones.sql tests/prueba_conversaciones.sql supabase/migrations/0053_conversaciones.sql \
+  supabase/migrations/0054_escribir_sesiones.sql tests/prueba_escribir.sql supabase/migrations/0054_escribir_sesiones.sql; do
   psql -q -v ON_ERROR_STOP=1 "$DB" -f "$f"
 done
