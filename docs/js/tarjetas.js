@@ -1,7 +1,7 @@
 // Paso 290: dibuja una tarjeta (tarjetas-datos.js dice qué lleva): título y estado, sesión, resumen, los detalles plegados
 // y, si espera tu «sí», los botones. La usan el chat (también lo hablado) y la pestaña Encargos.
 import { el } from "./base.js";
-import { icono } from "./dibujos.js";
+import { icono, iconoClaude } from "./dibujos.js";
 import { textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { enlacePr } from "./github.js";
 
@@ -18,7 +18,8 @@ export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, ve
       t.modelo ? el("span", { className: "tarjeta-sesion", textContent: t.modelo, title: "El modelo con que trabaja Claude Code" }) : "", hora),
     el("p", { textContent: t.resumen }));
   if (t.datos) x.append(el("dl", { className: "tarjeta-lista" }, ...t.datos.flatMap(([que, dice, ojo]) => [el("dt", { textContent: que }), el("dd", { className: ojo ? "ojo" : "", textContent: dice })])));
-  for (const d of t.detalles) x.append(detalle(d, `${clave}:${d.nombre}`, bloques));
+  // El nombre de la sesión de Claude Code es un código: en el gestor no va a la vista, sino con el encargo completo.
+  for (const d of t.detalles) x.append(detalle(t.tipo === "encargo" && t.sesion && d.nombre === "Encargo completo" ? { ...d, sesion: t.sesion } : d, `${clave}:${d.nombre}`, bloques));
   if (t.subs) x.append(subsesiones(t, `${clave}:subs`));
   if (t.nota) x.append(el("small", { textContent: t.nota }));
   if (t.botones && enviar) {
@@ -27,15 +28,25 @@ export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, ve
   }
   const deSesion = [
     t.reintentar && reintentar && botonReintentar(t, reintentar),
-    t.enlace && el("a", { href: t.enlace, target: "_blank", rel: "noopener noreferrer", textContent: "Abrir en Claude", title: "Se abre con tu cuenta de Claude" }),
+    t.enlace && el("a", { className: "tarjeta-claude", href: t.enlace, target: "_blank", rel: "noopener noreferrer", ariaLabel: "Abrir en Claude", title: "Abrir en Claude" }, iconoClaude(), el("span", { textContent: "Abrir en Claude" })),
     ...(unir ? t.porUnir ?? [] : []).map((n) => el("button", { type: "button", className: "principal", textContent: `Unir el PR #${n}`, onclick: (ev) => { const x = ev.currentTarget; x.disabled = true; setTimeout(() => { x.disabled = false; }, 5000); unir(n); } })), // si cancelas, se puede pedir de nuevo
-    ver && t.tipo === "encargo" && t.sesion && el("button", { type: "button", textContent: "Ver en el gestor", onclick: () => ver(t.sesion) }), // paso 328
+    ver && t.tipo === "encargo" && t.sesion && el("button", { type: "button", className: "tarjeta-ver", onclick: () => ver(t.sesion) }, el("span", { className: "fuera-del-gestor", textContent: "Ver en el gestor" }), el("span", { className: "en-el-gestor", textContent: "Ver la sesión" })), // paso 328
     t.pr && el("a", { href: enlacePr(t.pr), target: "_blank", rel: "noopener noreferrer", textContent: "Ver en GitHub" }),
   ].filter(Boolean);
   if (deSesion.length) x.append(el("div", { className: "tarjeta-botones" }, ...deSesion));
   x.dataset.estado = t.estado;
+  if (t.tipo === "encargo" && t.estado !== "espera") x.prepend(linea(t, x, `${clave}:linea`));
   x.style.setProperty("--c", `var(--${t.tono})`);
   return x;
+}
+// Paso 336: en el gestor el encargo ya se ve al medio, así que aquí va en una línea que se abre (fuera de él no se muestra).
+function linea(t, tarjeta, clave) {
+  const b = el("button", { type: "button", className: "tarjeta-linea", title: t.titulo },
+    el("b", { textContent: t.paso ? `Paso ${t.paso}` : t.titulo }), t.modelo ? el("span", { textContent: t.modelo }) : "", el("span", { className: "tarjeta-estado", textContent: t.nombre }));
+  const poner = (si) => { b.setAttribute("aria-expanded", String(si)); tarjeta.classList.toggle("abierta", si); };
+  b.onclick = () => { const si = !abiertos.has(clave); if (si) abiertos.add(clave); else abiertos.delete(clave); poner(si); };
+  poner(abiertos.has(clave));
+  return b;
 }
 function botonReintentar(t, reintentar) {
   const x = el("button", { type: "button", className: "principal", disabled: t.pidiendo, textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva),
@@ -48,11 +59,12 @@ function detalle(d, clave, bloques) {
   if (d.codigo) cuerpo.append(el("pre", {}, el("code", { textContent: d.codigo })));
   else if (d.formato) cuerpo.append(...bloques(d.texto));
   else cuerpo.append(el("p", { textContent: d.texto })); // el encargo, tal cual se manda
+  if (d.sesion) cuerpo.append(el("small", { className: "tarjeta-codigo", textContent: `Sesión: ${d.sesion}` }));
   return d.fijo ? cuerpo : plegado(d.nombre, clave, cuerpo);
 }
 // Los subagentes que abrió Claude Code en esa sesión, del más nuevo al más viejo.
 function subsesiones(t, clave) {
-  return plegado(`Sub sesiones (${t.cuantas})`, clave, el("div", { className: "tarjeta-cuerpo" }, el("ul", { className: "tarjeta-subs" }, ...t.subs.map((s) => {
+  return plegado(`Subagentes (${t.cuantas})`, clave, el("div", { className: "tarjeta-cuerpo" }, el("ul", { className: "tarjeta-subs" }, ...t.subs.map((s) => {
     const li = el("li", {}, el("b", { textContent: s.nombre }), el("small", {}, el("span", { className: "tarjeta-estado", textContent: s.nombreEstado }), ` ${[s.tipo, s.hora].filter(Boolean).join(" · ")}`));
     li.style.setProperty("--c", `var(--${s.tono})`);
     return li;

@@ -9,21 +9,23 @@ import { crearPlanAMano, proyectos } from "./plan-guardar.js";
 import { datosDeTarjeta } from "./encargos.js";
 import { dibujarTarjeta } from "./tarjetas.js";
 import { dibujo } from "./avance.js";
-import { cuando } from "./encargos-datos.js";
-import { tituloDeEncargo } from "./tarjetas-datos.js";
+import { iconoClaude } from "./dibujos.js";
+import { cuando, textoReintentar, alRenovarse } from "./encargos-datos.js";
+import { tituloDeEncargo, resumenDeResultado } from "./tarjetas-datos.js";
+import { ESTADO, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
 import { tareasDe } from "./plan-tareas.js";
-import { clave } from "./plan-datos.js";
-import { conversaciones, ponerAlDia, olvidarConversaciones, vistaDeConversacion, refrescarConversaciones, irAlMensaje, buscarEnConversaciones } from "./conversacion.js";
+import { clave, partirPaso } from "./plan-datos.js";
+import { conversaciones, ponerAlDia, olvidarConversaciones, vistaDeConversacion, refrescarConversaciones, irAlMensaje, buscarEnConversaciones, ultimoMovimiento } from "./conversacion.js";
 import { claveDeConversacion, sumarConversaciones, sueltaDe, nombreDeModelo } from "./conversacion-datos.js";
-import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUnir, buscarEn, sumarEnSeccion, nombreDePlan } from "./gestor-datos.js";
+import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUnir, buscarEn, sumarEnSeccion, nombreDePlan, partesDeSesion } from "./gestor-datos.js";
 
-const PANELES = [["lado", "Planes", "plan"], ["plan", "Plan", "tarea"], ["der", "Chat", "chat"]]; // en el celular, uno a la vez
-// El estado de una sesión, con las palabras del boceto.
-const ESTADOS = { espera: { nombre: "Espera tu «sí»", tono: "aviso" }, curso: { nombre: "Trabajando", tono: "acento" }, listo: { nombre: "Terminado", tono: "bien" },
-  fallo: { nombre: "No pudo", tono: "alerta" }, perdido: { nombre: "Sin noticias", tono: "alerta" } };
+const PANELES = [["lado", "Planes", "plan"], ["plan", "Plan", "tarea"], ["der", "Martita", "chat"]]; // en el celular, uno a la vez
 const titular = (t) => { const n = nombreDePlan(t); return n.charAt(0).toUpperCase() + n.slice(1); };
-const ESTADO_PLAN = { toca: ["Te toca", "aviso"], ejecutando: ["Ejecutando", "acento"], espera: ["En espera", "suave"], preparacion: ["En preparación", "suave"], terminado: ["Terminado", "bien"] };
-const TONO_PLAN = { fallo: ["No pudo", "alerta"] };
+const DESCARTADAS = "martita-gestor-descartadas", ANCHO = "martita-gestor-ancho"; // en este navegador
+const leerDescartadas = () => { try { return new Set(JSON.parse(localStorage.getItem(DESCARTADAS)) ?? []); } catch { return new Set(); } };
+const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento: dura hasta recargar */ } };
+let descartadas = leerDescartadas();
+const marcaDe = (s) => `${s.clave}|${s.ultimo.id}`; // si la sesión vuelve a hacer algo, reaparece
 
 const G = {
   ses: "martita",  // lo de la derecha: la conversación con Martita o una sesión
@@ -35,13 +37,20 @@ const G = {
   antes: null,     // la última sesión que miraste antes de esta: la que se pone al lado
   pedida: null,    // una conversación abierta desde el buscador, aunque sea antigua
   ir: null,        // una sesión pedida desde fuera, mientras llegan los datos
+  filtro: false,   // ver solo lo que te espera
+  terminados: false, // el grupo de lo terminado, abierto
   otra: {},        // bloques y bajar, de martita.js
   firmas: {},
 };
 const abierto = () => ladoAbierto() === "chat-plan";
 
 const boton = (textContent, onclick, extra = {}) => el("button", { type: "button", textContent, onclick, ...extra });
-function conEstado(texto, tono) { const x = el("span", { className: "gestor-estado", textContent: texto }); x.style.setProperty("--c", `var(--${tono})`); return x; }
+function conEstado(texto, tono, trazo) {
+  const x = el("span", { className: "gestor-estado" }, trazo ? dibujo(trazo) : "", texto);
+  x.style.setProperty("--c", `var(--${tono})`);
+  return x;
+}
+const estado = (k) => conEstado(ESTADO[k].nombre, ESTADO[k].tono, ESTADO[k].dibujo);
 
 export function iniciarGestor(otra) {
   G.otra = otra;
@@ -52,6 +61,7 @@ export function iniciarGestor(otra) {
   medio.insertBefore(caja("gestor-dos", "La otra sesión"), cuerpo);
   // La cabecera de la conversación: mientras el gestor está abierto recibe el estado y el modo que van en la del cajón.
   cuerpo.prepend(el("header", { id: "gestor-martita", className: "gestor-punta", hidden: true }, el("div", {}, el("h3"), el("p")), botonDeEsconder()));
+  iniciarTira(medio);
   $("martita").append(el("nav", { id: "gestor-abajo", className: "gestor-abajo", ariaLabel: "Paneles", hidden: true }));
   document.addEventListener("plan-pintado", pintar);
   document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; pintar(); }); // al volver a abrirlo, parte en el plan
@@ -60,6 +70,7 @@ export function iniciarGestor(otra) {
     if (!abierto() || document.hidden) return;
     ponerAlDia(pintar);
     refrescarConversaciones([G.ses, G.dos].filter(Boolean));
+    llenarMovimiento();
   }, 8000);
   document.addEventListener("ver-sesion", ({ detail }) => { verSesion(detail, false); });
   addEventListener("keydown", (e) => {
@@ -115,13 +126,14 @@ function poner(id, firma, hijos) {
 const marcar = (b, k) => { b.dataset.k = k; return b; };
 // Una fila de los lados: el texto es el botón y cubre la fila entera.
 function fila(k, actual, onclick, texto, ...debajo) {
-  const b = marcar(el("button", { type: "button", className: "gestor-fila", onclick }, el("b", { textContent: texto }), ...debajo), k);
+  const b = marcar(el("button", { type: "button", className: "gestor-fila", title: texto, onclick }, el("b", { textContent: texto }), ...debajo), k);
   if (actual) b.setAttribute("aria-current", "true");
   return el("li", {}, b);
 }
+const linea = (...x) => el("span", { className: "gestor-linea" }, ...x);
 const nota = (textContent) => el("small", { textContent });
 const buscarAqui = () => marcar(el("button", { type: "button", className: "gestor-busca", onclick: buscador }, dibujo("busca"), "Buscar", el("kbd", { textContent: "Ctrl K" })), "buscar");
-const grupo = (titulo, filas, vacio = "") => [el("h4", { textContent: titulo }), filas.length ? el("ul", {}, ...filas) : el("p", { className: "gestor-vacio", textContent: vacio })];
+const grupo = (titulo, filas) => (filas.length ? [el("h4", { textContent: `${titulo} · ${filas.length}` }), el("ul", {}, ...filas)] : []);
 const punta = (titulo, ...x) => el("header", { className: "gestor-punta" }, el("h3", { textContent: titulo }), ...x);
 // Paso 330: un plan se parte conversándolo o escribiendo sus pasos a mano (sin sesiones).
 function conversar(titulo) {
@@ -162,26 +174,79 @@ function dialogoDePlan() {
 }
 const icono = (className, nombre, trazo, onclick) => el("button", { type: "button", className: `gestor-icono ${className}`, ariaLabel: nombre, title: nombre, onclick }, dibujo(trazo));
 const nuevoPlan = () => { const b = icono("gestor-nuevo", "Nuevo plan", "mas", dialogoDePlan); b.id = "gestor-nuevo"; return b; };
-function botonDeEsconder() { return marcar(icono("gestor-esconder", "Esconder el chat", "fallo", () => { G.sinChat = true; pintar(); $("chat-plan").querySelector(".gestor-ver-chat")?.focus(); }), "esconder"); }
-const martitaFila = () => fila("s:martita", G.ses === "martita", () => { verMartita(); pintar(); }, "Martita", nota("La conversación de siempre"));
+function botonDeEsconder() { return marcar(icono("gestor-esconder", "Esconder el panel", "panel", () => { G.sinChat = true; pintar(); $("chat-plan").querySelector(".gestor-ver-chat")?.focus(); }), "esconder"); }
 const lugarDicho = (j, s) => {
   const l = lugarDeSesion(s, j.lugares), p = l && j.planes.find((x) => x.id === l.plan);
   return p ? `${titular(p.titulo)}${l.paso ? `, paso ${l.paso}` : ""}` : "Sin plan";
 };
-const estadoDe = (j, s) => { const n = prPorUnir(s, j.lugares, j.unidos), e = ESTADOS[s.estado]; return n ? conEstado("Unir PR", "aviso") : conEstado(e.nombre, e.tono); };
-const filaSesion = (j, s) => fila(`s:${s.clave}`, G.ses === s.clave, () => verSesion(s.clave), j.titulo(s),
-  s.suelta ? "" : estadoDe(j, s), nota(`${lugarDicho(j, s)} · ${cuando(s.hasta)}`));
-
+// El estado de una sesión, con los nombres de siempre. Las que abriste tú (sin encargo) no tienen.
+const claveDeEstado = (j, s) => (s.suelta ? null : prPorUnir(s, j.lugares, j.unidos) ? "unir" : s.estado);
+const estadoDe = (j, s) => { const k = claveDeEstado(j, s); return k ? estado(k) : ""; };
+const fallada = (s) => s.estado === "fallo" || s.estado === "perdido";
+const porQue = (e) => e.motivo || resumenDeResultado(e.resultado).resumen || "No quedó anotado por qué.";
+function filaSesion(j, s) {
+  const e = s.ultimo, { area, tema } = partesDeSesion(s.clave, j.titulo(s)), paso = lugarDeSesion(s, j.lugares)?.paso;
+  const li = fila(`s:${s.clave}`, G.ses === s.clave, () => verSesion(s.clave), tema,
+    linea(estadoDe(j, s), el("small", { textContent: [area || (paso ? `Paso ${paso}` : ""), cuando(s.hasta)].filter(Boolean).join(" · ") })));
+  if (!fallada(s)) return li;
+  const reintentar = reintentarDesdeGestor();
+  let si = "";
+  if (reintentar && ["si", "pidiendo"].includes(e.reintento)) {
+    const pidiendo = e.reintento === "pidiendo";
+    si = marcar(boton(pidiendo ? "Reintentando…" : textoReintentar(e.renueva), () => { si.disabled = true; reintentar(e.reintentarId ?? e.id); }, { className: "pildora", disabled: pidiendo }), `re:${s.clave}`);
+    if (!pidiendo) alRenovarse(si, e.renueva);
+  }
+  li.className = "gestor-mal";
+  li.append(el("p", { textContent: porQue(e), title: porQue(e) }), e.reintento === "no" ? el("p", { textContent: `${e.porQueNo}: pídeselo de nuevo a Martita.` }) : "",
+    el("div", { className: "gestor-mal-botones" }, si, marcar(boton("Descartar", () => descartar(s), { className: "pildora" }), `fuera:${s.clave}`)));
+  return li;
+}
+// Solo la saca de la lista de este navegador: no borra nada, el buscador la sigue encontrando.
+function descartar(s) {
+  const marca = marcaDe(s);
+  descartadas.add(marca);
+  guardar(DESCARTADAS, JSON.stringify([...descartadas].slice(-200)));
+  pintar();
+  avisar("Sesión quitada de la lista.", { texto: "Deshacer", hacer: () => {
+    descartadas.delete(marca);
+    guardar(DESCARTADAS, JSON.stringify([...descartadas]));
+    pintar();
+  } });
+}
+function filaPlan(j, p, v) {
+  const k = estadoVisibleDePlan(v), sigue = k === "sigue" && v.comenzar;
+  return fila(`p:${p.id}`, p.id === j.actual, () => abrirPlan(p.id), titular(p.titulo),
+    linea(k ? estado(k) : conEstado("Revisando…", "suave"), el("small", { textContent: v?.total ? `${v.hechos} de ${v.total}` : "Sin pasos" })),
+    sigue ? nota(`${sigue.seguir ? "Sigue a medias" : "Sigue"}: ${partirPaso(sigue.texto).titulo}`) : "",
+    v?.total ? el("span", { className: "plan-tramos", ariaHidden: "true" }, ...v.pasos.map((x) => el("i", { className: `tramo-${x}` }))) : "");
+}
 function panelLado(j) {
+  const planes = j.planes.map((p, i) => ({ p, v: j.va[i], k: estadoVisibleDePlan(j.va[i]) }))
+    .sort((a, b) => (a.k && b.k ? ORDEN_DE_PLANES.indexOf(a.k) - ORDEN_DE_PLANES.indexOf(b.k) : 0));
+  const sesiones = j.sesiones.filter((s) => !descartadas.has(marcaDe(s)));
+  // Lo que te espera: planes y, además, las sesiones de fuera de esos planes (para no contar dos veces lo mismo).
+  const esperan = new Set(planes.filter((x) => ["fallo", "toca", "sigue"].includes(x.k)).map((x) => x.p.id));
+  const teEspera = (s) => ["espera", "fallo", "perdido", "unir"].includes(claveDeEstado(j, s)) && !esperan.has(lugarDeSesion(s, j.lugares)?.plan);
+  const cuantos = esperan.size + sesiones.filter(teEspera).length;
+  if (!cuantos) G.filtro = false;
+  const hecha = (s) => !s.suelta && claveDeEstado(j, s) === "listo";
+  const vivos = planes.filter((x) => x.k !== "listo" && (!G.filtro || esperan.has(x.p.id)));
+  const vivas = sesiones.filter((s) => !hecha(s) && (!G.filtro || teEspera(s)));
+  const finPlanes = G.filtro ? [] : planes.filter((x) => x.k === "listo"), finSesiones = G.filtro ? [] : sesiones.filter(hecha);
+  const terminados = finPlanes.length + finSesiones.length;
+  // Lo que estás mirando no se esconde dentro del grupo cerrado.
+  const mirando = finSesiones.some((s) => s.clave === G.ses) || finPlanes.some((x) => x.p.id === j.actual);
+  const abierto = G.terminados || mirando;
+  const toca = cuantos ? marcar(el("button", { type: "button", className: "gestor-toca", ariaPressed: String(G.filtro), onclick: () => { G.filtro = !G.filtro; pintar(); } },
+    dibujo("toca"), el("span", { textContent: cuantos === 1 ? "1 te espera" : `${cuantos} te esperan` }), el("small", { textContent: G.filtro ? "Ver todo" : "Ver solo eso" })), "toca") : "";
+  const vacio = !planes.length && !sesiones.length ? el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes." }) : "";
   return [punta("Planes y sesiones", marcar(icono("gestor-salir", "Volver a la conversación", "atras", cerrarLado), "salir"), nuevoPlan()), buscarAqui(), el("div", { className: "gestor-rueda" },
-    ...grupo("Planes", j.planes.map((p, i) => {
-      const v = j.va[i], [dice, tono] = v ? (v.pasos.includes("fallo") ? TONO_PLAN.fallo : ESTADO_PLAN[v.estado]) : ["Revisando…", "suave"];
-      return fila(`p:${p.id}`, p.id === j.actual, () => abrirPlan(p.id), titular(p.titulo), conEstado(dice, tono),
-        nota([v?.total ? `${v.hechos} de ${v.total}` : "Sin pasos", p.caja].filter(Boolean).join(" · ")),
-        v?.total ? el("span", { className: "plan-tramos", ariaHidden: "true" }, ...v.pasos.map((x) => el("i", { className: `tramo-${x}` }))) : "");
-    }), j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes."),
-    ...grupo("Sesiones", j.sesiones.map((s) => filaSesion(j, s)), "Todavía ninguna."),
-    ...grupo("Conversación", [martitaFila()]))];
+    toca, vacio,
+    ...grupo("Planes", vivos.map((x) => filaPlan(j, x.p, x.v))),
+    ...grupo("Sesiones", vivas.map((s) => filaSesion(j, s))),
+    ...(terminados ? [marcar(el("button", { type: "button", className: "gestor-grupo", ariaExpanded: String(abierto), onclick: () => { G.terminados = !abierto; pintar(); } },
+      `Terminados · ${terminados}`, dibujo("baja")), "terminados"),
+      abierto ? el("ul", {}, ...finPlanes.map((x) => filaPlan(j, x.p, x.v)), ...finSesiones.map((s) => filaSesion(j, s))) : ""] : []))];
 }
 function panelSesion(j, nombre = G.ses, segunda = false) {
   const s = j.sesiones.find((x) => x.clave === nombre);
@@ -201,9 +266,14 @@ function panelSesion(j, nombre = G.ses, segunda = false) {
     unir: unir && ((n) => { unir(n); G.dos = null; verMartita(); pintar(); }), hora: el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) });
   const otra = segunda ? null : G.antes && G.antes !== s.clave && j.sesiones.some((x) => x.clave === G.antes) ? G.antes : j.sesiones.find((x) => x.clave !== s.clave)?.clave;
   const alLado = otra && !G.dos ? marcar(icono("gestor-al-lado", "Poner otra al lado", "dos", () => { G.dos = otra; pintar(); $("gestor-dos").querySelector('[data-k="una"]')?.focus(); }), "dos") : "";
-  return [el("header", { className: "gestor-punta gestor-de-sesion" }, el("div", {}, el("h3", { textContent: j.titulo(s) }),
-    el("p", {}, donde, modelo ? ` · ${modelo}` : "")),
-    s.suelta ? el("span") : estadoDe(j, s), el("div", { className: "gestor-botones" }, ...(segunda ? [marcar(volver(), "una")] : [alLado, botonDeEsconder()])),
+  const martita = () => { G.dos = null; verMartita(); pintar(); };
+  const claude = s.ultimo.enlace ? el("a", { className: "gestor-icono avance-claude", href: s.ultimo.enlace, target: "_blank", rel: "noopener noreferrer", ariaLabel: "Abrir en Claude", title: "Abrir en Claude" }, iconoClaude()) : "";
+  const { area, tema } = partesDeSesion(s.clave, j.titulo(s));
+  return [el("header", { className: "gestor-punta gestor-de-sesion" },
+    segunda ? "" : marcar(icono("gestor-volver", "Volver a Martita", "atras", () => { martita(); $("gestor-martita").querySelector(".gestor-esconder")?.focus(); }), "volver"),
+    el("div", {}, el("h3", { textContent: tema, title: tema }),
+      el("p", {}, donde, [area, modelo].filter(Boolean).map((x) => ` · ${x}`).join(""), s.suelta ? "" : " · ", s.suelta ? "" : estadoDe(j, s))),
+    el("div", { className: "gestor-botones" }, claude, ...(segunda ? [marcar(volver(), "una")] : [alLado, botonDeEsconder()])),
     subs.length && !segunda ? el("div", { className: "gestor-vistas", role: "group", ariaLabel: "Qué ver de la sesión" }, vista("chat", "Conversación"), vista("subs", `Subagentes ${subs.length}`)) : "",
     !p && !segunda && !s.suelta && s.ultimo.estado !== "espera" ? marcar(boton("Asignar a un plan", () => asignar(s), { className: "pildora" }), "asignar") : ""),
   el("div", { className: "gestor-rueda" },
@@ -218,6 +288,7 @@ export function pintar() {
   const si = abierto();
   m.classList.toggle("gestor", si);
   for (const id of ["gestor-abajo", "gestor-lado", "gestor-martita"]) $(id).hidden = !si;
+  if (!si) $("gestor-tira").hidden = true;
   cabezaDeMartita(si);
   if (!si) { // nada de tus planes queda en la página al cerrarlo (o al salir de tu cuenta)
     for (const id of ["gestor-lado", "gestor-sesion", "gestor-dos"]) $(id).replaceChildren();
@@ -233,7 +304,7 @@ export function pintar() {
   if (G.ir && !j.leyendo) { const n = G.ir; G.ir = null; return verSesion(n); }
   // Siempre hay un plan a la vista: el que mirabas o el primero que te espera.
   if (!j.hayPlan && j.planes.length && j.va.every(Boolean)) {
-    const orden = Object.keys(ESTADO_PLAN), i = j.va.map((v, n) => [orden.indexOf(v.estado), n]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][1];
+    const i = j.va.map((v, n) => [ORDEN_DE_PLANES.indexOf(estadoVisibleDePlan(v)), n]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][1];
     const id = j.planes.some((p) => p.id === G.plan) ? G.plan : j.planes[i].id;
     abrirPlanDelGestor(id);
     j = junta();
@@ -249,16 +320,19 @@ export function pintar() {
   m.classList.toggle("dos", !!G.dos);
   if (!G.dos) { $("gestor-dos").replaceChildren(); delete G.firmas["gestor-dos"]; }
   verElChat();
+  llenarMovimiento();
+  ponerTira();
 
   const minuto = Math.floor(Date.now() / 60e3), comun = [j.actual, G.ses, G.tab, j.leyendo, j.falla];
   const guardadas = (k) => conversaciones().some((c) => claveDeConversacion(c) === k); // apenas llega la primera, se dibuja
-  const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos)]);
+  const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos), s.ultimo.reintento, s.ultimo.renueva, s.ultimo.motivo, descartadas.has(marcaDe(s))]);
   const planes = j.planes.map((p, i) => [p.id, p.titulo, p.caja, j.va[i]]);
-  poner("gestor-lado", [comun, sesiones, planes, minuto], () => panelLado(j));
+  poner("gestor-lado", [comun, sesiones, planes, minuto, G.filtro, G.terminados], () => panelLado(j));
   const firmaDe = (k) => { const s = j.sesiones.find((x) => x.clave === k); return [comun, k, G.dos, G.antes, guardadas(k), s?.encargos.map((e) => [e, j.unidos.size]), s && [j.titulo(s), lugarDicho(j, s)], minuto]; };
   if (deSesion) poner("gestor-sesion", firmaDe(G.ses), () => panelSesion(j));
   if (G.dos) poner("gestor-dos", firmaDe(G.dos), () => panelSesion(j, G.dos, true));
-  poner("gestor-abajo", [G.ver], () => [...PANELES.map(([k, t, d]) => {
+  poner("gestor-abajo", [G.ver, deSesion], () => [...PANELES.map(([k, t, d]) => {
+    if (k === "der") t = deSesion ? "Sesión" : "Martita";
     const b = marcar(el("button", { type: "button", onclick: () => { G.ver = k; G.sinChat = false; pintar(); } }, dibujo(d), t), `ver:${k}`);
     b.setAttribute("aria-pressed", String(G.ver === k));
     return b;
@@ -281,6 +355,50 @@ function verElChat() {
   const cabeza = document.querySelector("#chat-plan .plan-cabeza"), hay = cabeza?.querySelector(".gestor-ver-chat");
   if (!G.sinChat) hay?.remove();
   else if (cabeza && !hay) cabeza.append(el("button", { type: "button", className: "gestor-ver-chat", onclick: () => { G.sinChat = false; pintar(); [...document.querySelectorAll("#martita .gestor-esconder")].find((b) => b.offsetParent)?.focus(); } }, dibujo("chat"), "Ver el chat"));
+}
+
+// ---------- Paso 336: el ancho del panel derecho se arrastra (o con las flechas) y se recuerda ----------
+const conTope = (w) => Math.round(Math.max(300, Math.min(innerWidth * 0.45, w)));
+function ancho(w, recordar = true) {
+  const x = conTope(w);
+  $("martita").style.setProperty("--ancho-chat", `${x}px`);
+  $("gestor-tira").setAttribute("aria-valuenow", String(x));
+  if (recordar) guardar(ANCHO, String(x));
+}
+const anchoActual = () => $("martita").querySelector(".chat-medio > :is(.gestor-sesion, .chat-cuerpo):not([hidden])")?.offsetWidth || 380;
+function iniciarTira(medio) {
+  const t = el("div", { id: "gestor-tira", className: "gestor-tira", tabIndex: 0, role: "separator", ariaLabel: "Ancho del chat", hidden: true });
+  t.setAttribute("aria-orientation", "vertical");
+  t.setAttribute("aria-valuemin", "300");
+  t.onkeydown = (e) => {
+    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+    e.preventDefault();
+    ancho(anchoActual() + (e.key === "ArrowLeft" ? 20 : -20));
+  };
+  t.onpointerdown = (e) => {
+    e.preventDefault();
+    t.setPointerCapture(e.pointerId);
+    const borde = medio.getBoundingClientRect().right;
+    t.onpointermove = (v) => ancho(borde - v.clientX, false);
+    t.onpointerup = t.onpointercancel = () => { t.onpointermove = null; ancho(anchoActual()); };
+  };
+  medio.append(t);
+}
+function ponerTira() {
+  const t = $("gestor-tira"), guardado = Number(localStorage.getItem(ANCHO));
+  t.hidden = !abierto() || G.sinChat || !!G.dos;
+  if (guardado) ancho(guardado, false); // con el tope de esta pantalla
+}
+addEventListener("resize", () => { if ($("gestor-tira") && abierto()) ponerTira(); });
+
+// «Último movimiento: hace 2 min, …» en el hueco del paso en curso (avance.js). Sale de la conversación guardada; si no hay
+// nada posterior al encargo, no se muestra.
+function llenarMovimiento() {
+  for (const x of $("chat-plan").querySelectorAll(".avance-mov")) {
+    const m = ultimoMovimiento(x.dataset.sesion, x.dataset.desde, llenarMovimiento);
+    x.hidden = !m;
+    x.textContent = m ? `Último movimiento: ${cuando(m.hora)}${m.dice ? `, ${m.dice}` : ""}` : "";
+  }
 }
 
 // ---------- Buscar (Ctrl K) y asignar ----------
@@ -312,7 +430,7 @@ function buscador() {
   const filtrar = (t) => {
     const van = buscarEn(t, j);
     lista.replaceChildren(...(van.length ? van.map((x) => el("li", {}, el("button", { type: "button", onclick: () => ir(x) }, dibujo(x.tipo === "plan" ? "plan" : x.tipo === "paso" ? "tarea" : "chat"),
-      el("b", { textContent: x.tipo === "plan" ? titular(x.que) : x.que }), nota(x.tipo === "paso" ? `Paso ${x.paso}` : x.dice))))
+      el("b", { textContent: x.tipo === "plan" ? titular(x.que) : x.tipo === "paso" ? partirPaso(x.que).titulo : x.que }), nota(x.tipo === "paso" ? `Paso ${x.paso}` : x.dice))))
       : [el("li", { className: "gestor-vacio", textContent: "Nada con ese nombre. Prueba con otra palabra." })]));
     // Paso 335: y lo dicho dentro de las conversaciones, un momento después de dejar de escribir.
     clearTimeout(espera);
@@ -355,7 +473,7 @@ async function anotarEnPaso(plan, n, s) {
 function asignar(s) {
   const j = junta(), van = j.planes.map((p, i) => ({ ...p, hechos: j.va[i]?.pasos ?? [] })), con = van.filter((p) => p.pasos.some((_, i) => p.hechos[i] !== "listo"));
   const elegir = el("select", { ariaLabel: "Plan y paso" }, ...con.map((p) => el("optgroup", { label: titular(p.titulo) },
-    ...p.pasos.flatMap((t, i) => (p.hechos[i] === "listo" ? [] : [el("option", { value: `${p.id}:${i + 1}`, textContent: `${i + 1}. ${t}` })])))));
+    ...p.pasos.flatMap((t, i) => (p.hechos[i] === "listo" ? [] : [el("option", { value: `${p.id}:${i + 1}`, textContent: `${i + 1}. ${partirPaso(t).titulo}` })])))));
   let d = null;
   const si = boton("Asignar", async () => {
     si.disabled = true;

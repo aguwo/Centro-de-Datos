@@ -10,7 +10,7 @@ import { db, el, $, datos, avisar, avisarError } from "./base.js";
 import { borradorDe } from "./plan-editar.js";
 import { leerParaEditar, guardarBorrador, marcarHecho } from "./plan-guardar.js";
 import { pestana, abrirLado, ladoAbierto } from "./lados.js";
-import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, leerPlan, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
+import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, leerPlan, clave, partirPaso, ESTADOS, ABIERTAS } from "./plan-datos.js";
 import { tareasDe, componer } from "./plan-tareas.js";
 import { encargosDe, CLAVES, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { avanceDe, preparacionDe, quePasos, leerAvance, estadoDePlan, prsPendientes } from "./avance-datos.js";
@@ -18,8 +18,9 @@ import { mirarPrs, prsGuardados } from "./github.js";
 import { claveDeSesion } from "./gestor-datos.js";
 import { prsUnidos } from "./tarjetas-datos.js";
 import { dibujarAvance, dibujo } from "./avance.js";
+import { ESTADO, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
 
-const VISTAS = { pasos: "Pasos", documento: "Documento", foco: "Foco" };
+const VISTAS = { pasos: "Pasos", documento: "Documento", foco: "Por decidir" }; // la clave «foco» ya está guardada en los navegadores
 const SIGNOS = { propuesta: "○", duda: "!", pregunta: "?", decidida: "✓", descartada: "✕", despues: "◷" };
 const GUARDADAS = "martita-plan-vistas"; // { id de la nota: vista }, en este navegador
 const celular = matchMedia("(max-width: 900px)");
@@ -286,6 +287,12 @@ function pliegue(k, resumen, abierto, ideas) {
   return d;
 }
 
+// Un paso en el documento: su título y, debajo, el detalle si lo trae.
+function textoDePaso(t) {
+  const { titulo, detalle } = partirPaso(t);
+  return el("span", {}, titulo, detalle ? el("small", { textContent: detalle }) : "");
+}
+
 const VER = {
   documento(plan) {
     const f = faltan(plan);
@@ -295,7 +302,7 @@ const VER = {
       ...(plan.idea ? [el("h4", { textContent: "Idea" }), conNuevo(el("p", { className: "plan-idea", textContent: plan.idea }), "idea")] : []),
       ...grupo("Decidido", de(plan, "decidida")), ...grupo("Descartado", de(plan, "descartada")), ...grupo("Para después", de(plan, "despues")));
     const orden = plan.pasos.length ? el("div", { className: "plan-orden" }, el("h4", { textContent: "Pasos" }),
-      el("ol", {}, ...plan.pasos.map((t, n) => conNuevo(el("li", { className: "plan-item" }, el("span", { className: "plan-num", textContent: n + 1 }), el("span", { textContent: t })), `paso ${clave(t)}`)))) : "";
+      el("ol", {}, ...plan.pasos.map((t, n) => conNuevo(el("li", { className: "plan-item" }, el("span", { className: "plan-num", textContent: n + 1 }), textoDePaso(t)), `paso ${clave(t)}`)))) : "";
     return el("div", { className: "plan-doc" }, falta, principal, orden);
   },
   // avance: pasosActuales()
@@ -448,7 +455,7 @@ function lanzarPaso(plan, n, avance) {
 function pedirCambio(n, nombre, como) {
   alChat();
   const campo = $("chat-texto");
-  if (!campo.value.trim()) campo.value = como === "terminado" ? `En el paso ${n} del plan «${nombre}» quiero este cambio: ` : `Antes de reintentar el paso ${n} del plan «${nombre}», cambia esto: `;
+  if (!campo.value.trim()) campo.value = como === "terminado" ? `En el paso ${n} del plan «${nombre}» quiero este cambio: ` : `Antes de ${como === "empezar" ? "empezar" : "reintentar"} el paso ${n} del plan «${nombre}», cambia esto: `;
   campo.dispatchEvent(new Event("input"));
   campo.focus();
 }
@@ -458,6 +465,13 @@ export function volverAMirarPrs() { if (P.plan?.nota?.id && P.avance?.nota === P
 // Paso 328: el plan ya está en el gestor, al lado de la conversación: «al chat» muestra ahí a Martita, sin cerrar nada.
 const alChat = () => { document.dispatchEvent(new Event("al-chat")); P.bajar?.(); };
 
+// «Va en el paso 3», «Sigue el paso 4» o, sin ninguno de los dos, cuántos van.
+function enQueVa(a) {
+  const curso = a.pasos.find((p) => p.estado === "curso"), hechos = a.pasos.filter((p) => p.estado === "listo").length;
+  if (curso) return `Va en el paso ${curso.numero}`;
+  if (a.comenzar) return `Sigue el paso ${a.comenzar.numero}`;
+  return hechos === a.pasos.length ? "Terminado" : `${hechos} de ${a.pasos.length} terminados`;
+}
 function pintar() {
   const caja = $("chat-plan");
   if (!caja) return;
@@ -486,7 +500,7 @@ function pintar() {
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
   if (viejo) P.alturas.set(viejo.dataset.vista, viejo.scrollTop);
-  const enfocado = viejo?.contains(document.activeElement), foco = enfocado ? document.activeElement.id : "", arriba = caja.querySelector(".plan-cabeza")?.contains(document.activeElement) ? document.activeElement.dataset.vista ?? (document.activeElement.matches(".gestor-ver-chat") ? "ver-chat" : "volver") : null;
+  const enfocado = viejo?.contains(document.activeElement), foco = enfocado ? document.activeElement.id : "", arriba = caja.querySelector(".plan-cabeza, .plan-pestanas") && document.activeElement.closest?.(".plan-cabeza, .plan-pestanas") && caja.contains(document.activeElement) ? document.activeElement.dataset.vista ?? (document.activeElement.matches(".gestor-ver-chat") ? "ver-chat" : "volver") : null;
   P.firma = firma;
 
   const decididas = de(plan, "decidida").length;
@@ -496,15 +510,17 @@ function pintar() {
     const id = dejarPlan();
     $("chat-plan").querySelector(`[data-plan="${CSS.escape(id ?? "")}"]`)?.focus();
   } });
-  // En los pasos, como el boceto: la caja del plan y cuántos van.
-  const caja_ = P.lista?.find((p) => p.id === id)?.caja, cuenta = avance?.aprobado ? `${avance.pasos.filter((p) => p.estado === "listo").length} de ${avance.pasos.length} terminados` : "";
+  // En los pasos, como el boceto: la caja del plan y en qué va (cuántos van ya lo dice la lista de al lado).
+  const caja_ = P.lista?.find((p) => p.id === id)?.caja, cuenta = avance?.aprobado ? enQueVa(avance) : "";
   const cabeza = el("header", { className: "plan-cabeza" }, volver,
     el("div", { className: "plan-titulo" }, el("h3", { textContent: nombre.charAt(0).toUpperCase() + nombre.slice(1) }), el("p", { textContent: cuenta && !P.falla ? [caja_, cuenta].filter(Boolean).join(" · ") : sub })),
+  );
+  const pestanas = el("div", { className: "plan-pestanas" },
     el("div", { className: "plan-vistas", role: "group", ariaLabel: "Cómo ver el plan" }, ...Object.entries(VISTAS).map(([k, t]) => {
-      const b = el("button", { type: "button", textContent: k === "foco" && f.length ? `${t} ${f.length}` : t, ariaPressed: String(k === v), onclick: () => elegir(k) });
+      const b = el("button", { type: "button", ariaPressed: String(k === v), onclick: () => elegir(k) }, t, k === "foco" && f.length ? el("i", { textContent: f.length }) : "");
       b.dataset.vista = k;
       return b;
-    })), v === "pasos" && !borrador && id && plan.pasos.length ? el("button", { type: "button", className: "plan-editar-abrir", onclick: () => editar(id) }, dibujo("lapiz"), "Editar pasos") : "");
+    })), v === "pasos" && !borrador && id && plan.pasos.length ? el("button", { type: "button", className: "plan-editar-abrir", ariaLabel: "Editar pasos", onclick: () => editar(id) }, dibujo("lapiz"), el("span", { textContent: "Editar pasos" })) : "");
   const hayAlgo = plan.ideas.length || plan.idea || plan.pasos.length;
   const cuerpo = el("div", { className: "plan-cuerpo", tabIndex: 0, role: "region", ariaLabel: `Plan, vista ${VISTAS[v]}` },
     borrador ? editor(id) : hayAlgo ? VER[v](plan, nombre, avance) : v === "pasos" && id && !activo && !cargando && !P.falla ? VER.pasos(plan) : P.falla || cargando ? "" : vacio(activo ? "Todavía no hay ideas. Aparecen aquí a medida que conversan." : "Este plan quedó sin ideas anotadas."));
@@ -513,13 +529,13 @@ function pintar() {
   if (P.encargo) pie.append(el("span", {}, el("b", { textContent: "Listo para mandar. " }), "Contéstale en la tarjeta del chat."));
   pie.append(el("button", { type: "button", className: "pildora plan-al-chat", textContent: P.encargo ? "Ver la tarjeta" : "Al chat", onclick: alChat }));
   pie.classList.toggle("solo-celular", !P.encargo);
-  caja.replaceChildren(cabeza, cuerpo, pie);
+  caja.replaceChildren(cabeza, pestanas, cuerpo, pie);
   cuerpo.scrollTop = P.alturas.get(v) ?? 0;
   const antesEnfocado = foco && cuerpo.querySelector(`#${CSS.escape(foco)}`);
   if (antesEnfocado) antesEnfocado.focus({ preventScroll: true });
   else if (enfocado) cuerpo.focus({ preventScroll: true });
   else if (arriba === "ver-chat") queueMicrotask(() => queueMicrotask(() => caja.querySelector(".gestor-ver-chat")?.focus({ preventScroll: true }))); // gestor.js lo repone al oír «plan-pintado»
-  else if (arriba) cabeza.querySelector(arriba === "volver" ? ".plan-volver" : `[data-vista="${arriba}"]`)?.focus({ preventScroll: true });
+  else if (arriba) caja.querySelector(arriba === "volver" ? ".plan-volver" : `[data-vista="${arriba}"]`)?.focus({ preventScroll: true });
   // Lo nuevo, a la vista (una vez por cambio).
   const marcaNueva = [...nuevas()].join("|");
   if (marcaNueva && marcaNueva !== P.destacado && ladoAbierto() === "chat-plan") {
@@ -529,11 +545,7 @@ function pintar() {
 }
 
 // Sin plan en curso: todos los planes. Paso 316: el estado de cada uno, con su palabra y su color, y su lugar en la lista (paso 323).
-const ESTADOS_PLAN = {
-  toca: ["Te toca", "duda"], ejecutando: ["Ejecutando", "propuesta"], espera: ["En espera", "despues"],
-  preparacion: ["En preparación", "despues"], terminado: ["Terminado", "decidida"],
-};
-const LUGAR = Object.keys(ESTADOS_PLAN);
+const CLASE_DE = { fallo: "duda", toca: "duda", sigue: "duda", curso: "propuesta", quieto: "despues", prep: "despues", listo: "decidida" };
 // null: todavía no se sabe (no llegaron los encargos).
 function comoVa() {
   if (!P.encargosLista) return (P.lista ?? []).map(() => null);
@@ -547,14 +559,14 @@ const tramos = (va) => el("span", { className: "plan-tramos", ariaHidden: "true"
 const corriendo = (va) => va?.estado === "ejecutando" || !!va?.pasos.includes("curso");
 function ahoraDe(va) {
   const f = va?.falta, paso = (n, texto) => el("p", { className: "plan-fila-ahora" }, el("span", { textContent: n }), ` ${texto}`);
-  if (!f) return va?.actual ? [paso(`Paso ${va.actual.numero}`, va.actual.texto)] : [];
+  if (!f) return va?.actual ? [paso(`Paso ${va.actual.numero}`, partirPaso(va.actual.texto).titulo)] : [];
   const que = f.paso && !/\bpaso \d/.test(f.que) ? `${f.que} (paso ${f.paso})` : f.que;
   return [el("p", { className: "plan-fila-toca" }, el("strong", { textContent: que }), va.mas ? ` y ${va.mas} más` : ""),
     f.razon ? el("p", { className: "plan-fila-ahora", textContent: f.razon }) : "",
-    corriendo(va) && va.actual ? paso(`Paso ${va.actual.numero} en marcha`, va.actual.texto) : ""];
+    corriendo(va) && va.actual ? paso(`Paso ${va.actual.numero} en marcha`, partirPaso(va.actual.texto).titulo) : ""];
 }
 function filaDePlan(p, va) {
-  const [estado, tono] = va ? ESTADOS_PLAN[va.estado] : [P.fallaLista ? "Sin revisar" : "Revisando…", "despues"];
+  const visto = estadoVisibleDePlan(va), [estado, tono] = va ? [ESTADO[visto].nombre, CLASE_DE[visto]] : [P.fallaLista ? "Sin revisar" : "Revisando…", "despues"];
   const nombre = nombreDe(p.titulo), titulo = nombre.charAt(0).toUpperCase() + nombre.slice(1), c = va?.comenzar, verbo = c?.seguir ? "Seguir" : "Comenzar";
   // El título abre el plan y su ::after cubre la fila entera; «Comenzar» queda encima.
   const abrir = el("button", { type: "button", className: "plan-fila-abrir", textContent: titulo, onclick: () => abrirPlan(p) });
@@ -594,7 +606,7 @@ function pintarLista(caja) {
   const foco = viejo?.contains(document.activeElement) ? document.activeElement.closest("li")?.querySelector("[data-plan]")?.dataset.plan : null;
   // Primero lo que te espera y al final lo terminado; dentro de cada estado, del más nuevo al más antiguo.
   const filas = (P.lista ?? []).map((p, i) => [p, va[i]]);
-  if (va.every(Boolean)) filas.sort((a, b) => LUGAR.indexOf(a[1].estado) - LUGAR.indexOf(b[1].estado));
+  if (va.every(Boolean)) filas.sort((a, b) => ORDEN_DE_PLANES.indexOf(estadoVisibleDePlan(a[1])) - ORDEN_DE_PLANES.indexOf(estadoVisibleDePlan(b[1])));
   const cuerpo = el("div", { className: "plan-cuerpo" }, el("ul", { className: "plan-lista" }, ...filas.map(([p, v]) => filaDePlan(p, v))));
   caja.replaceChildren(el("header", { className: "plan-cabeza" }, el("div", { className: "plan-titulo" }, el("h3", { textContent: "Planes" }),
     el("p", { textContent: resumenDeLista(va) }))), cuerpo,
@@ -619,10 +631,11 @@ function tira(hay, plan, f, activo) {
 // ---------- Paso 328: lo que usa el gestor (gestor.js) ----------
 const verSesion = (e) => document.dispatchEvent(new CustomEvent("ver-sesion", { detail: claveDeSesion(e) }));
 function irAlPaso() {
-  const li = $("chat-plan").querySelectorAll(".plan-avance .avance-paso")[P.irA - 1];
+  const li = $("chat-plan").querySelector(`.plan-avance .avance-paso[data-paso="${Number(P.irA)}"]`);
   if (!li) return; // todavía se está leyendo
   P.irA = null;
   const d = li.querySelector("details");
+  if (li.hidden) $("chat-plan").querySelector("#av-hechos")?.click();
   if (d) d.open = true;
   li.scrollIntoView({ block: "nearest" });
 }

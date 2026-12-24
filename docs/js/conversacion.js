@@ -2,7 +2,7 @@
 // servidor ya sin claves (estado-servidor/conversaciones.mjs). Sin el SQL, o sin ninguna, el gestor se ve como antes.
 // Todo el texto de afuera va con textContent.
 import { db, el } from "./base.js";
-import { claveDeConversacion, juntarMensajes, resumenDeHizo } from "./conversacion-datos.js";
+import { claveDeConversacion, juntarMensajes, resumenDeHizo, diceDe } from "./conversacion-datos.js";
 import { cuando } from "./encargos-datos.js";
 
 const COLUMNAS = "id, conversacion, orden, quien, texto, hizo, hora";
@@ -34,6 +34,7 @@ export function olvidarConversaciones() {
   C.leida = 0;
   C.leyendo = null;
   C.vistas.clear();
+  movimientos.clear();
 }
 
 // ---------- Una conversación ----------
@@ -131,6 +132,30 @@ export function vistaDeConversacion(clave, bloques) {
   } else if (!v.nodo.isConnected) { v.bajar = true; irAlFinal(v); }
   return v.nodo;
 }
+// Lo último que se sabe que hizo una sesión después de «desde»: { hora, dice } o null. Se mira como mucho cada 20 s y avisa
+// cuando cambia.
+const movimientos = new Map();
+export function ultimoMovimiento(clave, desde, alCambiar) {
+  const ids = idsDe(clave);
+  if (!ids.length) return null;
+  let m = movimientos.get(clave);
+  if (!m) movimientos.set(clave, (m = { leido: 0, dato: null }));
+  if (Date.now() - m.leido > CADA_LISTA) {
+    m.leido = Date.now();
+    db.from("conversacion_mensajes").select("quien, texto, hizo, hora").in("conversacion", ids).order("hora", { ascending: false }).limit(1)
+      .then(({ data, error }) => {
+        const x = !error && data?.[0];
+        if (!x) return;
+        const nuevo = { hora: x.hora, dice: diceDe(x) };
+        if (JSON.stringify(nuevo) === JSON.stringify(m.dato)) return;
+        m.dato = nuevo;
+        alCambiar();
+      });
+  }
+  // El nombre de una sesión se reutiliza: algo de antes de este encargo no es de él.
+  return m.dato && !(Date.parse(m.dato.hora) < Date.parse(desde)) ? m.dato : null;
+}
+
 // Vuelve a mirar las que están a la vista.
 export function refrescarConversaciones(claves) {
   for (const k of claves) { const v = C.vistas.get(k); if (v?.nodo.isConnected) leer(v); }
