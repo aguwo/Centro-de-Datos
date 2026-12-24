@@ -237,6 +237,30 @@ for (const [n, p] of [["pc", ana], ["iPhone", tel]]) for (const a of ["hoy", "fi
   if (n === "pc" && a !== "pagina") vale(await p.evaluate(() => document.getElementById("mundo").style.transform) === antes, "y no movió el escritorio");
   await p.screenshot({ path: `/fotos/hueco-${a}-${n}.png` });
 }
+// Paso 331: abrir tu IA, en una cuenta que no es la dueña. No se sale a internet: se anota qué dirección se pidió abrir.
+await crearEn(ana, "pagina"); vale(await caja(ana, "pagina").locator(".ias-pedido").isHidden(), "a la cuenta dueña no se le ofrecen: se lo pide a Martita"); await caja(ana, "pagina").getByRole("button", { name: "Cerrar" }).click();
+const otro = await entrar(BETO, PIEZA);
+await otro.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: "http://127.0.0.1:8080" });
+await otro.evaluate(() => { window.open = (...x) => { window.abierto = x; return null; }; });
+await crearEn(otro, "pagina"); await caja(otro, "pagina").locator("textarea").fill("Mis viajes & gastos #1");
+for (const [ia, base] of [["Claude", "https://claude.ai/new?q="], ["ChatGPT", "https://chatgpt.com/?q="], ["Gemini", "https://gemini.google.com/app"]]) {
+  await caja(otro, "pagina").getByRole("button", { name: ia, exact: true }).click();
+  await espera(async () => (await caja(otro, "pagina").locator(".estado-pedido").innerText()).includes("Pedido copiado"), `abre ${ia} y avisa que copió`);
+  const [url, , como] = await otro.evaluate(() => window.abierto), q = new URL(url).searchParams.get("q"), t = await otro.evaluate(() => navigator.clipboard.readText());
+  vale(url.startsWith(base) && como.includes("noopener") && t.includes("Mis viajes & gastos #1") && (ia === "Gemini" ? !q : q === t), `${ia} recibe lo que corresponde`);
+  vale(await caja(otro, "pagina").getByRole("link", { name: `Abrir ${ia} ↗` }).getAttribute("href") === url, "queda el enlace por si no se abrió");
+}
+vale(await caja(otro, "pagina").getByRole("button", { name: "Gemini", exact: true }).getAttribute("class") === "principal", "la última que usaste queda destacada");
+const s21 = await entrar(BETO, PIEZA, { celular: true }); await s21.setViewportSize({ width: 360, height: 800 });
+await s21.waitForTimeout(6000); await crearEn(s21, "pagina"); await s21.waitForTimeout(1500);
+const g = caja(s21, "pagina").getByRole("button", { name: "Gemini", exact: true });
+console.log("  al abrir:", JSON.stringify(await g.evaluate((b) => ({ y: Math.round(b.getBoundingClientRect().top), alto: innerHeight }))));
+await caja(s21, "pagina").locator("textarea").fill("Mis viajes, con lo que falta pagar"); await g.evaluate((b) => b.scrollIntoView({ block: "center" })); await s21.waitForTimeout(600);
+vale(await seToca(g) && await seToca(caja(s21, "pagina").getByRole("button", { name: "Claude", exact: true })) && await s21.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "en un celular de 360 caben y se tocan");
+await s21.screenshot({ path: "/fotos/abrir-ia-s21.png" }); await s21.close();
+await caja(otro, "pagina").locator("textarea").fill(""); await caja(otro, "pagina").getByRole("button", { name: "Claude", exact: true }).click();
+vale((await caja(otro, "pagina").locator(".estado-pedido").innerText()).includes("Escribe primero"), "vacío, tampoco abre la IA");
+await otro.close();
 const VIAJE = "a0000000-0000-0000-0000-000000000004"; // otra carpeta de Ana, convertida en página
 await rest(ANA, "disposiciones", { method: "POST", body: JSON.stringify({ owner_id: ANA, apartado: "pagina:" + VIAJE, columnas: [] }) });
 await ana.evaluate((c) => import("/js/base.js").then((m) => { m.datos.disposiciones.set("pagina:" + c, []); location.hash = "#pagina:" + c; }), VIAJE); await ana.waitForTimeout(900);

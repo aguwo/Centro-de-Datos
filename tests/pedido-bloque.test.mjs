@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { armarPedido, LARGO } from "../docs/js/pedido-bloque.js";
+import { armarPedido, enlaceIA, IAS_PEDIDO, LARGO, LARGO_DIRECCION } from "../docs/js/pedido-bloque.js";
 import { PAGINAS_FIJAS } from "../docs/js/paginas-fijas.js";
 
 test("en una página fija usa pagina, con su clave", () => {
@@ -23,4 +23,18 @@ test("el nombre de la página no puede meter renglones propios, y el pedido tien
 test("las herramientas que nombra existen en el MCP", () => {
   const mcp = readFileSync(new URL("../supabase/functions/mcp/servidor.ts", import.meta.url), "utf8"), t = armarPedido("x", { nombre: "Hoy", fija: "hoy" });
   for (const h of ["guia_de_bloques", "crear_bloque"]) assert.ok(t.includes(h) && new RegExp(`name: "${h}"|\\b${h}\\b`).test(mcp));
+});
+test("Claude y ChatGPT reciben el pedido entero en la dirección; Gemini se abre limpio", () => {
+  const t = armarPedido("gastos & sueños #1\n¿cuánto? + 10%", { nombre: "Año", fija: "hoy" });
+  for (const ia of IAS_PEDIDO) {
+    const { url, escrito } = enlaceIA(ia, t);
+    assert.equal(escrito, ia.id !== "gemini");
+    assert.equal(new URL(url).searchParams.get("q"), escrito ? t : null);
+    assert.ok(url.startsWith(ia.direccion) && url.startsWith("https://"));
+  }
+});
+test("un pedido que no cabe en la dirección se abre sin él, y un emoji cortado no rompe nada", () => {
+  const [claude] = IAS_PEDIDO;
+  assert.deepEqual(enlaceIA(claude, "ñ".repeat(LARGO_DIRECCION)), { url: claude.direccion, escrito: false });
+  assert.ok(enlaceIA(claude, armarPedido("a".repeat(LARGO - 1) + "🌱", { nombre: "Hoy", fija: "hoy" })).escrito);
 });

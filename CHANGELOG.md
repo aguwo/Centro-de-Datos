@@ -18,6 +18,10 @@ Pasos 242 a 332, desde el 8 de diciembre de 2026.
 
 - El plan, los lados, la sesión y la bandeja toman la disposición y los textos del boceto: pasos en una sola lista con «Te toca» arriba, buscador y «+» en los lados, pestañas de sesiones y subagentes en «Sesión», el chat de Martita al centro si el paso no tiene sesión, y «Lanzar una sesión», «Cambiar algo antes» y «Pedir un cambio», que solo le piden a Martita la propuesta: nada parte sin tu «sí». Sin SQL.
 
+### v0.13.89 · 24 de diciembre de 2026 · Abre tu IA con el pedido del bloque listo
+
+- Al crear un bloque (si no usas Martita), botones para abrir tu IA: Claude, ChatGPT o Gemini. El pedido queda copiado; en Claude y ChatGPT sale además escrito, y en Gemini hay que pegarlo. La idea es que lo revises antes de enviarlo, aunque alguna IA podría mandarlo apenas abre.
+
 ### v0.13.88 · 24 de diciembre de 2026 · Editar los pasos y planes sin sesiones
 
 - «Editar pasos»: cambiar el texto, subir, sumar y quitar, con «Deshacer». Lo que apunta a un número de paso lo sigue.
