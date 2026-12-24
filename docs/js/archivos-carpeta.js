@@ -1,0 +1,358 @@
+// Paso 345: los archivos de cada carpeta (en el disco del servidor, no son nodos). Un bloque «Archivos» que se pone en la
+// carpeta abierta de Archivos y en las páginas: subir (botón, arrastrar, pegar), ver, renombrar y borrar.
+// El bloque dura entre redibujos, y lo que se está subiendo vive aquí: cambiar de carpeta no lo corta.
+import { db, el, datos, avisar, avisarError, escribir, flotante } from "./base.js";
+import { ARCHIVOS_URL } from "../config.js";
+import { dibujo } from "./avance.js";
+import { elegirArchivos, recibeArchivos } from "./adjuntos.js";
+import { mostrarPanel } from "./panel.js";
+import { TROZO, claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, extensionDe } from "./archivos-carpeta-datos.js";
+
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+const carpetas = new Map(); // id de la carpeta -> { archivos, error, sinServidor, oculta, leida, leyendo }
+const subidas = [];         // { n, nodo, archivo, id, recibido, error, cortar }
+let cuantasSubidas = 0;
+const bloques = new Set();
+const pintarTodos = () => { for (const b of bloques) b.pintar(); };
+
+// ¿Esta cuenta tiene un servidor? Solo la de su dueño (SQL 0055). Se mira que exista la fila, no que sea reciente:
+// con el servidor apagado hay que avisarlo, no esconder el bloque.
+let deQuien = null, tiene = null;
+async function hayServidor() {
+  const yo = (await db.auth.getSession()).data.session?.user.id;
+  if (!yo) return false;
+  if (yo !== deQuien) { deQuien = yo; tiene = null; carpetas.clear(); }
+  if (tiene === null) {
+    const { data, error } = await db.from("adjuntos_estado").select("visto").maybeSingle();
+    if (error) return false; // se pregunta de nuevo la próxima vez
+    tiene = !!data;
+  }
+  return tiene;
+}
+
+// ---------- Hablar con el servidor ----------
+class SinServidor extends Error {}
+const sesion = async () => (await db.auth.getSession()).data.session?.access_token;
+async function pedir(ruta, { metodo = "GET", cuerpo, espera = 20_000 } = {}) {
+  let r;
+  try {
+    r = await fetch(ARCHIVOS_URL + ruta, { method: metodo, signal: AbortSignal.timeout(espera),
+      headers: { Authorization: `Bearer ${await sesion()}`, ...(cuerpo && { "Content-Type": "application/json" }) }, body: cuerpo && JSON.stringify(cuerpo) });
+  } catch { throw new SinServidor("No llego al servidor"); }
+  const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error ?? "El servidor no pudo hacerlo"), { estado: r.status, ...j });
+  return j;
+}
+const permisoDeRed = () => navigator.permissions?.query({ name: "local-network-access" }).then((p) => p.state, () => null) ?? Promise.resolve(null);
+
+async function leer(nodo, { pedido = false } = {}) {
+  const c = carpetas.get(nodo) ?? carpetas.set(nodo, {}).get(nodo);
+  if (c.leyendo) return;
+  c.leyendo = true;
+  c.leida = Date.now();
+  pintarTodos();
+  try {
+    const permiso = await permisoDeRed();
+    // Sin el permiso dado, se pregunta recién cuando la persona toca «Conectar».
+    if (!pedido && (permiso === "prompt" || permiso === "denied")) c.sinServidor = avisoSinServidor(permiso);
+    else {
+      // Con la pregunta del navegador abierta no hay que cortar: se le da tiempo a contestar.
+      const r = await pedir(`/v1/nodos/${nodo}/archivos`, { espera: permiso === "prompt" ? 120_000 : 12_000 });
+      Object.assign(c, { archivos: r.archivos, error: null, sinServidor: null });
+    }
+  } catch (e) {
+    if (e instanceof SinServidor) c.sinServidor = avisoSinServidor(await permisoDeRed(), true);
+    // Una cuenta sin archivos todavía, o una carpeta que no es tuya (compartida): aquí no va el bloque.
+    else if (e.codigo === "cuenta" || e.codigo === "no_existe") c.oculta = true;
+    else c.error = e.message;
+  }
+  c.leyendo = false;
+  pintarTodos();
+}
+
+// ---------- Subir: en trozos, y si se corta sigue donde quedó ----------
+function mandarTrozo(s, desde, token, alAvanzar) {
+  return new Promise((ok, mal) => {
+    const x = new XMLHttpRequest(), parte = s.archivo.slice(desde, desde + TROZO);
+    let reloj;
+    const vivo = () => { clearTimeout(reloj); reloj = setTimeout(() => x.abort(), 45_000); }; // 45 s sin avanzar: cortado
+    const fin = (f, v) => { clearTimeout(reloj); s.cortar = null; f(v); };
+    x.open("PATCH", `${ARCHIVOS_URL}/v1/subidas/${s.id}`);
+    x.setRequestHeader("Authorization", `Bearer ${token}`);
+    x.setRequestHeader("Subida-Desde", String(desde));
+    x.upload.onprogress = (e) => { vivo(); alAvanzar(desde + e.loaded); };
+    x.onload = () => {
+      let j = {};
+      try { j = JSON.parse(x.responseText); } catch { /* sin cuerpo */ }
+      if (x.status === 200 || x.status === 409) fin(ok, j);
+      else fin(mal, Object.assign(new Error(j.error ?? "El servidor no pudo recibirlo"), { estado: x.status }));
+    };
+    x.onerror = x.onabort = () => fin(mal, new SinServidor("Se cortó la subida"));
+    s.cortar = () => x.abort();
+    vivo();
+    x.send(parte);
+  });
+}
+async function subirUno(s) {
+  s.error = null;
+  let cortes = 0;
+  while (!s.cancelada) {
+    try {
+      let r;
+      if (!s.id) r = await pedir(`/v1/nodos/${s.nodo}/subidas`, { metodo: "POST", cuerpo: { nombre: s.archivo.name || "imagen pegada.png", tamano: s.archivo.size } });
+      else r = await pedir(`/v1/subidas/${s.id}`);
+      s.id = r.id;
+      while (!r.terminada && !s.cancelada) {
+        s.recibido = r.recibido;
+        pintarTodos();
+        const antes = r.recibido;
+        r = await mandarTrozo(s, antes, await sesion(), (n) => { s.recibido = n; avanzar(s); });
+        if (r.recibido === undefined) r = await pedir(`/v1/subidas/${s.id}`);
+        if (r.recibido > antes) cortes = 0;
+        else if (++cortes > 3) throw new Error("La subida no avanza");
+      }
+      break;
+    } catch (e) {
+      if (s.cancelada) break;
+      if (e instanceof SinServidor && ++cortes <= 3) { await new Promise((ok) => setTimeout(ok, 1500 * cortes)); continue; }
+      s.error = e instanceof SinServidor ? "Se cortó: no llego al servidor" : e.message;
+      return pintarTodos();
+    }
+  }
+  quitarSubida(s);
+  if (!s.cancelada) await releer(s.nodo);
+}
+// Solo la barra y su texto: redibujar el bloque entero a cada paso haría saltar los botones.
+const avance = (s) => `${tamanoDicho(s.recibido)} de ${tamanoDicho(s.archivo.size)}`;
+function avanzar(s) {
+  for (const li of document.querySelectorAll(`[data-subida="${s.n}"]`)) {
+    li.querySelector("progress").value = s.recibido;
+    li.querySelector("small").textContent = avance(s);
+  }
+}
+const quitarSubida = (s) => { const i = subidas.indexOf(s); if (i >= 0) subidas.splice(i, 1); pintarTodos(); };
+async function cancelar(s) {
+  s.cancelada = true;
+  s.cortar?.();
+  quitarSubida(s);
+  if (s.id) await pedir(`/v1/subidas/${s.id}`, { metodo: "DELETE" }).catch(() => {});
+}
+let fila = Promise.resolve(); // de a una: en el celular varias a la vez se estorban
+function subir(nodo, archivos) {
+  for (const archivo of archivos) {
+    const s = { n: ++cuantasSubidas, nodo, archivo, recibido: 0 };
+    subidas.push(s);
+    fila = fila.then(() => (s.cancelada ? null : subirUno(s)));
+  }
+  pintarTodos();
+}
+addEventListener("beforeunload", (e) => { if (subidas.some((s) => !s.error)) e.preventDefault(); });
+const releer = (nodo) => { const c = carpetas.get(nodo); if (c) c.leyendo = false; return leer(nodo, { pedido: true }); };
+
+// ---------- Ver, bajar, renombrar y borrar ----------
+const enlaceDe = (a, copia) => pedir(`/v1/nodos/${a.nodo}/archivos/${a.id}/enlace${copia ? "?copia=1" : ""}`, { metodo: "POST", espera: copia ? 120_000 : 20_000 });
+async function descargar(a) {
+  try {
+    const { ruta } = await enlaceDe(a);
+    el("a", { href: ARCHIVOS_URL + ruta, rel: "noopener noreferrer" }).click(); // el servidor lo manda para bajar
+  } catch (e) { avisarError(`No se pudo descargar: ${e.message}.`); }
+}
+
+async function dibujarPdf(url, caja, abierto) {
+  const pdfjs = await import(PDFJS + "pdf.min.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs";
+  const tarea = pdfjs.getDocument({ url, isEvalSupported: false });
+  abierto.cerrar = () => { abierto.mira?.disconnect(); tarea.destroy(); };
+  const doc = await tarea.promise, primera = (await doc.getPage(1)).getViewport({ scale: 1 });
+  const hojas = Array.from({ length: doc.numPages }, (_, i) => {
+    const h = el("div", { className: "hoja-pdf", role: "img", ariaLabel: `Página ${i + 1} de ${doc.numPages}` });
+    h.style.aspectRatio = `${primera.width} / ${primera.height}`;
+    h.dataset.pagina = i + 1;
+    return h;
+  });
+  caja.replaceChildren(...hojas);
+  // Cada página se dibuja al acercarse: un libro entero de una vez no cabe en la memoria del celular.
+  abierto.mira = new IntersectionObserver((vistas) => vistas.forEach(async ({ isIntersecting, target: h }) => {
+    if (!isIntersecting) return h.replaceChildren();
+    if (h.firstChild) return;
+    const lienzo = el("canvas");
+    h.append(lienzo);
+    const p = await doc.getPage(Number(h.dataset.pagina)), base = p.getViewport({ scale: 1 });
+    const v = p.getViewport({ scale: Math.min(3, (h.clientWidth / base.width) * devicePixelRatio) });
+    Object.assign(lienzo, { width: v.width, height: v.height });
+    h.style.aspectRatio = `${base.width} / ${base.height}`;
+    await p.render({ canvasContext: lienzo.getContext("2d"), viewport: v }).promise.catch(() => {});
+  }), { root: caja, rootMargin: "600px 0px" });
+  hojas.forEach((h) => abierto.mira.observe(h));
+}
+
+async function ver(a) {
+  const clase = claseDe(a), abierto = {};
+  if (clase === "otro") return descargar(a);
+  const caja = el("div", { className: "visor-cuerpo" }, el("p", { className: "visor-aviso", textContent: clase === "word" ? "Haciendo la copia en PDF…" : "Abriendo…" }));
+  const d = flotante(a.nombre, caja, el("div", { className: "acciones" }, el("button", { type: "button", textContent: "Descargar", onclick: () => descargar(a) })));
+  d.classList.add("visor");
+  d.addEventListener("close", () => { abierto.cerrar?.(); caja.replaceChildren(); });
+  const fallo = (texto) => caja.replaceChildren(el("p", { className: "visor-aviso", role: "alert", textContent: texto }),
+    el("button", { type: "button", className: "principal", textContent: "Descargar", onclick: () => descargar(a) }));
+  const direccion = async () => {
+    const r = await enlaceDe(a, clase === "word");
+    if (clase === "word" && !r.copia) throw new Error("El servidor todavía no convierte documentos de Word; puedes descargarlo");
+    return ARCHIVOS_URL + r.ruta + "?ver=1";
+  };
+  try {
+    const url = await direccion();
+    if (!d.isConnected) return;
+    if (clase === "pdf" || clase === "word") return await dibujarPdf(url, caja, abierto);
+    const x = el(clase === "imagen" ? "img" : clase, { src: url, ...(clase === "imagen" ? { alt: a.nombre } : { controls: true, autoplay: true }) });
+    let reintentado = 0;
+    x.onerror = async () => {
+      // El enlace dura una hora: si venció a mitad del video, otro y sigue donde iba.
+      if (Date.now() - reintentado > 60_000) {
+        reintentado = Date.now();
+        const donde = x.currentTime;
+        try { x.src = await direccion(); if (donde) x.currentTime = donde; return; } catch { /* abajo */ }
+      }
+      fallo(`Este navegador no puede mostrar este ${extensionDe(a.nombre).toUpperCase()}. Puedes descargarlo.`);
+    };
+    caja.replaceChildren(x);
+  } catch (e) {
+    fallo(e instanceof SinServidor ? avisoSinServidor(await permisoDeRed(), true).texto : e.message);
+  }
+}
+
+function renombrar(a, listo) {
+  const [base, ext] = partesDelNombre(a.nombre);
+  const campo = el("input", { value: base, ariaLabel: "Nombre nuevo", required: true });
+  const d = flotante("Renombrar", el("form", { onsubmit: async (e) => {
+    e.preventDefault();
+    const nombre = campo.value.trim() + ext;
+    if (!campo.value.trim() || nombre === a.nombre) return d.close();
+    try { const n = await pedir(`/v1/nodos/${a.nodo}/archivos/${a.id}`, { metodo: "PATCH", cuerpo: { nombre } }); d.close(); await releer(a.nodo); listo(n); }
+    catch (x) { avisarError(`No se pudo renombrar: ${x.message}.`); }
+  } }, el("label", { className: "nombre-archivo" }, campo, el("span", { textContent: ext })),
+  el("div", { className: "acciones" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }), el("button", { className: "principal", textContent: "Guardar" }))));
+  campo.focus();
+  campo.select();
+}
+function borrar(a, listo) {
+  const si = el("button", { type: "button", className: "peligro", textContent: "Borrar", onclick: async () => {
+    si.disabled = true;
+    try {
+      await pedir(`/v1/nodos/${a.nodo}/archivos/${a.id}`, { metodo: "DELETE" });
+      d.close();
+      listo();
+      await releer(a.nodo);
+      avisar(`«${a.nombre}» está en la papelera`, { texto: "Deshacer", hacer: async () => {
+        try { await pedir(`/v1/papelera/${a.id}/recuperar`, { metodo: "POST", cuerpo: {} }); await releer(a.nodo); }
+        catch (e) { avisarError(`No se pudo recuperar: ${e.message}.`); }
+      } });
+    } catch (e) { si.disabled = false; avisarError(`No se pudo borrar: ${e.message}.`); }
+  } });
+  const d = flotante("¿Borrar este archivo?", el("p", { textContent: `«${a.nombre}» se va a la papelera y se borra para siempre a los 30 días.` }),
+    el("div", { className: "acciones" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }), si));
+}
+
+// ---------- El bloque ----------
+const DIBUJO = { pdf: "nota", word: "nota", imagen: "imagen", video: "imagen", audio: "nota", otro: "nota" };
+const CLASE = { pdf: "PDF", word: "Word", imagen: "Imagen", video: "Video", audio: "Audio", otro: "Archivo" };
+const llaveDeVista = (nodo) => "archivos-vista:" + nodo;
+const fechaDe = (a) => new Date(a.subido).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" });
+
+// zona: donde también se puede soltar (la carpeta entera). mostrar(nodo) lo llena; mostrar(null) lo esconde.
+export function bloqueArchivos(zona) {
+  const lista = el("div", { className: "archivos-lista" }), colas = el("ul", { className: "archivos-subidas", ariaLive: "polite" });
+  const aviso = el("div", { className: "archivos-aviso", role: "status" });
+  const cambiar = el("button", { type: "button", className: "pildora" });
+  const boton = el("button", { type: "button", className: "pildora", textContent: "Subir archivos", onclick: () => elegirArchivos((a) => agregar(a)) });
+  const ficha = el("aside", { className: "ficha-archivo vidrio", hidden: true, ariaLabel: "Propiedades del archivo" });
+  const nodo = el("section", { className: "bloque-archivos", tabIndex: -1, hidden: true },
+    el("header", {}, el("h4", { textContent: "Archivos" }), cambiar, boton), aviso, colas, lista);
+  // La ficha va suelta en la página: dentro de la ventana de la carpeta quedaría recortada por ella.
+  document.body.append(ficha);
+  let carpeta = null, elegido = null, firma = "";
+  const agregar = (archivos) => { if (carpeta && !nodo.hidden && archivos.length) subir(carpeta, archivos); };
+  recibeArchivos(zona, agregar, () => !nodo.hidden);
+  // Las teclas de aquí no son de la carpeta (Supr archivaría el nodo elegido, Ctrl+V pegaría nodos).
+  nodo.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Escape") elegir(null); };
+  nodo.onpaste = (e) => { const a = [...(e.clipboardData?.files ?? [])]; if (a.length && !e.target.closest("input")) { e.preventDefault(); agregar(a); } };
+  ficha.onkeydown = nodo.onkeydown;
+  // Al irse a otro apartado o página, la ficha no se queda encima.
+  document.addEventListener("ir", () => elegir(null));
+  addEventListener("hashchange", () => elegir(null));
+  nodo.onclick = nodo.oncontextmenu = nodo.ondblclick = (e) => e.stopPropagation();
+
+  const comoLista = () => datos.disposiciones.get(llaveDeVista(carpeta))?.[0] === "lista";
+  cambiar.onclick = () => {
+    const llave = llaveDeVista(carpeta), columnas = [comoLista() ? "iconos" : "lista"];
+    escribir(db.from("disposiciones").upsert({ apartado: llave, columnas }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(llave, columnas));
+    datos.disposiciones.set(llave, columnas);
+    pintar();
+  };
+  function elegir(a) {
+    elegido = a?.id ?? null;
+    pintar();
+  }
+  function abrirlo(a) { elegir(a); ver(a); }
+  const tocar = (a) => ({ type: "button", ariaPressed: String(a.id === elegido), title: a.nombre, onclick: () => elegir(a), ondblclick: () => abrirlo(a) });
+  const tarjeta = (a) => el("button", { ...tocar(a), className: "archivo-tarjeta" }, el("span", { className: "archivo-dibujo" }, dibujo(DIBUJO[claseDe(a)]), el("small", { textContent: extensionDe(a.nombre).slice(0, 5).toUpperCase() })),
+    el("b", { textContent: a.nombre }), el("small", { textContent: tamanoDicho(a.tamano) }));
+  const tabla = (archivos) => el("table", {}, el("thead", {}, el("tr", {}, ...["Nombre", "Tipo", "Tamaño", "Subido"].map((t) => el("th", { textContent: t })))),
+    el("tbody", {}, ...archivos.map((a) => el("tr", {}, el("td", {}, el("button", { ...tocar(a), className: "archivo-fila" }, dibujo(DIBUJO[claseDe(a)]), el("span", { textContent: a.nombre }))),
+      el("td", { textContent: CLASE[claseDe(a)] }), el("td", { textContent: tamanoDicho(a.tamano) }), el("td", { textContent: fechaDe(a) })))));
+  function pintarFicha(a) {
+    ficha.hidden = !a;
+    if (!a) return ficha.replaceChildren();
+    const deQue = datos.nodo.get(a.nodo);
+    const dato = (t, v) => [el("dt", { textContent: t }), el("dd", {}, v)];
+    ficha.replaceChildren(el("header", {}, el("h4", { textContent: a.nombre }), el("button", { type: "button", className: "cerrar", ariaLabel: "Cerrar", textContent: "×", onclick: () => elegir(null) })),
+      el("dl", {}, ...dato("Tipo", CLASE[claseDe(a)]), ...dato("Tamaño", tamanoDicho(a.tamano)), ...dato("Subido", fechaDe(a)),
+        ...dato("En", deQue ? el("button", { type: "button", textContent: deQue.titulo + " ›", onclick: () => { elegir(null); mostrarPanel(deQue.id); } }) : "—")),
+      el("div", { className: "acciones" },
+        claseDe(a) === "otro" ? "" : el("button", { type: "button", className: "principal", textContent: "Abrir", onclick: () => ver(a) }),
+        el("button", { type: "button", textContent: "Descargar", onclick: () => descargar(a) }),
+        el("button", { type: "button", textContent: "Renombrar", onclick: () => renombrar(a, elegir) }),
+        el("button", { type: "button", className: "peligro", textContent: "Borrar", onclick: () => borrar(a, () => elegir(null)) })));
+  }
+  function fila1(s) {
+    const li = el("li", { className: s.error ? "con-error" : "" }, el("span", { textContent: s.archivo.name || "imagen pegada" }),
+      el("progress", { max: s.archivo.size || 1, value: s.recibido }), el("small", { textContent: s.error ?? (s.id ? avance(s) : "En espera") }),
+      s.error ? el("button", { type: "button", textContent: "Reintentar", onclick: () => { s.error = null; fila = fila.then(() => subirUno(s)); pintarTodos(); } }) : "",
+      el("button", { type: "button", textContent: "Cancelar", onclick: () => cancelar(s) }));
+    li.dataset.subida = s.n;
+    return li;
+  }
+  function pintar() {
+    const c = carpeta && carpetas.get(carpeta);
+    nodo.hidden = !carpeta || !c || !!c.oculta;
+    if (nodo.hidden) return void (ficha.hidden = true);
+    const van = subidas.filter((s) => s.nodo === carpeta);
+    const nueva = JSON.stringify([carpeta, c.archivos, c.error, c.sinServidor, !!c.leyendo, elegido, comoLista(), van.map((s) => [s.archivo.name, s.id, s.error])]);
+    if (nueva === firma) return;
+    firma = nueva;
+    const archivos = c.archivos ?? [], comoTabla = comoLista();
+    cambiar.textContent = comoTabla ? "Ver como íconos" : "Ver como lista";
+    cambiar.hidden = !archivos.length;
+    boton.disabled = !!c.sinServidor;
+    aviso.replaceChildren(...(c.sinServidor ? [el("p", { textContent: c.sinServidor.texto }), el("button", { type: "button", className: "pildora", textContent: c.leyendo ? "Probando…" : c.sinServidor.boton, disabled: !!c.leyendo, onclick: () => leer(carpeta, { pedido: true }) })]
+      : c.error ? [el("p", { textContent: c.error }), el("button", { type: "button", className: "pildora", textContent: "Reintentar", onclick: () => releer(carpeta) })]
+      : !c.archivos ? [el("p", { textContent: "Buscando tus archivos…" })]
+      : !archivos.length && !van.length ? [el("p", { textContent: "Arrastra aquí un PDF, un Word, fotos o videos." })] : []));
+    colas.replaceChildren(...van.map(fila1));
+    lista.className = "archivos-lista" + (comoTabla ? " en-tabla" : "");
+    lista.replaceChildren(...(c.sinServidor || !archivos.length ? [] : comoTabla ? [tabla(archivos)] : archivos.map(tarjeta)));
+    pintarFicha(c.sinServidor ? null : archivos.find((a) => a.id === elegido));
+  }
+  const yo = { pintar, nodo };
+  return { nodo, mostrar: async (id) => {
+    // Los que ya no están en la página se sueltan.
+    for (const b of bloques) if (b !== yo && !b.nodo?.isConnected) bloques.delete(b);
+    bloques.add(yo);
+    if (id !== carpeta) { carpeta = id; elegido = null; firma = ""; }
+    if (!id || !(await hayServidor())) { nodo.hidden = ficha.hidden = true; return; }
+    if (id !== carpeta) return;
+    const c = carpetas.get(id);
+    if (!c || (!c.sinServidor && Date.now() - c.leida > 30_000)) leer(id);
+    else pintar();
+  } };
+}

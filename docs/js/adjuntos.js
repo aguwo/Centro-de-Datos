@@ -35,13 +35,13 @@ async function subir(archivo, plan = null) {
 }
 const soltados = (e) => [...(e.dataTransfer?.files ?? [])];
 // Soltar un archivo en la caja lo adjunta, y en cualquier otro lado del panel no cambia de página.
-export function recibeArchivos(caja, alLlegar) {
-  const trae = (e) => [...(e.dataTransfer?.types ?? [])].includes("Files");
+export function recibeArchivos(caja, alLlegar, activa = () => true) {
+  const trae = (e) => [...(e.dataTransfer?.types ?? [])].includes("Files") && activa();
   caja.addEventListener("dragover", (e) => { if (!trae(e)) return; e.preventDefault(); e.stopPropagation(); caja.classList.add("soltando"); });
   caja.addEventListener("dragleave", (e) => { if (!caja.contains(e.relatedTarget)) caja.classList.remove("soltando"); });
   caja.addEventListener("drop", (e) => { if (!trae(e)) return; e.preventDefault(); e.stopPropagation(); caja.classList.remove("soltando"); alLlegar(soltados(e)); });
 }
-function elegir(alLlegar) {
+export function elegirArchivos(alLlegar) {
   const i = el("input", { type: "file", multiple: true, hidden: true, onchange: () => { alLlegar([...i.files]); i.remove(); } });
   document.body.append(i);
   i.click();
@@ -80,7 +80,7 @@ export function adjuntosDeMensaje(campo, caja, alCambiar = () => {}) {
     if (a.length && hayArchivos()) { e.preventDefault(); agregar(a); }
   });
   recibeArchivos(caja, agregar);
-  const boton = el("button", { type: "button", className: "adj-mas", ariaLabel: "Adjuntar un archivo o imagen", title: "Adjuntar (también puedes arrastrarlo o pegarlo)", onclick: () => elegir(agregar) }, dibujo("mas"));
+  const boton = el("button", { type: "button", className: "adj-mas", ariaLabel: "Adjuntar un archivo o imagen", title: "Adjuntar (también puedes arrastrarlo o pegarlo)", onclick: () => elegirArchivos(agregar) }, dibujo("mas"));
   return { boton, fichas, ids: () => van.flatMap((x) => (x.fila ? [x.fila.id] : [])), subiendo: () => van.some((x) => !x.fila), hay: () => van.length > 0,
     vaciar: () => { van.length = 0; pintar(); } };
 }
@@ -161,7 +161,7 @@ export function vistaDeArchivos(plan, sesiones) {
       }
       await traer();
     };
-    const boton = el("button", { type: "button", className: "principal", onclick: () => elegir(agregar) }, "Subir archivos");
+    const boton = el("button", { type: "button", className: "principal", onclick: () => elegirArchivos(agregar) }, "Subir archivos");
     const nodo = el("div", { className: "adj-vista" }, el("div", {}, boton, el("small", { textContent: "o arrástralos aquí" })), lista, nota);
     recibeArchivos(nodo, agregar);
     v = { nodo, firma: "", pintar: () => {
