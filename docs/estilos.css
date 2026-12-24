@@ -4554,6 +4554,7 @@ dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); padding: v
 .avance-hechos > button[aria-expanded="true"] > .d-baja { rotate: 180deg; }
 .avance-acciones { display: grid; gap: var(--espacio-2); padding: 0 var(--espacio-4) var(--espacio-4) calc(var(--espacio-4) + 42px); }
 .avance-acciones .avance-boton, .avance-acciones .avance-botones a { margin: 0; }
+.avance-acciones .avance-botones a.avance-claude { margin-left: auto; }
 .avance-acciones .avance-botones { align-items: center; gap: var(--espacio-2); }
 .avance-acciones .avance-motivo { background: none; padding: 0; }
 .avance-acciones .avance-motivo .avance-botones { margin-top: var(--espacio-2); }
@@ -4622,7 +4623,7 @@ button.gestor-grupo { display: flex; flex: none; align-items: center; gap: var(-
 .gestor-punta.gestor-de-sesion { grid-template-columns: auto minmax(0, 1fr) auto; }
 .gestor-de-sesion:not(:has(.gestor-volver)) { grid-template-columns: minmax(0, 1fr) auto; }
 .gestor-de-sesion p { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gestor-de-sesion p button.gestor-enlace { display: inline; }
+.gestor-de-sesion p button.gestor-enlace { max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .gestor-de-sesion p .gestor-estado { font-size: inherit; }
 .gestor-botones { align-items: center; }
 #gestor-martita p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4634,7 +4635,7 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 #martita.gestor .tarjeta-linea b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--texto); }
 #martita.gestor .tarjeta-linea .tarjeta-estado { margin-left: auto; white-space: nowrap; }
 #martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta) > :not(.tarjeta-linea) { display: none; }
-#martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta):is([data-estado="fallo"], [data-estado="perdido"]) > p { display: flex; flex-wrap: wrap; }
+#martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta):is([data-estado="fallo"], [data-estado="perdido"]) > :is(p, small) { display: flex; flex-wrap: wrap; }
 #martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta) > .principal { display: inline-flex; align-self: flex-start; }
 #martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta) > :is(.tarjeta-botones:has(.principal), .principal ~ small) { display: flex; flex-wrap: wrap; }
 #martita.gestor .tarjeta-linea .avance-dibujo { width: 15px; height: 15px; }
