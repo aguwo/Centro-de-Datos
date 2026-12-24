@@ -2,6 +2,7 @@
 // la página (paso 329, menu.js) y abre, donde va a quedar el bloque, un cuadro para escribir qué se quiere.
 // «Copiar pedido» deja el texto completo, con la página incluida (pedido-bloque.js), para pegarlo en la IA de cada persona.
 // Paso 331: a las demás cuentas además les abre su IA (Claude, ChatGPT o Gemini) con ese pedido, ya copiado.
+// Paso 333: una sola caja (el campo y, abajo, elegir la IA y abrirla) con un botón principal; el pedido entero solo se muestra si no se pudo copiar.
 // Paso 324: en la cuenta dueña el pedido le llega a Martita, que lo programa y lo muestra aquí mismo como boceto (boceto.js).
 // Se dibuja aparte de los bloques y dura entre dibujos: un cambio de afuera no borra lo escrito.
 import { el, datos, sesion, avisar, irA, ocupado } from "./base.js";
@@ -15,46 +16,47 @@ import { bocetos, pedir } from "./bocetos.js";
 const EJEMPLOS = ["Mis gastos del mes, por categoría", "Mis tareas de la semana, para marcarlas", "Cuántos días seguidos llevo con cada hábito"];
 let cuantos = 0;
 const borradores = []; // lo escrito en cada cuadro de la web, para pedidoAMedias
-// La última IA que abriste en este aparato queda destacada.
+// La última IA que abriste en este aparato queda elegida.
 const ultimaIA = () => { try { const id = localStorage.getItem("ia-pedido"); if (IAS_PEDIDO.some((i) => i.id === id)) return id; } catch {} return IAS_PEDIDO[0].id; };
 
 /** alCambiar(): se abrió o se cerró. Devuelve { caja, dibujar(pagina, { ver, cuantosHay }), opciones() }: lo que suma al menú de la página. */
 export function crearBloque({ alCambiar = () => {} } = {}) {
   const id = "pedido-bloque-" + ++cuantos, escrito = new Map(), cambio = new Map(); // página -> lo que se iba escribiendo (el pedido, y el cambio a un boceto)
   borradores.push(escrito, cambio);
-  let pagina = null, puestos = 0, abierto = false, yo = null, seVe = false;
+  let pagina = null, puestos = 0, abierto = false, yo = null, seVe = false, elegida = ultimaIA();
   const boceto = vistaBoceto({ escrito: cambio, alAprobar: () => { abierto = false; } });
   boceto.caja.hidden = true;
   const conMartita = () => sesion.dueno === true, suyo = () => (conMartita() && bocetos.get(clave())) || null;
   const clave = () => pagina?.fija ?? pagina?.carpeta;
 
-  const campo = el("textarea", { id, rows: 3, maxLength: LARGO, placeholder: "Escríbelo con tus palabras" });
+  const campo = el("textarea", { id, rows: 3, maxLength: LARGO, placeholder: "Descríbelo con tus palabras" });
   const estado = el("p", { className: "estado-pedido", role: "status" });
   const entero = el("pre", { tabIndex: 0 });
   const detalle = el("details", { hidden: true }, el("summary", { textContent: "Ver el pedido completo" }), entero);
   const ejemplos = EJEMPLOS.map((t) => el("button", { type: "button", textContent: t, onclick: () => { campo.value = t; alEscribir(); campo.focus({ preventScroll: true }); } }));
+  const filaEjemplos = el("div", { className: "ejemplos-pedido", role: "group", ariaLabel: "Ejemplos" }, ...ejemplos);
   const pista = el("p", { className: "pista" });
   const martita = el("button", { type: "button", className: "principal", textContent: "Pedírselo a Martita", onclick: aMartita });
   const copia = el("button", { type: "button", textContent: "Copiar pedido", onclick: copiar });
-  const ias = IAS_PEDIDO.map((ia) => el("button", { type: "button", textContent: ia.nombre, onclick: () => abrirEn(ia) }));
-  const filaIA = el("div", { className: "botones-bloque ias-pedido", role: "group", ariaLabel: "Abrir en tu IA", hidden: true },
-    el("span", { textContent: "Abrir en" }), ...ias);
-  const cuadro = el("section", { className: "pedir-bloque", hidden: true },
-    el("label", { htmlFor: id, textContent: "¿Qué quieres ver o hacer aquí?" }), campo,
-    el("div", { className: "ejemplos-pedido", role: "group", ariaLabel: "Ejemplos" }, ...ejemplos),
-    pista, filaIA,
-    el("div", { className: "botones-bloque" }, martita, copia,
-      el("button", { type: "button", textContent: "Cerrar", onclick: () => cerrar() })),
-    estado, detalle);
+  const abre = el("button", { type: "button", className: "principal", onclick: () => abrirEn(laIA()) });
+  const laIA = () => IAS_PEDIDO.find((ia) => ia.id === elegida);
+  const ias = IAS_PEDIDO.map((ia) => el("button", { type: "button", textContent: ia.nombre, onclick: () => { if (elegida === ia.id) return; elegida = ia.id; estado.replaceChildren(); pintar(); } }));
+  const filaIA = el("div", { className: "segmento ias-pedido", role: "group", ariaLabel: "Tu IA", hidden: true }, ...ias);
+  const cuadro = el("section", { className: "pedir-bloque cuadro-pedido", hidden: true },
+    el("header", {}, el("label", { htmlFor: id, textContent: "¿Qué quieres ver o hacer aquí?" }),
+      el("button", { type: "button", className: "cerrar", textContent: "×", title: "Cerrar (Esc)", ariaLabel: "Cerrar", onclick: () => cerrar() })),
+    el("div", { className: "caja-pedido" }, campo, el("div", { className: "barra-pedido" }, filaIA, copia, abre, martita)),
+    estado, pista, detalle, filaEjemplos);
   cuadro.dataset.teclas = ""; // las flechas son del cuadro, no del escritorio
   const caja = el("div", { className: "crear-bloque", hidden: true }, cuadro, boceto.caja);
 
   const pedido = () => armarPedido(campo.value, pagina);
   function pintarPedido() {
     const hay = !!campo.value.trim(), propio = hay && !EJEMPLOS.includes(campo.value);
-    for (const b of ejemplos) b.disabled = propio; // un ejemplo no pisa lo que escribiste
-    detalle.hidden = !hay || (conMartita() && !detalle.open);
-    if (hay) entero.textContent = pedido(); else detalle.open = false;
+    filaEjemplos.hidden = propio; // un ejemplo no pisa lo que escribiste
+    if (!hay) detalle.open = false;
+    detalle.hidden = !detalle.open; // solo sale si no se pudo copiar
+    if (hay) entero.textContent = pedido();
   }
   function alEscribir() {
     escrito.set(clave(), campo.value);
@@ -69,12 +71,13 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     cuadro.hidden = !abierto || !!b;
     martita.hidden = !mio;
     const conIA = sesion.dueno === false; // mientras no se sabe quién eres, no se ofrecen: a la cuenta dueña le parpadearían
-    filaIA.hidden = !conIA;
-    ias.forEach((b, i) => { b.className = IAS_PEDIDO[i].id === ultimaIA() ? "principal" : ""; });
+    filaIA.hidden = abre.hidden = !conIA;
+    abre.textContent = `Abrir en ${laIA().nombre}`;
+    ias.forEach((b, i) => { b.setAttribute("aria-pressed", IAS_PEDIDO[i].id === elegida); });
     copia.className = mio || conIA ? "" : "principal";
-    pista.textContent = mio ? "Martita lo programa y te lo muestra aquí mismo. No queda puesto hasta que lo apruebes."
-      : conIA ? "Toca tu IA: se abre y el pedido queda copiado, por si hay que pegarlo. Cuando ella cree el bloque, aparece al final de esta página."
-      : "Copia el pedido y pégalo en tu IA. Cuando ella lo cree, el bloque aparece al final de esta página.";
+    pista.textContent = mio ? "Martita te lo muestra aquí mismo. No queda puesto hasta que lo apruebes."
+      : conIA ? "Se abre con el pedido copiado. Cuando tu IA cree el bloque, aparece al final de esta página."
+      : "Pega el pedido en tu IA. Cuando cree el bloque, aparece al final de esta página.";
   }
   // El pedido se guarda hasta que Martita lo recibe: si no se pudo mandar, lo escrito sigue ahí.
   async function aMartita() {
@@ -126,7 +129,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   const alPortapapeles = (texto) => navigator.clipboard?.writeText(texto) ?? Promise.reject(new Error("sin portapapeles"));
   // Si no se pudo copiar, el pedido queda a la vista y marcado. Lo que se diga llega solo si sigues en la misma página.
   function alCopiar(va, de, dicho, fallo = []) {
-    va.then(() => { if (clave() === de) estado.replaceChildren(el("b", { textContent: "Pedido copiado. " }), ...dicho, " Si todavía no la conectas, hazlo en ", conectar(), "."); },
+    va.then(() => { if (clave() !== de) return; estado.replaceChildren(el("b", { textContent: "Pedido copiado. " }), ...dicho, " ", conectar()); aLaVista(); },
       () => { if (clave() !== de) return; detalle.hidden = false; detalle.open = true; getSelection().selectAllChildren(entero); estado.replaceChildren("No se pudo copiar solo. Copia el texto marcado de abajo. ", ...fallo); });
   }
   const sinTexto = () => { if (campo.value.trim()) return false; estado.replaceChildren("Escribe primero qué quieres."); campo.focus(); return true; };
@@ -142,9 +145,9 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     try { localStorage.setItem("ia-pedido", ia.id); } catch {}
     pintar();
     const enlace = el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: `Abrir ${ia.nombre} ↗` });
-    alCopiar(copiado, clave(), [va ? "Revisa el pedido y envíalo; si no aparece escrito, pégalo. " : `Pégalo en ${ia.nombre} y envíalo. `, enlace, "."], [enlace]);
+    alCopiar(copiado, clave(), [va ? "Revísalo y envíalo; si no aparece escrito, pégalo. " : `Pégalo en ${ia.nombre} y envíalo. `, enlace], [enlace]);
   }
-  const conectar = () => el("button", { type: "button", className: "enlace", textContent: "Ajustes, Tu IA",
+  const conectar = () => el("button", { type: "button", className: "enlace", textContent: "Conectar tu IA",
     onclick: () => { irA("ajustes"); document.dispatchEvent(new CustomEvent("bloque", { detail: { apartado: "ajustes", bloque: "Tu IA" } })); } });
 
   return {
