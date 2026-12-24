@@ -85,7 +85,7 @@ function botonReintentar(o, t, id, clase) {
 
 // Paso 330: lo que confirma él se marca aquí mismo.
 function botonMarcar(o, n, id, clase) {
-  const boton = el("button", { type: "button", id, className: `avance-boton ${clase}`, textContent: "Marcar hecho", ariaLabel: `Marcar hecho el paso ${n}` });
+  const boton = el("button", { type: "button", id, className: `avance-boton ${clase}`, textContent: "Marcar como hecho", ariaLabel: `Marcar como hecho el paso ${n}` });
   boton.onclick = () => { boton.disabled = true; o.marcar(n); };
   return boton;
 }
@@ -164,8 +164,8 @@ function paso(o, p, abre) {
         o.aMano ? "" : el("section", {}, el("h5", { textContent: "Sesiones de Claude Code" }), p.encargos.length
           ? el("ul", { className: "avance-sesiones" }, ...p.encargos.map((e) => tarjeta(o, e, p.numero))) : el("p", { className: "plan-vacio", textContent: "Todavía ninguna." }))),
       // El que ya está en «Te toca» no repite su botón.
-      p.marcar && !p.toca?.marcar && o.marcar ? el("div", { className: "avance-botones" }, botonMarcar(o, p.numero, `av-hecho-${p.numero}`, ""),
-        o.ayuda ? el("button", { type: "button", id: `av-ayuda-${p.numero}`, className: "avance-boton", textContent: "Pedir ayuda a una sesión", disabled: o.ocupado, onclick: () => o.ayuda(p.numero) }) : "") : ""))), p.texto);
+      p.marcar && o.marcar ? el("div", { className: "avance-botones" }, p.toca?.marcar ? "" : botonMarcar(o, p.numero, `av-hecho-${p.numero}`, ""),
+        o.aMano && o.ayuda ? el("button", { type: "button", id: `av-ayuda-${p.numero}`, className: "avance-boton", textContent: "Pedir ayuda a una sesión", disabled: o.ocupado, onclick: () => o.ayuda(p.numero) }) : "") : ""))), p.texto);
 }
 
 const ir = (e, n) => {
@@ -204,7 +204,7 @@ export function dibujarAvance(a, o) {
   const [primero, ...demas] = a.corriendo;
   const sigue = el("section", { className: "avance-sigue", ariaLabel: "Los pasos y qué corre ahora" },
     tira(a.pasos),
-    el("div", { className: "avance-ahora" }, dibujo("curso"), el("div", {},
+    a.aMano && !primero ? "" : el("div", { className: "avance-ahora" }, dibujo("curso"), el("div", {},
       el("p", {}, el("b", { textContent: "Ahora: " }), !primero ? "nadie está trabajando." : a.corriendo.length === 1 ? "una sesión trabajando." : `${a.corriendo.length} sesiones trabajando.`),
       ...[primero, ...demas].filter(Boolean).map(({ pasos, e }) => {
         const sub = e.subs?.find((s) => s.nombreEstado === "Trabajando");

@@ -23,9 +23,10 @@ export async function leerParaEditar(id) {
 }
 // Solo si sigue como se leyó.
 async function cambiar(antes, cambio, que) {
-  const { data, error } = await db.from("nodos").update(cambio).eq("id", antes.id).eq("actualizado_en", antes.actualizado_en).select("id");
+  const { data, error } = await db.from("nodos").update(cambio).eq("id", antes.id).eq("actualizado_en", antes.actualizado_en).select("id, actualizado_en");
   fallo(error);
   if (!data?.length) throw new Error(`${que} ${CAMBIO}`);
+  return data[0];
 }
 
 export async function guardarBorrador(planId, borrador, encargos) {
@@ -49,14 +50,12 @@ export async function marcarHecho(planId, n) {
   if (!paso) throw new Error("Ese paso ya no está en el plan.");
   const antes = paso.id ? tareas.get(paso.id) : nota;
   const cambio = paso.id ? { estado: "Hecho" } : { contenido: marcarEnNota(nota.contenido, n, paso.texto) };
-  await cambiar(antes, cambio, "El paso");
+  const quedo = await cambiar(antes, cambio, "El paso");
   return async () => {
     // El cerebro pudo anotar encima: se deja la tarea como estaba. La nota, solo si nadie más la tocó.
-    const de = paso.id ? { estado: antes.estado, contenido: antes.contenido } : { contenido: antes.contenido };
-    const q = db.from("nodos").update(de).eq("id", antes.id);
-    const { data, error } = await (paso.id ? q : q.eq("contenido", cambio.contenido)).select("id");
+    if (!paso.id) return cambiar({ ...antes, ...quedo }, { contenido: antes.contenido }, "El plan");
+    const { error } = await db.from("nodos").update({ estado: antes.estado, contenido: antes.contenido }).eq("id", antes.id);
     fallo(error);
-    if (!data?.length) throw new Error(`El plan ${CAMBIO}`);
   };
 }
 

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.88",
+    "fecha": "2026-12-24",
+    "titulo": "Editar los pasos y planes sin sesiones",
+    "texto": "En un plan puedes cambiar, subir, sumar y quitar pasos con «Editar pasos». Un plan también puede ser solo tuyo, sin sesiones, con «Marcar como hecho». Y cada paso dice a cuál espera y sus intentos.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.86",
     "fecha": "2026-12-24",
     "titulo": "Gestor de planes y sesiones a pantalla completa",

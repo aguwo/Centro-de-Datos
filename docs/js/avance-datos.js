@@ -272,7 +272,7 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
   }
   const orden = { si: 0, unir: 1, reintentar: 2, pedir: 3 };
   const teToca = lista.map((p) => p.toca).filter(Boolean).sort((a, b) => orden[a.tipo] - orden[b.tipo] || a.paso - b.paso);
-  const anotado = avance.length > 0 || lista.some((p) => p.encargos.length) || sueltos.length > 0;
+  const anotado = aMano || avance.length > 0 || lista.some((p) => p.encargos.length) || sueltos.length > 0;
   return { pasos: lista, sueltos, aMano, teToca, anotado, comenzar: porComenzar(lista, sueltos, teToca), ...resumir(lista, sueltos) };
 }
 
