@@ -5,7 +5,7 @@ export const LARGO = 2000; // letras del pedido
 const enUnaLinea = (t) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
 
 // Paso 331: las IA que la web abre con el pedido. El «?q=» que lo deja escrito no está documentado y puede perderse (al
-// iniciar sesión, por ejemplo): por eso la web además lo copia. Gemini no tiene cómo recibirlo. Solo escribe: enviar es de la persona.
+// iniciar sesión, por ejemplo): por eso la web además lo copia. Gemini no tiene cómo recibirlo. Se pide solo dejarlo escrito; ChatGPT puede enviarlo solo (por ejemplo, sin sesión iniciada).
 export const IAS_PEDIDO = [
   { id: "claude", nombre: "Claude", direccion: "https://claude.ai/new", recibe: true },
   { id: "chatgpt", nombre: "ChatGPT", direccion: "https://chatgpt.com/", recibe: true },
