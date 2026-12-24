@@ -679,11 +679,12 @@ button.gestor-esconder { display: none; }
 .gestor-detalle :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
 .gestor-detalle :is(p, h4) { margin: 0; }
 .gestor-detalle small { display: block; color: var(--suave); font-size: var(--letra-s); }
-.gestor-dialogo { width: min(620px, calc(100% - 24px)); }
+dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); }
 .gestor-dialogo :is(input, select) { width: 100%; margin-bottom: var(--espacio-3); }
 .gestor-resultados { list-style: none; margin: 0 0 var(--espacio-3); padding: 0; max-height: 50vh; overflow-y: auto; }
 .gestor-resultados button { display: flex; justify-content: space-between; gap: var(--espacio-3); width: 100%; border: 0; text-align: left; }
-.gestor-resultados b { font-weight: 500; }
+.gestor-resultados b { flex: 1; font-weight: 500; }
+.gestor-resultados svg { flex: none; width: 18px; height: 18px; }
 .gestor-resultados small { color: var(--suave); font-size: var(--letra-s); }
 @media (hover: hover) { button.gestor-fila:hover, .gestor-resultados button:hover { background: color-mix(in srgb, var(--acento) 8%, transparent); } }
 /* Celular: un panel a la vez, con los botones abajo. */
@@ -4470,6 +4471,8 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 #martita.gestor .plan-titulo { flex: 1 0 100%; }
 button.plan-editar-abrir { display: inline-flex; align-items: center; gap: var(--espacio-2); margin-left: auto; border: 0; background: none; color: var(--suave); }
 .gestor-punta h3 { font-size: var(--letra-l); }
+#martita.gestor .gestor-lado .gestor-punta { flex-wrap: nowrap; justify-content: space-between; }
+.gestor-lado .gestor-punta h3 { min-width: 0; }
 button.gestor-nuevo { display: inline-grid; place-items: center; width: var(--alto-control); min-height: var(--alto-control); padding: 0; border: 0; background: none; color: var(--suave); }
 button.gestor-busca { display: flex; flex: none; align-items: center; gap: var(--espacio-2); margin: 0 var(--espacio-3) var(--espacio-1); min-height: var(--alto-control); padding: 0 var(--espacio-3); border: 0; border-radius: var(--radio-m); background: color-mix(in srgb, var(--texto) 5%, transparent); color: var(--suave); font-size: var(--letra-s); }
 .gestor-busca kbd { margin-left: auto; font: inherit; font-size: var(--letra-xs); }

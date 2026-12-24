@@ -140,22 +140,24 @@ function accion(o, t, id, principal) {
 }
 const tituloDe = (t) => (t.tipo === "reintentar" ? `Decidir qué hacer con el paso ${t.paso}` : t.tipo === "unir" ? `Unir el PR #${t.pr}` : t.que);
 
+// Por qué no pudo: lo anotado en el plan o lo que dijo la sesión.
+const queFallo = (p) => { const e = p.encargos.find((x) => x.estado === "fallo" || x.estado === "perdido"); return p.motivo || e?.motivo || resumenDeResultado(e?.resultado).resumen || ""; };
+
 // La caja de arriba del paso: qué pasó, el PR listo o lo que se espera de ti.
 function motivo(o, p, id) {
   const t = p.toca;
   if (p.estado === "fallo" || t?.tipo === "reintentar") {
-    const caido = p.encargos.find((e) => e.estado === "fallo" || e.estado === "perdido");
     return el("div", { className: "avance-motivo b-fallo" }, el("b", { textContent: "Qué pasó" }),
-      el("p", { textContent: p.motivo || caido?.motivo || resumenDeResultado(caido?.resultado).resumen || "No quedó anotado por qué." }),
+      el("p", { textContent: queFallo(p) || "No quedó anotado por qué." }),
       botones(t?.tipo === "reintentar" ? botonReintentar(o, t, `${id}-re`, "principal") : "",
         o.cambiar ? boton("Cambiar algo antes", () => o.cambiar(p.numero), { id: `${id}-cambiar` }) : ""));
   }
-  if (!t) return "";
+  if (!t || t.marcar) return ""; // lo que marcas tú va con su botón, abajo
   if (t.tipo === "unir") {
     return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: `PR #${t.pr}, listo para unir` }), el("p", { textContent: t.por }),
       botones(accion(o, t, `${id}-unir`, true), afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
   }
-  return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), botones(t.marcar ? "" : accion(o, t, `${id}-toca`, true)));
+  return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), botones(accion(o, t, `${id}-toca`, true)));
 }
 const seccionDe = (titulo, ...x) => el("section", {}, el("h5", { textContent: titulo }), ...x);
 function lineaDeSesion(o, e, n) {
@@ -164,7 +166,7 @@ function lineaDeSesion(o, e, n) {
   return el("li", { className: `avance-linea b-${tono}${abre ? " entera" : ""}` }, dibujo("chat"),
     el("div", {}, abre ? el("button", { type: "button", id, className: "avance-todo", textContent: titulo, onclick: abre }) : el("b", { textContent: titulo }),
       el("small", { textContent: [e.modelo && mayuscula(e.modelo), (e.hasta ?? e.desde) && cuando(e.hasta ?? e.desde)].filter(Boolean).join(" · ") })),
-    el("span", { className: `avance-estado t-${tono}`, textContent: e.estado === "curso" ? "Trabajando" : nombre }));
+    el("span", { className: `avance-estado t-${tono}`, textContent: e.estado === "curso" ? "Trabajando" : e.estado === "listo" ? "Terminado" : nombre }));
 }
 const punto = (tono, texto) => el("p", { className: `avance-chk b-${tono}` }, dibujo(tono), el("span", { textContent: texto }));
 
@@ -220,9 +222,9 @@ const pasos = (o, a, abre) => [el("h4", { className: "plan-oculto", textContent:
 function teToca(o, a) {
   const principal = a.teToca.findIndex((t) => t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "unir" ? !o.ocupado && !!o.unir : true);
   return el("section", { className: "avance-toca", ariaLabel: "Te toca" }, el("h4", { textContent: "Te toca" }),
-    el("ul", {}, ...a.teToca.map((t, i) => el("li", {},
-      el("div", {}, el("button", { type: "button", id: `av-toca-t${t.paso}`, className: "avance-todo", textContent: tituloDe(t), onclick: (e) => ir(e, t.paso) }),
-        el("p", { textContent: t.tipo === "reintentar" ? a.pasos[t.paso - 1].motivo || t.por : t.por })),
+    el("ul", {}, ...a.teToca.map((t, i) => [t, i]).sort(([x], [y]) => x.paso - y.paso).map(([t, i]) => el("li", {},
+      el("div", {}, el("button", { type: "button", id: `av-toca-t${t.paso}`, className: "avance-todo", textContent: t.marcar ? a.pasos[t.paso - 1].texto : tituloDe(t), onclick: (e) => ir(e, t.paso) }),
+        el("p", { textContent: t.marcar ? "Este paso lo haces tú." : t.tipo === "reintentar" ? queFallo(a.pasos[t.paso - 1]) || t.por : t.por })),
       accion(o, t, `av-toca-${t.paso}`, i === principal)))));
 }
 

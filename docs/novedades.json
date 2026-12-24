@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.90",
+    "fecha": "2026-12-24",
+    "titulo": "El gestor de planes, como el boceto",
+    "texto": "El gestor de planes se ve como el boceto: los pasos van en una sola lista con «Te toca» arriba, los lados muestran el estado de cada plan y sesión, y en cualquier paso puedes pedir que se lance una sesión (nada parte sin tu «sí»).",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.88",
     "fecha": "2026-12-24",
     "titulo": "Editar los pasos y planes sin sesiones",
