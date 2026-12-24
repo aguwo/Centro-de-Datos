@@ -100,7 +100,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   document.addEventListener("dueno", () => { if (pagina) pintar(); });
   function abrir() {
     if (puestos >= TOPES.bloques) return avisar(`Una página lleva hasta ${TOPES.bloques} bloques. Quita uno para crear otro.`);
-    abierto = true;
+    abierto = true; elegida = ultimaIA(); // pudo cambiar en otra página
     pintar(); pintarPedido(); alCambiar();
     campo.focus({ preventScroll: true });
     aLaVista();
@@ -116,7 +116,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   }
   // Cerrar no borra lo escrito: al volver a abrir, sigue ahí.
   function cerrar() {
-    abierto = false;
+    abierto = detalle.open = false; detalle.hidden = true;
     estado.replaceChildren();
     pintar(); alCambiar();
     const t = [...caja.closest(".apartado")?.querySelectorAll("h2, h3") ?? []].find((x) => x.checkVisibility()); // el teclado vuelve al título de la página
@@ -129,8 +129,8 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   const alPortapapeles = (texto) => navigator.clipboard?.writeText(texto) ?? Promise.reject(new Error("sin portapapeles"));
   // Si no se pudo copiar, el pedido queda a la vista y marcado. Lo que se diga llega solo si sigues en la misma página.
   function alCopiar(va, de, dicho, fallo = []) {
-    va.then(() => { if (clave() !== de) return; estado.replaceChildren(el("b", { textContent: "Pedido copiado. " }), ...dicho, " ", conectar()); aLaVista(); },
-      () => { if (clave() !== de) return; detalle.hidden = false; detalle.open = true; getSelection().selectAllChildren(entero); estado.replaceChildren("No se pudo copiar solo. Copia el texto marcado de abajo. ", ...fallo); });
+    va.then(() => { if (clave() !== de) return; detalle.open = false; detalle.hidden = true; estado.replaceChildren(el("b", { textContent: "Pedido copiado. " }), ...dicho, " ", conectar()); aLaVista(); },
+      () => { if (clave() !== de) return; detalle.hidden = false; detalle.open = true; getSelection().selectAllChildren(entero); estado.replaceChildren("No se pudo copiar solo. Copia el texto marcado de abajo. ", ...fallo); aLaVista(); });
   }
   const sinTexto = () => { if (campo.value.trim()) return false; estado.replaceChildren("Escribe primero qué quieres."); campo.focus(); return true; };
   function copiar() {

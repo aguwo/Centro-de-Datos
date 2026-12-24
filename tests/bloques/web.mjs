@@ -251,7 +251,12 @@ for (const [ia, base] of [["Claude", "https://claude.ai/new?q="], ["ChatGPT", "h
   vale(await caja(otro, "pagina").getByRole("link", { name: `Abrir ${ia} ↗` }).getAttribute("href") === url, "queda el enlace por si no se abrió");
 }
 vale(await caja(otro, "pagina").getByRole("button", { name: "Gemini", exact: true }).getAttribute("aria-pressed") === "true", "la última que usaste queda elegida"); const cuadro = caja(otro, "pagina").locator(".cuadro-pedido"); await cuadro.screenshot({ path: "/fotos/cuadro-aviso.png" });
-await caja(otro, "pagina").getByRole("button", { name: "Claude", exact: true }).click(); vale(await caja(otro, "pagina").locator(".estado-pedido").innerText() === "" && await caja(otro, "pagina").getByRole("button", { name: "Abrir en Claude" }).isVisible(), "elegir otra no la abre, y borra el aviso de la anterior");
+await caja(otro, "pagina").getByRole("button", { name: "Claude", exact: true }).click(); vale(await caja(otro, "pagina").locator(".estado-pedido").innerText() === "" && await caja(otro, "pagina").getByRole("button", { name: "Abrir en Claude" }).isVisible(), "elegir otra borra el aviso de la anterior"); vale((await otro.evaluate(() => window.abierto))[0].startsWith("https://gemini"), "y no la abre");
+await cuadro.getByRole("button", { name: "Cerrar" }).click(); await ir(otro, "finanzas"); await crearEn(otro, "finanzas"); vale(await caja(otro, "finanzas").getByRole("button", { name: "Abrir en Gemini" }).isVisible(), "en otra página parte con la última que abriste"); await caja(otro, "finanzas").getByRole("button", { name: "Cerrar" }).click();
+await otro.evaluate((c) => { location.hash = "#pagina:" + c; }, PIEZA); await otro.waitForTimeout(900); await crearEn(otro, "pagina"); await caja(otro, "pagina").getByRole("button", { name: "Claude", exact: true }).click();
+{ await otro.evaluate(() => { window.escribe = navigator.clipboard.writeText; navigator.clipboard.writeText = () => Promise.reject(new Error("no")); }); const copia = cuadro.getByRole("button", { name: "Copiar pedido" });
+  await copia.click(); await espera(() => cuadro.locator("pre").isVisible(), "si no se puede copiar, el pedido queda a la vista"); await otro.evaluate(() => { navigator.clipboard.writeText = window.escribe; });
+  await copia.click(); await espera(async () => !await cuadro.locator("details").isVisible(), "y al copiar bien se va"); }
 await caja(otro, "pagina").locator("textarea").fill(""); await otro.waitForTimeout(500); await cuadro.screenshot({ path: "/fotos/cuadro-claro.png" });
 for (const [k, v] of [["tema", "oscuro"], ["estilo", "libreta"]]) { const era = await otro.evaluate(([k, v]) => { const d = document.documentElement.dataset, x = d[k]; d[k] = v; return x; }, [k, v]); await otro.waitForTimeout(500); await cuadro.screenshot({ path: `/fotos/cuadro-${v}.png` }); await otro.evaluate(([k, x]) => { if (x == null) delete document.documentElement.dataset[k]; else document.documentElement.dataset[k] = x; }, [k, era]); }
 const s21 = await entrar(BETO, PIEZA, { celular: true }); await s21.setViewportSize({ width: 360, height: 800 });
@@ -260,6 +265,7 @@ const g = caja(s21, "pagina").getByRole("button", { name: "Gemini", exact: true 
 console.log("  al abrir:", JSON.stringify(await g.evaluate((b) => ({ y: Math.round(b.getBoundingClientRect().top), alto: innerHeight }))));
 await caja(s21, "pagina").locator("textarea").fill("Mis viajes, con lo que falta pagar"); await g.evaluate((b) => b.scrollIntoView({ block: "center" })); await s21.waitForTimeout(600);
 vale(await seToca(g) && await seToca(caja(s21, "pagina").getByRole("button", { name: "Claude", exact: true })) && await s21.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "en un celular de 360 caben y se tocan");
+for (const x of ["Abrir en Claude", "Copiar pedido"]) vale(await seToca(caja(s21, "pagina").getByRole("button", { name: x, exact: true })), `y «${x}» también`);
 await s21.screenshot({ path: "/fotos/abrir-ia-s21.png" }); await s21.close();
 await caja(otro, "pagina").locator("textarea").fill(""); await caja(otro, "pagina").getByRole("button", { name: "Abrir en Claude", exact: true }).click();
 vale((await caja(otro, "pagina").locator(".estado-pedido").innerText()).includes("Escribe primero"), "vacío, tampoco abre la IA");

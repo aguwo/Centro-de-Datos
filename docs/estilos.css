@@ -4341,7 +4341,7 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .ias-pedido button { min-height: var(--alto-control); color: var(--suave); }
 .ias-pedido button[aria-pressed="true"] { color: var(--texto); }
 .cuadro-pedido :is(.pista, .estado-pedido) { font-size: var(--letra-s); line-height: 1.5; }
-.estado-pedido a { color: var(--acento); }
+.estado-pedido :is(a, .enlace) { margin-inline-end: var(--espacio-2); color: var(--acento); font-weight: 500; }
 .ejemplos-pedido { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .ejemplos-pedido button { border-color: color-mix(in srgb, var(--texto) 16%, transparent); border-radius: var(--pildora); color: var(--suave); font-size: var(--letra-s); font-weight: 400; text-align: start; }
 @media (hover: hover) { :is(.ejemplos-pedido button, .barra-pedido > button:not(.principal), .cuadro-pedido .cerrar):hover { background: var(--resalte); color: var(--texto); } }
