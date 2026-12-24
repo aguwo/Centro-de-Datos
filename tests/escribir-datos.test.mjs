@@ -1,7 +1,7 @@
 // Paso 337: el cuadro para escribirles a las sesiones.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { puedeEscribir, ordenNueva, partirOrdenes, queHaceElBoton, CALMA } from "../docs/js/escribir-datos.js";
+import { puedeEscribir, ordenNueva, partirOrdenes, queHaceElBoton, CALMA, tipoDeEnvio } from "../docs/js/escribir-datos.js";
 
 test("solo se ofrece si el servidor confirmó hace poco", () => {
   const ahora = Date.parse("2026-12-24T12:00:00Z");
@@ -37,4 +37,10 @@ test("un solo botón: envía con texto, detiene vacío, y recién enviado o con 
   assert.equal(b({ enviado: 100_000 - CALMA + 1 }), "nada");
   assert.equal(b({ enviado: 100_000 - CALMA }), "detener");
   assert.equal(b({ pregunta: { clave: "t1" } }), "nada");
+});
+
+test("mientras trabaja pregunta al margen, salvo que lleve archivos", () => {
+  assert.equal(tipoDeEnvio({ trabajando: true }), "margen");
+  assert.equal(tipoDeEnvio({ trabajando: true, adjuntos: ["x"] }), "mensaje");
+  assert.equal(tipoDeEnvio({ trabajando: false }), "mensaje");
 });

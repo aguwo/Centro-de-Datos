@@ -771,11 +771,11 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .chat-escribir .enviar { display: grid; place-items: center; flex: none; width: 34px; height: 34px; padding: 0; border-radius: 50%; transition: opacity var(--rapido), transform var(--rapido); }
 .chat-escribir .enviar .icono { width: 18px; height: 18px; transform: rotate(-90deg); }
 /* Paso 286: voz en vivo (voz-panel.js). El micrófono junto a «Enviar»; al hablar, el panel reemplaza a donde escribes. */
-.chat-escribir :is(.voz-boton, .escribir-mas) { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; border: 0; border-radius: 50%; color: var(--suave); }
+.chat-escribir .voz-boton { display: grid; place-items: center; flex: none; width: 34px; height: 34px; min-height: 0; padding: 0; border: 0; border-radius: 50%; color: var(--suave); }
 .chat-escribir .voz-boton[hidden] { display: none; }
 .chat-escribir .voz-boton .icono { width: 20px; height: 20px; }
-@media (hover: hover) { .chat-escribir :is(.voz-boton, .escribir-mas):hover { color: var(--acento); background: color-mix(in srgb, var(--acento) 16%, transparent); } }
-@media (pointer: coarse) { .chat-escribir :is(.enviar, .voz-boton, .escribir-mas) { width: 44px; height: 44px; } .chat-escribir textarea { padding: 11px 0; } }
+@media (hover: hover) { .chat-escribir .voz-boton:hover { color: var(--acento); background: color-mix(in srgb, var(--acento) 16%, transparent); } }
+@media (pointer: coarse) { .chat-escribir :is(.enviar, .voz-boton) { width: 44px; height: 44px; } .chat-escribir textarea { padding: 11px 0; } }
 #martita.en-voz :is(.chat-escribir, .chat-bajar) { display: none; }
 .chat-voz { flex: none; display: flex; flex-direction: column; gap: 8px; max-height: 60%; overflow-y: auto; margin: 0 12px 12px; padding: 12px; border-radius: var(--radio-l);
   border: 1px solid var(--linea); background: color-mix(in srgb, var(--texto) 5%, transparent); animation: chat-llega var(--pausado) ease both; }
@@ -4668,22 +4668,21 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 /* Paso 337: escribirle a una sesión desde el gestor de planes. */
 .escribir { flex: none; display: flex; flex-direction: column; gap: var(--espacio-3); max-height: 60%; padding: 0 var(--espacio-5) var(--espacio-4); font-size: var(--letra-m); overflow-wrap: anywhere; }
 .escribir[hidden], .escribir [hidden], .escribir-arriba:empty { display: none; }
-/* Paso 340: la barra es la misma del chat con Martita (.chat-escribir): «⋯» va donde ella tiene el micrófono. Un cambio de medida se hace allá, para las dos. */
+/* Paso 340: la barra es la misma del chat con Martita (.chat-escribir). Un cambio de medida se hace allá, para las dos. */
 #martita.gestor .escribir .chat-escribir { margin: 0; }
 #martita.en-voz .escribir .chat-escribir { display: flex; }
-.escribir-mas .d-puntos { width: 20px; height: 20px; stroke-width: 2.6; }
 .escribir .enviar:not(.principal) { border: 0; background: var(--linea); color: var(--texto); }
 .escribir .d-detener { width: 18px; height: 18px; fill: currentColor; }
-.menu-contextual small { display: block; color: var(--suave); font-size: var(--letra-s); }
 .escribir-arriba { display: flex; flex-direction: column; gap: var(--espacio-2); min-height: 0; overflow-y: auto; }
 .escribir-arriba ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--espacio-1); }
 .escribir-arriba li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-2); color: var(--suave); font-size: var(--letra-s); }
 .escribir-margen p { width: 100%; margin: 0; white-space: pre-wrap; color: var(--texto); }
 .escribir-pregunta { display: flex; flex-direction: column; gap: var(--espacio-2); }
+.escribir-pregunta > div { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-2); }
 .escribir-pregunta fieldset { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: var(--espacio-1); }
 .escribir-pregunta legend { padding: 0 0 var(--espacio-1); font-weight: 600; }
 .escribir-opcion { display: flex; flex-direction: column; align-items: flex-start; text-align: left; border-color: var(--linea); }
-.escribir-opcion small, .escribir-pregunta > small { color: var(--suave); font-size: var(--letra-s); }
+.escribir-opcion small, .escribir-pregunta small { color: var(--suave); font-size: var(--letra-s); }
 .escribir-opcion[aria-pressed="true"] { border-color: var(--acento-fondo); background: color-mix(in srgb, var(--acento) 8%, transparent); }
 @media (max-width: 700px) { .escribir textarea { font-size: var(--letra-l); } }
 
@@ -4719,3 +4718,4 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 .adj-abrir b { max-width: 100%; overflow-wrap: anywhere; font-weight: 600; }
 .escribir .chat-escribir .adj-mas { width: 34px; height: 34px; min-height: 0; border: 0; border-radius: 50%; background: none; align-self: flex-end; }
 .escribir .chat-escribir:has(.adj-mas:not([hidden])) { padding-left: 6px; }
+@media (pointer: coarse) { .escribir .chat-escribir .adj-mas { width: 44px; height: 44px; } }

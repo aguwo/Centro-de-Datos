@@ -16,14 +16,14 @@ Pasos 242 a 340, desde el 8 de diciembre de 2026.
 
 ### v0.13.99 · 24 de diciembre de 2026 · Archivos y @ en el gestor de planes
 
-- Puedes subir, arrastrar o pegar archivos e imágenes al escribirle a una sesión, o dejarlos en la pestaña **Archivos** del plan para todas sus sesiones.
+- Puedes subir, arrastrar o pegar archivos e imágenes al escribirle a una sesión, o dejarlos en la pestaña **Archivos** del plan para todas sus sesiones. Si la sesión está trabajando, un mensaje con archivos queda en cola.
 - Con **@** se mencionan notas y tareas (también al hablarle a Martita).
 - En Archivos aparece también lo que cada sesión deje para mostrarte. Hace falta el SQL 0055, `estado-servidor` reiniciado y lo del repo Servidor instalado.
 
 ### v0.13.98 · 24 de diciembre de 2026 · Escribirle a una sesión, en una sola línea
 
-- El cuadro para escribirle a una sesión es ahora la misma barra del chat con Martita: una línea que crece y un solo botón, que envía si escribiste algo y detiene si está vacío y la sesión trabaja. «Preguntar al margen» y «Seguir en una copia» pasan a «⋯», con su explicación.
-- Sin el selector «Lo lee al terminar / ahora»: los mensajes siempre quedan en cola y los lee al terminar lo que está haciendo. Sin SQL.
+- El cuadro para escribirle a una sesión es ahora la misma barra del chat con Martita: una línea que crece y un solo botón, que envía si escribiste algo y detiene si está vacío y la sesión trabaja.
+- Mientras la sesión trabaja, lo que escribes es una pregunta al margen (no la desvía); si está quieta, es un mensaje para seguir. Para corregirla, primero se detiene. Sin «Lo lee al terminar / ahora» ni «Seguir en una copia». Sin SQL.
 
 ### v0.13.95 · 24 de diciembre de 2026 · Escribirles a tus sesiones desde la web
 

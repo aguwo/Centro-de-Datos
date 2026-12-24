@@ -1,12 +1,11 @@
 // Paso 337: el cuadro para escribirle a una sesión de Claude Code (SQL 0054): responder lo que pregunta, dejar un mensaje
-// en cola o corregirla, detenerla, preguntar al margen y seguir en una copia. Lo entrega el servidor
+// en cola o detenerla o preguntar al margen. Lo entrega el servidor
 // (estado-servidor/ordenes.mjs) solo a encargos ya aprobados. Sin el SQL o sin servidor, no aparece nada.
 // Todo el texto de afuera va con textContent.
 import { db, el, avisar, avisarError } from "./base.js";
 import { dibujo } from "./avance.js";
 import { icono } from "./dibujos.js";
-import { menuEn } from "./menu.js";
-import { puedeEscribir, ordenNueva, partirOrdenes, queHaceElBoton, CALMA } from "./escribir-datos.js";
+import { puedeEscribir, ordenNueva, partirOrdenes, queHaceElBoton, tipoDeEnvio, CALMA } from "./escribir-datos.js";
 import { adjuntosDeMensaje, conMenciones, hayArchivos, mirarSiHay, borrarAdjunto } from "./adjuntos.js";
 
 const CADA = 3000;
@@ -19,11 +18,10 @@ export function olvidarEscribir() {
   C.clear();
 }
 
-// El nodo del cuadro de esa sesión. `alCopiar(texto)`: la copia es un encargo nuevo, así que se pide en el chat de Martita.
-export function cuadroDeEscribir(sesion, alCopiar) {
+// El nodo del cuadro de esa sesión.
+export function cuadroDeEscribir(sesion) {
   let v = C.get(sesion);
   if (!v) C.set(sesion, (v = armar(sesion)));
-  v.alCopiar = alCopiar;
   if (!reloj) reloj = setInterval(() => { if (!document.hidden) for (const x of C.values()) if (x.nodo.isConnected) leer(x); }, CADA);
   if (!v.leida || !v.nodo.isConnected) leer(v);
   return v.nodo;
@@ -41,12 +39,12 @@ function armar(sesion) {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); enviar(v); }
   });
   v.texto.addEventListener("input", () => ajustar(v));
-  v.mas = el("button", { type: "button", className: "escribir-mas", ariaLabel: "Más opciones", ariaHasPopup: "menu", title: "Más opciones", onclick: (e) => opciones(v, e) }, dibujo("puntos"));
   v.boton = el("button", { type: "button", className: "principal enviar", onclick: () => (v.detiene ? mandar(v, "detener") : enviar(v)) });
   v.nodo = el("div", { className: "escribir", hidden: true }, v.arriba);
   v.adj = adjuntosDeMensaje(v.texto, v.nodo, () => ajustar(v, false));
   v.adj.boton.hidden = !hayArchivos();
-  v.nodo.append(v.adj.fichas, el("div", { className: "chat-escribir" }, v.adj.boton, v.texto, v.mas, v.boton));
+  v.nota = el("small", { className: "adj-nota", textContent: "Con archivos va como mensaje: lo lee al terminar.", hidden: true });
+  v.nodo.append(v.adj.fichas, v.nota, el("div", { className: "chat-escribir" }, v.adj.boton, v.texto, v.boton));
   return v;
 }
 
@@ -59,20 +57,12 @@ function ajustar(v, crecer = true) {
     v.texto.style.height = alto ? Math.min(alto, 168) + "px" : "";
   }
   v.boton.disabled = hace === "nada";
+  v.nota.hidden = !(v.fila?.trabajando && !v.fila.pregunta && v.adj.hay());
   if (v.detiene === detiene) return;
   v.detiene = detiene;
   v.boton.classList.toggle("principal", !detiene); // detener va en gris: que no se confunda con enviar
   v.boton.ariaLabel = v.boton.title = detiene ? "Detener" : "Enviar";
   v.boton.replaceChildren(detiene ? dibujo("detener") : icono("flecha"));
-}
-function opciones(v, e) {
-  const texto = v.texto.value.trim();
-  menuEn(e, [
-    { texto: "Preguntar al margen", detalle: "Responde sin desviarse de lo que hace", hacer: () => (texto ? mandar(v, "margen", { texto }, true) : v.texto.focus()) },
-    { texto: "Seguir en una copia", detalle: "Una sesión nueva con lo hablado aquí", hacer: () => v.alCopiar(texto) },
-    v.fila?.trabajando && !v.detiene && "-",
-    v.fila?.trabajando && !v.detiene && { texto: "Detener", hacer: () => mandar(v, "detener") },
-  ], v.mas);
 }
 
 async function leer(v) {
@@ -111,7 +101,8 @@ function enviar(v) {
   if (v.fila?.pregunta && v.adj.hay()) return avisar("Los archivos no van en una respuesta: contesta primero y mándalos después.");
   if (v.fila?.pregunta) return mandar(v, "responder", { respuestas: texto.trim() ? v.fila.pregunta.preguntas.map(() => texto.trim()) : [] }, true);
   if (v.adj.subiendo()) return avisar("Espera a que termine de subir el archivo.");
-  return mandar(v, "mensaje", { texto, adjuntos: v.adj.ids() }, true);
+  const adjuntos = v.adj.ids();
+  return mandar(v, tipoDeEnvio({ trabajando: v.fila?.trabajando, adjuntos }), { texto, adjuntos }, true);
 }
 const borrar = async (v, o, si) => {
   let q = db.from("conversacion_ordenes").delete().eq("id", o.id);
@@ -137,15 +128,15 @@ function pregunta(v, p) {
     };
     return b;
   }))), directa ? "" : el("button", { type: "button", className: "principal", textContent: "Responder", onclick: responder }),
-  el("small", { textContent: "O escribe otra respuesta abajo." }));
+  el("div", {}, el("small", { textContent: "O escribe otra respuesta abajo." }), pastilla("Detener", () => mandar(v, "detener"))));
 }
 
 function pintar(v) {
   const si = puedeEscribir(v.fila);
   v.nodo.hidden = !si;
   if (!si) return;
-  const { pregunta: p } = v.fila;
-  v.texto.placeholder = p ? "Otra respuesta…" : "Escríbele a la sesión…";
+  const { trabajando, pregunta: p } = v.fila;
+  v.texto.placeholder = p ? "Otra respuesta…" : trabajando ? "Pregúntale al margen…" : "Escríbele a la sesión…";
   ajustar(v, !v.texto.style.height); // al refrescar no se mueve lo que escribes
   const partes = partirOrdenes(v.ordenes), firma = JSON.stringify([p, partes]);
   if (v.firma === firma) return;
