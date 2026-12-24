@@ -679,7 +679,7 @@ button.gestor-esconder { display: none; }
 .gestor-detalle :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
 .gestor-detalle :is(p, h4) { margin: 0; }
 .gestor-detalle small { display: block; color: var(--suave); font-size: var(--letra-s); }
-dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); }
+dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); background: var(--fondo); }
 .gestor-dialogo :is(input, select) { width: 100%; margin-bottom: var(--espacio-3); }
 .gestor-resultados { list-style: none; margin: 0 0 var(--espacio-3); padding: 0; max-height: 50vh; overflow-y: auto; }
 .gestor-resultados button { display: flex; justify-content: space-between; gap: var(--espacio-3); width: 100%; border: 0; text-align: left; }
