@@ -343,6 +343,13 @@ for (const [n, p] of Object.entries({ ana, cel, beto, sin, tel, solo51 })) vale(
 // ---------- 13. La galería de bloques listos (paso 343) ----------
 console.log("La galería");
 for (const [clase, valor] of [["gasto", 12500], ["gasto", 4300], ["ingreso", 90000]]) await rest(ANA, "registros", { method: "POST", body: JSON.stringify({ owner_id: ANA, clase, valor, titulo: clase, fecha: new Date().toISOString() }) });
+const DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"], mas = (n) => new Date(Date.parse(new Date().toLocaleDateString("sv-SE", { timeZone: "America/Santiago" }) + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const nombreDia = (n) => DIAS[(new Date(mas(n) + "T12:00:00Z").getUTCDay() + 6) % 7];
+const nuevo = async (clave, titulo, fecha, props) => rest(ANA, "nodos", { method: "POST", body: JSON.stringify({ owner_id: ANA, tipo_id: (await rest(ANA, `tipos?select=id&clave=eq.${clave}&owner_id=is.null`))[0].id, titulo, fecha, props, padre_id: CASA, ...(clave === "tarea" && { estado: "Por hacer" }) }) });
+await nuevo("tarea", "Sacar la basura", mas(0) + "T00:00:00Z", { repeticion: "Semanal" });
+await nuevo("evento", "Clase de yoga", mas(-13) + "T00:00:00Z", { repite: "Cada semana", excepto: mas(1) });
+await nuevo("habito", "Tomar agua", null, { veces: 2 });
+await nuevo("habito", "Gimnasio", null, { dias: nombreDia(2) });
 const gal = await entrar(ANA, CASA), galCel = await entrar(ANA, CASA, { celular: true });
 const abrirGal = async (p, a) => { await (await menuDePagina(p, a)).getByText("Elegir de la galería", { exact: true }).click(); return p.locator("dialog.dialogo-forma"); };
 const mias = async () => rest(ANA, "bloques?select=id,nombre,pagina_id,archivado&nombre=like.Tareas de la semana*&archivado=is.false");
@@ -372,7 +379,14 @@ dlg = await abrirGal(gal, "hoy");
 await dlg.locator("[data-id=lo-que-viene]").click();
 await dlg.getByRole("button", { name: "Agregar a la página" }).click();
 await espera(async () => (await gal.locator("#hoy .programado", { hasText: "Lo que viene" }).count()) === 1, "en una página fija también queda puesta");
+const leeBloque = async (d, p, nombre) => { await d.locator(".opcion-forma", { has: p.locator("b", { hasText: nombre }) }).click(); await p.waitForTimeout(1800); return (await d.locator(".previa-forma iframe").contentFrame().locator("body").innerText({ timeout: 3000 })).replace(/\s+/g, " "); };
+dlg = await abrirGal(gal, "hoy");
+const t1 = await leeBloque(dlg, gal, "Tareas de la semana"); vale(/Hoy.*Sacar la basura/.test(t1) && !t1.includes("Atrasadas"), "la de hoy sale en Hoy: " + t1); await gal.screenshot({ path: "/fotos/datos-tareas.png" });
+const t2 = await leeBloque(dlg, gal, "Lo que viene"); vale(/8 días Clase de yoga/.test(t2), "el evento semanal salta la excepción: " + t2);
+const t3 = await leeBloque(dlg, gal, "Rachas de hábitos"); vale(t3.includes("Marcar 0/2") && t3.includes("Hoy no toca"), "veces y días: " + t3); await gal.screenshot({ path: "/fotos/datos-rachas.png" });
+await dlg.getByRole("button", { name: "Cancelar" }).click();
+await galCel.setViewportSize({ width: 360, height: 740 });
 dlg = await abrirGal(galCel, "pagina").catch(() => null);
-if (dlg) { await galCel.waitForTimeout(1500); await galCel.screenshot({ path: "/fotos/galeria-celular.png" }); vale(await galCel.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "en el celular no se desborda"); }
+if (dlg) { await leeBloque(dlg, galCel, "Tareas de la semana"); await galCel.screenshot({ path: "/fotos/galeria-celular.png" }); vale(await galCel.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "en el celular no se desborda"); }
 for (const [n, p] of Object.entries({ gal, galCel })) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
 const [bien, mal] = resultado(); console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); await iphone.close(); process.exit(mal ? 1 : 0);

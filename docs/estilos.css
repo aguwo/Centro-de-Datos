@@ -3042,6 +3042,7 @@ dialog.flotante.dialogo-forma { width: min(880px, calc(100vw - 24px)); }
 .lista-galeria { grid-template-columns: minmax(0, 1fr); align-content: start; }
 .lado-galeria { display: grid; align-content: start; gap: var(--espacio-2); min-width: 0; }
 .ir-galeria { justify-self: start; }
+.lado-galeria .previa-forma > .grupo-carpeta { pointer-events: auto; }
 @media (max-width: 700px) {
   .galeria-nueva { grid-template-columns: minmax(0, 1fr); }
   .opciones-forma { grid-template-columns: minmax(0, 1fr); }
