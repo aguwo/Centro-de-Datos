@@ -19,7 +19,7 @@ export const CLAVES = ["encargado", "encargo_listo", "encargo_fallo", "reintento
 const SIN_NOTICIAS = 80 * 60e3; // el servidor lo corta a la hora y Martita se rinde a los 75 min: pasado esto, nadie va a avisar
 export const ESTADOS = {
   espera: { nombre: "Espera tu «sí»", tono: "aviso" },
-  curso: { nombre: "En curso", tono: "acento" },
+  curso: { nombre: "Trabajando", tono: "acento" },
   listo: { nombre: "Terminado", tono: "bien" },
   fallo: { nombre: "No pudo", tono: "alerta" },
   perdido: { nombre: "Sin noticias", tono: "alerta" },
@@ -179,10 +179,10 @@ export function cuando(iso, ahora = Date.now()) {
   return diaYHora(iso, ahora);
 }
 function diaYHora(iso, ahora = Date.now()) {
-  const d = new Date(iso), hora = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+  const d = new Date(iso), hora = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
   return d.toDateString() === new Date(ahora).toDateString() ? hora : `${d.toLocaleDateString("es-CL", { day: "numeric", month: "short" })}, ${hora}`;
 }
 export function tituloDe(lista) {
   const espera = lista.some((e) => e.estado === "espera"), curso = lista.filter((e) => e.estado === "curso").length;
-  return ["Encargos", espera && "1 espera tu «sí»", curso && `${curso} en curso`].filter(Boolean).join(" · ");
+  return ["Encargos", espera && "1 espera tu «sí»", curso && `${curso} trabajando`].filter(Boolean).join(" · ");
 }

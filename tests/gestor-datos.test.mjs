@@ -33,3 +33,21 @@ test("anotar en una sección no toca lo demás", () => {
   assert.equal(sumarEnSeccion("## Avance\n- uno\n\n## Otra\nx", "Avance", "- dos"), "## Avance\n- uno\n- dos\n\n## Otra\nx");
   assert.equal(sumarEnSeccion("texto", "Avance", "- dos"), "texto\n\n## Avance\n- dos");
 });
+
+test("paso 336: el área va aparte del título y los códigos de un plan no se muestran", async () => {
+  const { partesDeSesion } = await import("../docs/js/gestor-datos.js");
+  assert.deepEqual(partesDeSesion("voz.que-un-si", "Voz - que un sí mande"), { area: "Voz", tema: "Que un sí mande" });
+  assert.deepEqual(partesDeSesion("web.menu", "Menú nuevo"), { area: "Web", tema: "Menú nuevo" });
+  assert.deepEqual(partesDeSesion("plan-ec9ef846.paso-3", "Guardar conversaciones"), { area: "", tema: "Guardar conversaciones" });
+  assert.deepEqual(partesDeSesion("11111111-1111-1111-1111-111111111111", "Sin nombre"), { area: "", tema: "Sin nombre" });
+});
+
+test("paso 336: el estado de un plan con los nombres de siempre", async () => {
+  const { estadoVisibleDePlan } = await import("../docs/js/estados.js");
+  const va = (estado, x = {}) => ({ estado, pasos: ["listo", "falta"], comenzar: null, ...x });
+  assert.equal(estadoVisibleDePlan(va("espera", { comenzar: { numero: 2 } })), "sigue");
+  assert.equal(estadoVisibleDePlan(va("espera")), "quieto");
+  assert.equal(estadoVisibleDePlan(va("ejecutando")), "curso");
+  assert.equal(estadoVisibleDePlan(va("toca", { pasos: ["fallo"] })), "fallo");
+  assert.equal(estadoVisibleDePlan(null), null);
+});

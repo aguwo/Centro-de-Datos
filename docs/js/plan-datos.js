@@ -73,6 +73,14 @@ export function leerPlan(contenido) {
   return plan;
 }
 
+// Paso 336: un paso puede traer su título corto y el detalle: «Título corto. Detalle: lo demás». Sin la palabra «Detalle:»
+// es un paso de siempre y se muestra entero: nunca se corta ni se inventa un título. Solo para mostrar; el texto del paso no
+// cambia (con él se reconoce en la nota, en su tarea y en sus encargos).
+export function partirPaso(texto) {
+  const t = String(texto ?? "").trim(), m = /^(.{2,80}?)\s*[.—–]\s*Detalle:\s*(\S.*)$/s.exec(t);
+  return m ? { titulo: m[1].replace(/[.:\s—–-]+$/, ""), detalle: m[2].charAt(0).toUpperCase() + m[2].slice(1) } : { titulo: t, detalle: "" };
+}
+
 export const PLAN_VACIO = Object.freeze({ idea: "", ideas: [], pasos: [] });
 
 // Lo que cambió entre dos lecturas: las claves de las ideas nuevas o distintas, de los pasos nuevos y si cambió la idea.

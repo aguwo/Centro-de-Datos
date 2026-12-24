@@ -19,6 +19,10 @@ Pasos 242 a 337, desde el 8 de diciembre de 2026.
 - En el gestor de planes se les puede escribir a las sesiones: responder sus preguntas, dejar un mensaje en cola o mandarlo ahora, detenerlas, preguntar al margen y seguir en una copia.
 - Solo a encargos ya aprobados y solo tú desde la web (no una IA conectada). Hace falta el SQL 0054, `estado-servidor` reiniciado y lo del repo Servidor instalado.
 
+### v0.13.94 · 24 de diciembre de 2026 · El gestor de planes se entiende de un vistazo
+
+- Ahora el paso que está trabajando se ve de un vistazo, cada estado tiene un solo nombre y un dibujo, lo que te espera va arriba con «Reintentar» y «Descartar», y puedes agrandar o achicar el chat. «Foco» se llama «Por decidir». Sin SQL.
+
 ### v0.13.93 · 24 de diciembre de 2026 · Las conversaciones de tus sesiones, para leerlas y buscar en ellas
 
 - El gestor de planes muestra la **conversación** de cada sesión: lo que le pediste, lo que respondió y, resumido en una línea que se abre, lo que hizo.

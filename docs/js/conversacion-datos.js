@@ -19,6 +19,13 @@ export const sueltaDe = (c) => ({ clave: claveDeConversacion(c), suelta: true, t
 // «claude-sonnet-5-6» y «sonnet» se dicen «Sonnet».
 export const nombreDeModelo = (m) => { const t = String(m ?? "").replace(/^claude-/, "").split("-")[0]; return t && t[0].toUpperCase() + t.slice(1); };
 
+// En qué va, en pocas palabras: la última acción o, si solo habló Claude, el comienzo de lo que dijo.
+export function diceDe({ quien, texto, hizo }) {
+  const t = String(hizo?.at(-1) ?? (quien === "yo" ? "" : texto) ?? "").replace(/[*`#]+/g, "").replace(/\s+/g, " ").trim();
+  const corto = t.length > 80 ? `${t.slice(0, 80).replace(/\s+\S*$/, "")}…` : t;
+  return /^\p{Lu}\p{Ll}/u.test(corto) ? corto[0].toLowerCase() + corto.slice(1) : corto;
+}
+
 // Junta lo recién leído con lo que había (un mensaje a medias vuelve con el mismo id y lo reemplaza), en orden.
 export function juntarMensajes(antes, nuevos) {
   const van = new Map(antes.map((m) => [`${m.conversacion} ${m.id}`, m]));

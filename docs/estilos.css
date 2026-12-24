@@ -4294,10 +4294,6 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .plan-cuerpo .plan-avance h4 { margin: 0; }
 .plan-avance h5 { margin: 0 0 var(--espacio-2); font-size: var(--letra-m); }
 .plan-avance .avance-aviso { margin-top: var(--espacio-2); font-size: var(--letra-s); color: var(--aviso); }
-.avance-toca { align-self: start; padding: var(--espacio-3) var(--espacio-4); border: 1px solid var(--aviso); border-radius: var(--radio); background: var(--aviso-suave); }
-.avance-toca.avance-comenzar { border-color: var(--acento); background: none; }
-.avance-comenzar p { margin-top: var(--espacio-1); overflow-wrap: anywhere; }
-.plan-cuerpo .plan-avance .avance-comenzar h4 svg { color: var(--acento); }
 .avance-hito { display: block; font-size: var(--letra-s); font-weight: 400; color: var(--suave); }
 .plan-avance { --alto-control: 44px; }
 .avance-boton { min-height: var(--alto-control); margin-top: var(--espacio-2); }
@@ -4312,7 +4308,6 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .plan-cuerpo .avance-cabeza { box-sizing: border-box; width: 100%; line-height: 1.45; font-size: var(--letra-s); font-weight: 600; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--espacio-1) var(--espacio-3); min-height: 3.5rem; padding: var(--espacio-2) var(--espacio-3); border-radius: inherit; }
 .avance-bola { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 2px solid var(--c); border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
 .plan-cuerpo .plan-avance .avance-paso h4 { font-size: var(--letra-m); color: var(--texto); }
-.avance-paso h4 > span { display: block; font-size: var(--letra-s); font-weight: 500; color: var(--suave); }
 .avance-estado { display: inline-flex; align-items: center; gap: 6px; font-size: var(--letra-s); font-weight: 600; color: var(--c); }
 .plan-avance details > summary > .d-baja { color: var(--suave); transition: rotate var(--normal); }
 .plan-avance details[open] > summary .d-baja { rotate: 180deg; }
@@ -4363,16 +4358,6 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 
 /* Paso 332: el gestor como el boceto. Los pasos en una sola lista, «Te toca» arriba y los lados con su buscador. */
 .plan-avance { display: grid; gap: var(--espacio-4); max-width: 65rem; margin-inline: auto; }
-.avance-toca { padding: var(--espacio-1) 0 2px; border: 1px solid color-mix(in srgb, var(--aviso) 55%, transparent); border-radius: var(--radio); background: var(--aviso-suave); }
-.avance-toca.avance-comenzar { border-color: var(--acento); background: none; }
-.plan-cuerpo .plan-avance .avance-toca h4 { margin: 0; padding: var(--espacio-2) var(--espacio-4) var(--espacio-1); font-size: var(--letra-l); color: var(--texto); }
-.avance-toca ul { list-style: none; margin: 0; padding: 0; }
-.avance-toca li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--espacio-1) var(--espacio-3); align-items: center; padding: var(--espacio-3) var(--espacio-4); border-top: 1px solid var(--linea); }
-.avance-toca li p { margin: 0; font-size: var(--letra-s); color: var(--suave); }
-.avance-toca .avance-boton { margin: 0; }
-.plan-avance .avance-toca .avance-todo { position: static; }
-.plan-avance .avance-toca .avance-todo::after { content: none; }
-.plan-avance .avance-toca .avance-todo:focus-visible { outline: 2px solid var(--acento); }
 .avance-pasos { gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--vidrio-fuerte); }
 .avance-paso { border: 0; border-radius: 0; }
 .avance-paso + .avance-paso { border-top: 1px solid var(--linea); }
@@ -4403,8 +4388,6 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
   .avance-cabeza > .avance-estado { grid-area: 2 / 2; }
   .avance-cabeza > .avance-dibujo, .avance-cabeza > span:last-child:not(.avance-estado) { grid-area: 1 / 3; }
   .avance-dentro { padding-left: var(--espacio-3); padding-right: var(--espacio-3); }
-  .avance-toca li { grid-template-columns: minmax(0, 1fr); }
-  .avance-toca .avance-boton { justify-self: start; }
 }
 /* Paso 334: el gestor de planes y sesiones (gestor.js), el cajón de Martita a pantalla completa. Tres paneles y nada más: planes
    y sesiones, el plan, y la conversación o la sesión. Sin barra arriba: las tres cabeceras quedan a la misma altura. Los paneles
@@ -4543,6 +4526,142 @@ dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); padding: v
 #martita.gestor .plan-editar li + li { border-top: 1px solid var(--linea); }
 #martita.gestor .plan-editar .plan-num { display: grid; place-items: center; width: 30px; height: 30px; border: 1.5px solid var(--borde); border-radius: 50%; font-size: var(--letra-s); font-weight: 600; }
 #martita.gestor .plan-editar li button { border: 0; background: none; color: var(--suave); }
+/* Paso 336: el gestor según el boceto aprobado. El paso activo destacado, un nombre y un dibujo por estado, escalones de luz
+   entre paneles, menos negrita y el panel derecho con ancho propio. */
+.claude-dibujo { width: 16px; height: 16px; flex: none; fill: var(--marca-claude); }
+.tarjeta-linea, .tarjeta-claude svg, .tarjeta-ver .en-el-gestor { display: none; }
+.tarjeta-codigo { display: block; margin-top: var(--espacio-2); color: var(--suave); font-size: var(--letra-xs); overflow-wrap: anywhere; }
+
+.plan-avance :is(.b-sigue, .t-sigue, .t-espera, .t-unir) { --c: var(--aviso); }
+.plan-avance .d-prep { stroke-dasharray: 2.5 3.5; }
+.avance-pasos { overflow: hidden; }
+.avance-paso[hidden] { display: none; }
+.avance-paso h4 > :first-child { display: block; overflow-wrap: anywhere; }
+.avance-paso h4 > small { display: block; margin-top: 2px; font-size: var(--letra-s); font-weight: 400; color: var(--suave); }
+.avance-paso h4 > small[hidden] { display: none; }
+.plan-cuerpo .plan-avance .avance-paso.b-listo h4 { color: var(--suave); }
+.plan-cuerpo .plan-avance .avance-paso.destacado h4 { font-size: var(--letra-l); font-weight: 600; }
+.avance-paso.destacado.b-curso, .avance-paso.destacado.b-sigue { background: color-mix(in srgb, var(--acento) 16%, transparent); }
+.avance-paso.destacado.b-toca { background: var(--aviso-suave); }
+.avance-paso.destacado.b-fallo { background: var(--alerta-suave); }
+.avance-paso.destacado .avance-cabeza { padding-top: var(--espacio-4); }
+.avance-paso .avance-bola { border-color: var(--tenue); color: var(--suave); background: none; font-weight: 500; }
+.avance-paso.b-curso .avance-bola { border-color: var(--acento); background: var(--acento); color: var(--fondo); font-weight: 600; }
+.avance-paso.b-sigue .avance-bola { border-color: var(--acento); color: var(--acento); }
+.avance-paso:is(.b-toca, .b-fallo) .avance-bola { border-color: var(--c); color: var(--c); }
+.avance-paso.b-listo .avance-bola { border-color: transparent; }
+.avance-hechos > button.avance-cabeza { grid-template-columns: auto minmax(0, 1fr) 1.15em; border: 0; border-radius: 0; background: none; color: var(--suave); font-weight: 500; text-align: left; }
+.avance-hechos > button[aria-expanded="true"] > .d-baja { rotate: 180deg; }
+.avance-acciones { display: grid; gap: var(--espacio-2); padding: 0 var(--espacio-4) var(--espacio-4) calc(var(--espacio-4) + 42px); }
+.avance-acciones .avance-boton, .avance-acciones .avance-botones a { margin: 0; }
+.avance-acciones .avance-botones { align-items: center; gap: var(--espacio-2); }
+.avance-acciones .avance-motivo { background: none; padding: 0; }
+.avance-acciones .avance-motivo .avance-botones { margin-top: var(--espacio-2); }
+.avance-nota { color: var(--suave); font-size: var(--letra-s); }
+.avance-detalle { max-width: 62ch; margin: 0; color: var(--suave); }
+.plan-item small { display: block; color: var(--suave); }
+a.avance-claude { display: inline-grid; place-items: center; width: var(--alto-control); min-height: var(--alto-control); margin-left: auto; border-radius: var(--radio-s); }
+
+/* Las tres cabeceras, a la misma altura */
+#martita.gestor :is(.gestor-punta, .plan-cabeza) { box-sizing: border-box; min-height: 68px; align-items: center; align-content: center; padding-block: var(--espacio-2); }
+#martita.gestor .plan-cabeza { border-bottom: 1px solid var(--linea); }
+#martita.gestor .plan-titulo h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--letra-xl); }
+#martita.gestor .gestor-punta h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#martita.gestor .plan-titulo p { margin: 0; }
+.plan-pestanas { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+#martita.gestor .plan-pestanas { padding: var(--espacio-3) var(--espacio-5) 0; }
+#martita.gestor .plan-vistas { padding: 0; background: none; }
+#martita.gestor .plan-vistas button { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: var(--alto-control); white-space: nowrap; }
+.plan-vistas i { min-width: 20px; padding-inline: 4px; border-radius: var(--pildora); background: var(--aviso); color: var(--fondo); font-size: var(--letra-xs); font-style: normal; font-weight: 600; text-align: center; }
+#martita.gestor .plan-cuerpo { padding-top: var(--espacio-4); }
+
+/* Escalones de luz entre paneles */
+#martita.gestor .chat-medio > .chat-plan, #martita.gestor .chat-medio > #gestor-dos { background: var(--luz); }
+:root[data-tema="oscuro"] #martita.gestor .chat-medio > .gestor-lado { background: none; }
+:root[data-tema="oscuro"] #martita.gestor .chat-medio > :is(.chat-cuerpo, .gestor-sesion) { background: color-mix(in srgb, var(--texto) 5%, transparent); }
+
+/* El lado: título a todo el ancho, el estado debajo */
+button.gestor-fila { grid-template-columns: minmax(0, 1fr); }
+.gestor-fila > b { display: -webkit-box; grid-area: auto; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; }
+.gestor-fila > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gestor-linea { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--espacio-2); margin-top: 4px; }
+.gestor-linea > small:last-child { margin-left: auto; font-variant-numeric: tabular-nums; }
+.gestor-estado { font-weight: 400; }
+.gestor-estado::before { content: none; }
+.gestor-estado .avance-dibujo { width: 15px; height: 15px; }
+.gestor-estado .d-prep, .gestor-estado .d-hacer { stroke-dasharray: 2.5 3.5; }
+.gestor-lado h4 { margin-top: var(--espacio-4); font-weight: 500; }
+.gestor-lado .plan-tramos i { background: var(--tenue); opacity: .6; }
+.gestor-lado .plan-tramos :is(.tramo-listo, .tramo-curso, .tramo-toca, .tramo-fallo) { opacity: 1; }
+.gestor-lado .plan-tramos .tramo-listo { background: var(--suave); }
+.gestor-lado .plan-tramos .tramo-curso { background: var(--acento); height: 6px; margin-top: -1px; }
+.gestor-lado .plan-tramos .tramo-toca { background: var(--aviso); }
+.gestor-lado .plan-tramos .tramo-fallo { background: var(--alerta); }
+button.gestor-toca { scale: none; display: flex; flex: none; align-items: center; gap: var(--espacio-2); min-height: var(--alto-control); margin-top: var(--espacio-1); padding: 0 var(--espacio-3); border: 0; border-radius: var(--radio-s); background: var(--aviso-suave); color: var(--aviso); font-weight: 500; text-align: left; }
+.gestor-toca span { flex: 1; }
+.gestor-toca small { font-weight: 400; font-size: var(--letra-s); }
+.gestor-toca .avance-dibujo { width: 18px; height: 18px; }
+button.gestor-grupo { display: flex; flex: none; align-items: center; gap: var(--espacio-2); min-height: var(--alto-control); margin-top: var(--espacio-3); padding: 0 var(--espacio-2); border: 0; background: none; color: var(--suave); font-size: var(--letra-s); font-weight: 500; text-align: left; }
+.gestor-grupo[aria-expanded="true"] .avance-dibujo { rotate: 180deg; }
+.gestor-mal > p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; padding-inline: var(--espacio-2); color: var(--suave); font-size: var(--letra-s); }
+.gestor-mal-botones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); padding: var(--espacio-2); }
+#martita.gestor .gestor-mal-botones button { border: 1px solid color-mix(in srgb, var(--texto) 16%, transparent); border-radius: var(--radio-s); background: none; font-size: var(--letra-s); }
+
+/* Barras de desplazamiento discretas */
+#martita.gestor :is(.gestor-rueda, .plan-cuerpo, .chat-mensajes) { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+#martita.gestor :is(.gestor-rueda, .plan-cuerpo, .chat-mensajes):focus-within { scrollbar-color: var(--tenue) transparent; }
+@media (hover: hover) { #martita.gestor :is(.gestor-rueda, .plan-cuerpo, .chat-mensajes):hover { scrollbar-color: var(--tenue) transparent; } }
+
+/* Derecha */
+#martita.gestor .chat-medio { position: relative; grid-template-columns: clamp(220px, 19%, 280px) minmax(0, 1fr) var(--ancho-chat, clamp(300px, 27%, 440px)); }
+#martita.gestor.sin-chat .chat-medio { grid-template-columns: clamp(220px, 19%, 280px) minmax(0, 1fr); }
+#martita.gestor.dos .chat-medio { grid-template-columns: clamp(220px, 19%, 280px) minmax(0, 1fr) minmax(0, 1fr); }
+#martita.gestor .gestor-tira { grid-column: 3; grid-row: 1; justify-self: start; z-index: 3; width: 10px; margin-left: -5px; cursor: col-resize; touch-action: none; }
+#martita.gestor .gestor-tira[hidden] { display: none; }
+.gestor-tira:focus-visible { background: color-mix(in srgb, var(--acento) 55%, transparent); }
+.gestor-punta.gestor-de-sesion { grid-template-columns: auto minmax(0, 1fr) auto; }
+.gestor-de-sesion:not(:has(.gestor-volver)) { grid-template-columns: minmax(0, 1fr) auto; }
+.gestor-de-sesion p { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gestor-de-sesion p button.gestor-enlace { display: inline; }
+.gestor-de-sesion p .gestor-estado { font-size: inherit; }
+.gestor-botones { align-items: center; }
+#gestor-martita p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+a.gestor-icono.avance-claude { margin-left: 0; }
+#martita.gestor .chat-msg.mio .burbuja { background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--texto); }
+#martita.gestor .chat-pie .escuchar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#martita.gestor .chat-pie .repite-hora { display: none; }
+#martita.gestor .tarjeta-linea { display: flex; align-items: center; gap: var(--espacio-2); width: 100%; min-height: var(--alto-control); padding: 0; border: 0; background: none; color: var(--suave); font-size: var(--letra-s); text-align: left; }
+#martita.gestor .tarjeta-linea b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--texto); }
+#martita.gestor .tarjeta-linea .tarjeta-estado { margin-left: auto; white-space: nowrap; }
+#martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta) > :not(.tarjeta-linea) { display: none; }
+#martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta):is([data-estado="fallo"], [data-estado="perdido"]) > p { display: flex; flex-wrap: wrap; }
+#martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta) > .principal { display: inline-flex; align-self: flex-start; }
+#martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta) > :is(.tarjeta-botones:has(.principal), .principal ~ small) { display: flex; flex-wrap: wrap; }
+#martita.gestor .tarjeta-linea .avance-dibujo { width: 15px; height: 15px; }
+#martita.gestor .tarjeta-linea .tarjeta-estado { display: inline-flex; align-items: center; gap: 6px; }
+#martita.gestor .tarjeta-linea .tarjeta-estado:has(svg)::before { content: none; }
+#martita.gestor .tarjeta-linea[aria-expanded="true"] > .d-baja { rotate: 180deg; }
+#martita.gestor .tarjeta-sesion[title="La sesión de Claude Code"] { display: none; }
+#martita.gestor .tarjeta-claude { display: inline-grid; place-items: center; width: var(--alto-control); min-height: var(--alto-control); margin-left: auto; }
+#martita.gestor .tarjeta-claude svg { display: block; }
+#martita.gestor .tarjeta-claude span, #martita.gestor .tarjeta-ver .fuera-del-gestor { display: none; }
+#martita.gestor .tarjeta-ver .en-el-gestor { display: inline; }
+
+@container plan (max-width: 520px) {
+  .avance-acciones { padding-left: var(--espacio-3); padding-right: var(--espacio-3); }
+  .avance-hechos > button.avance-cabeza { grid-template-columns: auto minmax(0, 1fr) 1.15em; }
+  .avance-hechos > button.avance-cabeza > span:nth-child(2) { grid-area: 1 / 2; }
+}
+@media (max-width: 900px) {
+  #martita.gestor .gestor-tira { display: none; }
+  #martita.gestor .chat-medio > :is(.chat-plan, .chat-cuerpo, .gestor-sesion) { background: none; }
+  :root[data-tema="oscuro"] #martita.gestor .chat-medio > :is(.chat-cuerpo, .gestor-sesion) { background: none; }
+  #martita.gestor .plan-pestanas { gap: 0; padding-inline: var(--espacio-4); }
+  #martita.gestor .plan-vistas { width: auto; }
+  #martita.gestor .plan-vistas button { flex: 0 0 auto; padding-inline: var(--espacio-2); }
+  #martita.gestor .plan-editar-abrir span { display: none; }
+  .gestor-lado .gestor-mal-botones button { min-height: var(--alto-control); }
+}
 
 /* Paso 337: escribirle a una sesión desde el gestor de planes. */
 .escribir { flex: none; display: flex; flex-direction: column; gap: var(--espacio-2); max-height: 60%; overflow-y: auto; padding: var(--espacio-3) var(--espacio-4); border-top: 1px solid var(--linea); font-size: var(--letra-m); overflow-wrap: anywhere; }
