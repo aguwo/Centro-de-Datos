@@ -98,6 +98,44 @@ for (const [n, p, a] of [["pc", pc, "hoy"], ["iPhone", tel, "pagina"]].filter((x
   await espera(async () => (await rest(ANA, `nodos?select=estado&titulo=eq.${encodeURIComponent(nombre)}`))[0].estado === "Hecho", "y ahora sí escribe");
   await p.screenshot({ path: `/fotos/5-puesto-${n}.png` }); await cabe(p, "puesto " + n);
   await rest(ANA, "nodos?titulo=eq." + encodeURIComponent(nombre), { method: "PATCH", body: JSON.stringify({ estado: "Por hacer" }) });
+  // 7. «Pedir un cambio» (paso 338): el mismo camino, sobre el bloque que ya está puesto
+  const puestoYa = a === "pagina" ? p.locator("#pagina .cuerpo-pagina > .programado:not(.tarjeta-boceto)", { hasText: "Tareas de la semana" }) : puesto;
+  const como = async () => JSON.stringify([await rest(ANA, "bloques?select=id,version,archivado,pagina_id&order=id"), await rest(ANA, "disposiciones?select=apartado,columnas&order=apartado")]);
+  const pide = async (que) => {
+    await puestoYa.scrollIntoViewIfNeeded(); await puestoYa.hover(); await puestoYa.locator(".mas-bloque").click();
+    await p.locator(".menu-contextual").getByText("Pedir un cambio", { exact: true }).click();
+    await c.locator(".cuadro-pedido textarea").fill(que); await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
+    return esperaPedido("el cambio al bloque puesto le llega a Martita");
+  };
+  const otro = (palabra) => ({ nombre: "Tareas de la semana", para_que: "x", codigo: REAL.replace('" por hacer"', `" ${palabra}"`), permisos: ["leer:nodos:tarea", "cambiar:nodos:tarea"], sitios: [] });
+  const antesDelCambio = await como();
+  m = await pide("di pendientes");
+  const [base] = await buzon(`&conversacion=eq.${m.conversacion}&autor=eq.martita`);
+  vale(base.datos.boceto.base && base.datos.boceto.codigo === REAL && base.datos.boceto.bloque.id === b.id && m.datos.boceto.sobre === base.id, "con el código que tiene puesto como punto de partida");
+  vale(await c.locator(".decidir-boceto").isHidden(), "lo que ya estaba no se ofrece para aprobar");
+  await contesta(m, otro("pendientes")); await muestra(p, a, "pendientes");
+  vale(await como() === antesDelCambio && (await c.locator(".tarjeta-boceto h4").innerText()).includes("Boceto del cambio"), "el boceto del cambio no toca el bloque puesto");
+  await p.screenshot({ path: `/fotos/7-cambio-${n}.png` }); await cabe(p, "cambio " + n);
+  await c.getByRole("button", { name: "Descartar" }).click(); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click(); await espera(() => c.isHidden(), "se descarta");
+  vale(await como() === antesDelCambio, "descartar un cambio deja el bloque como estaba, sin archivarlo");
+  // Aprobar a medias y descartar: vuelve el código de antes
+  m = await pide("di quedan"); await contesta(m, otro("quedan")); await muestra(p, a, "quedan"); await espera(() => c.getByRole("button", { name: "Aprobar" }).isEnabled(), "listo para aprobar");
+  await p.route("**/rpc/permitir_bloque", (r) => r.fulfill({ status: 500, json: { message: "se cortó" } })); await c.getByRole("button", { name: "Aprobar" }).click(); await p.waitForTimeout(1500); await p.unroute("**/rpc/permitir_bloque");
+  await c.getByRole("button", { name: "Descartar" }).click(); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click(); await espera(() => c.isHidden(), "descartado a medias");
+  { const [x] = await rest(ANA, "bloques?select=version,archivado&id=eq." + b.id), [u] = await rest(ANA, `bloque_versiones?bloque_id=eq.${b.id}&version=eq.${x.version}`); vale(!x.archivado && u.codigo === REAL, "a medias: el bloque sigue ahí, con su código de antes"); }
+  // Aprobar
+  const n0 = (await rest(ANA, "bloques?select=id")).length, [{ version: v0 }] = await rest(ANA, "bloques?select=version&id=eq." + b.id), filas = JSON.stringify(await rest(ANA, "disposiciones?select=apartado,columnas&order=apartado"));
+  m = await pide("di faltan"); await contesta(m, otro("faltan")); await muestra(p, a, "faltan"); await espera(() => c.getByRole("button", { name: "Aprobar" }).isEnabled(), "listo");
+  await c.getByRole("button", { name: "Aprobar" }).click(); await espera(() => c.isHidden(), "se aprueba el cambio");
+  { const [x] = await rest(ANA, "bloques?select=version&id=eq." + b.id); vale(x.version === v0 + 1 && (await rest(ANA, "bloques?select=id")).length === n0 && JSON.stringify(await rest(ANA, "disposiciones?select=apartado,columnas&order=apartado")) === filas, "mismo bloque, versión nueva, sin repetirlo ni moverlo"); }
+  await espera(async () => { await releer(p); await puestoYa.scrollIntoViewIfNeeded({ timeout: 1000 }); return (await puestoYa.locator("iframe").contentFrame().locator("body").innerText({ timeout: 1000 })).includes("faltan"); }, "y el bloque puesto ya muestra el cambio");
+  // Si otro lo cambió mientras tanto, no se pisa
+  m = await pide("di otra"); await contesta(m, otro("otra")); await muestra(p, a, "otra"); await espera(() => c.getByRole("button", { name: "Aprobar" }).isEnabled(), "listo");
+  await rest(ANA, "rpc/guardar_bloque", { method: "POST", body: JSON.stringify({ p_bloque: b.id, p_nombre: null, p_para_que: null, p_codigo: REAL, p_manifiesto: null, p_pagina: null }) });
+  await c.getByRole("button", { name: "Aprobar" }).click(); await p.waitForTimeout(1500);
+  { const [x] = await rest(ANA, "bloques?select=version&id=eq." + b.id); vale(x.version === v0 + 2 && await c.locator(".boceto").isVisible(), "si cambió entremedio, no se aprueba encima"); }
+  await p.waitForTimeout(8000); // en el celular el aviso del error tapa los botones hasta que se va
+  await c.getByRole("button", { name: "Descartar" }).click(); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click(); await espera(() => c.isHidden(), "se descarta");
 }
 
 if (beto) {
@@ -162,6 +200,16 @@ console.log("\nOtra cuenta");
 await ir(beto, "hoy"); { const c = lugar(beto, "hoy"); await crearEn(beto, "hoy");
   vale(await c.getByRole("button", { name: "Pedírselo a Martita" }).isHidden() && await c.getByRole("button", { name: "Claude", exact: true }).isVisible() && await c.getByRole("button", { name: "Copiar pedido" }).isVisible(), "Beto abre su IA o copia el pedido");
   vale((await c.locator(".pista").innerText()).includes("Se abre con el pedido copiado"), "y se lo explica"); await beto.screenshot({ path: "/fotos/6-otra-cuenta.png" }); }
+{ await beto.keyboard.press("Escape");
+  const [suyo] = await rest(BETO, "rpc/guardar_bloque", { method: "POST", body: JSON.stringify({ p_bloque: null, p_nombre: "De Beto", p_para_que: "", p_codigo: "centro.dibujar('<p>hola</p>');", p_manifiesto: { permisos: [], sitios: [] }, p_pagina: null }) });
+  await rest(BETO, "disposiciones", { method: "POST", body: JSON.stringify({ apartado: "bloque-en:hoy:" + suyo.id, columnas: [] }) });
+  await releer(beto); const b = beto.locator("#hoy > .franja-bloques .cuerpo-pagina > .programado:not(.tarjeta-boceto)", { hasText: "De Beto" }), c = lugar(beto, "hoy");
+  await b.scrollIntoViewIfNeeded(); await b.hover(); await b.locator(".mas-bloque").click(); await beto.locator(".menu-contextual").getByText("Pedir un cambio", { exact: true }).click();
+  await c.locator(".cuadro-pedido textarea").fill("más grande"); await beto.context().grantPermissions([]);
+  vale((await c.locator(".cuadro-pedido label").innerText()).includes("«De Beto»") && await c.getByRole("button", { name: "Pedírselo a Martita" }).isHidden() && await c.locator(".ejemplos-pedido").isHidden(), "Beto pide un cambio a su bloque con su IA");
+  await c.getByRole("button", { name: "Copiar pedido" }).click(); await espera(async () => (await c.locator(".estado-pedido").innerText()).length > 0, "se copia, o queda a la vista");
+  vale((await c.locator(".cuadro-pedido pre").textContent()).includes(suyo.id), "y el pedido lleva el id del bloque");
+  await beto.screenshot({ path: "/fotos/8-cambio-otra-cuenta.png" }); }
 const intento = await rest(BETO, "martita_mensajes", { method: "POST", body: JSON.stringify({ conversacion: "bloque:hoy:x", canal: "web", autor: "agustin", texto: "hola", estado: "procesando" }) });
 vale(intento?.code === "42501", "y la base no le deja escribirle a Martita " + JSON.stringify(intento));
 vale((await rest(BETO, "martita_mensajes?select=id")).length === 0, "ni ver los bocetos de Ana");

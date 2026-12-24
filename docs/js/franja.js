@@ -131,7 +131,7 @@ export function franja(a) {
     const bloques = secciones.map((s, i) => {
       const id = s.programado, t = tarjetas.get(id) ?? tarjetas.set(id, tarjetaProgramada(id, a.id)).get(id);
       if (!claves.has(id)) claves.set(id, `${a.id}-b${claves.size + 1}`);
-      t.actualizar({ carpeta: null, editando, editar: { texto: "Editar bloques", hacer: empezar } });
+      t.actualizar({ carpeta: null, editando, editar: { texto: "Editar bloques", hacer: empezar }, cambiar: () => crear.cambiar(id) });
       return ponerTarjeta(t, s, i, { clave: claves.get(id), editando, quitar: () => quitar(i) });
     });
     ponerSinMover(cuerpo, bloques.length || !editando ? bloques : [el("p", { className: "vacio entero", textContent: "Sin bloques. Suma uno con «+ Bloque», o «Listo» para dejarla como estaba." })]);

@@ -8,7 +8,7 @@ import { serviciosDe } from "./bloques-servicios.js";
 import { ErrorDelBloque } from "./caja-reglas.js";
 import { escrituras, esLectura } from "./manifiesto.js";
 import { usoDe, listaDeSitios } from "./bloques-panel.js";
-import { bloques } from "./bloques-datos.js";
+import { bloques, versionDe, archivosDe, leerArchivo } from "./bloques-datos.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { TOPES } from "./receta.js";
 import { pedir, cancelar, descartar, aprobar, versionDeBoceto } from "./bocetos.js";
@@ -58,14 +58,25 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
     for (const t of ["touchstart", "touchend"]) abajo.addEventListener(t, (e) => e.stopPropagation(), { passive: true });
 
     // Los sitios de internet que él aceptó. Una versión recibe datos solo si todos los suyos están aquí: pedir uno nuevo vuelve a preguntar.
-    const aceptados = new Set(), conInternet = (m) => m.sitios.length > 0 && m.sitios.every((s) => aceptados.has(s));
+    // En un cambio parte con lo que el bloque ya tenía aceptado, con la regla de la base (guardar_bloque): sirve mientras
+    // no lea ni escriba nada nuevo.
+    const aceptados = new Set();
+    let heredado = null; // los permisos con que se aceptó internet
+    const conInternet = (m) => m.sitios.length > 0 && m.sitios.every((s) => aceptados.has(s)) && (!heredado || m.permisos.every((p) => heredado.has(p)));
+    const suyo = b.bloque?.id, deAntes = (async () => {
+      if (!suyo || !bloques.permisos.get(suyo)?.internet) return;
+      const { manifiesto } = await versionDe(suyo, b.bloque.version);
+      for (const s of manifiesto.sitios) aceptados.add(s);
+      heredado = new Set(manifiesto.permisos);
+    })().catch(() => {}); // sin poder leerlo, se vuelve a preguntar
     const fallidas = new Map(); // versión -> el error que dio al abrirse
     const ultima = () => b.versiones.at(-1);
     const m = motor(dibujo, {
       cual: "boceto:" + b.conversacion, tarjeta, puede: () => !!aLaVista && !quieto && !!bloques.apagados && !bloques.apagados.has("todos"),
       fuente: async () => {
         const de = aLaVista, v = await versionDeBoceto(de);
-        return { de, nombre: v.nombre, codigo: v.codigo, ...serviciosDelBoceto(v.manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: conInternet(v.manifiesto), alIntentar: () => decir(EN_BOCETO) }) };
+        await deAntes;
+        return { de, nombre: v.nombre, codigo: v.codigo, ...(suyo && { archivos: { lista: archivosDe(suyo), leer: (nombre) => leerArchivo(suyo, nombre) } }), ...serviciosDelBoceto(v.manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: conInternet(v.manifiesto), alIntentar: () => decir(EN_BOCETO) }) };
       },
       alMostrar: ({ de }) => { dibujada = de; pintar(); },
       alCaer: (texto, { de }) => {
@@ -104,11 +115,11 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
     // Se aprueba solo lo que ya se vio dibujado y con su lista de permisos puesta.
     const sePuedeAprobar = () => !trabajando(b) && !!aLaVista && dibujada === aLaVista && uso.dataset.version === aLaVista;
     async function poner() {
-      if (puestos >= TOPES.bloques) return avisar(`Una página lleva hasta ${TOPES.bloques} bloques. Quita uno para poner este.`);
+      if (!suyo && puestos >= TOPES.bloques) return avisar(`Una página lleva hasta ${TOPES.bloques} bloques. Quita uno para poner este.`);
       const de = dibujada; // lo que está a la vista ahora, aunque llegue otra mientras tanto
       if (!sePuedeAprobar()) return;
       const { nombre, manifiesto } = await versionDeBoceto(de);
-      if (await aprobar(b, de, pagina, { internet: conInternet(manifiesto) })) { alAprobar(); avisar(`«${nombre}» quedó puesto en «${pagina.nombre}».`); }
+      if (await aprobar(b, de, pagina, { internet: conInternet(manifiesto) })) { alAprobar(); avisar(suyo ? `«${nombre}» quedó cambiado.` : `«${nombre}» quedó puesto en «${pagina.nombre}».`); }
     }
     const reintentar = () => { const u = b.ultimo; return pedir(pagina, u.texto, { boceto: b, ...(u.sobre && { sobre: u.sobre }), ...(u.parte && { parte: u.parte }), ...(u.falla && { falla: u.falla }) }); };
 
@@ -116,12 +127,12 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
       const va = trabajando(b), hay = b.versiones.length > 0, u = b.ultimo, fallo = fallidas.get(ultima()?.id), version = b.versiones.find((v) => v.id === aLaVista);
       caja.classList.toggle("trabajando", va);
       tarjeta.ariaBusy = String(va);
-      titulo.replaceChildren(version?.nombre ?? "Tu bloque", el("small", { textContent: "Boceto" }));
+      titulo.replaceChildren(version?.nombre ?? bloques.todos.get(suyo)?.nombre ?? "Tu bloque", el("small", { textContent: suyo ? "Boceto del cambio" : "Boceto" }));
       espera.hidden = hay; dibujo.hidden = !hay;
       cambios.hidden = !hay; decidir.hidden = !hay;
       for (const x of [mandar, senalar]) x.disabled = va;
       si.disabled = !sePuedeAprobar();
-      if (!hay) espera.replaceChildren(...(va ? [listo ??= cargando("Martita está programando tu bloque…")] : []), el("p", { textContent: `Pediste: «${u.texto}»` }));
+      if (!hay) espera.replaceChildren(...(va ? [listo ??= cargando(suyo ? "Martita está haciendo el cambio…" : "Martita está programando tu bloque…")] : []), el("p", { textContent: `Pediste: «${u.texto}»` }));
       const lineas = [];
       if (sinTomar(b)) lineas.push(el("p", { textContent: "Martita todavía no lo toma. Puede que esté apagada o que falte reiniciarla. Tu pedido queda esperando." }));
       else if (demora(b)) lineas.push(el("p", { textContent: "Está tardando más de lo normal. Puedes cancelarlo y pedirlo de nuevo." }));
@@ -138,6 +149,7 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
       if (estado.dataset.clave !== clave) { estado.dataset.clave = clave; estado.replaceChildren(...lineas, ...(botones.length ? [el("div", { className: "botones-bloque" }, ...botones)] : [])); }
       if (!version) return;
       const de = aLaVista, v = await versionDeBoceto(de).catch(() => null);
+      await deAntes;
       if (!v || de !== aLaVista) return;
       const acepto = conInternet(v.manifiesto);
       if (uso.dataset.de === de + acepto) return;
@@ -145,7 +157,7 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
       const { lee, escribe } = usoDe(v.manifiesto), sitios = v.manifiesto.sitios.length;
       uso.replaceChildren(el("p", { textContent: [lee ? lee + "." : "No lee tus datos.", escribe ? `Al aprobarlo podrá escribir sin preguntar: ${escribe[0].toLowerCase()}${escribe.slice(1)}.` : "No escribe nada.", sitios ? "" : "No usa internet."].filter(Boolean).join(" ") }),
         ...(sitios ? [el("p", { textContent: acepto ? "Recibe datos de internet, solo de aquí:" : "Quiere recibir datos de internet, solo de aquí:" }), listaDeSitios(v.manifiesto),
-          ...(acepto ? [] : [boton("Permitir internet", () => { for (const s of v.manifiesto.sitios) aceptados.add(s); internet.bajarTodos(v.manifiesto.sitios).then(() => m.cambio()); m.reemplazar(); pintar(); })])] : []));
+          ...(acepto ? [] : [boton("Permitir internet", () => { for (const s of v.manifiesto.sitios) aceptados.add(s); heredado = null; internet.bajarTodos(v.manifiesto.sitios).then(() => m.cambio()); m.reemplazar(); pintar(); })])] : []));
       si.disabled = !sePuedeAprobar();
     }
 

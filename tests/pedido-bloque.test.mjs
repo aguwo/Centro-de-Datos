@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { armarPedido, enlaceIA, IAS_PEDIDO, LARGO, LARGO_DIRECCION } from "../docs/js/pedido-bloque.js";
+import { armarPedido, armarCambio, enlaceIA, IAS_PEDIDO, LARGO, LARGO_DIRECCION } from "../docs/js/pedido-bloque.js";
 import { PAGINAS_FIJAS } from "../docs/js/paginas-fijas.js";
 
 test("en una página fija usa pagina, con su clave", () => {
@@ -37,4 +37,9 @@ test("un pedido que no cabe en la dirección se abre sin él, y un emoji cortado
   const [claude] = IAS_PEDIDO;
   assert.deepEqual(enlaceIA(claude, "ñ".repeat(LARGO_DIRECCION)), { url: claude.direccion, escrito: false });
   assert.ok(enlaceIA(claude, armarPedido("a".repeat(LARGO - 1) + "🌱", { nombre: "Hoy", fija: "hoy" })).escrito);
+});
+test("un cambio dice qué bloque, y que no se crea otro", () => {
+  const t = armarCambio("  letra más grande  ", { nombre: "Hoy", fija: "hoy" }, { id: "abc-1", nombre: "Gastos\ndel mes" });
+  assert.ok(t.includes("«Gastos del mes» (id abc-1)") && t.includes('cambiar_bloque y bloque: "abc-1"') && t.includes("\nletra más grande\n"));
+  assert.ok(t.includes('ver_bloques y bloque: "abc-1"') && !t.includes("crear_bloque"));
 });
