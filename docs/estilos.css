@@ -1505,7 +1505,7 @@ h3 > .orden { margin-left: auto; font-weight: 500; }
 /* Las tarjetas de los ramos */
 .barra-apartado { display: flex; flex-wrap: wrap; gap: 8px; }
 .barra-apartado:empty { display: none; }
-.tarjetas-ramos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 16px; }
+.tarjetas-ramos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; }
 .tarjeta-ramo { display: flex; flex-direction: column; padding: 0; overflow: hidden; border-radius: var(--radio); text-align: left; font: inherit; color: inherit;
                 background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--borde-luz), var(--sombra); transition: transform var(--rapido), box-shadow var(--rapido); }
 @media (hover: hover) { .tarjeta-ramo:hover { transform: translateY(-2px); box-shadow: var(--borde-luz), var(--sombra-l); } }
@@ -2638,7 +2638,7 @@ span.flecha-arbol::before { display: none; }
 .tarjeta-carpeta b { font-size: var(--letra-m); line-height: 1.25; }
 .tarjeta-carpeta small { color: var(--suave); font-size: var(--letra-s); }
 @media (hover: hover) { .tarjeta-carpeta:hover { transform: translateY(-2px); box-shadow: var(--sombra); } }
-.archivos { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; align-items: start; }
+.archivos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; align-items: start; }
 .con-lugar { display: grid; gap: 4px; } .con-lugar > small { color: var(--suave); font-size: var(--letra-xs); padding-left: 4px; }
 /* Paso 102: las formas (formas.js). Todas comparten el marco: lo de adelante (un botón o un dibujo) y el botón que abre la ficha.
    --c es el color de su categoría. */

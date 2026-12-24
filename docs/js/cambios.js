@@ -3,6 +3,7 @@
 // github.js. Todo lo de afuera va con textContent.
 import { el, flotante } from "./base.js";
 import { enlacePr } from "./github.js";
+import { cargando } from "./carga.js";
 import { fotosDeSesiones } from "./adjuntos.js";
 import { lineasDeParche, comentarioDeLinea, lineasFijas, parejasDeFotos, TOPE_LINEAS } from "./cambios-datos.js";
 
@@ -35,7 +36,7 @@ async function fotos(caja, sesiones) {
 
 // n: el PR; sesiones: las que trabajaron en él; comentar(texto): lo lleva al cuadro de la sesión.
 export function abrirCambios({ n, sesiones = [], comentar }) {
-  const resumen = el("div", {}), imagenes = el("div", {}), archivos = el("div", {}, el("p", { role: "status", textContent: "Abriendo…" }));
+  const resumen = el("div", {}), imagenes = el("div", {}), archivos = el("div", {}, cargando());
   const d = flotante(`Qué cambió en el PR #${n}`, resumen, imagenes, archivos,
     el("p", {}, el("a", { href: enlacePr(n), target: "_blank", rel: "noopener noreferrer", textContent: "Ver en GitHub" })));
   d.classList.add("cambios");

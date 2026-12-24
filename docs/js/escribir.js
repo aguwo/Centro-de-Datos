@@ -34,6 +34,7 @@ export async function anotarEnCuadro(sesion, texto) {
   const v = C.get(sesion);
   await v.lectura;
   if (!puedeEscribir(v.fila)) return false;
+  v.comentario = true; // es un pedido: va como mensaje (en cola si está trabajando), nunca al margen
   v.texto.value = sumarAlBorrador(v.texto.value, texto).slice(0, v.texto.maxLength);
   ajustar(v);
   return true;
@@ -57,7 +58,7 @@ function armar(sesion) {
   v.texto.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); enviar(v); }
   });
-  v.texto.addEventListener("input", () => ajustar(v));
+  v.texto.addEventListener("input", () => { if (!v.texto.value.trim()) v.comentario = false; ajustar(v); });
   v.boton = el("button", { type: "button", className: "principal enviar", onclick: () => (v.detiene ? mandar(v, "detener") : enviar(v)) });
   v.nodo = el("div", { className: "escribir", hidden: true }, v.arriba);
   v.adj = adjuntosDeMensaje(v.texto, v.nodo, () => ajustar(v, false));
@@ -76,7 +77,8 @@ function ajustar(v, crecer = true) {
     v.texto.style.height = alto ? Math.min(alto, 168) + "px" : "";
   }
   v.boton.disabled = hace === "nada";
-  v.nota.hidden = !(v.fila?.trabajando && !v.fila.pregunta && v.adj.hay());
+  v.nota.hidden = !(v.fila?.trabajando && !v.fila.pregunta && (v.adj.hay() || v.comentario));
+  v.nota.textContent = v.comentario ? "El comentario va como mensaje: lo lee al terminar." : "Con archivos va como mensaje: lo lee al terminar.";
   if (v.detiene === detiene) return;
   v.detiene = detiene;
   v.boton.classList.toggle("principal", !detiene); // detener va en gris: que no se confunda con enviar
@@ -109,7 +111,7 @@ async function mandar(v, tipo, extra = {}, vaciar = false) {
   const { error } = await db.from("conversacion_ordenes").insert(orden);
   v.mandando = false;
   if (error) return avisarError("No se pudo mandar. Intenta de nuevo.");
-  if (vaciar) v.texto.value = "";
+  if (vaciar) { v.texto.value = ""; v.comentario = false; }
   if (orden.datos?.adjuntos) v.adj.vaciar(); // los archivos ya van con este mensaje
   if (vaciar) { v.enviado = Date.now(); ajustar(v); setTimeout(() => ajustar(v, false), CALMA); }
   await leer(v);
@@ -121,7 +123,7 @@ function enviar(v) {
   if (v.fila?.pregunta) return mandar(v, "responder", { respuestas: texto.trim() ? v.fila.pregunta.preguntas.map(() => texto.trim()) : [] }, true);
   if (v.adj.subiendo()) return avisar("Espera a que termine de subir el archivo.");
   const adjuntos = v.adj.ids();
-  return mandar(v, tipoDeEnvio({ trabajando: v.fila?.trabajando, adjuntos }), { texto, adjuntos }, true);
+  return mandar(v, v.comentario ? "mensaje" : tipoDeEnvio({ trabajando: v.fila?.trabajando, adjuntos }), { texto, adjuntos }, true);
 }
 const borrar = async (v, o, si) => {
   let q = db.from("conversacion_ordenes").delete().eq("id", o.id);
