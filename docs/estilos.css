@@ -4684,3 +4684,38 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 .escribir-opcion { display: flex; flex-direction: column; align-items: flex-start; text-align: left; border-color: var(--linea); }
 .escribir-opcion small, .escribir-pregunta small { color: var(--suave); font-size: var(--letra-s); }
 .escribir-opcion[aria-pressed="true"] { border-color: var(--acento-fondo); background: color-mix(in srgb, var(--acento) 8%, transparent); }
+@media (max-width: 700px) { .escribir textarea { font-size: var(--letra-l); } }
+
+/* Paso 339: archivos y menciones con @ en el gestor de planes (adjuntos.js). */
+.chat-escribir { position: relative; }
+.adj-mas { flex: none; display: grid; place-items: center; width: var(--alto-control); height: var(--alto-control); min-height: 0; padding: 0; border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio); color: var(--suave); }
+.adj-mas[hidden] { display: none; }
+.adj-mas svg { width: 18px; height: 18px; }
+.adj-fichas { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
+.adj-fichas[hidden] { display: none; }
+.adj-fichas li { display: flex; align-items: center; gap: var(--espacio-2); max-width: 100%; padding: 4px 8px; border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio); font-size: var(--letra-s); }
+.adj-fichas span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adj-fichas svg { flex: none; width: 15px; height: 15px; }
+.adj-fichas button { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--suave); font-size: var(--letra-l); line-height: 1; }
+.soltando { outline: 2px dashed var(--acento); outline-offset: -6px; }
+.mencion { margin: 0; padding: 4px; list-style: none; flex: none; max-height: 240px; overflow-y: auto; border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--fondo); }
+.mencion[hidden] { display: none; }
+.mencion li { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--alto-control); padding: 4px 8px; border-radius: var(--radio-s); font-size: var(--letra-s); cursor: pointer; }
+.mencion li[aria-selected="true"] { background: color-mix(in srgb, var(--acento) 16%, transparent); }
+@media (hover: hover) { .mencion li:hover { background: color-mix(in srgb, var(--acento) 16%, transparent); } }
+.mencion svg { flex: none; width: 15px; height: 15px; }
+.mencion span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mencion small { color: var(--suave); }
+.chat-escribir .mencion { position: absolute; bottom: calc(100% + 4px); left: 0; right: 0; z-index: 4; }
+.adj-vista { display: flex; flex-direction: column; gap: var(--espacio-3); min-height: 100%; }
+.adj-vista > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }
+.adj-vista small, .adj-nota { color: var(--suave); font-size: var(--letra-s); }
+.adj-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--espacio-2); }
+.adj-lista li { display: flex; align-items: center; gap: var(--espacio-3); padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio); }
+.adj-lista li.adj-nada { border-style: dashed; color: var(--suave); }
+.adj-lista svg { flex: none; width: 18px; height: 18px; }
+.adj-abrir { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.adj-abrir b { max-width: 100%; overflow-wrap: anywhere; font-weight: 600; }
+.escribir .chat-escribir .adj-mas { width: 34px; height: 34px; min-height: 0; border: 0; border-radius: 50%; background: none; align-self: flex-end; }
+.escribir .chat-escribir:has(.adj-mas:not([hidden])) { padding-left: 6px; }
+@media (pointer: coarse) { .escribir .chat-escribir .adj-mas { width: 44px; height: 44px; } }

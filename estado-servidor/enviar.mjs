@@ -10,12 +10,15 @@
 //                    servidor_flujo, una fila por día; borra lo de hace más de 120 días
 //   aparte           paso 335: sube las conversaciones de Claude Code, ya sin claves (conversaciones.mjs, SQL 0053)
 //   aparte           paso 337: pasa a las sesiones de Claude Code lo que escribes en la web (ordenes.mjs, SQL 0054)
+//   aparte           paso 339: baja los archivos que subes y sube los que deja cada sesión (adjuntos.mjs, SQL 0055)
 // Solo SALE hacia Supabase: no abre ningún puerto, así que no cambia nada de la seguridad del servidor.
 import { medir } from "./medir.mjs";
 import { URL, LLAVE, renovar } from "./sesion.mjs";
 import { contestar, leerRaices } from "./archivos.mjs";
 import { subirConversaciones } from "./conversaciones.mjs";
-import { atenderOrdenes } from "./ordenes.mjs";
+import { atenderOrdenes, CARPETA as CARPETA_WEB } from "./ordenes.mjs";
+import { atenderAdjuntos } from "./adjuntos.mjs";
+import { leerSecretos } from "./conversaciones.mjs";
 import { medirFlujo, diaLocal, GUARDAR_DIAS as FLUJO_DIAS } from "./flujo.mjs";
 
 export const INTERVALO = Number(process.env.INTERVALO ?? 5) * 1000;
@@ -41,6 +44,21 @@ async function pedir(ruta, { method = "GET", body, prefer } = {}) {
   if (!r.ok) throw Object.assign(new Error(`${method} ${ruta.split("?")[0]}: ${r.status} ${await r.text()}`), { status: r.status });
   return method === "GET" || prefer?.includes("return=representation") ? r.json() : null;
 }
+// Paso 339: los archivos viven en Storage (bucket «adjuntos»), con la misma sesión.
+async function almacen(ruta, { method = "GET", body, tipo } = {}) {
+  if (sesion && Date.now() > sesion.vence - 120_000) sesion = null;
+  await conSesion();
+  const r = await fetch(`${URL}/storage/v1/object/adjuntos/${ruta}`, { method, body,
+    signal: AbortSignal.timeout(30_000), headers: { apikey: LLAVE, Authorization: `Bearer ${sesion.token}`, ...(tipo && { "Content-Type": tipo }) } });
+  if (r.status === 401) sesion = null;
+  if (!r.ok) throw new Error(`archivo: ${r.status} ${(await r.text()).slice(0, 200)}`);
+  return r;
+}
+const archivos = {
+  bajar: async (ruta) => Buffer.from(await (await almacen(ruta)).arrayBuffer()),
+  usuario: async () => { await conSesion(); return sesion.usuario; },
+};
+const subirArchivo = (ruta, datos, tipo) => almacen(ruta, { method: "POST", body: datos, tipo });
 // Para que dos vueltas no pidan sesión al mismo tiempo (Supabase cambia la llave en cada renovación: la segunda fallaría).
 let renovando = null;
 const conSesion = async () => { if (!sesion) sesion = await (renovando ??= renovar().finally(() => (renovando = null))); };
@@ -131,4 +149,5 @@ async function correr() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); medirElFlujo(); subirConversaciones(pedir); atenderOrdenes(pedir); }
+if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); medirElFlujo(); subirConversaciones(pedir); atenderOrdenes(pedir, archivos);
+  atenderAdjuntos({ pedir, ...archivos, subir: subirArchivo, quitar: (ruta) => almacen(ruta, { method: "DELETE" }), carpeta: CARPETA_WEB, secretos: leerSecretos }); }

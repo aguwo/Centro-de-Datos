@@ -30,6 +30,7 @@ import { conectarServidor, enLinea } from "./servidor.js";
 import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
+import { conMenciones } from "./adjuntos.js"; // paso 339
 import { recibirEncargos, quitarEncargo, encargosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarLados, pestana, cerrarLado } from "./lados.js"; // paso 289
 import { iniciarGestor, verEnGestor } from "./gestor.js"; // paso 328
@@ -253,6 +254,9 @@ export function iniciarMartita() {
     boton.disabled = !campo.value.trim();
   };
   campo.addEventListener("input", ajustar);
+  conMenciones(campo); // paso 339: antes que el Enter de enviar
+  // Soltar un archivo en el chat no puede sacarte de la web.
+  for (const t of ["dragover", "drop"]) $("martita").addEventListener(t, (e) => { if (e.dataTransfer?.types?.includes("Files")) e.preventDefault(); });
   // Enter envía y Mayús + Enter salta de línea. En el teléfono (sin mouse) Enter salta de línea y se envía con el botón.
   campo.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.shiftKey || e.isComposing || matchMedia("(hover: none)").matches) return;
