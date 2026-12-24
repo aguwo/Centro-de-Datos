@@ -1,0 +1,237 @@
+// Paso 335: sube las conversaciones de Claude Code de este servidor para leerlas y buscar en ellas desde la web (SQL 0053).
+// Lo corre enviar.mjs, con tu sesión. Guarda solo lo que se dijo y, resumido, lo que se hizo: nunca pensamientos,
+// comandos ni resultados de herramientas. Todo pasa por tapar() ANTES de salir del servidor.
+//   En seco (solo cuenta, no sube ni muestra texto): node estado-servidor/conversaciones.mjs
+import { open, readdir, readFile, stat } from "node:fs/promises";
+import { homedir } from "node:os";
+import { basename, join } from "node:path";
+import { quitarClaves, TAPADO } from "../docs/js/claves.js";
+
+export const CARPETA = process.env.CONVERSACIONES ?? join(homedir(), ".claude/projects/-srv-servidor");
+const SESIONES = process.env.SESIONES ?? "/var/lib/martita-claude/sesiones.json";
+const TROZO = 2 * 1024 * 1024, TOPE_TEXTO = 24000, TOPE_HIZO = 60, CADA = 15_000;
+
+// ---------- Tapar ----------
+// Sobre la regla de la web (claves.js, hecha para no molestar) van dos más brutas y los valores reales del servidor.
+const ETIQUETA = /((?:clave|contraseña|contrasena|password|passwd|pwd|token|secreto?|api[ _-]?key|apikey|credencial)[a-z_]*["'`*]{0,3}[ \t]*(?:[:=]|\bes\b)[ \t]*)("[^"\n]{4,}"|'[^'\n]{4,}'|`[^`\n]{4,}`|\S+)/gi;
+const pareceValor = (v) => { const t = v.replace(/^["'`]+|["'`.,;:)\]]+$/g, ""); return t.length >= 4 && t !== TAPADO && (/\d/.test(t) || /[a-z][A-Z]|[!@#$%^&*+=]/.test(t) || t.length >= 16) && !/^(https?:\/\/|\/|~\/)/.test(t); };
+// Cadenas largas sin sentido: hex o base64 de 32 o más, y base64url de 24 o más con mayúscula, minúscula y número.
+const LARGAS = [/\b(?=[A-Za-z0-9+=]*\d)(?=[A-Za-z0-9+=]*[A-Za-z])[A-Za-z0-9+=]{32,}/g,
+  /(?<![\w-])(?=[\w-]*?[a-z])(?=[\w-]*?[A-Z])(?=[\w-]*?\d)[\w-]{24,}/g];
+
+export function tapar(texto, secretos = []) {
+  let t = String(texto ?? "");
+  for (const s of secretos) if (t.includes(s)) t = t.split(s).join(TAPADO); // vienen de la más larga a la más corta
+  t = quitarClaves(t).replace(ETIQUETA, (todo, antes, valor) => (pareceValor(valor) ? antes + TAPADO : todo));
+  for (const re of LARGAS) t = t.replace(re, TAPADO);
+  return t;
+}
+
+// Los valores que se pueden leer en los archivos de secretos de este usuario. No se muestran ni se registran.
+const inocente = (v) => /^(https?:\/\/[^@]*|\/[\w./-]*|[A-Z][a-z]+\/[A-Za-z_]+|true|false|authenticated|localhost.*|\d{1,6})$/.test(v);
+export function valoresDe(contenido) {
+  const van = new Set();
+  const sumar = (v) => { const t = String(v).trim().replace(/^["']|["',]+$/g, ""); if (t.length >= 8 && !/\s/.test(t) && !inocente(t)) van.add(t); };
+  const recorrer = (x) => { if (typeof x === "string") sumar(x); else if (x && typeof x === "object") Object.values(x).forEach(recorrer); };
+  try { recorrer(JSON.parse(contenido)); } catch { /* no es JSON */ }
+  for (const linea of contenido.split("\n")) {
+    if (/^\s*#/.test(linea)) continue;
+    sumar(linea);
+    const par = linea.match(/^\s*(?:export\s+)?[\w.-]+\s*[:=]\s*(.+)$/);
+    if (par) sumar(par[1]);
+  }
+  return [...van];
+}
+async function archivosDeSecretos() {
+  const van = [], casa = homedir();
+  const mirar = async (carpeta, hondo, sirve) => {
+    for (const e of await readdir(carpeta, { withFileTypes: true }).catch(() => [])) {
+      const ruta = join(carpeta, e.name);
+      if (e.isDirectory() && hondo > 0 && !["node_modules", ".git"].includes(e.name)) await mirar(ruta, hondo - 1, sirve);
+      else if (e.isFile() && sirve(e.name)) van.push(ruta);
+    }
+  };
+  await mirar("/srv/servidor/secretos", 3, () => true);
+  for (const c of ["/srv/servidor/docker", "/srv/datos"]) await mirar(c, 2, (n) => /^\.env|\.env$/.test(n));
+  await mirar(join(casa, ".config/centro-de-datos"), 1, () => true);
+  van.push(join(casa, ".claude/.credentials.json"), join(casa, ".config/gh/hosts.yml"), join(casa, ".git-credentials"));
+  return van;
+}
+export async function leerSecretos(archivos) {
+  const van = new Set();
+  for (const ruta of archivos ?? (await archivosDeSecretos())) {
+    try { if ((await stat(ruta)).size <= 64 * 1024) for (const v of valoresDe(await readFile(ruta, "utf8"))) van.add(v); }
+    catch { /* no está o no se puede leer */ }
+  }
+  return [...van].sort((a, b) => b.length - a.length);
+}
+
+// ---------- Leer ----------
+const RUIDO = /<(system-reminder|task-notification|local-command-stdout|local-command-caveat|command-name|command-message|command-args|cross-session-message|ide_opened_file|ide_selection)\b[\s\S]*?<\/\1>/g;
+const limpiar = (t) => String(t ?? "").replace(RUIDO, "").replace(/<\/?pasted_content[^>]*>/g, "").replace(/^\[Request interrupted[^\]]*\]$/gm, "").trim();
+
+const corto = (v) => basename(String(v ?? "")).slice(0, 80);
+export function accion(nombre, datos = {}) {
+  if (nombre === "Bash") return datos.description ? String(datos.description) : "Corrió un comando";
+  if (nombre === "Read") return `Leyó ${corto(datos.file_path)}`;
+  if (nombre === "Edit" || nombre === "Write" || nombre === "NotebookEdit") return `Cambió ${corto(datos.file_path ?? datos.notebook_path)}`;
+  if (nombre === "Grep" || nombre === "Glob") return "Buscó en los archivos";
+  if (nombre === "Agent" || nombre === "Task") return `Encargó a un subagente: ${datos.description ?? "sin nombre"}`;
+  if (nombre === "WebSearch" || nombre === "WebFetch") return "Buscó en internet";
+  if (nombre === "Skill") return `Usó la guía ${datos.skill ?? ""}`.trim();
+  if (nombre.startsWith("mcp__")) return nombre.includes("Centro_de_datos") ? "Usó el centro de datos" : "Usó un conector";
+  return `Usó ${nombre}`;
+}
+
+// Las líneas completas de un trozo (con su byte) → mensajes. `leido`: hasta dónde quedó firme; las acciones que aún no
+// tienen respuesta se muestran, pero se vuelven a leer la próxima vez (con el mismo id, así que se reemplazan).
+export function leerTrozo(buf, base = 0) {
+  const mensajes = [], meta = {};
+  let pendiente = null, desde = 0, leido = base;
+  const soltar = (texto = "", hora = null) => {
+    if (!pendiente) return null;
+    const m = { id: pendiente.id, orden: pendiente.orden, quien: "claude", texto, hizo: pendiente.hizo, hora: hora ?? pendiente.hora };
+    mensajes.push(m);
+    pendiente = null;
+    return m;
+  };
+  for (let fin = buf.indexOf(10, desde); fin >= 0; desde = fin + 1, fin = buf.indexOf(10, desde)) {
+    const orden = base + desde;
+    leido = base + fin + 1;
+    let d;
+    try { d = JSON.parse(buf.toString("utf8", desde, fin)); } catch { continue; }
+    if (d.type === "custom-title") meta.titulo = d.customTitle;
+    if (d.type === "ai-title") meta.auto = d.aiTitle;
+    if (d.isMeta || d.isSidechain || d.isCompactSummary || d.isVisibleInTranscriptOnly) continue;
+    const hora = d.timestamp ?? null, c = d.message?.content;
+    let mio = null;
+    if (d.type === "attachment" && d.attachment?.type === "queued_command" && d.attachment.origin?.kind === "human" && !d.attachment.isMeta) mio = d.attachment.prompt;
+    if (d.type === "user" && !(Array.isArray(c) && c.some((b) => b.type === "tool_result")) && (!d.origin || d.origin.kind === "human")) mio = Array.isArray(c) ? c.filter((b) => b.type === "text").map((b) => b.text).join("\n") : c;
+    if (mio != null && d.uuid) {
+      const texto = limpiar(typeof mio === "string" ? mio : "");
+      if (!texto) continue;
+      soltar();
+      mensajes.push({ id: d.uuid, orden, quien: "yo", texto, hizo: [], hora });
+      continue;
+    }
+    if (d.type !== "assistant" || !Array.isArray(c) || !d.uuid) continue;
+    if (d.message.model && d.message.model !== "<synthetic>") meta.modelo = d.message.model;
+    for (const b of c) {
+      if (b.type === "tool_use") {
+        pendiente ??= { id: d.uuid, orden, hora, hizo: [] };
+        if (pendiente.hizo.length < TOPE_HIZO) pendiente.hizo.push(accion(b.name, b.input));
+      } else if (b.type === "text" && b.text.trim()) {
+        if (!soltar(b.text.trim(), hora)) mensajes.push({ id: d.uuid, orden, quien: "claude", texto: b.text.trim(), hizo: [], hora });
+      }
+    }
+  }
+  if (pendiente) { leido = pendiente.orden; soltar(); }
+  return { mensajes, meta, leido };
+}
+// Postgres no acepta el byte 0 ni medias letras. Se tapa el texto entero y recién ahí se corta.
+const listo = (t, secretos, tope) => tapar(String(t).toWellFormed().replaceAll("\0", ""), secretos).slice(0, tope);
+export const paraSubir = (m, secretos) => ({ ...m, texto: listo(m.texto, secretos, TOPE_TEXTO), hizo: m.hizo.map((x) => listo(x, secretos, 160)) });
+
+// El siguiente trozo desde `desde`: crece hasta que quepa al menos una línea entera.
+export async function trozoDe(ruta, desde, tamano) {
+  const f = await open(ruta, "r");
+  try {
+    for (let largo = TROZO; ; largo *= 2) {
+      const buf = Buffer.alloc(Math.max(0, Math.min(largo, tamano - desde)));
+      const { bytesRead } = await f.read(buf, 0, buf.length, desde);
+      const hay = buf.subarray(0, bytesRead);
+      if (hay.includes(10) || desde + bytesRead >= tamano || largo >= 128 * 1024 * 1024) return hay;
+    }
+  } finally { await f.close(); }
+}
+
+async function nombres() {
+  try {
+    const s = JSON.parse(await readFile(SESIONES, "utf8"));
+    return new Map(Object.entries(s).map(([nombre, x]) => [x.id, { sesion: nombre, titulo: x.titulo }]));
+  } catch { return new Map(); }
+}
+
+// Una vuelta. `subir(conversacion, mensajes, leido)` guarda; si falla, `vistas` no avanza y se reintenta.
+export async function unaVuelta({ vistas, subir, secretos, carpeta = CARPETA, pausa = 200 }) {
+  const quien = await nombres(), fallas = [];
+  for (const archivo of await readdir(carpeta)) {
+    const id = archivo.match(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/)?.[1];
+    if (!id) continue;
+    try {
+      const ruta = join(carpeta, archivo), { size } = await stat(ruta);
+      const v = vistas.get(id) ?? { leido: 0, tamano: -1 };
+      vistas.set(id, v);
+      while (v.tamano !== size) {
+        const buf = await trozoDe(ruta, v.leido, size), { mensajes, meta, leido } = leerTrozo(buf, v.leido);
+        const s = quien.get(id), titulo = s?.titulo || meta.titulo || meta.auto || v.titulo || mensajes.find((m) => m.quien === "yo")?.texto.split("\n")[0];
+        if (mensajes.length || (v.guardada && leido !== v.leido)) {
+          const horas = mensajes.map((m) => m.hora).filter(Boolean).sort();
+          await subir({ id, ...(s && { sesion: s.sesion }), ...(titulo && { titulo: listo(titulo, secretos, 200) }), ...(meta.modelo && { modelo: meta.modelo.slice(0, 40) }),
+            ...(!v.guardada && horas[0] && { desde: horas[0] }), ...(horas.length && { hasta: horas.at(-1) }) }, mensajes.map((m) => paraSubir(m, secretos)), leido);
+          v.guardada = true;
+        }
+        v.titulo = titulo;
+        const final = v.leido + buf.length >= size || leido === v.leido; // se leyó hasta el final (o no hay línea entera)
+        v.leido = leido;
+        if (final) v.tamano = size;
+        await new Promise((ok) => setTimeout(ok, pausa)); // el panel del servidor mide en este mismo proceso
+      }
+    } catch (e) {
+      if (e.status === 404) throw e;
+      fallas.push(`${id.slice(0, 8)}: ${String(e.message).slice(0, 160)}`);
+    }
+  }
+  return fallas;
+}
+
+// Con la sesión de enviar.mjs. Si la tabla no existe (falta el SQL 0053), espera sin llenar el registro.
+export async function subirConversaciones(pedir) {
+  const subir = async (conversacion, mensajes, leido) => {
+    const juntar = "resolution=merge-duplicates";
+    await pedir("conversaciones?on_conflict=id", { method: "POST", prefer: juntar, body: conversacion });
+    for (let i = 0; i < mensajes.length; i += 100) {
+      await pedir("conversacion_mensajes?on_conflict=conversacion,id", { method: "POST", prefer: juntar,
+        body: mensajes.slice(i, i + 100).map((m) => ({ ...m, conversacion: conversacion.id })) });
+    }
+    await pedir(`conversaciones?id=eq.${conversacion.id}`, { method: "PATCH", body: { leido } }); // solo cuando ya entró todo
+  };
+  let vistas = null, secretos = [], cuando = 0, ultima = "";
+  for (;;) {
+    let espera = CADA;
+    try {
+      if (!vistas) {
+        const filas = [];
+        for (let van = 0; ; van += 1000) {
+          const mas = await pedir(`conversaciones?select=id,leido,titulo&order=id&offset=${van}&limit=1000`);
+          filas.push(...mas);
+          if (mas.length < 1000) break;
+        }
+        vistas = new Map(filas.map((f) => [f.id, { leido: Number(f.leido), tamano: -1, titulo: f.titulo, guardada: true }]));
+      }
+      if (Date.now() - cuando > 10 * 60_000) { secretos = await leerSecretos(); cuando = Date.now(); }
+      const fallas = await unaVuelta({ vistas, subir, secretos });
+      const texto = fallas.join("; ");
+      if (texto && texto !== ultima) console.error(`Conversaciones que no subieron: ${texto}`);
+      ultima = texto;
+    } catch (e) {
+      const texto = e.status === 404 ? "falta la tabla conversaciones (pega supabase/migrations/0053_conversaciones.sql)" : e.message;
+      if (texto !== ultima) console.error(`Conversaciones: ${texto}`);
+      ultima = texto;
+      espera = e.status === 404 ? 5 * 60_000 : 60_000;
+    }
+    await new Promise((ok) => setTimeout(ok, espera));
+  }
+}
+
+// A mano: recorre todo sin subir nada y dice solo cuánto hay.
+if (import.meta.url === `file://${process.argv[1]}`) {
+  let conversaciones = new Set(), mensajes = 0, letras = 0, tapados = 0;
+  const secretos = await leerSecretos(), t0 = Date.now();
+  const fallas = await unaVuelta({ vistas: new Map(), secretos, pausa: 0, subir: async (c, m) => {
+    conversaciones.add(c.id);
+    mensajes += m.length;
+    for (const x of m) { letras += x.texto.length; tapados += x.texto.split(TAPADO).length - 1; }
+  } });
+  console.log({ conversaciones: conversaciones.size, mensajes, megas: +(letras / 1e6).toFixed(1), tapados, secretosConocidos: secretos.length, fallas: fallas.length, segundos: (Date.now() - t0) / 1000 });
+}

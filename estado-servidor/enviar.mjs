@@ -8,10 +8,12 @@
 //                    cada 1 s durante 2 minutos después de un pedido (mientras alguien está navegando)
 //   aparte           paso 220: cada hora (y al arrancar) mide cómo se usa Claude Code (flujo.mjs) y lo deja en
 //                    servidor_flujo, una fila por día; borra lo de hace más de 120 días
+//   aparte           paso 335: sube las conversaciones de Claude Code, ya sin claves (conversaciones.mjs, SQL 0053)
 // Solo SALE hacia Supabase: no abre ningún puerto, así que no cambia nada de la seguridad del servidor.
 import { medir } from "./medir.mjs";
 import { URL, LLAVE, renovar } from "./sesion.mjs";
 import { contestar, leerRaices } from "./archivos.mjs";
+import { subirConversaciones } from "./conversaciones.mjs";
 import { medirFlujo, diaLocal, GUARDAR_DIAS as FLUJO_DIAS } from "./flujo.mjs";
 
 export const INTERVALO = Number(process.env.INTERVALO ?? 5) * 1000;
@@ -127,4 +129,4 @@ async function correr() {
   }
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); medirElFlujo(); }
+if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); medirElFlujo(); subirConversaciones(pedir); }
