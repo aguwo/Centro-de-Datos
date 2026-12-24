@@ -18,6 +18,12 @@ Pasos 242 a 331, desde el 8 de diciembre de 2026.
 
 - Al crear un bloque (si no usas Martita), botones para abrir tu IA: Claude, ChatGPT o Gemini. El pedido queda copiado; en Claude y ChatGPT sale además escrito, y en Gemini hay que pegarlo. Nada se envía solo desde la web.
 
+### v0.13.88 · 24 de diciembre de 2026 · Editar los pasos y planes sin sesiones
+
+- «Editar pasos»: cambiar el texto, subir, sumar y quitar, con «Deshacer». Lo que apunta a un número de paso lo sigue.
+- Planes sin sesiones: «Nuevo plan» → «Escribo los pasos yo», y cada paso tiene «Marcar como hecho».
+- Cada paso dice a cuál espera y, si se intentó más de una vez o no pudo, sus intentos con su modelo.
+
 ### v0.13.87 · 24 de diciembre de 2026 · Solo los bloques; lo demás, con clic derecho
 
 - En las páginas se ven solo los bloques: ya no están el título «Tus bloques», el botón «Editar bloques» ni el hueco «Crear bloque». Clic derecho en un bloque (o el dedo apretado) para editarlo, y en lo vacío de la página para crear uno nuevo. Sirve también dentro del dibujo del bloque.
