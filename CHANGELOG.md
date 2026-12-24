@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 337, desde el 8 de diciembre de 2026.
+Pasos 242 a 340, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.98 · 24 de diciembre de 2026 · Escribirle a una sesión, en una sola línea
+
+- El cuadro para escribirle a una sesión es ahora la misma barra del chat con Martita: una línea que crece y un solo botón, que envía si escribiste algo y detiene si está vacío y la sesión trabaja.
+- Mientras la sesión trabaja, lo que escribes es una pregunta al margen (no la desvía); si está quieta, es un mensaje para seguir. Para corregirla, primero se detiene. Sin «Lo lee al terminar / ahora» ni «Seguir en una copia». Sin SQL.
 
 ### v0.13.95 · 24 de diciembre de 2026 · Escribirles a tus sesiones desde la web
 

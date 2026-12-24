@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.98",
+    "fecha": "2026-12-24",
+    "titulo": "Escribirle a una sesión, en una sola línea",
+    "texto": "El cuadro para escribirle a una sesión es la misma barra del chat con Martita: una línea, un botón que envía o detiene. Mientras trabaja, lo que escribes es una pregunta al margen.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.95",
     "fecha": "2026-12-24",
     "titulo": "Escribirles a tus sesiones desde la web",
