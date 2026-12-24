@@ -31,14 +31,14 @@ async function hayServidor() {
 }
 
 // ---------- Hablar con el servidor ----------
-class SinServidor extends Error {}
+class SinServidor extends Error { constructor(texto, tardo) { super(texto); this.tardo = tardo; } }
 const sesion = async () => (await db.auth.getSession()).data.session?.access_token;
 async function pedir(ruta, { metodo = "GET", cuerpo, espera = 20_000 } = {}) {
   let r;
   try {
     r = await fetch(ARCHIVOS_URL + ruta, { method: metodo, signal: AbortSignal.timeout(espera),
       headers: { Authorization: `Bearer ${await sesion()}`, ...(cuerpo && { "Content-Type": "application/json" }) }, body: cuerpo && JSON.stringify(cuerpo) });
-  } catch { throw new SinServidor("No llego al servidor"); }
+  } catch (e) { throw new SinServidor("No llego al servidor", e.name === "TimeoutError"); }
   const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error ?? "El servidor no pudo hacerlo"), { estado: r.status, ...j });
   return j;
@@ -48,6 +48,7 @@ const permisoDeRed = () => navigator.permissions?.query({ name: "local-network-a
 async function leer(nodo, { pedido = false } = {}) {
   const c = carpetas.get(nodo) ?? carpetas.set(nodo, {}).get(nodo);
   if (c.leyendo) return;
+  const turno = (c.turno = (c.turno ?? 0) + 1);
   c.leyendo = true;
   c.leida = Date.now();
   pintarTodos();
@@ -58,9 +59,11 @@ async function leer(nodo, { pedido = false } = {}) {
     else {
       // Con la pregunta del navegador abierta no hay que cortar: se le da tiempo a contestar.
       const r = await pedir(`/v1/nodos/${nodo}/archivos`, { espera: permiso === "prompt" ? 120_000 : 12_000 });
-      Object.assign(c, { archivos: r.archivos, error: null, sinServidor: null });
+      if (turno !== c.turno) return;
+      Object.assign(c, { archivos: r.archivos, error: null, sinServidor: null, oculta: false });
     }
   } catch (e) {
+    if (turno !== c.turno) return;
     if (e instanceof SinServidor) c.sinServidor = avisoSinServidor(await permisoDeRed(), true);
     // Una cuenta sin archivos todavía, o una carpeta que no es tuya (compartida): aquí no va el bloque.
     else if (e.codigo === "cuenta" || e.codigo === "no_existe") c.oculta = true;
@@ -102,6 +105,8 @@ async function subirUno(s) {
       if (!s.id) r = await pedir(`/v1/nodos/${s.nodo}/subidas`, { metodo: "POST", cuerpo: { nombre: s.archivo.name || "imagen pegada.png", tamano: s.archivo.size } });
       else r = await pedir(`/v1/subidas/${s.id}`);
       s.id = r.id;
+      // Cancelada mientras el servidor la creaba: recién ahora hay id para borrarla (si no, ocupa cupo 7 días).
+      if (s.cancelada) await pedir(`/v1/subidas/${s.id}`, { metodo: "DELETE" }).catch(() => {});
       while (!r.terminada && !s.cancelada) {
         s.recibido = r.recibido;
         pintarTodos();
@@ -116,6 +121,7 @@ async function subirUno(s) {
       if (s.cancelada) break;
       if (e instanceof SinServidor && ++cortes <= 3) { await new Promise((ok) => setTimeout(ok, 1500 * cortes)); continue; }
       s.error = e instanceof SinServidor ? "Se cortó: no llego al servidor" : e.message;
+      avisarError(`No se subió «${s.archivo.name}»: ${s.error}.`); // puede que ya estés en otra carpeta
       return pintarTodos();
     }
   }
@@ -146,7 +152,7 @@ function subir(nodo, archivos) {
   }
   pintarTodos();
 }
-addEventListener("beforeunload", (e) => { if (subidas.some((s) => !s.error)) e.preventDefault(); });
+addEventListener("beforeunload", (e) => { if (subidas.length) e.preventDefault(); });
 const releer = (nodo) => { const c = carpetas.get(nodo); if (c) c.leyendo = false; return leer(nodo, { pedido: true }); };
 
 // ---------- Ver, bajar, renombrar y borrar ----------
@@ -154,7 +160,7 @@ const enlaceDe = (a, copia) => pedir(`/v1/nodos/${a.nodo}/archivos/${a.id}/enlac
 async function descargar(a) {
   try {
     const { ruta } = await enlaceDe(a);
-    el("a", { href: ARCHIVOS_URL + ruta, rel: "noopener noreferrer" }).click(); // el servidor lo manda para bajar
+    el("a", { href: ARCHIVOS_URL + ruta, target: "_blank", rel: "noopener noreferrer" }).click(); // el servidor lo manda para bajar
   } catch (e) { avisarError(`No se pudo descargar: ${e.message}.`); }
 }
 
@@ -217,6 +223,7 @@ async function ver(a) {
     };
     caja.replaceChildren(x);
   } catch (e) {
+    if (e.tardo && clase === "word") return fallo("La copia en PDF está tardando. Prueba de nuevo en un momento.");
     fallo(e instanceof SinServidor ? avisoSinServidor(await permisoDeRed(), true).texto : e.message);
   }
 }
@@ -278,8 +285,9 @@ export function bloqueArchivos(zona) {
   nodo.onpaste = (e) => { const a = [...(e.clipboardData?.files ?? [])]; if (a.length && !e.target.closest("input")) { e.preventDefault(); agregar(a); } };
   ficha.onkeydown = nodo.onkeydown;
   // Al irse a otro apartado o página, la ficha no se queda encima.
-  document.addEventListener("ir", () => elegir(null));
-  addEventListener("hashchange", () => elegir(null));
+  const fuera = new AbortController();
+  document.addEventListener("ir", () => elegir(null), { signal: fuera.signal });
+  addEventListener("hashchange", () => elegir(null), { signal: fuera.signal });
   nodo.onclick = nodo.oncontextmenu = nodo.ondblclick = (e) => e.stopPropagation();
 
   const comoLista = () => datos.disposiciones.get(llaveDeVista(carpeta))?.[0] === "lista";
@@ -343,10 +351,10 @@ export function bloqueArchivos(zona) {
     lista.replaceChildren(...(c.sinServidor || !archivos.length ? [] : comoTabla ? [tabla(archivos)] : archivos.map(tarjeta)));
     pintarFicha(c.sinServidor ? null : archivos.find((a) => a.id === elegido));
   }
-  const yo = { pintar, nodo };
+  const yo = { pintar, nodo, soltar: () => { fuera.abort(); ficha.remove(); } };
   return { nodo, mostrar: async (id) => {
     // Los que ya no están en la página se sueltan.
-    for (const b of bloques) if (b !== yo && !b.nodo?.isConnected) bloques.delete(b);
+    for (const b of bloques) if (b !== yo && !b.nodo.isConnected) { b.soltar(); bloques.delete(b); }
     bloques.add(yo);
     if (id !== carpeta) { carpeta = id; elegido = null; firma = ""; }
     if (!id || !(await hayServidor())) { nodo.hidden = ficha.hidden = true; return; }
