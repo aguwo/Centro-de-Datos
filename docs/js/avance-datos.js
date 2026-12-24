@@ -204,8 +204,16 @@ function toca(n, encargos, reqs, fila, ahora) {
 
 // Paso 313: ¿ya hay un avance que mostrar? Manda lo que consta y no si estás en modo plan: un plan aprobado que se retoma conserva
 // lo hecho. aprobado: lo que dice la lista de planes. Un encargo que espera tu «sí» todavía no parte.
-export const hayAvance = ({ planId, contenido, encargos = [], aprobado = false }) =>
-  aprobado || leerAvance(contenido).length > 0 || encargos.some((e) => e.plan?.id === planId && e.estado !== "espera");
+export const hayAvance = ({ planId, contenido, encargos = [], aprobado = false, pasos = [], activo = false }) =>
+  aprobado || leerAvance(contenido).length > 0 || encargos.some((e) => e.plan?.id === planId && e.estado !== "espera")
+  // Paso 330: uno sin sesiones no espera ningún encargo: fuera del modo plan ya está en marcha.
+  || (!activo && pasos.length > 0 && sinSesiones({ planId, pasos, contenido, encargos }));
+// Paso 330: un plan sin sesiones: todos sus pasos los confirma él, y no tiene encargos ni PR.
+export function sinSesiones({ planId, pasos, contenido, encargos = [] }) {
+  const hitos = leerHitos(contenido);
+  return pasos.every((_, i) => hitos.get(i + 1)?.tuyo) && !leerAvance(contenido).some((f) => f.prs.length || f.sesiones.length || f.encargos.length)
+    && !encargos.some((e) => e.plan?.id === planId);
+}
 // Qué muestra «Pasos»: "avance", "preparacion" o "cargando". leyo: ya se leyeron sus encargos; aprobado: null si la lista de planes
 // todavía no llega. Mientras falte saber algo no se dice «Por hacer» de un paso que quizás está hecho.
 export const quePasos = ({ planId, leyo, aprobado, ...x }) => !planId ? "preparacion" : !leyo ? "cargando"
@@ -249,10 +257,23 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
     sigue.estado = "toca";
     sigue.toca = { tipo: "pedir", paso: sigue.numero, que: "Confirma si quedó listo", por: "Este paso lo haces tú: márcalo cuando esté.", pedido: "márcalo terminado: ya quedó listo", boton: "Ya está listo" };
   }
+  // Paso 330: a qué paso espera cada uno (van en orden: el anterior sin terminar) y cuáles puede marcar él, sin pasar por Martita:
+  // los que confirma él y no tienen nada vivo ni un PR sin unir.
+  const aMano = pasos.length > 0 && sinSesiones({ planId, pasos, contenido, encargos });
+  let anterior = null;
+  for (const p of lista) {
+    const hecho = p.estado === "listo";
+    p.espera = !hecho && !aMano && !p.encargos.length ? anterior : null;
+    if (!hecho) anterior = p.numero;
+    const tuyo = aMano || !!hitos.get(p.numero)?.tuyo || !!p.toca?.pedido?.startsWith("márcalo terminado");
+    const sinUnir = (p.requisitos.find((r) => r.id === "unido")?.prs ?? []).some((x) => x.estado !== "unido");
+    p.marcar = !hecho && tuyo && !sinUnir && !p.encargos.some((e) => e.estado === "curso" || e.estado === "espera");
+    if (p.marcar && p.toca?.pedido?.startsWith("márcalo terminado")) p.toca.marcar = true;
+  }
   const orden = { si: 0, unir: 1, reintentar: 2, pedir: 3 };
   const teToca = lista.map((p) => p.toca).filter(Boolean).sort((a, b) => orden[a.tipo] - orden[b.tipo] || a.paso - b.paso);
   const anotado = avance.length > 0 || lista.some((p) => p.encargos.length) || sueltos.length > 0;
-  return { pasos: lista, sueltos, teToca, anotado, comenzar: porComenzar(lista, sueltos, teToca), ...resumir(lista, sueltos) };
+  return { pasos: lista, sueltos, aMano, teToca, anotado, comenzar: porComenzar(lista, sueltos, teToca), ...resumir(lista, sueltos) };
 }
 
 // Paso 319: el paso que se puede comenzar { numero, texto, hitos, seguir }, o null. Solo si nada corre ni te espera: el que sigue en orden.
@@ -364,7 +385,7 @@ export function estadoDePlan({ planId, pasos, contenido, encargos = [], prs = ne
   const vistas = new Set(), faltan = todo.filter((x) => !vistas.has(x.clave) && vistas.add(x.clave));
 
   const corre = suyos.some((e) => e.estado === "curso");
-  const empezado = hayAvance({ planId, contenido, encargos, aprobado });
+  const empezado = hayAvance({ planId, contenido, encargos, aprobado, pasos });
   const estado = faltan.length ? "toca" : corre ? "ejecutando" : terminado ? "terminado" : empezado ? "espera" : "preparacion";
   const paso = a.pasos.find((p) => p.encargos.some((e) => e.estado === "curso")) ?? a.pasos[(faltan[0]?.paso ?? 0) - 1] ?? a.pasos.find((p) => p.estado !== "listo");
   const primero = faltan[0];

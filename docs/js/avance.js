@@ -83,6 +83,23 @@ function botonReintentar(o, t, id, clase) {
   return boton;
 }
 
+// Paso 330: lo que confirma él se marca aquí mismo.
+function botonMarcar(o, n, id, clase) {
+  const boton = el("button", { type: "button", id, className: `avance-boton ${clase}`, textContent: "Marcar hecho", ariaLabel: `Marcar hecho el paso ${n}` });
+  boton.onclick = () => { boton.disabled = true; o.marcar(n); };
+  return boton;
+}
+// Cuándo se intentó, con qué modelo y qué pasó. Solo cuando hay algo que contar: más de una vez, o una que no pudo.
+function intentos(p) {
+  const van = p.encargos.filter((e) => e.estado !== "espera");
+  if (van.length < 2 && !van.some((e) => e.estado === "fallo" || e.estado === "perdido")) return "";
+  return el("section", {}, el("h5", { textContent: "Intentos" }), el("ul", { className: "avance-intentos" }, ...van.map((e) => {
+    const [tono, nombre] = SESION[e.estado] ?? SESION.perdido;
+    return el("li", { className: `b-${tono}` }, dibujo(tono),
+      el("span", { textContent: e.estado === "fallo" || e.estado === "perdido" ? e.motivo || resumenDeResultado(e.resultado).resumen || nombre : nombre }),
+      el("small", { textContent: [(e.hasta ?? e.desde) && cuando(e.hasta ?? e.desde), e.modelo && mayuscula(e.modelo)].filter(Boolean).join(" · ") }));
+  })));
+}
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const PALABRA = { hecho: "Hecho", falta: "Falta", nohace: "No hace falta", nose: "Sin comprobar" };
 const TONO = { hecho: "listo", falta: "falta", nohace: "nohace", nose: "nose" };
@@ -109,7 +126,8 @@ function pendiente(o, t, primero) {
     return el("li", {}, el("b", { textContent: t.que }), detalle, el("div", { className: "avance-botones" }, unir, afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
   }
   let boton;
-  if (t.tipo === "reintentar") boton = botonReintentar(o, t, id, primero ? "principal" : "");
+  if (t.marcar && o.marcar) boton = botonMarcar(o, t.paso, id, primero ? "principal" : "");
+  else if (t.tipo === "reintentar") boton = botonReintentar(o, t, id, primero ? "principal" : "");
   else {
     boton = el("button", { type: "button", id, className: `avance-boton${primero ? " principal" : ""}`, textContent: t.boton });
     boton.disabled = o.ocupado;
@@ -126,13 +144,14 @@ function paso(o, p, abre) {
   const resumen = el(porHacer ? "div" : "summary", { id: `av-paso-${p.numero}`, className: "avance-cabeza" },
     el("span", { className: "avance-bola", ariaHidden: "true" }, dibujo(p.estado)),
     el("h4", {}, el("span", { textContent: `Paso ${p.numero}` }), p.texto, porHacer && p.hitos.length ? el("small", { className: "avance-hito", textContent: `Termina con: ${p.hitos.map((h) => h.texto).join("; ")}.` }) : ""),
-    el("span", { className: "avance-lado" }, el("span", { className: `avance-estado t-${p.estado}`, textContent: ESTADOS_PASO[p.estado] }), porHacer ? "" : dibujo("baja")));
+    el("span", { className: "avance-lado" }, el("span", { className: `avance-estado t-${p.estado}`, textContent: o.aMano && p.estado === "falta" ? ESTADOS_PASO.hacer : ESTADOS_PASO[p.estado] }), porHacer ? "" : dibujo("baja")));
   if (porHacer) {
     resumen.tabIndex = -1; // recibe el foco al llegar desde la tira
     return o.nuevo(el("li", { className: `avance-paso b-${p.estado}` }, resumen), p.texto);
   }
   return o.nuevo(el("li", { className: `avance-paso b-${p.estado}` }, pliegue(o, `avance/paso ${p.texto}`, "", resumen, p.numero === abre,
     el("div", { className: "avance-dentro" },
+      p.espera ? el("p", { className: "avance-espera", textContent: `Espera al paso ${p.espera}.` }) : "",
       el("div", { className: "avance-zonas" },
         el("section", {}, el("h5", { textContent: "Para darlo por terminado" }),
           p.hitos.length ? el("ul", { className: "avance-lista avance-hitos" }, ...p.hitos.map((h) => requisito(p.numero, { id: "hito", nombre: mayuscula(h.texto), estado: p.estado === "listo" ? "hecho" : h.estado }))) : "",
@@ -141,8 +160,12 @@ function paso(o, p, abre) {
           : p.hitos.length ? "" : el("p", { className: "plan-vacio", textContent: p.estado === "listo" ? "Está anotado como terminado en la nota del plan."
             : p.estado === "toca" ? "Claude Code terminó. Falta que confirmes si quedó listo."
             : "Todavía no hay nada anotado. Termina cuando está programado, unido y publicado." })),
-        el("section", {}, el("h5", { textContent: "Sesiones de Claude Code" }), p.encargos.length
-          ? el("ul", { className: "avance-sesiones" }, ...p.encargos.map((e) => tarjeta(o, e, p.numero))) : el("p", { className: "plan-vacio", textContent: "Todavía ninguna." })))))), p.texto);
+        intentos(p),
+        o.aMano ? "" : el("section", {}, el("h5", { textContent: "Sesiones de Claude Code" }), p.encargos.length
+          ? el("ul", { className: "avance-sesiones" }, ...p.encargos.map((e) => tarjeta(o, e, p.numero))) : el("p", { className: "plan-vacio", textContent: "Todavía ninguna." }))),
+      // El que ya está en «Te toca» no repite su botón.
+      p.marcar && !p.toca?.marcar && o.marcar ? el("div", { className: "avance-botones" }, botonMarcar(o, p.numero, `av-hecho-${p.numero}`, ""),
+        o.ayuda ? el("button", { type: "button", id: `av-ayuda-${p.numero}`, className: "avance-boton", textContent: "Pedir ayuda a una sesión", disabled: o.ocupado, onclick: () => o.ayuda(p.numero) }) : "") : ""))), p.texto);
 }
 
 const ir = (e, n) => {
@@ -158,6 +181,7 @@ const pasos = (o, a, abre) => [el("h4", { className: "plan-oculto", textContent:
 // a: preparacionDe(…), o avanceDe(…) más aprobado, falla y sinGitHub.
 // o: { nombre, ocupado, abiertos, alChat, enviar, reintentar, unir, nuevo } (nuevo: marca el paso que acaba de cambiar)
 export function dibujarAvance(a, o) {
+  o = { ...o, aMano: a.aMano };
   const avisar = (texto) => (texto ? el("p", { className: "avance-aviso", role: "status", textContent: texto }) : "");
   if (!a.aprobado) return el("div", { className: "plan-avance" }, avisar(a.falla && "No pude leer los encargos de este plan: puede que algún paso ya haya partido."), tira(a.pasos), ...pasos(o, a));
   const n = a.teToca.length, abre = urgente(a.pasos);
@@ -194,6 +218,7 @@ export function dibujarAvance(a, o) {
 
 // Paso 328: un solo paso, abierto y con lo que te toca arriba (gestor.js: la forma «Sesión» y la bandeja).
 export function dibujarPaso(a, numero, o) {
+  o = { ...o, aMano: a.aMano };
   const p = a.pasos[numero - 1];
   if (!p) return el("p", { className: "plan-vacio", textContent: "Ese paso ya no está en el plan." });
   return el("div", { className: "plan-avance" },

@@ -4,7 +4,8 @@
 // Todo el texto de afuera va con textContent.
 import { db, el, $, avisar } from "./base.js";
 import { abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
-import { datosDelGestor, abrirPlanDelGestor, avanceDelPlan, opcionesDeAvance, unirDesdeGestor, reintentarDesdeGestor, refrescarGestor } from "./plan.js";
+import { datosDelGestor, abrirPlanDelGestor, avanceDelPlan, opcionesDeAvance, unirDesdeGestor, reintentarDesdeGestor, refrescarGestor, editar } from "./plan.js";
+import { crearPlanAMano, proyectos } from "./plan-guardar.js";
 import { datosDeTarjeta } from "./encargos.js";
 import { dibujarTarjeta } from "./tarjetas.js";
 import { dibujarPaso } from "./avance.js";
@@ -139,14 +140,46 @@ function fila(k, actual, onclick, texto, ...debajo) {
 const nota = (textContent) => el("small", { textContent });
 const grupo = (titulo, filas, vacio = "") => [el("h4", { textContent: titulo }), filas.length ? el("ul", {}, ...filas) : el("p", { className: "gestor-vacio", textContent: vacio })];
 const punta = (titulo, ...x) => el("header", { className: "gestor-punta" }, el("h3", { textContent: titulo }), ...x);
-const nuevoPlan = () => boton("Nuevo plan", () => {
+// Paso 330: un plan se parte conversándolo o escribiendo sus pasos a mano (sin sesiones).
+function conversar(titulo) {
   verMartita();
   const campo = $("chat-texto");
-  if (!campo.value.trim()) campo.value = "Modo plan: ";
+  if (!campo.value.trim()) campo.value = `Modo plan: ${titulo}`;
   campo.dispatchEvent(new Event("input"));
   pintar();
   campo.focus();
-}, { className: "gestor-nuevo", id: "gestor-nuevo" });
+}
+function dialogoDePlan() {
+  const titulo = el("input", { type: "text", id: "np-titulo", maxLength: 120, autocomplete: "off", placeholder: "Ej.: preparar el semestre" });
+  const caja = el("select", { id: "np-caja" }, ...proyectos().map((p) => el("option", { value: p.id, textContent: p.titulo })), el("option", { value: "", textContent: "Bandeja" }));
+  const como = el("select", { id: "np-como" }, el("option", { value: "martita", textContent: "Conversándolo con Martita" }), el("option", { value: "mano", textContent: "Escribo los pasos yo" }));
+  const campo = (texto, x) => el("label", {}, el("span", { textContent: texto }), x);
+  const donde = campo("Dónde se guarda", caja);
+  donde.hidden = true;
+  como.onchange = () => { donde.hidden = como.value !== "mano"; };
+  let d = null;
+  const si = boton("Crear plan", async () => {
+    const t = titulo.value.replace(/\s+/g, " ").trim();
+    if (como.value === "martita") { d.close(); return conversar(t); }
+    if (!t) return titulo.focus();
+    si.disabled = true;
+    let id;
+    try { id = await crearPlanAMano(t, caja.value); }
+    catch (e) { si.disabled = false; return avisar(`No pude crearlo: ${e.message}`); }
+    d.close();
+    G.plan = id;
+    G.paso = null;
+    if (G.forma === "bandeja") { G.forma = "mesa"; G.der = "martita"; G.ses = "martita"; }
+    G.ver = G.forma === "sesion" ? "lado" : "plan";
+    await refrescarGestor();
+    abrirPlanDelGestor(id);
+    pintar();
+    editar(id);
+  }, { className: "principal" });
+  d = ventana("Nuevo plan", campo("Qué quieres lograr", titulo), campo("Cómo partes", como), donde, si);
+  titulo.focus();
+}
+const nuevoPlan = () => boton("Nuevo plan", dialogoDePlan, { className: "gestor-nuevo", id: "gestor-nuevo" });
 const martitaFila = () => fila("s:martita", G.der === "martita", () => { verMartita(); pintar(); }, "Martita", nota("La conversación de siempre"));
 const lugarDicho = (j, s) => {
   const l = lugarDeSesion(s, j.lugares), p = l && j.planes.find((x) => x.id === l.plan);
