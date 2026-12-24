@@ -249,6 +249,14 @@ test("estado del plan: en preparación, en espera, ejecutando y terminado", () =
   assert.equal(va("", { aprobado: true, pasos: [] }).estado, "espera"); // sin pasos no hay nada que dar por terminado
 });
 
+test("un fallo viejo que ya no se reintenta no reabre un paso terminado", () => {
+  const e = { id: E1, estado: "fallo", reintento: "no", plan: { id: PLAN, paso: 1, texto: PASOS[0] } };
+  const de = (contenido) => avanceDe({ planId: PLAN, pasos: PASOS, contenido, encargos: [e] });
+  assert.equal(de("").teToca[0].boton, "Pedir de nuevo");
+  const hecho = de(`## Avance\n- Paso 1: ${PASOS[0]} | estado: terminado`);
+  assert.deepEqual([hecho.pasos[0].estado, hecho.teToca.length], ["listo", 0]);
+});
+
 test("un paso que falló deja el plan en Te toca, con la razón, aunque haya otro corriendo y ya no se pueda reintentar", () => {
   const r = va("- Paso 1: x | estado: no pudo, se cortó la red", { encargos: [enc(E2, "curso", 2)] });
   assert.deepEqual([r.estado, r.falta.que, r.falta.razon, r.actual.numero], ["toca", "Decidir sobre el paso 1, que no pudo", "se cortó la red", 2]);

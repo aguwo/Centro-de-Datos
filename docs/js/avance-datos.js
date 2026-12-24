@@ -179,7 +179,8 @@ function toca(n, encargos, reqs, fila, ahora) {
   if (encargos.some((e) => e.estado === "curso")) return null;
   const falta = (id) => reqs.find((r) => r.id === id)?.estado === "falta";
   // No queda cómo reenviar el mismo: se le pide a Martita que lo proponga de nuevo (y espera tu «sí»).
-  if (["fallo", "perdido"].includes(ultimo?.estado) && ultimo.reintento === "no")
+  // Solo si el trabajo no quedó hecho por otro lado: un fallo viejo no reabre un paso terminado ni tapa lo que sigue.
+  if (["fallo", "perdido"].includes(ultimo?.estado) && ultimo.reintento === "no" && !fila.terminado && !reqs.some((r) => r.id === "unido" && r.estado === "hecho"))
     return { tipo: "pedir", paso: n, que: "Pide el encargo de nuevo", por: `${ultimo.porQueNo ?? "Este ya no se puede reintentar"}.`, pedido: "proponme de nuevo el encargo de este paso", boton: "Pedir de nuevo" };
   if (["fallo", "perdido"].includes(ultimo?.estado) && ["si", "pidiendo"].includes(ultimo.reintento)) {
     const espera = ultimo.renueva && ahora < ultimo.renueva;
