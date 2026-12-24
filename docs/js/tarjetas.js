@@ -2,6 +2,7 @@
 // y, si espera tu «sí», los botones. La usan el chat (también lo hablado) y la pestaña Encargos.
 import { el } from "./base.js";
 import { icono } from "./dibujos.js";
+import { textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { enlacePr } from "./github.js";
 
 const abiertos = new Set(); // los detalles que abriste: siguen abiertos aunque la tarjeta cambie de estado
@@ -25,7 +26,7 @@ export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, ho
       el("button", { type: "button", className: b.peligro ? "principal" : "", textContent: b.texto, onclick: (ev) => { for (const y of ev.currentTarget.parentElement.children) y.disabled = true; enviar(b.manda, t.propuesta); } }))));
   }
   const deSesion = [
-    t.reintentar && reintentar && el("button", { type: "button", className: "principal", disabled: t.pidiendo, textContent: t.pidiendo ? "Reintentando…" : "Reintentar", onclick: (ev) => { ev.currentTarget.disabled = true; reintentar(t.reintentar); } }),
+    t.reintentar && reintentar && botonReintentar(t, reintentar),
     t.enlace && el("a", { href: t.enlace, target: "_blank", rel: "noopener noreferrer", textContent: "Abrir en Claude", title: "Se abre con tu cuenta de Claude" }),
     ...(unir ? t.porUnir ?? [] : []).map((n) => el("button", { type: "button", className: "principal", textContent: `Unir el PR #${n}`, onclick: (ev) => { const x = ev.currentTarget; x.disabled = true; setTimeout(() => { x.disabled = false; }, 5000); unir(n); } })), // si cancelas, se puede pedir de nuevo
     t.pr && el("a", { href: enlacePr(t.pr), target: "_blank", rel: "noopener noreferrer", textContent: "Ver en GitHub" }),
@@ -33,6 +34,12 @@ export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, ho
   if (deSesion.length) x.append(el("div", { className: "tarjeta-botones" }, ...deSesion));
   x.dataset.estado = t.estado;
   x.style.setProperty("--c", `var(--${t.tono})`);
+  return x;
+}
+function botonReintentar(t, reintentar) {
+  const x = el("button", { type: "button", className: "principal", disabled: t.pidiendo, textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva),
+    onclick: () => { x.disabled = true; reintentar(t.reintentar); } });
+  if (!t.pidiendo) alRenovarse(x, t.renueva);
   return x;
 }
 function detalle(d, clave, bloques) {

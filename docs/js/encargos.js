@@ -7,7 +7,7 @@ import { dibujarTarjeta, olvidarTarjetas } from "./tarjetas.js"; // paso 290
 import { tituloDeEncargo, resumenDeEncargo, sesionDeEncargo, modeloDeEncargo } from "./tarjetas-datos.js";
 import { encargosDe, tituloDe, cuando, activo, ESTADOS, CLAVES } from "./encargos-datos.js";
 
-const FILAS = 40; // envío + resultado: unos 20 encargos
+const FILAS = 80; // envío + resultado: unos 40 encargos
 const VISIBLES = 10;
 const filas = new Map(); // aparte de las del chat: son más viejas y le correrían su «Ver mensajes anteriores»
 const tocados = new Map(); // paso 308: los que acabas de tocar en «Reintentar»; los suelta la respuesta de Martita, o diez minutos
@@ -45,14 +45,15 @@ export function olvidarEncargos() {
 export function dibujarEncargos(ultimo, bloques, reintentar, unidos = new Set(), unir = null) {
   const caja = $("chat-encargos");
   if (!caja) return;
-  const lista = encargosDe(filas.values(), ultimo, undefined, pidiendo()).slice(0, VISIBLES);
+  // Lo que se puede reenviar no se pierde de la lista aunque ya haya muchos más nuevos.
+  const lista = encargosDe(filas.values(), ultimo, undefined, pidiendo()).filter((e, i) => i < VISIBLES || (e.reintento === "si" && e.reintentarId === e.id));
   pestana("chat-encargos", { hay: lista.length > 0 || !!falla, n: lista.filter(activo).length, texto: tituloDe(lista),
     tono: falla ? "alerta" : lista[0]?.estado === "espera" ? "aviso" : "acento" });
   // El que espera tu «sí» hablado vale segundos: al vencer se saca solo, sin esperar el repaso de cada minuto.
   clearTimeout(vence);
   if (lista[0]?.voz) vence = setTimeout(() => dibujarEncargos(ultimo, bloques, reintentar, unidos, unir), lista[0].vence - Date.now() + 50);
   // Se rehace solo si algo cambió (si no, solo los «hace 5 min»): así no se pierde lo que abriste, marcaste o leías.
-  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.texto, e.enlace, e.subs, e.cuantas, e.reintento, (e.prs ?? []).filter((n) => !unidos.has(n))])]);
+  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.texto, e.enlace, e.subs, e.cuantas, e.reintento, e.reintentarId, e.renueva, (e.prs ?? []).filter((n) => !unidos.has(n))])]);
   if (ahora === firma) return caja.querySelectorAll("time").forEach((t) => { t.textContent = cuando(t.dateTime); });
   firma = ahora;
   const arriba = caja.scrollTop;

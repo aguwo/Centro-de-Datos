@@ -1,7 +1,7 @@
 // Paso 287: los encargos a Claude Code, armados con los mensajes del buzón.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { encargosDe, tituloDe, cuando, motivoDeLimite, enlaceValido } from "../docs/js/encargos-datos.js";
+import { encargosDe, textoReintentar, tituloDe, cuando, motivoDeLimite, enlaceValido } from "../docs/js/encargos-datos.js";
 
 const ahora = Date.parse("2026-12-22T12:00:00Z");
 const hace = (min) => new Date(ahora - min * 60e3).toISOString();
@@ -71,12 +71,12 @@ test("paso 308: se reintenta lo que no se pudo, una vez y mientras el servidor l
   assert.equal(de([envio(20), fin(5)]).reintento, "si");
   assert.match(de([envio(20), fin(5)]).motivo, /21:20/);
   assert.equal(de([envio(20), fin(5)], new Set(["a"])).reintento, "pidiendo");
-  assert.equal(de([envio(20), fin(5), msg("3", { encargado: "b", reintento_de: "a", encargo_info: info }, 1)]).reintento, "hecho");
+  assert.equal(de([envio(20), fin(5), msg("3", { encargado: "b", reintento_de: "a", encargo_info: info }, 1)]).reintento, "curso");
   assert.equal(de([envio(20), fin(5), msg("3", { reintento_fallo: "a" }, 1)]).reintento, "no");
   assert.equal(de([envio(90)]).reintento, "si"); // sin noticias
   assert.equal(de([envio(20)]).reintento, undefined);
   assert.equal(de([envio(20), fin(5, true)]).reintento, undefined);
-  assert.equal(de([envio(9 * 1440), fin(8 * 1440)]).reintento, undefined);
+  assert.equal(de([envio(9 * 1440), fin(8 * 1440)]).reintento, "no"); // y se dice por qué
 });
 
 test("paso 308: el motivo del cupo, en palabras y con la hora de renovación", () => {
@@ -86,4 +86,32 @@ test("paso 308: el motivo del cupo, en palabras y con la hora de renovación", (
   assert.equal(m("You've hit your limit · resets 12am (UTC)"), "Se acabó tu cupo de Claude. Se renueva a las 00:00 (UTC).");
   assert.equal(m("You've hit your 5-hour limit · resets mañana"), "Se acabó tu cupo de 5 horas de Claude. Se renueva: mañana.");
   assert.equal(m("Se cortó la conexión"), "");
+});
+
+test("un reintento que tampoco pudo: desde el viejo se reenvía el último de la cadena", () => {
+  const de = (filas) => new Map(encargosDe(filas, null, ahora).map((e) => [e.id, e]));
+  const cadena = [msg("1", { encargado: "a", encargo_info: info }, 60), msg("2", { encargo_listo: "a", ok: false, encargo_info: info }, 50), msg("3", { encargado: "b", reintento_de: "a", encargo_info: info }, 40), msg("4", { encargo_listo: "b", ok: false, reintento_de: "a", encargo_info: info }, 30)];
+  assert.deepEqual([de(cadena).get("a").reintento, de(cadena).get("a").reintentarId], ["si", "b"]);
+  assert.equal(de([...cadena, msg("5", { reintento_fallo: "b" }, 1)]).get("a").reintento, "no");
+  assert.equal(de([...cadena.slice(0, 3), msg("4", { encargo_listo: "b", ok: true, encargo_info: info }, 30)]).get("a").reintento, "hecho");
+});
+
+test("lo aprobado que no partió sale como «No pudo», con su razón, y se puede reenviar", () => {
+  const [e] = encargosDe([msg("1", { encargo_fallo: "a", encargo_info: info }, 5, "No pude mandárselo a Claude Code: queda poca memoria")], null, ahora);
+  assert.deepEqual([e.estado, e.reintento, e.reintentarId, e.noPartio], ["fallo", "si", "a", true]);
+  assert.match(e.motivo, /poca memoria/);
+  assert.deepEqual(encargosDe([msg("1", { encargo_fallo: "a" }, 5)], null, ahora), []); // los de antes no traen qué se pidió
+});
+
+test("sin cupo no se reenvía nada hasta que se renueve, y el botón dice desde cuándo", () => {
+  const limite = (cual) => `Claude Code no pudo.\n\nYou've hit your ${cual} limit · resets 11:59pm (America/Santiago)`;
+  const ahora = Date.parse("2026-12-23T12:00:00-03:00"), hace = (min) => new Date(ahora - min * 60e3).toISOString();
+  const f = (id, texto, min) => ({ id: `m${id}`, texto, creado: hace(min), datos: { encargo_listo: id, ok: false, encargo_info: info } });
+  const ver = (cual) => encargosDe([f("a", "Claude Code no pudo.\n\nSe cortó", 30), f("b", limite(cual), 10)], null, ahora).find((e) => e.id === "a");
+  assert.equal(ver("5-hour").renueva, Date.parse("2026-12-23T23:59:00-03:00"));
+  assert.match(ver("5-hour").cupo, /cupo de 5 horas/);
+  assert.equal(ver("weekly Opus").renueva, null); // el de un solo modelo no frena a los demás
+  assert.match(textoReintentar(ahora + 60e3, ahora), /^Reintentar a las \d\d:\d\d$/);
+  assert.match(textoReintentar(ahora + 48 * 3600e3, ahora), /^Reintentar el .+ a las \d\d:\d\d$/);
+  assert.equal(textoReintentar(ahora - 1, ahora), "Reintentar");
 });

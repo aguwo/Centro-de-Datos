@@ -8,13 +8,14 @@
 //   reintento_de: id                     → en un encargado: es el reintento de ese, que no se pudo
 //   reintento_fallo: id                  → ese ya no se puede reintentar (el servidor no lo tiene guardado)
 //   prs: [números]                       → en un encargo_listo (paso 320): los PR de la web que nombra y seguían abiertos al terminar
+//   encargo_fallo: id, encargo_info      → lo aprobaste y no partió (cinco a la vez, poca memoria, sesión ocupada)
 //   reintentar: id                       → en un mensaje tuyo: tocaste «Reintentar»
 // Desde el paso 309, encargo, encargo_voz y encargo_info traen `plan` {id, paso, texto} si el encargo es de un plan.
 // El id es el mismo desde la propuesta hasta el resultado (los de antes del paso 290 no lo traen al proponer). Pueden
 // correr hasta cinco a la vez. Función pura, con pruebas (tests/encargos.test.mjs).
 import { botonesDe } from "./aprobar.js";
 
-export const CLAVES = ["encargado", "encargo_listo", "reintento_fallo"]; // las filas que se piden a la base
+export const CLAVES = ["encargado", "encargo_listo", "encargo_fallo", "reintento_fallo"]; // las filas que se piden a la base
 const SIN_NOTICIAS = 80 * 60e3; // el servidor lo corta a la hora y Martita se rinde a los 75 min: pasado esto, nadie va a avisar
 export const ESTADOS = {
   espera: { nombre: "Espera tu «sí»", tono: "aviso" },
@@ -33,6 +34,47 @@ export const enlaceValido = (x) => (/^https:\/\/claude\.ai\/code\/session_[A-Za-
 const SUBS = { curso: { nombreEstado: "Trabajando", tono: "acento" }, listo: { nombreEstado: "Terminó", tono: "bien" }, medias: { nombreEstado: "Quedó a medias", tono: "alerta" } };
 const subsDe = (s) => (Array.isArray(s.subs) ? s.subs : []).map((x) => ({ nombre: String(x.nombre), tipo: String(x.tipo ?? ""), hora: isNaN(Date.parse(x.desde)) ? "" : diaYHora(x.desde), ...(SUBS[x.estado] ?? SUBS.medias) }));
 const GUARDADO = 7 * 24 * 60 * 60e3; // el servidor guarda una semana lo aprobado
+const fallado = (e) => e.estado === "fallo" || e.estado === "perdido";
+
+// El servidor reintenta cada encargo una vez: si el reintento tampoco pudo, lo que se reenvía desde el viejo es el último de la cadena.
+function seguirReintentos(por, hijos) {
+  const hijo = new Map([...por.values()].filter((e) => e.reintentoDe).sort((a, b) => a.desde?.localeCompare(b.desde ?? "") ?? 0).map((e) => [e.reintentoDe, e]));
+  const propios = new Map([...por.values()].map((e) => [e.id, { ...e }]));
+  for (const e of por.values()) {
+    if (!fallado(e) || !hijos.has(e.id)) continue;
+    let t = e;
+    for (const vistos = new Set(); hijo.has(t.id) && !vistos.has(t.id);) { vistos.add(t.id); t = hijo.get(t.id); }
+    const u = propios.get(t.id);
+    if (!fallado(u)) e.reintento = u.estado === "listo" || t === e ? "hecho" : "curso";
+    else Object.assign(e, { reintento: u.reintento, porQueNo: u.porQueNo, renueva: u.renueva, reintentarId: u.id });
+  }
+}
+// El cupo es de la cuenta: si uno falló porque se acabó, ninguno se reenvía hasta que se renueve (salvo que después uno ya haya salido
+// bien). Un límite de un solo modelo no frena a los demás.
+function esperarCupo(lista, ahora) {
+  const ultimoBien = lista.filter((e) => e.estado === "listo").map((e) => e.hasta).sort().at(-1) ?? "";
+  let cupo = null;
+  for (const e of lista) {
+    if (!fallado(e) || !(renuevaEn(e.resultado, e.hasta) > ahora) || e.hasta < ultimoBien) continue;
+    if (/opus|sonnet|haiku|fable/i.test(LIMITE.exec(e.resultado)[1])) continue;
+    const t = renuevaEn(e.resultado, e.hasta);
+    if (!cupo || t > cupo.t) cupo = { t, dice: motivoDeLimite(e.resultado, e.hasta) };
+  }
+  for (const e of lista) if (cupo && e.reintento === "si" && !(e.renueva >= cupo.t)) Object.assign(e, { renueva: cupo.t, cupo: cupo.dice });
+}
+// El texto del botón: «Reintentar», o desde cuándo se podrá.
+export function textoReintentar(renueva, ahora = Date.now()) {
+  if (!(renueva > ahora)) return "Reintentar";
+  const d = new Date(renueva), hora = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const dia = d.toDateString() === new Date(ahora).toDateString() ? "" : `el ${d.toLocaleDateString("es-CL", { day: "numeric", month: "short" })} `;
+  return `Reintentar ${dia}a las ${hora}`;
+}
+// Un botón que espera el cupo se enciende solo a la hora, sin esperar a que algo redibuje.
+export function alRenovarse(boton, renueva) {
+  if (!(renueva > Date.now())) return;
+  boton.disabled = true;
+  setTimeout(() => { boton.disabled = false; boton.textContent = "Reintentar"; }, renueva - Date.now() + 500);
+}
 
 export const prsDe = (d) => (Array.isArray(d?.prs) ? d.prs.filter((n) => Number.isInteger(n) && n > 0).slice(0, 5) : []);
 
@@ -88,7 +130,7 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
     if (s && nombre && !(sesiones.get(nombre)?.creado > f.creado)) sesiones.set(nombre, { creado: f.creado, enlace: enlaceValido(s.enlace), subs: subsDe(s), cuantas: s.cuantas ?? 0 });
     if (f.datos?.reintento_de) hijos.add(f.datos.reintento_de);
     if (f.datos?.reintento_fallo) yaNo.add(f.datos.reintento_fallo);
-    const d = f.datos ?? {}, id = d.encargado ?? d.encargo_listo;
+    const d = f.datos ?? {}, id = d.encargado ?? d.encargo_listo ?? (d.encargo_info && d.encargo_fallo);
     if (!id) continue;
     const e = por.get(id) ?? { id, texto: "", sesion: "" };
     e.texto ||= d.encargo_info?.texto ?? "";
@@ -98,7 +140,8 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
     e.resumen ||= d.encargo_info?.resumen;
     if (d.encargo_info?.plan) e.plan ??= d.encargo_info.plan;
     if (d.reintento_de) e.reintentoDe = d.reintento_de;
-    if (d.encargado) e.desde = f.creado;
+    if (d.encargo_fallo) Object.assign(e, { desde: f.creado, hasta: f.creado, estado: "fallo", noPartio: true, resultado: limpio(f.texto) });
+    else if (d.encargado) e.desde = f.creado;
     else Object.assign(e, { hasta: f.creado, estado: d.ok ?? /^Claude Code terminó/.test(f.texto) ? "listo" : "fallo", resultado: limpio(f.texto), prs: prsDe(d) });
     por.set(id, e);
   }
@@ -106,14 +149,17 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
     e.estado ??= ahora - Date.parse(e.desde) > SIN_NOTICIAS ? "perdido" : "curso";
     const s = sesiones.get(e.sesion);
     if (s) Object.assign(e, { enlace: s.enlace, subs: s.subs, cuantas: s.cuantas });
-    if (e.estado !== "fallo" && e.estado !== "perdido") continue;
-    e.motivo = motivoDeLimite(e.resultado, e.hasta);
+    if (!fallado(e)) continue;
+    e.motivo = motivoDeLimite(e.resultado, e.hasta) || (e.noPartio ? e.resultado : "");
     e.renueva = renuevaEn(e.resultado, e.hasta);
-    if (hijos.has(e.id)) e.reintento = "hecho";
-    else if (yaNo.has(e.id)) e.reintento = "no";
-    else if (pidiendo.has(e.id)) e.reintento = "pidiendo";
-    else if (e.texto && ahora - Date.parse(e.hasta ?? e.desde) < GUARDADO) e.reintento = "si";
+    e.reintentarId = e.id;
+    const porQueNo = yaNo.has(e.id) ? "El servidor ya no tiene guardado este encargo" : !e.texto ? "No quedó guardado lo que se pidió"
+      : ahora - Date.parse(e.hasta ?? e.desde) >= GUARDADO ? "Pasó más de una semana y ya no se guarda lo aprobado" : "";
+    if (porQueNo) Object.assign(e, { reintento: "no", porQueNo });
+    else e.reintento = pidiendo.has(e.id) ? "pidiendo" : "si";
   }
+  seguirReintentos(por, hijos);
+  esperarCupo([...por.values()], ahora);
   const lista = [...por.values()].sort((a, b) => activo(b) - activo(a) || (b.hasta ?? b.desde).localeCompare(a.hasta ?? a.desde));
   const p = pendiente(ultimo, ahora);
   return p ? [p, ...lista] : lista;

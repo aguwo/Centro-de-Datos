@@ -178,10 +178,13 @@ function toca(n, encargos, reqs, fila, ahora) {
   if (ultimo?.estado === "espera") return { tipo: "si", paso: n, que: "Di «sí» para empezar", por: "Contesta en la tarjeta del chat." };
   if (encargos.some((e) => e.estado === "curso")) return null;
   const falta = (id) => reqs.find((r) => r.id === id)?.estado === "falta";
+  // No queda cómo reenviar el mismo: se le pide a Martita que lo proponga de nuevo (y espera tu «sí»).
+  if (["fallo", "perdido"].includes(ultimo?.estado) && ultimo.reintento === "no")
+    return { tipo: "pedir", paso: n, que: "Pide el encargo de nuevo", por: `${ultimo.porQueNo ?? "Este ya no se puede reintentar"}.`, pedido: "proponme de nuevo el encargo de este paso", boton: "Pedir de nuevo" };
   if (["fallo", "perdido"].includes(ultimo?.estado) && ["si", "pidiendo"].includes(ultimo.reintento)) {
     const espera = ultimo.renueva && ahora < ultimo.renueva;
-    return { tipo: "reintentar", paso: n, id: ultimo.id, pidiendo: ultimo.reintento === "pidiendo", renueva: espera ? ultimo.renueva : null,
-      que: espera ? "Podrás reintentar cuando se renueve tu cupo" : "Ya puedes reintentar", por: ultimo.motivo || "No pudo terminar." };
+    return { tipo: "reintentar", paso: n, id: ultimo.reintentarId ?? ultimo.id, pidiendo: ultimo.reintento === "pidiendo", renueva: espera ? ultimo.renueva : null,
+      que: espera ? "Podrás reintentar cuando se renueve tu cupo" : "Ya puedes reintentar", por: (espera && ultimo.cupo) || ultimo.motivo || "No pudo terminar." };
   }
   // Después del fallo: no se pide unir un trabajo que quedó a medias.
   const abierto = fila.prs.find((p) => p.estado === "abierto");
@@ -297,8 +300,9 @@ export function prsPendientes(planes) {
 // Lo que falta de ti, en orden: 0 decidir sobre algo que falló, 1 dar el «sí», 2 unir un PR, 3 instalar o reiniciar, 4 probar.
 const DE_INSTALAR = /^(instalar|reiniciar|desplegar|actualizar|aplicar|publicar|correr)\b/;
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
-const porQue = (e, motivo) => motivo || e?.motivo || (e ? resumenDeResultado(e.resultado).resumen : "") || "No quedó dicho por qué.";
+const porQue = (e, motivo) => e?.cupo || motivo || e?.motivo || (e ? resumenDeResultado(e.resultado).resumen : "") || "No quedó dicho por qué.";
 const fallado = (e) => e?.estado === "fallo" || e?.estado === "perdido";
+const reenvio = (e) => (fallado(e) && ["si", "pidiendo"].includes(e.reintento) ? { reintentar: { id: e.reintentarId ?? e.id, pidiendo: e.reintento === "pidiendo", renueva: e.renueva ?? null } } : {});
 
 function faltaDe(p) {
   const n = p.numero, ultimo = p.encargos[0], de = (orden, que, k = que) => ({ orden, paso: n, que, clave: k });
@@ -306,7 +310,7 @@ function faltaDe(p) {
   if (ultimo?.estado === "espera") return [de(1, `Di «sí» para empezar el paso ${n}`)];
   // Lo que quedó a medias no se pide unir ni instalar: primero hay que decidir qué hacer.
   // La nota puede decirlo sin que quede el encargo (uno viejo): ahí tampoco se pide unir.
-  if (p.estado === "fallo" || fallado(ultimo) || (!ultimo && p.dicho === "fallo")) return [{ ...de(0, `Decidir sobre el paso ${n}, que no pudo`), razon: porQue(ultimo, p.motivo) }];
+  if (p.estado === "fallo" || fallado(ultimo) || (!ultimo && p.dicho === "fallo")) return [{ ...de(0, `Decidir sobre el paso ${n}, que no pudo`), razon: porQue(ultimo, p.motivo), ...reenvio(ultimo) }];
   const van = [], prs = p.requisitos.find((r) => r.id === "unido")?.prs ?? [];
   for (const pr of prs) {
     // Si GitHub no contesta (o solo queda lo de antes), manda lo que anotó la nota: unir, rehacer o nada (comprobar no es tuyo).
@@ -353,7 +357,7 @@ export function estadoDePlan({ planId, pasos, contenido, encargos = [], prs = ne
   for (const e of a.sueltos) {
     if (e.estado === "espera") todo.push({ orden: 1, que: "Di «sí» para empezar", clave: e.id });
     // A la semana ya no se puede reintentar ni hay cómo cerrarlo: deja de pesar.
-    else if (e === nuevo && fallado(e) && !terminado && ahora - Date.parse(fecha(e)) < SEMANA) todo.push({ orden: 0, que: "Decidir sobre un encargo que no pudo", razon: porQue(e), clave: e.id });
+    else if (e === nuevo && fallado(e) && !terminado && ahora - Date.parse(fecha(e)) < SEMANA) todo.push({ orden: 0, que: "Decidir sobre un encargo que no pudo", razon: porQue(e), clave: e.id, ...reenvio(e) });
   }
   todo.sort((x, y) => x.orden - y.orden || (x.paso ?? 0) - (y.paso ?? 0));
   const vistas = new Set(), faltan = todo.filter((x) => !vistas.has(x.clave) && vistas.add(x.clave));
@@ -366,5 +370,5 @@ export function estadoDePlan({ planId, pasos, contenido, encargos = [], prs = ne
   const comenzar = estado === "espera" ? a.comenzar : null; // paso 319
   return { estado, hechos, total, pasos: a.pasos.map((p) => p.estado), sinAnotar: estado === "espera" && !hechos && !filas.length && !suyos.length,
     actual: terminado || !paso ? null : { numero: paso.numero, texto: paso.texto },
-    falta: primero ? { que: primero.que, paso: primero.paso ?? null, ...(primero.razon && { razon: primero.razon }) } : null, mas: Math.max(0, faltan.length - 1), comenzar };
+    falta: primero ? { que: primero.que, paso: primero.paso ?? null, ...(primero.razon && { razon: primero.razon }), ...(primero.reintentar && { reintentar: primero.reintentar }) } : null, mas: Math.max(0, faltan.length - 1), comenzar };
 }

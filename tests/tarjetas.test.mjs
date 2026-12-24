@@ -145,7 +145,7 @@ test("paso 308: en curso lleva su sesión; si no se pudo, el motivo, el encargo 
   filas.push(ella("n", 1, { encargado: "e2", reintento_de: "e1", encargo_info: info }));
   t = ver("r", filas);
   assert.equal(t.reintentar, undefined);
-  assert.match(t.nota, /Ya lo reintentaste/);
+  assert.match(t.nota, /Se está reintentando/);
 });
 
 test("el modelo con que trabaja se ve al proponer (chat y voz), mandado y terminado; los de antes no lo dicen", () => {
@@ -193,4 +193,10 @@ test("el aviso de un encargo ofrece unir los PR que dejó, hasta que se unen", (
   assert.deepEqual(ver("a", [a, ella("r", 1, { unir_no: 325, unir_cerrado: true })]).porUnir, [326]); assert.deepEqual(ver("a", [a, ella("r", 1, { unir_no: 325 })]).porUnir, [325, 326]);
   assert.deepEqual(ver("a", [a, { ...tu("s", 1), datos: { unido: 325 } }]).porUnir, [325, 326]); // solo lo dice Martita
   assert.deepEqual(encargosDe([a], null, ahora)[0].prs, [325, 326]);
+});
+
+test("paso 327: lo que aprobaste y no partió se reenvía desde su tarjeta", () => {
+  const filas = [ella("p", 5, { encargo: E }), tu("s", 4), ella("n", 3, { encargo_fallo: E.id, encargo_info: info }, "No pude mandárselo a Claude Code: queda poca memoria")];
+  const t = ver("p", filas);
+  assert.deepEqual([t.estado, t.reintentar], ["no", E.id]);
 });

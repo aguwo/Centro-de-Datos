@@ -6,7 +6,7 @@
 import { el } from "./base.js";
 import { ESTADOS_PASO } from "./avance-datos.js";
 import { enlacePr } from "./github.js";
-import { cuando } from "./encargos-datos.js";
+import { cuando, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { tituloDeEncargo, resumenDeEncargo, resumenDeResultado } from "./tarjetas-datos.js";
 
 const DIBUJOS = {
@@ -24,7 +24,6 @@ function dibujo(nombre, clase = "") {
   return s;
 }
 
-const hora = (t) => new Date(t).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const oculto = (textContent) => el("span", { className: "plan-oculto", textContent });
 const estado = (tono, texto) => el("span", { className: `avance-estado t-${tono}` }, dibujo(tono), texto);
 const vaA = (texto) => el("span", { className: "avance-va", ariaHidden: "true" }, texto, dibujo("abre"));
@@ -67,7 +66,8 @@ function tarjeta(o, e, n) {
       el("ul", { className: "avance-subs" }, ...e.subs.map((s) => el("li", {}, el("b", { textContent: s.nombre }),
         el("div", { className: "avance-datos" }, estado(SUB[s.tono === "bien" ? "listo" : s.tono === "acento" ? "curso" : "medias"], s.nombreEstado), el("span", { textContent: [s.tipo, s.hora].filter(Boolean).join(" · ") })))))));
   }
-  if (["fallo", "perdido"].includes(e.estado) && ["si", "pidiendo"].includes(e.reintento)) {
+  // En la cadena de reintentos el botón va solo en el último: aquí están todos juntos.
+  if (["fallo", "perdido"].includes(e.estado) && ["si", "pidiendo"].includes(e.reintento) && (e.reintentarId ?? e.id) === e.id) {
     x.append(botonReintentar(o, { id: e.id, pidiendo: e.reintento === "pidiendo", renueva: e.renueva > Date.now() ? e.renueva : null }, `av-re-${n}-${e.id}`, "avance-encima"));
   }
   return x;
@@ -75,8 +75,9 @@ function tarjeta(o, e, n) {
 
 function botonReintentar(o, t, id, clase) {
   const boton = el("button", { type: "button", id, className: `avance-boton ${clase}`, disabled: t.pidiendo || !!t.renueva || !o.reintentar,
-    textContent: t.pidiendo ? "Reintentando…" : t.renueva ? `Reintentar a las ${hora(t.renueva)}` : "Reintentar" });
+    textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva) });
   boton.onclick = () => { boton.disabled = true; o.reintentar(t.id); };
+  if (!t.pidiendo && o.reintentar) alRenovarse(boton, t.renueva);
   return boton;
 }
 
