@@ -38,12 +38,19 @@ Quien cambie cómo funciona algo actualiza su página de la Wiki en el mismo tra
 - Toda tabla nueva lleva seguridad por fila y su prueba en `tests/probar_bd.sh`, con dos cuentas.
 - Si toca un tipo, el SQL actualiza la plantilla de todas las cuentas.
 
-## Antes de pedir el PR
+## Pruebas y entrega
 
-- `npm test` y, si toca la base, `tests/probar_bd.sh` (cómo correrlos: [README.md](README.md#cómo-probar)). Se corren antes de abrir el PR, y `pruebas.yml` las repite en cada PR.
-- Si toca el CSS, usa las variables del sistema de diseño ([DESIGN.md](DESIGN.md)); `tests/estilos.test.mjs` no deja números sueltos de letra, esquinas, colores, sombras, capas ni tiempos.
-- Si cambia algo que se ve, míralo en el navegador y pon una captura **con datos de ejemplo**: el repo es público.
-- Nunca subas claves, sesiones ni datos personales.
+GitHub corre en cada PR `npm test` completo y la prueba de la base (`pruebas.yml`). Por eso, en la sesión se prueba poco y lo justo:
+
+- **Solo las pruebas relacionadas** con lo que se tocó (un archivo: [README.md](README.md#cómo-probar)). La batería completa la corre GitHub en el PR.
+- **GitHub no corre** `npm run test:caja` ni `npm run test:bloques`: si tocas la caja o los bloques programados (`docs/js/caja*`, `bloques*`, `boceto*`, `docs/bloques/`, sus herramientas en `mcp`), córrelas en la sesión.
+- **Pruebas nuevas**, solo para comportamiento nuevo o fallas corregidas, y las mínimas. Si es un archivo nuevo, va en `npm test` (`package.json`) o no corre.
+- **Pantallas** (capturas, navegador, teléfonos simulados): solo si el cambio se ve, y solo las pantallas afectadas. El teléfono de referencia es un Samsung Galaxy S21 (360 px de ancho); no se prueba iPhone, salvo en un arreglo propio de Safari. La captura va con **datos de ejemplo**: el repo es público.
+- **Cambios delicados** (seguridad, permisos, claves, datos, base de datos): revisión completa como siempre, con `npm test`, `tests/probar_bd.sh` y una revisión independiente antes del PR.
+- **El trabajo termina con GitHub en verde** en el último commit del PR; si falla, se arregla. Recién ahí va en el texto del PR `Pruebas según Claude Code: pasaron (N)`, con el N de `npm test` en GitHub.
+- **Nada «de paso»**: lo que no se pidió se menciona, no se hace.
+
+Y siempre: si toca el CSS, usa las variables del sistema de diseño ([DESIGN.md](DESIGN.md); `tests/estilos.test.mjs` lo revisa). Nunca subas claves, sesiones ni datos personales.
 
 ## Cómo escribir
 

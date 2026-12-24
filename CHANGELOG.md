@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 325, desde el 8 de diciembre de 2026.
+Pasos 242 a 326, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.84 · 23 de diciembre de 2026 · Cada encargo prueba solo lo que toca
+
+- En cada encargo se corren solo las pruebas relacionadas con lo que se tocó; la batería completa la corre GitHub en el PR (salvo la de la caja y la de bloques, que siguen en la sesión). Pantallas, solo en cambios visuales. Los cambios delicados se revisan completos.
 
 ### v0.13.83 · 23 de diciembre de 2026 · Las pruebas corren solas en cada PR
 
