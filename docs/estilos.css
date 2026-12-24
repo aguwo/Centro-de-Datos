@@ -4369,7 +4369,6 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .avance-boton { min-height: var(--alto-control); margin-top: var(--espacio-2); }
 .avance-botones { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--espacio-3); } /* paso 320 */
 .avance-botones a { display: inline-flex; align-items: center; min-height: var(--alto-control); color: var(--texto); }
-  color: var(--texto); background: color-mix(in srgb, var(--c) 8%, transparent); }
 .avance-pasos { display: grid; gap: var(--espacio-2); }
 .avance-paso { border: 1px solid var(--linea); border-radius: var(--radio); scroll-margin: var(--espacio-3); }
 .avance-paso:is(.b-toca, .b-fallo, .b-curso) { border-color: var(--c); }
@@ -4515,7 +4514,9 @@ button.gestor-esconder svg, .gestor-abajo svg, .gestor-busca svg, button.gestor-
 }
 @media (max-width: 900px) {
   .gestor-abajo button { display: grid; justify-items: center; align-content: center; gap: 1px; padding-block: var(--espacio-2); }
-  #martita.gestor .chat-cabeza > :is(.chat-cara, div:not(.gestor-barra), .chat-modo:empty, [data-cerrar]) { display: none; }
+  #martita.gestor .chat-cabeza > :is(.chat-cara, .chat-modo:empty, [data-cerrar]), #martita.gestor .chat-cabeza > div:not(.gestor-barra) h2 { display: none; }
+  #martita.gestor .chat-cabeza > div:not(.gestor-barra) { flex: 1 0 100%; }
+  #martita.gestor .chat-cabeza > div:has(> #chat-estado:empty) { display: none; }
   .chat-cabeza > .gestor-barra { flex: 1 1 auto; }
   #martita.gestor .gestor-barra .gestor-buscar { display: none; }
   #martita.gestor[data-forma="sesion"] .gestor-barra .gestor-buscar { display: inline-flex; }

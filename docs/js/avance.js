@@ -259,7 +259,9 @@ export function dibujarDetalle(a, numero, o) {
     : !o.aMano && o.lanzar && o.aprobado && p.estado !== "listo" && !p.encargos.some((e) => e.estado === "curso" || e.estado === "espera") ? unaVez("Lanzar una sesión", () => o.lanzar(numero), { id: `av-det-${numero}`, className: "principal", disabled: o.ocupado }) : "";
   return el("div", { className: "plan-avance avance-detalle" },
     el("section", {}, el("p", { textContent: p.texto }), el("span", { className: `avance-estado t-${tonoDe(p)}`, textContent: palabra(p) })),
-    botones(hacer),
+    // Lo que marcas tú y la ayuda van además de lo que te toca, como al abrir el paso.
+    botones(hacer, p.marcar && o.marcar && p.toca && !p.toca.marcar && !comienza ? botonMarcar(o, numero, `av-det-hecho-${numero}`, "") : "",
+      o.aMano && o.ayuda && p.estado !== "listo" ? boton("Pedir ayuda a una sesión", () => o.ayuda(numero), { id: `av-det-ayuda-${numero}`, disabled: o.ocupado }) : ""),
     seccionDe("Termina cuando", el("p", { className: "plan-vacio", textContent: p.hitos.length ? p.hitos.map((h) => h.texto).join("; ") : o.aMano ? "Lo confirmas tú" : "PR unido y publicado" })),
     p.requisitos.length ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(numero, r))) : "",
     p.encargos.find((e) => e.enlace)?.enlace ? afuera(p.encargos.find((e) => e.enlace).enlace, { textContent: "Abrir en Claude" }) : "");
