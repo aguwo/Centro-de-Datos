@@ -4439,3 +4439,19 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 }
 @media (hover: hover) { .plan-avance .entera:hover { border-color: var(--acento); background-color: color-mix(in srgb, var(--acento) 16%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .plan-avance details > summary > .d-baja { transition: none; } }
+
+/* Paso 330: editar los pasos de un plan, a qué paso espera cada uno y los intentos */
+.plan-editar-abrir { min-height: var(--alto-control); padding: 4px var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); font-size: var(--letra-s); color: var(--texto); background: none; }
+.plan-editar ol { display: grid; gap: var(--espacio-2); margin: 0 0 var(--espacio-3); padding: 0; list-style: none; }
+.plan-editar li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--espacio-2); }
+.plan-editar textarea { width: 100%; min-height: var(--alto-control); padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); font: inherit; color: var(--texto); background: transparent; resize: vertical; field-sizing: content; }
+.plan-editar li button { min-width: var(--alto-control); min-height: var(--alto-control); padding: 0; }
+.avance-espera { display: block; color: var(--suave); font-size: var(--letra-s); font-weight: 400; }
+.avance-intentos { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
+.avance-intentos li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 var(--espacio-2); overflow-wrap: anywhere; }
+.avance-intentos small { grid-column: 2; color: var(--suave); }
+.avance-intentos .avance-dibujo { width: 16px; height: 16px; margin-top: 3px; }
+.gestor-dialogo label { display: block; }
+.gestor-dialogo label[hidden] { display: none; }
+.gestor-dialogo label span { display: block; font-size: var(--letra-s); color: var(--suave); margin-bottom: 2px; }
+.gestor-dialogo:has(label) { padding: var(--espacio-4); }

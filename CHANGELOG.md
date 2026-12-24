@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 329, desde el 8 de diciembre de 2026.
+Pasos 242 a 330, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.88 · 24 de diciembre de 2026 · Editar los pasos y planes sin sesiones
+
+- «Editar pasos»: cambiar el texto, subir, sumar y quitar, con «Deshacer». Lo que apunta a un número de paso lo sigue.
+- Planes sin sesiones: «Nuevo plan» → «Escribo los pasos yo», y cada paso tiene «Marcar como hecho».
+- Cada paso dice a cuál espera y, si se intentó más de una vez o no pudo, sus intentos con su modelo.
 
 ### v0.13.87 · 24 de diciembre de 2026 · Solo los bloques; lo demás, con clic derecho
 

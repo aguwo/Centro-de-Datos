@@ -13,13 +13,13 @@ const valor = (campos, k) => campos.find((c) => nombre(c) === k)?.replace(/^[^:]
 const sin = (campos, ...ks) => campos.filter((c) => !ks.includes(nombre(c)));
 const terminado = (campos) => /^(terminad|list|hech|complet)[oa]\b/.test(clave(valor(campos, "estado") ?? ""));
 
-function seccion(renglones, re) {
+export function seccion(renglones, re) {
   const desde = renglones.findIndex((l) => re.test(clave(TITULO.exec(l)?.[1] ?? "")));
   if (desde < 0) return null;
   const n = renglones.slice(desde + 1).findIndex((l) => TITULO.test(l));
   return { desde, hasta: n < 0 ? renglones.length : desde + 1 + n };
 }
-function itemsDe(contenido) {
+export function itemsDe(contenido) {
   const r = String(contenido ?? "").split("\n"), s = seccion(r, RE.pasos);
   if (!s) return [];
   return r.slice(s.desde + 1, s.hasta).flatMap((l, k) => { const m = ITEM.exec(l.replace(/\r$/, "")); return m ? [{ i: s.desde + 1 + k, id: REF.exec(m[1])?.[1] ?? null, texto: m[1] }] : []; });
@@ -27,7 +27,7 @@ function itemsDe(contenido) {
 // Las tareas que son pasos de esta nota, en orden.
 export const tareasDe = (contenido) => [...new Set(itemsDe(contenido).map((x) => x.id).filter(Boolean))];
 
-function leerTarea(contenido) {
+export function leerTarea(contenido) {
   const r = String(contenido ?? "").split("\n"), de = (re) => { const s = seccion(r, re); return s ? r.slice(s.desde + 1, s.hasta).flatMap((l) => /^\s*[-*•]\s+(.*?)\s*$/.exec(l)?.[1] ?? []) : []; };
   return { hito: de(RE.hito)[0] ?? null, lineas: de(RE.suAvance).map((l) => l.split("|").map((c) => c.trim()).filter(Boolean)) };
 }
