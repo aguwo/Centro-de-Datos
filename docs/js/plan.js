@@ -7,12 +7,14 @@
 // Pasos 309 y 313: la vista «Pasos» dice qué se hace y cómo va, con un solo diseño (avance.js, avance-datos.js, github.js).
 // La nota puede traer texto de afuera: todo se pone con textContent, nunca como HTML.
 import { db, el, $, datos } from "./base.js";
-import { pestana, abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
+import { pestana, abrirLado, ladoAbierto } from "./lados.js";
 import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, leerPlan, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
 import { tareasDe, componer } from "./plan-tareas.js";
 import { encargosDe, CLAVES, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { avanceDe, preparacionDe, quePasos, leerAvance, estadoDePlan, prsPendientes } from "./avance-datos.js";
 import { mirarPrs, prsGuardados } from "./github.js";
+import { claveDeSesion } from "./gestor-datos.js";
+import { prsUnidos } from "./tarjetas-datos.js";
 import { dibujarAvance } from "./avance.js";
 
 const VISTAS = { documento: "Documento", foco: "Foco", pasos: "Pasos" };
@@ -35,6 +37,8 @@ const P = {
   encargo: false,      // hay un encargo esperando su «sí»
   enviar: null, bajar: null, comenzar: null, unir: null,
   estaba: false,       // ¿estaba activo el modo la última vez?
+  curso: null,         // paso 328: el plan en curso, aunque estés mirando otro en el gestor
+  irA: null,           // paso 328: el número del paso al que hay que llevarte cuando se dibuje
   pedido: 0,           // para botar lecturas atrasadas
   falla: false,
   firma: "",
@@ -44,7 +48,7 @@ const P = {
   // Paso 309: el avance. Lo leído de la base para este plan, lo de la conversación y lo que dice GitHub.
   avance: null,        // { nota, filas, prs, falla }
   pedidoAvance: 0,
-  chat: [], ultimo: null, reintentar: null, pidiendo: new Set(),
+  todo: [], chat: [], ultimo: null, reintentar: null, pidiendo: new Set(),
   reloj: null,         // para volver a dibujar cuando se renueva el cupo
 };
 
@@ -62,18 +66,22 @@ function guardarVista(v) {
 
 // ---------- Lo que llega de la conversación ----------
 export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenzar = null, unir = null, ultimo = null, reintentar = null, pidiendo = new Set() }) {
+  P.todo = filas;
   Object.assign(P, { chat: filas.filter((f) => CLAVES.some((k) => f.datos?.[k])), ultimo, reintentar, pidiendo });
   const ultima = filas.findLast((f) => f.autor === "martita");
   P.turno = filas.findLast((f) => f.autor !== "martita")?.id ?? null;
   Object.assign(P, { ocupado, encargo, enviar, bajar, comenzar, unir });
   const antes = P.plan, curso = planDe(filas);
-  if (curso) P.mirando = null;
+  // Paso 328: en el gestor puedes mirar otro plan mientras conversan; solo te lleva al de ahora cuando empieza o cambia.
+  if (curso && (!P.curso || P.curso.nota?.id !== curso.nota?.id)) P.mirando = null;
+  P.curso = curso;
+  if (curso) { /* sigue */ }
   else if (antes?.activo) {
     if (ladoAbierto() === "chat-plan") P.mirando = antes.nota; // se cerró mientras lo mirabas: no se te va de la vista
     traerLista();
   }
   if (!P.lista) traerLista(); // también con un plan en curso: dice si ya estaba aprobado (paso 313)
-  const ahora = curso ?? (P.mirando && { activo: false, nota: P.mirando });
+  const ahora = P.mirando ? { activo: curso?.nota?.id === P.mirando.id, nota: P.mirando } : curso;
   P.plan = ahora;
   if (sinNota && ahora?.nota && antes && !antes.nota) guardarVista(sinNota);
   if (!ahora || ahora.nota) sinNota = null;
@@ -203,13 +211,15 @@ function dejarPlan() {
   const id = P.mirando.id;
   P.mirando = null;
   soltar();
+  // estaba: «Salir» no debe volver a abrir solo el gestor con el plan en curso.
+  if (P.curso) { P.plan = P.curso; P.estaba = true; leerNota(); }
   traerLista();
   pintar();
   return id;
 }
 
 export function olvidarPlan() {
-  Object.assign(P, { lista: null, mirando: null, fallaLista: false, encargosLista: null, prsLista: new Map() });
+  Object.assign(P, { curso: null, irA: null, lista: null, mirando: null, fallaLista: false, encargosLista: null, prsLista: new Map() });
   P.pedidoLista++;
   soltar();
   pintar();
@@ -227,13 +237,15 @@ function soltar() {
 
 export function iniciarPlan() {
   // La nota cambió (tiempo real de la base, base.js): por voz la respuesta puede haber llegado antes que ella.
+  let espera = null;
   document.addEventListener("datos", () => {
     if (P.plan?.nota) leerNota();
-    else if (!P.plan && P.lista && ladoAbierto() === "chat-plan") traerLista();
+    // Paso 328: en el gestor la lista y la bandeja se ven siempre; se ponen al día, sin una lectura por cada cambio.
+    if (P.lista && ladoAbierto() === "chat-plan") { clearTimeout(espera); espera = setTimeout(traerLista, 1500); }
   });
   document.addEventListener("lado", ({ detail }) => {
     if (detail !== "chat-plan") dejarPlan();
-    else if (!P.plan && P.lista) traerLista();
+    else if (P.lista) traerLista();
   });
   celular.addEventListener("change", () => { P.firma = ""; pintar(); });
 }
@@ -285,7 +297,7 @@ const VER = {
   pasos(plan, nombre, avance) {
     if (!plan.pasos.length) return vacio("Todavía no hay pasos.");
     if (!avance) return vacio("Abriendo…");
-    return dibujarAvance(avance, { nombre, ocupado: P.ocupado, abiertos: P.abiertos, alChat, enviar: (t) => { P.ocupado = true; P.enviar(t); }, reintentar: P.reintentar,
+    return dibujarAvance(avance, { verSesion, nombre, ocupado: P.ocupado, abiertos: P.abiertos, alChat, enviar: (t) => { P.ocupado = true; P.enviar(t); }, reintentar: P.reintentar,
       unir: P.unir && unirPr,
       comenzar: P.comenzar && ((n) => comenzarPaso(P.plan.nota, n)),
       nuevo: (li, texto) => conNuevo(li, `paso ${clave(texto)}`) });
@@ -339,13 +351,15 @@ function unirPr(n) {
   alChat();
 }
 // Se unió un PR (lo avisó Martita): el avance abierto se mira de nuevo.
-export function volverAMirarPrs() { if (P.plan?.nota?.id && P.avance?.nota === P.plan.nota.id) leerAvanceDe(P.plan.nota.id); }
-const alChat = () => { cerrarLado(); P.bajar?.(); };
+export function volverAMirarPrs() { if (P.plan?.nota?.id && P.avance?.nota === P.plan.nota.id) leerAvanceDe(P.plan.nota.id); if (P.lista) traerLista(); }
+// Paso 328: el plan ya está en el gestor, al lado de la conversación: «al chat» muestra ahí a Martita, sin cerrar nada.
+const alChat = () => { document.dispatchEvent(new Event("al-chat")); P.bajar?.(); };
 
 function pintar() {
   const caja = $("chat-plan");
   if (!caja) return;
-  const hay = !!P.plan || !!P.lista?.length || P.fallaLista, plan = leido().plan, f = faltan(plan), activo = !!P.plan?.activo;
+  queueMicrotask(() => document.dispatchEvent(new Event("plan-pintado"))); // paso 328: el gestor, después
+  const hay = !!P.plan || !!P.lista?.length || P.fallaLista || !!P.encargosLista?.length, plan = leido().plan, f = faltan(plan), activo = !!P.plan?.activo;
   pestana("chat-plan", { hay, n: activo ? f.length : 0, tono: "aviso", texto: f.length ? `Plan: falta decidir ${f.length}` : P.plan ? "El plan" : "Todos los planes" });
   // En computador se abre sola al activarse el modo; si la pliegas, no vuelve a abrirse.
   if (activo && !P.estaba && !celular.matches) abrirLado("chat-plan");
@@ -353,6 +367,7 @@ function pintar() {
   tira(hay, plan, f, activo);
   if (!hay) { caja.replaceChildren(); P.firma = ""; return; }
   if (!P.plan) return pintarLista(caja);
+  if (P.irA) requestAnimationFrame(irAlPaso);
   const v = vista(), estado = P.estado = P.lista?.find((p) => p.id === P.plan.nota?.id)?.aprobado ? "Aprobado" : "Cerrado", cargando = !P.leido && !P.falla, nombre = nombreDe(P.plan.nota?.titulo);
   const avance = v === "pasos" && plan.pasos.length ? pasosActuales() : null;
   clearTimeout(P.reloj);
@@ -492,3 +507,53 @@ function tira(hay, plan, f, activo) {
     el("strong", { textContent: "Ver plan" }));
   t.onclick = () => { abrirLado("chat-plan"); pintar(); };
 }
+
+// ---------- Paso 328: lo que usa el gestor (gestor.js) ----------
+const verSesion = (e) => document.dispatchEvent(new CustomEvent("ver-sesion", { detail: claveDeSesion(e) }));
+function irAlPaso() {
+  const li = $("chat-plan").querySelectorAll(".plan-avance .avance-paso")[P.irA - 1];
+  if (!li) return; // todavía se está leyendo
+  P.irA = null;
+  const d = li.querySelector("details");
+  if (d) d.open = true;
+  li.scrollIntoView({ block: "nearest" });
+}
+export function datosDelGestor() {
+  const filas = new Map([...(P.encargosLista ?? []), ...P.chat].map((f) => [f.id, f]));
+  return { planes: P.lista ?? [], va: comoVa(), encargos: encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo), prs: P.prsLista,
+    actual: P.plan?.nota?.id ?? null, hayPlan: !!P.plan, unidos: prsUnidos(P.todo), ocupado: P.ocupado, leyendo: !P.lista && !P.fallaLista, falla: P.fallaLista };
+}
+// Abre un plan (y, si se dice, lo deja en ese paso).
+export function abrirPlanDelGestor(id, paso = null) {
+  const p = P.lista?.find((x) => x.id === id);
+  if (!p) return false;
+  if (paso) P.irA = paso;
+  // Como en el boceto, el gestor abre en los pasos (con «Te toca»); el plan que se está conversando, donde lo dejaste.
+  if (paso || (!vistas[id] && P.curso?.nota?.id !== id)) vistas = recordarVista(vistas, id, "pasos");
+  if (P.plan?.nota?.id !== id) {
+    soltar();
+    P.mirando = { id, titulo: p.titulo };
+    P.plan = { activo: P.curso?.nota?.id === id, nota: P.mirando };
+    leerNota();
+  }
+  P.firma = "";
+  pintar();
+  return true;
+}
+// El avance de un plan cualquiera: el del que está abierto, con todo lo leído; el de otro, con lo de la lista.
+export function avanceDelPlan(id) {
+  const p = P.lista?.find((x) => x.id === id);
+  if (P.plan?.nota?.id === id && leido().plan.pasos.length) {
+    const a = pasosActuales();
+    if (a?.aprobado) return a;
+  }
+  return p ? avanceDe({ planId: id, pasos: p.pasos, contenido: p.contenido, encargos: datosDelGestor().encargos, prs: P.prsLista }) : null;
+}
+export function opcionesDeAvance(id) {
+  const p = P.lista?.find((x) => x.id === id);
+  return { verSesion, nombre: nombreDe(p?.titulo), ocupado: P.ocupado, abiertos: P.abiertos, alChat, reintentar: P.reintentar, unir: P.unir && unirPr,
+    enviar: (t) => { P.ocupado = true; P.enviar(t); alChat(); }, comenzar: P.comenzar && p && ((n) => comenzarPaso(p, n)), nuevo: (li) => li };
+}
+export const unirDesdeGestor = () => P.unir && unirPr;
+export const reintentarDesdeGestor = () => P.reintentar;
+export const refrescarGestor = () => { traerLista(); leerNota(); };

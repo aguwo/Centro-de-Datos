@@ -1,0 +1,360 @@
+// Paso 328: el gestor de planes y sesiones, a pantalla completa. Es la pestaña «Plan» del cajón de Martita (lados.js): el
+// plan sigue siendo el de plan.js y la conversación la de siempre; aquí van lo de los lados, la sesión abierta y el paso.
+// Tres formas sobre lo mismo (Mesa, Sesión y Bandeja): al cambiar se conservan el plan, el paso y la sesión.
+// Todo el texto de afuera va con textContent.
+import { db, el, $, avisar } from "./base.js";
+import { abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
+import { datosDelGestor, abrirPlanDelGestor, avanceDelPlan, opcionesDeAvance, unirDesdeGestor, reintentarDesdeGestor, refrescarGestor } from "./plan.js";
+import { datosDeTarjeta } from "./encargos.js";
+import { dibujarTarjeta } from "./tarjetas.js";
+import { dibujarPaso } from "./avance.js";
+import { ESTADOS_PASO } from "./avance-datos.js";
+import { ESTADOS, cuando } from "./encargos-datos.js";
+import { tituloDeEncargo } from "./tarjetas-datos.js";
+import { tareasDe } from "./plan-tareas.js";
+import { clave } from "./plan-datos.js";
+import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, bandejaDe, buscarEn, sumarEnSeccion, nombreDePlan } from "./gestor-datos.js";
+
+const GUARDADA = "martita-gestor"; // la forma elegida, en este navegador
+const FORMAS = { mesa: "Mesa", sesion: "Sesión", bandeja: "Bandeja" };
+const PANELES = {
+  mesa: [["lado", "Planes"], ["plan", "Plan"], ["der", "Chat"]],
+  sesion: [["lado", "Pasos"], ["der", "Chat"], ["detalle", "Detalle"]],
+  bandeja: [["lado", "Bandeja"], ["der", "Abierto"]],
+};
+const PARTE = { mesa: "plan", sesion: "der", bandeja: "lado" };
+const ESTADO_PLAN = { toca: ["Te toca", "aviso"], ejecutando: ["Ejecutando", "acento"], espera: ["En espera", "suave"], preparacion: ["En preparación", "suave"], terminado: ["Terminado", "bien"] };
+const TONO_PASO = { listo: "bien", curso: "acento", toca: "aviso", fallo: "alerta", falta: "suave", hacer: "suave" };
+
+const G = {
+  forma: "mesa", ses: "martita", der: "martita", paso: null, item: null, ver: "plan", sinChat: false,
+  plan: null,      // el plan para el que vale G.paso
+  ir: null,        // una sesión pedida desde fuera, mientras llegan los datos
+  otra: {},        // bloques y bajar, de martita.js
+  firmas: {},
+};
+const abierto = () => ladoAbierto() === "chat-plan";
+try { const f = localStorage.getItem(GUARDADA); if (Object.hasOwn(FORMAS, f ?? "")) { G.forma = f; G.ver = PARTE[f]; } } catch { /* sin almacenamiento */ }
+
+const boton = (textContent, onclick, extra = {}) => el("button", { type: "button", textContent, onclick, ...extra });
+function conEstado(texto, tono) { const x = el("span", { className: "gestor-estado", textContent: texto }); x.style.setProperty("--c", `var(--${tono})`); return x; }
+
+export function iniciarGestor(otra) {
+  G.otra = otra;
+  const medio = document.querySelector("#martita .chat-medio"), cuerpo = medio.querySelector(".chat-cuerpo");
+  const caja = (id, nombre) => el("section", { id, className: id, ariaLabel: nombre, hidden: true });
+  medio.insertBefore(caja("gestor-lado", "Planes y sesiones"), $("chat-plan"));
+  medio.insertBefore(caja("gestor-sesion", "Sesión"), cuerpo);
+  medio.append(caja("gestor-detalle", "Detalle del paso"));
+  const cabeza = document.querySelector("#martita .chat-cabeza");
+  cabeza.insertBefore(el("div", { id: "gestor-barra", className: "gestor-barra", hidden: true },
+    el("div", { className: "gestor-formas", role: "group", ariaLabel: "Forma del gestor" }, ...Object.entries(FORMAS).map(([k, t]) => {
+      const b = boton(t, () => forma(k));
+      b.dataset.forma = k;
+      return b;
+    })),
+    boton("Buscar", buscador, { className: "gestor-buscar", title: "Buscar (Ctrl K)", ariaKeyShortcuts: "Control+K" }),
+    boton("Ver el chat", () => { G.sinChat = false; pintar(); }, { className: "gestor-ver-chat", hidden: true }),
+    boton("Salir", cerrarLado, { className: "gestor-salir", title: "Volver a la conversación" })), cabeza.querySelector("[data-cerrar]"));
+  $("martita").append(el("nav", { id: "gestor-abajo", className: "gestor-abajo", ariaLabel: "Paneles", hidden: true }));
+  document.addEventListener("plan-pintado", pintar);
+  document.addEventListener("lado", () => { G.firmas = {}; pintar(); });
+  document.addEventListener("al-chat", () => { verMartita(); pintar(); });
+  document.addEventListener("ver-sesion", ({ detail }) => { verSesion(detail, false); });
+  addEventListener("keydown", (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && abierto() && $("martita").classList.contains("abierto") && !document.querySelector("dialog[open]")) { e.preventDefault(); buscador(); }
+  });
+}
+
+function forma(k) {
+  G.forma = k;
+  G.ver = PARTE[k];
+  if (G.der === "paso") G.der = G.ses && G.ses !== "martita" ? "sesion" : "martita";
+  if (k === "bandeja") G.item = null;
+  try { localStorage.setItem(GUARDADA, k); } catch { /* se recuerda hasta recargar */ }
+  pintar();
+}
+function verMartita() { G.der = "martita"; G.ses = "martita"; G.ver = "der"; G.sinChat = false; }
+
+// Lo que se necesita para dibujar, de una vez.
+function junta() {
+  const d = datosDelGestor(), sesiones = sesionesDe(d.encargos), lugares = lugaresDe(d.planes, d.encargos);
+  return { ...d, sesiones, lugares, titulo: (s) => tituloDeEncargo(s.ultimo), items: bandejaDe({ planes: d.planes, va: d.va, sesiones, lugares, unidos: d.unidos }) };
+}
+// Tocar un encargo o una sesión abre su plan en el paso; si está suelto, se ve sola y se puede asignar.
+function verSesion(nombre, abrirPlanTambien = true) {
+  G.ses = nombre;
+  G.der = "sesion";
+  G.ver = "der";
+  G.sinChat = false;
+  if (G.forma === "bandeja") G.item = `v:${nombre}`;
+  const j = junta(), s = j.sesiones.find((x) => x.clave === nombre), l = s && lugarDeSesion(s, j.lugares);
+  if (l?.paso) G.paso = l.paso;
+  if (l && abrirPlanTambien) { G.plan = l.plan; abrirPlanDelGestor(l.plan, l.paso); }
+  pintar();
+}
+export function verEnGestor(nombre) {
+  G.ir = nombre;
+  abrirLado("chat-plan");
+  pintar();
+}
+
+function abrirPlan(id, paso = null) {
+  const j = junta(), i = j.planes.findIndex((p) => p.id === id);
+  if (i < 0) return;
+  G.plan = id;
+  G.paso = paso ?? j.va[i]?.actual?.numero ?? null;
+  if (G.forma === "bandeja") { G.forma = "mesa"; G.der = "martita"; G.ses = "martita"; }
+  G.ver = G.forma === "sesion" ? "lado" : "plan";
+  abrirPlanDelGestor(id, paso);
+  pintar();
+}
+function abrirPaso(n) {
+  G.paso = n;
+  const j = junta(), suya = j.sesiones.find((s) => s.encargos.some((e) => { const l = j.lugares.get(e.id); return l?.plan === j.actual && l.paso === n; }));
+  G.ses = suya?.clave ?? null;
+  G.der = "sesion";
+  G.ver = "der";
+  pintar();
+}
+
+// ---------- Dibujar ----------
+function poner(id, firma, hijos) {
+  const caja = $(id), f = JSON.stringify(firma);
+  if (G.firmas[id] === f && caja.firstChild) return;
+  G.firmas[id] = f;
+  const rueda = () => caja.querySelector(".gestor-rueda");
+  const arriba = rueda()?.scrollTop ?? 0, foco = caja.contains(document.activeElement) ? document.activeElement.dataset.k ?? document.activeElement.id : null;
+  caja.replaceChildren(...hijos());
+  if (rueda()) rueda().scrollTop = arriba;
+  if (foco) caja.querySelector(`[data-k="${CSS.escape(foco)}"], #${CSS.escape(foco)}`)?.focus({ preventScroll: true });
+}
+const marcar = (b, k) => { b.dataset.k = k; return b; };
+// Una fila de los lados: el texto es el botón y cubre la fila entera.
+function fila(k, actual, onclick, texto, ...debajo) {
+  const b = marcar(el("button", { type: "button", className: "gestor-fila", onclick }, el("b", { textContent: texto }), ...debajo), k);
+  if (actual) b.setAttribute("aria-current", "true");
+  return el("li", {}, b);
+}
+const nota = (textContent) => el("small", { textContent });
+const grupo = (titulo, filas, vacio = "") => [el("h4", { textContent: titulo }), filas.length ? el("ul", {}, ...filas) : el("p", { className: "gestor-vacio", textContent: vacio })];
+const punta = (titulo, ...x) => el("header", { className: "gestor-punta" }, el("h3", { textContent: titulo }), ...x);
+const nuevoPlan = () => boton("Nuevo plan", () => {
+  verMartita();
+  const campo = $("chat-texto");
+  if (!campo.value.trim()) campo.value = "Modo plan: ";
+  campo.dispatchEvent(new Event("input"));
+  pintar();
+  campo.focus();
+}, { className: "gestor-nuevo", id: "gestor-nuevo" });
+const martitaFila = () => fila("s:martita", G.der === "martita", () => { verMartita(); pintar(); }, "Martita", nota("La conversación de siempre"));
+const lugarDicho = (j, s) => {
+  const l = lugarDeSesion(s, j.lugares), p = l && j.planes.find((x) => x.id === l.plan);
+  return p ? `${nombreDePlan(p.titulo)}${l.paso ? `, paso ${l.paso}` : ""}` : "Sin plan";
+};
+const filaSesion = (j, s, actual, onclick, conPlan = true) => fila(`s:${s.clave}`, actual, onclick, j.titulo(s),
+  conEstado(ESTADOS[s.estado].nombre, ESTADOS[s.estado].tono), nota([conPlan && lugarDicho(j, s), cuando(s.hasta)].filter(Boolean).join(" · ")));
+
+function ladoMesa(j) {
+  const va = (i) => j.va[i];
+  return [punta("Planes y sesiones", nuevoPlan()), el("div", { className: "gestor-rueda" },
+    ...grupo("Planes", j.planes.map((p, i) => {
+      const v = va(i), [dice, tono] = v ? ESTADO_PLAN[v.estado] : ["Revisando…", "suave"];
+      return fila(`p:${p.id}`, p.id === j.actual, () => abrirPlan(p.id), nombreDePlan(p.titulo), conEstado(dice, tono),
+        nota(v?.total ? `${v.hechos} de ${v.total} pasos` : "Sin pasos"),
+        v?.total ? el("span", { className: "plan-tramos", ariaHidden: "true" }, ...v.pasos.map((x) => el("i", { className: `tramo-${x}` }))) : "");
+    }), j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes."),
+    ...grupo("Sesiones", j.sesiones.map((s) => filaSesion(j, s, G.der === "sesion" && G.ses === s.clave, () => verSesion(s.clave))), "Todavía ninguna."),
+    ...grupo("Conversación", [martitaFila()]))];
+}
+function ladoSesion(j, a) {
+  const p = j.planes.find((x) => x.id === j.actual);
+  const elegir = marcar(el("select", { ariaLabel: "Plan", onchange: (e) => abrirPlan(e.target.value) }, ...j.planes.map((x) => el("option", { value: x.id, textContent: nombreDePlan(x.titulo), selected: x.id === j.actual }))), "plan");
+  const fuera = j.sesiones.filter((s) => lugarDeSesion(s, j.lugares)?.plan !== j.actual && (!lugarDeSesion(s, j.lugares) || s.estado !== "listo"));
+  const titulos = (n) => j.sesiones.filter((s) => s.encargos.some((e) => { const l = j.lugares.get(e.id); return l?.plan === j.actual && l.paso === n; })).map(j.titulo).join(", ");
+  return [punta(p ? nombreDePlan(p.titulo) : "Sin plan", nuevoPlan()), el("div", { className: "gestor-rueda" }, j.planes.length ? elegir : "",
+    ...grupo("Pasos", (p?.pasos ?? []).map((t, i) => {
+      const e = a?.pasos[i]?.estado ?? "hacer";
+      return fila(`n:${i + 1}`, G.paso === i + 1, () => abrirPaso(i + 1), `${i + 1}. ${t}`, conEstado(ESTADOS_PASO[e], TONO_PASO[e]), titulos(i + 1) ? nota(titulos(i + 1)) : "");
+    }), "Este plan no tiene pasos."),
+    ...grupo("Fuera de este plan", [martitaFila(), ...fuera.map((s) => filaSesion(j, s, G.der === "sesion" && G.ses === s.clave, () => verSesion(s.clave, false)))]))];
+}
+function ladoBandeja(j) {
+  const hoy = new Date().toDateString(), planDe = (id) => nombreDePlan(j.planes.find((p) => p.id === id)?.titulo);
+  const de = (estados) => j.sesiones.filter((s) => estados.includes(s.estado));
+  const tocarSesion = (s) => () => { G.item = `v:${s.clave}`; G.ses = s.clave; G.der = "sesion"; G.ver = "der"; pintar(); };
+  return [punta(j.items.length ? `Te toca ${j.items.length}` : "Te toca", nuevoPlan()), el("div", { className: "gestor-rueda" },
+    j.items.length ? el("ul", { className: "gestor-te-toca" }, ...j.items.map((x) => {
+      const li = fila(x.clave, G.item === x.clave, () => elegirItem(x), x.que, x.razon ? el("small", { className: "gestor-razon", textContent: x.razon }) : "", nota(x.plan ? planDe(x.plan) : "Sin plan"));
+      li.className = `t-${x.tono}`;
+      return li;
+    })) : el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Nada te espera." }),
+    ...grupo("Trabajando", de(["curso"]).map((s) => filaSesion(j, s, G.item === `v:${s.clave}`, tocarSesion(s))), "Nadie está trabajando."),
+    ...grupo("Terminó hoy", de(["listo"]).filter((s) => new Date(s.hasta).toDateString() === hoy).slice(0, 6).map((s) => filaSesion(j, s, G.item === `v:${s.clave}`, tocarSesion(s))), "Nada todavía."),
+    ...grupo("Conversación", [martitaFila()]))];
+}
+// Al tocar uno se resuelve ahí mismo: su paso (con su botón) o, si no tiene paso, su sesión.
+function elegirItem(x) {
+  G.item = x.clave;
+  G.ver = "der";
+  if (x.plan && x.paso) {
+    G.plan = x.plan;
+    G.paso = x.paso;
+    G.der = "paso";
+    abrirPlanDelGestor(x.plan, x.paso);
+    const j = junta(), suya = j.sesiones.find((s) => s.encargos.some((e) => { const l = j.lugares.get(e.id); return l?.plan === x.plan && l.paso === x.paso; }));
+    G.ses = suya?.clave ?? "martita";
+  } else if (x.sesion) { G.ses = x.sesion; G.der = "sesion"; }
+  pintar();
+}
+
+function panelSesion(j) {
+  const s = j.sesiones.find((x) => x.clave === G.ses);
+  if (!s) {
+    return [el("div", { className: "gestor-rueda" }, el("p", { className: "gestor-vacio", textContent: G.ses ? "Esa sesión ya no está en la lista." : "Este paso todavía no tiene sesiones." }),
+      boton("Hablar con Martita", () => { verMartita(); pintar(); }, { className: "pildora" }))];
+  }
+  const l = lugarDeSesion(s, j.lugares), p = l && j.planes.find((x) => x.id === l.plan), unir = unirDesdeGestor(), reintentar = reintentarDesdeGestor();
+  const donde = p ? marcar(boton(l.paso ? `Paso ${l.paso} de ${nombreDePlan(p.titulo)}` : nombreDePlan(p.titulo), () => { G.forma = G.forma === "bandeja" ? "mesa" : G.forma; abrirPlan(p.id, l.paso); }, { className: "gestor-enlace" }), "donde")
+    : el("p", { textContent: "Sin plan" });
+  return [el("header", { className: "gestor-punta" }, el("div", {}, el("h3", { textContent: j.titulo(s) }), donde),
+    !p && s.ultimo.estado !== "espera" ? marcar(boton("Asignar a un plan", () => asignar(s), { className: "pildora" }), "asignar") : ""),
+  el("div", { className: "gestor-rueda" },
+    ...s.encargos.map((e) => dibujarTarjeta(datosDeTarjeta(e, j.unidos), { clave: `gestor:${e.id}`, bloques: G.otra.bloques, reintentar,
+      unir: unir && ((n) => { unir(n); verMartita(); pintar(); }), hora: el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) })),
+    s.ultimo.estado === "espera" ? boton("Ver la tarjeta", () => { verMartita(); pintar(); G.otra.bajar(); }, { className: "principal" }) : "")];
+}
+function panelPaso(j, a) {
+  const p = j.planes.find((x) => x.id === j.actual);
+  if (!p || !G.paso || !a) return [el("div", { className: "gestor-rueda" }, el("p", { className: "gestor-vacio", textContent: a ? "Toca un paso para ver su detalle." : "Abriendo…" }))];
+  return [el("header", { className: "gestor-punta" }, el("div", {}, el("h3", { textContent: `Paso ${G.paso}` }), el("p", { textContent: nombreDePlan(p.titulo) })),
+    G.forma === "bandeja" ? el("div", { className: "gestor-acciones" }, boton("Ver el plan", () => abrirPlan(p.id, G.paso), { className: "pildora" }),
+      G.ses && G.ses !== "martita" ? boton("Ver la sesión", () => { G.der = "sesion"; pintar(); }, { className: "pildora" }) : "") : ""),
+  el("div", { className: "gestor-rueda" }, dibujarPaso(a, G.paso, opcionesDeAvance(p.id)))];
+}
+
+export function pintar() {
+  const m = $("martita");
+  if (!m || !$("gestor-lado")) return;
+  const si = abierto();
+  m.classList.toggle("gestor", si);
+  for (const id of ["gestor-barra", "gestor-abajo", "gestor-lado"]) $(id).hidden = !si;
+  if (!si) { // nada de tus planes queda en la página al cerrarlo (o al salir de tu cuenta)
+    for (const id of ["gestor-lado", "gestor-sesion", "gestor-detalle"]) $(id).replaceChildren();
+    $("gestor-sesion").hidden = $("gestor-detalle").hidden = true;
+    return;
+  }
+  let j = junta();
+  // Un encargo pedido desde fuera (una tarjeta): en cuanto se sabe cuál es, se abre en su paso.
+  if (G.ir && !j.leyendo) { const n = G.ir; G.ir = null; return verSesion(n); }
+  // Siempre hay un plan a la vista: el que mirabas o el primero que te espera.
+  if (!j.hayPlan && j.planes.length && j.va.every(Boolean)) {
+    const orden = Object.keys(ESTADO_PLAN), i = j.va.map((v, n) => [orden.indexOf(v.estado), n]).sort((a, b) => a[0] - b[0] || a[1] - b[1])[0][1];
+    const id = j.planes.some((p) => p.id === G.plan) ? G.plan : j.planes[i].id;
+    abrirPlanDelGestor(id);
+    j = junta();
+  }
+  if (j.actual !== G.plan) { G.plan = j.actual; G.paso = null; }
+  if (j.actual && !G.paso) G.paso = j.va[j.planes.findIndex((p) => p.id === j.actual)]?.actual?.numero ?? null;
+  const a = j.actual ? avanceDelPlan(j.actual) : null;
+  const der = G.forma === "bandeja" && !G.item && G.der !== "martita" ? "martita" : G.der;
+  m.dataset.forma = G.forma;
+  m.dataset.ver = PANELES[G.forma].some(([k]) => k === G.ver) ? G.ver : PARTE[G.forma];
+  m.dataset.der = der;
+  m.classList.toggle("sin-chat", G.sinChat && G.forma === "mesa");
+  $("gestor-sesion").hidden = der !== "sesion";
+  $("gestor-detalle").hidden = !(G.forma === "sesion" || der === "paso");
+  for (const b of $("gestor-barra").querySelectorAll("[data-forma]")) b.setAttribute("aria-pressed", String(b.dataset.forma === G.forma));
+  $("gestor-barra").querySelector(".gestor-ver-chat").hidden = !(G.sinChat && G.forma === "mesa");
+  if (G.forma === "mesa") { botonDeEsconder(); }
+
+  const minuto = Math.floor(Date.now() / 60e3), comun = [G.forma, j.actual, G.paso, G.ses, der, j.leyendo, j.falla];
+  const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s)]);
+  const planes = j.planes.map((p, i) => [p.id, p.titulo, p.pasos, j.va[i]]);
+  poner("gestor-lado", [comun, G.item, sesiones, planes, j.items, a?.pasos.map((p) => p.estado), minuto],
+    () => (G.forma === "mesa" ? ladoMesa(j) : G.forma === "sesion" ? ladoSesion(j, a) : ladoBandeja(j)));
+  if (der === "sesion") {
+    const s = j.sesiones.find((x) => x.clave === G.ses);
+    poner("gestor-sesion", [comun, s?.encargos.map((e) => [e, j.unidos.size]), s && lugarDicho(j, s), minuto], () => panelSesion(j));
+  }
+  if (!$("gestor-detalle").hidden) poner("gestor-detalle", [comun, a?.pasos[G.paso - 1], a?.comenzar, j.ocupado, minuto], () => panelPaso(j, a));
+  poner("gestor-abajo", [G.forma, m.dataset.ver], () => PANELES[G.forma].map(([k, t]) => {
+    const b = marcar(boton(t, () => { G.ver = k; G.sinChat = false; pintar(); }), `ver:${k}`);
+    b.setAttribute("aria-pressed", String(m.dataset.ver === k));
+    return b;
+  }));
+}
+// En Mesa, lo de la derecha se puede esconder: un botón en la punta de la conversación y de la sesión.
+function botonDeEsconder() {
+  for (const caja of [document.querySelector("#martita .chat-cuerpo"), $("gestor-sesion")]) {
+    if (!caja.querySelector(":scope > .gestor-esconder")) caja.prepend(boton("Esconder el chat", () => { G.sinChat = true; pintar(); }, { className: "gestor-esconder" }));
+  }
+}
+
+// ---------- Buscar (Ctrl K) y asignar ----------
+function ventana(titulo, ...hijos) {
+  const d = el("dialog", { className: "dialogo vidrio gestor-dialogo", ariaLabel: titulo }, el("h3", { textContent: titulo }), ...hijos,
+    el("div", { className: "gestor-acciones" }, boton("Cerrar", () => d.close())));
+  d.addEventListener("close", () => d.remove());
+  document.body.append(d);
+  d.showModal();
+  return d;
+}
+function buscador() {
+  const j = junta(), lista = el("ul", { className: "gestor-resultados" });
+  let d = null;
+  const ir = (x) => {
+    d.close();
+    if (x.tipo === "sesion") return verSesion(x.sesion);
+    abrirPlan(x.plan, x.paso ?? null);
+  };
+  const filtrar = (t) => {
+    const van = buscarEn(t, j);
+    lista.replaceChildren(...(van.length ? van.map((x) => el("li", {}, el("button", { type: "button", onclick: () => ir(x) }, el("b", { textContent: x.que }), nota(x.dice))))
+      : [el("li", { className: "gestor-vacio", textContent: "Nada con ese nombre. Prueba con otra palabra." })]));
+  };
+  const campo = el("input", { type: "search", placeholder: "Escribe para buscar", ariaLabel: "Buscar planes, pasos y sesiones", autocomplete: "off",
+    oninput: () => filtrar(campo.value), onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); lista.querySelector("button")?.click(); } } });
+  filtrar("");
+  d = ventana("Buscar planes, pasos y sesiones", campo, lista);
+  campo.focus();
+}
+
+const limpio = (t) => String(t).replace(/[|*`\s]+/g, " ").trim();
+// La sesión queda anotada en el paso, como lo anota Martita: en la tarea del paso o, si el paso es solo texto, en la nota.
+async function anotarEnPaso(plan, n, s) {
+  const texto = plan.pasos[n - 1], nombre = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.clave) ? `sesión: ${s.clave} | ` : "";
+  const campos = `${nombre}encargo: ${idsEnOrden(s)}`;
+  const leer = async (id) => { const { data, error } = await db.from("nodos").select("id, titulo, contenido, actualizado_en").eq("id", id).single(); if (error) throw new Error(error.message); return data; };
+  const nota = await leer(plan.id);
+  let destino = null;
+  for (const id of tareasDe(nota.contenido)) {
+    const t = await leer(id);
+    if (clave(limpio(t.titulo)) === clave(limpio(texto))) { destino = t; break; }
+  }
+  const contenido = destino ? sumarEnSeccion(destino.contenido, "Avance del plan", `- ${campos}`)
+    : sumarEnSeccion(nota.contenido, "Avance", `- Paso ${n}: ${limpio(texto)} | ${campos}`);
+  const antes = destino ?? nota;
+  const { data, error } = await db.from("nodos").update({ contenido }).eq("id", antes.id).eq("actualizado_en", antes.actualizado_en).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("la nota cambió mientras tanto; inténtalo de nuevo");
+}
+function asignar(s) {
+  const j = junta(), van = j.planes.map((p, i) => ({ ...p, hechos: j.va[i]?.pasos ?? [] })), con = van.filter((p) => p.pasos.some((_, i) => p.hechos[i] !== "listo"));
+  const elegir = el("select", { ariaLabel: "Plan y paso" }, ...con.map((p) => el("optgroup", { label: nombreDePlan(p.titulo) },
+    ...p.pasos.flatMap((t, i) => (p.hechos[i] === "listo" ? [] : [el("option", { value: `${p.id}:${i + 1}`, textContent: `${i + 1}. ${t}` })])))));
+  let d = null;
+  const si = boton("Asignar", async () => {
+    si.disabled = true;
+    const [id, n] = elegir.value.split(":"), plan = con.find((p) => p.id === id);
+    try { await anotarEnPaso(plan, Number(n), s); }
+    catch (e) { si.disabled = false; return avisar(`No pude asignarla: ${e.message}`); }
+    d.close();
+    avisar("Asignada. Ahora la sesión te lleva a su plan.");
+    G.paso = Number(n);
+    G.plan = id;
+    abrirPlanDelGestor(id, Number(n));
+    refrescarGestor();
+  }, { className: "principal", disabled: !con.length });
+  d = ventana("Asignar a un plan", con.length ? elegir : el("p", { textContent: "No hay planes con pasos por hacer." }), si);
+}

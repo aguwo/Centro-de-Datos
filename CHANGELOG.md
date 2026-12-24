@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 327, desde el 8 de diciembre de 2026.
+Pasos 242 a 328, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.86 · 24 de diciembre de 2026 · Gestor de planes y sesiones a pantalla completa
+
+- La ventana del plan es un gestor a pantalla completa con tres formas: Mesa (planes y sesiones, plan con «Te toca» primero y el chat, que se puede esconder), Sesión (pasos, sesión al centro y detalle del paso) y Bandeja (lo que te toca de todos los planes, lo que trabaja y lo que terminó hoy). Ctrl K busca planes, pasos y sesiones; tocar un encargo abre su plan en el paso y, si está suelto, se asigna a uno. Las conversaciones de cada sesión todavía no se ven aquí: está el encargo, el resultado, los subagentes y «Abrir en Claude». Sin SQL.
 
 ### v0.13.85 · 23 de diciembre de 2026 · Reintentar en todas partes lo que no se pudo
 

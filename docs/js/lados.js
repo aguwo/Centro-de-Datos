@@ -27,7 +27,7 @@ function marcar() {
   riel.hidden = botones.every((b) => b.hidden);
   $("martita").classList.toggle("con-lado", !!abierto && abierto !== "chat-plan");
   $("martita").classList.toggle("con-plan", abierto === "chat-plan"); // paso 298: el plan ocupa toda la pantalla
-  document.querySelector("#martita .chat-cuerpo").inert = !!abierto && tapa.matches; // tapada: que no reciba foco ni teclas
+  document.querySelector("#martita .chat-cuerpo").inert = !!abierto && abierto !== "chat-plan" && tapa.matches; // tapada (con el plan, el gestor muestra un panel a la vez): que no reciba foco ni teclas
   if (abierto !== avisado) { avisado = abierto; document.dispatchEvent(new CustomEvent("lado", { detail: abierto })); } // paso 302
 }
 export const ladoAbierto = () => abierto;
