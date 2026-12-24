@@ -18,6 +18,10 @@ Pasos 242 a 334, desde el 8 de diciembre de 2026.
 
 - El gestor queda en una sola vista: planes y sesiones a la izquierda, el plan al medio y el chat (o la sesión que abras) a la derecha. Se fueron las pestañas «Sesión» y «Bandeja» y la barra de arriba. «Salir» y el estado de Martita están ahora en las cabeceras de cada panel (en el celular, «Salir» va abajo). Lo que te toca se ve en el estado de cada plan y sesión, y arriba de cada plan. Más parecido al boceto en colores, márgenes y botones. Sin SQL.
 
+### v0.13.91 · 24 de diciembre de 2026 · Crear un bloque, más simple
+
+- El cuadro para pedir un bloque es una sola caja: escribes, eliges tu IA ahí mismo y un botón la abre con el pedido. Los ejemplos se van cuando escribes lo tuyo, y la ayuda ocupa una línea.
+
 ### v0.13.90 · 24 de diciembre de 2026 · El gestor de planes, como el boceto
 
 - El plan, los lados, la sesión y la bandeja toman la disposición y los textos del boceto: pasos en una sola lista con «Te toca» arriba, buscador y «+» en los lados, pestañas de sesiones y subagentes en «Sesión», el chat de Martita al centro si el paso no tiene sesión, y «Lanzar una sesión», «Cambiar algo antes» y «Pedir un cambio», que solo le piden a Martita la propuesta: nada parte sin tu «sí». Sin SQL.
