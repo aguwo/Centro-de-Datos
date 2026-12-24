@@ -17,9 +17,9 @@ import { avanceDe, preparacionDe, quePasos, leerAvance, estadoDePlan, prsPendien
 import { mirarPrs, prsGuardados } from "./github.js";
 import { claveDeSesion } from "./gestor-datos.js";
 import { prsUnidos } from "./tarjetas-datos.js";
-import { dibujarAvance } from "./avance.js";
+import { dibujarAvance, dibujo } from "./avance.js";
 
-const VISTAS = { documento: "Documento", foco: "Foco", pasos: "Pasos" };
+const VISTAS = { pasos: "Pasos", documento: "Documento", foco: "Foco" };
 const SIGNOS = { propuesta: "○", duda: "!", pregunta: "?", decidida: "✓", descartada: "✕", despues: "◷" };
 const GUARDADAS = "martita-plan-vistas"; // { id de la nota: vista }, en este navegador
 const celular = matchMedia("(max-width: 900px)");
@@ -174,7 +174,7 @@ const leerEncargos = () => db.from("martita_mensajes").select("id, texto, datos,
 async function traerLista() {
   const n = ++P.pedidoLista;
   const [notas, filas, encargos] = await Promise.all([
-    db.from("nodos").select("id, titulo, creado_en, contenido, tipos!inner(clave)").eq("tipos.clave", "nota").eq("archivado", false).eq("owner_id", datos.yo) // sin los que otra persona comparte contigo
+    db.from("nodos").select("id, titulo, creado_en, contenido, padre_id, tipos!inner(clave)").eq("tipos.clave", "nota").eq("archivado", false).eq("owner_id", datos.yo) // sin los que otra persona comparte contigo
       .ilike("titulo", "plan ____-__-__%").order("creado_en", { ascending: false }),
     leerMensajes(),
     leerEncargos(),
@@ -185,7 +185,8 @@ async function traerLista() {
   P.fallaLista = !!(notas.error || filas.error || !tareas);
   if (P.fallaLista) return pintar();
   const contenidos = new Map(notas.data.map((x) => [x.id, componer(x.contenido, tareas)]));
-  P.lista = listaDePlanes(notas.data, filas.data).map((p) => ({ ...p, contenido: contenidos.get(p.id), pasos: leerPlan(contenidos.get(p.id)).pasos }));
+  const padres = new Map(notas.data.map((x) => [x.id, x.padre_id]));
+  P.lista = listaDePlanes(notas.data, filas.data).map((p) => ({ ...p, caja: datos.nodo?.get(padres.get(p.id))?.titulo ?? "", contenido: contenidos.get(p.id), pasos: leerPlan(contenidos.get(p.id)).pasos }));
   P.fallaLista = !!encargos.error;
   if (!encargos.error) P.encargosLista = encargos.data;
   pintar();
@@ -306,6 +307,7 @@ const VER = {
       unir: P.unir && unirPr,
       comenzar: P.comenzar && ((n) => comenzarPaso(P.plan.nota, n)),
       marcar: (n) => marcar(P.plan.nota.id, n, plan.pasos[n - 1]), ayuda: P.enviar && ((n) => pedirAyuda(n, nombre)),
+      lanzar: P.enviar && ((n) => lanzarPaso(P.plan.nota, n, avance)), cambiar: P.enviar && ((n, como) => pedirCambio(n, nombre, como)),
       nuevo: (li, texto) => conNuevo(li, `paso ${clave(texto)}`) });
   },
   foco(plan) {
@@ -430,6 +432,27 @@ function pedirAyuda(n, nombre) {
   alChat();
 }
 
+// «Lanzar una sesión» en un paso cualquiera. El que sigue va por «Comenzar»; a los demás se les pide a Martita el encargo.
+// En los dos casos ella muestra la tarjeta y nada parte sin tu «sí».
+function lanzarPaso(plan, n, avance) {
+  if (P.ocupado || !P.enviar) return;
+  if (avance?.comenzar?.numero === n && P.comenzar) return comenzarPaso(plan, n);
+  // El cerebro ata el encargo al plan que se está conversando: desde otro, quedaría en el que no es.
+  if (P.curso?.nota?.id && P.curso.nota.id !== plan.id) return avisar("Están conversando otro plan: sal del modo plan para lanzar una sesión en este.");
+  P.ocupado = true;
+  // Con el id y el número, Martita ata el encargo a este paso.
+  P.enviar(`Para el paso ${n} del plan «${nombreDe(plan.titulo)}», proponme un encargo para una sesión de Claude Code, atado al plan (plan: ${plan.id}, paso: ${n}).`);
+  alChat();
+}
+// Cambiar algo (antes de reintentar, o en un paso terminado): queda escrito en el cuadro para que digas qué.
+function pedirCambio(n, nombre, como) {
+  alChat();
+  const campo = $("chat-texto");
+  if (!campo.value.trim()) campo.value = como === "terminado" ? `En el paso ${n} del plan «${nombre}» quiero este cambio: ` : `Antes de reintentar el paso ${n} del plan «${nombre}», cambia esto: `;
+  campo.dispatchEvent(new Event("input"));
+  campo.focus();
+}
+
 // Se unió un PR (lo avisó Martita): el avance abierto se mira de nuevo.
 export function volverAMirarPrs() { if (P.plan?.nota?.id && P.avance?.nota === P.plan.nota.id) leerAvanceDe(P.plan.nota.id); if (P.lista) traerLista(); }
 // Paso 328: el plan ya está en el gestor, al lado de la conversación: «al chat» muestra ahí a Martita, sin cerrar nada.
@@ -450,7 +473,7 @@ function pintar() {
   if (P.irA) requestAnimationFrame(irAlPaso);
   const v = vista(), estado = P.estado = P.lista?.find((p) => p.id === P.plan.nota?.id)?.aprobado ? "Aprobado" : "Cerrado", cargando = !P.leido && !P.falla, nombre = nombreDe(P.plan.nota?.titulo);
   const id = P.plan.nota?.id, borrador = v === "pasos" ? P.borradores.get(id) : null;
-  const avance = v === "pasos" && plan.pasos.length && !borrador ? pasosActuales() : null;
+  const avance = v === "pasos" && plan.pasos.length ? pasosActuales() : null;
   clearTimeout(P.reloj);
   // El cupo se renueva a una hora: ahí «Reintentar» se activa solo.
   const renueva = Math.min(...(avance?.teToca ?? []).map((t) => t.renueva).filter(Boolean));
@@ -459,7 +482,7 @@ function pintar() {
   const dice = avance?.aprobado ? "Aprobado" : estado;
   // Editando, solo se redibuja por lo que haces tú: que la nota cambie por detrás no te mueve el cursor.
   const firma = borrador ? JSON.stringify(["editar", id, borrador.v, nombre]) : JSON.stringify([v, nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, dice, cargando,
-    avance && [avance.aprobado, avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.comenzar, avance.pasos, avance.sueltos]]);
+    avance && [avance.aprobado, avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.comenzar, avance.pasos, avance.sueltos], P.lista?.find((p) => p.id === id)?.caja]);
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
   if (viejo) P.alturas.set(viejo.dataset.vista, viejo.scrollTop);
@@ -473,13 +496,15 @@ function pintar() {
     const id = dejarPlan();
     $("chat-plan").querySelector(`[data-plan="${CSS.escape(id ?? "")}"]`)?.focus();
   } });
+  // En los pasos, como el boceto: la caja del plan y cuántos van.
+  const caja_ = P.lista?.find((p) => p.id === id)?.caja, cuenta = avance?.aprobado ? `${avance.pasos.filter((p) => p.estado === "listo").length} de ${avance.pasos.length} terminados` : "";
   const cabeza = el("header", { className: "plan-cabeza" }, volver,
-    el("div", { className: "plan-titulo" }, el("h3", { textContent: nombre }), el("p", { textContent: sub })),
+    el("div", { className: "plan-titulo" }, el("h3", { textContent: nombre.charAt(0).toUpperCase() + nombre.slice(1) }), el("p", { textContent: cuenta && !P.falla ? [caja_, cuenta].filter(Boolean).join(" · ") : sub })),
     el("div", { className: "plan-vistas", role: "group", ariaLabel: "Cómo ver el plan" }, ...Object.entries(VISTAS).map(([k, t]) => {
-      const b = el("button", { type: "button", textContent: t, ariaPressed: String(k === v), onclick: () => elegir(k) });
+      const b = el("button", { type: "button", textContent: k === "foco" && f.length ? `${t} ${f.length}` : t, ariaPressed: String(k === v), onclick: () => elegir(k) });
       b.dataset.vista = k;
       return b;
-    })), v === "pasos" && !borrador && id && plan.pasos.length ? el("button", { type: "button", className: "plan-editar-abrir", textContent: "Editar pasos", onclick: () => editar(id) }) : "");
+    })), v === "pasos" && !borrador && id && plan.pasos.length ? el("button", { type: "button", className: "plan-editar-abrir", onclick: () => editar(id) }, dibujo("lapiz"), "Editar pasos") : "");
   const hayAlgo = plan.ideas.length || plan.idea || plan.pasos.length;
   const cuerpo = el("div", { className: "plan-cuerpo", tabIndex: 0, role: "region", ariaLabel: `Plan, vista ${VISTAS[v]}` },
     borrador ? editor(id) : hayAlgo ? VER[v](plan, nombre, avance) : v === "pasos" && id && !activo && !cargando && !P.falla ? VER.pasos(plan) : P.falla || cargando ? "" : vacio(activo ? "Todavía no hay ideas. Aparecen aquí a medida que conversan." : "Este plan quedó sin ideas anotadas."));
@@ -635,6 +660,7 @@ export function opcionesDeAvance(id) {
   const p = P.lista?.find((x) => x.id === id);
   return { verSesion, nombre: nombreDe(p?.titulo), ocupado: P.ocupado, abiertos: P.abiertos, alChat, reintentar: P.reintentar, unir: P.unir && unirPr,
     marcar: (n) => marcar(id, n, p?.pasos[n - 1]), ayuda: P.enviar && p && ((n) => pedirAyuda(n, nombreDe(p.titulo))),
+    lanzar: P.enviar && p && ((n) => lanzarPaso(p, n, avanceDelPlan(id))), cambiar: P.enviar && p && ((n, como) => pedirCambio(n, nombreDe(p.titulo), como)),
     enviar: (t) => { P.ocupado = true; P.enviar(t); alChat(); }, comenzar: P.comenzar && p && ((n) => comenzarPaso(p, n)), nuevo: (li) => li };
 }
 export const unirDesdeGestor = () => P.unir && unirPr;

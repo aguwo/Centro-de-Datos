@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leerHitos, leerAvance, pasoDe, repartir, requisitos, avanceDe, hayAvance, quePasos, preparacionDe, ESTADOS_PASO, estadoDePlan, prsPendientes } from "../docs/js/avance-datos.js";
+import { leerHitos, leerAvance, pasoDe, repartir, requisitos, avanceDe, hayAvance, quePasos, preparacionDe, ESTADOS_PASO, estadoDePlan, prsPendientes, porLanzar } from "../docs/js/avance-datos.js";
 import { leerPlan } from "../docs/js/plan-datos.js";
 import { encargosDe, renuevaEn } from "../docs/js/encargos-datos.js";
 import { loQueToca, mirarPr, mirarTodos } from "../docs/js/github.js";
@@ -350,4 +350,16 @@ test("319: con hito, un PR unido no basta para darlo por terminado", () => {
   const prs = new Map([[7, { estado: "unido", publicado: true, sql: false, ia: false, final: true }]]);
   assert.equal(va319(nota319([PR, PR, PR], fila319(1, "PR #7 | estado: falta comprobar PR unido y publicado")), { prs }).hechos, 0);
   assert.equal(va319(nota319([PR, PR, PR], fila319(1, "PR #7 | estado: terminado")), { prs }).hechos, 1);
+});
+
+test("«Lanzar una sesión» no sale sobre trabajo en marcha, hecho o sin comprobar", () => {
+  const paso = { estado: "hacer", toca: null, dicho: null, faltan: [], encargos: [] };
+  const de = (p, a = {}) => porLanzar({ aprobado: true, aMano: false, sueltos: [], pasos: [{ ...paso, ...p }], ...a }, 1);
+  assert.equal(de({}), true);
+  assert.equal(de({ estado: "falta", dicho: "curso" }), false);
+  assert.equal(de({ estado: "falta", faltan: ["unir el PR #5"] }), false);
+  assert.equal(de({ estado: "listo" }), false);
+  assert.equal(de({ encargos: [{ estado: "espera" }] }), false);
+  assert.equal(de({}, { sueltos: [{ estado: "curso" }] }), false);
+  assert.equal(de({}, { aprobado: false }), false);
 });

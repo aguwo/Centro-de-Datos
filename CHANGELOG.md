@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 331, desde el 8 de diciembre de 2026.
+Pasos 242 a 332, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.90 · 24 de diciembre de 2026 · El gestor de planes, como el boceto
+
+- El plan, los lados, la sesión y la bandeja toman la disposición y los textos del boceto: pasos en una sola lista con «Te toca» arriba, buscador y «+» en los lados, pestañas de sesiones y subagentes en «Sesión», el chat de Martita al centro si el paso no tiene sesión, y «Lanzar una sesión», «Cambiar algo antes» y «Pedir un cambio», que solo le piden a Martita la propuesta: nada parte sin tu «sí». Sin SQL.
 
 ### v0.13.89 · 24 de diciembre de 2026 · Abre tu IA con el pedido del bloque listo
 

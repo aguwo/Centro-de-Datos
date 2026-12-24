@@ -285,6 +285,15 @@ function porComenzar(pasos, sueltos, teToca) {
   return { numero: p.numero, texto: p.texto, hitos: p.hitos, seguir: p.dicho === "falta" };
 }
 
+// Paso 332: ¿se ofrece «Lanzar una sesión» en este paso? Solo en uno pendiente de un plan aprobado, sin nada en marcha, sin PR
+// por unir o comprobar y sin algo que te toque: si no, podría repetirse un trabajo ya hecho.
+export function porLanzar(a, numero) {
+  const p = a.pasos[numero - 1];
+  if (!p || !a.aprobado || a.aMano || p.toca || p.dicho === "curso" || !["falta", "hacer"].includes(p.estado)) return false;
+  if ((p.faltan ?? []).some((x) => !/^hacer\b/.test(clave(x)))) return false;
+  return ![...(p.encargos ?? []), ...(a.sueltos ?? [])].some((e) => e.estado === "curso" || e.estado === "espera");
+}
+
 const unir = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} y ${l.at(-1)}` : String(l[0]));
 function resumir(pasos, sueltos) {
   const de = (e) => pasos.filter((p) => p.estado === e).map((p) => p.numero);

@@ -8,9 +8,8 @@ import { datosDelGestor, abrirPlanDelGestor, avanceDelPlan, opcionesDeAvance, un
 import { crearPlanAMano, proyectos } from "./plan-guardar.js";
 import { datosDeTarjeta } from "./encargos.js";
 import { dibujarTarjeta } from "./tarjetas.js";
-import { dibujarPaso } from "./avance.js";
-import { ESTADOS_PASO } from "./avance-datos.js";
-import { ESTADOS, cuando } from "./encargos-datos.js";
+import { dibujarDetalle, dibujarDentro, dibujo, estadoDePasoDicho } from "./avance.js";
+import { cuando } from "./encargos-datos.js";
 import { tituloDeEncargo } from "./tarjetas-datos.js";
 import { tareasDe } from "./plan-tareas.js";
 import { clave } from "./plan-datos.js";
@@ -24,12 +23,21 @@ const PANELES = {
   bandeja: [["lado", "Bandeja"], ["der", "Abierto"]],
 };
 const PARTE = { mesa: "plan", sesion: "der", bandeja: "lado" };
+// El estado de una sesión, con las palabras del boceto.
+const ESTADOS = { espera: { nombre: "Espera tu «sí»", tono: "aviso" }, curso: { nombre: "Trabajando", tono: "acento" }, listo: { nombre: "Terminado", tono: "bien" },
+  fallo: { nombre: "No pudo", tono: "alerta" }, perdido: { nombre: "Sin noticias", tono: "alerta" } };
+const ICONO_DE_PANEL = { Planes: "plan", Plan: "tarea", Chat: "chat", Pasos: "plan", Detalle: "info", Bandeja: "bandeja", Abierto: "chat" };
+const ancho = () => !matchMedia("(max-width: 900px)").matches;
+const titular = (t) => { const n = nombreDePlan(t); return n.charAt(0).toUpperCase() + n.slice(1); };
 const ESTADO_PLAN = { toca: ["Te toca", "aviso"], ejecutando: ["Ejecutando", "acento"], espera: ["En espera", "suave"], preparacion: ["En preparación", "suave"], terminado: ["Terminado", "bien"] };
 const TONO_PASO = { listo: "bien", curso: "acento", toca: "aviso", fallo: "alerta", falta: "suave", hacer: "suave" };
+const TONO_PLAN = { fallo: ["No pudo", "alerta"] };
 
 const G = {
   forma: "mesa", ses: "martita", der: "martita", paso: null, item: null, ver: "plan", sinChat: false,
   plan: null,      // el plan para el que vale G.paso
+  abiertas: [],    // sesiones que miraste, como pestañas en «Sesión»
+  tab: "chat",
   ir: null,        // una sesión pedida desde fuera, mientras llegan los datos
   otra: {},        // bloques y bajar, de martita.js
   firmas: {},
@@ -71,11 +79,12 @@ function forma(k) {
   G.forma = k;
   G.ver = PARTE[k];
   if (G.der === "paso") G.der = G.ses && G.ses !== "martita" ? "sesion" : "martita";
+  if (G.der === "sesion" && !G.ses) G.der = G.ses = "martita";
   if (k === "bandeja") G.item = null;
   try { localStorage.setItem(GUARDADA, k); } catch { /* se recuerda hasta recargar */ }
   pintar();
 }
-function verMartita() { G.der = "martita"; G.ses = "martita"; G.ver = "der"; G.sinChat = false; }
+function verMartita() { G.der = "martita"; G.ses = "martita"; G.ver = "der"; G.sinChat = false; if (G.forma === "bandeja") G.item = "s:martita"; }
 
 // Lo que se necesita para dibujar, de una vez.
 function junta() {
@@ -85,6 +94,7 @@ function junta() {
 // Tocar un encargo o una sesión abre su plan en el paso; si está suelto, se ve sola y se puede asignar.
 function verSesion(nombre, abrirPlanTambien = true) {
   G.ses = nombre;
+  G.tab = "chat";
   G.der = "sesion";
   G.ver = "der";
   G.sinChat = false;
@@ -113,9 +123,11 @@ function abrirPlan(id, paso = null) {
 function abrirPaso(n) {
   G.paso = n;
   const j = junta(), suya = j.sesiones.find((s) => s.encargos.some((e) => { const l = j.lugares.get(e.id); return l?.plan === j.actual && l.paso === n; }));
-  G.ses = suya?.clave ?? null;
-  G.der = "sesion";
-  G.ver = "der";
+  // Sin sesión en ese paso, al centro queda la conversación con Martita.
+  G.ses = suya?.clave ?? "martita";
+  G.tab = "chat";
+  G.der = suya ? "sesion" : "martita";
+  G.ver = suya ? "der" : "detalle";
   pintar();
 }
 
@@ -138,6 +150,13 @@ function fila(k, actual, onclick, texto, ...debajo) {
   return el("li", {}, b);
 }
 const nota = (textContent) => el("small", { textContent });
+// Lo que pide cada pendiente, dicho como en el boceto.
+function pide(j, x) {
+  if (!x.plan || !x.paso) return x.que;
+  if (x.tono === "fallo") return `Decidir qué hacer con el paso ${x.paso}`;
+  return /^Confirma si/.test(x.que) ? j.planes.find((p) => p.id === x.plan)?.pasos[x.paso - 1] ?? x.que : x.que;
+}
+const buscarAqui = () => marcar(el("button", { type: "button", className: "gestor-busca", onclick: buscador }, dibujo("busca"), "Buscar", el("kbd", { textContent: "Ctrl K" })), "buscar");
 const grupo = (titulo, filas, vacio = "") => [el("h4", { textContent: titulo }), filas.length ? el("ul", {}, ...filas) : el("p", { className: "gestor-vacio", textContent: vacio })];
 const punta = (titulo, ...x) => el("header", { className: "gestor-punta" }, el("h3", { textContent: titulo }), ...x);
 // Paso 330: un plan se parte conversándolo o escribiendo sus pasos a mano (sin sesiones).
@@ -179,22 +198,22 @@ function dialogoDePlan() {
   d = ventana("Nuevo plan", campo("Qué quieres lograr", titulo), campo("Cómo partes", como), donde, si);
   titulo.focus();
 }
-const nuevoPlan = () => boton("Nuevo plan", dialogoDePlan, { className: "gestor-nuevo", id: "gestor-nuevo" });
+const nuevoPlan = () => el("button", { type: "button", className: "gestor-nuevo", id: "gestor-nuevo", ariaLabel: "Nuevo plan", title: "Nuevo plan", onclick: dialogoDePlan }, dibujo("mas"));
 const martitaFila = () => fila("s:martita", G.der === "martita", () => { verMartita(); pintar(); }, "Martita", nota("La conversación de siempre"));
 const lugarDicho = (j, s) => {
   const l = lugarDeSesion(s, j.lugares), p = l && j.planes.find((x) => x.id === l.plan);
-  return p ? `${nombreDePlan(p.titulo)}${l.paso ? `, paso ${l.paso}` : ""}` : "Sin plan";
+  return p ? `${titular(p.titulo)}${l.paso ? `, paso ${l.paso}` : ""}` : "Sin plan";
 };
 const filaSesion = (j, s, actual, onclick, conPlan = true) => fila(`s:${s.clave}`, actual, onclick, j.titulo(s),
   conEstado(ESTADOS[s.estado].nombre, ESTADOS[s.estado].tono), nota([conPlan && lugarDicho(j, s), cuando(s.hasta)].filter(Boolean).join(" · ")));
 
 function ladoMesa(j) {
   const va = (i) => j.va[i];
-  return [punta("Planes y sesiones", nuevoPlan()), el("div", { className: "gestor-rueda" },
+  return [punta("Planes y sesiones", nuevoPlan()), buscarAqui(), el("div", { className: "gestor-rueda" },
     ...grupo("Planes", j.planes.map((p, i) => {
-      const v = va(i), [dice, tono] = v ? ESTADO_PLAN[v.estado] : ["Revisando…", "suave"];
-      return fila(`p:${p.id}`, p.id === j.actual, () => abrirPlan(p.id), nombreDePlan(p.titulo), conEstado(dice, tono),
-        nota(v?.total ? `${v.hechos} de ${v.total} pasos` : "Sin pasos"),
+      const v = va(i), [dice, tono] = v ? (v.pasos.includes("fallo") ? TONO_PLAN.fallo : ESTADO_PLAN[v.estado]) : ["Revisando…", "suave"];
+      return fila(`p:${p.id}`, p.id === j.actual, () => abrirPlan(p.id), titular(p.titulo), conEstado(dice, tono),
+        nota([v?.total ? `${v.hechos} de ${v.total}` : "Sin pasos", p.caja].filter(Boolean).join(" · ")),
         v?.total ? el("span", { className: "plan-tramos", ariaHidden: "true" }, ...v.pasos.map((x) => el("i", { className: `tramo-${x}` }))) : "");
     }), j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes."),
     ...grupo("Sesiones", j.sesiones.map((s) => filaSesion(j, s, G.der === "sesion" && G.ses === s.clave, () => verSesion(s.clave))), "Todavía ninguna."),
@@ -202,24 +221,25 @@ function ladoMesa(j) {
 }
 function ladoSesion(j, a) {
   const p = j.planes.find((x) => x.id === j.actual);
-  const elegir = marcar(el("select", { ariaLabel: "Plan", onchange: (e) => abrirPlan(e.target.value) }, ...j.planes.map((x) => el("option", { value: x.id, textContent: nombreDePlan(x.titulo), selected: x.id === j.actual }))), "plan");
+  const elegir = marcar(el("select", { ariaLabel: "Plan", onchange: (e) => abrirPlan(e.target.value) }, ...j.planes.map((x) => el("option", { value: x.id, textContent: titular(x.titulo), selected: x.id === j.actual }))), "plan");
   const fuera = j.sesiones.filter((s) => lugarDeSesion(s, j.lugares)?.plan !== j.actual && (!lugarDeSesion(s, j.lugares) || s.estado !== "listo"));
   const titulos = (n) => j.sesiones.filter((s) => s.encargos.some((e) => { const l = j.lugares.get(e.id); return l?.plan === j.actual && l.paso === n; })).map(j.titulo).join(", ");
-  return [punta(p ? nombreDePlan(p.titulo) : "Sin plan", nuevoPlan()), el("div", { className: "gestor-rueda" }, j.planes.length ? elegir : "",
-    ...grupo("Pasos", (p?.pasos ?? []).map((t, i) => {
+  return [punta(p ? titular(p.titulo) : "Sin plan", nuevoPlan()), el("div", { className: "gestor-rueda" }, j.planes.length ? elegir : "",
+    ...grupo(a?.pasos.length ? `Pasos · ${a.pasos.filter((x) => x.estado === "listo").length} de ${a.pasos.length}` : "Pasos", (p?.pasos ?? []).map((t, i) => {
       const e = a?.pasos[i]?.estado ?? "hacer";
-      return fila(`n:${i + 1}`, G.paso === i + 1, () => abrirPaso(i + 1), `${i + 1}. ${t}`, conEstado(ESTADOS_PASO[e], TONO_PASO[e]), titulos(i + 1) ? nota(titulos(i + 1)) : "");
+      return fila(`n:${i + 1}`, G.paso === i + 1, () => abrirPaso(i + 1), `${i + 1}. ${t}`, conEstado(a?.pasos[i] ? estadoDePasoDicho(a.pasos[i]) : "Por hacer", TONO_PASO[e]), titulos(i + 1) ? nota(titulos(i + 1)) : "");
     }), "Este plan no tiene pasos."),
     ...grupo("Fuera de este plan", [martitaFila(), ...fuera.map((s) => filaSesion(j, s, G.der === "sesion" && G.ses === s.clave, () => verSesion(s.clave, false)))]))];
 }
 function ladoBandeja(j) {
-  const hoy = new Date().toDateString(), planDe = (id) => nombreDePlan(j.planes.find((p) => p.id === id)?.titulo);
+  const hoy = new Date().toDateString(), planDe = (id) => titular(j.planes.find((p) => p.id === id)?.titulo);
   const de = (estados) => j.sesiones.filter((s) => estados.includes(s.estado));
-  const tocarSesion = (s) => () => { G.item = `v:${s.clave}`; G.ses = s.clave; G.der = "sesion"; G.ver = "der"; pintar(); };
-  return [punta(j.items.length ? `Te toca ${j.items.length}` : "Te toca", nuevoPlan()), el("div", { className: "gestor-rueda" },
+  const tocarSesion = (s) => () => { G.item = `v:${s.clave}`; G.tab = "chat"; G.ses = s.clave; G.der = "sesion"; G.ver = "der"; pintar(); };
+  return [punta(j.items.length ? `Te toca ${j.items.length}` : "Te toca", nuevoPlan()), buscarAqui(), el("div", { className: "gestor-rueda" },
     j.items.length ? el("ul", { className: "gestor-te-toca" }, ...j.items.map((x) => {
-      const li = fila(x.clave, G.item === x.clave, () => elegirItem(x), x.que, x.razon ? el("small", { className: "gestor-razon", textContent: x.razon }) : "", nota(x.plan ? planDe(x.plan) : "Sin plan"));
+      const li = fila(x.clave, G.item === x.clave, () => elegirItem(x), pide(j, x), x.razon ? el("small", { className: "gestor-razon", textContent: x.razon }) : "", nota(x.plan ? planDe(x.plan) : "Sin plan"));
       li.className = `t-${x.tono}`;
+      li.firstChild.prepend(dibujo(x.tono === "fallo" ? "fallo" : "toca"));
       return li;
     })) : el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Nada te espera." }),
     ...grupo("Trabajando", de(["curso"]).map((s) => filaSesion(j, s, G.item === `v:${s.clave}`, tocarSesion(s))), "Nadie está trabajando."),
@@ -241,29 +261,53 @@ function elegirItem(x) {
   pintar();
 }
 
+// Las sesiones que miraste, como pestañas (solo en «Sesión»).
+function pestanas(j) {
+  if (G.forma !== "sesion") return "";
+  const van = G.abiertas.map((k) => j.sesiones.find((s) => s.clave === k)).filter(Boolean);
+  return el("nav", { className: "gestor-pestanas", ariaLabel: "Sesiones abiertas" }, ...van.map((s) => {
+    const b = marcar(el("button", { type: "button", onclick: () => verSesion(s.clave, false) }, el("i"), j.titulo(s)), `tab:${s.clave}`);
+    b.style.setProperty("--c", `var(--${ESTADOS[s.estado].tono})`);
+    b.setAttribute("aria-pressed", String(s.clave === G.ses));
+    return b;
+  }));
+}
 function panelSesion(j) {
   const s = j.sesiones.find((x) => x.clave === G.ses);
   if (!s) {
-    return [el("div", { className: "gestor-rueda" }, el("p", { className: "gestor-vacio", textContent: G.ses ? "Esa sesión ya no está en la lista." : "Este paso todavía no tiene sesiones." }),
+    return [el("div", { className: "gestor-rueda" }, el("p", { className: "gestor-vacio", textContent: "Esa sesión ya no está en la lista." }),
       boton("Hablar con Martita", () => { verMartita(); pintar(); }, { className: "pildora" }))];
   }
   const l = lugarDeSesion(s, j.lugares), p = l && j.planes.find((x) => x.id === l.plan), unir = unirDesdeGestor(), reintentar = reintentarDesdeGestor();
-  const donde = p ? marcar(boton(l.paso ? `Paso ${l.paso} de ${nombreDePlan(p.titulo)}` : nombreDePlan(p.titulo), () => { G.forma = G.forma === "bandeja" ? "mesa" : G.forma; abrirPlan(p.id, l.paso); }, { className: "gestor-enlace" }), "donde")
-    : el("p", { textContent: "Sin plan" });
-  return [el("header", { className: "gestor-punta" }, el("div", {}, el("h3", { textContent: j.titulo(s) }), donde),
+  const donde = p ? marcar(boton(l.paso ? `Paso ${l.paso} de ${titular(p.titulo)}` : titular(p.titulo), () => { G.forma = G.forma === "bandeja" ? "mesa" : G.forma; abrirPlan(p.id, l.paso); }, { className: "gestor-enlace" }), "donde")
+    : el("span", { textContent: "Sin plan" });
+  const subs = s.encargos.flatMap((e) => e.subs ?? []);
+  const vista = (k, t) => { const b = marcar(boton(t, () => { G.tab = k; G.firmas = {}; pintar(); }), `vista:${k}`); b.setAttribute("aria-pressed", String(G.tab === k)); return b; };
+  if (!subs.length) G.tab = "chat";
+  const modelo = s.ultimo.modelo;
+  return [pestanas(j), el("header", { className: "gestor-punta gestor-de-sesion" }, el("div", {}, el("h3", { textContent: j.titulo(s) }),
+    el("p", {}, donde, modelo ? ` · ${modelo[0].toUpperCase()}${modelo.slice(1)}` : "")),
+    conEstado(ESTADOS[s.estado].nombre, ESTADOS[s.estado].tono),
+    subs.length ? el("div", { className: "gestor-vistas", role: "group", ariaLabel: "Qué ver de la sesión" }, vista("chat", "Conversación"), vista("subs", `Subagentes ${subs.length}`)) : "",
     !p && s.ultimo.estado !== "espera" ? marcar(boton("Asignar a un plan", () => asignar(s), { className: "pildora" }), "asignar") : ""),
   el("div", { className: "gestor-rueda" },
-    ...s.encargos.map((e) => dibujarTarjeta(datosDeTarjeta(e, j.unidos), { clave: `gestor:${e.id}`, bloques: G.otra.bloques, reintentar,
-      unir: unir && ((n) => { unir(n); verMartita(); pintar(); }), hora: el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) })),
-    s.ultimo.estado === "espera" ? boton("Ver la tarjeta", () => { verMartita(); pintar(); G.otra.bajar(); }, { className: "principal" }) : "")];
+    ...(G.tab === "subs" ? [el("ul", { className: "gestor-subs" }, ...subs.map((x) => el("li", {}, el("div", {}, el("b", { textContent: x.nombre }), nota([x.tipo, x.hora].filter(Boolean).join(" · "))), conEstado(x.nombreEstado, x.tono))))]
+      : [...s.encargos.map((e) => dibujarTarjeta(datosDeTarjeta(e, j.unidos), { clave: `gestor:${e.id}`, bloques: G.otra.bloques, reintentar,
+        unir: unir && ((n) => { unir(n); verMartita(); pintar(); }), hora: el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) })),
+      s.ultimo.estado === "espera" ? boton("Ver la tarjeta", () => { verMartita(); pintar(); G.otra.bajar(); }, { className: "principal" }) : ""]))];
 }
 function panelPaso(j, a) {
   const p = j.planes.find((x) => x.id === j.actual);
   if (!p || !G.paso || !a) return [el("div", { className: "gestor-rueda" }, el("p", { className: "gestor-vacio", textContent: a ? "Toca un paso para ver su detalle." : "Abriendo…" }))];
-  return [el("header", { className: "gestor-punta" }, el("div", {}, el("h3", { textContent: `Paso ${G.paso}` }), el("p", { textContent: nombreDePlan(p.titulo) })),
-    G.forma === "bandeja" ? el("div", { className: "gestor-acciones" }, boton("Ver el plan", () => abrirPlan(p.id, G.paso), { className: "pildora" }),
-      G.ses && G.ses !== "martita" ? boton("Ver la sesión", () => { G.der = "sesion"; pintar(); }, { className: "pildora" }) : "") : ""),
-  el("div", { className: "gestor-rueda" }, dibujarPaso(a, G.paso, opcionesDeAvance(p.id)))];
+  if (G.forma !== "bandeja") {
+    return [el("header", { className: "gestor-punta" }, el("div", {}, el("h3", { textContent: `Paso ${G.paso}` }), el("p", { textContent: titular(p.titulo) }))),
+      el("div", { className: "gestor-rueda" }, dibujarDetalle(a, G.paso, opcionesDeAvance(p.id)))];
+  }
+  const item = j.items.find((x) => x.clave === G.item), texto = p.pasos[G.paso - 1] ?? "";
+  return [el("header", { className: "gestor-punta gestor-resolver" }, el("div", {}, el("h3", { textContent: item ? pide(j, item) : `Paso ${G.paso}` }), el("p", { textContent: `${titular(p.titulo)}, paso ${G.paso}: ${texto}` })),
+    el("div", { className: "gestor-acciones" }, boton("Ver el plan", () => abrirPlan(p.id, G.paso), { className: "pildora" }),
+      G.ses && G.ses !== "martita" ? boton("Ver la conversación", () => { G.der = "sesion"; G.tab = "chat"; pintar(); }, { className: "pildora" }) : "")),
+  el("div", { className: "gestor-rueda" }, dibujarDentro(a, G.paso, opcionesDeAvance(p.id)))];
 }
 
 export function pintar() {
@@ -289,6 +333,9 @@ export function pintar() {
   }
   if (j.actual !== G.plan) { G.plan = j.actual; G.paso = null; }
   if (j.actual && !G.paso) G.paso = j.va[j.planes.findIndex((p) => p.id === j.actual)]?.actual?.numero ?? null;
+  // En computador la bandeja abre el primer pendiente.
+  if (G.forma === "bandeja" && !G.item && G.der !== "sesion" && j.items.length && j.va.every(Boolean) && ancho()) { G.item = j.items[0].clave; const ver = G.ver; elegirItem(j.items[0]); G.ver = ver; j = junta(); }
+  if (G.der === "sesion" && G.ses && G.ses !== "martita" && !G.abiertas.includes(G.ses)) G.abiertas = [...G.abiertas, G.ses].slice(-5);
   const a = j.actual ? avanceDelPlan(j.actual) : null;
   const der = G.forma === "bandeja" && !G.item && G.der !== "martita" ? "martita" : G.der;
   m.dataset.forma = G.forma;
@@ -301,7 +348,7 @@ export function pintar() {
   $("gestor-barra").querySelector(".gestor-ver-chat").hidden = !(G.sinChat && G.forma === "mesa");
   if (G.forma === "mesa") { botonDeEsconder(); }
 
-  const minuto = Math.floor(Date.now() / 60e3), comun = [G.forma, j.actual, G.paso, G.ses, der, j.leyendo, j.falla];
+  const minuto = Math.floor(Date.now() / 60e3), comun = [G.forma, j.actual, G.paso, G.ses, der, G.tab, G.abiertas, j.leyendo, j.falla];
   const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s)]);
   const planes = j.planes.map((p, i) => [p.id, p.titulo, p.pasos, j.va[i]]);
   poner("gestor-lado", [comun, G.item, sesiones, planes, j.items, a?.pasos.map((p) => p.estado), minuto],
@@ -310,9 +357,9 @@ export function pintar() {
     const s = j.sesiones.find((x) => x.clave === G.ses);
     poner("gestor-sesion", [comun, s?.encargos.map((e) => [e, j.unidos.size]), s && lugarDicho(j, s), minuto], () => panelSesion(j));
   }
-  if (!$("gestor-detalle").hidden) poner("gestor-detalle", [comun, a?.pasos[G.paso - 1], a?.comenzar, j.ocupado, minuto], () => panelPaso(j, a));
+  if (!$("gestor-detalle").hidden) poner("gestor-detalle", [comun, G.item, a?.pasos[G.paso - 1], a?.comenzar, j.ocupado, minuto], () => panelPaso(j, a));
   poner("gestor-abajo", [G.forma, m.dataset.ver], () => PANELES[G.forma].map(([k, t]) => {
-    const b = marcar(boton(t, () => { G.ver = k; G.sinChat = false; pintar(); }), `ver:${k}`);
+    const b = marcar(el("button", { type: "button", onclick: () => { G.ver = k; G.sinChat = false; pintar(); } }, dibujo(ICONO_DE_PANEL[t]), t), `ver:${k}`);
     b.setAttribute("aria-pressed", String(m.dataset.ver === k));
     return b;
   }));
@@ -320,7 +367,7 @@ export function pintar() {
 // En Mesa, lo de la derecha se puede esconder: un botón en la punta de la conversación y de la sesión.
 function botonDeEsconder() {
   for (const caja of [document.querySelector("#martita .chat-cuerpo"), $("gestor-sesion")]) {
-    if (!caja.querySelector(":scope > .gestor-esconder")) caja.prepend(boton("Esconder el chat", () => { G.sinChat = true; pintar(); }, { className: "gestor-esconder" }));
+    if (!caja.querySelector(":scope > .gestor-esconder")) caja.prepend(el("button", { type: "button", className: "gestor-esconder", ariaLabel: "Esconder el chat", title: "Esconder el chat", onclick: () => { G.sinChat = true; pintar(); } }, dibujo("fallo")));
   }
 }
 
@@ -343,7 +390,8 @@ function buscador() {
   };
   const filtrar = (t) => {
     const van = buscarEn(t, j);
-    lista.replaceChildren(...(van.length ? van.map((x) => el("li", {}, el("button", { type: "button", onclick: () => ir(x) }, el("b", { textContent: x.que }), nota(x.dice))))
+    lista.replaceChildren(...(van.length ? van.map((x) => el("li", {}, el("button", { type: "button", onclick: () => ir(x) }, dibujo(x.tipo === "plan" ? "plan" : x.tipo === "paso" ? "tarea" : "chat"),
+      el("b", { textContent: x.tipo === "plan" ? titular(x.que) : x.que }), nota(x.tipo === "paso" ? `Paso ${x.paso}` : x.dice))))
       : [el("li", { className: "gestor-vacio", textContent: "Nada con ese nombre. Prueba con otra palabra." })]));
   };
   const campo = el("input", { type: "search", placeholder: "Escribe para buscar", ariaLabel: "Buscar planes, pasos y sesiones", autocomplete: "off",
@@ -374,7 +422,7 @@ async function anotarEnPaso(plan, n, s) {
 }
 function asignar(s) {
   const j = junta(), van = j.planes.map((p, i) => ({ ...p, hechos: j.va[i]?.pasos ?? [] })), con = van.filter((p) => p.pasos.some((_, i) => p.hechos[i] !== "listo"));
-  const elegir = el("select", { ariaLabel: "Plan y paso" }, ...con.map((p) => el("optgroup", { label: nombreDePlan(p.titulo) },
+  const elegir = el("select", { ariaLabel: "Plan y paso" }, ...con.map((p) => el("optgroup", { label: titular(p.titulo) },
     ...p.pasos.flatMap((t, i) => (p.hechos[i] === "listo" ? [] : [el("option", { value: `${p.id}:${i + 1}`, textContent: `${i + 1}. ${t}` })])))));
   let d = null;
   const si = boton("Asignar", async () => {
