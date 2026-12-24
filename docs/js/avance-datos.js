@@ -370,6 +370,7 @@ export function estadoDePlan({ planId, pasos, contenido, encargos = [], prs = ne
   const primero = faltan[0];
   const comenzar = estado === "espera" ? a.comenzar : null; // paso 319
   return { estado, hechos, total, pasos: a.pasos.map((p) => p.estado), sinAnotar: estado === "espera" && !hechos && !filas.length && !suyos.length,
+    faltan: faltan.map((x) => ({ que: x.que, paso: x.paso ?? null, orden: x.orden, clave: x.clave, ...(x.razon && { razon: x.razon }) })), // paso 328: la bandeja
     actual: terminado || !paso ? null : { numero: paso.numero, texto: paso.texto },
     falta: primero ? { que: primero.que, paso: primero.paso ?? null, ...(primero.razon && { razon: primero.razon }), ...(primero.reintentar && { reintentar: primero.reintentar }) } : null, mas: Math.max(0, faltan.length - 1), comenzar };
 }

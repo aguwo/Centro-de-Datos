@@ -1,0 +1,81 @@
+// Paso 328: lo que muestra el gestor de planes y sesiones a pantalla completa (gestor.js). Funciones puras, con pruebas
+// (tests/gestor-datos.test.mjs). Una «sesión» es el área.tema de Claude Code con sus encargos, del más nuevo al más viejo.
+import { repartir, leerAvance } from "./avance-datos.js";
+import { clave } from "./plan-datos.js";
+
+export const nombreDePlan = (titulo = "") => titulo.replace(/^plan \d{4}-\d{2}-\d{2}\s*:?\s*/i, "") || "El plan";
+export const claveDeSesion = (e) => e.sesion || e.id;
+const fecha = (e) => e.hasta ?? e.desde ?? "";
+const fallado = (e) => e.estado === "fallo" || e.estado === "perdido";
+const SEMANA = 7 * 24 * 3600e3;
+const ORDEN = ["espera", "fallo", "perdido", "curso", "listo"];
+
+export function sesionesDe(encargos) {
+  const van = new Map();
+  for (const e of [...encargos].sort((a, b) => fecha(b).localeCompare(fecha(a)))) {
+    const k = claveDeSesion(e), s = van.get(k) ?? { clave: k, encargos: [] };
+    s.encargos.push(e);
+    van.set(k, s);
+  }
+  // La que espera tu «sí» o está trabajando manda sobre la fecha: es lo que pasa ahora en esa sesión.
+  return [...van.values()].map((s) => {
+    const ahora = s.encargos.find((e) => e.estado === "espera") ?? s.encargos.find((e) => e.estado === "curso") ?? s.encargos[0];
+    return { ...s, ultimo: ahora, estado: ahora.estado, hasta: fecha(s.encargos[0]) };
+  }).sort((a, b) => ORDEN.indexOf(a.estado) - ORDEN.indexOf(b.estado) || b.hasta.localeCompare(a.hasta));
+}
+
+// Dónde está cada encargo: Map id → { plan, paso } (paso null: del plan, sin paso). planes: { id, pasos, contenido }, del más
+// nuevo al más antiguo; gana el primero que lo nombra.
+export function lugaresDe(planes, encargos) {
+  const van = new Map();
+  for (const p of planes) {
+    const { porPaso, sueltos } = repartir(p.id, p.pasos, leerAvance(p.contenido), encargos);
+    porPaso.forEach((lista, i) => { for (const e of lista) if (!van.get(e.id)?.paso) van.set(e.id, { plan: p.id, paso: i + 1 }); });
+    for (const e of sueltos) if (!van.has(e.id)) van.set(e.id, { plan: p.id, paso: null });
+  }
+  return van;
+}
+export const lugarDeSesion = (s, lugares) => [s.ultimo, ...s.encargos].map((e) => lugares.get(e.id)).find(Boolean) ?? null;
+
+// La bandeja «Te toca»: lo de cada plan (va: estadoDePlan de cada uno) y lo de los encargos que no son de ningún plan.
+export function bandejaDe({ planes, va, sesiones, lugares, unidos = new Set(), ahora = Date.now() }) {
+  const items = [];
+  planes.forEach((p, i) => {
+    for (const f of va[i]?.faltan ?? []) {
+      const e = !f.paso && sesiones.find((s) => s.encargos.some((x) => x.id === f.clave));
+      items.push({ clave: `${p.id}:${f.clave}`, tono: f.orden === 0 ? "fallo" : "toca", que: f.que, razon: f.razon ?? "", plan: p.id, paso: f.paso ?? null, sesion: e ? e.clave : null });
+    }
+  });
+  for (const s of sesiones) {
+    if (lugarDeSesion(s, lugares)) continue;
+    const e = s.ultimo, prs = (e.prs ?? []).filter((n) => !unidos.has(n));
+    const que = e.estado === "espera" ? "Di «sí» para empezar"
+      : fallado(e) && ["si", "pidiendo"].includes(e.reintento) && ahora - Date.parse(fecha(e)) < SEMANA ? "Decidir sobre un encargo que no pudo"
+      : e.estado === "listo" && prs.length && ahora - Date.parse(fecha(e)) < SEMANA ? `Unir el PR #${prs[0]}` : "";
+    if (que) items.push({ clave: `s:${s.clave}`, tono: fallado(e) ? "fallo" : "toca", que, razon: e.titulo ?? e.motivo ?? "", plan: null, paso: null, sesion: s.clave });
+  }
+  return items.sort((a, b) => (b.tono === "fallo") - (a.tono === "fallo"));
+}
+
+// Ctrl K: planes, pasos y sesiones que tienen todas las palabras, sin importar tildes.
+export function buscarEn(texto, { planes, sesiones, titulo }, tope = 12) {
+  const palabras = clave(texto).split(" ").filter(Boolean);
+  const todo = [
+    ...planes.map((p) => ({ tipo: "plan", que: nombreDePlan(p.titulo), dice: "Plan", plan: p.id })),
+    ...sesiones.map((s) => ({ tipo: "sesion", que: titulo(s), dice: "Sesión", sesion: s.clave })),
+    ...planes.flatMap((p) => p.pasos.map((x, i) => ({ tipo: "paso", que: x, dice: `Paso ${i + 1} de ${nombreDePlan(p.titulo)}`, plan: p.id, paso: i + 1 }))),
+  ];
+  return todo.filter((x) => { const k = clave(`${x.que} ${x.dice} ${x.sesion ?? ""}`); return palabras.every((w) => k.includes(w)); }).slice(0, tope);
+}
+
+// Sumar una línea al final de una sección «## Título» (la crea si no está), sin tocar lo demás.
+export function sumarEnSeccion(contenido, titulo, linea) {
+  const r = String(contenido ?? "").trimEnd().split("\n"), es = (l) => /^\s{0,3}#{1,6}\s+/.test(l);
+  const desde = r.findIndex((l) => es(l) && clave(l) === clave(titulo));
+  if (desde < 0) return [...r, "", `## ${titulo}`, linea].join("\n");
+  let fin = r.findIndex((l, i) => i > desde && es(l));
+  if (fin < 0) fin = r.length;
+  while (fin > desde + 1 && !r[fin - 1].trim()) fin--;
+  r.splice(fin, 0, linea);
+  return r.join("\n");
+}

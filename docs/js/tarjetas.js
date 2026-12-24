@@ -10,7 +10,7 @@ export const olvidarTarjetas = () => abiertos.clear();
 
 // clave: de quién es (para recordar lo abierto); bloques: cómo dibuja martita.js un texto con formato; enviar(texto, propuesta);
 // reintentar(id): tocaste «Reintentar» en uno que no se pudo (paso 308); unir(n): pides la tarjeta para unir ese PR (paso 320).
-export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, hora = "" }) {
+export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, ver, hora = "" }) {
   const x = el("div", { className: "tarjeta" },
     el("div", { className: "tarjeta-cabeza" }, icono(t.tipo === "comando" ? "base" : t.tipo === "pr" ? "red" : "chip"), el("b", { textContent: t.titulo })),
     el("div", { className: "tarjeta-datos" }, el("span", { className: "tarjeta-estado", textContent: t.nombre }),
@@ -29,6 +29,7 @@ export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, ho
     t.reintentar && reintentar && botonReintentar(t, reintentar),
     t.enlace && el("a", { href: t.enlace, target: "_blank", rel: "noopener noreferrer", textContent: "Abrir en Claude", title: "Se abre con tu cuenta de Claude" }),
     ...(unir ? t.porUnir ?? [] : []).map((n) => el("button", { type: "button", className: "principal", textContent: `Unir el PR #${n}`, onclick: (ev) => { const x = ev.currentTarget; x.disabled = true; setTimeout(() => { x.disabled = false; }, 5000); unir(n); } })), // si cancelas, se puede pedir de nuevo
+    ver && t.tipo === "encargo" && t.sesion && el("button", { type: "button", textContent: "Ver en el gestor", onclick: () => ver(t.sesion) }), // paso 328
     t.pr && el("a", { href: enlacePr(t.pr), target: "_blank", rel: "noopener noreferrer", textContent: "Ver en GitHub" }),
   ].filter(Boolean);
   if (deSesion.length) x.append(el("div", { className: "tarjeta-botones" }, ...deSesion));

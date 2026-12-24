@@ -52,11 +52,13 @@ function pliegue(o, k, clase, resumen, abierto, ...hijos) {
 // n: el paso donde va (un encargo puede salir en varios: los id llevan el paso).
 function tarjeta(o, e, n) {
   const [tono, nombre] = SESION[e.estado] ?? SESION.perdido, titulo = tituloDeEncargo(e), id = `av-${n}-${e.id}`;
-  const enlace = e.estado === "espera" ? el("button", { type: "button", id, className: "avance-todo", textContent: titulo, onclick: o.alChat })
+  // Paso 328: en el gestor, tocar un encargo abre su sesión al lado (ahí está «Abrir en Claude»).
+  const enlace = o.verSesion ? el("button", { type: "button", id, className: "avance-todo", textContent: titulo, onclick: () => o.verSesion(e) })
+    : e.estado === "espera" ? el("button", { type: "button", id, className: "avance-todo", textContent: titulo, onclick: o.alChat })
     : e.enlace ? afuera(e.enlace, { id, className: "avance-todo" }) : null;
-  if (e.enlace && e.estado !== "espera") enlace.append(titulo, oculto(", abrir en Claude"));
+  if (e.enlace && e.estado !== "espera" && !o.verSesion) enlace.append(titulo, oculto(", abrir en Claude"));
   const x = el("li", { className: `avance-sesion${enlace ? " entera" : ""} b-${tono}` },
-    el("div", { className: "avance-punta" }, enlace ? el("span", {}, enlace) : el("b", { textContent: titulo }), enlace ? vaA(e.estado === "espera" ? "Tarjeta" : "Claude") : ""),
+    el("div", { className: "avance-punta" }, enlace ? el("span", {}, enlace) : el("b", { textContent: titulo }), enlace ? vaA(o.verSesion ? "Sesión" : e.estado === "espera" ? "Tarjeta" : "Claude") : ""),
     el("div", { className: "avance-datos" }, estado(tono, nombre), el("span", { textContent: e.sesion }),
       e.hasta ?? e.desde ? el("time", { dateTime: e.hasta ?? e.desde, textContent: cuando(e.hasta ?? e.desde) }) : ""),
     el("p", { textContent: frase(e) }));
@@ -188,4 +190,15 @@ export function dibujarAvance(a, o) {
     el("div", { className: "avance-vistazo" }, va, c || teToca, sigue),
     ...pasos(o, a, abre),
     a.sueltos.length ? el("section", {}, el("h4", { textContent: "Del plan, sin paso" }), el("ul", { className: "avance-sesiones" }, ...a.sueltos.map((e) => tarjeta(o, e, 0)))) : "");
+}
+
+// Paso 328: un solo paso, abierto y con lo que te toca arriba (gestor.js: la forma «Sesión» y la bandeja).
+export function dibujarPaso(a, numero, o) {
+  const p = a.pasos[numero - 1];
+  if (!p) return el("p", { className: "plan-vacio", textContent: "Ese paso ya no está en el plan." });
+  return el("div", { className: "plan-avance" },
+    p.toca ? el("section", { className: "avance-toca", ariaLabel: "Te toca" }, el("h4", {}, dibujo("toca"), "Te toca"), el("ul", {}, pendiente(o, p.toca, true))) : "",
+    a.comenzar?.numero === numero ? el("button", { type: "button", className: "avance-boton principal", disabled: o.ocupado || !o.comenzar,
+      textContent: `${a.comenzar.seguir ? "Seguir" : "Comenzar"} el paso ${numero}`, onclick: (e) => { e.currentTarget.disabled = true; o.comenzar(numero); } }) : "",
+    el("ol", { className: "avance-pasos" }, paso(o, p, numero)));
 }
