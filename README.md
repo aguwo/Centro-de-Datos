@@ -44,7 +44,7 @@ supabase/migrations/  la estructura de la base, un SQL por cambio, numerados (se
 supabase/functions/   funciones de Supabase: mcp (el agente) y alimentos (busca en Open Food Facts)
 tests/                pruebas del agente, de la web y de la base
 DESIGN.md             cómo se diseña la web: las variables de letra, esquinas, color, sombras, capas y movimiento
-estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Servidor»)
+estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Servidor»); sube las conversaciones de Claude Code sin claves (conversaciones.mjs)
 .github/              pruebas en cada PR, publicar el agente al unir a main, plantillas de PR e issues
 ```
 
