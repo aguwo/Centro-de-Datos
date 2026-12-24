@@ -24,3 +24,11 @@ export function partirOrdenes(ordenes) {
     margen: ordenes.filter((o) => o.tipo === "margen" && o.estado !== "fallo"),
   };
 }
+
+// Paso 340: qué hace el único botón de la barra. Recién enviado no hace nada: un segundo toque detendría la sesión y
+// anularía lo que quedó en cola. Con una pregunta a la vista tampoco detiene: eso va en «⋯».
+export const CALMA = 4000;
+export function queHaceElBoton({ texto, archivos, trabajando, pregunta, enviado = 0 }, ahora = Date.now()) {
+  if (texto.trim() || archivos) return "enviar";
+  return trabajando && !pregunta && ahora - enviado >= CALMA ? "detener" : "nada";
+}

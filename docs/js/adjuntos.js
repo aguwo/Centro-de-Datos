@@ -49,9 +49,10 @@ function elegir(alLlegar) {
 
 // ---------- En un mensaje ----------
 // Devuelve el botón +, las fichas de lo adjunto y los ids que van con el mensaje.
-export function adjuntosDeMensaje(campo, caja) {
+export function adjuntosDeMensaje(campo, caja, alCambiar = () => {}) {
   const van = [], fichas = el("ul", { className: "adj-fichas", ariaLabel: "Archivos adjuntos", hidden: true });
   const pintar = () => {
+    queueMicrotask(alCambiar);
     fichas.hidden = !van.length;
     fichas.replaceChildren(...van.map((x) => el("li", {}, dibujo(esImagen(x) ? "imagen" : "nota"), el("span", { textContent: x.nombre }),
       x.fila ? el("button", { type: "button", ariaLabel: `Quitar ${x.nombre}`, textContent: "×", onclick: () => quitar(x) }) : el("small", { textContent: "Subiendo…" }))));

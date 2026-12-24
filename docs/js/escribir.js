@@ -3,7 +3,10 @@
 // (estado-servidor/ordenes.mjs) solo a encargos ya aprobados. Sin el SQL o sin servidor, no aparece nada.
 // Todo el texto de afuera va con textContent.
 import { db, el, avisar, avisarError } from "./base.js";
-import { puedeEscribir, ordenNueva, partirOrdenes } from "./escribir-datos.js";
+import { dibujo } from "./avance.js";
+import { icono } from "./dibujos.js";
+import { menuEn } from "./menu.js";
+import { puedeEscribir, ordenNueva, partirOrdenes, queHaceElBoton, CALMA } from "./escribir-datos.js";
 import { adjuntosDeMensaje, conMenciones, hayArchivos, mirarSiHay, borrarAdjunto } from "./adjuntos.js";
 
 const CADA = 3000;
@@ -29,27 +32,47 @@ export function cuadroDeEscribir(sesion, alCopiar) {
 const pastilla = (texto, onclick, props = {}) => el("button", { type: "button", className: "pildora", textContent: texto, onclick, ...props });
 
 function armar(sesion) {
-  const v = { sesion, fila: null, ordenes: [], leida: false, firma: "" };
+  const v = { sesion, fila: null, ordenes: [], leida: false, firma: "", enviado: 0, detiene: null };
   v.arriba = el("div", { className: "escribir-arriba", role: "status" });
-  v.texto = el("textarea", { rows: 2, maxLength: 4000, ariaLabel: "Escríbele a la sesión" });
+  v.texto = el("textarea", { rows: 1, maxLength: 4000, ariaLabel: "Escríbele a la sesión" });
   v.texto.dataset.k = `escribir:${sesion}`; // el gestor redibuja cada minuto: así recupera el foco
   conMenciones(v.texto); // antes que el Enter de enviar: con la lista abierta, Enter elige
   v.texto.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); enviar(v); }
   });
-  v.cuando = el("select", { ariaLabel: "Cuándo lo lee" },
-    el("option", { value: "despues", textContent: "Lo lee al terminar" }), el("option", { value: "ahora", textContent: "Lo lee ahora" }));
-  v.detener = el("button", { type: "button", textContent: "Detener", onclick: () => mandar(v, "detener") });
-  v.enviar = el("button", { type: "button", className: "principal", textContent: "Enviar", onclick: () => enviar(v) });
+  v.texto.addEventListener("input", () => ajustar(v));
+  v.mas = el("button", { type: "button", className: "escribir-mas", ariaLabel: "Más opciones", ariaHasPopup: "menu", title: "Más opciones", onclick: (e) => opciones(v, e) }, dibujo("puntos"));
+  v.boton = el("button", { type: "button", className: "principal enviar", onclick: () => (v.detiene ? mandar(v, "detener") : enviar(v)) });
   v.nodo = el("div", { className: "escribir", hidden: true }, v.arriba);
-  v.adj = adjuntosDeMensaje(v.texto, v.nodo);
+  v.adj = adjuntosDeMensaje(v.texto, v.nodo, () => ajustar(v, false));
   v.adj.boton.hidden = !hayArchivos();
-  v.nodo.append(v.adj.fichas, v.texto,
-    el("div", { className: "escribir-botones" }, v.adj.boton, v.cuando, v.detener, v.enviar),
-    el("div", { className: "escribir-mas" },
-      pastilla("Preguntar al margen", () => (v.texto.value.trim() ? mandar(v, "margen", { texto: v.texto.value }, true) : v.texto.focus()), { title: "La responde sin desviarse. No queda en la conversación." }),
-      pastilla("Seguir en una copia", () => v.alCopiar(v.texto.value.trim()), { title: "Una sesión nueva con lo hablado aquí. Te pide el «sí» en el chat." })));
+  v.nodo.append(v.adj.fichas, el("div", { className: "chat-escribir" }, v.adj.boton, v.texto, v.mas, v.boton));
   return v;
+}
+
+// Paso 340: un solo botón. Con algo escrito envía; vacío, detiene a la sesión que trabaja. El campo crece con el texto.
+function ajustar(v, crecer = true) {
+  const hace = queHaceElBoton({ texto: v.texto.value, archivos: v.adj.hay(), trabajando: v.fila?.trabajando, pregunta: v.fila?.pregunta, enviado: v.enviado }), detiene = hace === "detener";
+  if (crecer) {
+    v.texto.style.height = "auto";
+    const alto = v.texto.scrollHeight; // 0 si aún no está a la vista
+    v.texto.style.height = alto ? Math.min(alto, 168) + "px" : "";
+  }
+  v.boton.disabled = hace === "nada";
+  if (v.detiene === detiene) return;
+  v.detiene = detiene;
+  v.boton.classList.toggle("principal", !detiene); // detener va en gris: que no se confunda con enviar
+  v.boton.ariaLabel = v.boton.title = detiene ? "Detener" : "Enviar";
+  v.boton.replaceChildren(detiene ? dibujo("detener") : icono("flecha"));
+}
+function opciones(v, e) {
+  const texto = v.texto.value.trim();
+  menuEn(e, [
+    { texto: "Preguntar al margen", detalle: "Responde sin desviarse de lo que hace", hacer: () => (texto ? mandar(v, "margen", { texto }, true) : v.texto.focus()) },
+    { texto: "Seguir en una copia", detalle: "Una sesión nueva con lo hablado aquí", hacer: () => v.alCopiar(texto) },
+    v.fila?.trabajando && !v.detiene && "-",
+    v.fila?.trabajando && !v.detiene && { texto: "Detener", hacer: () => mandar(v, "detener") },
+  ], v.mas);
 }
 
 async function leer(v) {
@@ -79,6 +102,7 @@ async function mandar(v, tipo, extra = {}, vaciar = false) {
   if (error) return avisarError("No se pudo mandar. Intenta de nuevo.");
   if (vaciar) v.texto.value = "";
   if (orden.datos?.adjuntos) v.adj.vaciar(); // los archivos ya van con este mensaje
+  if (vaciar) { v.enviado = Date.now(); ajustar(v); setTimeout(() => ajustar(v, false), CALMA); }
   await leer(v);
 }
 function enviar(v) {
@@ -87,7 +111,7 @@ function enviar(v) {
   if (v.fila?.pregunta && v.adj.hay()) return avisar("Los archivos no van en una respuesta: contesta primero y mándalos después.");
   if (v.fila?.pregunta) return mandar(v, "responder", { respuestas: texto.trim() ? v.fila.pregunta.preguntas.map(() => texto.trim()) : [] }, true);
   if (v.adj.subiendo()) return avisar("Espera a que termine de subir el archivo.");
-  return mandar(v, "mensaje", { texto, cuando: v.cuando.value, adjuntos: v.adj.ids() }, true);
+  return mandar(v, "mensaje", { texto, adjuntos: v.adj.ids() }, true);
 }
 const borrar = async (v, o, si) => {
   let q = db.from("conversacion_ordenes").delete().eq("id", o.id);
@@ -120,10 +144,9 @@ function pintar(v) {
   const si = puedeEscribir(v.fila);
   v.nodo.hidden = !si;
   if (!si) return;
-  const { trabajando, pregunta: p } = v.fila;
-  v.cuando.hidden = v.detener.hidden = !trabajando || !!p;
-  if (p) v.detener.hidden = false;
-  v.texto.placeholder = p ? "Otra respuesta" : trabajando ? "Escríbele mientras trabaja" : "Escríbele para seguir";
+  const { pregunta: p } = v.fila;
+  v.texto.placeholder = p ? "Otra respuesta…" : "Escríbele a la sesión…";
+  ajustar(v, !v.texto.style.height); // al refrescar no se mueve lo que escribes
   const partes = partirOrdenes(v.ordenes), firma = JSON.stringify([p, partes]);
   if (v.firma === firma) return;
   v.firma = firma;
