@@ -113,5 +113,23 @@ test("guardar no borra lo escrito bajo «Pasos» ni reabre un paso terminado", (
   const encargos = [{ id: E, estado: "fallo", sesion: "a.b", hasta: "2026-12-24T01:00:00Z", plan: { id: P, paso: 1, texto: "Uno" } }];
   const r = guardar(texto, (p) => p.reverse(), { encargos });
   assert.ok(r.nota.includes("1. Dos\n2. Uno\n   - detalle de uno\n\nUna aclaración."), r.nota);
-  assert.ok(!r.nota.includes(E));
+  assert.equal(avanceDe({ planId: P, pasos: leerPlan(r.nota).pasos, contenido: r.nota, encargos }).pasos[1].dicho, "terminado");
+});
+
+test("quitar un paso no le pasa sus encargos al que sube; mover uno terminado tampoco", () => {
+  const C = "cccccccc-0000-4000-8000-000000000004";
+  const t = (id, titulo, contenido = "") => [id, { id, titulo, estado: "Por hacer", contenido }];
+  const tareas = new Map([t(A, "Uno"), t(B, "Dos"), t(C, "Tres")]), texto = `## Pasos\n1. tarea ${A}\n2. tarea ${B}\n3. tarea ${C}`;
+  const encargos = [{ id: E, estado: "fallo", sesion: "a.b", hasta: "2026-12-24T01:00:00Z", reintento: "si", plan: { id: P, paso: 2, texto: "Dos" } }];
+  const r = guardar(texto, (p) => p.splice(1, 1), { tareas, encargos });
+  const c = componer(r.nota, new Map([...tareas].filter(([id]) => id !== B)));
+  const a = avanceDe({ planId: P, pasos: leerPlan(c).pasos, contenido: c, encargos });
+  assert.deepEqual(a.pasos.map((p) => [p.encargos.length, p.toca]), [[0, null], [0, null]]);
+  assert.deepEqual(estadoDePlan({ planId: P, pasos: leerPlan(c).pasos, contenido: c, encargos, ahora: Date.parse("2026-12-24T02:00:00Z") }).faltan, []);
+
+  const hecho = "## Pasos\n1. Uno\n2. Dos\n\n## Avance\n- Paso 1: Uno | estado: terminado";
+  const viejo = [{ ...encargos[0], plan: { id: P, paso: 1, texto: "Uno" } }];
+  const m = guardar(hecho, (p) => { p.reverse(); p[1].texto = "Uno nuevo"; }, { encargos: viejo });
+  const van = avanceDe({ planId: P, pasos: leerPlan(m.nota).pasos, contenido: m.nota, encargos: viejo });
+  assert.deepEqual(van.pasos.map((p) => [p.encargos.length, p.dicho]), [[0, null], [1, "terminado"]]);
 });

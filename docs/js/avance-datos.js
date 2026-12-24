@@ -376,7 +376,9 @@ export function estadoDePlan({ planId, pasos, contenido, encargos = [], prs = ne
   // Un encargo del plan sin paso: espera tu «sí», o falló y después de él no hubo otro.
   const fecha = (e) => e.hasta ?? e.desde ?? "";
   const nuevo = [...suyos].sort((x, y) => fecha(y).localeCompare(fecha(x)))[0];
-  for (const e of a.sueltos) {
+  // Paso 330: lo que era de un paso que quitaste ya no se te pregunta.
+  const quitados = new Set(filas.filter((f) => /^quitado\b/i.test(f.texto)).flatMap((f) => f.encargos));
+  for (const e of a.sueltos.filter((x) => !quitados.has(x.id))) {
     if (e.estado === "espera") todo.push({ orden: 1, que: "Di «sí» para empezar", clave: e.id });
     // A la semana ya no se puede reintentar ni hay cómo cerrarlo: deja de pesar.
     else if (e === nuevo && fallado(e) && !terminado && ahora - Date.parse(fecha(e)) < SEMANA) todo.push({ orden: 0, que: "Decidir sobre un encargo que no pudo", razon: porQue(e), clave: e.id, ...reenvio(e) });

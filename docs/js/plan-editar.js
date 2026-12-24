@@ -101,15 +101,20 @@ export function guardarPasos({ planId, nota, tareas, borrador, encargos = [], aM
   // En un paso ya terminado no se nombran los que no pudieron: el cerebro creería que es lo último y lo reabriría.
   const avance = leerAvance(componerAvance(nota, van, tareas));
   const terminado = (i) => avance.filter((f) => f.estado && pasoDe(antes, f) === i).at(-1)?.estado === "terminado";
-  const sujetar = base.map((_, i) => (nuevo[i] !== null && (nuevo[i] !== i || cambio.has(i))
-    ? porPaso[i].filter((e) => e.estado !== "espera" && !(terminado(i) && (e.estado === "fallo" || e.estado === "perdido"))).map((e) => e.id).reverse() : []));
+  const atras = (i, e) => terminado(i) && (e.estado === "fallo" || e.estado === "perdido");
+  const movido = (i) => nuevo[i] !== null && (nuevo[i] !== i || cambio.has(i));
+  const idsDe = (i, cuales) => porPaso[i].filter((e) => e.estado !== "espera" && cuales(e)).map((e) => e.id).reverse();
+  const sujetar = base.map((_, i) => (movido(i) ? idsDe(i, (e) => !atras(i, e)) : []));
+  const viejos = base.map((_, i) => (movido(i) ? idsDe(i, (e) => atras(i, e)) : []));
   const deTareas = [];
   van.forEach((x, i) => {
     if (!x.id) return;
     const t = tareas.get(x.id), titulo = cambio.get(i), { lineas } = leerTarea(t.contenido);
-    const faltan = sujetar[i].filter((id) => !lineas.some((c) => c.join(" ").includes(id)));
+    const sinNombre = (ids) => ids.filter((id) => !lineas.some((c) => c.join(" ").includes(id)));
+    const faltan = sinNombre(sujetar[i]), antiguos = sinNombre(viejos[i]);
     let contenido;
-    if (faltan.length) contenido = sumarAvance(t.contenido, faltan);
+    if (nuevo[i] !== null && faltan.length) contenido = sumarAvance(t.contenido, faltan);
+    if (nuevo[i] !== null && antiguos.length) contenido = sumarAtras(contenido ?? t.contenido, antiguos);
     if (titulo || contenido !== undefined) deTareas.push({ id: x.id, ...(titulo && { titulo }), ...(contenido !== undefined && { contenido }) });
   });
 
@@ -138,11 +143,31 @@ export function guardarPasos({ planId, nota, tareas, borrador, encargos = [], aM
     if (de >= 0) r[de] = nombrar(r[de].split("|").map((c) => c.trim()), sujetar[i]).join(" | ");
     else r = sumarLinea(r, /^avance\b/, "Avance", `- Paso ${n}: ${pasos[nuevo[i]].texto} | encargo: ${sujetar[i].join(", ")}`);
   });
+  van.forEach((x, i) => {
+    const ids = x.id || nuevo[i] === null ? [] : viejos[i].filter((id) => !r.some((l) => l.includes(id)));
+    if (!ids.length) return;
+    const n = nuevo[i] + 1, primera = r.findIndex((l) => new RegExp(`^\\s*[-*•]\\s+(?:\\*\\*)?paso\\s+${n}\\b.*\\|`, "i").test(l));
+    if (primera >= 0) r.splice(primera, 0, `- Paso ${n}: ${pasos[nuevo[i]].texto} | ${QUEDO_ATRAS} | encargo: ${ids.join(", ")}`);
+  });
+  // Los de un paso quitado quedan nombrados sin número: si no, por el número caerían en el paso que sube a su lugar.
+  base.forEach((x, i) => {
+    const ids = nuevo[i] === null ? porPaso[i].filter((e) => e.estado !== "espera").map((e) => e.id).reverse() : [];
+    if (ids.length) r = sumarLinea(r, /^avance\b/, "Avance", `- Quitado: ${x.texto} | estado: terminado | confirmado: Agustín | encargo: ${ids.join(", ")}`);
+  });
   if (aMano) pasos.forEach((x, i) => { if (x.de === null) r = sumarLinea(r, /^hitos?\b/, "Hitos", `- Paso ${i + 1}: ${HITO_A_MANO}`); });
 
   return { nota: r.join("\n").replace(/\n{3,}/g, "\n\n").trimEnd(), tareas: deTareas, quitadas: base.flatMap((x, i) => (x.id && nuevo[i] === null ? [x.id] : [])) };
 }
 
+const QUEDO_ATRAS = "estado: no pudo, quedó atrás";
+// En una tarea: la línea de lo que no pudo va primera, para que siga mandando la última.
+function sumarAtras(contenido, ids) {
+  const r = String(contenido ?? "").split("\n"), s = seccion(r, /^avance del plan$/);
+  const linea = `- ${QUEDO_ATRAS} | encargo: ${ids.join(", ")}`;
+  if (!s) return sumarLinea(r, /^avance del plan$/, "Avance del plan", linea).join("\n");
+  r.splice(s.desde + 1, 0, linea);
+  return r.join("\n");
+}
 // Para saber de qué paso es cada encargo hace falta el avance de las tareas, con su número.
 function componerAvance(nota, van, tareas) {
   const lineas = van.flatMap((x, i) => (x.id ? leerTarea(tareas.get(x.id).contenido).lineas.map((c) => `- Paso ${i + 1}: ${x.texto} | ${c.join(" | ")}`) : []));

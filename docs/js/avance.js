@@ -143,7 +143,7 @@ function paso(o, p, abre) {
   const porHacer = p.estado === "hacer"; // todavía no hay nada que abrir: la tarjeta no se despliega
   const resumen = el(porHacer ? "div" : "summary", { id: `av-paso-${p.numero}`, className: "avance-cabeza" },
     el("span", { className: "avance-bola", ariaHidden: "true" }, dibujo(p.estado)),
-    el("h4", {}, el("span", { textContent: `Paso ${p.numero}` }), p.texto, porHacer && p.hitos.length ? el("small", { className: "avance-hito", textContent: `Termina con: ${p.hitos.map((h) => h.texto).join("; ")}.` }) : ""),
+    el("h4", {}, el("span", { textContent: `Paso ${p.numero}` }), p.texto, p.espera ? el("small", { className: "avance-espera", textContent: `Espera al paso ${p.espera}.` }) : "", porHacer && p.hitos.length ? el("small", { className: "avance-hito", textContent: `Termina con: ${p.hitos.map((h) => h.texto).join("; ")}.` }) : ""),
     el("span", { className: "avance-lado" }, el("span", { className: `avance-estado t-${p.estado}`, textContent: o.aMano && p.estado === "falta" ? ESTADOS_PASO.hacer : ESTADOS_PASO[p.estado] }), porHacer ? "" : dibujo("baja")));
   if (porHacer) {
     resumen.tabIndex = -1; // recibe el foco al llegar desde la tira
@@ -151,7 +151,6 @@ function paso(o, p, abre) {
   }
   return o.nuevo(el("li", { className: `avance-paso b-${p.estado}` }, pliegue(o, `avance/paso ${p.texto}`, "", resumen, p.numero === abre,
     el("div", { className: "avance-dentro" },
-      p.espera ? el("p", { className: "avance-espera", textContent: `Espera al paso ${p.espera}.` }) : "",
       el("div", { className: "avance-zonas" },
         el("section", {}, el("h5", { textContent: "Para darlo por terminado" }),
           p.hitos.length ? el("ul", { className: "avance-lista avance-hitos" }, ...p.hitos.map((h) => requisito(p.numero, { id: "hito", nombre: mayuscula(h.texto), estado: p.estado === "listo" ? "hecho" : h.estado }))) : "",
