@@ -59,7 +59,8 @@ export function abrirGaleria(pagina) {
     uso.textContent = `${lee}.${escribe ? ` ${escribe}: te pregunta la primera vez.` : " No escribe."} No usa internet. Queda como copia tuya: después le puedes pedir cambios.`;
   }
   lista.append(...GALERIA.map((b) => {
-    const x = el("button", { type: "button", className: "opcion-forma", onclick: () => elegir(b) }, dibujoDe(b.dibujo),
+    // En el celular la vista previa queda debajo de la lista: al tocar uno se baja hasta ella y «Agregar».
+    const x = el("button", { type: "button", className: "opcion-forma", onclick: () => { elegir(b); if (matchMedia("(max-width: 700px)").matches) agregar.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } }, dibujoDe(b.dibujo),
       el("span", {}, el("b", { textContent: b.nombre }), el("small", { textContent: b.para_que })));
     x.dataset.id = b.id;
     return x;

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.102",
+    "fecha": "2026-12-24",
+    "titulo": "Galería de bloques listos",
+    "texto": "En una página, con clic derecho (o dejando el dedo apretado) elige «Elegir de la galería»: hay bloques ya hechos de gastos, ingresos, tareas, hábitos y fechas. Los ves con tus datos antes de agregarlos, y la copia es tuya: le puedes pedir cambios.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.101",
     "fecha": "2026-12-24",
     "titulo": "Pedir un cambio en cada bloque",
