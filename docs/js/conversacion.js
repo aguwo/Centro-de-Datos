@@ -9,7 +9,11 @@ const COLUMNAS = "id, conversacion, orden, quien, texto, hizo, hora";
 const TANDA = 60, CADA_LISTA = 20_000;
 const C = { lista: [], leida: 0, leyendo: null, vistas: new Map() };
 export const conversaciones = () => C.lista;
-const idsDe = (clave) => C.lista.filter((c) => claveDeConversacion(c) === clave).map((c) => c.id);
+// La lista trae las últimas; una más vieja, abierta desde el buscador, va con su id.
+const idsDe = (clave) => {
+  const van = C.lista.filter((c) => claveDeConversacion(c) === clave).map((c) => c.id), extra = C.vistas.get(clave)?.extra;
+  return extra && !van.includes(extra) ? [...van, extra] : van;
+};
 
 // La lista de conversaciones, al día. Avisa solo si cambió algo de lo que se ve.
 export function ponerAlDia(alCambiar, ya = false) {
@@ -134,7 +138,7 @@ export function refrescarConversaciones(claves) {
 // Abrir una conversación en el mensaje que encontró la búsqueda.
 export function irAlMensaje(clave, hallado) {
   C.vistas.delete(clave);
-  const v = { clave, hallado: hallado.mensaje, hora: hallado.hora, mensajes: [], nodos: new Map(), bajar: true };
+  const v = { clave, extra: hallado.conversacion, hallado: hallado.mensaje, hora: hallado.hora, mensajes: [], nodos: new Map(), bajar: true };
   return (bloques) => {
     v.bloques = bloques;
     v.nodo = el("div", { className: "conv", role: "log", ariaLabel: "Conversación" });

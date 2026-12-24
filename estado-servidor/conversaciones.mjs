@@ -13,32 +13,43 @@ const TROZO = 2 * 1024 * 1024, TOPE_TEXTO = 24000, TOPE_HIZO = 60, CADA = 15_000
 
 // ---------- Tapar ----------
 // Sobre la regla de la web (claves.js, hecha para no molestar) van dos más brutas y los valores reales del servidor.
-const ETIQUETA = /((?:clave|contraseña|contrasena|password|passwd|pwd|token|secreto?|api[ _-]?key|apikey|credencial)[a-z_]*["'`*]{0,3}[ \t]*(?:[:=]|\bes\b)[ \t]*)("[^"\n]{4,}"|'[^'\n]{4,}'|`[^`\n]{4,}`|\S+)/gi;
-const pareceValor = (v) => { const t = v.replace(/^["'`]+|["'`.,;:)\]]+$/g, ""); return t.length >= 4 && t !== TAPADO && (/\d/.test(t) || /[a-z][A-Z]|[!@#$%^&*+=]/.test(t) || t.length >= 16) && !/^(https?:\/\/|\/|~\/)/.test(t); };
+// «contraseña del wifi: x», «**Clave:** x», «| token | x |», «la clave es: x» o el valor en la línea de abajo.
+const ETIQUETA = /((?:clave|contraseña|contrasena|password|passwd|pwd|token|secreto?|api[ _-]?key|apikey|credencial)[a-z_]{0,40}["'`*]{0,3}(?:[ \t]{1,4}\p{L}{1,20}){0,3}[ \t*]{0,4}(?:[:=|]|\bes\b:?)[ \t*|]{0,6}(?:\r?\n[ \t]{0,8}(?:```[a-z]{0,10}\r?\n[ \t]{0,8})?)?)("[^"\n]{4,}"|'[^'\n]{4,}'|`[^`\n]{4,}`|[^\s|]+)/giu;
+const pareceValor = (v) => { const t = v.replace(/^["'`*]+|["'`*.,;:)\]]+$/g, ""); return t.length >= 4 && !t.includes(TAPADO) && (/\d/.test(t) || /[a-z][A-Z]|[!@#$%^&*+=]/.test(t) || t.length >= 16) && !/^(https?:\/\/|\/|~\/)/.test(t); };
+// Claves dadas como opción de un comando.
+const OPCION = /((?:\bsshpass[ \t]{1,4}-p[ \t]{0,4}|(?<![\w-])(?:-u|--user)[ \t=]{1,4}[^\s:]{1,60}:|--password[ \t=]{1,4}))("[^"\n]+"|'[^'\n]+'|[^\s`]+)/g;
 // Cadenas largas sin sentido: hex o base64 de 32 o más, y base64url de 24 o más con mayúscula, minúscula y número.
-const LARGAS = [/\b(?=[A-Za-z0-9+=]*\d)(?=[A-Za-z0-9+=]*[A-Za-z])[A-Za-z0-9+=]{32,}/g,
+// Solo se prueba al comienzo de cada una (así un texto raro no se demora).
+const LARGAS = [/(?<![A-Za-z0-9+=])(?=[A-Za-z0-9+=]*\d)(?=[A-Za-z0-9+=]*[A-Za-z])[A-Za-z0-9+=]{32,}/g,
   /(?<![\w-])(?=[\w-]*?[a-z])(?=[\w-]*?[A-Z])(?=[\w-]*?\d)[\w-]{24,}/g];
+// Base64 con «/»: se tapa si algún pedazo largo mezcla mayúsculas, minúsculas y números (una ruta no suele).
+const CON_BARRA = /(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{32,}={0,2}/g;
+const revuelto = (x) => x.length >= 10 && /[a-z]/.test(x) && /[A-Z]/.test(x) && /\d/.test(x);
 
 export function tapar(texto, secretos = []) {
   let t = String(texto ?? "");
   for (const s of secretos) if (t.includes(s)) t = t.split(s).join(TAPADO); // vienen de la más larga a la más corta
-  t = quitarClaves(t).replace(ETIQUETA, (todo, antes, valor) => (pareceValor(valor) ? antes + TAPADO : todo));
+  t = quitarClaves(t).replace(ETIQUETA, (todo, antes, valor) => (pareceValor(valor) ? antes + TAPADO : todo))
+    .replace(OPCION, (todo, antes) => antes + TAPADO);
+  t = t.replace(CON_BARRA, (x) => (x.split("/").some(revuelto) ? TAPADO : x)); // antes: si no, las otras la parten
   for (const re of LARGAS) t = t.replace(re, TAPADO);
   return t;
 }
 
 // Los valores que se pueden leer en los archivos de secretos de este usuario. No se muestran ni se registran.
-const inocente = (v) => /^(https?:\/\/[^@]*|\/[\w./-]*|[A-Z][a-z]+\/[A-Za-z_]+|true|false|authenticated|localhost.*|\d{1,6})$/.test(v);
+const mezcla = (v) => /[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v);
+const inocente = (v) => /^(true|false|authenticated|localhost[:\d]*|\d{1,6}|[A-Z][a-z]+\/[A-Za-z_]+)$/.test(v)
+  || (/^\/[\w./-]*$/.test(v) && !mezcla(v)) || /^https?:\/\/[^@/?]+(\/[\w.-]{0,15})*\/?$/.test(v);
 export function valoresDe(contenido) {
   const van = new Set();
-  const sumar = (v) => { const t = String(v).trim().replace(/^["']|["',]+$/g, ""); if (t.length >= 8 && !/\s/.test(t) && !inocente(t)) van.add(t); };
+  const sumar = (v) => { const t = String(v).trim().replace(/^["']|["',]+$/g, ""); if (t.length >= 8 && !inocente(t)) van.add(t); };
   const recorrer = (x) => { if (typeof x === "string") sumar(x); else if (x && typeof x === "object") Object.values(x).forEach(recorrer); };
-  try { recorrer(JSON.parse(contenido)); } catch { /* no es JSON */ }
-  for (const linea of contenido.split("\n")) {
-    if (/^\s*#/.test(linea)) continue;
-    sumar(linea);
+  try { recorrer(JSON.parse(contenido)); return [...van]; } catch { /* no es JSON */ }
+  for (const cruda of contenido.split("\n")) {
+    if (/^\s*#/.test(cruda)) continue;
+    const linea = cruda.replace(/\s+#\s.*$/, ""); // la nota del final no es parte del valor
     const par = linea.match(/^\s*(?:export\s+)?[\w.-]+\s*[:=]\s*(.+)$/);
-    if (par) sumar(par[1]);
+    sumar(par ? par[1] : linea);
   }
   return [...van];
 }
@@ -63,11 +74,16 @@ export async function leerSecretos(archivos) {
     try { if ((await stat(ruta)).size <= 64 * 1024) for (const v of valoresDe(await readFile(ruta, "utf8"))) van.add(v); }
     catch { /* no está o no se puede leer */ }
   }
+  // De la configuración de Claude Code solo interesan las llaves de sus conectores.
+  if (!archivos) {
+    try { for (const v of valoresDe(JSON.stringify(JSON.parse(await readFile(join(homedir(), ".claude.json"), "utf8")).mcpServers ?? {}))) van.add(v); }
+    catch { /* no está */ }
+  }
   return [...van].sort((a, b) => b.length - a.length);
 }
 
 // ---------- Leer ----------
-const RUIDO = /<(system-reminder|task-notification|local-command-stdout|local-command-caveat|command-name|command-message|command-args|cross-session-message|ide_opened_file|ide_selection)\b[\s\S]*?<\/\1>/g;
+const RUIDO = /<(system-reminder|task-notification|local-command-stdout|local-command-caveat|command-name|command-message|command-args|cross-session-message|ide_opened_file|ide_selection|local-command-stderr|bash-input|bash-stdout|bash-stderr)\b[\s\S]*?<\/\1>/g;
 const limpiar = (t) => String(t ?? "").replace(RUIDO, "").replace(/<\/?pasted_content[^>]*>/g, "").replace(/^\[Request interrupted[^\]]*\]$/gm, "").trim();
 
 const corto = (v) => basename(String(v ?? "")).slice(0, 80);
@@ -84,8 +100,9 @@ export function accion(nombre, datos = {}) {
 }
 
 // Las líneas completas de un trozo (con su byte) → mensajes. `leido`: hasta dónde quedó firme; las acciones que aún no
-// tienen respuesta se muestran, pero se vuelven a leer la próxima vez (con el mismo id, así que se reemplazan).
-export function leerTrozo(buf, base = 0) {
+// tienen respuesta se muestran, pero se vuelven a leer la próxima vez (con el mismo id, así que se reemplazan). Con `hayMas`
+// (el archivo sigue más allá del trozo), si solo ellas llenan el trozo se dan por firmes: si no, no avanzaría nunca.
+export function leerTrozo(buf, base = 0, hayMas = false) {
   const mensajes = [], meta = {};
   let pendiente = null, desde = 0, leido = base;
   const soltar = (texto = "", hora = null) => {
@@ -125,11 +142,11 @@ export function leerTrozo(buf, base = 0) {
       }
     }
   }
-  if (pendiente) { leido = pendiente.orden; soltar(); }
+  if (pendiente) { if (!(hayMas && pendiente.orden === base)) leido = pendiente.orden; soltar(); }
   return { mensajes, meta, leido };
 }
 // Postgres no acepta el byte 0 ni medias letras. Se tapa el texto entero y recién ahí se corta.
-const listo = (t, secretos, tope) => tapar(String(t).toWellFormed().replaceAll("\0", ""), secretos).slice(0, tope);
+const listo = (t, secretos, tope) => tapar(String(t).replaceAll("\0", ""), secretos).slice(0, tope).toWellFormed();
 export const paraSubir = (m, secretos) => ({ ...m, texto: listo(m.texto, secretos, TOPE_TEXTO), hizo: m.hizo.map((x) => listo(x, secretos, 160)) });
 
 // El siguiente trozo desde `desde`: crece hasta que quepa al menos una línea entera.
@@ -163,7 +180,7 @@ export async function unaVuelta({ vistas, subir, secretos, carpeta = CARPETA, pa
       const v = vistas.get(id) ?? { leido: 0, tamano: -1 };
       vistas.set(id, v);
       while (v.tamano !== size) {
-        const buf = await trozoDe(ruta, v.leido, size), { mensajes, meta, leido } = leerTrozo(buf, v.leido);
+        const buf = await trozoDe(ruta, v.leido, size), { mensajes, meta, leido } = leerTrozo(buf, v.leido, v.leido + buf.length < size);
         const s = quien.get(id), titulo = s?.titulo || meta.titulo || meta.auto || v.titulo || mensajes.find((m) => m.quien === "yo")?.texto.split("\n")[0];
         if (mensajes.length || (v.guardada && leido !== v.leido)) {
           const horas = mensajes.map((m) => m.hora).filter(Boolean).sort();

@@ -15,7 +15,10 @@ test("tapa cada forma de clave", () => {
     assert.ok(!tapar(`mira: ${clave} fin`).includes(clave), `no tapó ${clave.slice(0, 6)}…`);
   }
   for (const [frase, valor] of [["la contraseña es Perro22!", "Perro22!"], ["PASSWORD=hola1234", "hola1234"], ["token: `abc123xy`", "abc123xy"],
-    ["SUPABASE_SECRET_KEY=corta99", "corta99"], ["postgres://u:s3creta@host/db", "s3creta"], ["Authorization: Bearer abc123def456", "abc123def456"]]) {
+    ["SUPABASE_SECRET_KEY=corta99", "corta99"], ["postgres://u:s3creta@host/db", "s3creta"], ["Authorization: Bearer abc123def456", "abc123def456"],
+    ["la contraseña es: Perro22!", "Perro22!"], ["**Contraseña:** Perro22!", "Perro22!"], ["Contraseña:\nPerro22!", "Perro22!"], ["Contraseña:\n```\nPerro22!\n```", "Perro22!"],
+    ["contraseña del wifi: Perro22!", "Perro22!"], ["| clave | Perro22! |", "Perro22!"], ["sshpass -p Perro22! ssh x", "Perro22!"], ["curl -u agustin:Perro22! x", "Perro22!"],
+    [`llave ${"aB3dE5fG7hJ9/kL2mN4pQ6rS8".repeat(2)}`, "kL2mN4pQ6rS8"]]) {
     assert.ok(!tapar(frase).includes(valor), frase);
   }
 });
@@ -74,4 +77,23 @@ test("una vuelta sube solo lo nuevo y no avanza si falla", async () => {
   appendFileSync(ruta, claude("a1", { type: "text", text: "Respuesta" }));
   await unaVuelta({ vistas, subir, secretos: [], carpeta, pausa: 0 });
   assert.deepEqual(subidas[1].m.map((x) => x.texto), ["Respuesta"]);
+});
+test("los valores con nota, con espacios o en una dirección también cuentan", () => {
+  const s = valoresDe('A=frase con espacios\nB=valorsecreto1 # la de prod\nC=https://x.com/hook/abcdefghijklmnopqrst\nD=https://x.com\nE=/srv/datos/cosas\n');
+  assert.deepEqual(s, ["frase con espacios", "valorsecreto1", "https://x.com/hook/abcdefghijklmnopqrst"]);
+});
+test("acciones que llenan más de un trozo no dejan la subida pegada", async () => {
+  const carpeta = mkdtempSync(join(tmpdir(), "conv-")), ruta = join(carpeta, "11111111-2222-3333-4444-555555555555.jsonl");
+  const gorda = yo("r", [{ type: "tool_result", content: "x".repeat(900_000) }]);
+  writeFileSync(ruta, yo("u1", "haz algo") + [1, 2, 3, 4].map((n) => claude(`a${n}`, uso("Read", { file_path: "f" })) + gorda).join("") + claude("a9", { type: "text", text: "Listo" }));
+  const textos = [];
+  await unaVuelta({ vistas: new Map(), subir: async (c, m) => textos.push(...m.map((x) => x.texto)), secretos: [], carpeta, pausa: 0 });
+  assert.ok(textos.includes("Listo"));
+});
+test("los comandos del modo ! no salen y el corte no parte un emoji", () => {
+  assert.equal(leerTrozo(Buffer.from(yo("u1", "<bash-input>cat x</bash-input>") + yo("u2", "<bash-stdout>abc</bash-stdout>"))).mensajes.length, 0);
+  assert.ok(paraSubir({ texto: "", hizo: ["x".repeat(159) + "😀"] }, []).hizo[0].isWellFormed());
+  const t0 = Date.now();
+  tapar('a='.repeat(40_000)); tapar('"token"'.repeat(12_000));
+  assert.ok(Date.now() - t0 < 1500, "no se demora con texto raro");
 });
