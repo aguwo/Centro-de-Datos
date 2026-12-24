@@ -1,5 +1,12 @@
 [
   {
+      "version": "0.13.103",
+      "fecha": "2026-12-24",
+      "titulo": "Comentar y ver qué cambió",
+      "texto": "En un paso con un cambio por unir, toca «Ver qué cambió»: el resumen, las fotos de antes y después si las hay, y cada línea para comentarla. En el documento de un plan, cada decisión tiene «Comentar».",
+      "importancia": "normal"
+  },
+  {
     "version": "0.13.102",
     "fecha": "2026-12-24",
     "titulo": "Galería de bloques listos",

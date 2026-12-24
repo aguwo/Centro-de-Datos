@@ -6,6 +6,7 @@ import { db, el, avisar, avisarError } from "./base.js";
 import { dibujo } from "./avance.js";
 import { icono } from "./dibujos.js";
 import { puedeEscribir, ordenNueva, partirOrdenes, queHaceElBoton, tipoDeEnvio, CALMA } from "./escribir-datos.js";
+import { sumarAlBorrador } from "./cambios-datos.js";
 import { adjuntosDeMensaje, conMenciones, hayArchivos, mirarSiHay, borrarAdjunto } from "./adjuntos.js";
 
 const CADA = 3000;
@@ -23,8 +24,26 @@ export function cuadroDeEscribir(sesion) {
   let v = C.get(sesion);
   if (!v) C.set(sesion, (v = armar(sesion)));
   if (!reloj) reloj = setInterval(() => { if (!document.hidden) for (const x of C.values()) if (x.nodo.isConnected) leer(x); }, CADA);
-  if (!v.leida || !v.nodo.isConnected) leer(v);
+  if (!v.pidiendo && (!v.leida || !v.nodo.isConnected)) v.lectura = leer(v);
   return v.nodo;
+}
+
+// Paso 344: deja algo escrito en el cuadro de esa sesión, sin mandarlo. false: a esa sesión no se le puede escribir ahora.
+export async function anotarEnCuadro(sesion, texto) {
+  cuadroDeEscribir(sesion);
+  const v = C.get(sesion);
+  await v.lectura;
+  if (!puedeEscribir(v.fila)) return false;
+  v.texto.value = sumarAlBorrador(v.texto.value, texto).slice(0, v.texto.maxLength);
+  ajustar(v);
+  return true;
+}
+export function irAlCuadro(sesion) {
+  const t = C.get(sesion)?.texto;
+  if (!t?.isConnected) return;
+  t.focus();
+  t.setSelectionRange(t.value.length, t.value.length);
+  ajustar(C.get(sesion)); // ya a la vista: ahora sí sabe su alto
 }
 
 const pastilla = (texto, onclick, props = {}) => el("button", { type: "button", className: "pildora", textContent: texto, onclick, ...props });
