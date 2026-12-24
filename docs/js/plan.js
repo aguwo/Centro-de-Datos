@@ -486,7 +486,7 @@ function pintar() {
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
   if (viejo) P.alturas.set(viejo.dataset.vista, viejo.scrollTop);
-  const enfocado = viejo?.contains(document.activeElement), foco = enfocado ? document.activeElement.id : "", arriba = caja.querySelector(".plan-cabeza")?.contains(document.activeElement) ? document.activeElement.dataset.vista ?? "volver" : null;
+  const enfocado = viejo?.contains(document.activeElement), foco = enfocado ? document.activeElement.id : "", arriba = caja.querySelector(".plan-cabeza")?.contains(document.activeElement) ? document.activeElement.dataset.vista ?? (document.activeElement.matches(".gestor-ver-chat") ? "ver-chat" : "volver") : null;
   P.firma = firma;
 
   const decididas = de(plan, "decidida").length;
@@ -518,6 +518,7 @@ function pintar() {
   const antesEnfocado = foco && cuerpo.querySelector(`#${CSS.escape(foco)}`);
   if (antesEnfocado) antesEnfocado.focus({ preventScroll: true });
   else if (enfocado) cuerpo.focus({ preventScroll: true });
+  else if (arriba === "ver-chat") queueMicrotask(() => queueMicrotask(() => caja.querySelector(".gestor-ver-chat")?.focus({ preventScroll: true }))); // gestor.js lo repone al oír «plan-pintado»
   else if (arriba) cabeza.querySelector(arriba === "volver" ? ".plan-volver" : `[data-vista="${arriba}"]`)?.focus({ preventScroll: true });
   // Lo nuevo, a la vista (una vez por cambio).
   const marcaNueva = [...nuevas()].join("|");

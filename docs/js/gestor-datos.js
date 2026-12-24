@@ -38,6 +38,13 @@ export function lugaresDe(planes, encargos) {
 }
 export const lugarDeSesion = (s, lugares) => [s.ultimo, ...s.encargos].map((e) => lugares.get(e.id)).find(Boolean) ?? null;
 
+// El PR que falta unir en una sesión suelta (las de un plan lo dicen en su paso). A la semana deja de avisar.
+export function prPorUnir(s, lugares, unidos = new Set(), ahora = Date.now()) {
+  const e = s.ultimo;
+  if (e.estado !== "listo" || lugarDeSesion(s, lugares) || ahora - Date.parse(fecha(e)) >= 7 * 24 * 3600e3) return null;
+  return (e.prs ?? []).find((n) => !unidos.has(n)) ?? null;
+}
+
 // Ctrl K: planes, pasos y sesiones que tienen todas las palabras, sin importar tildes.
 export function buscarEn(texto, { planes, sesiones, titulo }, tope = 12) {
   const palabras = clave(texto).split(" ").filter(Boolean);

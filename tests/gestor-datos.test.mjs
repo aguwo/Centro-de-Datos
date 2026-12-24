@@ -1,7 +1,7 @@
 // Paso 328: el gestor de planes y sesiones (docs/js/gestor-datos.js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, buscarEn, sumarEnSeccion } from "../docs/js/gestor-datos.js";
+import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUnir, buscarEn, sumarEnSeccion } from "../docs/js/gestor-datos.js";
 
 const e = (id, sesion, estado, hasta, mas = {}) => ({ id, sesion, estado, hasta, desde: hasta, ...mas });
 const plan = { id: "p1", titulo: "Plan 2026-12-20: la Bóveda", pasos: ["Hacer la puerta", "Poner la cerradura"], contenido: "## Pasos\n1. Hacer la puerta\n2. Poner la cerradura" };
@@ -18,6 +18,9 @@ test("cada sesión sabe en qué paso está; la suelta, en ninguno", () => {
   const sesiones = sesionesDe(encargos), lugares = lugaresDe([plan], encargos);
   assert.deepEqual(lugarDeSesion(sesiones.find((s) => s.clave === "web.x"), lugares), { plan: "p1", paso: 2 });
   assert.equal(lugarDeSesion(sesiones.find((s) => s.clave === "web.y"), lugares), null);
+  const z = sesiones.find((s) => s.clave === "web.z"), ahora = Date.parse("2026-12-20T12:00");
+  assert.equal(prPorUnir(z, lugares, new Set(), ahora), 7);
+  assert.equal(prPorUnir(z, lugares, new Set([7]), ahora), null);
 });
 
 test("Ctrl K busca planes, pasos y sesiones sin fijarse en tildes", () => {

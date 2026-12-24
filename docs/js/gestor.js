@@ -13,7 +13,7 @@ import { cuando } from "./encargos-datos.js";
 import { tituloDeEncargo } from "./tarjetas-datos.js";
 import { tareasDe } from "./plan-tareas.js";
 import { clave } from "./plan-datos.js";
-import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, buscarEn, sumarEnSeccion, nombreDePlan } from "./gestor-datos.js";
+import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUnir, buscarEn, sumarEnSeccion, nombreDePlan } from "./gestor-datos.js";
 
 const PANELES = [["lado", "Planes", "plan"], ["plan", "Plan", "tarea"], ["der", "Chat", "chat"]]; // en el celular, uno a la vez
 // El estado de una sesión, con las palabras del boceto.
@@ -153,8 +153,9 @@ const lugarDicho = (j, s) => {
   const l = lugarDeSesion(s, j.lugares), p = l && j.planes.find((x) => x.id === l.plan);
   return p ? `${titular(p.titulo)}${l.paso ? `, paso ${l.paso}` : ""}` : "Sin plan";
 };
+const estadoDe = (j, s) => { const n = prPorUnir(s, j.lugares, j.unidos), e = ESTADOS[s.estado]; return n ? conEstado("Unir PR", "aviso") : conEstado(e.nombre, e.tono); };
 const filaSesion = (j, s) => fila(`s:${s.clave}`, G.ses === s.clave, () => verSesion(s.clave), j.titulo(s),
-  conEstado(ESTADOS[s.estado].nombre, ESTADOS[s.estado].tono), nota(`${lugarDicho(j, s)} · ${cuando(s.hasta)}`));
+  estadoDe(j, s), nota(`${lugarDicho(j, s)} · ${cuando(s.hasta)}`));
 
 function panelLado(j) {
   return [punta("Planes y sesiones", marcar(icono("gestor-salir", "Volver a la conversación", "atras", cerrarLado), "salir"), nuevoPlan()), buscarAqui(), el("div", { className: "gestor-rueda" },
@@ -182,7 +183,7 @@ function panelSesion(j) {
   const modelo = s.ultimo.modelo;
   return [el("header", { className: "gestor-punta gestor-de-sesion" }, el("div", {}, el("h3", { textContent: j.titulo(s) }),
     el("p", {}, donde, modelo ? ` · ${modelo[0].toUpperCase()}${modelo.slice(1)}` : "")),
-    conEstado(ESTADOS[s.estado].nombre, ESTADOS[s.estado].tono), botonDeEsconder(),
+    estadoDe(j, s), botonDeEsconder(),
     subs.length ? el("div", { className: "gestor-vistas", role: "group", ariaLabel: "Qué ver de la sesión" }, vista("chat", "Conversación"), vista("subs", `Subagentes ${subs.length}`)) : "",
     !p && s.ultimo.estado !== "espera" ? marcar(boton("Asignar a un plan", () => asignar(s), { className: "pildora" }), "asignar") : ""),
   el("div", { className: "gestor-rueda" },
@@ -222,7 +223,7 @@ export function pintar() {
   verElChat();
 
   const minuto = Math.floor(Date.now() / 60e3), comun = [j.actual, G.ses, G.tab, j.leyendo, j.falla];
-  const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s)]);
+  const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos)]);
   const planes = j.planes.map((p, i) => [p.id, p.titulo, p.caja, j.va[i]]);
   poner("gestor-lado", [comun, sesiones, planes, minuto], () => panelLado(j));
   if (deSesion) {
@@ -251,7 +252,7 @@ function cabezaDeMartita(si) {
 function verElChat() {
   const cabeza = document.querySelector("#chat-plan .plan-cabeza"), hay = cabeza?.querySelector(".gestor-ver-chat");
   if (!G.sinChat) hay?.remove();
-  else if (cabeza && !hay) cabeza.append(el("button", { type: "button", className: "gestor-ver-chat", onclick: () => { G.sinChat = false; pintar(); } }, dibujo("chat"), "Ver el chat"));
+  else if (cabeza && !hay) cabeza.append(el("button", { type: "button", className: "gestor-ver-chat", onclick: () => { G.sinChat = false; pintar(); [...document.querySelectorAll("#martita .gestor-esconder")].find((b) => b.offsetParent)?.focus(); } }, dibujo("chat"), "Ver el chat"));
 }
 
 // ---------- Buscar (Ctrl K) y asignar ----------
