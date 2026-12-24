@@ -37,14 +37,14 @@ export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, ve
   ].filter(Boolean);
   if (deSesion.length) x.append(el("div", { className: "tarjeta-botones" }, ...deSesion));
   x.dataset.estado = t.estado;
-  if (t.tipo === "encargo" && t.estado !== "espera") x.prepend(linea(t, x, `${clave}:linea`));
+  if (t.tipo === "encargo" && t.estado !== "espera") x.prepend(linea(t, x, `${clave}:linea`, unir && t.porUnir?.length ? "unir" : t.estado));
   x.style.setProperty("--c", `var(--${t.tono})`);
   return x;
 }
 // Paso 336: en el gestor el encargo ya se ve al medio, así que aquí va en una línea que se abre (fuera de él no se muestra).
-function linea(t, tarjeta, clave) {
+function linea(t, tarjeta, clave, estado) { // con un PR por unir, la línea lo dice
   const b = el("button", { type: "button", className: "tarjeta-linea", title: t.titulo },
-    el("b", { textContent: t.paso ? `Paso ${t.paso}` : t.titulo }), t.modelo ? el("span", { textContent: t.modelo }) : "", el("span", { className: "tarjeta-estado" }, ESTADO[t.estado] ? dibujo(ESTADO[t.estado].dibujo) : "", t.nombre), dibujo("baja"));
+    el("b", { textContent: t.paso ? `Paso ${t.paso}` : t.titulo }), t.modelo ? el("span", { textContent: t.modelo }) : "", el("span", { className: "tarjeta-estado" }, ESTADO[estado] ? dibujo(ESTADO[estado].dibujo) : "", estado === "unir" ? ESTADO.unir.nombre : t.nombre), dibujo("baja"));
   const poner = (si) => { b.setAttribute("aria-expanded", String(si)); tarjeta.classList.toggle("abierta", si); };
   b.onclick = () => { const si = !abiertos.has(clave); if (si) abiertos.add(clave); else abiertos.delete(clave); poner(si); };
   poner(abiertos.has(clave));

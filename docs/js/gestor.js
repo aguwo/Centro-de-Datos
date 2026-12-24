@@ -38,7 +38,7 @@ const G = {
   pedida: null,    // una conversación abierta desde el buscador, aunque sea antigua
   ir: null,        // una sesión pedida desde fuera, mientras llegan los datos
   filtro: false,   // ver solo lo que te espera
-  terminados: false, // el grupo de lo terminado, abierto
+  terminados: null, // el grupo de lo terminado: null = cerrado salvo que estés mirando algo de adentro
   otra: {},        // bloques y bajar, de martita.js
   firmas: {},
 };
@@ -236,7 +236,7 @@ function panelLado(j) {
   const terminados = finPlanes.length + finSesiones.length;
   // Lo que estás mirando no se esconde dentro del grupo cerrado.
   const mirando = finSesiones.some((s) => s.clave === G.ses) || finPlanes.some((x) => x.p.id === j.actual);
-  const abierto = G.terminados || mirando;
+  const abierto = G.terminados ?? mirando;
   const toca = cuantos ? marcar(el("button", { type: "button", className: "gestor-toca", ariaPressed: String(G.filtro), onclick: () => { G.filtro = !G.filtro; pintar(); } },
     dibujo("toca"), el("span", { textContent: cuantos === 1 ? "1 te espera" : `${cuantos} te esperan` }), el("small", { textContent: G.filtro ? "Ver todo" : "Ver solo eso" })), "toca") : "";
   const vacio = !planes.length && !sesiones.length ? el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes." }) : "";
@@ -385,7 +385,9 @@ function iniciarTira(medio) {
   medio.append(t);
 }
 function ponerTira() {
-  const t = $("gestor-tira"), guardado = Number(localStorage.getItem(ANCHO));
+  const t = $("gestor-tira");
+  let guardado = 0;
+  try { guardado = Number(localStorage.getItem(ANCHO)); } catch { /* sin almacenamiento: queda el ancho de siempre */ }
   t.hidden = !abierto() || G.sinChat || !!G.dos;
   if (guardado) ancho(guardado, false); // con el tope de esta pantalla
 }

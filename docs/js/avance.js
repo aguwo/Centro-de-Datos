@@ -224,7 +224,7 @@ function acciones(o, p, k, principal) {
       el("small", { className: "avance-nota", textContent: "No parte hasta que digas «sí» en el chat." }));
   }
   const caja = motivo(o, p, id, principal);
-  const marcar = p.marcar && o.marcar && (p.toca?.marcar || !caja) ? botonMarcar(o, p.numero, `${id}-hecho`, clase) : "";
+  const marcar = p.marcar && o.marcar ? botonMarcar(o, p.numero, `${id}-hecho`, caja && !p.toca?.marcar ? "" : clase) : "";
   return caja || marcar ? el("div", { className: "avance-acciones" }, caja, botones(marcar)) : "";
 }
 

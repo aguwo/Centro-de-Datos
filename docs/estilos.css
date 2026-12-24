@@ -4634,7 +4634,9 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 #martita.gestor .tarjeta-linea b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--texto); }
 #martita.gestor .tarjeta-linea .tarjeta-estado { margin-left: auto; white-space: nowrap; }
 #martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta) > :not(.tarjeta-linea) { display: none; }
-#martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta):is([data-estado="fallo"], [data-estado="perdido"]) > :is(p, .tarjeta-botones) { display: flex; flex-wrap: wrap; }
+#martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta):is([data-estado="fallo"], [data-estado="perdido"]) > p { display: flex; flex-wrap: wrap; }
+#martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta) > .principal { display: inline-flex; align-self: flex-start; }
+#martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta) > :is(.tarjeta-botones:has(.principal), .principal ~ small) { display: flex; flex-wrap: wrap; }
 #martita.gestor .tarjeta-linea .avance-dibujo { width: 15px; height: 15px; }
 #martita.gestor .tarjeta-linea .tarjeta-estado { display: inline-flex; align-items: center; gap: 6px; }
 #martita.gestor .tarjeta-linea .tarjeta-estado:has(svg)::before { content: none; }
