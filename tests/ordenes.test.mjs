@@ -25,7 +25,8 @@ async function montar(ordenes, { viva = false, pregunta = null, aMano = false } 
   const estado = estadoNuevo();
   const vuelta = (ahora = AHORA) => unaVuelta({ pedir, estado, carpeta, rutaSesiones, ahora, lanzar: async (p) => lanzados.push(p), aMano: async () => aMano, vivo: async () => viva });
   const dejadas = () => readdir(join(carpeta, "ordenes/web.a")).catch(() => []);
-  return { carpeta, filas, subidas, lanzados, vuelta, dejadas };
+  const vueltaCon = (mas) => unaVuelta({ estado, carpeta, rutaSesiones, ahora: AHORA, lanzar: async (p) => lanzados.push(p), aMano: async () => aMano, vivo: async () => viva, ...mas });
+  return { carpeta, filas, subidas, lanzados, vuelta, dejadas, vueltaCon, base: pedir };
 }
 
 test("a una sesión terminada la retoma, un mensaje a la vez", async () => {
@@ -83,4 +84,27 @@ test("las preguntas se tapan", () => {
   const p = preguntaParaLaWeb({ clave: "c", preguntas: [{ question: "¿Uso la clave: Abc12345xyz?" }] }, []);
   assert.ok(!p.preguntas[0].texto.includes("Abc12345xyz"));
   assert.deepEqual(respuestasPara({ preguntas: [{ question: "a" }, { question: "b" }] }, ["", "sí"]), { b: "sí" });
+});
+
+// Paso 339: los archivos de un mensaje.
+const ARCHIVO = "11111111-2222-3333-4444-555555555555";
+async function conArchivo({ falla = false } = {}) {
+  const m = await montar([{ datos: { adjuntos: [ARCHIVO] } }], { viva: false });
+  const pedir = async (ruta, x = {}) => ruta.startsWith("adjuntos?") ? [{ id: ARCHIVO, nombre: "../foto 1.png", tamano: 3, origen: "subido" }] : m.base(ruta, x);
+  await m.vueltaCon({ pedir, bajar: async () => { if (falla) throw new Error("sin internet"); return Buffer.from("abc"); }, usuario: async () => "yo" });
+  return m;
+}
+test("el mensaje sale con sus archivos ya en el disco, sin rutas raras en el nombre", async () => {
+  const m = await conArchivo();
+  const orden = JSON.parse(await readFile(join(m.carpeta, "ordenes/web.a", `${id(1)}.json`), "utf8"));
+  assert.equal(orden.adjuntos.length, 1);
+  assert.ok(orden.adjuntos[0].startsWith(join(m.carpeta, "archivos", id(1))));
+  assert.ok(!orden.adjuntos[0].slice(join(m.carpeta, "archivos", id(1)).length + 1).includes("/"));
+  assert.equal(await readFile(orden.adjuntos[0], "utf8"), "abc");
+});
+test("si no se pueden bajar, el mensaje no sale", async () => {
+  const m = await conArchivo({ falla: true });
+  assert.equal(m.filas[0].estado, "fallo");
+  assert.equal(m.lanzados.length, 0);
+  assert.deepEqual(await m.dejadas(), []);
 });

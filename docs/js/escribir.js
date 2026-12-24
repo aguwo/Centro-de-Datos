@@ -2,8 +2,9 @@
 // en cola o corregirla, detenerla, preguntar al margen y seguir en una copia. Lo entrega el servidor
 // (estado-servidor/ordenes.mjs) solo a encargos ya aprobados. Sin el SQL o sin servidor, no aparece nada.
 // Todo el texto de afuera va con textContent.
-import { db, el, avisarError } from "./base.js";
+import { db, el, avisar, avisarError } from "./base.js";
 import { puedeEscribir, ordenNueva, partirOrdenes } from "./escribir-datos.js";
+import { adjuntosDeMensaje, conMenciones, hayArchivos, mirarSiHay } from "./adjuntos.js";
 
 const CADA = 3000;
 const C = new Map(); // sesión → su cuadro, que no se rehace: así no se pierde lo que estás escribiendo
@@ -32,6 +33,7 @@ function armar(sesion) {
   v.arriba = el("div", { className: "escribir-arriba", role: "status" });
   v.texto = el("textarea", { rows: 2, maxLength: 4000, ariaLabel: "Escríbele a la sesión" });
   v.texto.dataset.k = `escribir:${sesion}`; // el gestor redibuja cada minuto: así recupera el foco
+  conMenciones(v.texto); // antes que el Enter de enviar: con la lista abierta, Enter elige
   v.texto.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); enviar(v); }
   });
@@ -39,8 +41,11 @@ function armar(sesion) {
     el("option", { value: "despues", textContent: "Lo lee al terminar" }), el("option", { value: "ahora", textContent: "Lo lee ahora" }));
   v.detener = el("button", { type: "button", textContent: "Detener", onclick: () => mandar(v, "detener") });
   v.enviar = el("button", { type: "button", className: "principal", textContent: "Enviar", onclick: () => enviar(v) });
-  v.nodo = el("div", { className: "escribir", hidden: true }, v.arriba, v.texto,
-    el("div", { className: "escribir-botones" }, v.cuando, v.detener, v.enviar),
+  v.nodo = el("div", { className: "escribir", hidden: true }, v.arriba);
+  v.adj = adjuntosDeMensaje(v.texto, v.nodo);
+  v.adj.boton.hidden = !hayArchivos();
+  v.nodo.append(v.adj.fichas, v.texto,
+    el("div", { className: "escribir-botones" }, v.adj.boton, v.cuando, v.detener, v.enviar),
     el("div", { className: "escribir-mas" },
       pastilla("Preguntar al margen", () => (v.texto.value.trim() ? mandar(v, "margen", { texto: v.texto.value }, true) : v.texto.focus()), { title: "La responde sin desviarse. No queda en la conversación." }),
       pastilla("Seguir en una copia", () => v.alCopiar(v.texto.value.trim()), { title: "Una sesión nueva con lo hablado aquí. Te pide el «sí» en el chat." })));
@@ -48,6 +53,7 @@ function armar(sesion) {
 }
 
 async function leer(v) {
+  mirarSiHay().then(() => { v.adj.boton.hidden = !hayArchivos(); });
   if (v.pidiendo) return;
   v.pidiendo = true;
   try {
@@ -72,13 +78,16 @@ async function mandar(v, tipo, extra = {}, vaciar = false) {
   v.mandando = false;
   if (error) return avisarError("No se pudo mandar. Intenta de nuevo.");
   if (vaciar) v.texto.value = "";
+  if (orden.datos?.adjuntos) v.adj.vaciar(); // los archivos ya van con este mensaje
   await leer(v);
 }
 function enviar(v) {
   const texto = v.texto.value;
   // Con una pregunta a la vista, lo escrito es tu respuesta (a cada una, si son varias).
+  if (v.fila?.pregunta && v.adj.hay()) return avisar("Los archivos no van en una respuesta: contesta primero y mándalos después.");
   if (v.fila?.pregunta) return mandar(v, "responder", { respuestas: texto.trim() ? v.fila.pregunta.preguntas.map(() => texto.trim()) : [] }, true);
-  return mandar(v, "mensaje", { texto, cuando: v.cuando.value }, true);
+  if (v.adj.subiendo()) return avisar("Espera a que termine de subir el archivo.");
+  return mandar(v, "mensaje", { texto, cuando: v.cuando.value, adjuntos: v.adj.ids() }, true);
 }
 const borrar = async (v, o, si) => {
   let q = db.from("conversacion_ordenes").delete().eq("id", o.id);
@@ -124,6 +133,6 @@ function pintar(v) {
     partes.fallos.length && el("ul", {}, ...partes.fallos.map((o) => fila(`No llegó «${o.texto.slice(0, 60) || "detener"}»: ${o.respuesta}`, pastilla("Cerrar", () => borrar(v, o))))),
     p && pregunta(v, p),
     partes.cola.length && el("ul", { ariaLabel: "Mensajes en cola" }, ...partes.cola.map((o) => (o.estado === "pendiente"
-      ? fila(`En cola: ${o.texto}`, pastilla("Quitar", () => borrar(v, o, "pendiente"))) : fila(`Entregando: ${o.texto}`)))),
+      ? fila(`En cola: ${o.texto || "archivos adjuntos"}`, pastilla("Quitar", () => borrar(v, o, "pendiente"))) : fila(`Entregando: ${o.texto || "archivos adjuntos"}`)))),
   ].filter(Boolean));
 }

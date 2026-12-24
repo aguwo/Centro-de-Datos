@@ -6,6 +6,7 @@ import { connect } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { leerSecretos, tapar } from "./conversaciones.mjs";
+import { archivosDeOrden } from "./adjuntos.mjs";
 
 const SESIONES = process.env.SESIONES ?? "/var/lib/martita-claude/sesiones.json";
 export const CARPETA = process.env.WEB_ORDENES ?? join(homedir(), ".config/centro-de-datos/web");
@@ -59,7 +60,7 @@ async function dejar(carpeta, orden, extra = {}) {
 }
 
 // Una vuelta. `estado` se guarda entre vueltas.
-export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones = SESIONES, secretos = [], lanzar = avisar, aMano = abiertaAMano, vivo = corriendo, ahora = Date.now() }) {
+export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones = SESIONES, secretos = [], lanzar = avisar, aMano = abiertaAMano, vivo = corriendo, ahora = Date.now(), bajar, usuario }) {
   const sesiones = Object.fromEntries(Object.entries(await json(rutaSesiones, {})).filter(([n]) => NOMBRE.test(n)));
   const ordenes = await pedir("conversacion_ordenes?select=id,sesion,tipo,cuando,texto,datos,estado,creado&estado=in.(pendiente,entregada)&order=creado&limit=100");
   // La tabla está: recién ahí las sesiones pueden preguntar (encargo.py mira la fecha de este archivo).
@@ -81,6 +82,11 @@ export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones
     await rm(join(hechas, f), { force: true });
   }
 
+  // Paso 339: el mensaje sale con sus archivos ya en el disco; si no se pueden bajar, no sale.
+  const conArchivos = async (o) => {
+    try { return { adjuntos: await archivosDeOrden({ pedir, bajar, usuario, ids: o.datos?.adjuntos, orden: o.id, carpeta }) }; }
+    catch (e) { await fallo(o, `No pude bajar los archivos: ${String(e.message).slice(0, 200)}`); o.estado = "fallo"; return null; }
+  };
   const filas = new Map(), vivas = {}, preguntas = {};
   for (const nombre of Object.keys(sesiones)) {
     vivas[nombre] = await vivo(carpeta, nombre);
@@ -127,14 +133,20 @@ export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones
       else if (await tomar(o)) await dejar(carpeta, o, { clave: p.clave, respuestas: respuestasPara(p, o.datos.respuestas) });
     } else if (vivas[o.sesion]) {
       // «Al terminar» se queda aquí mientras trabaja (así se puede quitar); «ahora», salvo que esté preguntando.
-      if (o.cuando === "ahora" && !preguntas[o.sesion] && await tomar(o)) await dejar(carpeta, o);
+      if (o.cuando === "ahora" && !preguntas[o.sesion]) {
+        const extra = await conArchivos(o);
+        if (extra && await tomar(o)) await dejar(carpeta, o, extra);
+      }
     } else if (!yaConMensaje.has(o.sesion)) {
       // Terminada: la retoma un mensaje a la vez, en orden.
       yaConMensaje.add(o.sesion);
       if (await aMano(s.id)) await fallo(o, "La tienes abierta en el servidor: escríbele ahí o ciérrala.");
-      else if (ahora - (estado.lanzadas.get(o.sesion) ?? -ARRANCANDO) >= ARRANCANDO && await tomar(o)) {
-        await dejar(carpeta, o);
-        await lanzarUna(o.sesion);
+      else if (ahora - (estado.lanzadas.get(o.sesion) ?? -ARRANCANDO) >= ARRANCANDO) {
+        const extra = await conArchivos(o);
+        if (extra && await tomar(o)) {
+          await dejar(carpeta, o, extra);
+          await lanzarUna(o.sesion);
+        }
       }
     }
   }
@@ -159,14 +171,14 @@ export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones
 }
 export const estadoNuevo = () => ({ lanzadas: new Map(), firmas: new Map(), completa: 0 });
 
-export async function atenderOrdenes(pedir) {
+export async function atenderOrdenes(pedir, archivos = {}) {
   const estado = estadoNuevo();
   let secretos = [], cuando = 0, ultima = "";
   for (;;) {
     let espera = CADA;
     try {
       if (Date.now() - cuando > 10 * 60_000) { secretos = await leerSecretos(); cuando = Date.now(); }
-      await unaVuelta({ pedir, estado, secretos });
+      await unaVuelta({ pedir, estado, secretos, ...archivos });
       ultima = "";
     } catch (e) {
       const texto = e.status === 404 ? "faltan las tablas (pega supabase/migrations/0054_escribir_sesiones.sql)" : e.message;

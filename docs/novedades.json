@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.97",
+    "fecha": "2026-12-24",
+    "titulo": "Archivos y @ en el gestor de planes",
+    "texto": "Ahora puedes adjuntar fotos y archivos a tus sesiones o dejarlos en el plan, mencionar notas y tareas con @ y ver lo que cada sesión te dejó.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.95",
     "fecha": "2026-12-24",
     "titulo": "Escribirles a tus sesiones desde la web",

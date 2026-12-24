@@ -15,6 +15,8 @@ import { cuando, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { tituloDeEncargo, resumenDeEncargo, resumenDeResultado } from "./tarjetas-datos.js";
 
 const DIBUJOS = {
+  nota: "M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5M9 13h6M9 16.5h4",
+  imagen: "M5 5h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 5zM4 16l5-4.5 4 3.5 2.5-2 4.5 4M15.5 9v.01",
   listo: "m5 12.5 4.5 4.5L19 7.5", curso: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 0 1 0 9zM14 10v4", toca: "M12 4v10M12 19.2v.1", fallo: "m6 6 12 12M18 6 6 18",
   falta: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", hacer: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", nose: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18.5v.1", nohace: "M6 12h12",
   abre: "M8 16 17 7M9.5 7H17v7.5", baja: "m6 9 6 6 6-6",

@@ -15,12 +15,13 @@ import { tareasDe, componer } from "./plan-tareas.js";
 import { encargosDe, CLAVES, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { avanceDe, preparacionDe, quePasos, leerAvance, estadoDePlan, prsPendientes } from "./avance-datos.js";
 import { mirarPrs, prsGuardados } from "./github.js";
-import { claveDeSesion } from "./gestor-datos.js";
+import { claveDeSesion, lugaresDe } from "./gestor-datos.js";
+import { vistaDeArchivos, hayArchivos, mirarSiHay, refrescarArchivos, olvidarArchivos } from "./adjuntos.js";
 import { prsUnidos } from "./tarjetas-datos.js";
 import { dibujarAvance, dibujo } from "./avance.js";
 import { ESTADO, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
 
-const VISTAS = { pasos: "Pasos", documento: "Documento", foco: "Por decidir" }; // la clave «foco» ya está guardada en los navegadores
+const VISTAS = { pasos: "Pasos", documento: "Documento", foco: "Por decidir", archivos: "Archivos" }; // la clave «foco» ya está guardada en los navegadores
 const SIGNOS = { propuesta: "○", duda: "!", pregunta: "?", decidida: "✓", descartada: "✕", despues: "◷" };
 const GUARDADAS = "martita-plan-vistas"; // { id de la nota: vista }, en este navegador
 const celular = matchMedia("(max-width: 900px)");
@@ -60,7 +61,7 @@ const P = {
 const leerVistas = () => { try { return JSON.parse(localStorage.getItem(GUARDADAS)) ?? {}; } catch { return {}; } };
 let vistas = leerVistas();
 let sinNota = null; // la vista elegida antes de que el plan tenga su nota; al nacer la nota pasa a ser la suya
-const vista = () => { const v = P.plan?.nota ? vistas[P.plan.nota.id] : sinNota; return Object.hasOwn(VISTAS, v ?? "") ? v : "documento"; };
+const vista = () => { const v = P.plan?.nota ? vistas[P.plan.nota.id] : sinNota; return Object.hasOwn(VISTAS, v ?? "") && (v !== "archivos" || (P.plan?.nota && hayArchivos())) ? v : "documento"; };
 function guardarVista(v) {
   const id = P.plan?.nota?.id;
   if (!id) { sinNota = v; return; }
@@ -244,6 +245,13 @@ function soltar() {
 export function iniciarPlan() {
   // La nota cambió (tiempo real de la base, base.js): por voz la respuesta puede haber llegado antes que ella.
   let espera = null;
+  document.addEventListener("archivos", () => { P.firma = ""; pintar(); }); // apareció (o se fue) la vista «Archivos»
+  setInterval(() => {
+    if (ladoAbierto() !== "chat-plan" || document.hidden) return;
+    mirarSiHay();
+    refrescarArchivos();
+  }, 10_000);
+  document.addEventListener("lado", () => { if (ladoAbierto() === "chat-plan") mirarSiHay(); });
   document.addEventListener("datos", () => {
     if (P.plan?.nota) leerNota();
     // Paso 328: en el gestor la lista y la bandeja se ven siempre; se ponen al día, sin una lectura por cada cambio.
@@ -495,7 +503,7 @@ function pintar() {
   // Con avance, el plan está aprobado aunque la lista de planes todavía no lo sepa.
   const dice = avance?.aprobado ? "Aprobado" : estado;
   // Editando, solo se redibuja por lo que haces tú: que la nota cambie por detrás no te mueve el cursor.
-  const firma = borrador ? JSON.stringify(["editar", id, borrador.v, nombre]) : JSON.stringify([v, nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, dice, cargando,
+  const firma = borrador ? JSON.stringify(["editar", id, borrador.v, nombre]) : JSON.stringify([v, id, hayArchivos(), nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, dice, cargando,
     avance && [avance.aprobado, avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.comenzar, avance.pasos, avance.sueltos], P.lista?.find((p) => p.id === id)?.caja]);
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
@@ -516,14 +524,14 @@ function pintar() {
     el("div", { className: "plan-titulo" }, el("h3", { textContent: nombre.charAt(0).toUpperCase() + nombre.slice(1) }), el("p", { textContent: cuenta && !P.falla ? [caja_, cuenta].filter(Boolean).join(" · ") : sub })),
   );
   const pestanas = el("div", { className: "plan-pestanas" },
-    el("div", { className: "plan-vistas", role: "group", ariaLabel: "Cómo ver el plan" }, ...Object.entries(VISTAS).map(([k, t]) => {
+    el("div", { className: "plan-vistas", role: "group", ariaLabel: "Cómo ver el plan" }, ...Object.entries(VISTAS).filter(([k]) => k !== "archivos" || (id && hayArchivos())).map(([k, t]) => {
       const b = el("button", { type: "button", ariaPressed: String(k === v), onclick: () => elegir(k) }, t, k === "foco" && f.length ? el("i", { textContent: f.length }) : "");
       b.dataset.vista = k;
       return b;
     })), v === "pasos" && !borrador && id && plan.pasos.length ? el("button", { type: "button", className: "plan-editar-abrir", ariaLabel: "Editar pasos", onclick: () => editar(id) }, dibujo("lapiz"), el("span", { textContent: "Editar pasos" })) : "");
   const hayAlgo = plan.ideas.length || plan.idea || plan.pasos.length;
   const cuerpo = el("div", { className: "plan-cuerpo", tabIndex: 0, role: "region", ariaLabel: `Plan, vista ${VISTAS[v]}` },
-    borrador ? editor(id) : hayAlgo ? VER[v](plan, nombre, avance) : v === "pasos" && id && !activo && !cargando && !P.falla ? VER.pasos(plan) : P.falla || cargando ? "" : vacio(activo ? "Todavía no hay ideas. Aparecen aquí a medida que conversan." : "Este plan quedó sin ideas anotadas."));
+    borrador ? editor(id) : v === "archivos" ? vistaDeArchivos(id, () => sesionesDelPlan(id)) : hayAlgo ? VER[v](plan, nombre, avance) : v === "pasos" && id && !activo && !cargando && !P.falla ? VER.pasos(plan) : P.falla || cargando ? "" : vacio(activo ? "Todavía no hay ideas. Aparecen aquí a medida que conversan." : "Este plan quedó sin ideas anotadas."));
   cuerpo.dataset.vista = v;
   const pie = el("footer", { className: "plan-pie" });
   if (P.encargo) pie.append(el("span", {}, el("b", { textContent: "Listo para mandar. " }), "Contéstale en la tarjeta del chat."));
@@ -644,6 +652,11 @@ export function datosDelGestor() {
   const filas = new Map([...(P.encargosLista ?? []), ...P.chat].map((f) => [f.id, f]));
   return { planes: P.lista ?? [], va: comoVa(), encargos: encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo), prs: P.prsLista,
     actual: P.plan?.nota?.id ?? null, hayPlan: !!P.plan, unidos: prsUnidos(P.todo), ocupado: P.ocupado, leyendo: !P.lista && !P.fallaLista, falla: P.fallaLista };
+}
+// Paso 339: las sesiones de un plan, para saber de cuáles son los archivos que dejaron.
+function sesionesDelPlan(id) {
+  const { planes, encargos } = datosDelGestor(), lugares = lugaresDe(planes, encargos);
+  return [...new Set(encargos.filter((e) => lugares.get(e.id)?.plan === id).map(claveDeSesion))];
 }
 // Abre un plan (y, si se dice, lo deja en ese paso).
 export function abrirPlanDelGestor(id, paso = null) {

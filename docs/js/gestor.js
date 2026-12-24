@@ -17,6 +17,7 @@ import { tareasDe } from "./plan-tareas.js";
 import { clave, partirPaso } from "./plan-datos.js";
 import { conversaciones, ponerAlDia, olvidarConversaciones, vistaDeConversacion, refrescarConversaciones, irAlMensaje, buscarEnConversaciones, ultimoMovimiento } from "./conversacion.js";
 import { cuadroDeEscribir, olvidarEscribir } from "./escribir.js";
+import { olvidarArchivos } from "./adjuntos.js";
 import { claveDeConversacion, sumarConversaciones, sueltaDe, nombreDeModelo } from "./conversacion-datos.js";
 import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUnir, buscarEn, sumarEnSeccion, nombreDePlan, partesDeSesion } from "./gestor-datos.js";
 
@@ -309,6 +310,7 @@ export function pintar() {
     G.dos = G.antes = G.pedida = null;
     olvidarConversaciones();
     olvidarEscribir();
+    olvidarArchivos();
     return;
   }
   ponerAlDia(pintar);
