@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 340, desde el 8 de diciembre de 2026.
+Pasos 242 a 341, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.100 · 24 de diciembre de 2026 · El detalle de cada paso, de un vistazo
+
+- Al abrir un paso de un plan se ve **Para terminar**: una línea por cosa (programar, unir, base de datos, publicar), con lo que pasa ahora o te toca resaltado. Lo que no hace falta ya no sale, y el PR va en su misma línea.
+- «Sesiones» e «Intentos» decían lo mismo: ahora es una sola lista, con la última sesión a la vista, las anteriores plegadas y el motivo si alguna no pudo.
+- «Se da por terminado cuando…» sale solo si el plan pide algo que la lista no dice.
 
 ### v0.13.99 · 24 de diciembre de 2026 · Archivos y @ en el gestor de planes
 

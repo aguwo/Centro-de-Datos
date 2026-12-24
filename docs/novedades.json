@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.100",
+    "fecha": "2026-12-24",
+    "titulo": "El detalle de cada paso, de un vistazo",
+    "texto": "Al abrir un paso de un plan ves qué falta para terminarlo, una línea por cosa y con lo de ahora resaltado, y su última sesión; las anteriores quedan plegadas. Ya no se repite lo mismo dos veces.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.99",
     "fecha": "2026-12-24",
     "titulo": "Archivos y @ en el gestor de planes",
