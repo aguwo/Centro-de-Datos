@@ -4312,19 +4312,15 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 /* Paso 307: los bloques programados de una página fija (franja.js): al final, después de sus ventanas. */
 .franja-bloques { flex: none; display: grid; gap: var(--espacio-3); min-width: 0; }
 .franja-bloques[hidden], .editando > .franja-bloques { display: none; }
-.cabeza-franja { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-2); }
-.acciones-franja { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.acciones-franja { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--espacio-2); }
 .acciones-franja button:not(.principal) { background: var(--vidrio-fuerte); } /* va sobre la foto: que se lea */
 /* Con la franja, lo de siempre conserva su alto (la página se desliza) y no se aprieta para hacerle lugar (conSuAlto en franja.js). */
 .con-franja > :is(.columnas, .grupos-widgets) { flex: none; }
 /* En el escritorio infinito cada sección mide lo mismo: sus ventanas quedan como sin bloques y la franja asoma abajo. */
 .con-escritorio #mundo > .con-franja { overflow-y: auto; scrollbar-width: thin; }
-/* Paso 311: «Crear bloque» (crear-bloque.js): un hueco punteado donde va a quedar el bloque, y ahí mismo el cuadro para pedirlo. */
+/* Paso 311: «Crear bloque» (crear-bloque.js): el cuadro para pedirlo, donde va a quedar el bloque. Desde el 329 se abre con clic derecho en la página. */
 .crear-bloque { min-width: 0; }
-:is(.crear-bloque, .hueco-bloque, .pedir-bloque, .pedir-bloque details)[hidden], .sin-bloques > :is(.cabeza-franja, .cuerpo-pagina) { display: none; }
-.hueco-bloque { display: flex; align-items: center; justify-content: center; gap: var(--espacio-2); width: 100%; min-height: 48px; border: 2px dashed var(--suave); border-radius: var(--radio); background: var(--vidrio-fuerte); font-weight: 600; }
-.hueco-bloque svg { width: 18px; height: 18px; color: var(--acento); }
-@media (hover: hover) { .hueco-bloque:hover { border-color: var(--acento); } }
+:is(.acciones-franja, .crear-bloque, .pedir-bloque, .pedir-bloque details)[hidden], .sin-bloques > .cuerpo-pagina { display: none; }
 .pedir-bloque { display: grid; gap: var(--espacio-3); padding: var(--espacio-4) var(--espacio-5); border: 1px solid var(--borde); border-radius: var(--radio); background: var(--vidrio-fuerte); box-shadow: var(--borde-luz), var(--sombra); --alto-control: 44px; }
 .pedir-bloque label { font-size: var(--letra-l); font-weight: 600; }
 .pedir-bloque textarea { width: 100%; box-sizing: border-box; min-height: 84px; padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio); font-size: var(--letra-l); line-height: 1.45; resize: vertical; }
@@ -4349,11 +4345,6 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .uso-boceto { font-size: var(--letra-s); color: var(--suave); }
 .boceto textarea { min-height: 64px; }
 .cambios-boceto [aria-pressed="true"] { border-color: var(--acento-fondo); background: var(--acento-fondo); color: var(--sobre-acento); }
-/* Cerrado y sin bloques va en el margen que ya tiene la página abajo (88 px): las ventanas miden lo mismo y la rueda sigue moviendo el escritorio. */
-@media (min-width: 900px) {
-  .franja-bloques.solo-crear { height: 0; margin-top: -20px; }
-  .solo-crear > .crear-bloque { position: relative; top: 20px; }
-}
 .escritorio.lejos .caja-bloque { pointer-events: none; } /* de lejos, el clic lleva a la sección */
 
 /* Pasos 309 y 313: la vista «Pasos» de un plan (avance.js). --c es el color de cada estado. */

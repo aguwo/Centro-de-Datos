@@ -275,6 +275,7 @@ export function montar(a, extra) {
   const ctx = { barra, cambiar(campos) { Object.assign(ctx, campos); dibujar(); } };
   let armada = { clave: null, grilla: null, redibujar: [] };
   const bloques = Object.hasOwn(PAGINAS_FIJAS, a.id) ? franja(a) : null; // paso 307: tus bloques programados, al final
+  if (bloques) { seccion.dataset.menuPagina = ""; seccion.opcionesDePagina = () => (ctx.editando ? [] : bloques.opcionesDePagina()); } // paso 329: menu.js
   const editable = !a.lugar && a.editable !== false;
   if (editable) seccion.append(el("button", { className: "boton-icono editar-apartado", title: "Editar apartado", ariaLabel: "Editar apartado",
     onclick: () => (ctx.editando ? salir() : ctx.cambiar({ editando: disposicionDe(a), antes: [], despues: [] })) }, icono("secciones")));

@@ -130,7 +130,7 @@ export function bloquesEnAjustes(v) {
     if (!bloques.hay) return caja.replaceChildren(el("p", { className: "pista", textContent: "Aquí van los bloques que programe tu IA. Todavía no están disponibles." }));
     const suyo = (b) => { const p = bloques.permisos.get(b.id); return fila(b.nombre, apagadoGeneral(b.id) ? "Apagado para todos" : p?.encendido ? "Encendido" : p ? "Apagado" : `De ${nombreDe(b.owner_id)}, sin aceptar`, boton("Abrir", () => abrirBloque(b.id))); };
     const mios = misBloques(), partes = [
-      mios.length || deOtros().length ? "" : el("p", { className: "pista", textContent: "Todavía no tienes. En la página donde lo quieras, toca «Crear bloque», al final." }),
+      mios.length || deOtros().length ? "" : el("p", { className: "pista", textContent: "Todavía no tienes. En la página donde lo quieras, haz clic derecho (o deja el dedo apretado) y elige «Crear bloque»." }),
       ...lista("Tuyos", mios.filter((b) => !b.archivado).map(suyo)), ...lista("Compartidos contigo", deOtros().map(suyo)),
       ...lista("Archivados", mios.filter((b) => b.archivado).map((b) => fila(b.nombre, "No corre. Se puede recuperar.", boton("Recuperar", () => archivarBloque(b.id, false))))),
     ];

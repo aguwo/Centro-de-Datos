@@ -64,8 +64,10 @@ export function menuEn(e, opciones) {
   };
   // Tocar una opción con sublista la cambia antes de que llegue este aviso: por eso se mira el camino del toque.
   const fuera = (x) => { if (!x.composedPath().includes(m)) cerrar(); };
-  setTimeout(() => addEventListener("pointerdown", fuera, true));
-  function cerrar() { m.remove(); removeEventListener("pointerdown", fuera, true); }
+  // Un toque dentro de un bloque programado (otro documento) no llega aquí: se nota porque se lleva el foco (paso 329).
+  const alBloque = () => { if (document.activeElement?.tagName === "IFRAME") cerrar(); };
+  setTimeout(() => { if (m.isConnected) { addEventListener("pointerdown", fuera, true); addEventListener("blur", alBloque); } });
+  function cerrar() { m.remove(); removeEventListener("pointerdown", fuera, true); removeEventListener("blur", alBloque); }
 }
 
 // ---------- «⋯» (paso 264) ----------
@@ -81,6 +83,8 @@ export const botonMas = () => el("span", { className: "mas-cosa", ariaHidden: "t
 const ESPERA = 550, TEMBLOR = 10;
 // Un data-id a secas no basta (los mensajes del chat y las listas de Ajustes también lo llevan).
 const CON_MENU = "[data-nodo], [data-registro], .cuerpo-pagina [data-id], .cuerpo-carpeta [data-id], th[data-col], td[data-col], .nombre-arbol:not(.raiz), button.nodo-grafo";
+// Paso 329: y en lo vacío de una página, para «Crear bloque» (tiene que ser el fondo mismo, no algo que va encima).
+const FONDO = "[data-menu-pagina], [data-menu-pagina] :is(.columnas, .columna, .cuerpo-pagina, .franja-bloques), .programado, .programado > :is(h4, .aviso-bloque, .dibujo-bloque), .aviso-bloque p, .programado .usa-bloque";
 // La barra (mover-paginas.js), los bloques en edición y lo que se arrastra (calendario, agenda: movimiento.js)
 // tienen su propio dedo apretado.
 const SIN_MENU = "input, select, textarea, [contenteditable], .celda-editando, .mas-cosa, #dock, .editando-pagina, .editando, .arrastrable";
@@ -107,7 +111,7 @@ if (typeof document !== "undefined") {
   addEventListener("pointerdown", (e) => {
     tragar = 0;
     parar();
-    if (e.pointerType !== "touch" || !e.isPrimary || !e.target.closest?.(CON_MENU) || e.target.closest(SIN_MENU)) return;
+    if (e.pointerType !== "touch" || !e.isPrimary || !(e.target.closest?.(CON_MENU) || e.target.matches?.(FONDO)) || e.target.closest(SIN_MENU)) return;
     x0 = e.clientX; y0 = e.clientY;
     const blanco = e.target;
     reloj = setTimeout(() => {
@@ -121,13 +125,16 @@ if (typeof document !== "undefined") {
   for (const t of ["pointerup", "pointercancel", "contextmenu", "scroll"]) addEventListener(t, (e) => { if (e.isTrusted) parar(); }, true);
 }
 
-// Paso 106: clic derecho en cualquier parte que no tenga su propio menú: el zoom de toda la web.
+// Paso 106: clic derecho en cualquier parte que no tenga su propio menú: el zoom de toda la web. Paso 329: en una página, antes
+// va lo suyo («Crear bloque»): lo entrega opcionesDePagina de su [data-menu-pagina]. Con el escritorio de lejos, no.
+const dePagina = (x) => (x.closest(".escritorio.lejos") ? null : x.closest("[data-menu-pagina]") ?? x.closest(".apartado")?.querySelector("[data-menu-pagina]"))?.opcionesDePagina?.() ?? [];
 // Donde sirve el menú del navegador (escribir, un enlace, una imagen o con texto pintado para copiar) se deja ese.
 const zoomA = (z) => `${Math.round(z * 100)} %`;
 addEventListener("contextmenu", (e) => {
   if (e.defaultPrevented || e.target.closest("input, textarea, select, a, img, [contenteditable]") || String(getSelection())) return;
   const z = preferencia().zoom, i = ZOOMS.indexOf(z), mas = ZOOMS[i + 1], menos = ZOOMS[i - 1];
   menuEn(e, [
+    ...dePagina(e.target), "-",
     mas && { texto: `Acercar la web (${zoomA(mas)})`, hacer: () => cambiar({ zoom: mas }) },
     menos && { texto: `Alejar la web (${zoomA(menos)})`, hacer: () => cambiar({ zoom: menos }) },
     ![z, mas, menos].includes(1) && { texto: `Tamaño normal (100 %)`, hacer: () => cambiar({ zoom: 1 }) },

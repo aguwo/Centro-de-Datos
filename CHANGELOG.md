@@ -20,6 +20,10 @@ Pasos 242 a 330, desde el 8 de diciembre de 2026.
 - Planes sin sesiones: «Nuevo plan» → «Escribo los pasos yo», y cada paso tiene «Marcar como hecho».
 - Cada paso dice a cuál espera y, si se intentó más de una vez o no pudo, sus intentos con su modelo.
 
+### v0.13.87 · 24 de diciembre de 2026 · Solo los bloques; lo demás, con clic derecho
+
+- En las páginas se ven solo los bloques: ya no están el título «Tus bloques», el botón «Editar bloques» ni el hueco «Crear bloque». Clic derecho en un bloque (o el dedo apretado) para editarlo, y en lo vacío de la página para crear uno nuevo. Sirve también dentro del dibujo del bloque.
+
 ### v0.13.86 · 24 de diciembre de 2026 · Gestor de planes y sesiones a pantalla completa
 
 - La ventana del plan es un gestor a pantalla completa con tres formas: Mesa (planes y sesiones, plan con «Te toca» primero y el chat, que se puede esconder), Sesión (pasos, sesión al centro y detalle del paso) y Bandeja (lo que te toca de todos los planes, lo que trabaja y lo que terminó hoy). Ctrl K busca planes, pasos y sesiones; tocar un encargo abre su plan en el paso y, si está suelto, se asigna a uno. Las conversaciones de cada sesión todavía no se ven aquí: está el encargo, el resultado, los subagentes y «Abrir en Claude». Sin SQL.
