@@ -6,7 +6,7 @@ import { db, el, avisarError } from "./base.js";
 import { dibujo } from "./avance.js";
 import { icono } from "./dibujos.js";
 import { menuEn } from "./menu.js";
-import { puedeEscribir, ordenNueva, partirOrdenes } from "./escribir-datos.js";
+import { puedeEscribir, ordenNueva, partirOrdenes, queHaceElBoton, CALMA } from "./escribir-datos.js";
 
 const CADA = 3000;
 const C = new Map(); // sesión → su cuadro, que no se rehace: así no se pierde lo que estás escribiendo
@@ -40,23 +40,20 @@ function armar(sesion) {
   });
   v.texto.addEventListener("input", () => ajustar(v));
   v.mas = el("button", { type: "button", className: "escribir-mas", ariaLabel: "Más opciones", ariaHasPopup: "menu", title: "Más opciones", onclick: (e) => opciones(v, e) }, dibujo("puntos"));
-  v.boton = el("button", { type: "button", className: "principal enviar", onclick: () => {
-    if (!v.detiene) return enviar(v);
-    if (Date.now() - v.enviado > 1000) mandar(v, "detener"); // un doble clic en «Enviar» no detiene la sesión
-  } });
+  v.boton = el("button", { type: "button", className: "principal enviar", onclick: () => (v.detiene ? mandar(v, "detener") : enviar(v)) });
   v.nodo = el("div", { className: "escribir", hidden: true }, v.arriba, el("div", { className: "chat-escribir" }, v.texto, v.mas, v.boton));
   return v;
 }
 
 // Paso 340: un solo botón. Con algo escrito envía; vacío, detiene a la sesión que trabaja. El campo crece con el texto.
 function ajustar(v, crecer = true) {
-  const vacio = !v.texto.value.trim(), detiene = vacio && !!v.fila?.trabajando;
+  const hace = queHaceElBoton({ texto: v.texto.value, trabajando: v.fila?.trabajando, pregunta: v.fila?.pregunta, enviado: v.enviado }), detiene = hace === "detener";
   if (crecer) {
     v.texto.style.height = "auto";
     const alto = v.texto.scrollHeight; // 0 si aún no está a la vista
     v.texto.style.height = alto ? Math.min(alto, 168) + "px" : "";
   }
-  v.boton.disabled = vacio && !detiene;
+  v.boton.disabled = hace === "nada";
   if (v.detiene === detiene) return;
   v.detiene = detiene;
   v.boton.classList.toggle("principal", !detiene); // detener va en gris: que no se confunda con enviar
@@ -68,8 +65,8 @@ function opciones(v, e) {
   menuEn(e, [
     { texto: "Preguntar al margen", detalle: "Responde sin desviarse de lo que hace", hacer: () => (texto ? mandar(v, "margen", { texto }, true) : v.texto.focus()) },
     { texto: "Seguir en una copia", detalle: "Una sesión nueva con lo hablado aquí", hacer: () => v.alCopiar(texto) },
-    v.fila?.trabajando && texto && "-",
-    v.fila?.trabajando && texto && { texto: "Detener", hacer: () => mandar(v, "detener") },
+    v.fila?.trabajando && !v.detiene && "-",
+    v.fila?.trabajando && !v.detiene && { texto: "Detener", hacer: () => mandar(v, "detener") },
   ], v.mas);
 }
 
@@ -97,7 +94,7 @@ async function mandar(v, tipo, extra = {}, vaciar = false) {
   const { error } = await db.from("conversacion_ordenes").insert(orden);
   v.mandando = false;
   if (error) return avisarError("No se pudo mandar. Intenta de nuevo.");
-  if (vaciar) { v.texto.value = ""; v.enviado = Date.now(); ajustar(v); }
+  if (vaciar) { v.texto.value = ""; v.enviado = Date.now(); ajustar(v); setTimeout(() => ajustar(v, false), CALMA); }
   await leer(v);
 }
 function enviar(v) {
