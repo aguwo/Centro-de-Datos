@@ -49,7 +49,8 @@ export function valoresDe(contenido) {
     if (/^\s*#/.test(cruda)) continue;
     const linea = cruda.replace(/\s+#\s.*$/, ""); // la nota del final no es parte del valor
     const par = linea.match(/^\s*(?:export\s+)?[\w.-]+\s*[:=]\s*(.+)$/);
-    sumar(par ? par[1] : linea);
+    sumar(linea); // entera: una clave sola que termina en «==» parece «nombre=valor»
+    if (par) sumar(par[1]);
   }
   return [...van];
 }
@@ -133,14 +134,13 @@ export function leerTrozo(buf, base = 0, hayMas = false) {
     }
     if (d.type !== "assistant" || !Array.isArray(c) || !d.uuid) continue;
     if (d.message.model && d.message.model !== "<synthetic>") meta.modelo = d.message.model;
-    for (const b of c) {
-      if (b.type === "tool_use") {
-        pendiente ??= { id: d.uuid, orden, hora, hizo: [] };
-        if (pendiente.hizo.length < TOPE_HIZO) pendiente.hizo.push(accion(b.name, b.input));
-      } else if (b.type === "text" && b.text.trim()) {
-        if (!soltar(b.text.trim(), hora)) mensajes.push({ id: d.uuid, orden, quien: "claude", texto: b.text.trim(), hizo: [], hora });
-      }
+    // Una línea da a lo más un mensaje (su id es el de la línea): si trae texto y herramientas, van juntos.
+    for (const b of c.filter((x) => x.type === "tool_use")) {
+      pendiente ??= { id: d.uuid, orden, hora, hizo: [] };
+      if (pendiente.hizo.length < TOPE_HIZO) pendiente.hizo.push(accion(b.name, b.input));
     }
+    const texto = c.filter((x) => x.type === "text").map((x) => x.text.trim()).filter(Boolean).join("\n\n");
+    if (texto && !soltar(texto, hora)) mensajes.push({ id: d.uuid, orden, quien: "claude", texto, hizo: [], hora });
   }
   if (pendiente) { if (!(hayMas && pendiente.orden === base)) leido = pendiente.orden; soltar(); }
   return { mensajes, meta, leido };

@@ -80,7 +80,9 @@ test("una vuelta sube solo lo nuevo y no avanza si falla", async () => {
 });
 test("los valores con nota, con espacios o en una dirección también cuentan", () => {
   const s = valoresDe('A=frase con espacios\nB=valorsecreto1 # la de prod\nC=https://x.com/hook/abcdefghijklmnopqrst\nD=https://x.com\nE=/srv/datos/cosas\n');
-  assert.deepEqual(s, ["frase con espacios", "valorsecreto1", "https://x.com/hook/abcdefghijklmnopqrst"]);
+  for (const v of ["frase con espacios", "valorsecreto1", "https://x.com/hook/abcdefghijklmnopqrst"]) assert.ok(s.includes(v), v);
+  assert.ok(!s.includes("https://x.com") && !s.includes("/srv/datos/cosas"));
+  assert.ok(valoresDe("abcdefGHIJ1234==\n").includes("abcdefGHIJ1234=="));
 });
 test("acciones que llenan más de un trozo no dejan la subida pegada", async () => {
   const carpeta = mkdtempSync(join(tmpdir(), "conv-")), ruta = join(carpeta, "11111111-2222-3333-4444-555555555555.jsonl");
@@ -96,4 +98,8 @@ test("los comandos del modo ! no salen y el corte no parte un emoji", () => {
   const t0 = Date.now();
   tapar('a='.repeat(40_000)); tapar('"token"'.repeat(12_000));
   assert.ok(Date.now() - t0 < 1500, "no se demora con texto raro");
+});
+test("texto y herramienta en la misma línea son un solo mensaje, sin perder ninguno", () => {
+  const una = linea({ type: "assistant", uuid: "a1", message: { content: [{ type: "text", text: "Voy a mirar" }, uso("Grep", {}), { type: "text", text: "y sigo" }] } });
+  assert.deepEqual(leerTrozo(Buffer.from(una)).mensajes.map((m) => [m.id, m.texto, m.hizo]), [["a1", "Voy a mirar\n\ny sigo", ["Buscó en los archivos"]]]);
 });
