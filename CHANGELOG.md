@@ -14,7 +14,7 @@ Pasos 242 a 337, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
-### v0.13.95 · 24 de diciembre de 2026 · escribirles a tus sesiones desde la web
+### v0.13.95 · 24 de diciembre de 2026 · Escribirles a tus sesiones desde la web
 
 - En el gestor de planes se les puede escribir a las sesiones: responder sus preguntas, dejar un mensaje en cola o mandarlo ahora, detenerlas, preguntar al margen y seguir en una copia.
 - Solo a encargos ya aprobados y solo tú desde la web (no una IA conectada). Hace falta el SQL 0054, `estado-servidor` reiniciado y lo del repo Servidor instalado.
