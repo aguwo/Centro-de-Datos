@@ -23,7 +23,7 @@ export function bocetosAbiertos(filas) {
     const clave = conversacion.split(":")[1], pedidos = fs.filter((f) => f.autor === "agustin" && !f.fin && !f.guardado);
     if (!pedidos.length) continue;
     if (fs.some((f) => f.fin)) { abiertos.delete(clave); continue; }
-    abiertos.set(clave, { conversacion, clave, pedidos, ultimo: pedidos.at(-1), bloque: fs.find((f) => f.base)?.bloque ?? null, base: fs.find((f) => f.base)?.id ?? null, versiones: fs.filter((f) => f.autor === "martita" && f.nombre && !f.base), guardado: fs.findLast((f) => f.guardado)?.guardado ?? null });
+    abiertos.set(clave, { conversacion, clave, pedidos, ultimo: pedidos.at(-1), bloque: fs.find((f) => f.bloque)?.bloque ?? null, base: fs.find((f) => f.base)?.id ?? fs.find((f) => f.de)?.de ?? null, versiones: fs.filter((f) => f.autor === "martita" && f.nombre && !f.base), guardado: fs.findLast((f) => f.guardado)?.guardado ?? null });
   }
   return abiertos;
 }

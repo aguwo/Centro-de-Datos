@@ -64,7 +64,7 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
     let heredado = null; // los permisos con que se aceptó internet
     const conInternet = (m) => m.sitios.length > 0 && m.sitios.every((s) => aceptados.has(s)) && (!heredado || m.permisos.every((p) => heredado.has(p)));
     const suyo = b.bloque?.id, deAntes = (async () => {
-      if (!suyo || !bloques.permisos.get(suyo)?.internet) return;
+      if (!suyo || !b.bloque.internet || bloques.permisos.get(suyo)?.internet === false) return; // o lo quitó después de pedir
       const { manifiesto } = await versionDe(suyo, b.bloque.version);
       for (const s of manifiesto.sitios) aceptados.add(s);
       heredado = new Set(manifiesto.permisos);

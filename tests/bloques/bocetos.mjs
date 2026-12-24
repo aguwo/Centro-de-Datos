@@ -123,6 +123,13 @@ for (const [n, p, a] of [["pc", pc, "hoy"], ["iPhone", tel, "pagina"]].filter((x
   await p.route("**/rpc/permitir_bloque", (r) => r.fulfill({ status: 500, json: { message: "se cortó" } })); await c.getByRole("button", { name: "Aprobar" }).click(); await p.waitForTimeout(1500); await p.unroute("**/rpc/permitir_bloque");
   await c.getByRole("button", { name: "Descartar" }).click(); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click(); await espera(() => c.isHidden(), "descartado a medias");
   { const [x] = await rest(ANA, "bloques?select=version,archivado&id=eq." + b.id), [u] = await rest(ANA, `bloque_versiones?bloque_id=eq.${b.id}&version=eq.${x.version}`); vale(!x.archivado && u.codigo === REAL, "a medias: el bloque sigue ahí, con su código de antes"); }
+  // Se guardó la versión pero no quedó anotado: descartar la devuelve igual, con lo que tenía aceptado
+  m = await pide("di sueltas"); await contesta(m, otro("sueltas")); await muestra(p, a, "sueltas"); await espera(() => c.getByRole("button", { name: "Aprobar" }).isEnabled(), "listo para aprobar");
+  const aceptado = async () => JSON.stringify(await rest(ANA, "bloque_permisos?select=encendido,internet,escribir&bloque_id=eq." + b.id)), tenia = await aceptado();
+  await p.route("**/rest/v1/martita_mensajes*", (r) => (r.request().method() === "POST" ? r.fulfill({ status: 500, json: { message: "se cortó" } }) : r.fallback()));
+  await c.getByRole("button", { name: "Aprobar" }).click(); await p.waitForTimeout(1500); await p.unroute("**/rest/v1/martita_mensajes*"); await p.waitForTimeout(8000);
+  await c.getByRole("button", { name: "Descartar" }).click(); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click(); await espera(() => c.isHidden(), "descartado sin anotar");
+  { const [x] = await rest(ANA, "bloques?select=version&id=eq." + b.id), [u] = await rest(ANA, `bloque_versiones?bloque_id=eq.${b.id}&version=eq.${x.version}`); vale(u.codigo === REAL && await aceptado() === tenia, "vuelve el código de antes y lo aceptado"); }
   // Aprobar
   const n0 = (await rest(ANA, "bloques?select=id")).length, [{ version: v0 }] = await rest(ANA, "bloques?select=version&id=eq." + b.id), filas = JSON.stringify(await rest(ANA, "disposiciones?select=apartado,columnas&order=apartado"));
   m = await pide("di faltan"); await contesta(m, otro("faltan")); await muestra(p, a, "faltan"); await espera(() => c.getByRole("button", { name: "Aprobar" }).isEnabled(), "listo");
