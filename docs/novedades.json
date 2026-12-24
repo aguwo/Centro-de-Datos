@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.93",
+    "fecha": "2026-12-24",
+    "titulo": "Las conversaciones de tus sesiones, para leerlas y buscar en ellas",
+    "texto": "En el gestor de planes cada sesión muestra su conversación, puedes ver dos a la vez en el computador y Ctrl K busca dentro de todas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.92",
     "fecha": "2026-12-24",
     "titulo": "El gestor de planes, más simple",

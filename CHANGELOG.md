@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 334, desde el 8 de diciembre de 2026.
+Pasos 242 a 335, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.93 · 24 de diciembre de 2026 · Las conversaciones de tus sesiones, para leerlas y buscar en ellas
+
+- El gestor de planes muestra la **conversación** de cada sesión: lo que le pediste, lo que respondió y, resumido en una línea que se abre, lo que hizo.
+- En el computador puedes poner **dos sesiones lado a lado**.
+- Ctrl K también busca **dentro de las conversaciones** y te lleva al mensaje.
+- El servidor tapa claves y contraseñas antes de guardar. Necesita pegar la migración **0053** y actualizar `estado-servidor`.
 
 ### v0.13.92 · 24 de diciembre de 2026 · El gestor de planes, más simple
 
