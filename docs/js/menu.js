@@ -7,8 +7,7 @@
 import { el, enLaWeb } from "./base.js";
 import { preferencia, cambiar, ZOOMS } from "./apariencia.js";
 
-// Paso 340: `detalle` es una segunda línea que explica la opción; `sobre`, el botón encima del que se abre.
-export function menuEn(e, opciones, sobre = null) {
+export function menuEn(e, opciones) {
   e.preventDefault();
   if (!opciones.some((o) => o && o !== "-")) return; // nada que ofrecer: ni una caja vacía
   document.querySelector(".menu-contextual")?.remove();
@@ -26,7 +25,7 @@ export function menuEn(e, opciones, sobre = null) {
   const ubicar = () => {
     const { width, height } = m.getBoundingClientRect();
     m.style.left = enLaWeb(Math.max(8, Math.min(r.x, innerWidth - width - 8))) + "px"; // con zoom, se mide en pantalla y se escribe en la web
-    m.style.top = enLaWeb(Math.max(8, Math.min(sobre ? sobre.getBoundingClientRect().top - height - 8 : r.y, innerHeight - height - 8))) + "px";
+    m.style.top = enLaWeb(Math.max(8, Math.min(r.y, innerHeight - height - 8))) + "px";
   };
   const botones = () => [...m.querySelectorAll("button")];
   let volver = null; // dentro de una sublista: cómo se vuelve a la de antes
@@ -35,7 +34,7 @@ export function menuEn(e, opciones, sobre = null) {
   const boton = (o, lista) => {
     const b = el("button", { type: "button", role: o.marcado === undefined ? "menuitem" : "menuitemradio", ariaChecked: o.marcado === undefined ? null : String(!!o.marcado),
       className: o.peligro ? "peligro" : o.sub ? "con-sub" : "", onclick: () => { if (o.sub) return abrirSub(o, lista); cerrar(); o.hacer(); } },
-    el("span", { textContent: o.texto }, o.detalle ? el("small", { textContent: o.detalle }) : ""), o.atajo ? el("kbd", { textContent: o.atajo }) : "");
+    el("span", { textContent: o.texto }), o.atajo ? el("kbd", { textContent: o.atajo }) : "");
     if (o.sub) b.ariaHasPopup = "menu";
     return b;
   };
