@@ -150,6 +150,12 @@ function fila(k, actual, onclick, texto, ...debajo) {
   return el("li", {}, b);
 }
 const nota = (textContent) => el("small", { textContent });
+// Lo que pide cada pendiente, dicho como en el boceto.
+function pide(j, x) {
+  if (!x.plan || !x.paso) return x.que;
+  if (x.tono === "fallo") return `Decidir qué hacer con el paso ${x.paso}`;
+  return /^Confirma si/.test(x.que) ? j.planes.find((p) => p.id === x.plan)?.pasos[x.paso - 1] ?? x.que : x.que;
+}
 const buscarAqui = () => marcar(el("button", { type: "button", className: "gestor-busca", onclick: buscador }, dibujo("busca"), "Buscar", el("kbd", { textContent: "Ctrl K" })), "buscar");
 const grupo = (titulo, filas, vacio = "") => [el("h4", { textContent: titulo }), filas.length ? el("ul", {}, ...filas) : el("p", { className: "gestor-vacio", textContent: vacio })];
 const punta = (titulo, ...x) => el("header", { className: "gestor-punta" }, el("h3", { textContent: titulo }), ...x);
@@ -219,7 +225,7 @@ function ladoSesion(j, a) {
   const fuera = j.sesiones.filter((s) => lugarDeSesion(s, j.lugares)?.plan !== j.actual && (!lugarDeSesion(s, j.lugares) || s.estado !== "listo"));
   const titulos = (n) => j.sesiones.filter((s) => s.encargos.some((e) => { const l = j.lugares.get(e.id); return l?.plan === j.actual && l.paso === n; })).map(j.titulo).join(", ");
   return [punta(p ? titular(p.titulo) : "Sin plan", nuevoPlan()), el("div", { className: "gestor-rueda" }, j.planes.length ? elegir : "",
-    ...grupo("Pasos", (p?.pasos ?? []).map((t, i) => {
+    ...grupo(a?.pasos.length ? `Pasos · ${a.pasos.filter((x) => x.estado === "listo").length} de ${a.pasos.length}` : "Pasos", (p?.pasos ?? []).map((t, i) => {
       const e = a?.pasos[i]?.estado ?? "hacer";
       return fila(`n:${i + 1}`, G.paso === i + 1, () => abrirPaso(i + 1), `${i + 1}. ${t}`, conEstado(a?.pasos[i] ? estadoDePasoDicho(a.pasos[i]) : "Por hacer", TONO_PASO[e]), titulos(i + 1) ? nota(titulos(i + 1)) : "");
     }), "Este plan no tiene pasos."),
@@ -231,9 +237,9 @@ function ladoBandeja(j) {
   const tocarSesion = (s) => () => { G.item = `v:${s.clave}`; G.tab = "chat"; G.ses = s.clave; G.der = "sesion"; G.ver = "der"; pintar(); };
   return [punta(j.items.length ? `Te toca ${j.items.length}` : "Te toca", nuevoPlan()), buscarAqui(), el("div", { className: "gestor-rueda" },
     j.items.length ? el("ul", { className: "gestor-te-toca" }, ...j.items.map((x) => {
-      const li = fila(x.clave, G.item === x.clave, () => elegirItem(x), x.que, x.razon ? el("small", { className: "gestor-razon", textContent: x.razon }) : "", nota(x.plan ? planDe(x.plan) : "Sin plan"));
+      const li = fila(x.clave, G.item === x.clave, () => elegirItem(x), pide(j, x), x.razon ? el("small", { className: "gestor-razon", textContent: x.razon }) : "", nota(x.plan ? planDe(x.plan) : "Sin plan"));
       li.className = `t-${x.tono}`;
-      li.firstChild.prepend(dibujo(x.tono === "alerta" ? "fallo" : "toca"));
+      li.firstChild.prepend(dibujo(x.tono === "fallo" ? "fallo" : "toca"));
       return li;
     })) : el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Nada te espera." }),
     ...grupo("Trabajando", de(["curso"]).map((s) => filaSesion(j, s, G.item === `v:${s.clave}`, tocarSesion(s))), "Nadie está trabajando."),
@@ -298,7 +304,7 @@ function panelPaso(j, a) {
       el("div", { className: "gestor-rueda" }, dibujarDetalle(a, G.paso, opcionesDeAvance(p.id)))];
   }
   const item = j.items.find((x) => x.clave === G.item), texto = p.pasos[G.paso - 1] ?? "";
-  return [el("header", { className: "gestor-punta gestor-resolver" }, el("div", {}, el("h3", { textContent: item?.que ?? `Paso ${G.paso}` }), el("p", { textContent: `${titular(p.titulo)}, paso ${G.paso}: ${texto}` })),
+  return [el("header", { className: "gestor-punta gestor-resolver" }, el("div", {}, el("h3", { textContent: item ? pide(j, item) : `Paso ${G.paso}` }), el("p", { textContent: `${titular(p.titulo)}, paso ${G.paso}: ${texto}` })),
     el("div", { className: "gestor-acciones" }, boton("Ver el plan", () => abrirPlan(p.id, G.paso), { className: "pildora" }),
       G.ses && G.ses !== "martita" ? boton("Ver la conversación", () => { G.der = "sesion"; G.tab = "chat"; pintar(); }, { className: "pildora" }) : "")),
   el("div", { className: "gestor-rueda" }, dibujarDentro(a, G.paso, opcionesDeAvance(p.id)))];

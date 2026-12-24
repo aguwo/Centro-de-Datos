@@ -225,7 +225,7 @@ function teToca(o, a) {
     el("ul", {}, ...a.teToca.map((t, i) => [t, i]).sort(([x], [y]) => x.paso - y.paso).map(([t, i]) => el("li", {},
       el("div", {}, el("button", { type: "button", id: `av-toca-t${t.paso}`, className: "avance-todo", textContent: t.marcar ? a.pasos[t.paso - 1].texto : tituloDe(t), onclick: (e) => ir(e, t.paso) }),
         el("p", { textContent: t.marcar ? "Este paso lo haces tú." : t.tipo === "reintentar" ? queFallo(a.pasos[t.paso - 1]) || t.por : t.por })),
-      accion(o, t, `av-toca-${t.paso}`, i === principal)))));
+      accion(o, t, `av-toca-${t.paso}`, t.tipo !== "pedir" || i === principal)))));
 }
 
 // a: preparacionDe(…), o avanceDe(…) más aprobado, falla y sinGitHub.

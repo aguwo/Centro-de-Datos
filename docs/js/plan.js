@@ -438,7 +438,8 @@ function lanzarPaso(plan, n, avance) {
   if (P.ocupado || !P.enviar) return;
   if (avance?.comenzar?.numero === n && P.comenzar) return comenzarPaso(plan, n);
   P.ocupado = true;
-  P.enviar(`Para el paso ${n} del plan «${nombreDe(plan.titulo)}», proponme un encargo para una sesión de Claude Code.`);
+  // Con el id y el número, Martita ata el encargo a este paso.
+  P.enviar(`Para el paso ${n} del plan «${nombreDe(plan.titulo)}», proponme un encargo para una sesión de Claude Code, atado al plan (plan: ${plan.id}, paso: ${n}).`);
   alChat();
 }
 // Cambiar algo (antes de reintentar, o en un paso terminado): queda escrito en el cuadro para que digas qué.
@@ -470,7 +471,7 @@ function pintar() {
   if (P.irA) requestAnimationFrame(irAlPaso);
   const v = vista(), estado = P.estado = P.lista?.find((p) => p.id === P.plan.nota?.id)?.aprobado ? "Aprobado" : "Cerrado", cargando = !P.leido && !P.falla, nombre = nombreDe(P.plan.nota?.titulo);
   const id = P.plan.nota?.id, borrador = v === "pasos" ? P.borradores.get(id) : null;
-  const avance = v === "pasos" && plan.pasos.length && !borrador ? pasosActuales() : null;
+  const avance = v === "pasos" && plan.pasos.length ? pasosActuales() : null;
   clearTimeout(P.reloj);
   // El cupo se renueva a una hora: ahí «Reintentar» se activa solo.
   const renueva = Math.min(...(avance?.teToca ?? []).map((t) => t.renueva).filter(Boolean));

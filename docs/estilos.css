@@ -4522,3 +4522,13 @@ button.gestor-esconder svg, .gestor-abajo svg, .gestor-busca svg, button.gestor-
   #martita.gestor .gestor-barra .gestor-buscar { display: none; }
   #martita.gestor[data-forma="sesion"] .gestor-barra .gestor-buscar { display: inline-flex; }
 }
+.gestor-detalle .avance-dentro { padding: 0; }
+.gestor-lado .plan-tramos .tramo-fallo { background: var(--alerta); }
+.gestor-lado select { width: 100%; min-height: var(--alto-control); padding: 0 var(--espacio-2); border: 1px solid var(--linea); border-radius: var(--radio-s); font: inherit; color: var(--texto); background: var(--fondo); }
+dialog.dialogo.gestor-dialogo { padding: var(--espacio-4); }
+#martita.gestor .plan-editar ol { gap: 0; border: 1px solid var(--linea); border-radius: var(--radio); background: var(--vidrio-fuerte); }
+#martita.gestor .plan-editar li { padding: var(--espacio-2) var(--espacio-3); }
+#martita.gestor .plan-editar li + li { border-top: 1px solid var(--linea); }
+#martita.gestor .plan-editar .plan-num { display: grid; place-items: center; width: 30px; height: 30px; border: 1.5px solid var(--borde); border-radius: 50%; font-size: var(--letra-s); font-weight: 600; }
+#martita.gestor .plan-editar li button { border: 0; background: none; color: var(--suave); }
+@media (max-width: 900px) { #martita.gestor[data-forma] button.gestor-esconder { display: none; } }
