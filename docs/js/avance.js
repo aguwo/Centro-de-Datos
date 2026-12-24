@@ -13,8 +13,12 @@ const DIBUJOS = {
   listo: "m5 12.5 4.5 4.5L19 7.5", curso: "M12 3a9 9 0 1 1-8.5 6M12 7.5V12l3 2", toca: "M12 4v10M12 19.2v.1", fallo: "m6 6 12 12M18 6 6 18",
   falta: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", hacer: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", nose: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18.5v.1", nohace: "M6 12h12",
   abre: "M8 16 17 7M9.5 7H17v7.5", baja: "m6 9 6 6 6-6",
+  busca: "M11 4.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM16 16l4 4", mas: "M12 5v14M5 12h14", lapiz: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
+  chat: "M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.5A7.5 7.5 0 1 1 20 12z", plan: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
+  tarea: "M5 4h14v16H5zM8.5 12l2.5 2.5 4.5-5", info: "M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 11v5M12 8v.01",
+  bandeja: "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1.5 2.5h3L15 13h5",
 };
-function dibujo(nombre, clase = "") {
+export function dibujo(nombre, clase = "") {
   const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
   s.setAttribute("viewBox", "0 0 24 24");
   s.setAttribute("aria-hidden", "true");
@@ -114,115 +118,153 @@ function requisito(paso, r) {
   return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: PALABRA[r.estado] })));
 }
 
-// El botón (o la tarjeta entera) de algo que te toca. primero: el único botón principal.
-function pendiente(o, t, primero) {
-  const id = `av-toca-${t.paso}`, detalle = el("p", { textContent: `Paso ${t.paso}. ${t.por}` });
-  const entera = (control, va) => el("li", { className: "entera" }, el("div", { className: "avance-punta" }, el("span", {}, control), vaA(va)), detalle);
-  if (t.tipo === "si") return entera(el("button", { type: "button", id, className: "avance-todo", textContent: t.que, onclick: o.alChat }), "Ver la tarjeta");
+// Lo que dice un paso o una sesión, con las palabras del gestor. «falta» es «Por hacer» hasta que alguien lo empieza.
+const palabra = (p) => (p.estado === "curso" ? "Trabajando" : p.estado === "falta" && !p.encargos.length && !p.dicho ? ESTADOS_PASO.hacer : ESTADOS_PASO[p.estado]);
+export const estadoDePasoDicho = palabra;
+const tonoDe = (p) => (p.estado === "falta" && !p.encargos.length && !p.dicho ? "hacer" : p.estado);
+const bola = (p) => el("span", { className: "avance-bola", ariaHidden: "true" }, ["listo", "fallo"].includes(p.estado) ? dibujo(p.estado) : String(p.numero));
+const boton = (textContent, onclick, extra = {}) => el("button", { type: "button", textContent, onclick, ...extra, className: `avance-boton${extra.className ? ` ${extra.className}` : ""}` });
+// Un botón que no se puede tocar dos veces.
+const unaVez = (texto, hacer, extra) => { const b = boton(texto, () => { b.disabled = true; hacer(); }, extra); return b; };
+const botones = (...x) => (x.some(Boolean) ? el("div", { className: "avance-botones" }, ...x.filter(Boolean)) : "");
+
+// El botón de algo que te toca (el mismo en la lista de arriba, en el paso y en el detalle). id: para no repetirlos.
+function accion(o, t, id, principal) {
+  const clase = principal ? "principal" : "";
+  if (t.tipo === "si") return boton("Ver la tarjeta", o.alChat, { id, className: clase });
   // Paso 320: el toque pide la tarjeta de ese PR en el chat; se une recién con tu «sí» ahí.
+  if (t.tipo === "unir") return unaVez("Unir", () => o.unir(t.pr), { id, className: clase, ariaLabel: `Unir el PR #${t.pr}`, disabled: o.ocupado || !o.unir });
+  if (t.marcar && o.marcar) return botonMarcar(o, t.paso, id, clase);
+  if (t.tipo === "reintentar") return botonReintentar(o, t, id, clase);
+  return unaVez(t.boton, () => o.enviar(`Para el paso ${t.paso} del plan «${o.nombre}», ${t.pedido}.`), { id, className: clase, disabled: o.ocupado });
+}
+const tituloDe = (t) => (t.tipo === "reintentar" ? `Decidir qué hacer con el paso ${t.paso}` : t.tipo === "unir" ? `Unir el PR #${t.pr}` : t.que);
+
+// La caja de arriba del paso: qué pasó, el PR listo o lo que se espera de ti.
+function motivo(o, p, id) {
+  const t = p.toca;
+  if (p.estado === "fallo" || t?.tipo === "reintentar") {
+    const caido = p.encargos.find((e) => e.estado === "fallo" || e.estado === "perdido");
+    return el("div", { className: "avance-motivo b-fallo" }, el("b", { textContent: "Qué pasó" }),
+      el("p", { textContent: p.motivo || caido?.motivo || resumenDeResultado(caido?.resultado).resumen || "No quedó anotado por qué." }),
+      botones(t?.tipo === "reintentar" ? botonReintentar(o, t, `${id}-re`, "principal") : "",
+        o.cambiar ? boton("Cambiar algo antes", () => o.cambiar(p.numero), { id: `${id}-cambiar` }) : ""));
+  }
+  if (!t) return "";
   if (t.tipo === "unir") {
-    const unir = el("button", { type: "button", id, className: `avance-boton${primero ? " principal" : ""}`, textContent: `Unir el PR #${t.pr}`, disabled: o.ocupado || !o.unir });
-    unir.onclick = () => { unir.disabled = true; o.unir(t.pr); };
-    return el("li", {}, el("b", { textContent: t.que }), detalle, el("div", { className: "avance-botones" }, unir, afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
+    return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: `PR #${t.pr}, listo para unir` }), el("p", { textContent: t.por }),
+      botones(accion(o, t, `${id}-unir`, true), afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
   }
-  let boton;
-  if (t.marcar && o.marcar) boton = botonMarcar(o, t.paso, id, primero ? "principal" : "");
-  else if (t.tipo === "reintentar") boton = botonReintentar(o, t, id, primero ? "principal" : "");
-  else {
-    boton = el("button", { type: "button", id, className: `avance-boton${primero ? " principal" : ""}`, textContent: t.boton });
-    boton.disabled = o.ocupado;
-    boton.onclick = () => { boton.disabled = true; o.enviar(`Para el paso ${t.paso} del plan «${o.nombre}», ${t.pedido}.`); };
-  }
-  return el("li", {}, el("b", { textContent: t.que }), detalle, boton);
+  return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), botones(t.marcar ? "" : accion(o, t, `${id}-toca`, true)));
+}
+const seccionDe = (titulo, ...x) => el("section", {}, el("h5", { textContent: titulo }), ...x);
+function lineaDeSesion(o, e, n) {
+  const [tono, nombre] = SESION[e.estado] ?? SESION.perdido, titulo = tituloDeEncargo(e), id = `av-${n}-${e.id}`;
+  const abre = o.verSesion ? () => o.verSesion(e) : null;
+  return el("li", { className: `avance-linea b-${tono}${abre ? " entera" : ""}` }, dibujo("chat"),
+    el("div", {}, abre ? el("button", { type: "button", id, className: "avance-todo", textContent: titulo, onclick: abre }) : el("b", { textContent: titulo }),
+      el("small", { textContent: [e.modelo && mayuscula(e.modelo), (e.hasta ?? e.desde) && cuando(e.hasta ?? e.desde)].filter(Boolean).join(" · ") })),
+    el("span", { className: `avance-estado t-${tono}`, textContent: e.estado === "curso" ? "Trabajando" : nombre }));
+}
+const punto = (tono, texto) => el("p", { className: `avance-chk b-${tono}` }, dibujo(tono), el("span", { textContent: texto }));
+
+// Lo que hay dentro de un paso, en el orden del boceto. o.aprobado false: el plan todavía se está conversando.
+function dentro(o, p, id = `av-d-${p.numero}`) {
+  const termina = p.hitos.length ? p.hitos.map((h) => h.texto).join("; ") : o.aMano ? "lo confirmas tú" : "PR unido y publicado";
+  const vivo = p.encargos.some((e) => e.estado === "curso" || e.estado === "espera");
+  const hacer = [];
+  if (p.marcar && o.marcar) hacer.push(botonMarcar(o, p.numero, `${id}-hecho`, "principal"));
+  if (o.aMano && p.estado !== "listo" && o.ayuda) hacer.push(boton("Pedir ayuda a una sesión", () => o.ayuda(p.numero), { id: `${id}-ayuda`, disabled: o.ocupado }));
+  if (!o.aMano && o.lanzar && p.estado !== "listo" && p.estado !== "fallo" && !p.toca && !vivo) hacer.push(unaVez("Lanzar una sesión", () => o.lanzar(p.numero), { id: `${id}-lanzar`, className: p.espera ? "" : "principal", disabled: o.ocupado }));
+  if (!o.aMano && o.cambiar && p.estado === "listo") hacer.push(boton("Pedir un cambio", () => o.cambiar(p.numero, "terminado"), { id: `${id}-pedir` }));
+  return el("div", { className: "avance-dentro" },
+    motivo(o, p, id),
+    o.aMano || !p.encargos.length ? "" : seccionDe("Sesiones de este paso", el("ul", { className: "avance-lineas" }, ...p.encargos.map((e) => lineaDeSesion(o, e, p.numero)))),
+    intentos(p),
+    el("div", {}, punto(p.estado === "listo" ? "listo" : "hacer", `Se da por terminado cuando: ${termina}.`),
+      p.requisitos.length ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(p.numero, r))) : "",
+      p.espera ? punto("curso", `Espera al paso ${p.espera}.`) : ""),
+    botones(...hacer));
 }
 
 // Los pasos que empiezan abiertos: el primero que te necesita o, si ninguno, el que está en curso.
 const urgente = (pasos) => (pasos.find((p) => p.estado === "toca" || p.estado === "fallo") ?? pasos.find((p) => p.estado === "curso"))?.numero;
 
 function paso(o, p, abre) {
-  const porHacer = p.estado === "hacer"; // todavía no hay nada que abrir: la tarjeta no se despliega
-  const resumen = el(porHacer ? "div" : "summary", { id: `av-paso-${p.numero}`, className: "avance-cabeza" },
-    el("span", { className: "avance-bola", ariaHidden: "true" }, dibujo(p.estado)),
-    el("h4", {}, el("span", { textContent: `Paso ${p.numero}` }), p.texto, p.espera ? el("small", { className: "avance-espera", textContent: `Espera al paso ${p.espera}.` }) : "", porHacer && p.hitos.length ? el("small", { className: "avance-hito", textContent: `Termina con: ${p.hitos.map((h) => h.texto).join("; ")}.` }) : ""),
-    el("span", { className: "avance-lado" }, el("span", { className: `avance-estado t-${p.estado}`, textContent: o.aMano && p.estado === "falta" ? ESTADOS_PASO.hacer : ESTADOS_PASO[p.estado] }), porHacer ? "" : dibujo("baja")));
-  if (porHacer) {
-    resumen.tabIndex = -1; // recibe el foco al llegar desde la tira
-    return o.nuevo(el("li", { className: `avance-paso b-${p.estado}` }, resumen), p.texto);
+  const cerrado = !o.aprobado; // mientras se planea no hay nada que abrir
+  const resumen = el(cerrado ? "div" : "summary", { id: `av-paso-${p.numero}`, className: "avance-cabeza" }, bola(p),
+    el("h4", {}, `${p.numero}. ${p.texto}`, p.espera ? el("small", { className: "avance-espera", textContent: `Espera al paso ${p.espera}` }) : "",
+      cerrado && p.hitos.length ? el("small", { className: "avance-hito", textContent: `Termina con: ${p.hitos.map((h) => h.texto).join("; ")}.` }) : ""),
+    el("span", { className: `avance-estado t-${tonoDe(p)}`, textContent: palabra(p) }), cerrado ? el("span") : dibujo("baja"));
+  const li = el("li", { className: `avance-paso b-${tonoDe(p)}` });
+  if (cerrado) {
+    resumen.tabIndex = -1; // recibe el foco al llegar
+    li.append(resumen);
+  } else {
+    const d = pliegue(o, `avance/paso ${p.texto}`, "", resumen, p.numero === abre, dentro(o, p));
+    d.name = `avance ${o.nombre}`; // uno abierto a la vez
+    li.append(d);
   }
-  return o.nuevo(el("li", { className: `avance-paso b-${p.estado}` }, pliegue(o, `avance/paso ${p.texto}`, "", resumen, p.numero === abre,
-    el("div", { className: "avance-dentro" },
-      el("div", { className: "avance-zonas" },
-        el("section", {}, el("h5", { textContent: "Para darlo por terminado" }),
-          p.hitos.length ? el("ul", { className: "avance-lista avance-hitos" }, ...p.hitos.map((h) => requisito(p.numero, { id: "hito", nombre: mayuscula(h.texto), estado: p.estado === "listo" ? "hecho" : h.estado }))) : "",
-          p.requisitos.length
-          ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(p.numero, r)))
-          : p.hitos.length ? "" : el("p", { className: "plan-vacio", textContent: p.estado === "listo" ? "Está anotado como terminado en la nota del plan."
-            : p.estado === "toca" ? "Claude Code terminó. Falta que confirmes si quedó listo."
-            : "Todavía no hay nada anotado. Termina cuando está programado, unido y publicado." })),
-        intentos(p),
-        o.aMano ? "" : el("section", {}, el("h5", { textContent: "Sesiones de Claude Code" }), p.encargos.length
-          ? el("ul", { className: "avance-sesiones" }, ...p.encargos.map((e) => tarjeta(o, e, p.numero))) : el("p", { className: "plan-vacio", textContent: "Todavía ninguna." }))),
-      // El que ya está en «Te toca» no repite su botón.
-      p.marcar && o.marcar ? el("div", { className: "avance-botones" }, p.toca?.marcar ? "" : botonMarcar(o, p.numero, `av-hecho-${p.numero}`, ""),
-        o.aMano && o.ayuda ? el("button", { type: "button", id: `av-ayuda-${p.numero}`, className: "avance-boton", textContent: "Pedir ayuda a una sesión", disabled: o.ocupado, onclick: () => o.ayuda(p.numero) }) : "") : ""))), p.texto);
+  return o.nuevo(li, p.texto);
 }
 
 const ir = (e, n) => {
-  const li = e.currentTarget.closest(".plan-avance").querySelectorAll(".avance-paso")[n - 1], d = li.querySelector("details");
+  const li = e.currentTarget.closest(".plan-avance").querySelectorAll(".avance-paso")[n - 1], d = li?.querySelector("details");
+  if (!li) return;
   if (d) d.open = true;
   li.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   li.querySelector(".avance-cabeza").focus({ preventScroll: true });
 };
-const tira = (pasos) => el("div", { className: "avance-tira", role: "group", ariaLabel: "Ir a un paso" }, ...pasos.map((p) => el("button", { type: "button", id: `av-ir-${p.numero}`, className: `b-${p.estado}`,
-  ariaLabel: `Paso ${p.numero}, ${p.texto}: ${ESTADOS_PASO[p.estado]}`, onclick: (e) => ir(e, p.numero) }, dibujo(p.estado), el("span", { textContent: p.numero }))));
 const pasos = (o, a, abre) => [el("h4", { className: "plan-oculto", textContent: "Los pasos" }), el("ol", { className: "avance-pasos" }, ...a.pasos.map((p) => paso(o, p, abre)))];
 
+function teToca(o, a) {
+  const principal = a.teToca.findIndex((t) => t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "unir" ? !o.ocupado && !!o.unir : true);
+  return el("section", { className: "avance-toca", ariaLabel: "Te toca" }, el("h4", { textContent: "Te toca" }),
+    el("ul", {}, ...a.teToca.map((t, i) => el("li", {},
+      el("div", {}, el("button", { type: "button", id: `av-toca-t${t.paso}`, className: "avance-todo", textContent: tituloDe(t), onclick: (e) => ir(e, t.paso) }),
+        el("p", { textContent: t.tipo === "reintentar" ? a.pasos[t.paso - 1].motivo || t.por : t.por })),
+      accion(o, t, `av-toca-${t.paso}`, i === principal)))));
+}
+
 // a: preparacionDe(…), o avanceDe(…) más aprobado, falla y sinGitHub.
-// o: { nombre, ocupado, abiertos, alChat, enviar, reintentar, unir, nuevo } (nuevo: marca el paso que acaba de cambiar)
+// o: { nombre, ocupado, abiertos, alChat, enviar, reintentar, unir, comenzar, lanzar, cambiar, marcar, ayuda, verSesion, nuevo }
 export function dibujarAvance(a, o) {
-  o = { ...o, aMano: a.aMano };
+  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado };
   const avisar = (texto) => (texto ? el("p", { className: "avance-aviso", role: "status", textContent: texto }) : "");
-  if (!a.aprobado) return el("div", { className: "plan-avance" }, avisar(a.falla && "No pude leer los encargos de este plan: puede que algún paso ya haya partido."), tira(a.pasos), ...pasos(o, a));
-  const n = a.teToca.length, abre = urgente(a.pasos);
-  const principal = a.teToca.findIndex((t) => t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "unir" ? !o.ocupado && !!o.unir : t.tipo === "pedir" && !o.ocupado);
+  if (!a.aprobado) return el("div", { className: "plan-avance" }, avisar(a.falla && "No pude leer los encargos de este plan: puede que algún paso ya haya partido."), ...pasos(o, a));
   const aviso = [a.falla && "No pude leer los encargos de este plan.", a.sinGitHub && "No pude consultar GitHub: algunos datos quedan sin comprobar o pueden estar atrasados."].filter(Boolean).join(" ");
-  const va = el("section", { className: "avance-va-todo", ariaLabel: "Cómo va" },
-    el("h4", { textContent: a.anotado ? a.titulo : "Sin avance anotado todavía" }),
-    el("p", { textContent: a.anotado ? a.resumen : "Aparece aquí cuando un paso se encargue o se anote en la nota del plan." }),
-    avisar(aviso));
-  const teToca = a.comenzar ? null : el("section", { className: `avance-toca${n ? "" : " nada"}`, ariaLabel: "Te toca" },
-    el("h4", {}, dibujo(n ? "toca" : "listo"), n ? `Te toca (${n})` : "Te toca: nada"),
-    n ? el("ul", {}, ...a.teToca.map((t, i) => pendiente(o, t, i === principal))) : "");
   // paso 319: en espera, el paso que sigue y su botón. El toque arma la propuesta en el chat; se manda con tu «sí» en esa tarjeta.
   const c = a.comenzar && el("section", { className: "avance-toca avance-comenzar", ariaLabel: "Lo que sigue" },
-    el("h4", {}, dibujo("hacer"), `Sigue el paso ${a.comenzar.numero}`), el("p", { textContent: a.comenzar.texto }),
-    a.comenzar.hitos.length ? el("p", { textContent: `Termina con: ${a.comenzar.hitos.map((h) => h.texto).join("; ")}.` }) : "",
-    el("p", { textContent: "Martita te muestra qué va a hacer y con qué modelo. No parte hasta que digas «sí»." }),
-    el("button", { type: "button", id: "av-comenzar", className: "avance-boton principal", disabled: o.ocupado || !o.comenzar, textContent: `${a.comenzar.seguir ? "Seguir" : "Comenzar"} el paso ${a.comenzar.numero}`,
-      onclick: (e) => { e.currentTarget.disabled = true; o.comenzar(a.comenzar.numero); } }));
-  const [primero, ...demas] = a.corriendo;
-  const sigue = el("section", { className: "avance-sigue", ariaLabel: "Los pasos y qué corre ahora" },
-    tira(a.pasos),
-    a.aMano && !primero ? "" : el("div", { className: "avance-ahora" }, dibujo("curso"), el("div", {},
-      el("p", {}, el("b", { textContent: "Ahora: " }), !primero ? "nadie está trabajando." : a.corriendo.length === 1 ? "una sesión trabajando." : `${a.corriendo.length} sesiones trabajando.`),
-      ...[primero, ...demas].filter(Boolean).map(({ pasos, e }) => {
-        const sub = e.subs?.find((s) => s.nombreEstado === "Trabajando");
-        return el("p", { className: "plan-vacio", textContent: `${pasos.length > 1 ? `Pasos ${pasos.join(", ")}` : pasos.length ? `Paso ${pasos[0]}` : "Sin paso"}: ${tituloDeEncargo(e)}${sub ? ` (${sub.nombre})` : ""}` });
-      }))));
+    el("h4", { textContent: `Sigue el paso ${a.comenzar.numero}` }), el("ul", {}, el("li", {},
+      el("div", {}, el("b", { textContent: a.comenzar.texto }), el("p", { textContent: "Martita te muestra qué va a hacer y con qué modelo. No parte hasta que digas «sí»." })),
+      unaVez(`${a.comenzar.seguir ? "Seguir" : "Comenzar"} el paso ${a.comenzar.numero}`, () => o.comenzar(a.comenzar.numero), { id: "av-comenzar", className: "principal", disabled: o.ocupado || !o.comenzar }))));
   return el("div", { className: "plan-avance" },
-    el("div", { className: "avance-vistazo" }, va, c || teToca, sigue),
-    ...pasos(o, a, abre),
+    avisar(aviso),
+    c || (a.teToca.length ? teToca(o, a) : ""),
+    ...pasos(o, a, urgente(a.pasos)),
     a.sueltos.length ? el("section", {}, el("h4", { textContent: "Del plan, sin paso" }), el("ul", { className: "avance-sesiones" }, ...a.sueltos.map((e) => tarjeta(o, e, 0)))) : "");
 }
 
-// Paso 328: un solo paso, abierto y con lo que te toca arriba (gestor.js: la forma «Sesión» y la bandeja).
-export function dibujarPaso(a, numero, o) {
-  o = { ...o, aMano: a.aMano };
+// Paso 328: el detalle de un paso, a la derecha (la forma «Sesión»).
+export function dibujarDetalle(a, numero, o) {
+  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado };
   const p = a.pasos[numero - 1];
   if (!p) return el("p", { className: "plan-vacio", textContent: "Ese paso ya no está en el plan." });
-  return el("div", { className: "plan-avance" },
-    p.toca ? el("section", { className: "avance-toca", ariaLabel: "Te toca" }, el("h4", {}, dibujo("toca"), "Te toca"), el("ul", {}, pendiente(o, p.toca, true))) : "",
-    a.comenzar?.numero === numero ? el("button", { type: "button", className: "avance-boton principal", disabled: o.ocupado || !o.comenzar,
-      textContent: `${a.comenzar.seguir ? "Seguir" : "Comenzar"} el paso ${numero}`, onclick: (e) => { e.currentTarget.disabled = true; o.comenzar(numero); } }) : "",
-    el("ol", { className: "avance-pasos" }, paso(o, p, numero)));
+  const comienza = a.comenzar?.numero === numero;
+  const hacer = comienza ? unaVez(`${a.comenzar.seguir ? "Seguir" : "Comenzar"} el paso ${numero}`, () => o.comenzar(numero), { id: "av-det-comenzar", className: "principal", disabled: o.ocupado || !o.comenzar })
+    : p.toca ? accion(o, p.toca, `av-det-${numero}`, true)
+    : p.marcar && o.marcar ? botonMarcar(o, numero, `av-det-${numero}`, "principal")
+    : !o.aMano && o.lanzar && o.aprobado && p.estado !== "listo" && !p.encargos.some((e) => e.estado === "curso" || e.estado === "espera") ? unaVez("Lanzar una sesión", () => o.lanzar(numero), { id: `av-det-${numero}`, className: "principal", disabled: o.ocupado }) : "";
+  return el("div", { className: "plan-avance avance-detalle" },
+    el("section", {}, el("p", { textContent: p.texto }), el("span", { className: `avance-estado t-${tonoDe(p)}`, textContent: palabra(p) })),
+    botones(hacer),
+    seccionDe("Termina cuando", el("p", { className: "plan-vacio", textContent: p.hitos.length ? p.hitos.map((h) => h.texto).join("; ") : o.aMano ? "Lo confirmas tú" : "PR unido y publicado" })),
+    p.requisitos.length ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(numero, r))) : "",
+    p.encargos.find((e) => e.enlace)?.enlace ? afuera(p.encargos.find((e) => e.enlace).enlace, { textContent: "Abrir en Claude" }) : "");
+}
+// Paso 328: el paso resuelto ahí mismo (la bandeja): lo mismo que se ve al abrirlo en el plan.
+export function dibujarDentro(a, numero, o) {
+  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado };
+  const p = a.pasos[numero - 1];
+  return p ? el("div", { className: "plan-avance" }, dentro(o, p, `av-b-${numero}`)) : el("p", { className: "plan-vacio", textContent: "Ese paso ya no está en el plan." });
 }
