@@ -486,7 +486,7 @@ function pintar() {
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
   if (viejo) P.alturas.set(viejo.dataset.vista, viejo.scrollTop);
-  const enfocado = viejo?.contains(document.activeElement), foco = enfocado ? document.activeElement.id : "", arriba = caja.querySelector(".plan-cabeza")?.contains(document.activeElement) ? document.activeElement.dataset.vista ?? "volver" : null;
+  const enfocado = viejo?.contains(document.activeElement), foco = enfocado ? document.activeElement.id : "", arriba = caja.querySelector(".plan-cabeza")?.contains(document.activeElement) ? document.activeElement.dataset.vista ?? (document.activeElement.matches(".gestor-ver-chat") ? "ver-chat" : "volver") : null;
   P.firma = firma;
 
   const decididas = de(plan, "decidida").length;
@@ -518,6 +518,7 @@ function pintar() {
   const antesEnfocado = foco && cuerpo.querySelector(`#${CSS.escape(foco)}`);
   if (antesEnfocado) antesEnfocado.focus({ preventScroll: true });
   else if (enfocado) cuerpo.focus({ preventScroll: true });
+  else if (arriba === "ver-chat") queueMicrotask(() => queueMicrotask(() => caja.querySelector(".gestor-ver-chat")?.focus({ preventScroll: true }))); // gestor.js lo repone al oír «plan-pintado»
   else if (arriba) cabeza.querySelector(arriba === "volver" ? ".plan-volver" : `[data-vista="${arriba}"]`)?.focus({ preventScroll: true });
   // Lo nuevo, a la vista (una vez por cambio).
   const marcaNueva = [...nuevas()].join("|");
@@ -646,22 +647,6 @@ export function abrirPlanDelGestor(id, paso = null) {
   P.firma = "";
   pintar();
   return true;
-}
-// El avance de un plan cualquiera: el del que está abierto, con todo lo leído; el de otro, con lo de la lista.
-export function avanceDelPlan(id) {
-  const p = P.lista?.find((x) => x.id === id);
-  if (P.plan?.nota?.id === id && leido().plan.pasos.length) {
-    const a = pasosActuales();
-    if (a?.aprobado) return a;
-  }
-  return p ? avanceDe({ planId: id, pasos: p.pasos, contenido: p.contenido, encargos: datosDelGestor().encargos, prs: P.prsLista }) : null;
-}
-export function opcionesDeAvance(id) {
-  const p = P.lista?.find((x) => x.id === id);
-  return { verSesion, nombre: nombreDe(p?.titulo), ocupado: P.ocupado, abiertos: P.abiertos, alChat, reintentar: P.reintentar, unir: P.unir && unirPr,
-    marcar: (n) => marcar(id, n, p?.pasos[n - 1]), ayuda: P.enviar && p && ((n) => pedirAyuda(n, nombreDe(p.titulo))),
-    lanzar: P.enviar && p && ((n) => lanzarPaso(p, n, avanceDelPlan(id))), cambiar: P.enviar && p && ((n, como) => pedirCambio(n, nombreDe(p.titulo), como)),
-    enviar: (t) => { P.ocupado = true; P.enviar(t); alChat(); }, comenzar: P.comenzar && p && ((n) => comenzarPaso(p, n)), nuevo: (li) => li };
 }
 export const unirDesdeGestor = () => P.unir && unirPr;
 export const reintentarDesdeGestor = () => P.reintentar;

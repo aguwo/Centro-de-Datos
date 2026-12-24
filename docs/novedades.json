@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.92",
+    "fecha": "2026-12-24",
+    "titulo": "El gestor de planes, más simple",
+    "texto": "El gestor de planes queda en una sola vista: tus planes y sesiones, el plan y el chat. Sin las pestañas «Sesión» y «Bandeja» ni la barra de arriba.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.91",
     "fecha": "2026-12-24",
     "titulo": "Crear un bloque, más simple",

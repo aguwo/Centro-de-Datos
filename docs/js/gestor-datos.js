@@ -6,8 +6,6 @@ import { clave } from "./plan-datos.js";
 export const nombreDePlan = (titulo = "") => titulo.replace(/^plan \d{4}-\d{2}-\d{2}\s*:?\s*/i, "") || "El plan";
 export const claveDeSesion = (e) => e.sesion || e.id;
 const fecha = (e) => e.hasta ?? e.desde ?? "";
-const fallado = (e) => e.estado === "fallo" || e.estado === "perdido";
-const SEMANA = 7 * 24 * 3600e3;
 const ORDEN = ["espera", "fallo", "perdido", "curso", "listo"];
 
 export function sesionesDe(encargos) {
@@ -40,24 +38,11 @@ export function lugaresDe(planes, encargos) {
 }
 export const lugarDeSesion = (s, lugares) => [s.ultimo, ...s.encargos].map((e) => lugares.get(e.id)).find(Boolean) ?? null;
 
-// La bandeja «Te toca»: lo de cada plan (va: estadoDePlan de cada uno) y lo de los encargos que no son de ningún plan.
-export function bandejaDe({ planes, va, sesiones, lugares, unidos = new Set(), ahora = Date.now() }) {
-  const items = [];
-  planes.forEach((p, i) => {
-    for (const f of va[i]?.faltan ?? []) {
-      const e = !f.paso && sesiones.find((s) => s.encargos.some((x) => x.id === f.clave));
-      items.push({ clave: `${p.id}:${f.clave}`, tono: f.orden === 0 ? "fallo" : "toca", que: f.que, razon: f.razon ?? "", plan: p.id, paso: f.paso ?? null, sesion: e ? e.clave : null });
-    }
-  });
-  for (const s of sesiones) {
-    if (lugarDeSesion(s, lugares)) continue;
-    const e = s.ultimo, prs = (e.prs ?? []).filter((n) => !unidos.has(n));
-    const que = e.estado === "espera" ? "Di «sí» para empezar"
-      : fallado(e) && ["si", "pidiendo"].includes(e.reintento) && ahora - Date.parse(fecha(e)) < SEMANA ? "Decidir sobre un encargo que no pudo"
-      : e.estado === "listo" && prs.length && ahora - Date.parse(fecha(e)) < SEMANA ? `Unir el PR #${prs[0]}` : "";
-    if (que) items.push({ clave: `s:${s.clave}`, tono: fallado(e) ? "fallo" : "toca", que, razon: e.titulo ?? e.motivo ?? "", plan: null, paso: null, sesion: s.clave });
-  }
-  return items.sort((a, b) => (b.tono === "fallo") - (a.tono === "fallo"));
+// El PR que falta unir en una sesión suelta (las de un plan lo dicen en su paso). A la semana deja de avisar.
+export function prPorUnir(s, lugares, unidos = new Set(), ahora = Date.now()) {
+  const e = s.ultimo;
+  if (e.estado !== "listo" || lugarDeSesion(s, lugares) || ahora - Date.parse(fecha(e)) >= 7 * 24 * 3600e3) return null;
+  return (e.prs ?? []).find((n) => !unidos.has(n)) ?? null;
 }
 
 // Ctrl K: planes, pasos y sesiones que tienen todas las palabras, sin importar tildes.

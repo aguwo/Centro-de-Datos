@@ -16,7 +16,7 @@ const DIBUJOS = {
   busca: "M11 4.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM16 16l4 4", mas: "M12 5v14M5 12h14", lapiz: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   chat: "M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.5A7.5 7.5 0 1 1 20 12z", plan: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
   tarea: "M5 4h14v16H5zM8.5 12l2.5 2.5 4.5-5", info: "M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 11v5M12 8v.01",
-  bandeja: "M4 13l2.5-8h11L20 13v6H4zM4 13h5l1.5 2.5h3L15 13h5",
+  atras: "m14.5 6-6 6 6 6",
 };
 export function dibujo(nombre, clase = "") {
   const NS = "http://www.w3.org/2000/svg", s = document.createElementNS(NS, "svg"), p = document.createElementNS(NS, "path");
@@ -120,7 +120,7 @@ function requisito(paso, r) {
 
 // Lo que dice un paso o una sesión, con las palabras del gestor. «falta» es «Por hacer» hasta que alguien lo empieza.
 const palabra = (p) => (p.estado === "curso" ? "Trabajando" : p.estado === "falta" && !p.encargos.length && !p.dicho ? ESTADOS_PASO.hacer : ESTADOS_PASO[p.estado]);
-export const estadoDePasoDicho = palabra;
+
 const tonoDe = (p) => (p.estado === "falta" && !p.encargos.length && !p.dicho ? "hacer" : p.estado);
 const bola = (p) => el("span", { className: "avance-bola", ariaHidden: "true" }, ["listo", "fallo"].includes(p.estado) ? dibujo(p.estado) : String(p.numero));
 const boton = (textContent, onclick, extra = {}) => el("button", { type: "button", textContent, onclick, ...extra, className: `avance-boton${extra.className ? ` ${extra.className}` : ""}` });
@@ -244,30 +244,4 @@ export function dibujarAvance(a, o) {
     c || (a.teToca.length ? teToca(o, a) : ""),
     ...pasos(o, a, urgente(a.pasos)),
     a.sueltos.length ? el("section", {}, el("h4", { textContent: "Del plan, sin paso" }), el("ul", { className: "avance-sesiones" }, ...a.sueltos.map((e) => tarjeta(o, e, 0)))) : "");
-}
-
-// Paso 328: el detalle de un paso, a la derecha (la forma «Sesión»).
-export function dibujarDetalle(a, numero, o) {
-  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado, puedeLanzar: (n) => porLanzar(a, n) };
-  const p = a.pasos[numero - 1];
-  if (!p) return el("p", { className: "plan-vacio", textContent: "Ese paso ya no está en el plan." });
-  const comienza = a.comenzar?.numero === numero;
-  const hacer = comienza ? unaVez(`${a.comenzar.seguir ? "Seguir" : "Comenzar"} el paso ${numero}`, () => o.comenzar(numero), { id: "av-det-comenzar", className: "principal", disabled: o.ocupado || !o.comenzar })
-    : p.toca ? accion(o, p.toca, `av-det-${numero}`, true)
-    : p.marcar && o.marcar ? botonMarcar(o, numero, `av-det-${numero}`, "principal")
-    : o.lanzar && porLanzar(a, numero) ? unaVez("Lanzar una sesión", () => o.lanzar(numero), { id: `av-det-${numero}`, className: "principal", disabled: o.ocupado }) : "";
-  return el("div", { className: "plan-avance avance-detalle" },
-    el("section", {}, el("p", { textContent: p.texto }), el("span", { className: `avance-estado t-${tonoDe(p)}`, textContent: palabra(p) })),
-    // Lo que marcas tú y la ayuda van además de lo que te toca, como al abrir el paso.
-    botones(hacer, p.marcar && o.marcar && p.toca && !p.toca.marcar && !comienza ? botonMarcar(o, numero, `av-det-hecho-${numero}`, "") : "",
-      o.aMano && o.ayuda && p.estado !== "listo" ? boton("Pedir ayuda a una sesión", () => o.ayuda(numero), { id: `av-det-ayuda-${numero}`, disabled: o.ocupado }) : ""),
-    seccionDe("Termina cuando", el("p", { className: "plan-vacio", textContent: p.hitos.length ? p.hitos.map((h) => h.texto).join("; ") : o.aMano ? "Lo confirmas tú" : "PR unido y publicado" })),
-    p.requisitos.length ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(numero, r))) : "",
-    p.encargos.find((e) => e.enlace)?.enlace ? afuera(p.encargos.find((e) => e.enlace).enlace, { textContent: "Abrir en Claude" }) : "");
-}
-// Paso 328: el paso resuelto ahí mismo (la bandeja): lo mismo que se ve al abrirlo en el plan.
-export function dibujarDentro(a, numero, o) {
-  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado, puedeLanzar: (n) => porLanzar(a, n) };
-  const p = a.pasos[numero - 1];
-  return p ? el("div", { className: "plan-avance" }, dentro(o, p, `av-b-${numero}`)) : el("p", { className: "plan-vacio", textContent: "Ese paso ya no está en el plan." });
 }
