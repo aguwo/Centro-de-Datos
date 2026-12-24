@@ -109,7 +109,7 @@ export async function abrirBloque(id) {
         el("small", { textContent: "Los demás ven su código y su nombre, no tus datos. Cada uno decide si lo enciende." })) : "",
       mio && !b.archivado ? archivosDelBloque(b) : "",
       el("details", { className: "codigo-bloque" }, el("summary", { textContent: "Ver su código" }), el("pre", { tabIndex: 0, textContent: v.codigo }),
-        el("small", { textContent: mio ? "Para cambiarlo, pídeselo a tu IA." : "Solo su dueño lo puede cambiar." })));
+        el("small", { textContent: mio ? "Para cambiarlo: clic derecho en el bloque (o deja el dedo apretado) y «Pedir un cambio»." : "Solo su dueño lo puede cambiar." })));
   }
   const alCambiar = () => { borrador = null; dibujar(); };
   document.addEventListener("bloques", alCambiar);

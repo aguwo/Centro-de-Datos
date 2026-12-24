@@ -8,6 +8,9 @@
 //   guardado   autor agustin, estado listo · datos.boceto { guardado: { id, version, de } }: al aprobar ya se guardó el bloque
 //              («de»: la respuesta cuyo código tiene), por si falta encenderlo o ponerlo: así no se crea otro
 //   cierre     autor agustin, estado listo · datos.boceto { fin: "aprobado" | "descartado" }
+// Paso 338, «Pedir un cambio» en un bloque puesto: la conversación parte con la fila «base» (autor martita, datos.boceto
+// { base: true, bloque: { id, version }, ...el bloque como está }) y el primer pedido va «sobre» ella. Así Martita cambia
+// ese código en vez de programar otro. La base no es una versión: no se ve como boceto ni se puede aprobar.
 // El pedido nace «procesando» y sin «tomado»: el chat de Martita no lo toma, lo atiende aparte (bocetos.mjs del cerebro).
 export const PREFIJO = "bloque:", CANCELADO = "cancelado", SIN_TOMAR = 40_000, DEMASIADO = 5 * 60_000;
 export const claveDe = (pagina) => pagina?.fija ?? pagina?.carpeta;
@@ -20,7 +23,7 @@ export function bocetosAbiertos(filas) {
     const clave = conversacion.split(":")[1], pedidos = fs.filter((f) => f.autor === "agustin" && !f.fin && !f.guardado);
     if (!pedidos.length) continue;
     if (fs.some((f) => f.fin)) { abiertos.delete(clave); continue; }
-    abiertos.set(clave, { conversacion, clave, pedidos, ultimo: pedidos.at(-1), versiones: fs.filter((f) => f.autor === "martita" && f.nombre), guardado: fs.findLast((f) => f.guardado)?.guardado ?? null });
+    abiertos.set(clave, { conversacion, clave, pedidos, ultimo: pedidos.at(-1), bloque: fs.find((f) => f.bloque)?.bloque ?? null, base: fs.find((f) => f.base)?.id ?? fs.find((f) => f.de)?.de ?? null, versiones: fs.filter((f) => f.autor === "martita" && f.nombre && !f.base), guardado: fs.findLast((f) => f.guardado)?.guardado ?? null });
   }
   return abiertos;
 }

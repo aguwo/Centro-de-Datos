@@ -22,6 +22,15 @@ test("cerrado el último, no revive uno anterior", () => {
   const m = bocetosAbiertos([fila("bloque:hoy:1"), fila("bloque:hoy:2"), fila("bloque:hoy:2", { fin: "aprobado" })]);
   assert.equal(m.size, 0);
 });
+test("un cambio a un bloque puesto: la base no es una versión", () => {
+  const base = fila("bloque:hoy:1", { autor: "martita", nombre: "T", base: true, bloque: { id: "b1", version: 3 } }), p = fila("bloque:hoy:1", { estado: "procesando", sobre: base.id });
+  const b = bocetosAbiertos([p, base]).get("hoy");
+  assert.deepEqual([b.bloque, b.base, b.versiones, b.pedidos], [{ id: "b1", version: 3 }, base.id, [], [p]]);
+  assert.equal(trabajando(b), true);
+  assert.equal(bocetosAbiertos([base]).size, 0);
+  const solo = fila("bloque:hoy:9", { bloque: { id: "b1", version: 3 }, de: "f0" });
+  assert.deepEqual([bocetosAbiertos([solo]).get("hoy").bloque.id, bocetosAbiertos([solo]).get("hoy").base], ["b1", "f0"]); // la base quedó fuera de lo leído
+});
 test("sin que Martita lo tome en 40 s, se dice", () => {
   const [b] = bocetosAbiertos([fila("bloque:hoy:1", { estado: "procesando", creado: "2026-12-23T10:00:00Z" })]).values(), t = Date.parse("2026-12-23T10:00:00Z");
   assert.equal(sinTomar(b, t + 30_000), false);

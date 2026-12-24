@@ -387,7 +387,7 @@ export function paginaCarpeta(v, ctx) {
     // Paso 306: un bloque programado. Editando se detiene (al moverlo, su caja se recargaría) y muestra solo su nombre.
     function programadoDe(s, i) {
       const t = tarjetas.get(s.programado) ?? tarjetas.set(s.programado, tarjetaProgramada(s.programado, n.id)).get(s.programado);
-      t.actualizar({ carpeta: n.id, editando: enEdicion, editar: { texto: "Editar página", hacer: empezar } });
+      t.actualizar({ carpeta: n.id, editando: enEdicion, editar: { texto: "Editar página", hacer: empezar }, cambiar: () => crear.cambiar(s.programado) });
       return ponerTarjeta(t, s, i, { clave: clave(s), editando: enEdicion, quitar: () => quitar(i) });
     }
 
