@@ -120,6 +120,7 @@ function enviar(v) {
   const texto = v.texto.value;
   // Con una pregunta a la vista, lo escrito es tu respuesta (a cada una, si son varias).
   if (v.fila?.pregunta && v.adj.hay()) return avisar("Los archivos no van en una respuesta: contesta primero y mándalos después.");
+  if (v.fila?.pregunta && v.comentario) return avisar("Contesta primero la pregunta; el comentario se manda después.");
   if (v.fila?.pregunta) return mandar(v, "responder", { respuestas: texto.trim() ? v.fila.pregunta.preguntas.map(() => texto.trim()) : [] }, true);
   if (v.adj.subiendo()) return avisar("Espera a que termine de subir el archivo.");
   const adjuntos = v.adj.ids();
