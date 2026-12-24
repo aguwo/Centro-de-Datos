@@ -82,7 +82,7 @@ test("pasos que son tareas: el texto va a la tarea, sus encargos no cambian de p
 test("no se toca un paso con un encargo en marcha ni un plan que cambió", () => {
   const encargos = [{ id: E, estado: "curso", sesion: "a.b", desde: "2026-12-24T01:00:00Z", plan: { id: P, paso: 3, texto: "Tercero" } }];
   assert.match(guardar(nota, (p) => p.pop(), { encargos }).error, /en marcha/);
-  assert.ok(guardar(nota, (p) => p.reverse(), { encargos }).nota, "moverlo sí se puede");
+  assert.match(guardar(nota, (p) => p.reverse(), { encargos }).error, /en marcha/, "tampoco moverlo");
   const borrador = borradorDe(nota, new Map());
   assert.match(guardarPasos({ planId: P, nota: nota.replace("2. Segundo", "2. Otro"), tareas: new Map(), borrador }).error, /cambió/);
 });
@@ -106,4 +106,12 @@ test("cada paso dice a cuál espera: al anterior sin terminar", () => {
   const a = avanceDe({ planId: P, pasos: ["Uno", "Dos", "Tres"], contenido: texto, encargos: [] });
   assert.deepEqual(a.pasos.map((p) => p.espera), [null, null, 2]);
   assert.equal(a.pasos[1].marcar, false, "sin hito a mano, lo cierra Martita");
+});
+
+test("guardar no borra lo escrito bajo «Pasos» ni reabre un paso terminado", () => {
+  const texto = "## Pasos\n1. Uno\n   - detalle de uno\n2. Dos\n\nUna aclaración.\n\n## Avance\n- Paso 1: Uno | estado: terminado";
+  const encargos = [{ id: E, estado: "fallo", sesion: "a.b", hasta: "2026-12-24T01:00:00Z", plan: { id: P, paso: 1, texto: "Uno" } }];
+  const r = guardar(texto, (p) => p.reverse(), { encargos });
+  assert.ok(r.nota.includes("1. Dos\n2. Uno\n   - detalle de uno\n\nUna aclaración."), r.nota);
+  assert.ok(!r.nota.includes(E));
 });

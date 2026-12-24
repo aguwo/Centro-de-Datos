@@ -3,9 +3,9 @@
 // entremedio (actualizado_en). Nada se borra: un paso quitado se archiva.
 import { db, datos } from "./base.js";
 import { tareasDe, componer } from "./plan-tareas.js";
-import { borradorDe, guardarPasos, marcarEnNota } from "./plan-editar.js";
+import { borradorDe, guardarPasos, marcarEnNota, limpiarPaso } from "./plan-editar.js";
 import { sinSesiones } from "./avance-datos.js";
-import { leerPlan } from "./plan-datos.js";
+import { leerPlan, clave } from "./plan-datos.js";
 
 const CAMBIO = "cambió mientras tanto; inténtalo de nuevo";
 const fallo = (error) => { if (error) throw new Error(error.message); };
@@ -34,20 +34,29 @@ export async function guardarBorrador(planId, borrador, encargos) {
   const aMano = sinSesiones({ planId, pasos: leerPlan(compuesta).pasos, contenido: compuesta, encargos });
   const r = guardarPasos({ planId, nota: nota.contenido, tareas, borrador, encargos, aMano });
   if (r.error) throw new Error(r.error);
-  for (const { id, ...cambio } of r.tareas) await cambiar(tareas.get(id), cambio, "Una tarea");
-  if (r.nota !== nota.contenido) await cambiar(nota, { contenido: r.nota }, "El plan");
-  // El paso quitado sale también de su proyecto, salvo que sea paso de otro plan. Al archivo, de donde se puede sacar.
-  for (const id of r.quitadas) {
-    const { data, error } = await db.from("conexiones").select("destino_id").eq("origen_id", id).eq("relacion", "paso_de").neq("destino_id", planId).is("valido_hasta", null);
-    fallo(error);
-    if (!data.length) await cambiar(tareas.get(id), { archivado: true }, "Una tarea");
+  let escritas = 0;
+  try {
+    for (const { id, ...cambio } of r.tareas) { await cambiar(tareas.get(id), cambio, "Una tarea"); escritas++; }
+    if (r.nota !== nota.contenido) await cambiar(nota, { contenido: r.nota }, "El plan");
+  } catch (e) {
+    if (escritas) e.message = `${e.message}. Parte quedó guardada en las tareas: toca «Listo» de nuevo para terminar.`;
+    throw e;
   }
+  // El paso quitado sale también de su proyecto, salvo que sea paso de otro plan. Al archivo, de donde se puede sacar.
+  // El plan ya quedó guardado: si esto falla no hay nada que repetir, solo se avisa.
+  try {
+    for (const id of r.quitadas) {
+      const { data, error } = await db.from("conexiones").select("destino_id").eq("origen_id", id).eq("relacion", "paso_de").neq("destino_id", planId).is("valido_hasta", null);
+      fallo(error);
+      if (!data.length) await cambiar(tareas.get(id), { archivado: true }, "Una tarea");
+    }
+  } catch { return "La tarea del paso quitado no se pudo archivar: archívala en su proyecto."; }
 }
 
-// Marca hecho el paso n. Devuelve cómo deshacerlo.
-export async function marcarHecho(planId, n) {
+// Marca hecho el paso n, si sigue siendo el que viste. Devuelve cómo deshacerlo.
+export async function marcarHecho(planId, n, visto) {
   const { nota, tareas } = await leerParaEditar(planId), paso = borradorDe(nota.contenido, tareas).base[n - 1];
-  if (!paso) throw new Error("Ese paso ya no está en el plan.");
+  if (!paso || clave(paso.texto) !== clave(limpiarPaso(visto))) throw new Error("El plan cambió: míralo de nuevo antes de marcarlo.");
   const antes = paso.id ? tareas.get(paso.id) : nota;
   const cambio = paso.id ? { estado: "Hecho" } : { contenido: marcarEnNota(nota.contenido, n, paso.texto) };
   const quedo = await cambiar(antes, cambio, "El paso");

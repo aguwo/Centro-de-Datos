@@ -7,7 +7,7 @@ import { clave } from "./plan-datos.js";
 import { leerAvance, pasoDe, repartir } from "./avance-datos.js";
 
 export const HITO_A_MANO = "lo confirmas tú";
-const MAX = 500;
+const MAX = 1000; // lo que admite el cerebro
 const TITULO = /^\s{0,3}#{1,6}\s+(.*)$/;
 const VINETA = /^\s*[-*•]\s+/;
 const ID = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/g;
@@ -22,7 +22,9 @@ function pasosDeNota(nota, tareas) {
     // Un paso escrito puede seguir en el renglón de abajo, con sangría.
     let texto = x.texto, hasta = x.i + 1;
     while (!x.id && hasta < r.length && /^\s+\S/.test(r[hasta]) && !VINETA.test(r[hasta])) texto += ` ${r[hasta++].trim()}`;
-    van.push({ id: x.id, texto: x.id ? limpiarPaso(tareas.get(x.id).titulo) : limpiarPaso(texto) });
+    let fin = hasta;
+    while (fin < r.length && /^\s+\S/.test(r[fin])) fin++;
+    van.push({ id: x.id, texto: x.id ? limpiarPaso(tareas.get(x.id).titulo) : limpiarPaso(texto), extra: r.slice(hasta, fin) });
   }
   return { van, fuera: fuera.filter((id) => !vistos.has(id)) };
 }
@@ -91,11 +93,16 @@ export function guardarPasos({ planId, nota, tareas, borrador, encargos = [], aM
   const antes = van.map((x) => x.texto);
   const { porPaso } = repartir(planId, antes, leerAvance(componerAvance(nota, van, tareas)), encargos);
   const vivo = (i) => porPaso[i].some((e) => e.estado === "curso" || e.estado === "espera");
-  const tocado = base.findIndex((_, i) => vivo(i) && (nuevo[i] === null || cambio.has(i)));
-  if (tocado >= 0) return { error: `El paso ${tocado + 1} tiene un encargo en marcha: no se puede quitar ni cambiar su texto todavía.` };
+  // Tampoco se mueve: el cerebro reconoce el paso en curso por su número.
+  const tocado = base.findIndex((_, i) => vivo(i) && (nuevo[i] !== i || cambio.has(i)));
+  if (tocado >= 0) return { error: `El paso ${tocado + 1} tiene un encargo en marcha: no se puede mover, quitar ni cambiar todavía.` };
 
   // Los encargos de cada paso que se mueve o cambia, del más viejo al más nuevo.
-  const sujetar = base.map((_, i) => (nuevo[i] !== null && (nuevo[i] !== i || cambio.has(i)) ? porPaso[i].filter((e) => e.estado !== "espera").map((e) => e.id).reverse() : []));
+  // En un paso ya terminado no se nombran los que no pudieron: el cerebro creería que es lo último y lo reabriría.
+  const avance = leerAvance(componerAvance(nota, van, tareas));
+  const terminado = (i) => avance.filter((f) => f.estado && pasoDe(antes, f) === i).at(-1)?.estado === "terminado";
+  const sujetar = base.map((_, i) => (nuevo[i] !== null && (nuevo[i] !== i || cambio.has(i))
+    ? porPaso[i].filter((e) => e.estado !== "espera" && !(terminado(i) && (e.estado === "fallo" || e.estado === "perdido"))).map((e) => e.id).reverse() : []));
   const deTareas = [];
   van.forEach((x, i) => {
     if (!x.id) return;
@@ -109,13 +116,18 @@ export function guardarPasos({ planId, nota, tareas, borrador, encargos = [], aM
   let r = String(nota ?? "").split("\n");
   // Los pasos escritos, en su lugar de siempre.
   const linea = (x) => (x.de !== null && base[x.de].id ? `tarea ${base[x.de].id}` : x.texto);
-  const lista = [...pasos.map(linea), ...fuera.map((id) => `tarea ${id}`)].map((t, i) => `${i + 1}. ${t}`);
+  const lista = [...pasos.map((x) => [linea(x), ...(x.de !== null ? van[x.de].extra : [])]), ...fuera.map((id) => [`tarea ${id}`])]
+    .flatMap(([t, ...extra], i) => [`${i + 1}. ${t}`, ...extra]);
   const s = seccion(r, /^pasos\b/);
   if (!s) r = [...String(nota ?? "").trimEnd().split("\n"), "", "## Pasos", ...lista];
   else {
     const dentro = r.slice(s.desde + 1, s.hasta), primero = dentro.findIndex((l) => /^(?:\d+[.)]|[-*•])\s+/.test(l));
     const otros = primero < 0 ? dentro.filter((l) => l.trim()) : dentro.slice(0, primero).filter((l) => l.trim());
-    r.splice(s.desde + 1, s.hasta - s.desde - 1, ...otros, ...lista, ...(s.hasta < r.length ? [""] : []));
+    // Lo que escribiste después de la lista (un párrafo, una aclaración) se queda ahí.
+    let cola = dentro.length;
+    for (let k = Math.max(primero, 0); primero >= 0 && k < dentro.length; k++) if (dentro[k].trim() && !/^\s|^(?:\d+[.)]|[-*•])\s+/.test(dentro[k])) { cola = k; break; }
+    const despues = dentro.slice(cola).filter((l) => !/^(?:\d+[.)]|[-*•])\s+|^\s/.test(l) && l.trim());
+    r.splice(s.desde + 1, s.hasta - s.desde - 1, ...otros, ...lista, ...(despues.length ? ["", ...despues] : []), ...(s.hasta < r.length ? [""] : []));
   }
   r = renumerar(r, nuevo, { antes, cambio });
 

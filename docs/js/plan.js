@@ -305,7 +305,7 @@ const VER = {
     return dibujarAvance(avance, { verSesion, nombre, ocupado: P.ocupado, abiertos: P.abiertos, alChat, enviar: (t) => { P.ocupado = true; P.enviar(t); }, reintentar: P.reintentar,
       unir: P.unir && unirPr,
       comenzar: P.comenzar && ((n) => comenzarPaso(P.plan.nota, n)),
-      marcar: (n) => marcar(P.plan.nota.id, n), ayuda: P.enviar && ((n) => pedirAyuda(n, nombre)),
+      marcar: (n) => marcar(P.plan.nota.id, n, plan.pasos[n - 1]), ayuda: P.enviar && ((n) => pedirAyuda(n, nombre)),
       nuevo: (li, texto) => conNuevo(li, `paso ${clave(texto)}`) });
   },
   foco(plan) {
@@ -382,9 +382,9 @@ async function guardar(id) {
   b.v++;
   redibujar();
   try {
-    await guardarBorrador(id, b, encargosDelPlan(id));
+    const aviso = await guardarBorrador(id, b, encargosDelPlan(id));
     P.borradores.delete(id);
-    avisar("Pasos guardados.");
+    avisar(aviso ?? "Pasos guardados.");
   } catch (e) {
     b.guardando = false;
     b.v++;
@@ -399,7 +399,7 @@ function editor(id) {
   const boton = (textContent, onclick, extra = {}) => el("button", { type: "button", textContent, onclick, disabled: b.guardando, ...extra });
   const fila = (x, i) => el("li", {},
     el("span", { className: "plan-num", textContent: i + 1, ariaHidden: "true" }),
-    el("textarea", { id: `ed-${i}`, value: x.texto, rows: 2, maxLength: 500, ariaLabel: `Paso ${i + 1}`, disabled: b.guardando, oninput: (e) => { x.texto = e.target.value; },
+    el("textarea", { id: `ed-${i}`, value: x.texto, rows: 2, maxLength: 1000, ariaLabel: `Paso ${i + 1}`, disabled: b.guardando, oninput: (e) => { x.texto = e.target.value; },
       onkeydown: (e) => { if (e.key === "Enter") e.preventDefault(); } }),
     boton("↑", () => cambiar(() => { b.pasos.splice(i - 1, 2, x, b.pasos[i - 1]); b.quitado = null; }, `ed-${i - 1}`), { ariaLabel: `Subir el paso ${i + 1}`, title: "Subir", disabled: b.guardando || !i }),
     boton("✕", () => cambiar(() => { b.pasos.splice(i, 1); b.quitado = { x, i }; }, "ed-deshacer"), { ariaLabel: `Quitar el paso ${i + 1}`, title: "Quitar" }));
@@ -411,9 +411,9 @@ function editor(id) {
       boton(b.guardando ? "Guardando…" : "Listo", () => guardar(id), { className: "avance-boton principal" }),
       boton("Cancelar", () => cambiar(() => P.borradores.delete(id)), { className: "avance-boton" })));
 }
-export async function marcar(id, n) {
+export async function marcar(id, n, texto) {
   try {
-    const deshacer = await marcarHecho(id, n);
+    const deshacer = await marcarHecho(id, n, texto);
     avisar(`Paso ${n} terminado.`, { texto: "Deshacer", hacer: async () => {
       try { await deshacer(); } catch (e) { avisarError(`No pude deshacerlo. ${e.message}`); }
       refrescarGestor();
@@ -634,7 +634,7 @@ export function avanceDelPlan(id) {
 export function opcionesDeAvance(id) {
   const p = P.lista?.find((x) => x.id === id);
   return { verSesion, nombre: nombreDe(p?.titulo), ocupado: P.ocupado, abiertos: P.abiertos, alChat, reintentar: P.reintentar, unir: P.unir && unirPr,
-    marcar: (n) => marcar(id, n), ayuda: P.enviar && p && ((n) => pedirAyuda(n, nombreDe(p.titulo))),
+    marcar: (n) => marcar(id, n, p?.pasos[n - 1]), ayuda: P.enviar && p && ((n) => pedirAyuda(n, nombreDe(p.titulo))),
     enviar: (t) => { P.ocupado = true; P.enviar(t); alChat(); }, comenzar: P.comenzar && p && ((n) => comenzarPaso(p, n)), nuevo: (li) => li };
 }
 export const unirDesdeGestor = () => P.unir && unirPr;
