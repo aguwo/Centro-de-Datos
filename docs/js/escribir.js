@@ -3,6 +3,9 @@
 // (estado-servidor/ordenes.mjs) solo a encargos ya aprobados. Sin el SQL o sin servidor, no aparece nada.
 // Todo el texto de afuera va con textContent.
 import { db, el, avisarError } from "./base.js";
+import { dibujo } from "./avance.js";
+import { icono } from "./dibujos.js";
+import { menuEn } from "./menu.js";
 import { puedeEscribir, ordenNueva, partirOrdenes } from "./escribir-datos.js";
 
 const CADA = 3000;
@@ -28,23 +31,46 @@ export function cuadroDeEscribir(sesion, alCopiar) {
 const pastilla = (texto, onclick, props = {}) => el("button", { type: "button", className: "pildora", textContent: texto, onclick, ...props });
 
 function armar(sesion) {
-  const v = { sesion, fila: null, ordenes: [], leida: false, firma: "" };
+  const v = { sesion, fila: null, ordenes: [], leida: false, firma: "", enviado: 0, detiene: null };
   v.arriba = el("div", { className: "escribir-arriba", role: "status" });
-  v.texto = el("textarea", { rows: 2, maxLength: 4000, ariaLabel: "Escríbele a la sesión" });
+  v.texto = el("textarea", { rows: 1, maxLength: 4000, ariaLabel: "Escríbele a la sesión" });
   v.texto.dataset.k = `escribir:${sesion}`; // el gestor redibuja cada minuto: así recupera el foco
   v.texto.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); enviar(v); }
   });
-  v.cuando = el("select", { ariaLabel: "Cuándo lo lee" },
-    el("option", { value: "despues", textContent: "Lo lee al terminar" }), el("option", { value: "ahora", textContent: "Lo lee ahora" }));
-  v.detener = el("button", { type: "button", textContent: "Detener", onclick: () => mandar(v, "detener") });
-  v.enviar = el("button", { type: "button", className: "principal", textContent: "Enviar", onclick: () => enviar(v) });
-  v.nodo = el("div", { className: "escribir", hidden: true }, v.arriba, v.texto,
-    el("div", { className: "escribir-botones" }, v.cuando, v.detener, v.enviar),
-    el("div", { className: "escribir-mas" },
-      pastilla("Preguntar al margen", () => (v.texto.value.trim() ? mandar(v, "margen", { texto: v.texto.value }, true) : v.texto.focus()), { title: "La responde sin desviarse. No queda en la conversación." }),
-      pastilla("Seguir en una copia", () => v.alCopiar(v.texto.value.trim()), { title: "Una sesión nueva con lo hablado aquí. Te pide el «sí» en el chat." })));
+  v.texto.addEventListener("input", () => ajustar(v));
+  v.mas = el("button", { type: "button", className: "escribir-mas", ariaLabel: "Más opciones", ariaHasPopup: "menu", title: "Más opciones", onclick: (e) => opciones(v, e) }, dibujo("puntos"));
+  v.boton = el("button", { type: "button", className: "principal enviar", onclick: () => {
+    if (!v.detiene) return enviar(v);
+    if (Date.now() - v.enviado > 1000) mandar(v, "detener"); // un doble clic en «Enviar» no detiene la sesión
+  } });
+  v.nodo = el("div", { className: "escribir", hidden: true }, v.arriba, el("div", { className: "chat-escribir" }, v.texto, v.mas, v.boton));
   return v;
+}
+
+// Paso 340: un solo botón. Con algo escrito envía; vacío, detiene a la sesión que trabaja. El campo crece con el texto.
+function ajustar(v, crecer = true) {
+  const vacio = !v.texto.value.trim(), detiene = vacio && !!v.fila?.trabajando;
+  if (crecer) {
+    v.texto.style.height = "auto";
+    const alto = v.texto.scrollHeight; // 0 si aún no está a la vista
+    v.texto.style.height = alto ? Math.min(alto, 168) + "px" : "";
+  }
+  v.boton.disabled = vacio && !detiene;
+  if (v.detiene === detiene) return;
+  v.detiene = detiene;
+  v.boton.classList.toggle("principal", !detiene); // detener va en gris: que no se confunda con enviar
+  v.boton.ariaLabel = v.boton.title = detiene ? "Detener" : "Enviar";
+  v.boton.replaceChildren(detiene ? dibujo("detener") : icono("flecha"));
+}
+function opciones(v, e) {
+  const texto = v.texto.value.trim();
+  menuEn(e, [
+    { texto: "Preguntar al margen", detalle: "Responde sin desviarse de lo que hace", hacer: () => (texto ? mandar(v, "margen", { texto }, true) : v.texto.focus()) },
+    { texto: "Seguir en una copia", detalle: "Una sesión nueva con lo hablado aquí", hacer: () => v.alCopiar(texto) },
+    v.fila?.trabajando && texto && "-",
+    v.fila?.trabajando && texto && { texto: "Detener", hacer: () => mandar(v, "detener") },
+  ], v.mas);
 }
 
 async function leer(v) {
@@ -71,14 +97,14 @@ async function mandar(v, tipo, extra = {}, vaciar = false) {
   const { error } = await db.from("conversacion_ordenes").insert(orden);
   v.mandando = false;
   if (error) return avisarError("No se pudo mandar. Intenta de nuevo.");
-  if (vaciar) v.texto.value = "";
+  if (vaciar) { v.texto.value = ""; v.enviado = Date.now(); ajustar(v); }
   await leer(v);
 }
 function enviar(v) {
   const texto = v.texto.value;
   // Con una pregunta a la vista, lo escrito es tu respuesta (a cada una, si son varias).
   if (v.fila?.pregunta) return mandar(v, "responder", { respuestas: texto.trim() ? v.fila.pregunta.preguntas.map(() => texto.trim()) : [] }, true);
-  return mandar(v, "mensaje", { texto, cuando: v.cuando.value }, true);
+  return mandar(v, "mensaje", { texto }, true);
 }
 const borrar = async (v, o, si) => {
   let q = db.from("conversacion_ordenes").delete().eq("id", o.id);
@@ -110,10 +136,9 @@ function pintar(v) {
   const si = puedeEscribir(v.fila);
   v.nodo.hidden = !si;
   if (!si) return;
-  const { trabajando, pregunta: p } = v.fila;
-  v.cuando.hidden = v.detener.hidden = !trabajando || !!p;
-  if (p) v.detener.hidden = false;
-  v.texto.placeholder = p ? "Otra respuesta" : trabajando ? "Escríbele mientras trabaja" : "Escríbele para seguir";
+  const { pregunta: p } = v.fila;
+  v.texto.placeholder = p ? "Otra respuesta…" : "Escríbele a la sesión…";
+  ajustar(v, !v.texto.style.height); // al refrescar no se mueve lo que escribes
   const partes = partirOrdenes(v.ordenes), firma = JSON.stringify([p, partes]);
   if (v.firma === firma) return;
   v.firma = firma;

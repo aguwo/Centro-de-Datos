@@ -23,6 +23,7 @@ const DIBUJOS = {
   tarea: "M5 4h14v16H5zM8.5 12l2.5 2.5 4.5-5", info: "M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zM12 11v5M12 8v.01",
   atras: "m14.5 6-6 6 6 6",
   sigue: "M8 5.5 18 12 8 18.5z", prep: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", panel: "M6 5h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM15 5v14", voz: "M4 9.5v5h3.5L12 19V5L7.500 9.5zM15.500 9a4 4 0 0 1 0 6",
+  puntos: "M5.5 12h.01M12 12h.01M18.5 12h.01", detener: "M8 8h8v8H8z",
   dos: "M6.5 5h11a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3zM12 5v14",
 };
 export function dibujo(nombre, clase = "") {
