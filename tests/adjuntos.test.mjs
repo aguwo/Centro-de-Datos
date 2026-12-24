@@ -41,6 +41,7 @@ test("lo incrustado en base64 no se toca y un archivo que falla no frena a los d
   const incrustado = `<img src="data:image/png;base64,${"aB3".repeat(60)}">`;
   assert.equal(taparSalvoIncrustado(incrustado, []), incrustado);
   assert.ok(Buffer.byteLength(nombreLimpio(`${"あ".repeat(120)}.png`)) <= 160 && nombreLimpio(" ..") === "_");
+  assert.ok(nombreLimpio(`${"a".repeat(200)}.png`).length === 120);
   const m = await montar(), dir = join(m.carpeta, "dejados/web.prueba");
   await mkdir(dir, { recursive: true });
   await viejo(join(dir, "a.md"), "uno");

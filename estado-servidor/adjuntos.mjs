@@ -19,7 +19,7 @@ const DE_TEXTO = [".html", ".md", ".txt", ".json", ".csv", ".svg", ".js", ".css"
 export function nombreLimpio(n) {
   let t = String(n ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029/\\]+/g, "_").trim().replace(/^\.+/, "_");
   const ext = extname(t).slice(0, 12);
-  let base = [...t.slice(0, t.length - ext.length)].slice(-120);
+  let base = [...t.slice(0, t.length - ext.length)].slice(-(120 - ext.length));
   while (Buffer.byteLength(base.join("") + ext) > 160) base.shift();
   return base.join("") + ext || "archivo";
 }

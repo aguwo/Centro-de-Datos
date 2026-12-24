@@ -86,8 +86,8 @@ export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones
   // Una falla pasajera (la red) se reintenta en la vuelta siguiente, hasta 10 minutos.
   const conArchivos = async (o) => {
     try {
-      await utimes(join(carpeta, ".web"), new Date(), new Date()).catch(() => {}); // bajar demora: la web sigue ahí
-      return { adjuntos: await archivosDeOrden({ pedir, bajar, usuario, ids: o.datos?.adjuntos, orden: o.id, carpeta }) };
+      const bajando = async (ruta) => { await utimes(join(carpeta, ".web"), new Date(), new Date()).catch(() => {}); return bajar(ruta); };
+      return { adjuntos: await archivosDeOrden({ pedir, bajar: bajando, usuario, ids: o.datos?.adjuntos, orden: o.id, carpeta }) };
     } catch (e) {
       if (e.definitivo || ahora - Date.parse(o.creado) > 10 * 60_000) { await fallo(o, `No pude bajar los archivos: ${String(e.message).slice(0, 200)}`); o.estado = "fallo"; }
       return null;
