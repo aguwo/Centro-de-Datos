@@ -282,7 +282,8 @@ export function bloqueArchivos(zona) {
   recibeArchivos(zona, agregar, () => !nodo.hidden);
   // Las teclas de aquí no son de la carpeta (Supr archivaría el nodo elegido, Ctrl+V pegaría nodos).
   nodo.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Escape") elegir(null); };
-  nodo.onpaste = (e) => { const a = [...(e.clipboardData?.files ?? [])]; if (a.length && !e.target.closest("input")) { e.preventDefault(); agregar(a); } };
+  // Pegar, con la carpeta activa (no en un campo, que es para escribir).
+  zona.addEventListener("paste", (e) => { const a = [...(e.clipboardData?.files ?? [])]; if (a.length && !nodo.hidden && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); agregar(a); } });
   ficha.onkeydown = nodo.onkeydown;
   // Al irse a otro apartado o página, la ficha no se queda encima.
   const fuera = new AbortController();

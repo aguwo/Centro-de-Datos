@@ -287,6 +287,8 @@ export function carpetaAbierta(v, ctx) {
   v.onkeydown = (e) => {
     if (e.target.closest("input, textarea, select, [contenteditable]")) return;
     const tecla = (e.altKey ? "Alt+" : "") + (e.ctrlKey || e.metaKey ? "Ctrl+" : "") + (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    // Paso 345: sin nodos cortados, Ctrl+V sigue su camino: así llega el «pegar» de un archivo (archivos-carpeta.js).
+    if (tecla === "Ctrl+v" && !ctx.cortados?.size) return;
     if (ATAJOS[tecla]) { e.preventDefault(); return ATAJOS[tecla](e); }
     // Una letra: salta a lo siguiente que empieza con ella.
     if (e.key.length === 1 && !e.altKey && !e.ctrlKey && !e.metaKey && e.key !== " ") {
