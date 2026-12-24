@@ -136,6 +136,7 @@ export function paginaCarpeta(v, ctx) {
   const anuncio = el("p", { className: "para-lector", ariaLive: "polite" });
   const crear = crearBloque(); // paso 311: después de los bloques, fuera de la grilla
   v.append(cabeza, cuerpo, crear.caja, anuncio);
+  v.dataset.menuPagina = ""; v.opcionesDePagina = () => crear.opciones(); // paso 329: el clic derecho en lo vacío (menu.js)
   let armada; // la carpeta que se dibujó la vez anterior
   let antes = null; // cómo estaba la vista al empezar a editar
   let enfocar = null; // el bloque (su lugar) que se queda con el teclado después de redibujar
@@ -386,7 +387,7 @@ export function paginaCarpeta(v, ctx) {
     // Paso 306: un bloque programado. Editando se detiene (al moverlo, su caja se recargaría) y muestra solo su nombre.
     function programadoDe(s, i) {
       const t = tarjetas.get(s.programado) ?? tarjetas.set(s.programado, tarjetaProgramada(s.programado, n.id)).get(s.programado);
-      t.actualizar({ carpeta: n.id, editando: enEdicion });
+      t.actualizar({ carpeta: n.id, editando: enEdicion, editar: { texto: "Editar página", hacer: empezar } });
       return ponerTarjeta(t, s, i, { clave: clave(s), editando: enEdicion, quitar: () => quitar(i) });
     }
 

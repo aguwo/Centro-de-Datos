@@ -2,7 +2,7 @@
 // Martita es de mentira: contesta en el buzón lo mismo que el cerebro (bocetos.mjs de martita/cerebro). Beto no es dueño.
 import { webkit } from "playwright";
 import { readFileSync } from "node:fs";
-import { WEB, vale, espera, token, ANA, BETO, CASA, PIEZA, rest, nav, entrar, tarjeta, releer, resultado } from "./comun.mjs";
+import { WEB, vale, espera, token, ANA, BETO, CASA, PIEZA, rest, nav, entrar, tarjeta, releer, resultado, menuDePagina, crearEn } from "./comun.mjs";
 
 const REAL = readFileSync("boceto-tareas.js", "utf8"); // programado por Martita de verdad
 const buzon = (q = "") => rest(ANA, "martita_mensajes?conversacion=like.bloque:*&order=creado" + q);
@@ -32,7 +32,7 @@ for (const [n, p, a] of [["pc", pc, "hoy"], ["iPhone", tel, "pagina"]].filter((x
   await ir(p, a);
   const c = lugar(p, a), antes = await foto();
   // 1. Escribir
-  await c.locator(".hueco-bloque").click();
+  await crearEn(p, a);
   vale(await c.getByRole("button", { name: "Pedírselo a Martita" }).isVisible(), "la cuenta dueña se lo pide a Martita");
   await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
   vale((await c.locator(".estado-pedido").innerText()).includes("Escribe primero") && !(await buzon()).some((x) => x.estado === "procesando"), "vacío no manda nada");
@@ -92,7 +92,7 @@ for (const [n, p, a] of [["pc", pc, "hoy"], ["iPhone", tel, "pagina"]].filter((x
   vale(per.encendido && per.escribir && !per.internet && per.visto, "encendido y con permiso de escribir, sin más preguntas");
   const puesto = a === "pagina" ? tarjeta(p, "Tareas de la semana") : p.locator("#hoy > .franja-bloques .cuerpo-pagina > .programado:not(.tarjeta-boceto)");
   await espera(async () => { await releer(p); await puesto.scrollIntoViewIfNeeded({ timeout: 1000 }); return (await puesto.locator("iframe").contentFrame().locator("body").innerText({ timeout: 1000 })).includes("Regar las plantas"); }, "aparece puesto en la página");
-  vale(await c.locator(".boceto").isHidden() && await c.locator(".hueco-bloque").isVisible(), "el boceto se cierra y se puede crear otro");
+  vale(await c.isHidden() && (await (await menuDePagina(p, a)).innerText()).includes("Crear bloque"), "el boceto se cierra y se puede crear otro"); await p.keyboard.press("Escape"); vale(await p.locator(".menu-contextual").count() === 0, "Esc cierra el menú");
   const nombre = n === "pc" ? "Regar las plantas" : "Comprar pan";
   await puesto.locator("iframe").contentFrame().getByRole("button", { name: nombre }).click();
   await espera(async () => (await rest(ANA, `nodos?select=estado&titulo=eq.${encodeURIComponent(nombre)}`))[0].estado === "Hecho", "y ahora sí escribe");
@@ -103,7 +103,7 @@ for (const [n, p, a] of [["pc", pc, "hoy"], ["iPhone", tel, "pagina"]].filter((x
 if (beto) {
 console.log("\nCancelar, fallar, descartar y sitios de internet");
 { const p = pc, a = "finanzas"; await ir(p, a); const c = lugar(p, a);
-  await c.locator(".hueco-bloque").click(); await c.locator(".pedir-bloque textarea").first().fill("algo que voy a cancelar"); await c.getByRole("button", { name: "Pedírselo a Martita" }).click(); await esperaPedido("se manda");
+  await crearEn(p, a); await c.locator(".pedir-bloque textarea").first().fill("algo que voy a cancelar"); await c.getByRole("button", { name: "Pedírselo a Martita" }).click(); await esperaPedido("se manda");
   await c.getByRole("button", { name: "Cancelar" }).click();
   await espera(async () => await c.locator(".pedir-bloque textarea").first().inputValue() === "algo que voy a cancelar" && await c.locator(".pedir-bloque").first().isVisible(), "cancelar devuelve lo escrito al cuadro");
   vale(!(await pendiente()), "y Martita ya no lo tiene pendiente");
@@ -137,9 +137,9 @@ console.log("\nCancelar, fallar, descartar y sitios de internet");
   vale((await rest(ANA, "bloques?select=id")).length === n0 + 1 && await c.locator(".boceto").isVisible(), "si se corta a medias, el boceto sigue ahí");
   await p.reload(); await p.waitForTimeout(3000); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await ir(p, a); await muestra(p, a, "buena");
   await campo.fill("otra más"); await cambia.click(); await contesta(await esperaPedido("se cambia después de cortarse"), { nombre: "Final", para_que: "", codigo: "centro.dibujar('<p>final</p>');", permisos: [], sitios: [] }); await muestra(p, a, "final"); await espera(() => si.isEnabled(), "lista"); await si.click();
-  await espera(() => c.locator(".hueco-bloque").isVisible(), "se aprueba"); { const bs = await rest(ANA, "bloques?select=id,version&order=creado.desc"), [ult] = await rest(ANA, `bloque_versiones?bloque_id=eq.${bs[0].id}&order=version.desc&limit=1`); vale(bs.length === n0 + 1 && ult.codigo.includes("final"), "no quedó repetido, y tiene lo último aprobado"); }
+  await espera(() => c.isHidden(), "se aprueba"); { const bs = await rest(ANA, "bloques?select=id,version&order=creado.desc"), [ult] = await rest(ANA, `bloque_versiones?bloque_id=eq.${bs[0].id}&order=version.desc&limit=1`); vale(bs.length === n0 + 1 && ult.codigo.includes("final"), "no quedó repetido, y tiene lo último aprobado"); }
   // Una versión se cae justo cuando llega la siguiente: la culpa no es de la nueva, que se abre igual.
-  await c.locator(".hueco-bloque").click(); await c.locator(".pedir-bloque textarea").first().fill("tarde"); await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
+  await crearEn(p, a); await c.locator(".pedir-bloque textarea").first().fill("tarde"); await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
   await contesta(await esperaPedido("uno que se caerá"), { nombre: "Tarde", para_que: "", codigo: `centro.dibujar('<button data-accion="x">tarde</button>'); await new Promise((r) => centro.alTocar(r)); noExiste();`, permisos: [], sitios: [] }); await muestra(p, a, "tarde");
   await campo.fill("otra"); await cambia.click(); m = await esperaPedido("y otra detrás");
   let suelta, pidio = false; const lenta = new Promise((r) => { suelta = r; }), codigoDe = (u) => u.pathname.endsWith("/martita_mensajes") && u.searchParams.get("select")?.startsWith("boceto:");
@@ -147,19 +147,19 @@ console.log("\nCancelar, fallar, descartar y sitios de internet");
   await contesta(m, { nombre: "Nueva", para_que: "", codigo: "centro.dibujar('<p>nueva</p>');", permisos: [], sitios: [] }); await mirar(p); await espera(() => pidio, "llega la nueva");
   await dentro(p, a).getByRole("button", { name: "tarde" }).click(); await p.waitForTimeout(800); suelta(); await muestra(p, a, "nueva"); await p.unroute(codigoDe);
   await espera(() => si.isEnabled(), "la nueva se puede aprobar"); vale(!(await pendiente()), "y no se le pide a Martita arreglar nada");
-  await c.getByRole("button", { name: "Descartar" }).click(); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click(); await espera(() => c.locator(".hueco-bloque").isVisible(), "descartado");
+  await c.getByRole("button", { name: "Descartar" }).click(); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click(); await espera(() => c.isHidden(), "descartado");
   // La primera falla, y su arreglo también: nada que aprobar.
-  await c.locator(".hueco-bloque").click(); await c.locator(".pedir-bloque textarea").first().fill("rota"); await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
+  await crearEn(p, a); await c.locator(".pedir-bloque textarea").first().fill("rota"); await c.getByRole("button", { name: "Pedírselo a Martita" }).click();
   const rota = { nombre: "Rota", para_que: "", codigo: "centro.dibujar(noExiste);", permisos: [], sitios: [] };
   await contesta(await esperaPedido("uno nuevo"), rota); await mirar(p); m = await esperaPedido("se manda a arreglar"); vale((await rest(ANA, "martita_mensajes", { method: "POST", body: JSON.stringify({ conversacion: m.conversacion, canal: "web", autor: "agustin", texto: "x", estado: "procesando", id_externo: m.id_externo }) })).code === "23505", "con dos pestañas, el arreglo se pide una sola vez");
   await contesta(m, rota); await mirar(p); await p.waitForTimeout(2000); vale(await si.isDisabled(), "una versión rota no se puede aprobar");
   await c.getByRole("button", { name: "Pedir que lo arregle" }).click(); await esperaPedido("se pide a mano");
   const antes = await foto(); await c.getByRole("button", { name: "Descartar" }).click(); vale(await c.locator(".boceto").isVisible(), "descartar pregunta antes"); await c.getByRole("button", { name: "¿Descartar el boceto?" }).click();
-  await espera(() => c.locator(".hueco-bloque").isVisible(), "descartado, vuelve el botón"); vale(await foto() === antes && !(await pendiente()), "no quedó nada, y Martita deja de trabajar en eso");
+  await espera(() => c.isHidden(), "descartado, no queda nada a la vista"); vale(await foto() === antes && !(await pendiente()), "no quedó nada, y Martita deja de trabajar en eso");
 }
 
 console.log("\nOtra cuenta");
-await ir(beto, "hoy"); { const c = lugar(beto, "hoy"); await c.locator(".hueco-bloque").click();
+await ir(beto, "hoy"); { const c = lugar(beto, "hoy"); await crearEn(beto, "hoy");
   vale(await c.getByRole("button", { name: "Pedírselo a Martita" }).isHidden() && await c.getByRole("button", { name: "Copiar pedido" }).evaluate((x) => x.classList.contains("principal")), "Beto sigue con «Copiar pedido»");
   vale((await c.locator(".pista").innerText()).includes("pégalo en tu IA"), "y con el texto de siempre"); await beto.screenshot({ path: "/fotos/6-otra-cuenta.png" }); }
 const intento = await rest(BETO, "martita_mensajes", { method: "POST", body: JSON.stringify({ conversacion: "bloque:hoy:x", canal: "web", autor: "agustin", texto: "hola", estado: "procesando" }) });

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.87",
+    "fecha": "2026-12-24",
+    "titulo": "Solo los bloques; lo demás, con clic derecho",
+    "texto": "En las páginas se ven solo tus bloques. Clic derecho en un bloque (o el dedo apretado) para editarlo, y en la página para crear uno nuevo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.86",
     "fecha": "2026-12-24",
     "titulo": "Gestor de planes y sesiones a pantalla completa",

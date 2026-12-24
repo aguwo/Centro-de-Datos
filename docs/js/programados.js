@@ -239,7 +239,7 @@ export function tarjetaProgramada(id, lugar) {
   function pintar() {
     const x = b(), nombre = propio ? PROGRAMADOS[id].nombre : x?.nombre ?? "Bloque programado";
     seccion.ariaLabel = nombre;
-    titulo.replaceChildren(nombre, propio || editando || !x ? "" : el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${nombre}»`, onclick: (e) => { e.stopPropagation(); menuEn(e, opciones()); } }));
+    titulo.replaceChildren(nombre, editando ? "" : el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${nombre}»`, onclick: (e) => { e.stopPropagation(); menuEn(e, opciones()); } }));
     const p = mio();
     pie.textContent = editando ? "Se detiene mientras editas la página." : propio ? PROGRAMADOS[id].usa
       : !x ? (bloques.hay ? "Este bloque ya no está, o dejaron de compartirlo contigo." : "")
@@ -250,12 +250,15 @@ export function tarjetaProgramada(id, lugar) {
     }).catch(() => {});
     pintarAviso();
   }
-  const opciones = () => propio || !b() ? [] : [{ texto: "Permisos y código…", hacer: () => abrirBloque(id) },
-    mio()?.encendido && { texto: "Apagar este bloque", hacer: () => permitir(id, mio().version, { ...mio(), encendido: false }) }];
+  // editar: cómo se editan los bloques de la página donde está (paso 329). Va también en uno que ya no existe, para poder quitarlo.
+  let editar = null;
+  const opciones = () => [...(propio || !b() ? [] : [{ texto: "Permisos y código…", hacer: () => abrirBloque(id) },
+    mio()?.encendido && { texto: "Apagar este bloque", hacer: () => permitir(id, mio().version, { ...mio(), encendido: false }) }]), "-", editar];
 
   function actualizar(con = {}) {
     if (con.carpeta !== undefined) carpeta = con.carpeta;
     if (con.editando !== undefined) editando = con.editando;
+    if (con.editar) editar = con.editar;
     const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta, ...(propio ? [] : archivosDe(id).map((a) => a.nombre + a.peso))]);
     if (!corre()) responder(false);
     if (nueva !== clave) { clave = nueva; clearInterval(reloj); reloj = null; version = null; dijoNo = false; responder(false); m.reabrir(); }

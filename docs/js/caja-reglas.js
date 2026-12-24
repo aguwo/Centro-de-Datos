@@ -37,6 +37,8 @@ export function leerMensaje(m) {
   if (m.t === "archivo") return typeof m.nombre === "string" && NOMBRE_ARCHIVO.test(m.nombre) ? { t: "archivo", nombre: m.nombre } : null;
   // Paso 324: la parte que la persona señaló. Sale de lo que dibujó el bloque: es un dato para mostrar y citar, nada más.
   if (m.t === "senalado") return ["texto", "camino", "html"].every((k) => typeof m[k] === "string") ? { t: "senalado", texto: m.texto.slice(0, 120), camino: m.camino.slice(0, 300), html: m.html.slice(0, 500) } : null;
+  // Paso 329: clic derecho dentro del bloque. x, y: en qué parte de la caja, de 0 a 1.
+  if (m.t === "menu") return [m.x, m.y].every((k) => Number.isFinite(k) && k >= 0 && k <= 1) ? { t: "menu", x: m.x, y: m.y } : null;
   if (m.t === "pong") return Number.isInteger(m.n) ? { t: "pong", n: m.n } : null;
   if (m.t === "error") return { t: "error", texto: String(typeof m.texto === "string" ? m.texto : "").slice(0, 300) };
   if (m.t === "pide") {

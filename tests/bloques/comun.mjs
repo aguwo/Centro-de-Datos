@@ -67,3 +67,19 @@ export const releer = (p) => p.evaluate(() => import("/js/bloques-datos.js").the
 export const dice = (p, nombre, que) => espera(async () => (await releer(p), await tarjeta(p, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }), await adentro(p, nombre).innerText({ timeout: 1000 })).includes(que), `«${nombre}» muestra «${que}»`);
 export const ajeno = (p) => p.evaluate(() => document.dispatchEvent(new CustomEvent("datos", { detail: {} }))); // un redibujo cualquiera
 export const resultado = () => [bien, mal];
+
+// Paso 329: clic derecho de verdad en lo vacío de una página (el fondo, no algo que va encima) y lo que ofrece su menú.
+export async function menuDePagina(p, a) {
+  const punto = await p.evaluate((x) => {
+    const s = document.getElementById(x), r = s.getBoundingClientRect(), fondo = ":is(.apartado, .columnas, .columna, .cuerpo-pagina, .franja-bloques, .grupos-widgets, [data-menu-pagina])";
+    for (let y = Math.min(innerHeight, r.bottom) - 3; y > Math.max(0, r.top); y -= 6) for (let i = Math.max(0, r.left) + 3; i < Math.min(innerWidth, r.right); i += 6) {
+      const e = document.elementFromPoint(i, y);
+      if (e && s.contains(e) && e.matches(fondo)) return [i, y];
+    }
+    return null;
+  }, a);
+  if (!punto) throw new Error("sin fondo donde hacer clic en " + a);
+  await p.mouse.click(...punto, { button: "right" });
+  return p.locator(".menu-contextual");
+}
+export const crearEn = async (p, a) => (await menuDePagina(p, a)).getByText("Crear bloque", { exact: true }).click();

@@ -1,8 +1,8 @@
 // Paso 307: los bloques programados de una página fija (Hoy, Finanzas...). Van en una franja al final, con la misma grilla y
-// las mismas tarjetas que una página de carpeta (pagina.js). Sin bloques se ve solo «Crear bloque» (paso 311) y la página queda como siempre.
+// las mismas tarjetas que una página de carpeta (pagina.js). Sin bloques no se ve nada y la página queda como siempre.
+// Paso 329: solo se ven los bloques. Editarlos sale con clic derecho en uno; crear otro, con clic derecho en la página (menu.js).
 // No toca las ventanas de la página ni lo que guarda «Editar apartado»: va en su propia fila (paginas-fijas.js).
 import { el, db, datos, escribir, avisar, flotante, ocupado } from "./base.js";
-import { icono } from "./dibujos.js";
 import { menuEn } from "./menu.js";
 import { ponerSinMover } from "./pagina.js";
 import { hacerMovibles, rejilla } from "./mover-bloques.js";
@@ -20,8 +20,7 @@ export function franja(a) {
   const llave = llaveDeFijos(a.id);
   const acciones = el("div", { className: "acciones-franja" }), cuerpo = el("div", { className: "cuerpo-pagina" });
   const anuncio = el("p", { className: "para-lector", ariaLive: "polite" });
-  const seccion = el("section", { className: "franja-bloques", ariaLabel: "Tus bloques", hidden: true },
-    el("div", { className: "cabeza-franja" }, el("h2", { className: "titulo-bloque sobre-foto" }, icono("bloques"), "Tus bloques"), acciones), cuerpo, anuncio);
+  const seccion = el("section", { className: "franja-bloques", ariaLabel: "Tus bloques", hidden: true }, acciones, cuerpo, anuncio);
   const crear = crearBloque({ alCambiar: () => dibujar() });
   seccion.append(crear.caja);
   const tarjetas = new Map(), claves = new Map(); // id del bloque -> su tarjeta (dura entre dibujos), y su clave para animarla
@@ -30,7 +29,7 @@ export function franja(a) {
   const guardadas = () => limpiarSecciones(datos.disposiciones.get(llave)).filter(esProgramado);
   const cambiar = (nuevas) => { borrador = nuevas; dibujar(); };
   const empezar = () => { antes = borrador = secciones; dibujar(); acciones.querySelector(".principal")?.focus(); };
-  const salir = () => { antes = borrador = null; dibujar(); (secciones.length ? acciones.querySelector("button") : titulo())?.focus(); };
+  const salir = () => { antes = borrador = null; dibujar(); (cuerpo.querySelector(".mas-bloque") ?? titulo())?.focus({ preventScroll: true }); };
   async function listo() {
     const nuevas = borrador, viejas = antes, tope = topeDeVista(nuevas);
     if (tope) return avisar(tope);
@@ -53,7 +52,7 @@ export function franja(a) {
     const hay = programadosQueHay((id) => secciones.some((s) => s.programado === id));
     const d = flotante("Poner un bloque", hay.length ? el("div", { className: "opciones-forma" }, ...hay.map((b) => el("button", { type: "button", className: "opcion-forma",
       onclick: () => { d.close(); enfocar = secciones.length; cambiar([...secciones, { programado: b.id }]); } }, el("span", {}, el("b", { textContent: b.nombre }), el("small", { textContent: b.detalle })))))
-      : el("p", { className: "vacio", textContent: "Ya están todos en esta página. Para uno nuevo, termina de editar y toca «Crear bloque», al final de la página." }));
+      : el("p", { className: "vacio", textContent: "Ya están todos en esta página. Para uno nuevo, termina de editar y haz clic derecho en la página (o deja el dedo apretado): «Crear bloque»." }));
   }
   const mover = (orden, i, conTeclado) => {
     const nuevas = orden.map((k) => secciones[k]), j = nuevas.indexOf(secciones[i]);
@@ -91,7 +90,7 @@ export function franja(a) {
   // listas y la página perderían el lugar por donde ibas.
   let mira = null, medida = null;
   function conSuAlto() {
-    const pagina = seccion.parentElement, g = pagina.querySelector(":scope > .columnas"), hay = !seccion.hidden && !seccion.classList.contains("solo-crear");
+    const pagina = seccion.parentElement, g = pagina.querySelector(":scope > .columnas"), hay = !seccion.hidden;
     const fijo = g && hay && escritorioActivo();
     if (fijo && !pagina.clientHeight) return; // escondida: se mide al mostrarla (el observador avisa)
     const y = pagina.scrollTop;
@@ -122,22 +121,17 @@ export function franja(a) {
     crear.dibujar({ nombre: a.nombre, fija: a.id }, { ver: !editando, cuantosHay: secciones.length });
     seccion.hidden = !hay && crear.caja.hidden;
     seccion.classList.toggle("sin-bloques", !hay);
-    seccion.classList.toggle("solo-crear", !hay && !crear.abierto()); // cabe en el margen de abajo: no mueve nada (estilos.css)
+    acciones.hidden = !editando;
     conSuAlto();
     seccion.toggleAttribute("data-teclas", editando); // las flechas son del bloque, no del escritorio
     cuerpo.classList.toggle("editando-pagina", editando);
-    const modo = `${editando}`;
-    if (acciones.dataset.modo !== modo) {
-      acciones.dataset.modo = modo;
-      acciones.replaceChildren(...(editando ? [boton("+ Bloque", agregar), boton("Cancelar", salir), boton("Listo", (e) => ocupado(e.currentTarget, listo), { className: "principal" })]
-        : [boton("Editar bloques", empezar)]));
-    }
+    if (editando && !acciones.firstChild) acciones.append(boton("+ Bloque", agregar), boton("Cancelar", salir), boton("Listo", (e) => ocupado(e.currentTarget, listo), { className: "principal" }));
     if (editando) acciones.firstChild.disabled = secciones.length >= TOPES.bloques;
     for (const [id, t] of tarjetas) if (!secciones.some((s) => s.programado === id)) { t.desmontar(); tarjetas.delete(id); }
     const bloques = secciones.map((s, i) => {
       const id = s.programado, t = tarjetas.get(id) ?? tarjetas.set(id, tarjetaProgramada(id, a.id)).get(id);
       if (!claves.has(id)) claves.set(id, `${a.id}-b${claves.size + 1}`);
-      t.actualizar({ carpeta: null, editando });
+      t.actualizar({ carpeta: null, editando, editar: { texto: "Editar bloques", hacer: empezar } });
       return ponerTarjeta(t, s, i, { clave: claves.get(id), editando, quitar: () => quitar(i) });
     });
     ponerSinMover(cuerpo, bloques.length || !editando ? bloques : [el("p", { className: "vacio entero", textContent: "Sin bloques. Suma uno con «+ Bloque», o «Listo» para dejarla como estaba." })]);
@@ -145,5 +139,5 @@ export function franja(a) {
     enfocar = null;
   }
   document.addEventListener("bloques", dibujar); // llegó uno nuevo, o cambió lo que espera
-  return { seccion, dibujar };
+  return { seccion, dibujar, opcionesDePagina: () => (borrador ? [] : crear.opciones()) };
 }

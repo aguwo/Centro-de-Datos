@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 328, desde el 8 de diciembre de 2026.
+Pasos 242 a 329, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.87 · 24 de diciembre de 2026 · Solo los bloques; lo demás, con clic derecho
+
+- En las páginas se ven solo los bloques: ya no están el título «Tus bloques», el botón «Editar bloques» ni el hueco «Crear bloque». Clic derecho en un bloque (o el dedo apretado) para editarlo, y en lo vacío de la página para crear uno nuevo. Sirve también dentro del dibujo del bloque.
 
 ### v0.13.86 · 24 de diciembre de 2026 · Gestor de planes y sesiones a pantalla completa
 
