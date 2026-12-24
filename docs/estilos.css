@@ -622,21 +622,21 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 @media (max-width: 900px) { .chat-plan { position: absolute; inset: 0 0 0 37px; z-index: 2; border-right: 0; background: var(--fondo); } }
 /* Paso 328: el gestor de planes y sesiones (gestor.js): el cajón de Martita a pantalla completa, sin marco. Los paneles de
    siempre (plan, conversación) cambian de lugar según la forma; no se mueven en el documento. */
-#martita.gestor.con-plan { inset: 0; width: 100%; border: 0; border-radius: 0; background: var(--fondo); }
+#martita.gestor.con-plan { inset: 0; z-index: var(--capa-menu); width: 100%; border: 0; border-radius: 0; background: var(--fondo); }
 #martita.gestor .chat-cabeza { flex-wrap: wrap; }
-.gestor-barra { flex: 1; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--espacio-2); }
-.gestor-barra[hidden] { display: none; }
+.chat-cabeza > .gestor-barra { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--espacio-2); }
+.chat-cabeza > .gestor-barra[hidden] { display: none; }
 .gestor-formas { display: flex; gap: 2px; margin-right: auto; margin-left: var(--espacio-4); padding: 2px; border-radius: var(--radio-m); background: color-mix(in srgb, var(--texto) 5%, transparent); }
 .gestor-formas button { border: 0; font-weight: 500; color: var(--suave); }
-.gestor-formas button[aria-pressed="true"] { color: var(--texto); font-weight: 600; background: color-mix(in srgb, var(--acento) 18%, transparent); }
+.gestor-formas button[aria-pressed="true"] { color: var(--texto); font-weight: 600; background: color-mix(in srgb, var(--acento) 16%, transparent); }
 #martita.gestor .chat-medio { display: grid; min-height: 0; grid-template-rows: minmax(0, 1fr); }
 #martita.gestor .chat-lados { display: none; }
 #martita.gestor .chat-medio > :is(section, .chat-cuerpo) { grid-row: 1; min-width: 0; min-height: 0; }
 #martita.gestor .chat-plan { position: static; border-left: 1px solid var(--linea); background: none; }
-#martita.gestor[data-forma="mesa"] .chat-medio { grid-template-columns: 270px minmax(0, 1fr) clamp(320px, 31%, 520px); }
-#martita.gestor[data-forma="mesa"].sin-chat .chat-medio { grid-template-columns: 270px minmax(0, 1fr) 0; }
+#martita.gestor[data-forma="mesa"] .chat-medio { grid-template-columns: clamp(210px, 19%, 270px) minmax(0, 1fr) clamp(300px, 30%, 520px); }
+#martita.gestor[data-forma="mesa"].sin-chat .chat-medio { grid-template-columns: clamp(210px, 19%, 270px) minmax(0, 1fr) 0; }
 #martita.gestor[data-forma="mesa"].sin-chat :is(.chat-cuerpo, .gestor-sesion) { display: none; }
-#martita.gestor[data-forma="sesion"] .chat-medio { grid-template-columns: 290px minmax(0, 1fr) 320px; }
+#martita.gestor[data-forma="sesion"] .chat-medio { grid-template-columns: clamp(220px, 21%, 290px) minmax(0, 1fr) clamp(260px, 23%, 320px); }
 #martita.gestor[data-forma="bandeja"] .chat-medio { grid-template-columns: clamp(320px, 30%, 440px) minmax(0, 1fr); }
 #martita.gestor .gestor-lado { grid-column: 1; }
 #martita.gestor[data-forma="mesa"] .chat-plan { grid-column: 2; }
@@ -677,18 +677,16 @@ button.gestor-esconder { display: none; }
 #martita.gestor .plan-volver { display: none; }
 #martita.gestor .plan-cuerpo .plan-avance .avance-toca { order: -1; }
 .gestor-abajo { display: none; }
+.gestor-detalle :is(ul, ol) { list-style: none; margin: 0; padding: 0; }
+.gestor-detalle :is(p, h4) { margin: 0; }
+.gestor-detalle small { display: block; color: var(--suave); font-size: var(--letra-s); }
 .gestor-dialogo { width: min(620px, calc(100% - 24px)); }
 .gestor-dialogo :is(input, select) { width: 100%; margin-bottom: var(--espacio-3); }
 .gestor-resultados { list-style: none; margin: 0 0 var(--espacio-3); padding: 0; max-height: 50vh; overflow-y: auto; }
 .gestor-resultados button { display: flex; justify-content: space-between; gap: var(--espacio-3); width: 100%; border: 0; text-align: left; }
 .gestor-resultados b { font-weight: 500; }
 .gestor-resultados small { color: var(--suave); font-size: var(--letra-s); }
-@media (hover: hover) { button.gestor-fila:hover, .gestor-resultados button:hover { background: color-mix(in srgb, var(--acento) 10%, transparent); } }
-/* En pantallas angostas la Sesión pierde el detalle (está en el paso del plan) y los lados se achican. */
-@media (min-width: 901px) and (max-width: 1180px) {
-  #martita.gestor[data-forma="mesa"] .chat-medio { grid-template-columns: 220px minmax(0, 1fr) 320px; }
-  #martita.gestor[data-forma="sesion"] .chat-medio { grid-template-columns: 230px minmax(0, 1fr) 280px; }
-}
+@media (hover: hover) { button.gestor-fila:hover, .gestor-resultados button:hover { background: color-mix(in srgb, var(--acento) 8%, transparent); } }
 /* Celular: un panel a la vez, con los botones abajo. */
 @media (max-width: 900px) {
   #martita.gestor .chat-medio { display: flex; flex-direction: column; }
@@ -699,8 +697,12 @@ button.gestor-esconder { display: none; }
   #martita.gestor[data-ver="der"][data-der="martita"] .chat-medio > .chat-cuerpo,
   #martita.gestor[data-ver="der"][data-der="sesion"] .chat-medio > .gestor-sesion,
   #martita.gestor[data-ver="der"][data-der="paso"] .chat-medio > .gestor-detalle { display: flex !important; }
-  .gestor-formas { order: 1; width: 100%; margin: 0; }
-  .gestor-formas button { flex: 1; }
+  #martita.gestor .chat-cabeza [data-cerrar] { margin-left: auto; }
+  #martita.gestor .chat-cabeza > div:not(.gestor-barra) { flex: 1; }
+  .chat-cabeza > .gestor-barra { order: 1; flex: 1 0 100%; flex-wrap: nowrap; gap: var(--espacio-1); }
+  .gestor-formas { flex: 1; margin: 0; }
+  .gestor-formas button { flex: 1; padding-inline: var(--espacio-1); }
+  .gestor-barra > button { padding-inline: var(--espacio-2); }
   #martita.gestor :is(.gestor-esconder, .gestor-ver-chat) { display: none; }
   #martita.gestor .gestor-abajo:not([hidden]) { display: flex; border-top: 1px solid var(--linea); padding-bottom: env(safe-area-inset-bottom); }
   .gestor-abajo button { flex: 1; min-height: var(--alto-control); border: 0; font-size: var(--letra-s); color: var(--suave); }

@@ -526,7 +526,9 @@ export function datosDelGestor() {
 export function abrirPlanDelGestor(id, paso = null) {
   const p = P.lista?.find((x) => x.id === id);
   if (!p) return false;
-  if (paso) { P.irA = paso; vistas = recordarVista(vistas, id, "pasos"); }
+  if (paso) P.irA = paso;
+  // Como en el boceto, el gestor abre en los pasos (con «Te toca»); el plan que se está conversando, donde lo dejaste.
+  if (paso || (!vistas[id] && P.curso?.nota?.id !== id)) vistas = recordarVista(vistas, id, "pasos");
   if (P.plan?.nota?.id !== id) {
     soltar();
     P.mirando = { id, titulo: p.titulo };
