@@ -647,22 +647,6 @@ export function abrirPlanDelGestor(id, paso = null) {
   pintar();
   return true;
 }
-// El avance de un plan cualquiera: el del que está abierto, con todo lo leído; el de otro, con lo de la lista.
-export function avanceDelPlan(id) {
-  const p = P.lista?.find((x) => x.id === id);
-  if (P.plan?.nota?.id === id && leido().plan.pasos.length) {
-    const a = pasosActuales();
-    if (a?.aprobado) return a;
-  }
-  return p ? avanceDe({ planId: id, pasos: p.pasos, contenido: p.contenido, encargos: datosDelGestor().encargos, prs: P.prsLista }) : null;
-}
-export function opcionesDeAvance(id) {
-  const p = P.lista?.find((x) => x.id === id);
-  return { verSesion, nombre: nombreDe(p?.titulo), ocupado: P.ocupado, abiertos: P.abiertos, alChat, reintentar: P.reintentar, unir: P.unir && unirPr,
-    marcar: (n) => marcar(id, n, p?.pasos[n - 1]), ayuda: P.enviar && p && ((n) => pedirAyuda(n, nombreDe(p.titulo))),
-    lanzar: P.enviar && p && ((n) => lanzarPaso(p, n, avanceDelPlan(id))), cambiar: P.enviar && p && ((n, como) => pedirCambio(n, nombreDe(p.titulo), como)),
-    enviar: (t) => { P.ocupado = true; P.enviar(t); alChat(); }, comenzar: P.comenzar && p && ((n) => comenzarPaso(p, n)), nuevo: (li) => li };
-}
 export const unirDesdeGestor = () => P.unir && unirPr;
 export const reintentarDesdeGestor = () => P.reintentar;
 export const refrescarGestor = async () => { await traerLista(); leerNota(); };
