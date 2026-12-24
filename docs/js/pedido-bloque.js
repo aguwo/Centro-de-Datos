@@ -4,6 +4,22 @@
 export const LARGO = 2000; // letras del pedido
 const enUnaLinea = (t) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
 
+// Paso 331: las IA que la web abre con el pedido. El «?q=» que lo deja escrito no está documentado y puede perderse (al
+// iniciar sesión, por ejemplo): por eso la web además lo copia. Gemini no tiene cómo recibirlo. Se pide solo dejarlo escrito; ChatGPT puede enviarlo solo (por ejemplo, sin sesión iniciada).
+export const IAS_PEDIDO = [
+  { id: "claude", nombre: "Claude", direccion: "https://claude.ai/new", recibe: true },
+  { id: "chatgpt", nombre: "ChatGPT", direccion: "https://chatgpt.com/", recibe: true },
+  { id: "gemini", nombre: "Gemini", direccion: "https://gemini.google.com/app", recibe: false },
+];
+export const LARGO_DIRECCION = 8000; // una dirección más larga se puede cortar o rechazar: se abre sin el pedido y se pega
+
+/** { url, escrito }: escrito dice si el pedido va en la dirección. */
+export function enlaceIA(ia, pedido) {
+  const u = new URL(ia.direccion);
+  if (ia.recibe) u.searchParams.set("q", pedido);
+  return ia.recibe && u.href.length <= LARGO_DIRECCION ? { url: u.href, escrito: true } : { url: ia.direccion, escrito: false };
+}
+
 /** pagina: { nombre, fija: "hoy" } si es una página fija (paginas-fijas.js), o { nombre, carpeta: <id> } si es una carpeta. */
 export function armarPedido(texto, { nombre, fija, carpeta }) {
   const quiero = String(texto ?? "").trim().slice(0, LARGO);

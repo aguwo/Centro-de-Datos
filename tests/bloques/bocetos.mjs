@@ -160,8 +160,8 @@ console.log("\nCancelar, fallar, descartar y sitios de internet");
 
 console.log("\nOtra cuenta");
 await ir(beto, "hoy"); { const c = lugar(beto, "hoy"); await crearEn(beto, "hoy");
-  vale(await c.getByRole("button", { name: "Pedírselo a Martita" }).isHidden() && await c.getByRole("button", { name: "Copiar pedido" }).evaluate((x) => x.classList.contains("principal")), "Beto sigue con «Copiar pedido»");
-  vale((await c.locator(".pista").innerText()).includes("pégalo en tu IA"), "y con el texto de siempre"); await beto.screenshot({ path: "/fotos/6-otra-cuenta.png" }); }
+  vale(await c.getByRole("button", { name: "Pedírselo a Martita" }).isHidden() && await c.getByRole("button", { name: "Claude", exact: true }).isVisible() && await c.getByRole("button", { name: "Copiar pedido" }).isVisible(), "Beto abre su IA o copia el pedido");
+  vale((await c.locator(".pista").innerText()).includes("Toca tu IA"), "y se lo explica"); await beto.screenshot({ path: "/fotos/6-otra-cuenta.png" }); }
 const intento = await rest(BETO, "martita_mensajes", { method: "POST", body: JSON.stringify({ conversacion: "bloque:hoy:x", canal: "web", autor: "agustin", texto: "hola", estado: "procesando" }) });
 vale(intento?.code === "42501", "y la base no le deja escribirle a Martita " + JSON.stringify(intento));
 vale((await rest(BETO, "martita_mensajes?select=id")).length === 0, "ni ver los bocetos de Ana");
