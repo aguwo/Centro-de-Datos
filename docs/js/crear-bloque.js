@@ -11,6 +11,7 @@ import { bloques } from "./bloques-datos.js";
 import { armarPedido, armarCambio, enlaceIA, IAS_PEDIDO, LARGO } from "./pedido-bloque.js";
 import { TOPES } from "./receta.js";
 import { vistaBoceto } from "./boceto.js";
+import { abrirGaleria } from "./galeria-bloques.js";
 import { bocetos, pedir, pedirSobreBloque } from "./bocetos.js";
 
 // Cosas que un bloque puede hacer hoy: mostrar datos y tocar botones (sin campos, enlaces ni fotos).
@@ -46,11 +47,12 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   const ias = IAS_PEDIDO.map((ia) => el("button", { type: "button", textContent: ia.nombre, onclick: () => { if (elegida === ia.id) return; elegida = ia.id; estado.replaceChildren(); pintar(); } }));
   const filaIA = el("div", { className: "segmento ias-pedido", role: "group", ariaLabel: "Tu IA", hidden: true }, ...ias);
   const pregunta = el("label", { htmlFor: id });
+  const aLaGaleria = el("button", { type: "button", className: "enlace ir-galeria", textContent: "O elige uno ya hecho en la galería", onclick: () => { cerrar(); galeria(); } });
   const cuadro = el("section", { className: "pedir-bloque cuadro-pedido", hidden: true },
     el("header", {}, pregunta,
       el("button", { type: "button", className: "cerrar", textContent: "×", title: "Cerrar (Esc)", ariaLabel: "Cerrar", onclick: () => cerrar() })),
     el("div", { className: "caja-pedido" }, campo, el("div", { className: "barra-pedido" }, filaIA, copia, abre, martita)),
-    estado, pista, detalle, filaEjemplos);
+    estado, pista, detalle, filaEjemplos, aLaGaleria);
   cuadro.dataset.teclas = ""; // las flechas son del cuadro, no del escritorio
   const caja = el("div", { className: "crear-bloque", hidden: true }, cuadro, boceto.caja);
 
@@ -74,6 +76,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     if (b && seVe) { boceto.caja.hidden = false; boceto.dibujar(b, pagina, puestos); } else { boceto.caja.hidden = true; boceto.quitar(); }
     caja.hidden = !seVe || !(abierto || b); // cerrado y sin boceto no ocupa nada
     cuadro.hidden = !abierto || !!b;
+    aLaGaleria.hidden = !!cambiando;
     pregunta.textContent = cambiando ? `¿Qué le cambiarías a «${nombreDelBloque()}»?` : "¿Qué quieres ver o hacer aquí?";
     cuadro.ariaLabel = cambiando ? `Pedir un cambio a «${nombreDelBloque()}»` : `Crear un bloque en «${pagina?.nombre ?? ""}»`;
     campo.placeholder = cambiando ? "Ej. más grande el total, y sin los que ya están hechos" : "Descríbelo con tus palabras";
@@ -107,8 +110,10 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   };
   document.addEventListener("bocetos", alBoceto);
   document.addEventListener("dueno", () => { if (pagina) pintar(); });
+  const lleno = () => puestos >= TOPES.bloques && (avisar(`Una página lleva hasta ${TOPES.bloques} bloques. Quita uno para crear otro.`), true);
+  const galeria = () => { if (!lleno()) abrirGaleria(pagina); };
   function abrir(bloque = null) {
-    if (!bloque && puestos >= TOPES.bloques) return avisar(`Una página lleva hasta ${TOPES.bloques} bloques. Quita uno para crear otro.`);
+    if (!bloque && lleno()) return;
     cambiando = bloque; campo.value = escrito.get(llave()) ?? ""; estado.replaceChildren(); detalle.open = false;
     abierto = true; elegida = ultimaIA(); // pudo cambiar en otra página
     pintar(); pintarPedido(); alCambiar();
@@ -161,7 +166,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     onclick: () => { irA("ajustes"); document.dispatchEvent(new CustomEvent("bloque", { detail: { apartado: "ajustes", bloque: "Tu IA" } })); } });
 
   return {
-    caja, opciones: () => (seVe && !suyo() ? [{ texto: "Crear bloque", hacer: () => abrir() }] : []),
+    caja, opciones: () => (seVe && !suyo() ? [{ texto: "Crear bloque", hacer: () => abrir() }, { texto: "Elegir de la galería", hacer: galeria }] : []),
     cambiar(bloque) {
       if (!seVe) return;
       if (suyo()) { avisar("Aquí ya hay un boceto: apruébalo o descártalo primero."); return aLaVista(); }

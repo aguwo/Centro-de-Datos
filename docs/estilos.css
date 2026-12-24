@@ -3038,6 +3038,10 @@ dialog.flotante.dialogo-forma { width: min(880px, calc(100vw - 24px)); }
 .previa-forma { display: grid; align-content: start; min-width: 0; padding: var(--espacio-3); border-radius: var(--radio-m); background: color-mix(in srgb, var(--texto) 5%, transparent); }
 .previa-forma > .grupo-carpeta { height: calc(var(--fila-bloque) * 2 + var(--espacio-3)); pointer-events: none; }
 .pie-forma { display: flex; justify-content: flex-end; gap: var(--espacio-2); margin-top: var(--espacio-4); }
+/* Paso 343: la galería de bloques listos usa la ventana de «Bloque nuevo»: la lista en una columna y al lado el elegido. */
+.lista-galeria { grid-template-columns: minmax(0, 1fr); align-content: start; }
+.lado-galeria { display: grid; align-content: start; gap: var(--espacio-2); min-width: 0; }
+.ir-galeria { justify-self: start; }
 @media (max-width: 700px) {
   .galeria-nueva { grid-template-columns: minmax(0, 1fr); }
   .opciones-forma { grid-template-columns: minmax(0, 1fr); }

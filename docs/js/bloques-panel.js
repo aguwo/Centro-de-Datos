@@ -92,7 +92,7 @@ export async function abrirBloque(id) {
       el("option", { value: "", textContent: "Solo tú" }), ...compartidos.map((n) => el("option", { value: n.id, textContent: n.titulo, selected: b.compartido_en === n.id })));
     cuerpo.replaceChildren(
       el("h4", { textContent: b.nombre }), b.para_que ? el("p", { textContent: b.para_que }) : "",
-      el("p", { className: "pista", textContent: `${mio ? "Lo programó tu IA" : "Lo hizo " + nombreDe(b.owner_id)} · versión ${b.version}${!mio && p && nueva ? ` (tú usas la ${p.version})` : ""}` }),
+      el("p", { className: "pista", textContent: `${mio ? "Tuyo" : "Lo hizo " + nombreDe(b.owner_id)} · versión ${b.version}${!mio && p && nueva ? ` (tú usas la ${p.version})` : ""}` }),
       apagadoGeneral(id) ? el("p", { className: "ojo-bloque", textContent: "Está apagado para todos: no corre aunque lo enciendas." }) : "",
       el("div", { className: "permisos-bloque" },
         casilla("encendido", mio ? "Encendido" : nueva && p ? "Encendido, con la versión nueva" : "Encendido", uso.lee ? uso.lee + ", con tu sesión: solo lo que tú ves." : "No lee tus datos."),
