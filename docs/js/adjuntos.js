@@ -145,6 +145,7 @@ async function borrarArchivo(f) {
   if (error) return avisarError("No se pudo quitar.");
   await db.storage.from(CUBO).remove([await enNube(f)]);
 }
+export const borrarAdjunto = (id) => borrarArchivo({ id, origen: "subido" });
 // El nodo de la vista «Archivos» de un plan; no se rehace, así no parpadea. sesiones(): las sesiones del plan.
 export function vistaDeArchivos(plan, sesiones) {
   let v = S.vistas.get(plan);

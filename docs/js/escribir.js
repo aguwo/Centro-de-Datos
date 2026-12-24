@@ -4,7 +4,7 @@
 // Todo el texto de afuera va con textContent.
 import { db, el, avisar, avisarError } from "./base.js";
 import { puedeEscribir, ordenNueva, partirOrdenes } from "./escribir-datos.js";
-import { adjuntosDeMensaje, conMenciones, hayArchivos, mirarSiHay } from "./adjuntos.js";
+import { adjuntosDeMensaje, conMenciones, hayArchivos, mirarSiHay, borrarAdjunto } from "./adjuntos.js";
 
 const CADA = 3000;
 const C = new Map(); // sesión → su cuadro, que no se rehace: así no se pierde lo que estás escribiendo
@@ -59,7 +59,7 @@ async function leer(v) {
   try {
     const [s, o] = await Promise.all([
       db.from("conversacion_sesiones").select("sesion, trabajando, pregunta, visto").eq("sesion", v.sesion).maybeSingle(),
-      db.from("conversacion_ordenes").select("id, tipo, cuando, texto, estado, respuesta, creado").eq("sesion", v.sesion)
+      db.from("conversacion_ordenes").select("id, tipo, cuando, texto, datos, estado, respuesta, creado").eq("sesion", v.sesion)
         .in("estado", ["pendiente", "entregada", "fallo", "hecha"]).gt("creado", new Date(Date.now() - 24 * 3600_000).toISOString()).order("creado").limit(40),
     ]);
     if (s.error || o.error) return; // sin internet o sin el SQL: queda como estaba
@@ -94,6 +94,7 @@ const borrar = async (v, o, si) => {
   if (si) q = q.eq("estado", si);
   const { error } = await q;
   if (error) avisarError("No se pudo quitar.");
+  else for (const id of o.datos?.adjuntos ?? []) await borrarAdjunto(id); // el mensaje no salió: sus archivos tampoco quedan
   await leer(v);
 };
 
@@ -130,7 +131,7 @@ function pintar(v) {
   v.arriba.replaceChildren(...[
     partes.margen.length && el("ul", { className: "escribir-margen" }, ...partes.margen.map((o) => el("li", {}, el("b", { textContent: `Al margen: ${o.texto}` }),
       el("p", { textContent: o.estado === "hecha" ? o.respuesta : "Contestando…" }), o.estado === "hecha" ? pastilla("Cerrar", () => borrar(v, o)) : ""))),
-    partes.fallos.length && el("ul", {}, ...partes.fallos.map((o) => fila(`No llegó «${o.texto.slice(0, 60) || "detener"}»: ${o.respuesta}`, pastilla("Cerrar", () => borrar(v, o))))),
+    partes.fallos.length && el("ul", {}, ...partes.fallos.map((o) => fila(`No llegó «${o.texto.slice(0, 60) || (o.tipo === "mensaje" ? "archivos adjuntos" : "detener")}»: ${o.respuesta}`, pastilla("Cerrar", () => borrar(v, o))))),
     p && pregunta(v, p),
     partes.cola.length && el("ul", { ariaLabel: "Mensajes en cola" }, ...partes.cola.map((o) => (o.estado === "pendiente"
       ? fila(`En cola: ${o.texto || "archivos adjuntos"}`, pastilla("Quitar", () => borrar(v, o, "pendiente"))) : fila(`Entregando: ${o.texto || "archivos adjuntos"}`)))),

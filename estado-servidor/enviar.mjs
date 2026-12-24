@@ -49,7 +49,7 @@ async function almacen(ruta, { method = "GET", body, tipo } = {}) {
   if (sesion && Date.now() > sesion.vence - 120_000) sesion = null;
   await conSesion();
   const r = await fetch(`${URL}/storage/v1/object/adjuntos/${ruta}`, { method, body,
-    headers: { apikey: LLAVE, Authorization: `Bearer ${sesion.token}`, ...(tipo && { "Content-Type": tipo }) } });
+    signal: AbortSignal.timeout(30_000), headers: { apikey: LLAVE, Authorization: `Bearer ${sesion.token}`, ...(tipo && { "Content-Type": tipo }) } });
   if (r.status === 401) sesion = null;
   if (!r.ok) throw new Error(`archivo: ${r.status} ${(await r.text()).slice(0, 200)}`);
   return r;
@@ -150,4 +150,4 @@ async function correr() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); medirElFlujo(); subirConversaciones(pedir); atenderOrdenes(pedir, archivos);
-  atenderAdjuntos({ pedir, ...archivos, subir: subirArchivo, carpeta: CARPETA_WEB, secretos: leerSecretos }); }
+  atenderAdjuntos({ pedir, ...archivos, subir: subirArchivo, quitar: (ruta) => almacen(ruta, { method: "DELETE" }), carpeta: CARPETA_WEB, secretos: leerSecretos }); }

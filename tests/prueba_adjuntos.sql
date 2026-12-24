@@ -24,5 +24,23 @@ set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
 do $$ begin
   assert (select count(*) from adjuntos) = 0, 'otra cuenta no los ve';
 end $$;
+-- El candado principal: a «subidos/» solo se sube desde la web.
+set request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+set request.jwt.claims = '{"amr":[{"method":"otp"}]}';
+do $$ begin
+  begin insert into storage.objects (bucket_id, name) values ('adjuntos', '11111111-1111-1111-1111-111111111111/subidos/x'); raise exception 'una sesión de enlace subió un archivo';
+  exception when insufficient_privilege then null; end;
+  insert into storage.objects (bucket_id, name) values ('adjuntos', '11111111-1111-1111-1111-111111111111/sesion/x');
+end $$;
+set request.jwt.claims = '{"amr":[{"method":"oauth"}]}';
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('adjuntos', '11111111-1111-1111-1111-111111111111/subidos/y');
+end $$;
+set request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+do $$ begin
+  assert (select count(*) from storage.objects where bucket_id = 'adjuntos') = 0, 'otra cuenta no los lee';
+end $$;
+reset request.jwt.claims;
 reset role;
+delete from storage.objects where bucket_id = 'adjuntos';
 delete from adjuntos;

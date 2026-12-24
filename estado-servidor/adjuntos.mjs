@@ -15,7 +15,17 @@ const TIPOS = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"
 const DE_TEXTO = [".html", ".md", ".txt", ".json", ".csv", ".svg", ".js", ".css", ".log", ".yaml", ".yml", ".py", ".sh", ".sql"];
 
 // El nombre sirve para el disco, para la base y para teclearlo: sin rutas, saltos de línea ni caracteres raros.
-export const nombreLimpio = (n) => String(n ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029/\\]+/g, "_").replace(/^\.+/, "_").trim().slice(-120) || "archivo";
+// Recortado por bytes (un disco aguanta 255), sin perder la extensión.
+export function nombreLimpio(n) {
+  let t = String(n ?? "").replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029/\\]+/g, "_").trim().replace(/^\.+/, "_");
+  const ext = extname(t).slice(0, 12);
+  let base = [...t.slice(0, t.length - ext.length)].slice(-120);
+  while (Buffer.byteLength(base.join("") + ext) > 160) base.shift();
+  return base.join("") + ext || "archivo";
+}
+// El texto se tapa; lo que va incrustado en base64 (una imagen dentro de un boceto) se deja como está, o se rompería.
+export const taparSalvoIncrustado = (texto, secretos) => String(texto).split(/(data:[\w/+.-]{1,60};base64,[A-Za-z0-9+/=]+)/)
+  .map((x, i) => (i % 2 ? x : tapar(x, secretos))).join("");
 export const enDisco = (fila) => `${fila.id.slice(0, 8)}-${nombreLimpio(fila.nombre)}`;
 export const rutaEnNube = (usuario, fila) => `${usuario}/${fila.origen === "sesion" ? "sesion" : "subidos"}/${fila.id}`; // sin el nombre: Storage no acepta cualquier letra
 export const carpetaDePlan = (plan) => `plan-${String(plan).slice(0, 8)}`;
@@ -36,20 +46,21 @@ async function bajarUno(bajar, usuario, fila, carpeta) {
 export async function archivosDeOrden({ pedir, bajar, usuario, ids, orden, carpeta }) {
   const lista = [...new Set(Array.isArray(ids) ? ids : [])];
   if (!lista.length) return [];
-  if (lista.length > 10 || !lista.every((x) => UUID.test(x))) throw new Error("lista de archivos mal formada");
+  const definitivo = (m) => Object.assign(new Error(m), { definitivo: true });
+  if (lista.length > 10 || !lista.every((x) => UUID.test(x))) throw definitivo("lista de archivos mal formada");
   const filas = await pedir(`adjuntos?select=id,nombre,tamano,origen&origen=eq.subido&id=in.(${lista.join(",")})`);
-  if (filas.length !== lista.length) throw new Error("uno de los archivos ya no está");
+  if (filas.length !== lista.length) throw definitivo("uno de los archivos ya no está");
   const van = [];
   for (const f of filas) van.push(await bajarUno(bajar, await usuario(), f, join(carpeta, "archivos", orden)));
   return van;
 }
 
 // Lo que dejaste en cada plan, igual en el disco (lo que quitaste en la web se quita).
-async function copiarPlanes({ pedir, bajar, usuario, carpeta }) {
+async function copiarPlanes({ pedir, bajar, usuario, carpeta, fallas }) {
   const filas = await pedir("adjuntos?select=id,plan,nombre,tamano,origen&origen=eq.subido&plan=not.is.null&order=creado&limit=500");
   const raiz = join(carpeta, "archivos"), quiero = new Map();
   for (const f of filas) if (UUID.test(f.plan)) quiero.set(carpetaDePlan(f.plan), [...(quiero.get(carpetaDePlan(f.plan)) ?? []), f]);
-  for (const [dir, lista] of quiero) for (const f of lista) await bajarUno(bajar, await usuario(), f, join(raiz, dir));
+  for (const [dir, lista] of quiero) for (const f of lista) await bajarUno(bajar, await usuario(), f, join(raiz, dir)).catch((e) => fallas.push(`${f.nombre.slice(0, 40)}: ${e.message}`));
   for (const dir of await readdir(raiz).catch(() => [])) {
     const ruta = join(raiz, dir);
     if (dir.startsWith("plan-")) {
@@ -61,7 +72,7 @@ async function copiarPlanes({ pedir, bajar, usuario, carpeta }) {
 }
 
 // Lo que dejó una sesión: solo archivos corrientes (no enlaces), y el texto pasa por tapar() como las conversaciones.
-async function subirDejados({ pedir, subir, usuario, carpeta, secretos }) {
+async function subirDejados({ pedir, subir, quitar, usuario, carpeta, secretos, fallas }) {
   const raiz = join(carpeta, "dejados");
   for (const sesion of await readdir(raiz).catch(() => [])) {
     if (!SESION.test(sesion)) continue;
@@ -70,33 +81,51 @@ async function subirDejados({ pedir, subir, usuario, carpeta, secretos }) {
       const ruta = join(dir, n), s = await lstat(ruta).catch(() => null);
       // Uno recién escrito puede estar a medias: espera a la vuelta siguiente.
       if (!s?.isFile() || s.size > TOPE || Date.now() - s.mtimeMs < 3000) continue;
-      const nombre = nombreLimpio(n), ext = extname(nombre).toLowerCase();
-      let datos = await readFile(ruta);
-      if (DE_TEXTO.includes(ext) || !datos.subarray(0, 8192).includes(0) && !TIPOS[ext]) datos = Buffer.from(tapar(datos.toString("utf8"), secretos));
-      const fila = { id: randomUUID(), origen: "sesion", sesion, nombre, tipo: TIPOS[ext] ?? "", tamano: datos.length };
-      await subir(rutaEnNube(await usuario(), fila), datos, fila.tipo || "application/octet-stream");
-      await pedir("adjuntos", { method: "POST", body: fila });
-      await rm(ruta, { force: true });
+      // Un archivo que falla no frena a los demás; lo que se alcanzó a subir sin anotar se quita.
+      try {
+        const nombre = nombreLimpio(n), ext = extname(nombre).toLowerCase();
+        let datos = await readFile(ruta);
+        if (DE_TEXTO.includes(ext) || !datos.subarray(0, 8192).includes(0) && !TIPOS[ext]) datos = Buffer.from(taparSalvoIncrustado(datos.toString("utf8"), secretos));
+        const fila = { id: randomUUID(), origen: "sesion", sesion, nombre, tipo: TIPOS[ext] ?? "", tamano: datos.length };
+        const enNube = rutaEnNube(await usuario(), fila);
+        await subir(enNube, datos, fila.tipo || "application/octet-stream");
+        try { await pedir("adjuntos", { method: "POST", body: fila }); }
+        catch (e) { await quitar(enNube).catch(() => {}); throw e; }
+        await rm(ruta, { force: true });
+      } catch (e) { fallas.push(`${n.slice(0, 40)}: ${e.message}`); }
     }
   }
 }
 
-export async function unaVueltaDeAdjuntos({ pedir, bajar, subir, usuario, carpeta, secretos = [] }) {
+// Los de mensajes (sin plan) no se ven en ninguna parte: al mes se borran.
+async function purgar({ pedir, quitar, usuario }) {
+  const viejos = await pedir(`adjuntos?select=id,origen&origen=eq.subido&plan=is.null&creado=lt.${new Date(Date.now() - VIEJO).toISOString()}&limit=20`);
+  for (const f of viejos ?? []) {
+    await quitar(rutaEnNube(await usuario(), f)).catch(() => {});
+    await pedir(`adjuntos?id=eq.${f.id}`, { method: "DELETE" });
+  }
+}
+
+export async function unaVueltaDeAdjuntos({ pedir, bajar, subir, quitar, usuario, carpeta, secretos = [] }) {
+  const fallas = [];
   await mkdir(join(carpeta, "dejados"), { recursive: true, mode: 0o700 });
   await chmod(join(carpeta, "dejados"), 0o700);
   await pedir("adjuntos_estado?on_conflict=owner_id", { method: "POST", prefer: "resolution=merge-duplicates", body: { visto: new Date().toISOString() } });
-  await subirDejados({ pedir, subir, usuario, carpeta, secretos });
-  await copiarPlanes({ pedir, bajar, usuario, carpeta });
+  await subirDejados({ pedir, subir, quitar, usuario, carpeta, secretos, fallas });
+  await copiarPlanes({ pedir, bajar, usuario, carpeta, fallas });
+  await purgar({ pedir, quitar, usuario });
+  return fallas;
 }
 
-export async function atenderAdjuntos({ pedir, bajar, subir, usuario, carpeta, secretos }) {
+export async function atenderAdjuntos({ pedir, bajar, subir, quitar, usuario, carpeta, secretos }) {
   let ultima = "", claves = [], cuando = 0;
   for (;;) {
     let espera = CADA;
     try {
       if (Date.now() - cuando > 10 * 60_000) { claves = await secretos(); cuando = Date.now(); }
-      await unaVueltaDeAdjuntos({ pedir, bajar, subir, usuario, carpeta, secretos: claves });
-      ultima = "";
+      const texto = (await unaVueltaDeAdjuntos({ pedir, bajar, subir, quitar, usuario, carpeta, secretos: claves })).join("; ");
+      if (texto && texto !== ultima) console.error(`Archivos del gestor que fallaron: ${texto}`);
+      ultima = texto;
     } catch (e) {
       const texto = e.status === 404 ? "faltan las tablas (pega supabase/migrations/0055_adjuntos.sql)" : e.message;
       if (texto !== ultima) console.error(`Archivos del gestor: ${texto}`);

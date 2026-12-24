@@ -91,7 +91,7 @@ const ARCHIVO = "11111111-2222-3333-4444-555555555555";
 async function conArchivo({ falla = false } = {}) {
   const m = await montar([{ datos: { adjuntos: [ARCHIVO] } }], { viva: false });
   const pedir = async (ruta, x = {}) => ruta.startsWith("adjuntos?") ? [{ id: ARCHIVO, nombre: "../foto 1.png", tamano: 3, origen: "subido" }] : m.base(ruta, x);
-  await m.vueltaCon({ pedir, bajar: async () => { if (falla) throw new Error("sin internet"); return Buffer.from("abc"); }, usuario: async () => "yo" });
+  await m.vueltaCon({ pedir, bajar: async () => { if (falla) throw Object.assign(new Error("ya no está"), { definitivo: falla === "definitiva" }); return Buffer.from("abc"); }, usuario: async () => "yo" });
   return m;
 }
 test("el mensaje sale con sus archivos ya en el disco, sin rutas raras en el nombre", async () => {
@@ -102,8 +102,13 @@ test("el mensaje sale con sus archivos ya en el disco, sin rutas raras en el nom
   assert.ok(!orden.adjuntos[0].slice(join(m.carpeta, "archivos", id(1)).length + 1).includes("/"));
   assert.equal(await readFile(orden.adjuntos[0], "utf8"), "abc");
 });
+test("sin internet el mensaje espera", async () => {
+  const m = await conArchivo({ falla: "pasajera" });
+  assert.equal(m.filas[0].estado, "pendiente");
+  assert.equal(m.lanzados.length, 0);
+});
 test("si no se pueden bajar, el mensaje no sale", async () => {
-  const m = await conArchivo({ falla: true });
+  const m = await conArchivo({ falla: "definitiva" });
   assert.equal(m.filas[0].estado, "fallo");
   assert.equal(m.lanzados.length, 0);
   assert.deepEqual(await m.dejadas(), []);
