@@ -4308,7 +4308,6 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .plan-cuerpo .avance-cabeza { box-sizing: border-box; width: 100%; line-height: 1.45; font-size: var(--letra-s); font-weight: 600; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--espacio-1) var(--espacio-3); min-height: 3.5rem; padding: var(--espacio-2) var(--espacio-3); border-radius: inherit; }
 .avance-bola { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 2px solid var(--c); border-radius: 50%; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
 .plan-cuerpo .plan-avance .avance-paso h4 { font-size: var(--letra-m); color: var(--texto); }
-.avance-paso h4 > span { display: block; font-size: var(--letra-s); font-weight: 500; color: var(--suave); }
 .avance-estado { display: inline-flex; align-items: center; gap: 6px; font-size: var(--letra-s); font-weight: 600; color: var(--c); }
 .plan-avance details > summary > .d-baja { color: var(--suave); transition: rotate var(--normal); }
 .plan-avance details[open] > summary .d-baja { rotate: 180deg; }
@@ -4543,8 +4542,8 @@ dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); padding: v
 .plan-cuerpo .plan-avance .avance-paso.b-listo h4 { color: var(--suave); }
 .plan-cuerpo .plan-avance .avance-paso.destacado h4 { font-size: var(--letra-l); font-weight: 600; }
 .avance-paso.destacado.b-curso, .avance-paso.destacado.b-sigue { background: color-mix(in srgb, var(--acento) 16%, transparent); }
-.avance-paso.destacado.b-toca { background: color-mix(in srgb, var(--aviso) 8%, transparent); }
-.avance-paso.destacado.b-fallo { background: color-mix(in srgb, var(--alerta) 8%, transparent); }
+.avance-paso.destacado.b-toca { background: var(--aviso-suave); }
+.avance-paso.destacado.b-fallo { background: var(--alerta-suave); }
 .avance-paso.destacado .avance-cabeza { padding-top: var(--espacio-4); }
 .avance-paso .avance-bola { border-color: var(--tenue); color: var(--suave); background: none; font-weight: 500; }
 .avance-paso.b-curso .avance-bola { border-color: var(--acento); background: var(--acento); color: var(--fondo); font-weight: 600; }
@@ -4567,7 +4566,7 @@ a.avance-claude { display: inline-grid; place-items: center; width: var(--alto-c
 #martita.gestor :is(.gestor-punta, .plan-cabeza) { box-sizing: border-box; min-height: 68px; align-items: center; align-content: center; padding-block: var(--espacio-2); }
 #martita.gestor .plan-cabeza { border-bottom: 1px solid var(--linea); }
 #martita.gestor .plan-titulo h3 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--letra-xl); }
-#martita.gestor .gestor-punta h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+#martita.gestor .gestor-punta h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #martita.gestor .plan-titulo p { margin: 0; }
 .plan-pestanas { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
 #martita.gestor .plan-pestanas { padding: var(--espacio-3) var(--espacio-5) 0; }
@@ -4577,8 +4576,9 @@ a.avance-claude { display: inline-grid; place-items: center; width: var(--alto-c
 #martita.gestor .plan-cuerpo { padding-top: var(--espacio-4); }
 
 /* Escalones de luz entre paneles */
-#martita.gestor .chat-medio > .chat-plan, #martita.gestor .chat-medio > #gestor-dos { background: var(--vidrio-fuerte); }
-#martita.gestor .chat-medio > :is(.chat-cuerpo, .gestor-sesion) { background: color-mix(in srgb, var(--texto) 5%, transparent); }
+#martita.gestor .chat-medio > .chat-plan, #martita.gestor .chat-medio > #gestor-dos { background: var(--luz); }
+:root[data-tema="oscuro"] #martita.gestor .chat-medio > .gestor-lado { background: none; }
+:root[data-tema="oscuro"] #martita.gestor .chat-medio > :is(.chat-cuerpo, .gestor-sesion) { background: color-mix(in srgb, var(--texto) 5%, transparent); }
 
 /* El lado: título a todo el ancho, el estado debajo */
 button.gestor-fila { grid-template-columns: minmax(0, 1fr); }
@@ -4591,7 +4591,8 @@ button.gestor-fila { grid-template-columns: minmax(0, 1fr); }
 .gestor-estado .avance-dibujo { width: 15px; height: 15px; }
 .gestor-estado .d-prep, .gestor-estado .d-hacer { stroke-dasharray: 2.5 3.5; }
 .gestor-lado h4 { margin-top: var(--espacio-4); font-weight: 500; }
-.gestor-lado .plan-tramos i { background: color-mix(in srgb, var(--tenue) 55%, transparent); }
+.gestor-lado .plan-tramos i { background: var(--tenue); opacity: .6; }
+.gestor-lado .plan-tramos :is(.tramo-listo, .tramo-curso, .tramo-toca, .tramo-fallo) { opacity: 1; }
 .gestor-lado .plan-tramos .tramo-listo { background: var(--suave); }
 .gestor-lado .plan-tramos .tramo-curso { background: var(--acento); height: 6px; margin-top: -1px; }
 .gestor-lado .plan-tramos .tramo-toca { background: var(--aviso); }
@@ -4604,11 +4605,12 @@ button.gestor-grupo { display: flex; flex: none; align-items: center; gap: var(-
 .gestor-grupo[aria-expanded="true"] .avance-dibujo { rotate: 180deg; }
 .gestor-mal > p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; padding-inline: var(--espacio-2); color: var(--suave); font-size: var(--letra-s); }
 .gestor-mal-botones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); padding: var(--espacio-2); }
-.gestor-mal-botones button { font-size: var(--letra-s); }
+#martita.gestor .gestor-mal-botones button { border: 1px solid color-mix(in srgb, var(--texto) 16%, transparent); border-radius: var(--radio-s); background: none; font-size: var(--letra-s); }
 
 /* Barras de desplazamiento discretas */
 #martita.gestor :is(.gestor-rueda, .plan-cuerpo, .chat-mensajes) { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-#martita.gestor :is(.gestor-rueda, .plan-cuerpo, .chat-mensajes):is(:hover, :focus-within) { scrollbar-color: color-mix(in srgb, var(--tenue) 55%, transparent) transparent; }
+#martita.gestor :is(.gestor-rueda, .plan-cuerpo, .chat-mensajes):focus-within { scrollbar-color: var(--tenue) transparent; }
+@media (hover: hover) { #martita.gestor :is(.gestor-rueda, .plan-cuerpo, .chat-mensajes):hover { scrollbar-color: var(--tenue) transparent; } }
 
 /* Derecha */
 #martita.gestor .chat-medio { position: relative; grid-template-columns: clamp(220px, 19%, 280px) minmax(0, 1fr) var(--ancho-chat, clamp(300px, 27%, 440px)); }
@@ -4616,12 +4618,14 @@ button.gestor-grupo { display: flex; flex: none; align-items: center; gap: var(-
 #martita.gestor.dos .chat-medio { grid-template-columns: clamp(220px, 19%, 280px) minmax(0, 1fr) minmax(0, 1fr); }
 #martita.gestor .gestor-tira { grid-column: 3; grid-row: 1; justify-self: start; z-index: 3; width: 10px; margin-left: -5px; cursor: col-resize; touch-action: none; }
 #martita.gestor .gestor-tira[hidden] { display: none; }
-.gestor-tira:is(:focus-visible, :active) { background: color-mix(in srgb, var(--acento) 55%, transparent); }
+.gestor-tira:focus-visible { background: color-mix(in srgb, var(--acento) 55%, transparent); }
 .gestor-punta.gestor-de-sesion { grid-template-columns: auto minmax(0, 1fr) auto; }
 .gestor-de-sesion:not(:has(.gestor-volver)) { grid-template-columns: minmax(0, 1fr) auto; }
-.gestor-de-sesion p { flex-wrap: wrap; }
+.gestor-de-sesion p { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gestor-de-sesion p button.gestor-enlace { display: inline; }
 .gestor-de-sesion p .gestor-estado { font-size: inherit; }
 .gestor-botones { align-items: center; }
+#gestor-martita p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 a.gestor-icono.avance-claude { margin-left: 0; }
 #martita.gestor .chat-msg.mio .burbuja { background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--texto); }
 #martita.gestor .chat-pie .escuchar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -4631,6 +4635,10 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 #martita.gestor .tarjeta-linea .tarjeta-estado { margin-left: auto; white-space: nowrap; }
 #martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta) > :not(.tarjeta-linea) { display: none; }
 #martita.gestor .tarjeta:has(> .tarjeta-linea):not(.abierta):is([data-estado="fallo"], [data-estado="perdido"]) > :is(p, .tarjeta-botones) { display: flex; flex-wrap: wrap; }
+#martita.gestor .tarjeta-linea .avance-dibujo { width: 15px; height: 15px; }
+#martita.gestor .tarjeta-linea .tarjeta-estado { display: inline-flex; align-items: center; gap: 6px; }
+#martita.gestor .tarjeta-linea .tarjeta-estado:has(svg)::before { content: none; }
+#martita.gestor .tarjeta-linea[aria-expanded="true"] > .d-baja { rotate: 180deg; }
 #martita.gestor .tarjeta-sesion[title="La sesión de Claude Code"] { display: none; }
 #martita.gestor .tarjeta-claude { display: inline-grid; place-items: center; width: var(--alto-control); min-height: var(--alto-control); margin-left: auto; }
 #martita.gestor .tarjeta-claude svg { display: block; }
@@ -4645,6 +4653,7 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 @media (max-width: 900px) {
   #martita.gestor .gestor-tira { display: none; }
   #martita.gestor .chat-medio > :is(.chat-plan, .chat-cuerpo, .gestor-sesion) { background: none; }
+  :root[data-tema="oscuro"] #martita.gestor .chat-medio > :is(.chat-cuerpo, .gestor-sesion) { background: none; }
   #martita.gestor .plan-pestanas { gap: 0; padding-inline: var(--espacio-4); }
   #martita.gestor .plan-vistas { width: auto; }
   #martita.gestor .plan-vistas button { flex: 0 0 auto; padding-inline: var(--espacio-2); }

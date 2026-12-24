@@ -78,7 +78,7 @@ export function leerPlan(contenido) {
 // cambia (con él se reconoce en la nota, en su tarea y en sus encargos).
 export function partirPaso(texto) {
   const t = String(texto ?? "").trim(), m = /^(.{2,80}?)\s*(?:[.:—–-]\s*)?(?<=[.\s—–])Detalle:\s*(\S.*)$/s.exec(t);
-  return m ? { titulo: m[1].replace(/[.:\s—–-]+$/, ""), detalle: m[2].trim() } : { titulo: t, detalle: "" };
+  return m ? { titulo: m[1].replace(/[.:\s—–-]+$/, ""), detalle: m[2].charAt(0).toUpperCase() + m[2].slice(1) } : { titulo: t, detalle: "" };
 }
 
 export const PLAN_VACIO = Object.freeze({ idea: "", ideas: [], pasos: [] });

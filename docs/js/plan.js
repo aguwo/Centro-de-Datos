@@ -607,7 +607,8 @@ function pintarLista(caja) {
   // Primero lo que te espera y al final lo terminado; dentro de cada estado, del más nuevo al más antiguo.
   const filas = (P.lista ?? []).map((p, i) => [p, va[i]]);
   if (va.every(Boolean)) filas.sort((a, b) => ORDEN_DE_PLANES.indexOf(estadoVisibleDePlan(a[1])) - ORDEN_DE_PLANES.indexOf(estadoVisibleDePlan(b[1])));
-  const cuerpo = el("div", { className: "plan-cuerpo" }, el("ul", { className: "plan-lista" }, ...filas.map(([p, v]) => filaDePlan(p, v))));
+  const cuerpo = el("div", { className: "plan-cuerpo" }, filas.length ? el("ul", { className: "plan-lista" }, ...filas.map(([p, v]) => filaDePlan(p, v)))
+    : vacio(P.fallaLista ? "No pude leer tus planes." : "Todavía no hay planes. Pídele uno a Martita o toca + para crearlo."));
   caja.replaceChildren(el("header", { className: "plan-cabeza" }, el("div", { className: "plan-titulo" }, el("h3", { textContent: "Planes" }),
     el("p", { textContent: resumenDeLista(va) }))), cuerpo,
     el("footer", { className: "plan-pie solo-celular" }, el("button", { type: "button", className: "pildora plan-al-chat", textContent: "Al chat", onclick: alChat })));

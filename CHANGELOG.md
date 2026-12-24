@@ -16,7 +16,7 @@ Pasos 242 a 336, desde el 8 de diciembre de 2026.
 
 ### v0.13.94 · 24 de diciembre de 2026 · El gestor de planes se entiende de un vistazo
 
-- TODO(paso): contar el cambio
+- Ahora el paso que está trabajando se ve de un vistazo, cada estado tiene un solo nombre y un dibujo, lo que te espera va arriba con «Reintentar» y «Descartar», y puedes agrandar o achicar el chat. «Foco» se llama «Por decidir». Sin SQL.
 
 ### v0.13.93 · 24 de diciembre de 2026 · Las conversaciones de tus sesiones, para leerlas y buscar en ellas
 

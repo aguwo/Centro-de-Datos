@@ -119,3 +119,13 @@ test("cada plan recuerda su vista sin tocar la de los demás, y se guardan los 5
   assert.equal(v.a, "pasos");
   assert.equal(v.b, undefined); // el que llevaba más sin usarse
 });
+
+test("paso 336: título corto solo si el paso dice «Detalle:»", async () => {
+  const { partirPaso } = await import("../docs/js/plan-datos.js");
+  assert.deepEqual(partirPaso("Guardar y buscar conversaciones. Detalle: poder leerlas desde la web"), { titulo: "Guardar y buscar conversaciones", detalle: "Poder leerlas desde la web" });
+  assert.deepEqual(partirPaso("Avisar al celular — Detalle: cuando te toque"), { titulo: "Avisar al celular", detalle: "Cuando te toque" });
+  for (const viejo of ["Revisar: qué ramos puedo tomar", "Ver el detalle: cuánto pesa", "Armar la galería. Con ejemplos.", "Anotar el Detalle: de cada gasto en la planilla que usamos en la casa todos los meses del año, que es larguísima y no cabe"]) {
+    assert.equal(partirPaso(viejo).detalle, "", viejo);
+    assert.equal(partirPaso(viejo).titulo, viejo);
+  }
+});

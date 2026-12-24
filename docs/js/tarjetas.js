@@ -4,6 +4,8 @@ import { el } from "./base.js";
 import { icono, iconoClaude } from "./dibujos.js";
 import { textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { enlacePr } from "./github.js";
+import { dibujo } from "./avance.js";
+import { ESTADO } from "./estados.js";
 
 const abiertos = new Set(); // los detalles que abriste: siguen abiertos aunque la tarjeta cambie de estado
 export const olvidarTarjetas = () => abiertos.clear();
@@ -42,7 +44,7 @@ export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, ve
 // Paso 336: en el gestor el encargo ya se ve al medio, así que aquí va en una línea que se abre (fuera de él no se muestra).
 function linea(t, tarjeta, clave) {
   const b = el("button", { type: "button", className: "tarjeta-linea", title: t.titulo },
-    el("b", { textContent: t.paso ? `Paso ${t.paso}` : t.titulo }), t.modelo ? el("span", { textContent: t.modelo }) : "", el("span", { className: "tarjeta-estado", textContent: t.nombre }));
+    el("b", { textContent: t.paso ? `Paso ${t.paso}` : t.titulo }), t.modelo ? el("span", { textContent: t.modelo }) : "", el("span", { className: "tarjeta-estado" }, ESTADO[t.estado] ? dibujo(ESTADO[t.estado].dibujo) : "", t.nombre), dibujo("baja"));
   const poner = (si) => { b.setAttribute("aria-expanded", String(si)); tarjeta.classList.toggle("abierta", si); };
   b.onclick = () => { const si = !abiertos.has(clave); if (si) abiertos.add(clave); else abiertos.delete(clave); poner(si); };
   poner(abiertos.has(clave));

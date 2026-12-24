@@ -43,7 +43,7 @@ test("primero lo que espera, después lo que corre y al final lo terminado, lo m
   const filas = [msg("1", { encargo_listo: "viejo", ok: true }, 300), msg("2", { encargo_listo: "nuevo", ok: true }, 1), msg("3", { encargado: "corre" }, 30)];
   const lista = encargosDe(filas, msg("p", { encargo: { encargo: "otro" } }, 1), ahora);
   assert.deepEqual(lista.map((e) => e.id), ["p", "corre", "nuevo", "viejo"]);
-  assert.equal(tituloDe(lista), "Encargos · 1 espera tu «sí» · 1 en curso");
+  assert.equal(tituloDe(lista), "Encargos · 1 espera tu «sí» · 1 trabajando");
   assert.equal(tituloDe([]), "Encargos");
 });
 
