@@ -82,7 +82,7 @@ export function tarjetaDe(f, filas, encargos = [], ahora = Date.now()) {
   return {
     tipo: "encargo", titulo: tituloDeEncargo(p), sesion: p.sesion, modelo: modeloDeEncargo(p), sigue: p.sigue, ...ENCARGOS[estado], estado, resumen: resumenDeEncargo(p),
     detalles: [{ nombre: "Encargo completo", texto: p.texto }],
-    ...(mandado && (activoEncargo(mandado) || mandado.estado === "perdido" || mandado.noPartio ? sesionDeEncargo(mandado) : mandado.enlace && { enlace: mandado.enlace })), // terminado, lo demás va en su resultado
+    ...(mandado && (activoEncargo(mandado) || mandado.estado === "perdido" || mandado.estado === "fallo" ? sesionDeEncargo(mandado) : mandado.enlace && { enlace: mandado.enlace })), // lo que salió bien, lo demás va en su resultado
     ...(estado === "espera" && (p.voz ? { nota: "Dile «sí» o «no» en voz alta." } : { botones: botonesDe(activo, ahora)?.botones, propuesta: activo.id, ...conBoton(filas, activo) })),
   };
 }

@@ -141,7 +141,7 @@ test("paso 308: en curso lleva su sesión; si no se pudo, el motivo, el encargo 
   t = ver("r", filas);
   assert.deepEqual([t.estado, t.resumen, t.reintentar, t.enlace], ["fallo", "Se acabó tu cupo de 5 horas de Claude. Se renueva a las 21:20.", "e1", sesion_claude.enlace]);
   assert.deepEqual(t.detalles.map((d) => d.nombre), ["Resultado completo", "Encargo completo"]);
-  assert.deepEqual([ver("p", filas).enlace, ver("p", filas).reintentar], [sesion_claude.enlace, undefined]);
+  assert.deepEqual([ver("p", filas).enlace, ver("p", filas).reintentar], [sesion_claude.enlace, "e1"]);
   filas.push(ella("n", 1, { encargado: "e2", reintento_de: "e1", encargo_info: info }));
   t = ver("r", filas);
   assert.equal(t.reintentar, undefined);
