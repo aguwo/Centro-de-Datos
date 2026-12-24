@@ -100,6 +100,10 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     else if (m.t === "error") fallar(m.texto || "El bloque falló.");
     else if (m.t === "archivo") darArchivo(m.nombre);
     else if (m.t === "senalado") alSenalar(m);
+    else if (m.t === "menu") { // paso 329: el clic derecho no sale solo del iframe; se repite sobre él y sigue como en cualquier parte
+      const r = f.getBoundingClientRect();
+      f.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + m.x * r.width, clientY: r.top + m.y * r.height, button: 2 }));
+    }
     else mandar(await atender(m));
   };
   f.onload = () => {

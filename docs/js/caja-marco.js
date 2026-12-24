@@ -561,6 +561,12 @@ export function marco(T) {
     arrancar(codigo);
     new ResizeObserver(medir).observe(raiz);
   });
+  // Paso 329: el clic derecho abre el menú de la web, que está afuera. Con texto pintado queda el del navegador, para copiar.
+  document.addEventListener("contextmenu", (e) => {
+    if (!puerto || !e.isTrusted || String(getSelection())) return;
+    e.preventDefault();
+    puerto.postMessage({ t: "menu", x: Math.min(1, Math.max(0, e.clientX / innerWidth)), y: Math.min(1, Math.max(0, e.clientY / innerHeight)) });
+  });
   raiz.addEventListener("click", (e) => {
     const x = e.target.closest("[data-accion]");
     if (x && !cerrado && !x.disabled) w.postMessage({ t: "toque", accion: x.dataset.accion, valor: x.dataset.valor ?? null });

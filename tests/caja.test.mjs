@@ -44,6 +44,8 @@ test("los mensajes raros se botan y lo demás llega recortado", () => {
   for (const m of [null, 1, "x", {}, { t: "otro" }, { t: "alto", px: "9" }, { t: "alto", px: NaN }, { t: "pong", n: "1" }, { t: "pide", id: 1, op: {}, que: "x" }, { t: "pide", id: 1, op: "leer", que: "x".repeat(400) }])
     assert.equal(leerMensaje(m), null);
   for (const nombre of [undefined, 1, "", "a", "../x", "https://x", "A", "x".repeat(41)]) assert.equal(leerMensaje({ t: "archivo", nombre }), null);
+  for (const m of [{ x: 2, y: 0 }, { x: -1, y: 0 }, { x: NaN, y: 0 }, { x: "0", y: 0 }, { x: 0 }]) assert.equal(leerMensaje({ t: "menu", ...m }), null); // paso 329
+  assert.deepEqual(leerMensaje({ t: "menu", x: 0.5, y: 1, otra: 1 }), { t: "menu", x: 0.5, y: 1 });
   assert.deepEqual(leerMensaje({ t: "archivo", nombre: "foto", bloque: "otro" }), { t: "archivo", nombre: "foto" });
   assert.deepEqual(leerMensaje({ t: "alto", px: 1e9 }), { t: "alto", px: TOPES.alto[1] });
   assert.equal(leerMensaje({ t: "error", texto: "x".repeat(9999) }).texto.length, 300);

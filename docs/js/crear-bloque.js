@@ -1,10 +1,9 @@
-// Paso 311: «Crear bloque», al final de cada página donde cabe un bloque programado (franja.js y pagina.js). Es un hueco
-// punteado en el lugar donde va a quedar el bloque; al tocarlo se abre ahí mismo un cuadro para escribir qué se quiere.
+// Paso 311: «Crear bloque», en cada página donde cabe un bloque programado (franja.js y pagina.js). Sale con clic derecho en
+// la página (paso 329, menu.js) y abre, donde va a quedar el bloque, un cuadro para escribir qué se quiere.
 // «Copiar pedido» deja el texto completo, con la página incluida (pedido-bloque.js), para pegarlo en la IA de cada persona.
 // Paso 324: en la cuenta dueña el pedido le llega a Martita, que lo programa y lo muestra aquí mismo como boceto (boceto.js).
 // Se dibuja aparte de los bloques y dura entre dibujos: un cambio de afuera no borra lo escrito.
 import { el, datos, sesion, avisar, irA, ocupado } from "./base.js";
-import { icono } from "./dibujos.js";
 import { bloques } from "./bloques-datos.js";
 import { armarPedido, LARGO } from "./pedido-bloque.js";
 import { TOPES } from "./receta.js";
@@ -16,7 +15,7 @@ const EJEMPLOS = ["Mis gastos del mes, por categoría", "Mis tareas de la semana
 let cuantos = 0;
 const borradores = []; // lo escrito en cada cuadro de la web, para pedidoAMedias
 
-/** alCambiar(): se abrió o se cerró. Devuelve { caja, dibujar(pagina, { ver, cuantosHay }), abierto() }. */
+/** alCambiar(): se abrió o se cerró. Devuelve { caja, dibujar(pagina, { ver, cuantosHay }), opciones() }: lo que suma al menú de la página. */
 export function crearBloque({ alCambiar = () => {} } = {}) {
   const id = "pedido-bloque-" + ++cuantos, escrito = new Map(), cambio = new Map(); // página -> lo que se iba escribiendo (el pedido, y el cambio a un boceto)
   borradores.push(escrito, cambio);
@@ -26,7 +25,6 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   const conMartita = () => sesion.dueno === true, suyo = () => (conMartita() && bocetos.get(clave())) || null;
   const clave = () => pagina?.fija ?? pagina?.carpeta;
 
-  const hueco = el("button", { type: "button", className: "hueco-bloque", onclick: () => abrir() }, icono("bloques"), "Crear bloque");
   const campo = el("textarea", { id, rows: 3, maxLength: LARGO, placeholder: "Escríbelo con tus palabras" });
   const estado = el("p", { className: "estado-pedido", role: "status" });
   const entero = el("pre", { tabIndex: 0 });
@@ -43,7 +41,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
       el("button", { type: "button", textContent: "Cerrar", onclick: () => cerrar() })),
     estado, detalle);
   cuadro.dataset.teclas = ""; // las flechas son del cuadro, no del escritorio
-  const caja = el("div", { className: "crear-bloque", hidden: true }, hueco, cuadro, boceto.caja);
+  const caja = el("div", { className: "crear-bloque", hidden: true }, cuadro, boceto.caja);
 
   const pedido = () => armarPedido(campo.value, pagina);
   function pintarPedido() {
@@ -61,7 +59,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   function pintar() {
     const b = suyo(), mio = conMartita();
     if (b && seVe) { boceto.caja.hidden = false; boceto.dibujar(b, pagina, puestos); } else { boceto.caja.hidden = true; boceto.quitar(); }
-    hueco.hidden = abierto || !!b;
+    caja.hidden = !seVe || !(abierto || b); // cerrado y sin boceto no ocupa nada
     cuadro.hidden = !abierto || !!b;
     martita.hidden = !mio;
     copia.className = mio ? "" : "principal";
@@ -108,7 +106,8 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     abierto = false;
     estado.replaceChildren();
     pintar(); alCambiar();
-    hueco.focus({ preventScroll: true });
+    const t = caja.closest(".apartado")?.querySelector("h2, h3"); // el teclado vuelve al título de la página
+    if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
   }
   cuadro.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cerrar(); } };
   for (const t of ["touchstart", "touchend"]) cuadro.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); // deslizar aquí no cambia de sección
@@ -125,7 +124,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     onclick: () => { irA("ajustes"); document.dispatchEvent(new CustomEvent("bloque", { detail: { apartado: "ajustes", bloque: "Tu IA" } })); } });
 
   return {
-    caja, abierto: () => (abierto || !!suyo()) && !caja.hidden,
+    caja, opciones: () => (seVe && !suyo() ? [{ texto: "Crear bloque", hacer: abrir }] : []),
     /** nueva: { nombre, fija } o { nombre, carpeta }. ver: false mientras se edita la página. */
     dibujar(nueva, { ver = true, cuantosHay = 0 } = {}) {
       if (yo !== datos.yo) { yo = datos.yo; escrito.clear(); cambio.clear(); habia = null; pagina = null; } // otra cuenta: lo escrito no es suyo
@@ -133,8 +132,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
       pagina = nueva; puestos = cuantosHay;
       if (otra) { abierto = false; estado.replaceChildren(); detalle.open = false; campo.value = escrito.get(clave()) ?? ""; habia = suyo(); }
       if (otra || renombrada) { cuadro.ariaLabel = `Crear un bloque en «${nueva?.nombre ?? ""}»`; if (nueva) pintarPedido(); }
-      caja.hidden = !nueva || !ver || !bloques.hay; // sin las tablas de bloques (o sin haberlas leído) no hay dónde crearlo
-      seVe = !caja.hidden;
+      seVe = !!nueva && ver && !!bloques.hay; // sin las tablas de bloques (o sin haberlas leído) no hay dónde crearlo
       pintar();
     },
   };
