@@ -10,7 +10,7 @@ import { db, el, $, datos } from "./base.js";
 import { pestana, abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
 import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, leerPlan, clave, ESTADOS, ABIERTAS } from "./plan-datos.js";
 import { tareasDe, componer } from "./plan-tareas.js";
-import { encargosDe, CLAVES } from "./encargos-datos.js";
+import { encargosDe, CLAVES, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { avanceDe, preparacionDe, quePasos, leerAvance, estadoDePlan, prsPendientes } from "./avance-datos.js";
 import { mirarPrs, prsGuardados } from "./github.js";
 import { dibujarAvance } from "./avance.js";
@@ -444,7 +444,17 @@ function filaDePlan(p, va) {
       cuenta ? el("span", { className: "plan-fila-cuenta" }, cuenta, va.total && !va.sinAnotar ? el("span", { className: "plan-oculto", textContent: " pasos hechos" }) : "") : "",
       va?.total ? tramos(va) : ""),
     c && P.comenzar ? el("button", { type: "button", className: "pildora plan-comenzar", disabled: P.ocupado, textContent: `${verbo} el paso ${c.numero}`,
-      ariaLabel: `${verbo} el paso ${c.numero} de ${nombre}`, onclick: () => comenzarPaso(p, c.numero) }) : "");
+      ariaLabel: `${verbo} el paso ${c.numero} de ${nombre}`, onclick: () => comenzarPaso(p, c.numero) }) : "",
+    botonReenviar(va?.falta, nombre));
+}
+// Lo que no se pudo se reenvía desde la misma fila: mismo encargo, y ese toque es tu «sí».
+function botonReenviar(f, nombre) {
+  const r = f?.reintentar;
+  if (!r || !P.reintentar) return "";
+  const x = el("button", { type: "button", className: "pildora plan-comenzar", disabled: r.pidiendo, textContent: r.pidiendo ? "Reintentando…" : textoReintentar(r.renueva),
+    ariaLabel: `${textoReintentar(r.renueva)}${f.paso ? ` el paso ${f.paso}` : ""} de ${nombre}`, onclick: () => { x.disabled = true; P.reintentar(r.id); } });
+  if (!r.pidiendo) alRenovarse(x, r.renueva);
+  return x;
 }
 // Bajo el título, solo lo que se mueve; con todo quieto, cuántos hay.
 function resumenDeLista(va) {

@@ -25,9 +25,10 @@ export function resumenDeResultado(texto) {
 
 // Paso 308: lo que lleva la tarjeta de un encargo mandado: el enlace a su sesión de Claude, sus sub sesiones y «Reintentar».
 export function sesionDeEncargo(e) {
-  const nota = e.reintento === "hecho" ? "Ya lo reintentaste: mira el más nuevo." : e.reintento === "no" ? "Este ya no se puede reintentar: pídeselo de nuevo a Martita." : "";
+  const nota = e.reintento === "hecho" ? "Ya lo reintentaste: mira el más nuevo." : e.reintento === "curso" ? "Se está reintentando: mira el más nuevo."
+    : e.reintento === "no" ? `${e.porQueNo ?? "Este ya no se puede reintentar"}: pídeselo de nuevo a Martita.` : e.renueva > Date.now() ? e.cupo ?? "" : "";
   return { ...(e.enlace && { enlace: e.enlace }), ...(e.subs?.length && { subs: e.subs, cuantas: Math.max(e.cuantas, e.subs.length) }),
-    ...(["si", "pidiendo"].includes(e.reintento) && { reintentar: e.id, pidiendo: e.reintento === "pidiendo" }), ...(nota && { nota }) };
+    ...(["si", "pidiendo"].includes(e.reintento) && { reintentar: e.reintentarId ?? e.id, pidiendo: e.reintento === "pidiendo", ...(e.renueva > Date.now() && { renueva: e.renueva }) }), ...(nota && { nota }) };
 }
 
 // Paso 315: con qué modelo lo hace Claude Code. Los de antes no lo dicen, y cualquier otra cosa no se muestra.
@@ -76,12 +77,12 @@ export function tarjetaDe(f, filas, encargos = [], ahora = Date.now()) {
   const activo = ultimoDeLaCharla(filas), suya = (x) => (p.id ? propuestaDe(x)?.id === p.id : x === f);
   const mandado = encargos.find((e) => (p.id ? e.id === p.id : e.desde && e.desde >= f.creado && e.texto === p.texto && e.sesion === p.sesion));
   const deId = (clave) => p.id && filas.some((x) => x.datos?.[clave] === p.id);
-  const estado = mandado ? mandado.estado : deId("encargo_cancelado") ? "cancelado" : deId("encargo_fallo") ? "no"
+  const estado = mandado && !mandado.noPartio ? mandado.estado : deId("encargo_cancelado") ? "cancelado" : deId("encargo_fallo") ? "no"
     : suya(activo) && espera(activo, ahora) ? "espera" : contestando(filas, suya, ahora) ? "contestando" : "no";
   return {
     tipo: "encargo", titulo: tituloDeEncargo(p), sesion: p.sesion, modelo: modeloDeEncargo(p), sigue: p.sigue, ...ENCARGOS[estado], estado, resumen: resumenDeEncargo(p),
     detalles: [{ nombre: "Encargo completo", texto: p.texto }],
-    ...(mandado && (activoEncargo(mandado) || mandado.estado === "perdido" ? sesionDeEncargo(mandado) : mandado.enlace && { enlace: mandado.enlace })), // terminado, lo demás va en su resultado
+    ...(mandado && (activoEncargo(mandado) || mandado.estado === "perdido" || mandado.estado === "fallo" ? sesionDeEncargo(mandado) : mandado.enlace && { enlace: mandado.enlace })), // lo que salió bien, lo demás va en su resultado
     ...(estado === "espera" && (p.voz ? { nota: "Dile «sí» o «no» en voz alta." } : { botones: botonesDe(activo, ahora)?.botones, propuesta: activo.id, ...conBoton(filas, activo) })),
   };
 }

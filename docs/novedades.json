@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.85",
+    "fecha": "2026-12-23",
+    "titulo": "Reintentar en todas partes lo que no se pudo",
+    "texto": "Lo que Claude Code no pudo hacer ahora se puede reintentar desde el chat, la pestaña Encargos, los Pasos y la lista de planes, también si el reintento volvió a fallar o si ni alcanzó a partir. Sin cupo, el botón dice desde cuándo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.84",
     "fecha": "2026-12-23",
     "titulo": "Cada encargo prueba solo lo que toca",
