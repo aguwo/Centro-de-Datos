@@ -32,6 +32,7 @@ import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { recibirEncargos, quitarEncargo, encargosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarLados, pestana, cerrarLado } from "./lados.js"; // paso 289
+import { iniciarGestor, verEnGestor } from "./gestor.js"; // paso 328
 import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan, volverAMirarPrs } from "./plan.js"; // paso 298
 import { anotarUnido } from "./github.js"; // paso 320
 import { archivosDe } from "./archivos-usados.js";
@@ -104,7 +105,7 @@ function esperando() {
 }
 
 // Paso 287: los encargos a Claude Code, en su pestaña lateral (encargos.js, lados.js).
-const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ultimoDeLaCharla(ordenados()), bloques, reintentarEncargo, prsUnidos(ordenados()), (n) => { unirPr(n); cerrarLado(); bajar(); }); }; // la tarjeta sale en el chat
+const pintarEncargos = () => { if (C.conectado) dibujarEncargos(ultimoDeLaCharla(ordenados()), bloques, reintentarEncargo, prsUnidos(ordenados()), (n) => { unirPr(n); cerrarLado(); bajar(); }, verEnGestor); }; // la tarjeta sale en el chat
 const refrescarEncargos = () => traerEncargos(() => C.conectado).then(() => { if (abierto()) { pintarEncargos(); dibujarMensajes(); } });
 
 // Lo que llega (de la base, del tiempo real o de lo que acabas de escribir) se junta por id.
@@ -240,6 +241,7 @@ export function iniciarMartita() {
   pintarCabeza();
   iniciarLados();
   iniciarPlan(); // paso 298
+  iniciarGestor({ bloques, bajar }); // paso 328
   iniciarVoz(); // paso 286: el micrófono y su panel
   document.addEventListener("voz-dice", () => { if (abierto()) dibujarMensajes(); }); // paso 290: lo hablado se ve aquí, no en el panel
   document.addEventListener("asistente", pintarCabeza); // paso 145: su nombre y su logo
@@ -434,7 +436,7 @@ const firma = (f, t) => [f.estado, f.texto, f.error, f.local, f.canal, f.datos?.
 
 function mensaje(f, t) {
   const suyo = f.autor === "martita";
-  const burbuja = t?.titulo ? dibujarTarjeta(t, { clave: f.id, bloques, enviar, reintentar: reintentarEncargo, unir: unirPr }) : el("div", { className: "burbuja" });
+  const burbuja = t?.titulo ? dibujarTarjeta(t, { clave: f.id, bloques, enviar, reintentar: reintentarEncargo, unir: unirPr, ver: verEnGestor }) : el("div", { className: "burbuja" });
   if (t?.titulo) { /* la tarjeta ya lo dice todo */ }
   else if (suyo) burbuja.append(...bloques(t?.texto ?? f.texto));
   else burbuja.textContent = f.texto; // lo tuyo, tal cual lo escribiste

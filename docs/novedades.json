@@ -7,6 +7,13 @@
     "importancia": "normal"
   },
   {
+    "version": "0.13.86",
+    "fecha": "2026-12-24",
+    "titulo": "Gestor de planes y sesiones a pantalla completa",
+    "texto": "La pestaña Plan ahora ocupa toda la pantalla, con tres formas de verla (Mesa, Sesión y Bandeja), lo que te toca de todos tus planes, buscador con Ctrl K y cada encargo abierto en su paso.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.85",
     "fecha": "2026-12-23",
     "titulo": "Reintentar en todas partes lo que no se pudo",
