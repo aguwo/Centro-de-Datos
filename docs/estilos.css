@@ -4288,7 +4288,7 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .plan-avance :is(.b-curso, .t-curso) { --c: var(--acento); }
 .plan-avance :is(.b-toca, .t-toca) { --c: var(--aviso); }
 .plan-avance :is(.b-fallo, .t-fallo) { --c: var(--alerta); }
-.plan-avance :is(.b-falta, .t-falta, .b-nose, .t-nose, .b-nohace, .t-nohace, .b-hacer, .t-hacer) { --c: var(--suave); }
+.plan-avance :is(.b-falta, .t-falta, .b-nose, .t-nose, .b-hacer, .t-hacer) { --c: var(--suave); }
 .plan-avance .b-hacer.plan-nuevo { --c: var(--acento); }
 .avance-dibujo { flex: none; width: 1.15em; height: 1.15em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .plan-avance :is(.d-falta, .d-hacer) { stroke-dasharray: 3 4; }

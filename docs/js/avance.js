@@ -18,7 +18,7 @@ const DIBUJOS = {
   nota: "M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5M9 13h6M9 16.5h4",
   imagen: "M5 5h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 5zM4 16l5-4.5 4 3.5 2.5-2 4.5 4M15.5 9v.01",
   listo: "m5 12.5 4.5 4.5L19 7.5", curso: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 0 1 0 9zM14 10v4", toca: "M12 4v10M12 19.2v.1", fallo: "m6 6 12 12M18 6 6 18",
-  falta: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", hacer: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", nose: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18.5v.1", nohace: "M6 12h12",
+  falta: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", hacer: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", nose: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18.5v.1",
   abre: "M8 16 17 7M9.5 7H17v7.5", baja: "m6 9 6 6 6-6",
   busca: "M11 4.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM16 16l4 4", mas: "M12 5v14M5 12h14", lapiz: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   chat: "M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.5A7.5 7.5 0 1 1 20 12z", plan: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
@@ -114,13 +114,14 @@ function comoVa(p, r) {
   if (r.estado === "nose") return ["nose", "Sin comprobar"];
   if (r.id === "programado" && p.estado === "curso") return ["curso", oculto(ESTADO.curso.nombre)]; // ya lo dicen la cabeza del paso y la sesión
   if (r.id === "programado" && p.estado === "fallo") return ["fallo", oculto(ESTADO.fallo.nombre)];
-  if ((r.id === "unido" && p.toca?.tipo === "unir") || (PEDIDO[r.id] && p.toca?.pedido === PEDIDO[r.id])) return ["toca", ESTADO.toca.nombre];
+  if ((r.id === "unido" && p.toca?.tipo === "unir") || (PEDIDO[r.id] && p.toca?.pedido === PEDIDO[r.id])
+    || (r.id === "otro" && p.toca?.pedido?.startsWith("márcalo terminado"))) return ["toca", ESTADO.toca.nombre];
   return ["falta", oculto("Falta")];
 }
 function requisito(p, r) {
   const [tono, dice] = comoVa(p, r), prs = r.id === "unido" ? r.prs : [];
   // Con PR, su estado ya lo dice todo: la palabra de la línea queda solo para el lector de pantalla.
-  return el("li", { className: `b-${tono}` }, dibujo(tono), el("span", { textContent: r.estado === "hecho" ? r.nombre : POR_HACER[r.id] ?? mayuscula(r.nombre) }),
+  return el("li", { className: `b-${tono}` }, dibujo(tono), el("span", { textContent: r.estado === "falta" ? POR_HACER[r.id] ?? mayuscula(r.nombre) : mayuscula(r.nombre) }),
     el("span", { className: "avance-va-asi" }, prs.length && typeof dice === "string" ? oculto(dice) : dice,
       ...prs.map((x) => el("span", { className: "avance-pr" }, afuera(enlacePr(x.n), { id: `av-pr-${p.numero}-${x.n}`, textContent: `PR #${x.n}` }),
         r.estado === "hecho" ? "" : el("small", { textContent: DE_PR[x.estado] ?? "Sin comprobar" })))));
@@ -192,15 +193,15 @@ function sesiones(o, p, destacado) {
     antes.length ? pliegue(o, `avance/antes ${p.texto}`, "avance-antes", el("summary", { id: `av-antes-${p.numero}` }, antes.length === 1 ? "1 sesión anterior" : `${antes.length} sesiones anteriores`, dibujo("baja")), false,
       el("ul", { className: "avance-lineas" }, ...antes.map(linea))) : "");
 }
-// Qué falta para terminar. Ya terminado, basta con su PR. Lo que pide el plan (los hitos) va solo si hay algo que agregar.
+// Qué falta para terminar. Ya terminado, basta con su PR (y lo que haya quedado sin hacer, si lo cerraste tú). Lo que pide el plan (los hitos) va solo si hay algo que agregar.
 function paraTerminar(o, p) {
   // Si no se sabe del PR, tampoco del resto: basta con decirlo una vez.
   const listo = p.estado === "listo", sinPr = p.requisitos.some((r) => r.id === "unido" && r.estado === "nose");
-  const van = p.requisitos.filter((r) => (listo ? r.id === "unido" : r.estado !== "nohace" && !(sinPr && r.estado === "nose" && r.id !== "unido")));
-  const cuando = listo ? "" : p.hitos.length ? `Termina con: ${p.hitos.map((h) => h.texto).join("; ")}.`
+  const van = p.requisitos.filter((r) => (listo ? r.id === "unido" || r.estado === "falta" : r.estado !== "nohace" && !(sinPr && r.estado === "nose" && r.id !== "unido")));
+  const nota = listo ? (van.length || p.encargos.length ? "" : "Hecho.") : p.hitos.length ? `Termina con: ${p.hitos.map((h) => h.texto).join("; ")}.`
     : van.length ? "" : o.aMano ? "Lo marcas tú cuando esté hecho." : "Termina cuando su PR esté unido y publicado.";
-  if (!van.length && !cuando) return "";
-  const x = [cuando ? el("p", { className: "avance-detalle", textContent: cuando }) : "", van.length ? el("ul", { className: "avance-lista" }, ...van.map((r) => requisito(p, r))) : ""];
+  if (!van.length && !nota) return "";
+  const x = [nota ? el("p", { className: "avance-detalle", textContent: nota }) : "", van.length ? el("ul", { className: "avance-lista" }, ...van.map((r) => requisito(p, r))) : ""];
   return listo || !van.length ? el("section", {}, ...x) : seccionDe("Para terminar", ...x);
 }
 
