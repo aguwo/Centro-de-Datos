@@ -21,3 +21,39 @@ test("la copia no repite nombre", () => {
   assert.equal(nombreLibre("Gastos", []), "Gastos");
   assert.equal(nombreLibre("Gastos", ["Gastos", "Gastos 2"]), "Gastos 3");
 });
+
+// Cada bloque corre aquí con un `centro` de mentira y la hora de Santiago, que es donde se corrían las fechas.
+process.env.TZ = "America/Santiago";
+async function correr(id, datos) {
+  const x = { dibujo: "", escrito: [] };
+  const centro = { leer: async (p) => datos[p] ?? [], dibujar: (h) => { x.dibujo = h; }, alCambiar() {}, alTocar: (f) => { x.tocar = f; },
+    cambiar: async (...a) => { x.escrito.push(a); }, anotar: async (...a) => { x.escrito.push(a); } };
+  await new (Object.getPrototypeOf(async () => {}).constructor)("centro", readFileSync(new URL(id + ".js", carpeta), "utf8"))(centro);
+  return x;
+}
+const hoy = () => new Date().toLocaleDateString("sv-SE");
+const mas = (n) => new Date(Date.parse(hoy() + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const sinHora = (n) => mas(n) + "T00:00:00+00:00"; // así guarda la base un día sin hora
+
+test("lo de hoy sin hora no sale como atrasado, y una tarea repetitiva salta en vez de cerrarse", async () => {
+  const b = await correr("tareas-de-la-semana", { "nodos:tarea": [{ ref: "c1", titulo: "Regar", estado: "Por hacer", fecha: sinHora(0), props: { repeticion: "Semanal" } }] });
+  assert.match(b.dibujo, />Hoy</);
+  assert.doesNotMatch(b.dibujo, /Atrasadas/);
+  await b.tocar("hecha", "c1");
+  assert.deepEqual(b.escrito, [["tarea", "c1", { fecha: mas(7) + "T00:00:00.000Z" }]]);
+});
+test("lo que se repite sale en su próxima vez", async () => {
+  const b = await correr("lo-que-viene", { "nodos:evento": [{ ref: "c1", titulo: "Clase", fecha: sinHora(-13), props: { repite: "Cada semana" } }, { ref: "c2", titulo: "Terminada", fecha: sinHora(-13), props: { repite: "Cada semana", repite_hasta: mas(-6) } }] });
+  assert.match(b.dibujo, /<b>1<small>día<\/small><\/b><div><span>Clase/);
+  assert.doesNotMatch(b.dibujo, /Terminada/);
+});
+test("la racha respeta las veces al día y los días que tocan", async () => {
+  const dias = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"], nombre = (n) => dias[(new Date(mas(n) + "T12:00:00Z").getUTCDay() + 6) % 7];
+  const marca = (ref, n) => ({ ref, dia: mas(n) });
+  const b = await correr("rachas-de-habitos", {
+    "nodos:habito": [{ ref: "c1", titulo: "Agua", props: { veces: 2 } }, { ref: "c2", titulo: "Gimnasio", props: { dias: `${nombre(0)} y ${nombre(-2)}` } }],
+    "registros:habito": [marca("c1", 0), marca("c1", -1), marca("c1", -1), marca("c2", -2), marca("c2", -7)],
+  });
+  assert.match(b.dibujo, /Agua<\/span><b>1<small>día<\/small><\/b><button[^>]*>Marcar 1\/2</);
+  assert.match(b.dibujo, /Gimnasio<\/span><b>2<small>días/);
+});

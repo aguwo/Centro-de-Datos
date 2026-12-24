@@ -22,11 +22,11 @@ async function guardarCopia(b, pagina) {
     p_para_que: b.para_que, p_codigo: await codigoDe(b), p_manifiesto: manifiestoDe(b), p_pagina: pagina.carpeta ?? null });
   const id = data?.[0]?.id;
   if (error || !id) throw new Error(error?.message ?? "No se pudo guardar.");
-  await permitir(id, 1, { encendido: true, internet: false, escribir: false });
+  const aceptada = await permitir(id, 1, { encendido: true, internet: false, escribir: false });
   // En una página fija, si no quedó puesto se archiva: no debe quedar una copia suelta que no se ve.
-  if (pagina.fija && !(await ponerEnFija(id, pagina.fija))) { await archivarBloque(id, true); return false; }
+  if (pagina.fija && !(await ponerEnFija(id, pagina.fija))) { await archivarBloque(id, true); return null; }
   await recargarBloques();
-  return true;
+  return { aceptada };
 }
 
 export function abrirGaleria(pagina) {
@@ -36,11 +36,11 @@ export function abrirGaleria(pagina) {
   const uso = el("p", { className: "pista", role: "status" });
   const agregar = el("button", { type: "button", className: "principal", textContent: "Agregar a la página", onclick: (e) => ocupado(e.currentTarget, async () => {
     const b = elegido;
-    try {
-      if (!(await guardarCopia(b, pagina))) return;
-    } catch (x) { return avisar(x.message); }
+    let copia;
+    try { copia = await guardarCopia(b, pagina); } catch (x) { return avisar(x.message); }
+    if (!copia) return;
     d.close();
-    avisar(`«${b.nombre}» quedó al final de «${pagina.nombre}»`);
+    avisar(copia.aceptada ? `«${b.nombre}» quedó al final de «${pagina.nombre}»` : `«${b.nombre}» quedó al final de «${pagina.nombre}», pero falta aceptarlo: mira su aviso.`);
   }) });
 
   function elegir(b) {
@@ -54,7 +54,7 @@ export function abrirGaleria(pagina) {
     const manifiesto = manifiestoDe(b);
     vieja = firmaDe(b.permisos);
     motorVista = motor(dibujo, { cual: "galeria:" + b.id, tarjeta, puede: () => !!bloques.apagados && !bloques.apagados.has("todos"),
-      fuente: async () => ({ nombre: b.nombre, codigo: await codigoDe(b), ...serviciosDelBoceto(manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: false }) }) });
+      fuente: async () => ({ nombre: b.nombre, codigo: await codigoDe(b), ...serviciosDelBoceto(manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: false, alEscribir: "Es una vista previa: al agregarlo, esto ya funciona." }) }) });
     const { lee, escribe } = usoDe(manifiesto);
     uso.textContent = `${lee}.${escribe ? ` ${escribe}: te pregunta la primera vez.` : " No escribe."} No usa internet. Queda como copia tuya: después le puedes pedir cambios.`;
   }
