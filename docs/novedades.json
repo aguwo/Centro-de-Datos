@@ -1,5 +1,13 @@
 [
   {
+    "version": "0.13.94",
+    "fecha": "2026-12-24",
+    "titulo": "El gestor de planes se entiende de un vistazo",
+    "texto": "Ahora el paso que está trabajando se ve de un vistazo, cada estado tiene un solo nombre y un dibujo, lo que te espera va arriba y puedes agrandar o achicar el chat.",
+    "importancia": "destacada",
+    "foto": "novedades/v0-13-94.webp"
+  },
+  {
     "version": "0.13.93",
     "fecha": "2026-12-24",
     "titulo": "Las conversaciones de tus sesiones, para leerlas y buscar en ellas",

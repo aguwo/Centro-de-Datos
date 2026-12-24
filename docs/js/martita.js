@@ -424,6 +424,9 @@ function dibujarMensajes() {
   // Se ponen en orden moviendo solo lo que no está en su lugar.
   hijos.forEach((x, i) => { if (lista.children[i] !== x) lista.insertBefore(x, lista.children[i] ?? null); });
   while (lista.children.length > hijos.length) lista.lastElementChild.remove();
+  // Paso 336: en el gestor, una sola hora por grupo de mensajes del mismo minuto.
+  const horas = [...lista.querySelectorAll(".chat-pie time")];
+  horas.forEach((t, i) => t.classList.toggle("repite-hora", t.textContent === horas[i + 1]?.textContent));
   if (llegando) hijos.filter((x) => x.classList.contains("chat-msg")).slice(-10).forEach((x, i) => x.style.setProperty("--i", i)); // 50 ms entre uno y otro
   for (const [clave, v] of elementos) if (!v.x.isConnected) elementos.delete(clave);
   dibujarEstado();
@@ -440,7 +443,7 @@ function mensaje(f, t) {
   if (t?.titulo) { /* la tarjeta ya lo dice todo */ }
   else if (suyo) burbuja.append(...bloques(t?.texto ?? f.texto));
   else burbuja.textContent = f.texto; // lo tuyo, tal cual lo escribiste
-  const pie = el("div", { className: "chat-pie" }, el("time", { dateTime: f.creado, textContent: new Date(f.creado).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" }) }));
+  const pie = el("div", { className: "chat-pie" }, el("time", { dateTime: f.creado, textContent: new Date(f.creado).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) }));
   if (f.canal && f.canal !== "web") pie.append(el("span", { textContent: "por " + (PUERTAS[f.canal] ?? f.canal) }));
   const usados = suyo ? archivosDe(f.datos) : [];
   if (suyo) {

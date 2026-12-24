@@ -9,6 +9,9 @@
 //   - si el PR está unido, publicado y qué toca: la API pública de GitHub (github.js)
 import { clave } from "./plan-datos.js";
 import { resumenDeResultado } from "./tarjetas-datos.js";
+import { ESTADO } from "./estados.js";
+
+export const ESTADOS_PASO = Object.fromEntries(["listo", "curso", "toca", "fallo", "falta", "hacer"].map((k) => [k, ESTADO[k].nombre]));
 
 const VALORES = [[/^(no|no hace falta|no lleva|no aplica)$/, "no"], [/^(falta|pendiente|sin (aplicar|publicar))$/, "falta"], [/^(si|hech[oa]|aplicad[oa]|publicad[oa]|listo)$/, "hecho"]];
 const valor = (t) => VALORES.find(([re]) => re.test(clave(t)))?.[1] ?? null;
@@ -170,8 +173,6 @@ export function requisitos({ prs, sql, ia, terminado, faltan = [] }, ultimo) {
   return [...r, ...otros(faltan, { prs, sql, ia }, r)];
 }
 
-export const ESTADOS_PASO = { listo: "Terminado", curso: "En curso", toca: "Te toca", fallo: "No pudo", falta: "Falta", hacer: "Por hacer" };
-
 // Lo que te toca en un paso (como mucho una cosa). ahora: para saber si ya se renovó el cupo.
 function toca(n, encargos, reqs, fila, ahora) {
   const ultimo = encargos[0];
@@ -301,7 +302,7 @@ function resumir(pasos, sueltos) {
   const listos = de("listo").length;
   const titulo = `${listos} de ${pasos.length} terminados`;
   const resumen = listos === pasos.length ? "El plan está completo y publicado."
-    : [...frase(de("toca"), "te espera", "te esperan"), ...frase(de("fallo"), "no pudo terminar", "no pudieron terminar"), ...frase(de("curso"), "está en curso", "están en curso")].join(" ") || "Nada en curso.";
+    : [...frase(de("toca"), "te espera", "te esperan"), ...frase(de("fallo"), "no pudo terminar", "no pudieron terminar"), ...frase(de("curso"), "está trabajando", "están trabajando")].join(" ") || "Nada en curso.";
   // Una sesión por fila, aunque sirva para varios pasos.
   const porSesion = new Map();
   for (const [paso, lista] of [...pasos.map((p) => [p.numero, p.encargos]), [null, sueltos]]) for (const e of lista.filter((x) => x.estado === "curso")) {

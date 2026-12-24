@@ -27,3 +27,10 @@ test("un mensaje a medias se reemplaza y quedan en orden", () => {
   const van = juntarMensajes([m("a", 0, "hola"), m("b", 5, "")], [m("b", 5, "listo"), m("c", 9, "más")]);
   assert.deepEqual(van.map((x) => x.texto), ["hola", "listo", "más"]);
 });
+
+test("paso 336: el último movimiento, en pocas palabras", async () => {
+  const { diceDe } = await import("../docs/js/conversacion-datos.js");
+  assert.equal(diceDe({ quien: "claude", texto: "Listo.", hizo: ["Leyó a.js", "Probó el buscador"] }), "probó el buscador");
+  assert.equal(diceDe({ quien: "claude", texto: "**Ahora** pruebo el `buscador`", hizo: [] }), "ahora pruebo el buscador");
+  assert.equal(diceDe({ quien: "yo", texto: "hazlo", hizo: null }), "");
+});

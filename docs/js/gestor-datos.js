@@ -22,6 +22,15 @@ export function sesionesDe(encargos) {
   }).sort((a, b) => ORDEN.indexOf(a.estado) - ORDEN.indexOf(b.estado) || b.hasta.localeCompare(a.hasta));
 }
 
+// «area.tema» → el área, para la línea chica, y el tema como título (el título viejo «Web - menu» la repetía). Las de un
+// plan («plan-1a2b3c4d.paso-3») son un código: no se muestran.
+export function partesDeSesion(claveSesion, titulo) {
+  const m = /^([a-z0-9-]+)\.[a-z0-9-]+$/.exec(claveSesion);
+  if (!m || /^plan-[0-9a-f]{6,}$/.test(m[1])) return { area: "", tema: titulo };
+  const area = m[1].charAt(0).toUpperCase() + m[1].slice(1), sin = titulo.replace(new RegExp(`^${area}\\s+-\\s+`, "i"), "");
+  return { area, tema: sin.charAt(0).toUpperCase() + sin.slice(1) };
+}
+
 // Como los anota el cerebro (avance.mjs): del más viejo al más nuevo, porque el último es el que manda.
 export const idsEnOrden = (s) => s.encargos.map((e) => e.id).reverse().join(", ");
 
