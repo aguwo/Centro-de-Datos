@@ -4,7 +4,7 @@
 // Lo que abre algo se toca entero (el título es el enlace y su ::after cubre la tarjeta); lo que hace algo tiene su botón,
 // y hay un solo botón principal. Todo el texto de afuera va con textContent.
 import { el } from "./base.js";
-import { ESTADOS_PASO } from "./avance-datos.js";
+import { ESTADOS_PASO, porLanzar } from "./avance-datos.js";
 import { enlacePr } from "./github.js";
 import { cuando, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { tituloDeEncargo, resumenDeEncargo, resumenDeResultado } from "./tarjetas-datos.js";
@@ -173,11 +173,10 @@ const punto = (tono, texto) => el("p", { className: `avance-chk b-${tono}` }, di
 // Lo que hay dentro de un paso, en el orden del boceto. o.aprobado false: el plan todavía se está conversando.
 function dentro(o, p, id = `av-d-${p.numero}`) {
   const termina = p.hitos.length ? p.hitos.map((h) => h.texto).join("; ") : o.aMano ? "lo confirmas tú" : "PR unido y publicado";
-  const vivo = p.encargos.some((e) => e.estado === "curso" || e.estado === "espera");
   const hacer = [];
   if (p.marcar && o.marcar) hacer.push(botonMarcar(o, p.numero, `${id}-hecho`, "principal"));
   if (o.aMano && p.estado !== "listo" && o.ayuda) hacer.push(boton("Pedir ayuda a una sesión", () => o.ayuda(p.numero), { id: `${id}-ayuda`, disabled: o.ocupado }));
-  if (!o.aMano && o.lanzar && p.estado !== "listo" && p.estado !== "fallo" && !p.toca && !vivo) hacer.push(unaVez("Lanzar una sesión", () => o.lanzar(p.numero), { id: `${id}-lanzar`, className: p.espera ? "" : "principal", disabled: o.ocupado }));
+  if (o.lanzar && o.puedeLanzar?.(p.numero)) hacer.push(unaVez("Lanzar una sesión", () => o.lanzar(p.numero), { id: `${id}-lanzar`, className: p.espera ? "" : "principal", disabled: o.ocupado }));
   if (!o.aMano && o.cambiar && p.estado === "listo") hacer.push(boton("Pedir un cambio", () => o.cambiar(p.numero, "terminado"), { id: `${id}-pedir` }));
   return el("div", { className: "avance-dentro" },
     motivo(o, p, id),
@@ -231,7 +230,7 @@ function teToca(o, a) {
 // a: preparacionDe(…), o avanceDe(…) más aprobado, falla y sinGitHub.
 // o: { nombre, ocupado, abiertos, alChat, enviar, reintentar, unir, comenzar, lanzar, cambiar, marcar, ayuda, verSesion, nuevo }
 export function dibujarAvance(a, o) {
-  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado };
+  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado, puedeLanzar: (n) => porLanzar(a, n) };
   const avisar = (texto) => (texto ? el("p", { className: "avance-aviso", role: "status", textContent: texto }) : "");
   if (!a.aprobado) return el("div", { className: "plan-avance" }, avisar(a.falla && "No pude leer los encargos de este plan: puede que algún paso ya haya partido."), ...pasos(o, a));
   const aviso = [a.falla && "No pude leer los encargos de este plan.", a.sinGitHub && "No pude consultar GitHub: algunos datos quedan sin comprobar o pueden estar atrasados."].filter(Boolean).join(" ");
@@ -249,14 +248,14 @@ export function dibujarAvance(a, o) {
 
 // Paso 328: el detalle de un paso, a la derecha (la forma «Sesión»).
 export function dibujarDetalle(a, numero, o) {
-  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado };
+  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado, puedeLanzar: (n) => porLanzar(a, n) };
   const p = a.pasos[numero - 1];
   if (!p) return el("p", { className: "plan-vacio", textContent: "Ese paso ya no está en el plan." });
   const comienza = a.comenzar?.numero === numero;
   const hacer = comienza ? unaVez(`${a.comenzar.seguir ? "Seguir" : "Comenzar"} el paso ${numero}`, () => o.comenzar(numero), { id: "av-det-comenzar", className: "principal", disabled: o.ocupado || !o.comenzar })
     : p.toca ? accion(o, p.toca, `av-det-${numero}`, true)
     : p.marcar && o.marcar ? botonMarcar(o, numero, `av-det-${numero}`, "principal")
-    : !o.aMano && o.lanzar && o.aprobado && p.estado !== "listo" && !p.encargos.some((e) => e.estado === "curso" || e.estado === "espera") ? unaVez("Lanzar una sesión", () => o.lanzar(numero), { id: `av-det-${numero}`, className: "principal", disabled: o.ocupado }) : "";
+    : o.lanzar && porLanzar(a, numero) ? unaVez("Lanzar una sesión", () => o.lanzar(numero), { id: `av-det-${numero}`, className: "principal", disabled: o.ocupado }) : "";
   return el("div", { className: "plan-avance avance-detalle" },
     el("section", {}, el("p", { textContent: p.texto }), el("span", { className: `avance-estado t-${tonoDe(p)}`, textContent: palabra(p) })),
     // Lo que marcas tú y la ayuda van además de lo que te toca, como al abrir el paso.
@@ -268,7 +267,7 @@ export function dibujarDetalle(a, numero, o) {
 }
 // Paso 328: el paso resuelto ahí mismo (la bandeja): lo mismo que se ve al abrirlo en el plan.
 export function dibujarDentro(a, numero, o) {
-  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado };
+  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado, puedeLanzar: (n) => porLanzar(a, n) };
   const p = a.pasos[numero - 1];
   return p ? el("div", { className: "plan-avance" }, dentro(o, p, `av-b-${numero}`)) : el("p", { className: "plan-vacio", textContent: "Ese paso ya no está en el plan." });
 }

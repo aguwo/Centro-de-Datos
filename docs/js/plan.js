@@ -437,6 +437,8 @@ function pedirAyuda(n, nombre) {
 function lanzarPaso(plan, n, avance) {
   if (P.ocupado || !P.enviar) return;
   if (avance?.comenzar?.numero === n && P.comenzar) return comenzarPaso(plan, n);
+  // El cerebro ata el encargo al plan que se está conversando: desde otro, quedaría en el que no es.
+  if (P.curso?.nota?.id && P.curso.nota.id !== plan.id) return avisar("Están conversando otro plan: sal del modo plan para lanzar una sesión en este.");
   P.ocupado = true;
   // Con el id y el número, Martita ata el encargo a este paso.
   P.enviar(`Para el paso ${n} del plan «${nombreDe(plan.titulo)}», proponme un encargo para una sesión de Claude Code, atado al plan (plan: ${plan.id}, paso: ${n}).`);
