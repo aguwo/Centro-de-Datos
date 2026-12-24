@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.84",
+    "fecha": "2026-12-23",
+    "titulo": "Cada encargo prueba solo lo que toca",
+    "texto": "Los cambios se prueban más rápido: en cada encargo, solo lo que se tocó; el resto lo revisa GitHub.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.83",
     "fecha": "2026-12-23",
     "titulo": "Las pruebas corren solas en cada PR",

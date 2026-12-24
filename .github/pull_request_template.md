@@ -21,10 +21,12 @@
 
 ## Cómo lo probé
 
-- [ ] `npm test`
-- [ ] `tests/probar_bd.sh` (si toca la base)
-- [ ] Lo miré en el navegador: <!-- qué revisé -->
+- [ ] Pruebas relacionadas con el cambio: <!-- cuáles (la batería completa la corre GitHub) -->
+- [ ] `npm run test:caja` / `test:bloques` (solo si toca la caja o los bloques: GitHub no las corre)
+- [ ] Cambio delicado: `npm test`, `tests/probar_bd.sh` y revisión independiente
+- [ ] Cambio visual: miré las pantallas afectadas: <!-- cuáles -->
+- [ ] GitHub en verde en el último commit
 
 ## Capturas
 
-<!-- Si cambia algo que se ve. Con datos de ejemplo: el repo es público. -->
+<!-- Solo si cambia algo que se ve, y de las pantallas afectadas. Con datos de ejemplo: el repo es público. -->

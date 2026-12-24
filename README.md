@@ -125,6 +125,7 @@ bash tests/caja/correr.sh medir # cuánto cuesta cada tope de la caja, en milise
 npm run test:bloques # de punta a punta: una IA crea un bloque por MCP y la web lo muestra (Docker, base temporal)
 ```
 
+- **En la sesión** se corren solo las pruebas relacionadas, por ejemplo `node --test tests/version.test.mjs`; GitHub corre `npm test` y la de la base en cada PR (no `test:caja` ni `test:bloques`). Reglas: [CONTRIBUTING.md](CONTRIBUTING.md#pruebas-y-entrega).
 - **`npm test`** necesita Node 22.18 o más nuevo, que entienda TypeScript. En el servidor se corre con la imagen oficial: `docker run --rm -v "$PWD":/app:ro -w /app node:22.22-alpine npm test`.
 - **La prueba de la base** arma en un Postgres vacío algo que imita a Supabase, pega todos los SQL en orden y prueba la seguridad con varias cuentas. Sirve un Postgres de Docker: `docker run -d --rm --name cdtest -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=cdtest -p 127.0.0.1:54329:5432 postgres:18.7-alpine` y `DB=postgres://postgres@127.0.0.1:54329/cdtest`.
 - **La web** no se compila: se sirve `docs/` con cualquier servidor de archivos. Usa el Supabase de verdad, así que hay que entrar con Google.
