@@ -211,7 +211,8 @@ function dejarPlan() {
   const id = P.mirando.id;
   P.mirando = null;
   soltar();
-  if (P.curso) { P.plan = P.curso; leerNota(); }
+  // estaba: «Salir» no debe volver a abrir solo el gestor con el plan en curso.
+  if (P.curso) { P.plan = P.curso; P.estaba = true; leerNota(); }
   traerLista();
   pintar();
   return id;

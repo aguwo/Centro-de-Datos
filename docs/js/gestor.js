@@ -13,7 +13,7 @@ import { ESTADOS, cuando } from "./encargos-datos.js";
 import { tituloDeEncargo } from "./tarjetas-datos.js";
 import { tareasDe } from "./plan-tareas.js";
 import { clave } from "./plan-datos.js";
-import { sesionesDe, lugaresDe, lugarDeSesion, bandejaDe, buscarEn, sumarEnSeccion, nombreDePlan } from "./gestor-datos.js";
+import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, bandejaDe, buscarEn, sumarEnSeccion, nombreDePlan } from "./gestor-datos.js";
 
 const GUARDADA = "martita-gestor"; // la forma elegida, en este navegador
 const FORMAS = { mesa: "Mesa", sesion: "Sesión", bandeja: "Bandeja" };
@@ -87,6 +87,7 @@ function verSesion(nombre, abrirPlanTambien = true) {
   G.der = "sesion";
   G.ver = "der";
   G.sinChat = false;
+  if (G.forma === "bandeja") G.item = `v:${nombre}`;
   const j = junta(), s = j.sesiones.find((x) => x.clave === nombre), l = s && lugarDeSesion(s, j.lugares);
   if (l?.paso) G.paso = l.paso;
   if (l && abrirPlanTambien) { G.plan = l.plan; abrirPlanDelGestor(l.plan, l.paso); }
@@ -145,7 +146,7 @@ const nuevoPlan = () => boton("Nuevo plan", () => {
   campo.dispatchEvent(new Event("input"));
   pintar();
   campo.focus();
-}, { className: "gestor-nuevo" });
+}, { className: "gestor-nuevo", id: "gestor-nuevo" });
 const martitaFila = () => fila("s:martita", G.der === "martita", () => { verMartita(); pintar(); }, "Martita", nota("La conversación de siempre"));
 const lugarDicho = (j, s) => {
   const l = lugarDeSesion(s, j.lugares), p = l && j.planes.find((x) => x.id === l.plan);
@@ -238,7 +239,11 @@ export function pintar() {
   const si = abierto();
   m.classList.toggle("gestor", si);
   for (const id of ["gestor-barra", "gestor-abajo", "gestor-lado"]) $(id).hidden = !si;
-  if (!si) { $("gestor-sesion").hidden = $("gestor-detalle").hidden = true; return; }
+  if (!si) { // nada de tus planes queda en la página al cerrarlo (o al salir de tu cuenta)
+    for (const id of ["gestor-lado", "gestor-sesion", "gestor-detalle"]) $(id).replaceChildren();
+    $("gestor-sesion").hidden = $("gestor-detalle").hidden = true;
+    return;
+  }
   let j = junta();
   // Un encargo pedido desde fuera (una tarjeta): en cuanto se sabe cuál es, se abre en su paso.
   if (G.ir && !j.leyendo) { const n = G.ir; G.ir = null; return verSesion(n); }
@@ -273,8 +278,8 @@ export function pintar() {
     poner("gestor-sesion", [comun, s?.encargos.map((e) => [e, j.unidos.size]), s && lugarDicho(j, s), minuto], () => panelSesion(j));
   }
   if (!$("gestor-detalle").hidden) poner("gestor-detalle", [comun, a?.pasos[G.paso - 1], a?.comenzar, j.ocupado, minuto], () => panelPaso(j, a));
-  $("gestor-abajo").replaceChildren(...PANELES[G.forma].map(([k, t]) => {
-    const b = boton(t, () => { G.ver = k; G.sinChat = false; pintar(); });
+  poner("gestor-abajo", [G.forma, m.dataset.ver], () => PANELES[G.forma].map(([k, t]) => {
+    const b = marcar(boton(t, () => { G.ver = k; G.sinChat = false; pintar(); }), `ver:${k}`);
     b.setAttribute("aria-pressed", String(m.dataset.ver === k));
     return b;
   }));
@@ -319,8 +324,8 @@ const limpio = (t) => String(t).replace(/[|*`\s]+/g, " ").trim();
 // La sesión queda anotada en el paso, como lo anota Martita: en la tarea del paso o, si el paso es solo texto, en la nota.
 async function anotarEnPaso(plan, n, s) {
   const texto = plan.pasos[n - 1], nombre = /^[a-z0-9]+(?:-[a-z0-9]+)*\.[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s.clave) ? `sesión: ${s.clave} | ` : "";
-  const campos = `${nombre}encargo: ${s.encargos.map((e) => e.id).join(", ")}`;
-  const leer = async (id) => { const { data, error } = await db.from("nodos").select("id, titulo, contenido").eq("id", id).single(); if (error) throw new Error(error.message); return data; };
+  const campos = `${nombre}encargo: ${idsEnOrden(s)}`;
+  const leer = async (id) => { const { data, error } = await db.from("nodos").select("id, titulo, contenido, actualizado_en").eq("id", id).single(); if (error) throw new Error(error.message); return data; };
   const nota = await leer(plan.id);
   let destino = null;
   for (const id of tareasDe(nota.contenido)) {
@@ -329,13 +334,15 @@ async function anotarEnPaso(plan, n, s) {
   }
   const contenido = destino ? sumarEnSeccion(destino.contenido, "Avance del plan", `- ${campos}`)
     : sumarEnSeccion(nota.contenido, "Avance", `- Paso ${n}: ${limpio(texto)} | ${campos}`);
-  const { error } = await db.from("nodos").update({ contenido }).eq("id", (destino ?? nota).id);
+  const antes = destino ?? nota;
+  const { data, error } = await db.from("nodos").update({ contenido }).eq("id", antes.id).eq("actualizado_en", antes.actualizado_en).select("id");
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("la nota cambió mientras tanto; inténtalo de nuevo");
 }
 function asignar(s) {
-  const j = junta(), con = j.planes.filter((p) => p.pasos.length);
+  const j = junta(), van = j.planes.map((p, i) => ({ ...p, hechos: j.va[i]?.pasos ?? [] })), con = van.filter((p) => p.pasos.some((_, i) => p.hechos[i] !== "listo"));
   const elegir = el("select", { ariaLabel: "Plan y paso" }, ...con.map((p) => el("optgroup", { label: nombreDePlan(p.titulo) },
-    ...p.pasos.map((t, i) => el("option", { value: `${p.id}:${i + 1}`, textContent: `${i + 1}. ${t}` })))));
+    ...p.pasos.flatMap((t, i) => (p.hechos[i] === "listo" ? [] : [el("option", { value: `${p.id}:${i + 1}`, textContent: `${i + 1}. ${t}` })])))));
   let d = null;
   const si = boton("Asignar", async () => {
     si.disabled = true;
@@ -349,5 +356,5 @@ function asignar(s) {
     abrirPlanDelGestor(id, Number(n));
     refrescarGestor();
   }, { className: "principal", disabled: !con.length });
-  d = ventana("Asignar a un plan", con.length ? elegir : el("p", { textContent: "No hay planes con pasos." }), si);
+  d = ventana("Asignar a un plan", con.length ? elegir : el("p", { textContent: "No hay planes con pasos por hacer." }), si);
 }

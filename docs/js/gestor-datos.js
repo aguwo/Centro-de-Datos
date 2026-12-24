@@ -24,6 +24,9 @@ export function sesionesDe(encargos) {
   }).sort((a, b) => ORDEN.indexOf(a.estado) - ORDEN.indexOf(b.estado) || b.hasta.localeCompare(a.hasta));
 }
 
+// Como los anota el cerebro (avance.mjs): del más viejo al más nuevo, porque el último es el que manda.
+export const idsEnOrden = (s) => s.encargos.map((e) => e.id).reverse().join(", ");
+
 // Dónde está cada encargo: Map id → { plan, paso } (paso null: del plan, sin paso). planes: { id, pasos, contenido }, del más
 // nuevo al más antiguo; gana el primero que lo nombra.
 export function lugaresDe(planes, encargos) {
