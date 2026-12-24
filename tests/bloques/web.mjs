@@ -1,7 +1,7 @@
 // Paso 306: ver correr.sh. Ana (dueña del servidor) y Beto comparten el proyecto «Viaje». La IA de Ana crea los bloques.
 import { webkit } from "playwright";
 import { readFileSync } from "node:fs";
-import { WEB, vale, espera, ANA, BETO, CASA, PIEZA, rest, ia, nav, salidas, entrar, tarjeta, adentro, releer, dice, ajeno, resultado } from "./comun.mjs";
+import { WEB, vale, espera, ANA, BETO, CASA, PIEZA, rest, ia, nav, salidas, entrar, tarjeta, adentro, releer, dice, ajeno, resultado, menuDePagina, crearEn } from "./comun.mjs";
 
 const PENDIENTES = `const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";"); let aviso = "", dolar = "sin dolar", vueltas = 0;
 async function pintar() { vueltas++;
@@ -130,9 +130,12 @@ const fijo = (p, a, nombre) => p.locator(`#${a} > .franja-bloques .programado`, 
 const loDeSiempre = (p, a) => p.evaluate((x) => { const s = document.getElementById(x), g = s.querySelector(":scope > .columnas, :scope > .grupos-widgets"), r = (y) => [Math.round(y.offsetWidth), Math.round(y.offsetHeight)]; return JSON.stringify([r(g), [...g.querySelectorAll(".ventana")].filter((v) => v.offsetWidth).map((v) => [v.className, ...r(v)])]); }, a);
 // Que se vea de verdad: el punto del centro del iframe es ese iframe, no algo que lo tapa ni un recorte.
 const aLaVista = (p, a, nombre) => espera(async () => { await releer(p); await fijo(p, a, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }); return fijo(p, a, nombre).locator("iframe").evaluate((x) => { const r = x.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 60) / 2) === x; }, null, { timeout: 1000 }); }, `«${nombre}» se ve en ${a}`);
+// Clic derecho dentro del dibujo del bloque, que es otro documento: el menú sale igual, y ahí mismo.
+const menuDelBloque = async (p, a, nombre) => { const i = fijo(p, a, nombre).locator("iframe"); await i.scrollIntoViewIfNeeded(); await i.click({ button: "right", position: { x: 20, y: 12 } }); const m = p.locator(".menu-contextual"); await m.waitFor(); const [r, q] = [await i.boundingBox(), await m.boundingBox()]; return { m, cerca: Math.abs(q.x - r.x - 20) < 40 && Math.abs(q.y - r.y - 12) < 40 || q.y + q.height > p.viewportSize().height - 20 }; };
+const editarCon = async (p, a, nombre) => { const { m, cerca } = await menuDelBloque(p, a, nombre); vale(cerca && !(await m.innerText()).includes("Crear bloque"), "el clic derecho dentro del bloque abre su menú ahí mismo"); await p.screenshot({ path: "/fotos/menu-del-bloque.png" }); await m.getByText("Editar bloques").click(); };
 const FIJO = `const t = await centro.leer("nodos:tarea"); centro.dibujar("<p>tengo " + t.length + " tareas</p>");`;
 const siempre = {};
-for (const [n, p] of [["pc", ana], ["celular", cel]]) for (const a of ["hoy", "finanzas"]) { await ir(p, a); siempre[n + a] = await loDeSiempre(p, a); vale(await p.locator(`#${a} > .franja-bloques .cabeza-franja`).isHidden() && await p.locator(`#${a} .hueco-bloque`).isVisible(), `sin bloques, solo se ve «Crear bloque» (${a}, ${n})`); await p.screenshot({ path: `/fotos/${a}-${n}-antes.png` }); }
+for (const [n, p] of [["pc", ana], ["celular", cel]]) for (const a of ["hoy", "finanzas"]) { await ir(p, a); siempre[n + a] = await loDeSiempre(p, a); vale(await p.locator(`#${a} > .franja-bloques`).isHidden(), `sin bloques no se ve nada de más (${a}, ${n})`); await p.screenshot({ path: `/fotos/${a}-${n}-antes.png` }); }
 const enHoy = await ia(ANA, "crear_bloque", { nombre: "Cuenta", codigo: FIJO, permisos: ["leer:nodos:tarea"], pagina: "hoy" });
 vale(enHoy.encendido && enHoy.queda_en?.includes("Hoy") && !enHoy.aviso, "el MCP lo pone en Hoy " + JSON.stringify(enHoy.error ?? enHoy.aviso ?? ""));
 const enFin = await ia(ANA, "crear_bloque", { nombre: "Plata", codigo: FIJO, permisos: ["leer:nodos:tarea"], pagina: "finanzas" });
@@ -165,7 +168,8 @@ await ir(ana, "hoy"); vale(!(await fijo(ana, "hoy", "Cuenta").innerText()).inclu
 const mundo = () => ana.evaluate(() => document.getElementById("mundo").style.transform);
 await ana.waitForTimeout(2000); // que la cámara termine de llegar
 const camara = await mundo(); const paso = async (q) => { const m = await mundo(); if (m !== camara) console.log("       cámara tras", q, camara, "→", m); };
-await ana.locator("#hoy .acciones-franja button").click();
+{ await menuDelBloque(ana, "hoy", "Cuenta"); await fijo(ana, "hoy", "Cuenta").locator("iframe").click({ position: { x: 5, y: 5 } }); await espera(async () => !(await ana.locator(".menu-contextual").count()), "un clic dentro del bloque cierra el menú"); }
+await editarCon(ana, "hoy", "Cuenta");
 await ana.waitForTimeout(500); await paso("Editar"); await ana.getByRole("button", { name: "+ Bloque" }).locator("visible=true").click(); await ana.locator(".opcion-forma", { hasText: "Constancia de hábitos" }).click(); await ana.waitForTimeout(500); await paso("agregar");
 await fijo(ana, "hoy", "Constancia").focus(); await ana.keyboard.press("Shift+ArrowLeft"); await ana.waitForTimeout(200); await ana.keyboard.press("ArrowUp"); await ana.waitForTimeout(400); await paso("teclado");
 await fijo(ana, "hoy", "Cuenta").scrollIntoViewIfNeeded(); await ana.waitForTimeout(300);
@@ -178,9 +182,13 @@ const fila = async (k) => (await rest(ANA, `disposiciones?apartado=eq.${k}&selec
 await espera(async () => { const v = await fila("programados:hoy"); return v?.length === 2 && v.some((s) => s.programado === "habitos" && s.ancho === 3) && v.some((s) => s.programado === enHoy.bloque); }, "queda guardado con su orden y su tamaño");
 await ir(cel, "hoy"); await espera(async () => { await releer(cel); return await cel.locator("#hoy > .franja-bloques .programado").count() === 2; }, "y el celular, sin recargar, los ve a los dos");
 await espera(async () => !(await fila("bloque-en:hoy:" + enHoy.bloque)) && !!(await fila("bloque-en:finanzas:" + enHoy.bloque)), "deja de esperar en Hoy, y en Finanzas sigue");
+{ const dedo = await cel.context().newCDPSession(cel), t = fijo(cel, "hoy", "Cuenta"); await t.scrollIntoViewIfNeeded(); await cel.waitForTimeout(400);
+  for (const [que, l, x, y] of [["el título", t.locator("h4"), 20, 8], ["el dibujo", t.locator("iframe"), 20, 12]]) {
+    const r = await l.boundingBox(); await dedo.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r.x + x, y: r.y + y }] }); await cel.waitForTimeout(900); await dedo.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await cel.waitForTimeout(300);
+    vale(await cel.locator(".menu-contextual").count() === 1 && (await cel.locator(".menu-contextual").innerText()).includes("Editar bloques"), `el dedo apretado en ${que} abre su menú`); await cel.screenshot({ path: "/fotos/dedo-celular.png" }); await cel.keyboard.press("Escape"); } }
 vale(!(await fila("apartado:hoy")) && !(await fila("apartado:finanzas")), "no toca la disposición de la página");
-await ana.locator("#hoy .acciones-franja button").click(); await fijo(ana, "hoy", "Cuenta").locator(".quitar-bloque").click(); await fijo(ana, "hoy", "Constancia").locator(".quitar-bloque").click(); await ana.locator("#hoy .acciones-franja .principal").click();
-await espera(async () => !(await fila("programados:hoy")) && await ana.locator("#hoy > .franja-bloques .cabeza-franja").isHidden(), "quitados los dos, Hoy queda como antes");
+await editarCon(ana, "hoy", "Cuenta"); await fijo(ana, "hoy", "Cuenta").locator(".quitar-bloque").click(); await fijo(ana, "hoy", "Constancia").locator(".quitar-bloque").click(); await ana.locator("#hoy .acciones-franja .principal").click();
+await espera(async () => !(await fila("programados:hoy")) && await ana.locator("#hoy > .franja-bloques").isHidden(), "quitados los dos, Hoy queda como antes");
 vale(await ana.evaluate(() => document.activeElement?.id) === "hoy-titulo", "y el teclado queda en el título");
 vale(await loDeSiempre(ana, "hoy") === siempre.pchoy, "y mide lo mismo que al principio");
 await ana.evaluate((x) => import("/js/bloques-panel.js").then((m) => m.abrirBloque(x)), enHoy.bloque);
@@ -198,7 +206,7 @@ for (const x of await rest(ANA, "disposiciones?select=apartado")) if (/^(program
 for (const p of [ana, tel]) await releer(p);
 const FIJAS = ["hoy", "semana", "productividad", "salud-hoy", "finanzas-hoy", "proyectos", "universidad", "salud", "finanzas", "wiki", "servidor", "historial"];
 for (const [n, p] of [["pc", ana], ["iPhone", tel]]) for (const a of FIJAS) {
-  await ir(p, a); await espera(() => caja(p, a).locator(".hueco-bloque").isVisible(), `está en ${a} (${n})`);
+  await ir(p, a); await espera(async () => { const m = await menuDePagina(p, a), hay = await m.getByText("Crear bloque", { exact: true }).isVisible() && (await m.innerText()).includes("Acercar"); await p.keyboard.press("Escape"); return hay; }, `el clic derecho en ${a} lo ofrece, con el zoom (${n})`);
   const con = await loDeSiempre(p, a), desliza = () => p.evaluate((x) => { const s = document.getElementById(x); return s.scrollHeight > s.clientHeight + 1; }, a), deslizaCon = await desliza();
   await p.evaluate((x) => { document.querySelector(`#${x} > .franja-bloques`).style.display = "none"; }, a); await p.waitForTimeout(150);
   const sin = await loDeSiempre(p, a), deslizaSin = await desliza(); await p.evaluate((x) => { document.querySelector(`#${x} > .franja-bloques`).style.display = ""; }, a);
@@ -210,9 +218,9 @@ const copiado = (p) => (p === ana ? p.evaluate(() => navigator.clipboard.readTex
 const seToca = (l) => l.evaluate((b) => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); });
 for (const [n, p] of [["pc", ana], ["iPhone", tel]]) for (const a of ["hoy", "finanzas", "pagina"]) {
   if (a === "pagina") { await p.evaluate((c) => { location.hash = "#pagina:" + c; }, CASA); await p.waitForTimeout(900); } else await ir(p, a);
-  if (n === "pc") await p.waitForTimeout(1500); // que la cámara termine de llegar
+  if (n === "pc") for (let va = "", quieta = 0; quieta < 4;) { await p.waitForTimeout(250); const m = await p.evaluate(() => document.getElementById("mundo").style.transform); quieta = m === va ? quieta + 1 : 0; va = m; } // que la cámara termine de llegar
   const c = caja(p, a), antes = n === "pc" ? await p.evaluate(() => document.getElementById("mundo").style.transform) : "";
-  await c.locator(".hueco-bloque").click(); await p.waitForTimeout(900);
+  await crearEn(p, a); await p.waitForTimeout(900);
   vale(await c.locator("textarea").evaluate((t) => t === document.activeElement), `se abre ahí mismo, listo para escribir (${a}, ${n})`);
   const b = c.getByRole("button", { name: "Copiar pedido" });
   vale(await seToca(b) && await seToca(c.locator("textarea")), `al abrir, el campo y «Copiar pedido» quedan a la vista y nada los tapa (${a}, ${n})`);
@@ -225,26 +233,26 @@ for (const [n, p] of [["pc", ana], ["iPhone", tel]]) for (const a of ["hoy", "fi
   await p.screenshot({ path: `/fotos/crear-${a}-${n}.png` });
   vale(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `nada se desborda (${a}, ${n})`);
   await c.locator("textarea").press("Escape"); await p.waitForTimeout(300);
-  vale(await c.locator(".hueco-bloque").evaluate((x) => x === document.activeElement), "Esc lo cierra y el teclado vuelve al botón");
+  vale(await c.isHidden() && await p.evaluate((x) => document.getElementById(x).contains(document.activeElement), a), "Esc lo cierra, no deja nada a la vista y el teclado sigue en la página");
   if (n === "pc" && a !== "pagina") vale(await p.evaluate(() => document.getElementById("mundo").style.transform) === antes, "y no movió el escritorio");
   await p.screenshot({ path: `/fotos/hueco-${a}-${n}.png` });
 }
 const VIAJE = "a0000000-0000-0000-0000-000000000004"; // otra carpeta de Ana, convertida en página
 await rest(ANA, "disposiciones", { method: "POST", body: JSON.stringify({ owner_id: ANA, apartado: "pagina:" + VIAJE, columnas: [] }) });
 await ana.evaluate((c) => import("/js/base.js").then((m) => { m.datos.disposiciones.set("pagina:" + c, []); location.hash = "#pagina:" + c; }), VIAJE); await ana.waitForTimeout(900);
-await caja(ana, "pagina").locator(".hueco-bloque").click(); vale(await caja(ana, "pagina").locator("textarea").inputValue() === "", "en otra carpeta parte vacío");
+await crearEn(ana, "pagina"); vale(await caja(ana, "pagina").locator("textarea").inputValue() === "", "en otra carpeta parte vacío");
 await ana.evaluate((c) => { location.hash = "#pagina:" + c; }, CASA); await ana.waitForTimeout(900);
 vale(await caja(ana, "pagina").locator("textarea").isHidden() && await caja(ana, "pagina").locator("textarea").inputValue() === "Mis gastos en « pagina »", "y al volver sigue lo escrito");
 vale(await ana.evaluate(() => import("/js/crear-bloque.js").then((m) => m.pedidoAMedias())), "cerrado, lo escrito igual frena la recarga automática");
-await caja(ana, "pagina").locator(".hueco-bloque").click(); const ej = caja(ana, "pagina").locator(".ejemplos-pedido button");
+await crearEn(ana, "pagina"); const ej = caja(ana, "pagina").locator(".ejemplos-pedido button");
 vale(await ej.first().isDisabled(), "un ejemplo no pisa lo que escribiste");
 await caja(ana, "pagina").locator("textarea").fill(""); await ej.first().click(); await ej.nth(1).click();
 vale(await caja(ana, "pagina").locator("textarea").inputValue() === await ej.nth(1).innerText(), "vacío, se puede probar uno y otro"); await caja(ana, "pagina").getByRole("button", { name: "Cerrar" }).click();
 await ana.getByRole("button", { name: "Editar página" }).click(); vale(await caja(ana, "pagina").isHidden(), "editando la página no se ofrece"); await ana.getByRole("button", { name: "Volver a como estaba" }).click();
 const nueva = await entrar(ANA, CASA); await nueva.setViewportSize({ width: 1440, height: 820 }); await ir(nueva, "hoy"); await nueva.waitForTimeout(1500);
-await caja(nueva, "hoy").locator(".hueco-bloque").click(); await nueva.waitForTimeout(1200); await nueva.screenshot({ path: "/fotos/crear-primera-vez.png" });
+await crearEn(nueva, "hoy"); await nueva.waitForTimeout(1200); await nueva.screenshot({ path: "/fotos/crear-primera-vez.png" });
 vale(await seToca(caja(nueva, "hoy").getByRole("button", { name: "Copiar pedido" })), "recién abierta la web, la primera vez también baja hasta el cuadro"); await nueva.close();
-await ana.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error("no")); }); await caja(ana, "pagina").locator(".hueco-bloque").click(); await caja(ana, "pagina").getByRole("button", { name: "Copiar pedido" }).click();
+await ana.evaluate(() => { navigator.clipboard.writeText = () => Promise.reject(new Error("no")); }); await crearEn(ana, "pagina"); await caja(ana, "pagina").getByRole("button", { name: "Copiar pedido" }).click();
 await espera(() => ana.evaluate(() => getSelection().toString().includes("guia_de_bloques")), "si no se puede copiar, queda el texto marcado");
 await ir(ana, "ajustes");
 vale(!(await ana.locator("#ajustes .crear-bloque, #archivos .crear-bloque, #mapa .crear-bloque, #claves .crear-bloque").count()), "no está en Ajustes, Claves, Archivos ni el Mapa");
@@ -297,6 +305,6 @@ vale(await solo51.evaluate(() => document.documentElement.scrollWidth <= innerWi
 // ---------- 12. Sin el SQL la web sigue igual ----------
 const sin = await entrar(ANA, CASA, { sinSql: true }); await sin.waitForTimeout(2500);
 vale(await sin.locator(".cuerpo-pagina > .grupo-carpeta:not(.programado)").count() >= 1 && !(await sin.locator("#mensaje").innerText()), "sin el SQL 0051 la página se ve y no hay avisos de error");
-vale(await sin.locator("#pagina .crear-bloque").isHidden(), "y no ofrece crear bloques");
+vale(!(await (await menuDePagina(sin, "pagina")).innerText()).includes("Crear bloque"), "y no ofrece crear bloques");
 for (const [n, p] of Object.entries({ ana, cel, beto, sin, tel, solo51 })) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
 const [bien, mal] = resultado(); console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); await iphone.close(); process.exit(mal ? 1 : 0);

@@ -562,10 +562,26 @@ export function marco(T) {
     new ResizeObserver(medir).observe(raiz);
   });
   // Paso 329: el clic derecho abre el menú de la web, que está afuera. Con texto pintado queda el del navegador, para copiar.
+  // Con el dedo apretado, lo mismo que menu.js: si el navegador no manda su clic derecho, se manda aquí, y sale una sola vez.
+  const parte = (x) => Math.min(1, Math.max(0, x)), menu = (e) => puerto?.postMessage({ t: "menu", x: parte(e.clientX / innerWidth), y: parte(e.clientY / innerHeight) });
+  let dedo = null, tragar = 0;
+  const soltar = () => { clearTimeout(dedo?.reloj); dedo = null; };
+  document.addEventListener("pointerdown", (e) => {
+    soltar(); tragar = 0;
+    if (e.pointerType === "touch" && e.isPrimary) dedo = { x: e.clientX, y: e.clientY, reloj: setTimeout(() => { dedo = null; tragar = Date.now() + 10000; menu(e); }, 550) };
+  }, true);
+  document.addEventListener("pointermove", (e) => { if (dedo && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > 10) soltar(); }, true);
+  for (const t of ["pointerup", "pointercancel", "scroll"]) document.addEventListener(t, soltar, true);
+  // Al soltar, el toque que el navegador imita se llevaría el foco (y con eso el menú se cierra) y tocaría el botón de abajo.
+  document.addEventListener("touchend", (e) => { if (Date.now() < tragar && e.cancelable) e.preventDefault(); }, { capture: true, passive: false });
+  document.addEventListener("click", (e) => { if (Date.now() < tragar) { tragar = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   document.addEventListener("contextmenu", (e) => {
-    if (!puerto || !e.isTrusted || String(getSelection())) return;
+    const conDedo = !!dedo;
+    soltar();
+    if (Date.now() < tragar) return e.preventDefault();
+    if (!puerto || !e.isTrusted || (!conDedo && String(getSelection()))) return;
     e.preventDefault();
-    puerto.postMessage({ t: "menu", x: Math.min(1, Math.max(0, e.clientX / innerWidth)), y: Math.min(1, Math.max(0, e.clientY / innerHeight)) });
+    menu(e);
   });
   raiz.addEventListener("click", (e) => {
     const x = e.target.closest("[data-accion]");

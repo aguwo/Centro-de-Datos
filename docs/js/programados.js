@@ -239,7 +239,7 @@ export function tarjetaProgramada(id, lugar) {
   function pintar() {
     const x = b(), nombre = propio ? PROGRAMADOS[id].nombre : x?.nombre ?? "Bloque programado";
     seccion.ariaLabel = nombre;
-    titulo.replaceChildren(nombre, propio || editando || !x ? "" : el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${nombre}»`, onclick: (e) => { e.stopPropagation(); menuEn(e, opciones()); } }));
+    titulo.replaceChildren(nombre, editando ? "" : el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${nombre}»`, onclick: (e) => { e.stopPropagation(); menuEn(e, opciones()); } }));
     const p = mio();
     pie.textContent = editando ? "Se detiene mientras editas la página." : propio ? PROGRAMADOS[id].usa
       : !x ? (bloques.hay ? "Este bloque ya no está, o dejaron de compartirlo contigo." : "")

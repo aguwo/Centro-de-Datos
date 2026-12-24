@@ -106,7 +106,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     abierto = false;
     estado.replaceChildren();
     pintar(); alCambiar();
-    const t = caja.closest(".apartado")?.querySelector("h2, h3"); // el teclado vuelve al título de la página
+    const t = [...caja.closest(".apartado")?.querySelectorAll("h2, h3") ?? []].find((x) => x.checkVisibility()); // el teclado vuelve al título de la página
     if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
   }
   cuadro.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cerrar(); } };

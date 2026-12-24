@@ -16,7 +16,7 @@ Pasos 242 a 329, desde el 8 de diciembre de 2026.
 
 ### v0.13.87 · 24 de diciembre de 2026 · Solo los bloques; lo demás, con clic derecho
 
-- TODO(paso): contar el cambio
+- En las páginas se ven solo los bloques: ya no están el título «Tus bloques», el botón «Editar bloques» ni el hueco «Crear bloque». Clic derecho en un bloque (o el dedo apretado) para editarlo, y en lo vacío de la página para crear uno nuevo. Sirve también dentro del dibujo del bloque.
 
 ### v0.13.85 · 23 de diciembre de 2026 · Reintentar en todas partes lo que no se pudo
 
