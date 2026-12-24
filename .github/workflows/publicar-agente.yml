@@ -9,11 +9,17 @@ name: Publicar agente
 on:
   push:
     branches: [main]
-    paths: ["supabase/functions/**", "tests/**", ".github/workflows/publicar-agente.yml"]
+    paths: ["supabase/functions/**", "supabase/config.toml", "tests/**", ".github/workflows/publicar-agente.yml"]
   workflow_dispatch: {} # botón "Run workflow" para publicar a mano desde GitHub
+
+# Una publicación a la vez, para que una vieja no termine después y pise a la nueva.
+concurrency:
+  group: publicar-agente
+  cancel-in-progress: false
 
 jobs:
   publicar:
+    if: github.ref == 'refs/heads/main' # nunca desde una rama sin unir
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

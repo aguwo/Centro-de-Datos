@@ -33,7 +33,7 @@ flowchart LR
 
 - **La web** es HTML, CSS y JavaScript sin compilar: lo que está en `docs/` es lo que se publica.
 - **Supabase** guarda todo: tipos, nodos, conexiones y registros. Cada cuenta ve y toca solo lo suyo; eso lo decide la base, no la web.
-- **El agente MCP** es la puerta para las IA. Corre en Supabase. `publicar-agente.yml` publica las funciones al unir a `main` un cambio en `supabase/functions/` o `tests/`, si pasan las pruebas. El SQL no se aplica solo: si un cambio lo necesita, aplícalo apenas unas el PR.
+- **El agente MCP** es la puerta para las IA. Corre en Supabase. `publicar-agente.yml` publica las funciones al unir a `main` un cambio en `supabase/functions/` o `tests/`, si pasa `npm test`; como cada paso sube la versión del agente, en la práctica es en cada PR. El SQL no se aplica solo: si un cambio lo necesita, aplícalo apenas unas el PR.
 - **El servidor de la casa** no se abre a internet: deja sus datos en Supabase y la web los lee desde ahí.
 
 ## Carpetas
