@@ -7,7 +7,7 @@ Vale igual para personas y para agentes (Claude Code u otros).
 - Cada PR que se une a `main` es un **paso**, con el número siguiente al último de [HISTORIAL.md](HISTORIAL.md), y va en su propia rama: `paso-NNN-tema`, por ejemplo `paso-211-novedades`. Si otro PR se une antes, el tuyo toma el número que sigue.
 - Para que dos chats no tomen el mismo número: si tienes acceso al centro de datos, reserva tu paso y versión en la nota «Versiones de la web: en qué paso vamos» antes de empezar, y actualízala al abrir y al unir el PR.
 - Un PR hace una sola cosa. Si aparece otra, va en otro paso.
-- `main` siempre funciona: lo que se une a la web se publica solo con GitHub Pages. El agente lo publicaría `publicar-agente.yml`, pero GitHub Actions no funciona en esta cuenta: por ahora se publica a mano (`supabase functions deploy mcp`).
+- `main` siempre funciona: lo que se une a la web se publica solo con GitHub Pages. El agente lo publica `publicar-agente.yml` al unir un cambio en `supabase/functions/` o `tests/`.
 
 ## La versión
 
@@ -40,7 +40,7 @@ Quien cambie cómo funciona algo actualiza su página de la Wiki en el mismo tra
 
 ## Antes de pedir el PR
 
-- `npm test` y, si toca la base, `tests/probar_bd.sh` (cómo correrlos: [README.md](README.md#cómo-probar)). Se corren antes de abrir el PR: GitHub Actions no funciona en esta cuenta, así que `pruebas.yml` queda solo para lanzarlo a mano.
+- `npm test` y, si toca la base, `tests/probar_bd.sh` (cómo correrlos: [README.md](README.md#cómo-probar)). Se corren antes de abrir el PR, y `pruebas.yml` las repite en cada PR.
 - Si toca el CSS, usa las variables del sistema de diseño ([DESIGN.md](DESIGN.md)); `tests/estilos.test.mjs` no deja números sueltos de letra, esquinas, colores, sombras, capas ni tiempos.
 - Si cambia algo que se ve, míralo en el navegador y pon una captura **con datos de ejemplo**: el repo es público.
 - Nunca subas claves, sesiones ni datos personales.

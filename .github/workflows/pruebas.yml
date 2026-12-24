@@ -1,10 +1,11 @@
 # Paso 164: las pruebas en GitHub. No publica nada (eso lo hace publicar-agente.yml).
-# Paso 165: GitHub Actions no corre en esta cuenta, así que por ahora solo se lanza a mano
-# (Actions → Pruebas → Run workflow) y no deja una ✗ roja en cada PR. Cuando funcione,
-# devolverle «pull_request:» y «push: branches: [main]» en «on:».
+# Paso 325: corre en cada PR y en cada push a main; también a mano (Actions → Pruebas → Run workflow).
 name: Pruebas
 
 on:
+  pull_request:
+  push:
+    branches: [main]
   workflow_dispatch: {}
 
 permissions:

@@ -1,5 +1,7 @@
 # Centro de datos
 
+[![Pruebas](https://github.com/aguwo/Centro-de-Datos/actions/workflows/pruebas.yml/badge.svg?branch=main)](https://github.com/aguwo/Centro-de-Datos/actions/workflows/pruebas.yml)
+
 Tu vida ordenada en un solo lugar (tareas, proyectos, ramos, salud, plata), guardada como un grafo y con una IA que la usa para ayudarte.
 
 **Web:** https://aguwo.github.io/Centro-de-Datos/ · **Versión:** v0.12.6 ([qué cambió](CHANGELOG.md)) · **Cómo se hizo:** [HISTORIAL.md](HISTORIAL.md), 210 pasos
@@ -31,7 +33,7 @@ flowchart LR
 
 - **La web** es HTML, CSS y JavaScript sin compilar: lo que está en `docs/` es lo que se publica.
 - **Supabase** guarda todo: tipos, nodos, conexiones y registros. Cada cuenta ve y toca solo lo suyo; eso lo decide la base, no la web.
-- **El agente MCP** es la puerta para las IA. Corre en Supabase. `publicar-agente.yml` lo publicaría al unir un cambio en `supabase/functions/`, pero mientras GitHub Actions no funcione se publica a mano con la CLI de Supabase (`supabase functions deploy mcp`).
+- **El agente MCP** es la puerta para las IA. Corre en Supabase. `publicar-agente.yml` publica las funciones al unir a `main` un cambio en `supabase/functions/` o `tests/`, si pasa `npm test`; como cada paso sube la versión del agente, en la práctica es en cada PR. El SQL no se aplica solo: si un cambio lo necesita, aplícalo apenas unas el PR.
 - **El servidor de la casa** no se abre a internet: deja sus datos en Supabase y la web los lee desde ahí.
 
 ## Carpetas
@@ -43,7 +45,7 @@ supabase/functions/   funciones de Supabase: mcp (el agente) y alimentos (busca 
 tests/                pruebas del agente, de la web y de la base
 DESIGN.md             cómo se diseña la web: las variables de letra, esquinas, color, sombras, capas y movimiento
 estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Servidor»)
-.github/              pruebas (a mano por ahora), publicar el agente al unir a main, plantillas de PR e issues
+.github/              pruebas en cada PR, publicar el agente al unir a main, plantillas de PR e issues
 ```
 
 <details>

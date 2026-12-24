@@ -9,11 +9,17 @@ name: Publicar agente
 on:
   push:
     branches: [main]
-    paths: ["supabase/functions/**", "tests/**", ".github/workflows/publicar-agente.yml"]
+    paths: ["supabase/functions/**", "supabase/config.toml", "tests/**", ".github/workflows/publicar-agente.yml"]
   workflow_dispatch: {} # botón "Run workflow" para publicar a mano desde GitHub
+
+# Una publicación a la vez, para que una vieja no termine después y pise a la nueva.
+concurrency:
+  group: publicar-agente
+  cancel-in-progress: false
 
 jobs:
   publicar:
+    if: github.ref == 'refs/heads/main' # nunca desde una rama sin unir
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -27,7 +33,9 @@ jobs:
       # 2. Publicar la función en Supabase (como el comando que corrías en PowerShell).
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
-      - run: supabase functions deploy --project-ref fugvincuaakcnvujtqlt --use-api
+          # Versión fija (la misma de herramientas/mcp/publicar.sh): con «latest», una CLI nueva empezó a pedir
+          # confirmación y el flujo fallaba sin publicar nada.
+          version: 2.122.1
+      - run: supabase functions deploy --project-ref fugvincuaakcnvujtqlt --use-api --yes
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

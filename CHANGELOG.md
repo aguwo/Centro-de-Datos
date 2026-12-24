@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 324, desde el 8 de diciembre de 2026.
+Pasos 242 a 325, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.83 · 23 de diciembre de 2026 · Las pruebas corren solas en cada PR
+
+- GitHub Actions volvió (la cuenta estaba bloqueada por cobro): las pruebas corren solas en cada PR y en cada cambio a main, con su insignia en el README.
+- El agente se publica solo otra vez al unir. La CLI de Supabase queda con versión fija: la última pedía confirmación y no publicaba nada.
 
 ### v0.13.82 · 23 de diciembre de 2026 · Pídele un bloque a Martita y apruébalo en su lugar
 
