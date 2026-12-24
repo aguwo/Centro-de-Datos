@@ -92,7 +92,9 @@ export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones
     await lanzar({ sesion });
   };
   const yaConMensaje = new Set();
-  for (const o of ordenes) {
+  // Primero los «detener»: anulan lo que esperaba antes.
+  for (const o of [...ordenes].sort((a, b) => (b.tipo === "detener") - (a.tipo === "detener"))) {
+    if (!["pendiente", "entregada"].includes(o.estado)) continue;
     const s = sesiones[o.sesion], edad = ahora - Date.parse(o.creado);
     if (!s || !ID.test(o.id)) { await fallo(o, "A esa sesión no se le puede escribir."); continue; }
     if (o.estado === "entregada") {
@@ -100,15 +102,23 @@ export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones
       // Terminó antes de alcanzar a leerlo: se retoma. Lo demás ya no sirve.
       if (sinTomar && !vivas[o.sesion]) {
         if (o.tipo === "mensaje" && edad < VIEJA) await lanzarUna(o.sesion);
-        else if (o.tipo !== "margen" || edad > 5 * 60_000) { await rm(join(carpeta, "ordenes", o.sesion, `${o.id}.json`), { force: true }); await fallo(o, "Ya había terminado."); }
+        else if (o.tipo === "margen" && edad < 5 * 60_000) {
+          // No partió (cupo lleno): se vuelve a pedir.
+          if (ahora - (estado.lanzadas.get(o.id) ?? -ARRANCANDO) >= ARRANCANDO) { estado.lanzadas.set(o.id, ahora); await lanzar({ sesion: o.sesion, margen: o.id }); }
+        } else { await rm(join(carpeta, "ordenes", o.sesion, `${o.id}.json`), { force: true }); await fallo(o, "Ya había terminado."); }
       } else if (!sinTomar && edad > VIEJA) await fallo(o, "No supe cómo terminó.");
       if (o.tipo === "mensaje" && sinTomar) yaConMensaje.add(o.sesion);
       continue;
     }
     if (edad > VIEJA) { await fallo(o, "Pasó más de un día sin poder entregarse."); continue; }
     if (o.tipo === "margen") {
-      if (await tomar(o)) { await dejar(carpeta, o); await lanzar({ sesion: o.sesion, margen: o.id }); }
+      if (await tomar(o)) { await dejar(carpeta, o); estado.lanzadas.set(o.id, ahora); await lanzar({ sesion: o.sesion, margen: o.id }); }
     } else if (o.tipo === "detener") {
+      // Lo que estaba en cola no se manda solo después de detenerla.
+      for (const x of ordenes) if (x !== o && x.sesion === o.sesion && x.tipo === "mensaje" && x.estado === "pendiente" && x.creado <= o.creado) {
+        await fallo(x, "La detuviste antes de que lo leyera.");
+        x.estado = "fallo";
+      }
       if (!vivas[o.sesion]) await cambiar(o.id, { estado: "hecha" });
       else if (await tomar(o)) await dejar(carpeta, o);
     } else if (o.tipo === "responder") {

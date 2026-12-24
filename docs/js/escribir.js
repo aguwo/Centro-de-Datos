@@ -31,6 +31,7 @@ function armar(sesion) {
   const v = { sesion, fila: null, ordenes: [], leida: false, firma: "" };
   v.arriba = el("div", { className: "escribir-arriba", role: "status" });
   v.texto = el("textarea", { rows: 2, maxLength: 4000, ariaLabel: "Escríbele a la sesión" });
+  v.texto.dataset.k = `escribir:${sesion}`; // el gestor redibuja cada minuto: así recupera el foco
   v.texto.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); enviar(v); }
   });

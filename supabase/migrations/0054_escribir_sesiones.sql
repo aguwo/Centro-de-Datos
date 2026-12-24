@@ -29,6 +29,13 @@ create table if not exists public.conversacion_ordenes (
 create index if not exists conversacion_ordenes_sesion on public.conversacion_ordenes (owner_id, sesion, creado);
 create index if not exists conversacion_ordenes_abiertas on public.conversacion_ordenes (owner_id, creado) where estado in ('pendiente', 'entregada');
 
+-- Martita y el panel entran con la cuenta de Agustín, pero con enlace de correo (amr «otp»); la web entra con Google
+-- (amr «oauth»). Solo la web puede CREAR una orden: es lo que llega a una sesión con acceso completo.
+create or replace function public.entro_por_la_web() returns boolean language sql stable set search_path = '' as $$
+  select coalesce(public.historial_claims() ->> 'client_id', '') = ''
+    and coalesce(public.historial_claims() -> 'amr', '[]'::jsonb) @> '[{"method":"oauth"}]'::jsonb
+$$;
+
 do $$ declare t text; begin
   foreach t in array array['conversacion_sesiones', 'conversacion_ordenes'] loop
     execute format('alter table public.%I enable row level security', t);
@@ -41,5 +48,15 @@ do $$ declare t text; begin
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
 end $$;
+
+-- Nadie reescribe una orden ya creada: solo cambia cómo le fue, y nunca vuelve a «pendiente» (no se repite).
+revoke update on public.conversacion_ordenes from authenticated;
+grant update (estado, respuesta) on public.conversacion_ordenes to authenticated;
+drop policy if exists conversacion_ordenes_solo_web on public.conversacion_ordenes;
+create policy conversacion_ordenes_solo_web on public.conversacion_ordenes as restrictive for insert to authenticated
+  with check ((select public.entro_por_la_web()) and estado = 'pendiente');
+drop policy if exists conversacion_ordenes_avanza on public.conversacion_ordenes;
+create policy conversacion_ordenes_avanza on public.conversacion_ordenes as restrictive for update to authenticated
+  using (true) with check (estado <> 'pendiente');
 
 notify pgrst, 'reload schema';
