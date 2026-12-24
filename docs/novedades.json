@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.83",
+    "fecha": "2026-12-23",
+    "titulo": "Las pruebas corren solas en cada PR",
+    "texto": "Cada cambio se prueba solo en GitHub antes de unirse, y el agente vuelve a publicarse solo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.82",
     "fecha": "2026-12-23",
     "titulo": "Pídele un bloque a Martita y apruébalo en su lugar",
