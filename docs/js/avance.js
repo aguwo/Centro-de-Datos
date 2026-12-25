@@ -3,7 +3,7 @@
 // ideas y sus motivos no van aquí: están en «Documento».
 // Lo que abre algo se toca entero (el título es el enlace y su ::after cubre la tarjeta); lo que hace algo tiene su botón,
 // y hay un solo botón principal. Todo el texto de afuera va con textContent.
-import { comandosDe } from "./pendientes-datos.js";
+import { comandosDe, reiniciosDe } from "./cosas.js";
 import { filaDeComando } from "./pendientes.js"; // paso 352
 import { el } from "./base.js";
 import { porLanzar, porPartirSolo } from "./avance-datos.js";
@@ -148,6 +148,9 @@ const boton = (textContent, onclick, extra = {}) => el("button", { type: "button
 const unaVez = (texto, hacer, extra) => { const b = boton(texto, () => { b.disabled = true; hacer(); }, extra); return b; };
 const botones = (...x) => (x.some(Boolean) ? el("div", { className: "avance-botones" }, ...x.filter(Boolean)) : "");
 
+// Paso 362: un reinicio se le pide a Martita, que pide tu «sí» si hace falta. El servicio sale de la tabla cerrada.
+const botonesReiniciar = (o, t, id, principal) => (o.enviar ? reiniciosDe(comandosDe(t.quedan)).map((s, i) =>
+  unaVez(`Reiniciar ${s}`, () => o.enviar(`Corre en el servidor: systemctl restart ${s}.service`), { id: `${id}-${s}`, className: principal && !i ? "principal" : "", disabled: o.ocupado })) : []);
 // El botón de algo que te toca (el mismo en la lista de arriba, en el paso y en el detalle). id: para no repetirlos.
 function accion(o, t, id, principal) {
   const clase = principal ? "principal" : "";
@@ -175,7 +178,8 @@ function motivo(o, p, id, principal) {
     return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: `PR #${t.pr}, listo para unir` }), el("p", { textContent: t.por }),
       botones(accion(o, t, `${id}-unir`, principal), o.cambios ? botonCambios(o, p.numero, t.pr, `${id}-cambios`) : "", afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
   }
-  return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), ...comandosDe(t.quedan).map(filaDeComando), botones(accion(o, t, `${id}-toca`, principal)));
+  const hacer = t.tipo === "reiniciar" ? botonesReiniciar(o, t, `${id}-toca`, principal) : t.tipo === "hacer" ? [] : [accion(o, t, `${id}-toca`, principal)];
+  return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), ...comandosDe(t.quedan).map(filaDeComando), botones(...hacer));
 }
 const seccionDe = (titulo, ...x) => el("section", {}, el("h5", { textContent: titulo }), ...x);
 function lineaDeSesion(o, e, n) {
@@ -221,6 +225,7 @@ function enMarcha(e) {
   return [dato ? el("small", { textContent: dato }) : "", mov];
 }
 // Los botones del paso destacado, a la vista aunque esté cerrado. principal: si es el único botón lleno de la lista.
+const queFalta = (p) => (p.pendientes?.length ? el("p", { className: "avance-pendiente" }, el("b", { textContent: "Falta: " }), p.pendientes.join("; ")) : "");
 function acciones(o, p, k, principal) {
   const id = `av-a-${p.numero}`, clase = principal ? "principal" : "";
   if (k === "curso") {
@@ -232,14 +237,16 @@ function acciones(o, p, k, principal) {
   }
   if (k === "sigue") {
     const c = o.comenzarDe;
-    return el("div", { className: "avance-acciones" }, botones(
+    return el("div", { className: "avance-acciones" }, queFalta(p), botones(
       unaVez(c.seguir ? "Seguir" : "Comenzar", () => o.comenzar(c.numero), { id: "av-comenzar", className: "principal", disabled: o.ocupado || !o.comenzar }),
       o.cambiar ? boton("Pedir un cambio", () => o.cambiar(p.numero, "empezar"), { id: `${id}-cambiar` }) : ""),
       el("small", { className: "avance-nota", textContent: "No parte hasta que digas «sí» en el chat." }));
   }
   const caja = motivo(o, p, id, principal);
   const marcar = p.marcar && o.marcar ? botonMarcar(o, p.numero, `${id}-hecho`, caja && !p.toca?.marcar ? "" : clase) : "";
-  return caja || marcar ? el("div", { className: "avance-acciones" }, caja, botones(marcar)) : "";
+  // Con trabajo pendiente y sin «Comenzar» a la vista (hay algo tuyo antes, u otro paso en marcha), igual se dice qué falta.
+  const falta = queFalta(p);
+  return caja || marcar || falta ? el("div", { className: "avance-acciones" }, caja, falta, botones(marcar)) : "";
 }
 
 function paso(o, p) {
@@ -263,7 +270,7 @@ function paso(o, p) {
   } else {
     const d = pliegue(o, `avance/paso ${p.texto}`, "", resumen, false, dentro(o, p, detalle, destacado));
     d.name = `avance ${o.nombre}`; // uno abierto a la vez
-    li.append(d, destacado ? acciones(o, p, k, p.numero === o.principal) : "");
+    li.append(d, destacado || p.pendientes?.length ? acciones(o, p, k, p.numero === o.principal) : "");
   }
   return o.nuevo(li, p.texto);
 }

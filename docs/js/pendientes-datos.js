@@ -1,22 +1,9 @@
 // Paso 352: todo lo que te toca, cada cosa con su botón. Funciones puras, con pruebas (tests/pendientes-datos.test.mjs).
 // Ningún botón salta una confirmación: los que encargan, unen o publican mandan lo de siempre a Martita, que pide tu «sí».
 import { nombreDePlan, lugarDeSesion, prPorUnir } from "./gestor-datos.js";
-
-// ---------- Lo que se hace a mano: el comando para copiar ----------
-// Lista cerrada: el comando sale de esta tabla, nunca del texto de una nota o de un informe. Lo que no calza entero queda
-// sin comando (solo se puede marcar hecho).
-const SERVICIOS = "martita|martita-voz|martita-oido|estado-servidor|archivos";
-const COMANDOS = [
-  [new RegExp(`^reiniciar (?:el servicio )?(${SERVICIOS})(?:\\.service)?$`), (m) => `sudo systemctl restart ${m[1]}.service`],
-  [/^(?:correr|instalar con) (?:\/srv\/servidor\/)?sistema\/(encargos|archivos|unir-pr)\/instalar\.sh(?: sin encargos en curso)?$/, (m) => `cd /srv/servidor && sistema/${m[1]}/instalar.sh`],
-  [/^(?:hacer )?(?:un )?git pull(?: (?:en|de) (?:~\/)?centro-de-datos)?$/, () => "git -C ~/centro-de-datos pull"],
-];
-export function comandoDe(cosa) {
-  const t = String(cosa ?? "").replace(/[`«»]/g, "").replace(/\s+/g, " ").trim().replace(/\.$/, "").toLowerCase();
-  for (const [re, arma] of COMANDOS) { const m = re.exec(t); if (m) return arma(m); }
-  return null;
-}
-export const comandosDe = (cosas) => [...new Set((cosas ?? []).map(comandoDe).filter(Boolean))];
+import { comandoDe, comandosDe } from "./cosas.js";
+import { leerPlan, ABIERTAS } from "./plan-datos.js";
+export { comandoDe, comandosDe };
 
 // La línea fija con que un encargo suelto dice lo que quedó a mano: «Te toca: una cosa; otra».
 export function teTocaDe(resultado) {
@@ -57,7 +44,7 @@ export const puedeRetomar = (e, encargos) => e.estado === "duda" && !!e.sesion &
 
 // ---------- La lista ----------
 const titular = (t) => { const n = nombreDePlan(t); return n.charAt(0).toUpperCase() + n.slice(1); };
-const ORDEN = ["si", "unir", "reintentar", "retomar", "mano", "pedir", "vencida", "comenzar"];
+const ORDEN = ["si", "decidir", "unir", "reintentar", "retomar", "mano", "pedir", "vencida", "comenzar"];
 const PASADA = 7 * 24 * 3600e3;
 const fecha = (e) => e.hasta ?? e.desde ?? "";
 
@@ -68,10 +55,14 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
   const sumar = (x) => { if (!hechas.has(x.k)) lista.push({ comandos: [], detalle: "", ...x }); };
   planes.forEach((p, i) => {
     const v = va[i], donde = (n) => `${titular(p.titulo)}, paso ${n}`;
+    // Paso 362: lo que quedó por decidir, una entrada por plan. La clave lleva los textos: descartarla no esconde las nuevas.
+    const abiertas = p.aprobado ? leerPlan(p.contenido).ideas.filter((x) => ABIERTAS.includes(x.estado)) : [];
+    if (abiertas.length) sumar({ k: `d:${p.id}:${abiertas.map((x) => x.texto).join("|")}`, tipo: "decidir", que: abiertas[0].texto,
+      detalle: abiertas.length > 1 ? `Y ${abiertas.length - 1} más por decidir.` : abiertas[0].motivo, donde: titular(p.titulo), plan: p.id, nombre: nombreDePlan(p.titulo) });
     for (const t of v?.teToca ?? []) {
       pasos.add(`${p.id}:${t.paso}`);
       if (t.id) dichos.add(t.id);
-      const mano = t.tipo === "pedir" && !!t.quedan?.length;
+      const mano = ["reiniciar", "hacer"].includes(t.tipo) || (t.tipo === "pedir" && !!t.quedan?.length);
       sumar({ k: `p:${p.id}:${t.paso}:${t.tipo}:${t.que}`, tipo: mano ? "mano" : t.tipo, que: t.que, detalle: t.por, donde: donde(t.paso), plan: p.id, paso: t.paso,
         nombre: nombreDePlan(p.titulo), toca: t, comandos: comandosDe(t.quedan) });
     }

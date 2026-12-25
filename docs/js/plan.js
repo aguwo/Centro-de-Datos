@@ -344,7 +344,9 @@ const VER = {
         el("button", { type: "button", className: "principal", textContent: a.estado === "duda" ? "Sácala del plan" : "Me gusta", onclick: () => tocar(a, a.estado !== "duda") }),
         el("button", { type: "button", textContent: a.estado === "duda" ? "Déjala en el plan" : "No me convence", onclick: () => tocar(a, a.estado === "duda") })) : "";
       ahora = conNuevo(el("div", { className: `plan-ahora e-${a.estado}` }, etiqueta(a.estado), el("p", { className: "plan-grande", textContent: a.texto }),
-        a.motivo ? el("p", { textContent: a.motivo }) : "", botones, f.length > 1 ? el("p", { className: "plan-despues", textContent: `Después: ${f[1].texto}` }) : ""), clave(a.texto));
+        a.motivo ? el("p", { textContent: a.motivo }) : "", botones,
+        !P.plan.activo && P.enviar && P.plan.nota?.id ? el("div", { className: "plan-botones" },
+          el("button", { type: "button", id: "plan-decidir", className: "principal", textContent: "Decidir en modo plan", disabled: P.ocupado, onclick: () => decidirPlanDelGestor(P.plan.nota.id) })) : "", f.length > 1 ? el("p", { className: "plan-despues", textContent: `Después: ${f[1].texto}` }) : ""), clave(a.texto));
     } else {
       ahora = el("div", { className: "plan-ahora e-decidida" }, etiqueta("decidida"),
         el("p", { className: "plan-grande", textContent: P.plan.activo ? "Nada pendiente por ahora" : `Plan ${P.estado.toLowerCase()}` }), plan.idea ? el("p", { textContent: plan.idea }) : "");
@@ -369,6 +371,19 @@ function elegir(v) {
   $("chat-plan").querySelector(`[data-vista="${v}"]`)?.focus({ preventScroll: true });
 }
 
+// Paso 362: «Decidir» deja el plan en «Por decidir» y le pide a Martita entrar al modo plan con esa nota (la fija el cerebro).
+// La frase parte con «Modo plan.» porque así la entiende él aunque no mire los datos.
+export function decidirPlanDelGestor(id) {
+  if (P.plan?.nota?.id !== id) return;
+  if (P.curso?.nota?.id && P.curso.nota.id !== id) return avisar("Están conversando otro plan: sal del modo plan para decidir en este.");
+  const nombre = nombreDe(P.plan.nota.titulo);
+  if (!P.curso?.nota && P.enviar) {
+    if (P.ocupado) return avisar("Martita espera una respuesta: contesta primero en el chat.");
+    P.ocupado = true;
+    P.enviar(`Modo plan. Quiero decidir lo que quedó pendiente del plan «${nombre}».`, null, null, null, null, { decidir: { plan: id } });
+  }
+  elegir("foco");
+}
 // Paso 319: «Comenzar». Lleva al chat, donde Martita contesta con la tarjeta del encargo y espera tu «sí».
 function comenzarPaso({ id, titulo }, n, despues = false) {
   if (P.ocupado || !P.comenzar) return;

@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 361, desde el 8 de diciembre de 2026.
+Pasos 242 a 362, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.121 · 25 de diciembre de 2026 · Decisiones a un toque, reiniciar con un botón y «Marcar como hecho» solo en lo tuyo
+
+- Lo que queda **por decidir** en un plan sale en «Te toca» con «Decidir», que entra al modo plan de ese plan. Cuando un paso espera un reinicio sale **«Reiniciar …»** (Martita pide tu «sí» si hace falta). «Marcar como hecho» aparece solo en lo que tienes que hacer tú; si falta trabajo, el paso dice qué falta y se puede seguir. Falta reiniciar martita.service en el servidor.
 
 ### v0.13.120 · 25 de diciembre de 2026 · Partir solo el paso siguiente y reintentar cuando se renueve el cupo
 

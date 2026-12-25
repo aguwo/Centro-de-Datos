@@ -4665,6 +4665,7 @@ dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); padding: v
 .avance-acciones .avance-motivo { background: none; padding: 0; }
 .avance-acciones .avance-motivo .avance-botones { margin-top: var(--espacio-2); }
 .avance-nota { color: var(--suave); font-size: var(--letra-s); }
+.avance-pendiente { margin: 0; font-size: var(--letra-s); overflow-wrap: anywhere; }
 .avance-detalle { max-width: 62ch; margin: 0; color: var(--suave); }
 .plan-item small { display: block; color: var(--suave); }
 a.avance-claude { display: inline-grid; place-items: center; width: var(--alto-control); min-height: var(--alto-control); margin-left: auto; border-radius: var(--radio-s); }

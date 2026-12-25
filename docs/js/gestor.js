@@ -5,10 +5,11 @@
 import { db, el, $, avisar, datos } from "./base.js";
 import { abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
 import { datosDelGestor, abrirPlanDelGestor, unirDesdeGestor, reintentarDesdeGestor, refrescarGestor, editar,
-  comenzarDesdeGestor, enviarDesdeGestor, marcar as marcarPaso } from "./plan.js";
+  comenzarDesdeGestor, enviarDesdeGestor, decidirPlanDelGestor, marcar as marcarPaso } from "./plan.js";
 import { crearPlanAMano, proyectos } from "./plan-guardar.js";
 import { datosDeTarjeta, propuestasSinContestar } from "./encargos.js";
 import { pendientesDe, puedeRetomar } from "./pendientes-datos.js"; // paso 352
+import { serviciosDe } from "./cosas.js";
 import { listaDePendientes } from "./pendientes.js";
 import { dibujarTarjeta } from "./tarjetas.js";
 import { dibujo } from "./avance.js";
@@ -133,6 +134,8 @@ function abrirPlan(id, paso = null) {
   abrirPlanDelGestor(id, paso);
   pintar();
 }
+// Paso 362: abre el plan y entra al modo plan para decidir.
+function decidirPlan(id) { abrirPlan(id); decidirPlanDelGestor(id); }
 // ---------- Dibujar ----------
 function poner(id, firma, hijos) {
   const caja = $(id), f = JSON.stringify(firma);
@@ -253,15 +256,17 @@ function botonesDeToca(j, x) {
   const marcar = { texto: "Ya está listo", k: "hecho", principal: !x.comandos.length, unaVez: true, hacer: () => marcarPaso(x.plan, x.paso, j.planes.find((p) => p.id === x.plan).pasos[x.paso - 1]) };
   const pedir = (tipo) => manda(t.boton, enviar && (() => enviar(`Para el paso ${x.paso} del plan «${x.nombre}», ${t.pedido}.`)), tipo);
   const retry = (id, { renueva, programado, pidiendo }) => manda(pidiendo ? "Reintentando…" : textoReintentar(renueva, undefined, programado), reintentar && (() => reintentar(id, { renueva, programado })), { apagado: j.ocupado || pidiendo || !reintentar });
-  // Un reinicio se le puede pedir a Martita: su código decide si pide tu «sí» (comandos.mjs). El comando es el de la tabla.
-  const reinicios = x.comandos.filter((c) => c.startsWith("sudo systemctl restart ")).map((c) => c.slice(5));
-  const pide = reinicios.length === 1 ? [manda("Pedírselo a Martita", enviar && (() => enviar(`Corre en el servidor: ${reinicios[0]}`)), { k: "pedirlo" })] : [];
+  // Un reinicio se le pide a Martita: su código decide si pide tu «sí» (comandos.mjs). El servicio sale de la tabla.
+  const reinicios = serviciosDe(x.comandos);
+  const pide = reinicios.map((s, i) => manda(`Reiniciar ${s}`, enviar && (() => enviar(`Corre en el servidor: systemctl restart ${s}.service`)), { k: `pedirlo-${s}`, principal: !i }));
   switch (x.tipo) {
     case "si": return e && !e.voz && enviar ? [tarjeta, { texto: "No", k: "no", unaVez: true, hacer: () => { enviar("No", e.id); alChatDeMartita(); } }] : [tarjeta];
     case "unir": return [manda("Unir", unir && (() => unir(x.pr ?? t.pr)))];
     case "comenzar": return [manda(x.que.startsWith("Seguir") ? "Seguir" : "Comenzar", comenzar && (() => comenzar(j.planes.find((p) => p.id === x.plan), x.paso)))];
     case "pedir": return [t.marcar ? marcar : pedir()];
-    case "mano": return [...pide, ...(t ? [t.marcar ? marcar : manda("Ya está listo", enviar && (() => enviar(`Para el paso ${x.paso} del plan «${x.nombre}», ${t.pedido}.`)), { principal: !x.comandos.length })] : [{ ...quitar("Ya está listo"), principal: !x.comandos.length }])];
+    // Paso 362: «Ya está listo» solo si lo que queda es tuyo (t.marcar).
+    case "mano": return t ? [...pide, ...(t.marcar ? [marcar] : [])] : [...pide, { ...quitar("Ya está listo"), principal: !x.comandos.length }];
+    case "decidir": return [{ texto: "Decidir", k: "decidir", principal: true, apagado: j.ocupado, hacer: () => decidirPlan(x.plan) }];
     case "vencida": return [manda("Proponer de nuevo", enviar && (() => enviar(`Propón de nuevo el encargo «${x.que}»: venció sin mi «sí».`, null, { reproponer: x.propuesta.id }))), quitar()];
     case "retomar": return [...(x.puede ? [manda(j.pidiendo.has(e.id) ? "Comprobando…" : "Comprobar y retomar", enviar && (() => retomar(enviar, e.id)), { apagado: j.ocupado || j.pidiendo.has(e.id) || !enviar })] : []), quitar()];
     default: { // reintentar: en un paso de un plan viene en t; en una sesión suelta, en el encargo
