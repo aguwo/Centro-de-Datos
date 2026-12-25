@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.119",
+    "fecha": "2026-12-25",
+    "titulo": "Suscripciones este mes, ahora como bloque",
+    "texto": "La ventana «Suscripciones este mes» de Finanzas ahora es un bloque programado: se ve igual, y en la galería puedes agregar una copia y pedirle cambios.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.118",
     "fecha": "2026-12-25",
     "titulo": "Cupo de Claude y avisos al celular",

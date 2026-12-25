@@ -8,6 +8,7 @@ import { ESPERA, FIJOS, llaveDeEspera } from "./paginas-fijas.js";
 export const bloques = {
   esperan: new Set(),   // paso 307: las filas bloque-en:<página fija>:<id>, los que esperan su lugar en una página fija
   hay: false,           // ya se leyeron
+  fallo: false,         // la última lectura falló
   falta: false,         // la base todavía no tiene las tablas (distinto de no haber podido leerlas: eso se reintenta)
   todos: new Map(),     // id -> { id, owner_id, nombre, para_que, version, pagina_id, compartido_en, archivado }
   permisos: new Map(),  // id -> lo mío: { version, encendido, internet, escribir, visto }
@@ -44,9 +45,10 @@ async function leer() {
     bloques.falta = [b, p, a].some((r) => ["PGRST205", "42P01"].includes(r.error?.code));
     if (bloques.falta) bloques.hay = false;
     if (!bloques.hay || ++fallas > 1) bloques.apagados = null;
+    bloques.fallo = true;
     return avisar();
   }
-  fallas = 0; bloques.falta = false;
+  fallas = 0; bloques.falta = bloques.fallo = false;
   const firma = JSON.stringify([b.data, p.data, a.data, sello === guardados && e.data, f.data]);
   const igual = bloques.hay && bloques.apagados && firma === leer.firma;
   leer.firma = firma;
@@ -68,7 +70,7 @@ async function leer() {
 // De a una lectura: si piden otra mientras tanto, se hace al terminar.
 export function recargarBloques() {
   if (pidiendo) { otra = true; return pidiendo; }
-  return (pidiendo = leer().catch(() => { if (++fallas > 1) bloques.apagados = null; avisar(); }).finally(() => { pidiendo = null; if (otra) { otra = false; recargarBloques(); } }));
+  return (pidiendo = leer().catch(() => { bloques.fallo = true; if (++fallas > 1) bloques.apagados = null; avisar(); }).finally(() => { pidiendo = null; if (otra) { otra = false; recargarBloques(); } }));
 }
 // En un canal aparte: si estas tablas no existieran, no se cae el tiempo real de lo demás.
 function escuchar() {
