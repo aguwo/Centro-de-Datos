@@ -11,7 +11,7 @@ import { iconoClaude } from "./dibujos.js";
 import { claveDeSesion } from "./gestor-datos.js";
 import { nombreDeModelo } from "./conversacion-datos.js";
 import { enlacePr } from "./github.js";
-import { cuando, textoReintentar, alRenovarse } from "./encargos-datos.js";
+import { cuando, textoReintentar, alRenovarse, estadoVisto } from "./encargos-datos.js";
 import { tituloDeEncargo, resumenDeEncargo, resumenDeResultado } from "./tarjetas-datos.js";
 
 const DIBUJOS = {
@@ -43,8 +43,10 @@ const estado = (tono, texto) => el("span", { className: `avance-estado t-${tono}
 const vaA = (texto) => el("span", { className: "avance-va", ariaHidden: "true" }, texto, dibujo("abre"));
 const afuera = (href, props = {}) => el("a", { href, target: "_blank", rel: "noopener noreferrer", ...props });
 
-const SESION = Object.fromEntries(Object.entries({ curso: "curso", listo: "listo", espera: "toca", fallo: "fallo", perdido: "fallo" }).map(([k, tono]) => [k, [tono, ESTADO[k].nombre]]));
-const SUB = { curso: "curso", listo: "listo", medias: "fallo" };
+const SESION = Object.fromEntries(Object.entries({ curso: "curso", listo: "listo", espera: "toca", fallo: "fallo", perdido: "fallo", duda: "nose" }).map(([k, tono]) => [k, [tono, ESTADO[k].nombre]]));
+const SUB = { curso: "curso", listo: "listo", medias: "fallo", nose: "nose" };
+// Cómo se dibuja y se nombra una sesión; con duda o cortada, el nombre lo pone estadoVisto.
+const vistaDe = (e) => [(SESION[e.estado] ?? SESION.perdido)[0], estadoVisto(e).nombre ?? SESION.perdido[1]];
 
 // Qué hace o hizo la sesión, con lo que se sabe: lo que se le pidió y sus sub sesiones, o su respuesta.
 function frase(e) {
@@ -52,6 +54,7 @@ function frase(e) {
     const sub = e.subs?.find((s) => s.nombreEstado === "Trabajando");
     return `${resumenDeEncargo(e)}${sub ? ` Ahora: ${sub.nombre}.` : ""}`;
   }
+  if (e.estado === "duda") return e.duda.dice;
   if (e.estado === "espera") return "Empieza cuando digas «sí».";
   return e.motivo || resumenDeResultado(e.resultado).resumen || "No dejó resultado.";
 }
@@ -65,7 +68,7 @@ function pliegue(o, k, clase, resumen, abierto, ...hijos) {
 
 // n: el paso donde va (un encargo puede salir en varios: los id llevan el paso).
 function tarjeta(o, e, n) {
-  const [tono, nombre] = SESION[e.estado] ?? SESION.perdido, titulo = tituloDeEncargo(e), id = `av-${n}-${e.id}`;
+  const [tono, nombre] = vistaDe(e), titulo = tituloDeEncargo(e), id = `av-${n}-${e.id}`;
   // Paso 328: en el gestor, tocar un encargo abre su sesión al lado (ahí está «Abrir en Claude»).
   const enlace = o.verSesion ? el("button", { type: "button", id, className: "avance-todo", textContent: titulo, onclick: () => o.verSesion(e) })
     : e.estado === "espera" ? el("button", { type: "button", id, className: "avance-todo", textContent: titulo, onclick: o.alChat })
@@ -80,7 +83,7 @@ function tarjeta(o, e, n) {
     const cuantas = Math.max(e.cuantas ?? 0, e.subs.length);
     x.append(pliegue(o, `avance/subs ${n} ${e.id}`, "avance-encima", el("summary", { id: `av-subs-${n}-${e.id}` }, `Subagentes (${cuantas})`, dibujo("baja")), false,
       el("ul", { className: "avance-subs" }, ...e.subs.map((s) => el("li", {}, el("b", { textContent: s.nombre }),
-        el("div", { className: "avance-datos" }, estado(SUB[s.tono === "bien" ? "listo" : s.tono === "acento" ? "curso" : "medias"], s.nombreEstado), el("span", { textContent: [s.tipo, s.hora].filter(Boolean).join(" · ") })))))));
+        el("div", { className: "avance-datos" }, estado(SUB[s.tono === "bien" ? "listo" : s.tono === "acento" ? "curso" : s.tono === "aviso" ? "nose" : "medias"], s.nombreEstado), el("span", { textContent: [s.tipo, s.hora].filter(Boolean).join(" · ") })))))));
   }
   // En la cadena de reintentos el botón va solo en el último: aquí están todos juntos.
   if (["fallo", "perdido"].includes(e.estado) && ["si", "pidiendo"].includes(e.reintento) && (e.reintentarId ?? e.id) === e.id) {
@@ -108,7 +111,7 @@ function intentos(p) {
   const van = p.encargos.filter((e) => e.estado !== "espera");
   if (van.length < 2 && !van.some((e) => e.estado === "fallo" || e.estado === "perdido")) return "";
   return el("section", {}, el("h5", { textContent: "Intentos" }), el("ul", { className: "avance-intentos" }, ...van.map((e) => {
-    const [tono, nombre] = SESION[e.estado] ?? SESION.perdido;
+    const [tono, nombre] = vistaDe(e);
     return el("li", { className: `b-${tono}` }, dibujo(tono),
       el("span", { textContent: e.estado === "fallo" || e.estado === "perdido" ? e.motivo || resumenDeResultado(e.resultado).resumen || nombre : nombre }),
       el("small", { textContent: [(e.hasta ?? e.desde) && cuando(e.hasta ?? e.desde), e.modelo && mayuscula(e.modelo)].filter(Boolean).join(" · ") }));
@@ -174,7 +177,7 @@ function motivo(o, p, id, principal) {
 }
 const seccionDe = (titulo, ...x) => el("section", {}, el("h5", { textContent: titulo }), ...x);
 function lineaDeSesion(o, e, n) {
-  const [tono, nombre] = SESION[e.estado] ?? SESION.perdido, titulo = tituloDeEncargo(e), id = `av-${n}-${e.id}`;
+  const [tono, nombre] = vistaDe(e), titulo = tituloDeEncargo(e), id = `av-${n}-${e.id}`;
   const abre = o.verSesion ? () => o.verSesion(e) : null;
   return el("li", { className: `avance-linea b-${tono}${abre ? " entera" : ""}` }, dibujo("chat"),
     el("div", {}, abre ? el("button", { type: "button", id, className: "avance-todo", textContent: titulo, onclick: abre }) : el("b", { textContent: titulo }),

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.109",
+    "fecha": "2026-12-25",
+    "titulo": "«Trabajando» solo cuando de verdad está corriendo",
+    "texto": "Los encargos a Claude Code muestran «Trabajando» solo si el servidor acaba de confirmar que siguen vivos. Si se cortan, lo dicen y puedes reintentarlos.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.105",
     "fecha": "2026-12-24",
     "titulo": "Comentar y ver qué cambió",

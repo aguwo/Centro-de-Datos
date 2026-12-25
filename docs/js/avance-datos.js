@@ -8,10 +8,11 @@
 //     Sirve también para los encargos de antes, que no traen plan ni paso.
 //   - si el PR está unido, publicado y qué toca: la API pública de GitHub (github.js)
 import { clave } from "./plan-datos.js";
+import { talVezCorre } from "./encargos-datos.js";
 import { resumenDeResultado } from "./tarjetas-datos.js";
 import { ESTADO } from "./estados.js";
 
-export const ESTADOS_PASO = Object.fromEntries(["listo", "curso", "toca", "fallo", "falta", "hacer"].map((k) => [k, ESTADO[k].nombre]));
+export const ESTADOS_PASO = Object.fromEntries(["listo", "curso", "duda", "toca", "fallo", "falta", "hacer"].map((k) => [k, ESTADO[k].nombre]));
 
 const VALORES = [[/^(no|no hace falta|no lleva|no aplica)$/, "no"], [/^(falta|pendiente|sin (aplicar|publicar))$/, "falta"], [/^(si|hech[oa]|aplicad[oa]|publicad[oa]|listo)$/, "hecho"]];
 const valor = (t) => VALORES.find(([re]) => re.test(clave(t)))?.[1] ?? null;
@@ -177,7 +178,7 @@ export function requisitos({ prs, sql, ia, terminado, faltan = [] }, ultimo) {
 function toca(n, encargos, reqs, fila, ahora) {
   const ultimo = encargos[0];
   if (ultimo?.estado === "espera") return { tipo: "si", paso: n, que: "Di «sí» para empezar", por: "Contesta en la tarjeta del chat." };
-  if (encargos.some((e) => e.estado === "curso")) return null;
+  if (encargos.some(talVezCorre)) return null;
   const falta = (id) => reqs.find((r) => r.id === id)?.estado === "falta";
   // No queda cómo reenviar el mismo: se le pide a Martita que lo proponga de nuevo (y espera tu «sí»).
   // Solo si el trabajo no quedó hecho por otro lado: un fallo viejo no reabre un paso terminado ni tapa lo que sigue.
@@ -244,13 +245,14 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
     const completo = hecha ? true : fila.terminado ? !reqs.some((r) => r.estado === "falta") : !fila.hito && fila.prs.length > 0 && reqs.every((r) => r.estado === "hecho" || r.estado === "nohace");
     const ultimo = suyos[0];
     const estado = suyos.some((e) => e.estado === "curso") ? "curso"
+      : suyos.some((e) => e.estado === "duda") ? "duda"
       : pendiente && pendiente.tipo !== "reintentar" ? "toca"
       : completo ? "listo"
       : ["fallo", "perdido"].includes(ultimo?.estado) || (!ultimo && dicho?.estado === "fallo") ? "fallo"
       // Si GitHub no contesta y la nota no lo da por terminado, falta: qué, lo dicen los requisitos («Sin comprobar»).
       : "falta";
     const motivo = dicho?.estado === "fallo" ? dicho.motivo : "";
-    return { numero: i + 1, texto, estado, motivo, dicho: dicho?.estado ?? null, hitos: hitos.get(i + 1)?.hitos ?? [], faltan: fila.faltan, requisitos: reqs, encargos: suyos, toca: estado === "listo" || estado === "curso" ? null : pendiente };
+    return { numero: i + 1, texto, estado, motivo, dicho: dicho?.estado ?? null, hitos: hitos.get(i + 1)?.hitos ?? [], faltan: fila.faltan, requisitos: reqs, encargos: suyos, toca: ["listo", "curso", "duda"].includes(estado) ? null : pendiente };
   });
   // Un paso que solo confirma Agustín le toca cuando los de antes ya terminaron.
   const sigue = lista.find((p) => p.estado !== "listo");
@@ -268,7 +270,7 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
     if (!hecho) anterior = p.numero;
     const tuyo = aMano || !!hitos.get(p.numero)?.tuyo || !!p.toca?.pedido?.startsWith("márcalo terminado");
     const sinUnir = (p.requisitos.find((r) => r.id === "unido")?.prs ?? []).some((x) => x.estado !== "unido");
-    p.marcar = !hecho && tuyo && !sinUnir && !p.encargos.some((e) => e.estado === "curso" || e.estado === "espera");
+    p.marcar = !hecho && tuyo && !sinUnir && !p.encargos.some((e) => talVezCorre(e) || e.estado === "espera");
     if (p.marcar && p.toca?.pedido?.startsWith("márcalo terminado")) p.toca.marcar = true;
   }
   const orden = { si: 0, unir: 1, reintentar: 2, pedir: 3 };
@@ -280,7 +282,7 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
 // Paso 319: el paso que se puede comenzar { numero, texto, hitos, seguir }, o null. Solo si nada corre ni te espera: el que sigue en orden.
 // El cerebro lo vuelve a comprobar, arma el encargo y espera tu «sí»: esto solo decide si se ve el botón.
 function porComenzar(pasos, sueltos, teToca) {
-  if (teToca.length || [...pasos.flatMap((p) => p.encargos), ...sueltos].some((e) => e.estado === "curso" || e.estado === "espera")) return null;
+  if (teToca.length || [...pasos.flatMap((p) => p.encargos), ...sueltos].some((e) => talVezCorre(e) || e.estado === "espera")) return null;
   const p = pasos.find((x) => x.estado !== "listo");
   if (!p || p.estado !== "falta" || p.dicho === "curso" || p.faltan.some((x) => !/^hacer\b/.test(clave(x)))) return null;
   return { numero: p.numero, texto: p.texto, hitos: p.hitos, seguir: p.dicho === "falta" };
@@ -292,7 +294,7 @@ export function porLanzar(a, numero) {
   const p = a.pasos[numero - 1];
   if (!p || !a.aprobado || a.aMano || p.toca || p.dicho === "curso" || !["falta", "hacer"].includes(p.estado)) return false;
   if ((p.faltan ?? []).some((x) => !/^hacer\b/.test(clave(x)))) return false;
-  return ![...(p.encargos ?? []), ...(a.sueltos ?? [])].some((e) => e.estado === "curso" || e.estado === "espera");
+  return ![...(p.encargos ?? []), ...(a.sueltos ?? [])].some((e) => talVezCorre(e) || e.estado === "espera");
 }
 
 const unir = (l) => (l.length > 1 ? `${l.slice(0, -1).join(", ")} y ${l.at(-1)}` : String(l[0]));
@@ -302,7 +304,7 @@ function resumir(pasos, sueltos) {
   const listos = de("listo").length;
   const titulo = `${listos} de ${pasos.length} terminados`;
   const resumen = listos === pasos.length ? "El plan está completo y publicado."
-    : [...frase(de("toca"), "te espera", "te esperan"), ...frase(de("fallo"), "no pudo terminar", "no pudieron terminar"), ...frase(de("curso"), "está trabajando", "están trabajando")].join(" ") || "Nada en curso.";
+    : [...frase(de("toca"), "te espera", "te esperan"), ...frase(de("fallo"), "no pudo terminar", "no pudieron terminar"), ...frase(de("curso"), "está trabajando", "están trabajando"), ...frase(de("duda"), "no se sabe si corre", "no se sabe si corren")].join(" ") || "Nada en curso.";
   // Una sesión por fila, aunque sirva para varios pasos.
   const porSesion = new Map();
   for (const [paso, lista] of [...pasos.map((p) => [p.numero, p.encargos]), [null, sueltos]]) for (const e of lista.filter((x) => x.estado === "curso")) {
@@ -338,7 +340,7 @@ const reenvio = (e) => (fallado(e) && ["si", "pidiendo"].includes(e.reintento) ?
 
 function faltaDe(p) {
   const n = p.numero, ultimo = p.encargos[0], de = (orden, que, k = que) => ({ orden, paso: n, que, clave: k });
-  if (p.estado === "listo" || p.estado === "curso") return [];
+  if (["listo", "curso", "duda"].includes(p.estado)) return [];
   if (ultimo?.estado === "espera") return [de(1, `Di «sí» para empezar el paso ${n}`)];
   // Lo que quedó a medias no se pide unir ni instalar: primero hay que decidir qué hacer.
   // La nota puede decirlo sin que quede el encargo (uno viejo): ahí tampoco se pide unir.
@@ -396,9 +398,9 @@ export function estadoDePlan({ planId, pasos, contenido, encargos = [], prs = ne
   todo.sort((x, y) => x.orden - y.orden || (x.paso ?? 0) - (y.paso ?? 0));
   const vistas = new Set(), faltan = todo.filter((x) => !vistas.has(x.clave) && vistas.add(x.clave));
 
-  const corre = suyos.some((e) => e.estado === "curso");
+  const corre = suyos.some((e) => e.estado === "curso"), duda = suyos.some((e) => e.estado === "duda");
   const empezado = hayAvance({ planId, contenido, encargos, aprobado, pasos });
-  const estado = faltan.length ? "toca" : corre ? "ejecutando" : terminado ? "terminado" : empezado ? "espera" : "preparacion";
+  const estado = faltan.length ? "toca" : corre ? "ejecutando" : duda ? "sinsenal" : terminado ? "terminado" : empezado ? "espera" : "preparacion";
   const paso = a.pasos.find((p) => p.encargos.some((e) => e.estado === "curso")) ?? a.pasos[(faltan[0]?.paso ?? 0) - 1] ?? a.pasos.find((p) => p.estado !== "listo");
   const primero = faltan[0];
   const comenzar = estado === "espera" ? a.comenzar : null; // paso 319

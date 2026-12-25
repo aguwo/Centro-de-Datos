@@ -8,6 +8,7 @@ import { icono } from "./dibujos.js";
 import { puedeEscribir, ordenNueva, partirOrdenes, queHaceElBoton, tipoDeEnvio, CALMA } from "./escribir-datos.js";
 import { sumarAlBorrador } from "./cambios-datos.js";
 import { adjuntosDeMensaje, conMenciones, hayArchivos, mirarSiHay, borrarAdjunto } from "./adjuntos.js";
+import { sesionViva, alCambiarSenal } from "./senal.js";
 
 const CADA = 3000;
 const C = new Map(); // sesión → su cuadro, que no se rehace: así no se pierde lo que estás escribiendo
@@ -98,11 +99,18 @@ async function leer(v) {
     ]);
     if (s.error || o.error) return; // sin internet o sin el SQL: queda como estaba
     v.leida = true;
-    v.fila = s.data;
+    v.guardada = s.data;
+    v.fila = deVerdad(s.data);
     v.ordenes = o.data;
     pintar(v);
   } finally { v.pidiendo = false; }
 }
+
+alCambiarSenal(() => {
+  for (const v of C.values()) if (v.guardada) { v.fila = deVerdad(v.guardada); pintar(v); }
+});
+// «Trabajando» solo con prueba reciente de que esa sesión corre (senal.js); lo guardado solo no basta.
+const deVerdad = (fila) => fila && { ...fila, trabajando: sesionViva(fila.sesion, fila.trabajando) };
 
 async function mandar(v, tipo, extra = {}, vaciar = false) {
   const orden = ordenNueva(v.sesion, tipo, { ...extra, estado: v.fila });

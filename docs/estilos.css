@@ -4589,7 +4589,7 @@ dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); padding: v
 .tarjeta-linea, .tarjeta-claude svg, .tarjeta-ver .en-el-gestor { display: none; }
 .tarjeta-codigo { display: block; margin-top: var(--espacio-2); color: var(--suave); font-size: var(--letra-xs); overflow-wrap: anywhere; }
 
-.plan-avance :is(.b-sigue, .t-sigue, .t-espera, .t-unir) { --c: var(--aviso); }
+.plan-avance :is(.b-sigue, .t-sigue, .t-espera, .t-unir, .b-duda, .t-duda) { --c: var(--aviso); }
 .plan-avance .d-prep { stroke-dasharray: 2.5 3.5; }
 .avance-pasos { overflow: hidden; }
 .avance-paso[hidden] { display: none; }
@@ -4650,7 +4650,8 @@ button.gestor-fila { grid-template-columns: minmax(0, 1fr); }
 .gestor-estado .d-prep, .gestor-estado .d-hacer { stroke-dasharray: 2.5 3.5; }
 .gestor-lado h4 { margin-top: var(--espacio-4); font-weight: 500; }
 .gestor-lado .plan-tramos i { background: var(--tenue); opacity: .6; }
-.gestor-lado .plan-tramos :is(.tramo-listo, .tramo-curso, .tramo-toca, .tramo-fallo) { opacity: 1; }
+.plan-tramos .tramo-duda { background: var(--aviso); }
+.gestor-lado .plan-tramos :is(.tramo-listo, .tramo-curso, .tramo-toca, .tramo-fallo, .tramo-duda) { opacity: 1; }
 .gestor-lado .plan-tramos .tramo-listo { background: var(--suave); }
 .gestor-lado .plan-tramos .tramo-curso { background: var(--acento); height: 6px; margin-top: -1px; }
 .gestor-lado .plan-tramos .tramo-toca { background: var(--aviso); }
