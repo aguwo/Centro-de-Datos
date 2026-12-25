@@ -4650,7 +4650,8 @@ button.gestor-fila { grid-template-columns: minmax(0, 1fr); }
 .gestor-estado .d-prep, .gestor-estado .d-hacer { stroke-dasharray: 2.5 3.5; }
 .gestor-lado h4 { margin-top: var(--espacio-4); font-weight: 500; }
 .gestor-lado .plan-tramos i { background: var(--tenue); opacity: .6; }
-.gestor-lado .plan-tramos :is(.tramo-listo, .tramo-curso, .tramo-toca, .tramo-fallo) { opacity: 1; }
+.plan-tramos .tramo-duda { background: var(--aviso); }
+.gestor-lado .plan-tramos :is(.tramo-listo, .tramo-curso, .tramo-toca, .tramo-fallo, .tramo-duda) { opacity: 1; }
 .gestor-lado .plan-tramos .tramo-listo { background: var(--suave); }
 .gestor-lado .plan-tramos .tramo-curso { background: var(--acento); height: 6px; margin-top: -1px; }
 .gestor-lado .plan-tramos .tramo-toca { background: var(--aviso); }

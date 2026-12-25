@@ -49,7 +49,7 @@ function seguirReintentos(por, hijos) {
     let t = e;
     for (const vistos = new Set(); hijo.has(t.id) && !vistos.has(t.id);) { vistos.add(t.id); t = hijo.get(t.id); }
     const u = propios.get(t.id);
-    if (!fallado(u)) e.reintento = u.estado === "listo" || t === e ? "hecho" : "curso";
+    if (!fallado(u)) e.reintento = u.estado === "listo" || t === e ? "hecho" : u.estado === "duda" ? "duda" : "curso";
     else Object.assign(e, { reintento: u.reintento, porQueNo: u.porQueNo, renueva: u.renueva, reintentarId: u.id });
   }
 }

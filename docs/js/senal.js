@@ -2,6 +2,7 @@
 // que llega por tiempo real (servidor.js la anota aquí). Sin una prueba reciente nada se muestra como «Trabajando»,
 // aunque lo último guardado diga eso. Sin base ni pantalla: se prueba con tests/senal.test.mjs.
 export const VENCE = 14_000; // dos envíos perdidos y un poco más
+const ATRASADO = 120_000; // un aviso que llega con más que esto ya no prueba nada (margen para relojes corridos)
 const PARTIENDO = 6_000; // recién mandado: la señal de antes todavía puede no nombrarlo
 
 let S = null; // null: nadie la está mirando (pruebas de lo demás)
@@ -17,7 +18,7 @@ export function olvidarSenal() { S = null; firma = ""; clearTimeout(reloj); }
 export function anotarSenal(fila, enVivo, ahora = Date.now()) {
   const medida = Date.parse(fila?.fecha), e = fila?.datos?.encargos;
   if (!S || !e || isNaN(medida) || medida < S.medida) return; // sin el dato (un servidor sin actualizar) no hay prueba
-  const recibida = enVivo ? ahora : Math.abs(ahora - medida) < VENCE ? Math.min(ahora, medida) : 0;
+  const recibida = enVivo ? (ahora - medida < ATRASADO ? ahora : 0) : Math.abs(ahora - medida) < VENCE ? Math.min(ahora, medida) : 0;
   S = { recibida: Math.max(recibida, S.recibida), medida, ids: e.ids ?? [], sesiones: e.sesiones ?? [] };
   avisar(ahora);
 }

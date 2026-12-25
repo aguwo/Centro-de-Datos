@@ -107,3 +107,10 @@ test("vivos.mjs: nombra al que corre y deja de nombrarlo apenas muere", async ()
     assert.deepEqual((await leer()).ids, []);
   } finally { hijo.kill(); encargo.kill(); await rm(dir, { recursive: true }); }
 });
+
+test("un aviso en vivo muy atrasado no prueba nada", () => {
+  con({ ids: [A], sesiones: [] }, T, () => {
+    anotarSenal(fila(T + 60_000, { ids: [A], sesiones: [] }), true, T + 600_000);
+    assert.equal(senalDe(T + 600_000).fresca, false);
+  });
+});

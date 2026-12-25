@@ -114,7 +114,7 @@ async function vigilar() {
   if (document.hidden || !S.estado || edad() < 12_000 || Date.now() - ultimaConsulta < 10_000) return;
   ultimaConsulta = Date.now();
   const { data } = await db.from("servidor_estado").select("equipo, fecha, datos").eq("equipo", EQUIPO).maybeSingle();
-  if (data && S.estado && Date.parse(data.fecha) > Date.parse(S.estado.fecha)) { recibir(data); abrirCanal(); }
+  if (data && S.estado && Date.parse(data.fecha) > Date.parse(S.estado.fecha)) { anotarSenal(data, false); recibir(data); abrirCanal(); }
 }
 document.addEventListener("visibilitychange", () => { if (S.conectado && !document.hidden) traer(); });
 db.auth.onAuthStateChange((evento) => {
