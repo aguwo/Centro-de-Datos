@@ -22,11 +22,15 @@ export function partesDelNombre(n) {
 }
 // Qué decirle a la persona cuando no se llega al servidor. permiso: el de «red local» de Chrome, o null si no se sabe.
 // intentado: ya se probó llegar. Sin eso, el permiso sin contestar se explica antes de pedirlo.
-export function avisoSinServidor(permiso, intentado = false) {
+// abierta: la cuenta entra por internet, sin Tailscale ni permiso de red local.
+export function avisoSinServidor(permiso, intentado = false, abierta = false) {
+  if (abierta) return { texto: "El servidor de los archivos no contesta. Puede estar apagado un rato; tus archivos siguen guardados ahí.", boton: "Reintentar" };
   if (permiso === "prompt" && !intentado) return { texto: "Tus archivos están en el servidor de la casa. Al conectar, el navegador te pedirá permiso para usar tu red local: acéptalo.", boton: "Conectar" };
   if (permiso === "denied") return { texto: "El navegador tiene bloqueado el acceso a tu red local, y sin él no se llega al servidor. Actívalo en el ícono junto a la dirección → Permisos → Acceso a la red local, y recarga.", boton: "Reintentar" };
   return { texto: "No llego al servidor. Revisa que Tailscale esté prendido en este equipo y que el servidor esté encendido.", boton: "Reintentar" };
 }
+// Paso 357: solo la cuenta del dueño del servidor va a la copia diaria (decisión del 11-dic).
+export const SIN_RESPALDO = "Quedan en un solo disco, en un servidor en una casa, y no se copian a ninguna otra parte. Si ese disco falla, se pierden. Guarda también tu propia copia de lo importante.";
 // Paso 351: el nombre del tipo, el color de su cuadro y la fecha corta, como en el boceto.
 export function tipoDe(a) {
   const e = extensionDe(a.nombre), clase = claseDe(a);
