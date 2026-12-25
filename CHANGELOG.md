@@ -20,6 +20,11 @@ Pasos 242 a 352, desde el 8 de diciembre de 2026.
 - «Sesiones» e «Intentos» decían lo mismo: ahora es una sola lista, con la última sesión a la vista, las anteriores plegadas y el motivo si alguna no pudo.
 - «Se da por terminado cuando…» sale solo si el plan pide algo que la lista no dice.
 
+### v0.13.110 · 25 de diciembre de 2026 · Los archivos, como en el boceto
+
+- El bloque «Archivos» de cada carpeta se ve como el boceto aprobado: tarjetas con el color de cada tipo, o una lista como la de Windows, y un botón «Cuadrícula / Lista» para cambiar. Va justo debajo de las notas y tareas.
+- Al elegir un archivo, sus propiedades salen en la columna de la derecha (en el celular, abajo). También en modo oscuro. Sin SQL.
+
 ### v0.13.109 · 25 de diciembre de 2026 · «Trabajando» solo cuando de verdad está corriendo
 
 - Un encargo de Claude Code dice «Trabajando» solo si el servidor confirmó hace segundos que su proceso está vivo. Si calla: «Sin señal, último dato a las HH:MM».
