@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.121",
+    "fecha": "2026-12-25",
+    "titulo": "Decidir y reiniciar desde los planes",
+    "texto": "Lo que queda por decidir sale en «Te toca» con un botón al modo plan, los reinicios tienen su botón y «Marcar como hecho» aparece solo en lo que haces tú.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.120",
     "fecha": "2026-12-25",
     "titulo": "Partir solo el paso siguiente y reintentar cuando se renueve el cupo",
