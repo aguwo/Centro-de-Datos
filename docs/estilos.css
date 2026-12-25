@@ -39,6 +39,9 @@
   /* Esquinas: todas salen de --radio (Ajustes → Esquinas), así "Rectas" endereza toda la web. Con 16 px: 3, 6, 10, 12, 16, 22. */
   --radio-2xs: calc(var(--radio) * .1875); --radio-xs: calc(var(--radio) * .375); --radio-s: calc(var(--radio) * .625);
   --radio-m: calc(var(--radio) * .75); --radio-l: calc(var(--radio) * 1.375); --pildora: 999px;
+  /* Paso 349: los colores y letras del boceto de los archivos. */
+  --arch-texto: #1d2b22; --arch-texto-2: #3b4d41; --arch-suave: #56685c; --arch-rotulo: #4a5d51; --arch-fondo: #f8faf8; --arch-tarjeta: #fff; --arch-pie: #fbfcfb; --arch-linea: #dfe7e1; --arch-linea-suave: #eef2ef; --arch-linea-fila: #f1f4f2; --arch-borde-fuerte: #d5e0d8; --arch-raya: #cdd9d0; --arch-riel: #e9efea; --arch-verde: #2f7a4c; --arch-verde-hondo: #1f5734; --arch-anillo: #cfe5d6; --arch-elegida: #eef6f0; --arch-pdf: #fde2df; --arch-pdf-texto: #9b1c10; --arch-word: #dde8fb; --arch-word-texto: #1847a1; --arch-ppt: #fde7d3; --arch-ppt-texto: #8a3b00; --arch-imagen: #ece2fb; --arch-imagen-texto: #5a2a9e; --arch-otro: #e7ebe8; --arch-otro-texto: #34433a;
+  --arch-sans: "Source Sans 3", system-ui, sans-serif; --arch-titulos: Lexend, sans-serif; --arch-radio-6: 6px; --arch-radio-8: 8px; --arch-radio-10: 10px; --arch-radio-12: 12px; --arch-radio-16: 16px;
   /* Negro y blanco con transparencia, para velos y bordes sobre la foto. */
   --blanco: #fff; --negro: #000;
   --negro-08: rgb(0 0 0 / .08); --negro-12: rgb(0 0 0 / .12); --negro-20: rgb(0 0 0 / .2); --negro-25: rgb(0 0 0 / .25);
@@ -77,6 +80,7 @@
 }
 /* Modo oscuro: lo pone apariencia.js según lo que elegiste en Ajustes (o lo que usa tu equipo, en Automático) */
 :root[data-tema="oscuro"] {
+  --arch-texto: #e6efe8; --arch-texto-2: #c3d2c8; --arch-suave: #9fb1a5; --arch-rotulo: #a9bcb0; --arch-fondo: #141b17; --arch-tarjeta: #1c251f; --arch-pie: #182019; --arch-linea: #303d34; --arch-linea-suave: #2a352e; --arch-linea-fila: #252f29; --arch-borde-fuerte: #37463c; --arch-raya: #3d4d42; --arch-riel: #101612; --arch-verde: #3a8f5b; --arch-verde-hondo: #a6dcb9; --arch-anillo: #2b4a37; --arch-elegida: #24382b; --arch-pdf: #4a2420; --arch-pdf-texto: #ffb4a9; --arch-word: #1f2f4f; --arch-word-texto: #adc6ff; --arch-ppt: #47301d; --arch-ppt-texto: #ffbd8a; --arch-imagen: #342650; --arch-imagen-texto: #d3b8ff; --arch-otro: #2a332d; --arch-otro-texto: #c5d1c9;
   --texto: #edf3ee; --suave: #a7b9ad; --tenue: #7f9186; --linea: rgba(255,255,255,.09); --borde: rgba(255,255,255,.12);
   --tinte: 12 22 18; --opaco: .6; --opaco-fuerte: .82; --luz: rgb(255 255 255 / .08);
   --sombra: 0 1px 2px rgb(0 0 0 / .3), 0 12px 36px rgb(0 0 0 / .45);
@@ -3798,45 +3802,79 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
   .reportar *, .reportar *::before, .reportar *::after, .rep-hero * { animation: none !important; transition: none !important; }
 }
 
-/* Paso 345: los archivos de una carpeta (archivos-carpeta.js). */
-.bloque-archivos { display: flex; flex-direction: column; gap: var(--espacio-3); padding-top: var(--espacio-3); border-top: 1px solid var(--linea); outline: none; }
+/* Pasos 345 y 349: los archivos de una carpeta (archivos-carpeta.js), iguales al boceto «Archivos dentro del árbol»:
+   sus colores y letras son las variables --arch-* (en oscuro, sus pares), no las del resto de la web. */
+.bloque-archivos, .ficha-archivo { font-family: var(--arch-sans); letter-spacing: normal; color: var(--arch-texto); }
+.bloque-archivos { display: flex; flex-direction: column; gap: 18px; padding: var(--espacio-4) var(--espacio-5); border-radius: var(--arch-radio-12); background: var(--arch-fondo); border: 1px solid var(--arch-borde-fuerte); outline: none; }
 .bloque-archivos[hidden], .ficha-archivo[hidden] { display: none; }
-.w-carpeta .bloque-archivos { flex: none; max-height: 45%; overflow-y: auto; }
-.soltando .bloque-archivos { border-radius: var(--radio-m); box-shadow: var(--anillo); }
-.bloque-archivos > header { display: flex; align-items: center; gap: var(--espacio-2); flex-wrap: wrap; }
-.bloque-archivos > header h4 { margin: 0 auto 0 0; }
-.archivos-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); color: var(--suave); font-size: var(--letra-s); }
-.archivos-aviso:empty, .archivos-subidas:empty { display: none; }
+.w-carpeta .bloque-archivos { flex: none; max-height: 58%; overflow-y: auto; }
+.soltando .bloque-archivos { border-color: var(--arch-verde); box-shadow: 0 0 0 2px var(--arch-anillo); }
+.bloque-archivos > * { flex: none; }
+.bloque-archivos > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bloque-archivos > header h4 { margin: 0; }
+.arch-sec { font-family: var(--arch-titulos); font-size: var(--letra-s); font-weight: 500; color: var(--arch-rotulo); text-transform: uppercase; letter-spacing: var(--interletra-rotulo); }
+.arch-raya { flex: 1; min-width: 12px; height: 1px; background: var(--arch-linea); }
+.arch-pista { font-size: var(--letra-s); color: var(--arch-suave); }
+.arch-cambiar { display: flex; background: var(--arch-riel); border-radius: var(--arch-radio-10); padding: 3px; }
+.arch-cambiar[hidden] { display: none; }
+.arch-cambiar button { height: var(--alto-control); border: 0; border-radius: var(--arch-radio-8); background: transparent; padding: 0 14px; font: var(--letra-m) var(--arch-sans); color: var(--arch-texto-2); box-shadow: none; }
+.arch-cambiar button[aria-pressed="true"] { background: var(--arch-tarjeta); font-weight: 600; color: var(--arch-verde-hondo); box-shadow: var(--sombra-s); }
+.arch-verde { height: var(--alto-control); border: 0; border-radius: var(--arch-radio-10); background: var(--arch-verde); color: var(--blanco); font: 600 var(--letra-m) var(--arch-sans); padding: 0 14px; }
+.archivos-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); color: var(--arch-suave); font-size: var(--letra-s); }
+.archivos-aviso:empty, .archivos-subidas:empty, .bloque-archivos > .archivos-lista:empty { display: none; }
 .archivos-aviso p { margin: 0; }
 .archivos-subidas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
 .archivos-subidas li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); font-size: var(--letra-s); }
 .archivos-subidas li > span { overflow-wrap: anywhere; }
-.archivos-subidas progress { flex: 1; min-width: 80px; accent-color: var(--acento); }
-.archivos-subidas .con-error small { color: var(--texto); font-weight: 600; }
-.archivos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--espacio-2); }
-.archivos-lista:empty { display: none; }
-.archivo-tarjeta { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: var(--espacio-1); min-width: 0; height: auto; padding: var(--espacio-3) var(--espacio-2); text-align: center; }
-.archivo-tarjeta b { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; font-size: var(--letra-s); font-weight: 500; }
-.archivo-tarjeta small { color: var(--suave); font-size: var(--letra-xs); }
-.archivo-dibujo { display: flex; flex-direction: column; align-items: center; color: var(--acento); }
-.archivo-dibujo svg { width: 32px; height: 32px; }
-.archivo-tarjeta[aria-pressed="true"], .archivo-fila[aria-pressed="true"] { background: color-mix(in srgb, var(--acento) 16%, var(--vidrio-fuerte)); }
-.archivos-lista.en-tabla { display: block; overflow-x: auto; }
-.archivos-lista table { width: 100%; border-collapse: collapse; font-size: var(--letra-s); }
-.archivos-lista th { text-align: left; font-weight: 500; color: var(--suave); padding: var(--espacio-1) var(--espacio-2); }
-.archivos-lista td { padding: var(--espacio-1) var(--espacio-2); border-top: 1px solid var(--linea); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.archivos-lista td:first-child { white-space: normal; width: 100%; }
-.archivo-fila { display: flex; align-items: center; gap: var(--espacio-2); width: 100%; min-width: 130px; justify-content: flex-start; text-align: left; overflow-wrap: anywhere; }
-.archivo-fila { border-color: transparent; background: none; }
-.archivo-fila svg { flex: none; width: 18px; height: 18px; }
-.ficha-archivo.vidrio { position: fixed; z-index: var(--capa-panel); top: var(--espacio-4); right: var(--espacio-4); width: min(320px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; padding: var(--espacio-4); border-radius: var(--radio-l); background: color-mix(in srgb, rgb(var(--tinte)) 96%, transparent); display: flex; flex-direction: column; gap: var(--espacio-3); }
-.ficha-archivo header { display: flex; align-items: flex-start; gap: var(--espacio-2); }
-.ficha-archivo h4 { margin: 0; flex: 1; overflow-wrap: anywhere; }
-.ficha-archivo dl { display: grid; grid-template-columns: auto 1fr; gap: var(--espacio-2) var(--espacio-3); margin: 0; font-size: var(--letra-s); }
-.ficha-archivo dt { color: var(--suave); }
-.ficha-archivo dd { margin: 0; overflow-wrap: anywhere; }
-.ficha-archivo .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
-@media (width <= 700px) { .ficha-archivo.vidrio { top: auto; right: 0; bottom: 0; width: 100%; max-height: 70dvh; border-radius: var(--radio-l) var(--radio-l) 0 0; } }
+.archivos-subidas progress { flex: 1; min-width: 80px; accent-color: var(--arch-verde); }
+.archivos-subidas .con-error small { font-weight: 600; }
+/* A: las tarjetas. */
+.archivos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.archivo-tarjeta { display: flex; align-items: center; justify-content: flex-start; gap: var(--espacio-3); min-width: 0; height: auto; padding: var(--espacio-3); text-align: left; background: var(--arch-tarjeta); border: 1px solid var(--arch-linea); border-radius: var(--arch-radio-12); color: var(--arch-texto); font-family: var(--arch-sans); }
+.archivo-tarjeta > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.archivo-tarjeta b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--letra-m); font-weight: 600; line-height: 1.3; }
+.archivo-tarjeta small { color: var(--arch-suave); font-size: var(--letra-xs); line-height: 1.3; }
+.archivo-tarjeta[aria-pressed="true"] { border-color: var(--arch-verde); box-shadow: 0 0 0 2px var(--arch-anillo); }
+.arch-tipo { display: flex; flex: none; align-items: center; justify-content: center; width: 42px; height: 48px; border-radius: var(--arch-radio-8); font: 600 var(--letra-2xs) var(--arch-titulos); background: var(--arch-otro); color: var(--arch-otro-texto); }
+.arch-tipo.pdf { background: var(--arch-pdf); color: var(--arch-pdf-texto); }
+.arch-tipo.word { background: var(--arch-word); color: var(--arch-word-texto); }
+.arch-tipo.ppt { background: var(--arch-ppt); color: var(--arch-ppt-texto); }
+.arch-tipo.imagen { background: var(--arch-imagen); color: var(--arch-imagen-texto); }
+/* B: la lista tipo Windows. */
+.archivos-lista.en-tabla { display: block; background: var(--arch-tarjeta); border: 1px solid var(--arch-linea); border-radius: var(--arch-radio-12); overflow-x: auto; }
+.archivos-lista table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.archivos-lista :is(th, td) { text-align: left; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.archivos-lista :is(th, td):first-child { padding-left: var(--espacio-3); }
+.archivos-lista th { height: 36px; width: 102px; font-size: var(--letra-xs); font-weight: 600; color: var(--arch-suave); border-bottom: 1px solid var(--arch-linea-suave); }
+.archivos-lista th:first-child { width: auto; }
+.archivos-lista th:last-child { width: 132px; }
+.archivos-lista td { height: 48px; font-size: var(--letra-m); color: var(--arch-texto-2); border-bottom: 1px solid var(--arch-linea-fila); }
+.archivos-lista tbody tr[aria-selected="true"] { background: var(--arch-elegida); }
+.archivo-fila { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; padding: 0; justify-content: flex-start; text-align: left; border: 0; background: none; box-shadow: none; font: 600 var(--letra-m) var(--arch-sans); color: var(--arch-texto); }
+.archivo-fila > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.archivo-fila .arch-tipo { width: 34px; height: 24px; border-radius: var(--arch-radio-6); font-size: var(--letra-3xs); }
+.arch-soltar { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 var(--espacio-3); text-align: center; font-size: var(--letra-s); color: var(--arch-suave); border-top: 1px dashed var(--arch-raya); background: var(--arch-pie); }
+/* Las propiedades: en la columna de la derecha si la hay; si no (página, celular), flotando. */
+.ficha-archivo { display: flex; flex-direction: column; gap: var(--espacio-1); padding: var(--espacio-5); background: var(--arch-tarjeta); }
+.ficha-archivo.flota { position: fixed; z-index: var(--capa-panel); top: var(--espacio-4); right: var(--espacio-4); width: min(280px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; border: 1px solid var(--arch-borde-fuerte); border-radius: var(--arch-radio-16); box-shadow: var(--sombra-l); }
+.ficha-archivo:not(.flota) { flex: 1; min-height: 100%; border-left: 1px solid var(--arch-linea); }
+.w-propiedades-carpeta:has(> .ficha-archivo:not([hidden])) > :not(.ficha-archivo) { display: none; }
+.con-escritorio #archivos .w-propiedades-carpeta:has(> .ficha-archivo:not([hidden])) { padding: 0; }
+.ficha-archivo header { display: flex; align-items: center; gap: var(--espacio-2); margin-bottom: var(--espacio-2); }
+.ficha-archivo header .arch-sec { flex: 1; }
+.ficha-archivo h4 { margin: 0 0 var(--espacio-2); overflow-wrap: anywhere; font: 600 var(--letra-l)/1.3 var(--arch-titulos); }
+.ficha-archivo dl { display: block; margin: 0; font-size: var(--letra-s); }
+.ficha-archivo dl > div { display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-3); padding: 6px 0; border-bottom: 1px solid var(--arch-linea-suave); }
+.ficha-archivo dt { color: var(--arch-suave); }
+.ficha-archivo dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.ficha-archivo dd button { border: 0; background: none; box-shadow: none; padding: 0; height: auto; min-height: var(--alto-chico); font: var(--letra-s) var(--arch-sans); color: var(--arch-verde); text-decoration: underline; }
+.ficha-archivo .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-4); }
+.ficha-archivo .acciones button { flex: 1; height: var(--alto-control); border-radius: var(--arch-radio-10); border: 1px solid var(--arch-borde-fuerte); background: var(--arch-tarjeta); font: var(--letra-m) var(--arch-sans); color: var(--arch-texto); box-shadow: none; }
+.ficha-archivo .acciones button.principal { border: 0; background: var(--arch-verde); color: var(--blanco); font-weight: 600; }
+.ficha-archivo .acciones.otras { margin-top: var(--espacio-2); }
+.ficha-archivo .acciones.otras button { border-color: transparent; font-size: var(--letra-s); color: var(--arch-suave); }
+.ficha-archivo .acciones.otras button.peligro { color: var(--alerta); }
+@media (width <= 700px) { .ficha-archivo.flota { top: auto; right: 0; bottom: 0; width: 100%; max-height: 70dvh; border-radius: var(--arch-radio-16) var(--arch-radio-16) 0 0; } }
 .dialogo.visor { width: min(900px, calc(100vw - 16px)); max-width: none; }
 .visor h3 { overflow-wrap: anywhere; }
 .visor-cuerpo { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-3); height: 62dvh; overflow-y: auto; }
@@ -3846,8 +3884,14 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .hoja-pdf canvas { display: block; width: 100%; height: 100%; }
 .nombre-archivo { display: flex; align-items: center; gap: var(--espacio-2); }
 .nombre-archivo input { flex: 1; min-width: 0; }
-/* En el celular la lista deja nombre y tamaño; lo demás está en la ficha. */
-@media (width <= 520px) { .archivos-lista :is(th, td):is(:nth-child(2), :nth-child(4)) { display: none; } .bloque-archivos > header h4 { flex-basis: 100%; } }
+/* En el celular la lista deja nombre y tamaño; lo demás está en las propiedades. */
+@media (width <= 520px) {
+  .bloque-archivos { padding: var(--espacio-3); }
+  .arch-raya, .arch-pista { display: none; }
+  .bloque-archivos > header h4 { flex-basis: 100%; }
+  .archivos-lista :is(th, td):is(:nth-child(2), :nth-child(4)) { display: none; }
+  .archivos-lista th:nth-child(3) { width: 76px; }
+}
 
 /* ==========================================================================================================
    Paso 240 · Estilo «Libreta» (Ajustes → Estilo; apariencia.js pone data-estilo en el <html>). DESIGN.md, «Libreta».
