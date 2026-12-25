@@ -305,7 +305,7 @@ export function carpetaAbierta(v, ctx) {
   // Lo que se ve, en orden (el de la pantalla).
   function visibles() { return [...cuerpo.querySelectorAll("[data-id]")].map((x) => x.dataset.id); }
   function rango(a, b) { const ids = visibles(), i = ids.indexOf(a), j = ids.indexOf(b); return ids.slice(Math.min(i, j), Math.max(i, j) + 1); }
-  function elegir(ids, ancla = null, desde = ancla) { ctx.cambiar({ elegidos: new Set(ids), ancla, desde }); }
+  function elegir(ids, ancla = null, desde = ancla) { archivos.soltarElegido(); ctx.cambiar({ elegidos: new Set(ids), ancla, desde }); }
   // Las flechas: lo más cercano hacia ese lado en la pantalla (sirve igual en una grilla, una lista o una tabla).
   // Con Shift se elige el rango desde donde empezaste.
   function moverCursor(dx, dy, shift) {

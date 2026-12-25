@@ -284,11 +284,14 @@ export function bloqueArchivos(zona) {
   zona.addEventListener("paste", (e) => { const a = [...(e.clipboardData?.files ?? [])]; if (a.length && !nodo.hidden && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); agregar(a); } });
   ficha.onkeydown = nodo.onkeydown;
   // Tocar las notas y tareas suelta el archivo elegido: la columna vuelve a ser de ellas.
-  zona.addEventListener("click", (e) => { if (elegido && e.target.closest(".cuerpo-carpeta, .cuerpo-pagina")) elegir(null); });
+  // En captura: el clic redibuja las notas, y después lo tocado ya no está en la página. (En Archivos, también archivos.js al elegir.)
+  zona.addEventListener("click", (e) => { if (elegido && (e.target === zona || e.target.closest(".cuerpo-carpeta, .cuerpo-pagina"))) elegir(null); }, { capture: true });
   // Al irse a otro apartado o página, la ficha no se queda encima.
   const fuera = new AbortController();
   document.addEventListener("ir", () => elegir(null), { signal: fuera.signal });
   addEventListener("hashchange", () => elegir(null), { signal: fuera.signal });
+  let reloj; // la columna aparece o se va un poco después del aviso
+  addEventListener("resize", () => { clearTimeout(reloj); reloj = setTimeout(() => { if (!ficha.hidden) ubicarFicha(); }, 200); }, { signal: fuera.signal });
   nodo.onclick = nodo.oncontextmenu = nodo.ondblclick = (e) => e.stopPropagation();
   ficha.onclick = ficha.oncontextmenu = nodo.onclick;
 
@@ -299,12 +302,13 @@ export function bloqueArchivos(zona) {
     return c && c.offsetParent ? c : null;
   };
   const mira = new MutationObserver(() => { if (!ficha.hidden && !ficha.isConnected) ubicarFicha(); });
+  const mide = new ResizeObserver(() => { if (!ficha.hidden && ficha.isConnected && !ficha.offsetParent && !ficha.classList.contains("flota")) ubicarFicha(); }); // se escondió la columna
   function ubicarFicha() {
     const c = columna(), casa = c || document.body;
     ficha.classList.toggle("flota", !c);
     if (ficha.parentElement !== casa) casa.append(ficha);
-    mira.disconnect();
-    if (c) mira.observe(c, { childList: true });
+    mira.disconnect(); mide.disconnect();
+    if (c) { mira.observe(c, { childList: true }); mide.observe(c); }
   }
 
   const comoLista = () => datos.disposiciones.get(llaveDeVista(carpeta))?.[0] === "lista";
@@ -324,13 +328,13 @@ export function bloqueArchivos(zona) {
   const tarjeta = (a) => el("button", { ...tocar(a), className: "archivo-tarjeta" }, cuadro(a),
     el("span", {}, el("b", { textContent: a.nombre }), el("small", { textContent: `${tamanoDicho(a.tamano)} · ${fechaCorta(a.subido)}` })));
   const tabla = (archivos) => el("table", {}, el("thead", {}, el("tr", {}, ...["Nombre", "Tipo", "Tamaño", "Subido"].map((t) => el("th", { textContent: t })))),
-    el("tbody", {}, ...archivos.map((a) => el("tr", { ariaSelected: String(a.id === elegido), onclick: () => elegir(a), ondblclick: () => abrirlo(a) },
+    el("tbody", {}, ...archivos.map((a) => el("tr", { className: a.id === elegido ? "elegida" : "", onclick: () => elegir(a), ondblclick: () => abrirlo(a) },
       el("td", {}, el("button", { ...tocar(a), onclick: null, ondblclick: null, className: "archivo-fila" }, cuadro(a), el("span", { textContent: a.nombre }))),
       el("td", { textContent: tipoDe(a).nombre }), el("td", { textContent: tamanoDicho(a.tamano) }), el("td", { textContent: fechaCorta(a.subido) })))));
   const pie = () => el("div", { className: "arch-soltar", textContent: `Arrastra archivos aquí para guardarlos en ${datos.nodo.get(carpeta)?.titulo ?? "esta carpeta"}` });
   function pintarFicha(a) {
     ficha.hidden = !a;
-    if (!a) { mira.disconnect(); ficha.remove(); return ficha.replaceChildren(); }
+    if (!a) { mira.disconnect(); mide.disconnect(); ficha.remove(); return ficha.replaceChildren(); }
     const deQue = datos.nodo.get(a.nodo);
     const dato = (t, v) => el("div", {}, el("dt", { textContent: t }), el("dd", {}, v));
     ficha.replaceChildren(el("header", {}, rotulo("Propiedades"), el("button", { type: "button", className: "cerrar", ariaLabel: "Cerrar", textContent: "×", onclick: () => elegir(null) })),
@@ -375,8 +379,8 @@ export function bloqueArchivos(zona) {
     lista.replaceChildren(...(c.sinServidor || !archivos.length ? [] : comoTabla ? [tabla(archivos), pie()] : archivos.map(tarjeta)));
     pintarFicha(c.sinServidor ? null : archivos.find((a) => a.id === elegido));
   }
-  const yo = { pintar, nodo, soltar: () => { fuera.abort(); mira.disconnect(); ficha.remove(); } };
-  return { nodo, mostrar: async (id) => {
+  const yo = { pintar, nodo, soltar: () => { fuera.abort(); mira.disconnect(); mide.disconnect(); ficha.remove(); } };
+  return { nodo, soltarElegido: () => { if (elegido) elegir(null); }, mostrar: async (id) => {
     // Los que ya no están en la página se sueltan.
     for (const b of bloques) if (b !== yo && !b.nodo.isConnected) { b.soltar(); bloques.delete(b); }
     bloques.add(yo);

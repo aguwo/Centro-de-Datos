@@ -40,7 +40,7 @@
   --radio-2xs: calc(var(--radio) * .1875); --radio-xs: calc(var(--radio) * .375); --radio-s: calc(var(--radio) * .625);
   --radio-m: calc(var(--radio) * .75); --radio-l: calc(var(--radio) * 1.375); --pildora: 999px;
   /* Paso 351: los colores y letras del boceto de los archivos. */
-  --arch-texto: #1d2b22; --arch-texto-2: #3b4d41; --arch-suave: #56685c; --arch-rotulo: #4a5d51; --arch-fondo: #f8faf8; --arch-tarjeta: #fff; --arch-pie: #fbfcfb; --arch-linea: #dfe7e1; --arch-linea-suave: #eef2ef; --arch-linea-fila: #f1f4f2; --arch-borde-fuerte: #d5e0d8; --arch-raya: #cdd9d0; --arch-riel: #e9efea; --arch-verde: #2f7a4c; --arch-verde-hondo: #1f5734; --arch-anillo: #cfe5d6; --arch-elegida: #eef6f0; --arch-pdf: #fde2df; --arch-pdf-texto: #9b1c10; --arch-word: #dde8fb; --arch-word-texto: #1847a1; --arch-ppt: #fde7d3; --arch-ppt-texto: #8a3b00; --arch-imagen: #ece2fb; --arch-imagen-texto: #5a2a9e; --arch-otro: #e7ebe8; --arch-otro-texto: #34433a;
+  --arch-texto: #1d2b22; --arch-texto-2: #3b4d41; --arch-suave: #56685c; --arch-rotulo: #4a5d51; --arch-fondo: #f8faf8; --arch-tarjeta: #fff; --arch-pie: #fbfcfb; --arch-linea: #dfe7e1; --arch-linea-suave: #eef2ef; --arch-linea-fila: #f1f4f2; --arch-borde-fuerte: #d5e0d8; --arch-raya: #cdd9d0; --arch-riel: #e9efea; --arch-verde: #2f7a4c; --arch-enlace: #2f7a4c; --arch-verde-hondo: #1f5734; --arch-anillo: #cfe5d6; --arch-elegida: #eef6f0; --arch-pdf: #fde2df; --arch-pdf-texto: #9b1c10; --arch-word: #dde8fb; --arch-word-texto: #1847a1; --arch-ppt: #fde7d3; --arch-ppt-texto: #8a3b00; --arch-imagen: #ece2fb; --arch-imagen-texto: #5a2a9e; --arch-otro: #e7ebe8; --arch-otro-texto: #34433a;
   --arch-sans: "Source Sans 3", system-ui, sans-serif; --arch-titulos: Lexend, sans-serif; --arch-radio-6: 6px; --arch-radio-8: 8px; --arch-radio-10: 10px; --arch-radio-12: 12px; --arch-radio-16: 16px;
   /* Negro y blanco con transparencia, para velos y bordes sobre la foto. */
   --blanco: #fff; --negro: #000;
@@ -80,7 +80,7 @@
 }
 /* Modo oscuro: lo pone apariencia.js según lo que elegiste en Ajustes (o lo que usa tu equipo, en Automático) */
 :root[data-tema="oscuro"] {
-  --arch-texto: #e6efe8; --arch-texto-2: #c3d2c8; --arch-suave: #9fb1a5; --arch-rotulo: #a9bcb0; --arch-fondo: #141b17; --arch-tarjeta: #1c251f; --arch-pie: #182019; --arch-linea: #303d34; --arch-linea-suave: #2a352e; --arch-linea-fila: #252f29; --arch-borde-fuerte: #37463c; --arch-raya: #3d4d42; --arch-riel: #101612; --arch-verde: #3a8f5b; --arch-verde-hondo: #a6dcb9; --arch-anillo: #2b4a37; --arch-elegida: #24382b; --arch-pdf: #4a2420; --arch-pdf-texto: #ffb4a9; --arch-word: #1f2f4f; --arch-word-texto: #adc6ff; --arch-ppt: #47301d; --arch-ppt-texto: #ffbd8a; --arch-imagen: #342650; --arch-imagen-texto: #d3b8ff; --arch-otro: #2a332d; --arch-otro-texto: #c5d1c9;
+  --arch-texto: #e6efe8; --arch-texto-2: #c3d2c8; --arch-suave: #9fb1a5; --arch-rotulo: #a9bcb0; --arch-fondo: #141b17; --arch-tarjeta: #1c251f; --arch-pie: #182019; --arch-linea: #303d34; --arch-linea-suave: #2a352e; --arch-linea-fila: #252f29; --arch-borde-fuerte: #37463c; --arch-raya: #3d4d42; --arch-riel: #101612; --arch-verde: #32804f; --arch-verde-hondo: #a6dcb9; --arch-enlace: #a6dcb9; --arch-anillo: #2b4a37; --arch-elegida: #24382b; --arch-pdf: #4a2420; --arch-pdf-texto: #ffb4a9; --arch-word: #1f2f4f; --arch-word-texto: #adc6ff; --arch-ppt: #47301d; --arch-ppt-texto: #ffbd8a; --arch-imagen: #342650; --arch-imagen-texto: #d3b8ff; --arch-otro: #2a332d; --arch-otro-texto: #c5d1c9;
   --texto: #edf3ee; --suave: #a7b9ad; --tenue: #7f9186; --linea: rgba(255,255,255,.09); --borde: rgba(255,255,255,.12);
   --tinte: 12 22 18; --opaco: .6; --opaco-fuerte: .82; --luz: rgb(255 255 255 / .08);
   --sombra: 0 1px 2px rgb(0 0 0 / .3), 0 12px 36px rgb(0 0 0 / .45);
@@ -3852,7 +3852,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .archivos-lista th:first-child { width: auto; }
 .archivos-lista th:last-child { width: 132px; }
 .archivos-lista td { height: 48px; font-size: var(--letra-m); color: var(--arch-texto-2); border-bottom: 1px solid var(--arch-linea-fila); }
-.archivos-lista tbody tr[aria-selected="true"] { background: var(--arch-elegida); }
+.archivos-lista tbody tr.elegida { background: var(--arch-elegida); }
 .archivo-fila { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; padding: 0; justify-content: flex-start; text-align: left; border: 0; background: none; box-shadow: none; font: 600 var(--letra-m) var(--arch-sans); color: var(--arch-texto); }
 .archivo-fila > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .archivo-fila .arch-tipo { width: 34px; height: 24px; border-radius: var(--arch-radio-6); font-size: var(--letra-3xs); }
@@ -3870,7 +3870,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .ficha-archivo dl > div { display: flex; justify-content: space-between; align-items: center; gap: var(--espacio-3); padding: 6px 0; border-bottom: 1px solid var(--arch-linea-suave); }
 .ficha-archivo dt { color: var(--arch-suave); }
 .ficha-archivo dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
-.ficha-archivo dd button { border: 0; background: none; box-shadow: none; padding: 0; height: auto; min-height: var(--alto-chico); font: var(--letra-s) var(--arch-sans); color: var(--arch-verde); text-decoration: underline; }
+.ficha-archivo dd button { border: 0; background: none; box-shadow: none; padding: 0; height: auto; min-height: var(--alto-chico); font: var(--letra-s) var(--arch-sans); color: var(--arch-enlace); text-decoration: underline; }
 .ficha-archivo .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-4); }
 .ficha-archivo .acciones button { flex: 1; height: var(--alto-control); border-radius: var(--arch-radio-10); border: 1px solid var(--arch-borde-fuerte); background: var(--arch-tarjeta); font: var(--letra-m) var(--arch-sans); color: var(--arch-texto); box-shadow: none; }
 .ficha-archivo .acciones button.principal { border: 0; background: var(--arch-verde); color: var(--blanco); font-weight: 600; }
