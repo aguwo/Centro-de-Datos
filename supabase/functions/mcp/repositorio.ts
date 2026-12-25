@@ -147,15 +147,20 @@ export function crearRepositorio(
 
     pedirArchivos,
     async fichasDeArchivos(nodos) {
-      let q = db.from("archivos_fichas").select("id, nodo_id, nombre, tipo, tamano, subido").order("subido", { ascending: false }).limit(1000);
-      if (nodos?.length === 1) q = q.eq("nodo_id", nodos[0]);
-      const { data, error } = await q;
-      if (error) { // sin el SQL 0056 no hay fichas, y lo demás sigue
-        if (["PGRST205", "42P01"].includes(error.code)) return [];
-        throw new Error(error.message);
+      const filas: any[] = [];
+      for (let desde = 0; desde < 20_000; desde += 1000) { // de a 1000, el máximo por respuesta
+        let q = db.from("archivos_fichas").select("id, nodo_id, nombre, tipo, tamano, subido");
+        if (nodos?.length === 1) q = q.eq("nodo_id", nodos[0]);
+        const { data, error } = await q.order("subido", { ascending: false }).order("id").range(desde, desde + 999);
+        if (error) { // sin el SQL 0056 no hay fichas, y lo demás sigue
+          if (["PGRST205", "42P01"].includes(error.code)) return [];
+          throw new Error(error.message);
+        }
+        filas.push(...(data ?? []));
+        if ((data?.length ?? 0) < 1000) break;
       }
       const dentro = nodos && new Set(nodos); // muchos ids en un `in` alargan demasiado la URL
-      return (data as any[]).filter((f) => !dentro || dentro.has(f.nodo_id));
+      return filas.filter((f) => !dentro || dentro.has(f.nodo_id));
     },
 
     async buscarNodos({ texto, tipo, estado, archivados = false, dentro, limite }) {

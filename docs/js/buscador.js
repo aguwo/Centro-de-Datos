@@ -87,14 +87,15 @@ export function abrirBuscador() {
     return li;
   };
   // Paso 354: los archivos los busca el servidor, así que llegan un poco después: se agregan al final, sin mover lo elegido.
-  let espera;
+  let espera, turno = 0;
   function buscarEnArchivos() {
     clearTimeout(espera);
+    const mio = ++turno; // una respuesta de lo que habías escrito antes no se agrega
     const texto = campo.value.trim();
     if (texto.length < 3) return;
     espera = setTimeout(async () => {
       const hay = await buscarArchivos(texto);
-      if (!hay.length || abierto !== d || campo.value.trim() !== texto) return;
+      if (!hay.length || abierto !== d || mio !== turno) return;
       const antes = filas.length;
       filas = [...filas, ...hay.slice(0, 4).map((a) => ({ dibujo: cuadro(a), titulo: a.nombre, detalle: detalleHallado(a, datos.nodos.find((n) => n.id === a.nodo)?.titulo), hacer: () => abrirHallado(a) }))];
       if (!antes) lista.replaceChildren();

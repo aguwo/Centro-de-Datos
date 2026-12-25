@@ -198,7 +198,7 @@ export type FichaArchivo = { id: string; nodo_id: string; nombre: string; tipo: 
 export interface Repositorio {
   /** Paso 354: le pregunta al servidor de los archivos (archivos.ts). SinServidor si no contesta. */
   pedirArchivos: PedirArchivos;
-  /** Las de esas carpetas, o las últimas 1000. Vacío si la base todavía no tiene la tabla. */
+  /** Las de esas carpetas, o todas, lo último primero. Vacío si la base todavía no tiene la tabla. */
   fichasDeArchivos(nodos?: string[]): Promise<FichaArchivo[]>;
   /** Paso 306 (SQL 0051): los bloques programados. Aquí el código es solo texto: nunca se ejecuta en el servidor. */
   bloques(): Promise<Bloque[]>;
