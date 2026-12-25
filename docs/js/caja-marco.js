@@ -148,7 +148,7 @@ export function marco(T) {
     "marker-start marker-mid marker-end markerwidth markerheight markerunits refx refy orient filter filterunits primitiveunits in in2 result stddeviation type values tablevalues slope intercept amplitude exponent " +
     "k1 k2 k3 k4 operator mode basefrequency numoctaves seed stitchtiles scale xchannelselector ychannelselector radius flood-color flood-opacity lighting-color surfacescale diffuseconstant specularconstant " +
     "specularexponent azimuth elevation z pointsatx pointsaty pointsatz limitingconeangle order kernelmatrix divisor bias edgemode preservealpha targetx targety").split(" "));
-  // Campos (paso 356): solo estos. Sin «password» ni «file»: un bloque no pide claves ni archivos.
+  // Campos (paso 358): solo estos. Sin «password» ni «file»: un bloque no pide claves ni archivos.
   const CAMPOS = new Set("text number date time datetime-local month week search email tel url checkbox radio range color".split(" "));
   const DE_CAMPOS = new Set("type name placeholder maxlength minlength step checked selected rows cols inputmode for multiple".split(" "));
   const ES_CAMPO = "input,textarea,select", LARGO = 2000; // letras de un campo

@@ -1,9 +1,16 @@
 [
   {
-    "version": "0.13.115",
+    "version": "0.13.117",
     "fecha": "2026-12-25",
     "titulo": "Campos y enlaces en tus bloques",
     "texto": "Los bloques que programe tu IA ya pueden tener casillas para escribir y enlaces. Y los tuyos ya no te piden permisos: solo los enciendes o los apagas.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.116",
+    "fecha": "2026-12-25",
+    "titulo": "Archivos para las demás cuentas",
+    "texto": "La web ya sabe guardar archivos de las demás cuentas, cada una lo suyo. Todavía no está abierto: aparecerá en cada carpeta cuando el servidor tenga su dirección de internet, y antes de la primera subida avisará que esos archivos no tienen respaldo.",
     "importancia": "normal"
   },
   {

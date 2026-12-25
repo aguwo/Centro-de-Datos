@@ -96,7 +96,7 @@ export async function abrirBloque(id) {
       apagadoGeneral(id) ? el("p", { className: "ojo-bloque", textContent: "Está apagado para todos: no corre aunque lo enciendas." }) : "",
       el("div", { className: "permisos-bloque" },
         casilla("encendido", mio ? "Encendido" : nueva && p ? "Encendido, con la versión nueva" : "Encendido", uso.lee ? uso.lee + ", con tu sesión: solo lo que tú ves." : "No lee tus datos."),
-        // Paso 356: uno tuyo no pide permisos; se ve lo que hace y se enciende o se apaga.
+        // Paso 358: uno tuyo no pide permisos; se ve lo que hace y se enciende o se apaga.
         mio && uso.escribe ? el("p", { className: "pista", textContent: `${uso.escribe}, sin preguntar. Solo en lo tuyo sin compartir. Nunca borra.` }) : "",
         !mio && uso.escribe ? casilla("escribir", "Escribir en tu centro sin preguntar", `${uso.escribe}. Solo en lo tuyo sin compartir. Nunca borra.`) : "",
         !mio && hay ? casilla("internet", "Recibir datos de internet", "Solo de estas direcciones.") : "",

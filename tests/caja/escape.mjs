@@ -247,7 +247,7 @@ await sigue("código larguísimo", `//${"a".repeat(100_001)}`, /largo/);
 await enCaja(p, `centro.dibujar("vivo");`); await pausa(500);
 ver((await R(p)).dibujos === 1, "después de todo eso, otro bloque abre bien");
 
-// ---------- Paso 356: campos y enlaces ----------
+// ---------- Paso 358: campos y enlaces ----------
 const dibujado = async (codigo) => { await enCaja(p, codigo); for (let i = 0; i < 50 && !(await R(p)).dibujos; i++) await pausa(100); return marcoDe(p); };
 {
   const f = await dibujado(`centro.dibujar('<a href="https://ejemplo.cl/x?a=1">bueno</a> <a href="javascript:alert(1)">js</a> <a href="data:text/html,x">datos</a> <a href="http://ejemplo.cl/">plano</a> <a href="https://u:c@ejemplo.cl/">clave</a> <a href="/relativo">rel</a><input type="password"><input type="PassWord"><input type="file"><input type="image"><input type="submit"><input data-campo="t"><div data-enlace="https://malo.example/"><button>guardar</button></div>');`);
