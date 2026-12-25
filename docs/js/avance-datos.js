@@ -199,7 +199,7 @@ function toca(n, encargos, reqs, fila, ahora) {
   if (fila.hito && !reqs.some((r) => r.id === "otro" && !DE_ENCARGO.test(clave(r.nombre)))) return null;
   // Lo que el código no puede comprobar lo cierra él, diciéndoselo a Martita (su herramienta paso_terminado).
   const quedan = reqs.filter((r) => r.id === "otro" && !(fila.hito && DE_ENCARGO.test(clave(r.nombre)))).map((r) => r.nombre), confirmar = { tipo: "pedir", paso: n, pedido: "márcalo terminado: ya quedó listo", boton: "Ya está listo" };
-  if (quedan.length && !/^que confirmes/i.test(quedan[0])) return { ...confirmar, que: `Falta ${unir(quedan.map((x) => x[0].toLowerCase() + x.slice(1)))}`, por: "Cuando esté hecho, márcalo." };
+  if (quedan.length && !/^que confirmes/i.test(quedan[0])) return { ...confirmar, quedan, que: `Falta ${unir(quedan.map((x) => x[0].toLowerCase() + x.slice(1)))}`, por: "Cuando esté hecho, márcalo." };
   if (quedan.length || (!fila.terminado && !fila.prs.length && ultimo?.estado === "listo")) return { ...confirmar, que: "Confirma si quedó listo", por: "Claude Code terminó y no hay cómo comprobarlo." };
   return null;
 }
@@ -405,6 +405,7 @@ export function estadoDePlan({ planId, pasos, contenido, encargos = [], prs = ne
   const primero = faltan[0];
   const comenzar = estado === "espera" ? a.comenzar : null; // paso 319
   return { estado, hechos, total, pasos: a.pasos.map((p) => p.estado), sinAnotar: estado === "espera" && !hechos && !filas.length && !suyos.length,
+    teToca: a.teToca, // paso 352: cada cosa con su botón
     faltan: faltan.map((x) => ({ que: x.que, paso: x.paso ?? null, orden: x.orden, clave: x.clave, ...(x.razon && { razon: x.razon }) })), // paso 328: la bandeja
     actual: terminado || !paso ? null : { numero: paso.numero, texto: paso.texto },
     falta: primero ? { que: primero.que, paso: primero.paso ?? null, ...(primero.razon && { razon: primero.razon }), ...(primero.reintentar && { reintentar: primero.reintentar }) } : null, mas: Math.max(0, faltan.length - 1), comenzar };

@@ -21,6 +21,11 @@ Pasos 242 a 353, desde el 8 de diciembre de 2026.
 - Lo que dicen los archivos se queda en el servidor de la casa; en Supabase va solo la ficha (nombre, carpeta, tipo, tamaño y fecha). Con el servidor apagado, las IA buscan solo por nombre, y lo dicen.
 - SQL 0056, antes o después de unir. Para que las IA lean por dentro falta abrir la entrada del servidor (Tailscale Funnel).
 
+### v0.13.112 · 25 de diciembre de 2026 · Lo que te toca, cada cosa con su botón
+
+- «Te toca», en Planes y sesiones: unir, reintentar, comenzar, marcar hecho o copiar el comando de lo que se hace a mano. Ningún botón salta tu «sí».
+- Las sesiones «Sin señal» se pueden comprobar y retomar (el servidor no duplica una que sigue viva), y las propuestas que vencieron, pedir de nuevo. Sin SQL.
+
 ### v0.13.110 · 25 de diciembre de 2026 · Los archivos, como en el boceto
 
 - El bloque «Archivos» de cada carpeta se ve como el boceto aprobado: tarjetas con el color de cada tipo, o una lista como la de Windows, y un botón «Cuadrícula / Lista» para cambiar. Va justo debajo de las notas y tareas.
