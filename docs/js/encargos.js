@@ -6,7 +6,7 @@ import { pestana } from "./lados.js"; // paso 289
 import { sinContestar, GUARDA_PROPUESTA } from "./pendientes-datos.js";
 import { dibujarTarjeta, olvidarTarjetas } from "./tarjetas.js"; // paso 290
 import { tituloDeEncargo, resumenDeEncargo, sesionDeEncargo, modeloDeEncargo, pasoDeTarjeta } from "./tarjetas-datos.js";
-import { encargosDe, tituloDe, cuando, activo, estadoVisto, CLAVES } from "./encargos-datos.js";
+import { encargosDe, programadosDe, tituloDe, cuando, activo, estadoVisto, CLAVES } from "./encargos-datos.js";
 
 const FILAS = 80; // envío + resultado: unos 40 encargos
 const VISIBLES = 10;
@@ -28,6 +28,7 @@ export function recibirEncargos(nuevas) {
 }
 export const encargosPidiendo = () => pidiendo(); // paso 309: el avance del plan
 export const encargosVistos = () => encargosDe(filas.values(), null, undefined, pidiendo()); // para las tarjetas del chat
+export const programadosVistos = () => programadosDe(filas.values()); // paso 361
 export const quitarEncargo = (id) => filas.delete(id);
 export const propuestasSinContestar = () => sinContestar([...propuestas.values(), ...filas.values()]); // paso 352
 export async function traerEncargos(vigente) {
@@ -67,7 +68,7 @@ export function dibujarEncargos(ultimo, bloques, reintentar, unidos = new Set(),
   clearTimeout(vence);
   if (lista[0]?.voz) vence = setTimeout(() => dibujarEncargos(ultimo, bloques, reintentar, unidos, unir, ver), lista[0].vence - Date.now() + 50);
   // Se rehace solo si algo cambió (si no, solo los «hace 5 min»): así no se pierde lo que abriste, marcaste o leías.
-  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.duda?.dice, e.texto, e.enlace, e.subs, e.cuantas, e.reintento, e.reintentarId, e.renueva, (e.prs ?? []).filter((n) => !unidos.has(n))])]);
+  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.duda?.dice, e.texto, e.enlace, e.subs, e.cuantas, e.reintento, e.reintentarId, e.renueva, e.programado, (e.prs ?? []).filter((n) => !unidos.has(n))])]);
   if (ahora === firma) return caja.querySelectorAll("time").forEach((t) => { t.textContent = cuando(t.dateTime); });
   firma = ahora;
   const arriba = caja.scrollTop;

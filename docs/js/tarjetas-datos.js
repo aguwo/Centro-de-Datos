@@ -26,9 +26,9 @@ export function resumenDeResultado(texto) {
 // Paso 308: lo que lleva la tarjeta de un encargo mandado: el enlace a su sesión de Claude, sus sub sesiones y «Reintentar».
 export function sesionDeEncargo(e) {
   const nota = e.reintento === "hecho" ? "Ya lo reintentaste: mira el más nuevo." : e.reintento === "curso" ? "Se está reintentando: mira el más nuevo." : e.reintento === "duda" ? "Lo reintentaste, pero no se sabe si corre: mira el más nuevo."
-    : e.reintento === "no" ? `${e.porQueNo ?? "Este ya no se puede reintentar"}: pídeselo de nuevo a Martita.` : e.renueva > Date.now() ? e.cupo ?? "" : "";
+    : e.reintento === "no" ? `${e.porQueNo ?? "Este ya no se puede reintentar"}: pídeselo de nuevo a Martita.` : e.programado ? "Queda programado: se reintenta solo cuando se renueve tu cupo." : e.renueva > Date.now() ? e.cupo ?? "" : "";
   return { ...(e.enlace && { enlace: e.enlace }), ...(e.subs?.length && { subs: e.subs, cuantas: Math.max(e.cuantas, e.subs.length) }),
-    ...(["si", "pidiendo"].includes(e.reintento) && { reintentar: e.reintentarId ?? e.id, pidiendo: e.reintento === "pidiendo", ...(e.renueva > Date.now() && { renueva: e.renueva }) }), ...(nota && { nota }) };
+    ...(["si", "pidiendo"].includes(e.reintento) && { reintentar: e.reintentarId ?? e.id, pidiendo: e.reintento === "pidiendo", ...(e.renueva > Date.now() && { renueva: e.renueva }), ...(e.programado && { programado: e.programado }) }), ...(nota && { nota }) };
 }
 
 // Paso 315: con qué modelo lo hace Claude Code. Los de antes no lo dicen, y cualquier otra cosa no se muestra.

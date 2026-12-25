@@ -73,12 +73,12 @@ function guardarVista(v) {
 }
 
 // ---------- Lo que llega de la conversación ----------
-export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenzar = null, unir = null, ultimo = null, reintentar = null, pidiendo = new Set() }) {
+export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenzar = null, unir = null, ultimo = null, reintentar = null, pidiendo = new Set(), programados = null, desprogramar = null }) {
   P.todo = filas;
   Object.assign(P, { chat: filas.filter((f) => CLAVES.some((k) => f.datos?.[k])), ultimo, reintentar, pidiendo });
   const ultima = filas.findLast((f) => f.autor === "martita");
   P.turno = filas.findLast((f) => f.autor !== "martita")?.id ?? null;
-  Object.assign(P, { ocupado, encargo, enviar, bajar, comenzar, unir });
+  Object.assign(P, { ocupado, encargo, enviar, bajar, comenzar, unir, programados, desprogramar });
   const antes = P.plan, curso = planDe(filas);
   // Paso 328: en el gestor puedes mirar otro plan mientras conversan; solo te lleva al de ahora cuando empieza o cambia.
   if (curso && (!P.curso || P.curso.nota?.id !== curso.nota?.id)) P.mirando = null;
@@ -329,6 +329,8 @@ const VER = {
       unir: P.unir && unirPr,
       cambios: (n, pr) => verCambios(avance, n, pr),
       comenzar: P.comenzar && ((n) => comenzarPaso(P.plan.nota, n)),
+      partirSolo: P.comenzar && ((n) => comenzarPaso(P.plan.nota, n, true)),
+      programado: (n) => P.programados?.pasos.get(`${id}:${n}`), desprogramar: (x) => { P.ocupado = true; P.desprogramar(x); },
       marcar: (n) => marcar(P.plan.nota.id, n, plan.pasos[n - 1]), ayuda: P.enviar && ((n) => pedirAyuda(n, nombre)),
       lanzar: P.enviar && ((n) => lanzarPaso(P.plan.nota, n, avance)), cambiar: P.enviar && ((n, como) => pedirCambio(n, nombre, como)),
       nuevo: (li, texto) => conNuevo(li, `paso ${clave(texto)}`) });
@@ -368,10 +370,11 @@ function elegir(v) {
 }
 
 // Paso 319: «Comenzar». Lleva al chat, donde Martita contesta con la tarjeta del encargo y espera tu «sí».
-function comenzarPaso({ id, titulo }, n) {
+function comenzarPaso({ id, titulo }, n, despues = false) {
   if (P.ocupado || !P.comenzar) return;
   P.ocupado = true;
-  P.comenzar({ plan: id, paso: n }, `Comenzar el paso ${n} del plan «${nombreDe(titulo)}»`);
+  P.comenzar({ plan: id, paso: n, ...(despues && { despues: true }) }, despues ? `Dejar que el paso ${n} del plan «${nombreDe(titulo)}» parta solo al terminar el ${n - 1}`
+    : `Comenzar el paso ${n} del plan «${nombreDe(titulo)}»`);
   alChat();
 }
 // Paso 320: «Unir». Lleva al chat, donde sale la tarjeta de ese PR y espera tu «sí».
@@ -622,9 +625,9 @@ function filaDePlan(p, va) {
 function botonReenviar(f, nombre) {
   const r = f?.reintentar;
   if (!r || !P.reintentar) return "";
-  const x = el("button", { type: "button", className: "pildora plan-comenzar", disabled: r.pidiendo, textContent: r.pidiendo ? "Reintentando…" : textoReintentar(r.renueva),
-    ariaLabel: `${textoReintentar(r.renueva)}${f.paso ? ` el paso ${f.paso}` : ""} de ${nombre}`, onclick: () => { x.disabled = true; P.reintentar(r.id); } });
-  if (!r.pidiendo) alRenovarse(x, r.renueva);
+  const x = el("button", { type: "button", className: "pildora plan-comenzar", disabled: r.pidiendo, textContent: r.pidiendo ? "Reintentando…" : textoReintentar(r.renueva, undefined, r.programado),
+    ariaLabel: `${textoReintentar(r.renueva, undefined, r.programado)}${f.paso ? ` el paso ${f.paso}` : ""} de ${nombre}`, onclick: () => { x.disabled = true; P.reintentar(r.id, r); } });
+  if (!r.pidiendo) alRenovarse(x, r.renueva, r.programado);
   return x;
 }
 // Bajo el título, solo lo que se mueve; con todo quieto, cuántos hay.

@@ -10,13 +10,15 @@
 //   prs: [números]                       → en un encargo_listo (paso 320): los PR de la web que nombra y seguían abiertos al terminar
 //   encargo_fallo: id, encargo_info      → lo aprobaste y no partió (cinco a la vez, poca memoria, sesión ocupada)
 //   reintentar: id                       → en un mensaje tuyo: tocaste «Reintentar»
+//   programado: {id, cuando} | {id, plan, paso, tras} → quedó para más tarde: un reintento a esa hora, o un paso que parte al
+//                                          terminar otro (paso 361). desprogramado: id → ya no (lo cancelaste, o no pudo partir)
 // Desde el paso 309, encargo, encargo_voz y encargo_info traen `plan` {id, paso, texto} si el encargo es de un plan.
 // El id es el mismo desde la propuesta hasta el resultado (los de antes del paso 290 no lo traen al proponer). Pueden
 // correr hasta cinco a la vez. Función pura, con pruebas (tests/encargos.test.mjs).
 import { botonesDe } from "./aprobar.js";
 import { senalDe, dudaDe } from "./senal.js";
 
-export const CLAVES = ["encargado", "encargo_listo", "encargo_fallo", "reintento_fallo"]; // las filas que se piden a la base
+export const CLAVES = ["encargado", "encargo_listo", "encargo_fallo", "reintento_fallo", "programado", "desprogramado"]; // las filas que se piden a la base
 const SIN_NOTICIAS = 80 * 60e3; // el servidor lo corta a la hora y Martita se rinde a los 75 min: pasado esto, nadie va a avisar
 export const ESTADOS = {
   espera: { nombre: "Espera tu «sí»", tono: "aviso" },
@@ -66,18 +68,28 @@ function esperarCupo(lista, ahora) {
   }
   for (const e of lista) if (cupo && e.reintento === "si" && !(e.renueva >= cupo.t)) Object.assign(e, { renueva: cupo.t, cupo: cupo.dice });
 }
-// El texto del botón: «Reintentar», o desde cuándo se podrá.
-export function textoReintentar(renueva, ahora = Date.now()) {
-  if (!(renueva > ahora)) return "Reintentar";
-  const d = new Date(renueva), hora = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
-  const dia = d.toDateString() === new Date(ahora).toDateString() ? "" : `el ${d.toLocaleDateString("es-CL", { day: "numeric", month: "short" })} `;
-  return `Reintentar ${dia}a las ${hora}`;
+// Lo que sigue programado (paso 361): {reintentos: id → cuándo, pasos: "plan:paso" → {id, tras}}.
+export function programadosDe(filas) {
+  const vivos = new Map();
+  for (const f of [...filas].sort((a, b) => String(a.creado).localeCompare(String(b.creado)))) {
+    const d = f.datos ?? {};
+    if (d.programado?.id) vivos.set(d.programado.id, d.programado);
+    for (const id of [d.desprogramado, d.encargado, d.reintento_de]) if (id) vivos.delete(id);
+  }
+  const de = [...vivos.values()];
+  return { reintentos: new Map(de.filter((x) => x.cuando).map((x) => [x.id, x.cuando])), pasos: new Map(de.filter((x) => x.plan).map((x) => [`${x.plan}:${x.paso}`, { id: x.id, tras: x.tras }])) };
 }
-// Un botón que espera el cupo se enciende solo a la hora, sin esperar a que algo redibuje.
-export function alRenovarse(boton, renueva) {
-  if (!(renueva > Date.now())) return;
-  boton.disabled = true;
-  setTimeout(() => { boton.disabled = false; boton.textContent = "Reintentar"; }, renueva - Date.now() + 500);
+// El texto del botón: «Reintentar»; con el cupo por renovarse, a qué hora (tocarlo lo deja programado); programado, cancelarlo.
+export function textoReintentar(renueva, ahora = Date.now(), programado = 0) {
+  if (!programado && !(renueva > ahora)) return "Reintentar";
+  const d = new Date(programado || renueva), hora = d.toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const dia = d.toDateString() === new Date(ahora).toDateString() ? "" : `el ${d.toLocaleDateString("es-CL", { day: "numeric", month: "short" })} `;
+  return programado ? `Cancelar el reintento de ${dia ? dia : ""}las ${hora}` : `Reintentar ${dia}a las ${hora}`;
+}
+// Un botón que dice la hora del cupo pasa solo a «Reintentar» cuando llega, sin esperar a que algo redibuje.
+export function alRenovarse(boton, renueva, programado = 0) {
+  if (programado || !(renueva > Date.now())) return;
+  setTimeout(() => { boton.textContent = "Reintentar"; }, renueva - Date.now() + 500);
 }
 
 export const prsDe = (d) => (Array.isArray(d?.prs) ? d.prs.filter((n) => Number.isInteger(n) && n > 0).slice(0, 5) : []);
@@ -174,6 +186,8 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
   }
   seguirReintentos(por, hijos);
   esperarCupo([...por.values()], ahora);
+  const { reintentos } = programadosDe(filas);
+  for (const e of por.values()) if (e.reintento === "si" && reintentos.has(e.reintentarId)) e.programado = reintentos.get(e.reintentarId);
   const lista = [...por.values()].sort((a, b) => activo(b) - activo(a) || (b.hasta ?? b.desde).localeCompare(a.hasta ?? a.desde));
   const p = pendiente(ultimo, ahora);
   return p ? [p, ...lista] : lista;

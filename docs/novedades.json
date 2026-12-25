@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.120",
+    "fecha": "2026-12-25",
+    "titulo": "Partir solo el paso siguiente y reintentar cuando se renueve el cupo",
+    "texto": "Martita puede dejar programado el paso siguiente de un plan, o reintentar uno cuando se renueve tu cupo. Siempre con tu «sí» antes.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.118",
     "fecha": "2026-12-25",
     "titulo": "Cupo de Claude y avisos al celular",

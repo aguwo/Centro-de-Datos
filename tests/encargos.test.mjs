@@ -115,3 +115,27 @@ test("sin cupo no se reenvía nada hasta que se renueve, y el botón dice desde 
   assert.match(textoReintentar(ahora + 48 * 3600e3, ahora), /^Reintentar el .+ a las \d\d:\d\d$/);
   assert.equal(textoReintentar(ahora - 1, ahora), "Reintentar");
 });
+
+test("Paso 361: lo programado se ve, se cancela y deja de estarlo al partir", async () => {
+  const { programadosDe, textoReintentar } = await import("../docs/js/encargos-datos.js");
+  const fila = (creado, datos) => ({ creado, datos });
+  const filas = [fila("1", { programado: { id: "a", cuando: 5 } }), fila("2", { programado: { id: "b", plan: "p", paso: 3, tras: 2 } })];
+  assert.deepEqual([...programadosDe(filas).reintentos], [["a", 5]]);
+  assert.deepEqual([...programadosDe(filas).pasos], [["p:3", { id: "b", tras: 2 }]]);
+  const fin = [...filas, fila("3", { encargado: "x", reintento_de: "a" }), fila("4", { desprogramado: "b" })];
+  assert.equal(programadosDe(fin).reintentos.size + programadosDe(fin).pasos.size, 0);
+  const t = new Date(2026, 11, 25, 12, 0).getTime(), h = 3600e3;
+  assert.equal(textoReintentar(t + h, t), "Reintentar a las 13:00");
+  assert.equal(textoReintentar(t + h, t, t + h), "Cancelar el reintento de las 13:00");
+  assert.equal(textoReintentar(t - h, t), "Reintentar");
+});
+
+test("Paso 361: «Partir solo» solo en el que viene justo después del que falta", async () => {
+  const { porPartirSolo } = await import("../docs/js/avance-datos.js");
+  const paso = (estado, mas = {}) => ({ estado, encargos: [], faltan: [], ...mas });
+  const a = { aprobado: true, pasos: [paso("listo"), paso("falta", { dicho: "curso" }), paso("hacer"), paso("hacer")] };
+  assert.equal(porPartirSolo(a, 3), 2);
+  for (const n of [1, 2, 4, 5]) assert.equal(porPartirSolo(a, n), null);
+  assert.equal(porPartirSolo({ ...a, aprobado: false }, 3), null);
+  assert.equal(porPartirSolo({ ...a, pasos: [a.pasos[0], a.pasos[1], paso("hacer", { encargos: [{ estado: "espera" }] })] }, 3), null);
+});

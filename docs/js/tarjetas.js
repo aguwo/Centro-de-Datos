@@ -51,9 +51,9 @@ function linea(t, tarjeta, clave, estado) { // con un PR por unir, la línea lo 
   return b;
 }
 function botonReintentar(t, reintentar) {
-  const x = el("button", { type: "button", className: "principal", disabled: t.pidiendo, textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva),
-    onclick: () => { x.disabled = true; reintentar(t.reintentar); } });
-  if (!t.pidiendo) alRenovarse(x, t.renueva);
+  const x = el("button", { type: "button", className: "principal", disabled: t.pidiendo, textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva, undefined, t.programado),
+    onclick: () => { x.disabled = true; reintentar(t.reintentar, t); } });
+  if (!t.pidiendo) alRenovarse(x, t.renueva, t.programado);
   return x;
 }
 function detalle(d, clave, bloques) {
