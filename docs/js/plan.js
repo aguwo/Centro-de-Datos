@@ -134,7 +134,7 @@ async function leerAvanceDe(id) {
   const n = ++P.pedidoAvance, contenido = leido().contenido;
   const lineas = leerAvance(contenido), ids = lineas.flatMap((l) => l.encargos), sesiones = lineas.flatMap((l) => l.sesiones);
   // ids y sesiones ya vienen filtrados por forma (avance-datos.js): se pueden poner en el filtro.
-  const filtro = [`datos->encargo_info->plan->>id.eq.${encodeURIComponent(id)}`, "datos->>reintento_de.not.is.null",
+  const filtro = [`datos->encargo_info->plan->>id.eq.${encodeURIComponent(id)}`, "datos->>reintento_de.not.is.null", "datos->>programado.not.is.null", "datos->>desprogramado.not.is.null",
     ...(sesiones.length ? [`datos->encargo_info->>sesion.in.(${sesiones.join(",")})`] : []),
     ...(ids.length ? [`datos->>encargado.in.(${ids.join(",")})`, `datos->>encargo_listo.in.(${ids.join(",")})`] : [])].join(",");
   const numeros = [...new Set(lineas.flatMap((l) => l.prs))];

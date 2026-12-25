@@ -140,6 +140,7 @@ export function motivoDeLimite(texto, desde) {
 // filas: envíos y resultados; ultimo: el mensaje que espera tu respuesta (ultimoDeLaCharla, tarjetas-datos.js);
 // pidiendo: los ids que acabas de tocar en «Reintentar» y Martita todavía no contesta.
 export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set(), senal = senalDe(ahora)) {
+  filas = [...filas]; // llega a veces como iterador (map.values()) y se recorre dos veces
   const por = new Map(), sesiones = new Map(), hijos = new Set(), yaNo = new Set();
   for (const f of filas) {
     const s = f.datos?.sesion_claude, nombre = f.datos?.encargo_info?.sesion;
