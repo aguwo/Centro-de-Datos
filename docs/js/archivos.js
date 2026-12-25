@@ -31,6 +31,7 @@ import { menuEn, botonMas } from "./menu.js";
 import { esPagina, abrirPagina, convertirEnPagina, dejarDeSer } from "./pagina.js";
 import { opcionesDe, opcionesDeVarias } from "./clic-derecho.js";
 import { moverCosas } from "./mover-a.js";
+import { bloqueArchivos } from "./archivos-carpeta.js";
 import { hijosDe, esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, colorDeCosa, cuantas, resumen,
   donde, tarjetaCarpeta, tarjetaArchivo, filaLista } from "./piezas.js";
 import { CARPETA_ARRASTRADA } from "./mover-paginas.js";
@@ -205,7 +206,8 @@ export function carpetaAbierta(v, ctx) {
   const cuerpo = el("div", { className: "cuerpo-carpeta", tabIndex: 0, ariaLabel: "Lo que hay en la carpeta", role: "listbox", ariaMultiSelectable: "true" });
   cuerpo.dataset.teclas = "";
   const estado = el("footer", { className: "estado-carpeta" });
-  v.append(el("div", { className: "barra-carpeta" }, atras, adelante, arriba, ruta, buscar), cabeza, herramientas, cuerpo, estado);
+  const archivos = bloqueArchivos(v); // paso 345: los del disco del servidor, debajo de las notas y tareas
+  v.append(el("div", { className: "barra-carpeta" }, atras, adelante, arriba, ruta, buscar), cabeza, herramientas, cuerpo, archivos.nodo, estado);
   buscar.oninput = () => ctx.cambiar({ buscar: buscar.value, elegidos: new Set() });
 
   // ---- El mouse: un clic elige, doble clic abre, clic derecho trae el menú ----
@@ -285,6 +287,8 @@ export function carpetaAbierta(v, ctx) {
   v.onkeydown = (e) => {
     if (e.target.closest("input, textarea, select, [contenteditable]")) return;
     const tecla = (e.altKey ? "Alt+" : "") + (e.ctrlKey || e.metaKey ? "Ctrl+" : "") + (e.key.length === 1 ? e.key.toLowerCase() : e.key);
+    // Paso 345: sin nodos cortados, Ctrl+V sigue su camino: así llega el «pegar» de un archivo (archivos-carpeta.js).
+    if (tecla === "Ctrl+v" && !ctx.cortados?.size) return;
     if (ATAJOS[tecla]) { e.preventDefault(); return ATAJOS[tecla](e); }
     // Una letra: salta a lo siguiente que empieza con ella.
     if (e.key.length === 1 && !e.altKey && !e.ctrlKey && !e.metaKey && e.key !== " ") {
@@ -363,6 +367,7 @@ export function carpetaAbierta(v, ctx) {
     const clave = [datos.nodos, datos.registros, ctx.carpeta, ctx.buscar, ctx.vista, ctx.orden?.por, ctx.orden?.al, ctx.agrupar];
     if (clave.some((x, i) => x !== armado[i])) { armar(); armado = clave; }
     marcar();
+    archivos.mostrar(abierta(ctx)?.id ?? null);
   }
 
   function armar() {

@@ -25,6 +25,7 @@ import { armarBloque } from "./bloque.js";
 import { crearBloque } from "./crear-bloque.js";
 import { TOPES } from "./receta.js";
 import { anchoDe, altoDe } from "./resumenes.js";
+import { bloqueArchivos } from "./archivos-carpeta.js";
 import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, resumen } from "./piezas.js";
 
 // ---------- Cuáles son páginas ----------
@@ -135,7 +136,8 @@ export function paginaCarpeta(v, ctx) {
   const cuerpo = el("div", { className: "cuerpo-pagina" });
   const anuncio = el("p", { className: "para-lector", ariaLive: "polite" });
   const crear = crearBloque(); // paso 311: después de los bloques, fuera de la grilla
-  v.append(cabeza, cuerpo, crear.caja, anuncio);
+  const archivos = bloqueArchivos(v); // paso 345: debajo de los bloques
+  v.append(cabeza, cuerpo, archivos.nodo, crear.caja, anuncio);
   v.dataset.menuPagina = ""; v.opcionesDePagina = () => crear.opciones(); // paso 329: el clic derecho en lo vacío (menu.js)
   let armada; // la carpeta que se dibujó la vez anterior
   let antes = null; // cómo estaba la vista al empezar a editar
@@ -213,6 +215,7 @@ export function paginaCarpeta(v, ctx) {
       cabeza.replaceChildren();
       soltar();
       crear.dibujar(null);
+      archivos.mostrar(null);
       return cuerpo.replaceChildren(el("p", { className: "vacio entero", textContent: "Esta página ya no está. Haz clic derecho en una carpeta de Archivos para convertirla en página." }),
         el("button", { textContent: "Ir a Archivos", onclick: () => irA("archivos") }));
     }
@@ -406,6 +409,7 @@ export function paginaCarpeta(v, ctx) {
     else if (celda) (marcada(celda) ?? marcada(celda.replace(/\|barra\|[^|]+$/, "|barra|forma")))?.focus();
     else if (cosa) cuerpo.querySelector(`[data-id="${CSS.escape(cosa)}"]`)?.focus();
     enfocar = null;
+    archivos.mostrar(enEdicion ? null : n.id);
     crear.dibujar({ nombre: n.titulo, carpeta: n.id }, { ver: !enEdicion, cuantosHay: secciones.length });
   }
 }

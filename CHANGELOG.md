@@ -10,14 +10,22 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 344, desde el 8 de diciembre de 2026.
+Pasos 242 a 346, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
-### v0.13.103 · 24 de diciembre de 2026 · Comentar y ver qué cambió
+### v0.13.105 · 24 de diciembre de 2026 · Comentar y ver qué cambió
 
 - «Ver qué cambió» en un paso con PR: qué cambia, las pruebas, las fotos de antes y después y las líneas; tocar una línea la comenta en el cuadro de su sesión.
 - En el documento de un plan, «Comentar» en cada decisión. Sin SQL.
+
+### v0.13.104 · 24 de diciembre de 2026 · Archivos en cada carpeta
+
+- Cada carpeta (en Archivos y en su página) tiene un bloque «Archivos» con lo que subiste a ella: botón, arrastrar o pegar; si se corta, la subida sigue donde quedó.
+- PDF y Word (como copia en PDF), imágenes, video y audio se ven sin salir de la web. Al elegir uno salen sus datos, con Abrir, Descargar, Renombrar y Borrar (30 días en la papelera).
+- Se ve como íconos o como lista, y cada carpeta recuerda cuál elegiste.
+- Los archivos viven en el servidor de la casa: se abren con Tailscale, y si no se llega, la web lo dice.
+- Para ver Word hace falta actualizar el servicio de archivos del servidor.
 
 ### v0.13.102 · 24 de diciembre de 2026 · Galería de bloques listos
 
