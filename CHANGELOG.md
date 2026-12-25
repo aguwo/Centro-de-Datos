@@ -19,6 +19,11 @@ Pasos 242 a 357, desde el 8 de diciembre de 2026.
 - La web queda lista para que las demás cuentas guarden archivos en sus carpetas, cada una solo lo suyo (5 GB). Por ahora no ven nada distinto: aparece cuando el servidor tenga su dirección de internet.
 - Antes de la primera subida, a esas cuentas se les avisa que sus archivos no tienen respaldo.
 
+### v0.13.114 · 25 de diciembre de 2026 · Las tarjetas ya no se salen del chat
+
+- En Planes y sesiones, un encargo con título largo se salía del chat y aparecía una barra para moverse de lado. Ahora el título se corta con «…», y el modelo, el estado y la flecha quedan siempre a la vista.
+- «Mensajes nuevos» es sólido: ya no se mezcla con el texto de atrás. Sin SQL.
+
 ### v0.13.113 · 25 de diciembre de 2026 · Buscar dentro de los archivos
 
 - El buscador (barra espaciadora) también encuentra tus archivos, por su nombre y por lo que dicen adentro: PDF, Word, textos, fotos con texto y PDF escaneados. Dice en qué carpeta y página está, y al elegirlo se abre ahí. Solo en equipos que llegan al servidor (Tailscale).
