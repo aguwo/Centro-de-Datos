@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.104",
+    "fecha": "2026-12-24",
+    "titulo": "Archivos en cada carpeta",
+    "texto": "Cada carpeta tiene un bloque «Archivos»: sube PDF, Word, fotos, videos y audio (arrastrando, pegando o con el botón), míralos en la web, cámbiales el nombre o bórralos. Quedan en el servidor de la casa y se abren con Tailscale.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.102",
     "fecha": "2026-12-24",
     "titulo": "Galería de bloques listos",
