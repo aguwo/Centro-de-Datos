@@ -4858,3 +4858,14 @@ dialog.cambios p { margin: 0 0 var(--espacio-2); }
 .cambios-lineas button.menos { box-shadow: inset 3px 0 var(--alerta); color: var(--suave); }
 .cambios-lineas button:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
 @media (hover: hover) { .cambios-lineas button:hover { outline: 2px solid var(--acento); outline-offset: -2px; } }
+
+/* Paso 7 del gestor: el cupo al pie de la lista y cuán llena va la conversación, sobre el cuadro de escribir. */
+.gestor-pie, .gestor-llenado { display: grid; flex: none; gap: var(--espacio-1); padding: var(--espacio-3) var(--espacio-5); border-top: 1px solid var(--linea); font-size: var(--letra-s); }
+.gestor-pie small { color: var(--suave); font-size: var(--letra-s); line-height: 1.5; }
+.gestor-medida { display: flex; justify-content: space-between; gap: var(--espacio-2); }
+.gestor-medida b { font-variant-numeric: tabular-nums; }
+.gestor-barra { height: 4px; border-radius: var(--radio-xs); background: var(--linea); overflow: hidden; }
+.gestor-barra i { display: block; height: 100%; border-radius: inherit; background: var(--acento); }
+.gestor-barra.alta i { background: var(--aviso); }
+.gestor-pie .gestor-avisos { justify-self: start; min-height: 32px; margin-top: var(--espacio-1); padding: 0; border: 0; background: none; color: var(--acento); font: inherit; cursor: pointer; }
+.gestor-pie .gestor-nota { margin: 0; color: var(--suave); }

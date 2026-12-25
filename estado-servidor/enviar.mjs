@@ -12,6 +12,8 @@
 //   aparte           paso 335: sube las conversaciones de Claude Code, ya sin claves (conversaciones.mjs, SQL 0053)
 //   aparte           paso 337: pasa a las sesiones de Claude Code lo que escribes en la web (ordenes.mjs, SQL 0054)
 //   aparte           paso 339: baja los archivos que subes y sube los que deja cada sesión (adjuntos.mjs, SQL 0055)
+//   aparte           paso 7 del gestor: avisa al celular si una sesión pregunta, termina o falla (avisos.mjs, SQL 0057);
+//                    el cupo y cuán llena va cada conversación van en la misma fila de estado (medidas.mjs)
 // Solo SALE hacia Supabase: no abre ningún puerto, así que no cambia nada de la seguridad del servidor.
 import { medir } from "./medir.mjs";
 import { URL, LLAVE, renovar } from "./sesion.mjs";
@@ -21,6 +23,8 @@ import { atenderOrdenes, CARPETA as CARPETA_WEB } from "./ordenes.mjs";
 import { atenderAdjuntos } from "./adjuntos.mjs";
 import { leerSecretos } from "./conversaciones.mjs";
 import { leerVivos, pausa } from "./vivos.mjs";
+import { leerMedidas } from "./medidas.mjs";
+import { atenderAvisos, publicado as avisos } from "./avisos.mjs";
 import { medirFlujo, diaLocal, GUARDAR_DIAS as FLUJO_DIAS } from "./flujo.mjs";
 
 export const INTERVALO = Number(process.env.INTERVALO ?? 5) * 1000;
@@ -128,8 +132,9 @@ async function correr() {
       const equipo = process.env.EQUIPO ?? "servidor";
       await conSesion();
       encargos = await leerVivos(); // recién leído: es la prueba de que siguen vivos
+      const claude = { ...(await leerMedidas()), ...(avisos.clave && { avisos: avisos.clave }) };
       await pedir("servidor_estado?on_conflict=owner_id,equipo", { method: "POST", prefer: "resolution=merge-duplicates",
-        body: { owner_id: sesion.usuario, equipo, fecha: new Date(inicio).toISOString(), datos: { ...m.datos, intervalo: INTERVALO / 1000, encargos } } });
+        body: { owner_id: sesion.usuario, equipo, fecha: new Date(inicio).toISOString(), datos: { ...m.datos, intervalo: INTERVALO / 1000, encargos, claude } } });
       minuto.push(paraGrafico(m.datos));
       if (inicio - ultimoMinuto >= MINUTO) {
         await pedir("servidor_muestras", { method: "POST", body: { equipo, fecha: new Date(inicio).toISOString(), ...promedio(minuto) } });
@@ -157,4 +162,5 @@ async function correr() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) { correr(); atenderPedidos(); medirElFlujo(); subirConversaciones(pedir); atenderOrdenes(pedir, archivos);
+  atenderAvisos(pedir);
   atenderAdjuntos({ pedir, ...archivos, subir: subirArchivo, quitar: (ruta) => almacen(ruta, { method: "DELETE" }), carpeta: CARPETA_WEB, secretos: leerSecretos }); }

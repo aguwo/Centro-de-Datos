@@ -76,3 +76,21 @@ export function sumarEnSeccion(contenido, titulo, linea) {
   r.splice(fin, 0, linea);
   return r.join("\n");
 }
+
+// Paso 7: el cupo, como se muestra. Pasada la hora en que se renueva, el número de antes ya no se dice. La semana solo
+// aparece cuando va alta. ahora en milisegundos; `renueva` y `visto` vienen en segundos.
+export const SEMANA_ALTA = 80, MEDIDA_VIEJA = 30 * 60e3;
+const hora = (ms) => new Date(ms).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const dia = (ms, ahora) => (new Date(ms).toDateString() === new Date(ahora).toDateString() ? "" : `el ${new Date(ms).toLocaleDateString("es-CL", { weekday: "long" })} `);
+export function cupoParaVer(cupo, trabajando = 0, ahora = Date.now()) {
+  const vale = (c) => (c && c.renueva * 1000 > ahora ? c : null);
+  const cinco = vale(cupo?.cinco), semana = vale(cupo?.semana), alta = semana && semana.usado >= SEMANA_ALTA ? semana : null;
+  if (!cinco && !alta) return null;
+  const cuando = (c) => `${dia(c.renueva * 1000, ahora)}a las ${hora(c.renueva * 1000)}`;
+  const viejo = cupo.visto * 1000 < ahora - MEDIDA_VIEJA ? `Medido ${dia(cupo.visto * 1000, ahora)}a las ${hora(cupo.visto * 1000)}.` : "";
+  return {
+    nombre: cinco ? "Cupo de 5 horas" : "Cupo de la semana", usado: (cinco ?? alta).usado,
+    dice: [`Se renueva ${cuando(cinco ?? alta)}.`, trabajando ? (trabajando === 1 ? "Una sesión trabajando." : `${trabajando} sesiones trabajando.`) : "", viejo].filter(Boolean).join(" "),
+    semana: cinco && alta ? `De la semana vas en ${alta.usado} %. Se renueva ${cuando(alta)}.` : "",
+  };
+}

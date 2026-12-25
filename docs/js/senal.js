@@ -7,6 +7,9 @@ const PARTIENDO = 6_000; // recién mandado: la señal de antes todavía puede n
 
 let S = null; // null: nadie la está mirando (pruebas de lo demás)
 let reloj = null, firma = "";
+// Paso 7 del gestor: lo que el servidor cuenta de Claude en la misma fila (cupo, cuán llena va cada sesión y la clave de
+// los avisos). Vale aunque la señal esté vieja: el cupo trae su hora de renovación y el llenado de algo quieto no cambia.
+export const claudeDe = () => S?.claude ?? {};
 const oyentes = new Set();
 
 export const alCambiarSenal = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
@@ -19,7 +22,7 @@ export function anotarSenal(fila, enVivo, ahora = Date.now()) {
   const medida = Date.parse(fila?.fecha), e = fila?.datos?.encargos;
   if (!S || !e || isNaN(medida) || medida < S.medida) return; // sin el dato (un servidor sin actualizar) no hay prueba
   const recibida = enVivo ? (ahora - medida < ATRASADO ? ahora : 0) : Math.abs(ahora - medida) < VENCE ? Math.min(ahora, medida) : 0;
-  S = { recibida: Math.max(recibida, S.recibida), medida, ids: e.ids ?? [], sesiones: e.sesiones ?? [] };
+  S = { recibida: Math.max(recibida, S.recibida), medida, ids: e.ids ?? [], sesiones: e.sesiones ?? [], claude: fila.datos.claude ?? {} };
   avisar(ahora);
 }
 
@@ -34,7 +37,7 @@ function avisar(ahora = Date.now()) {
   const s = senalDe(ahora);
   if (!s) return;
   if (s.fresca && typeof document !== "undefined") reloj = setTimeout(avisar, S.recibida + VENCE - ahora + 50);
-  const va = JSON.stringify([s.fresca, [...s.ids], [...s.sesiones]]);
+  const va = JSON.stringify([s.fresca, [...s.ids], [...s.sesiones], S.claude]);
   if (va === firma) return;
   firma = va;
   for (const f of oyentes) f();

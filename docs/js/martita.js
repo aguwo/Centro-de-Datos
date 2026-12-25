@@ -33,7 +33,7 @@ import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { conMenciones } from "./adjuntos.js"; // paso 339
 import { recibirEncargos, quitarEncargo, encargosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
-import { iniciarLados, pestana, cerrarLado } from "./lados.js"; // paso 289
+import { iniciarLados, pestana, cerrarLado, ladoAbierto } from "./lados.js"; // paso 289
 import { iniciarGestor, verEnGestor, verPendientes, cuantosPendientes } from "./gestor.js"; // paso 328
 import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan, volverAMirarPrs } from "./plan.js"; // paso 298
 import { anotarUnido } from "./github.js"; // paso 320
@@ -243,6 +243,27 @@ async function reintentar(f) {
     (f.datos?.reproponer || f.datos?.retomar) ? { ...(f.datos.reproponer && { reproponer: f.datos.reproponer }), ...(f.datos.retomar && { retomar: true }) } : undefined);
 }
 
+// Paso 7 del gestor: tocar un aviso del celular abre la sesión en el gestor. Con la web abierta llega por sw.js; cerrada,
+// en la dirección (?sesion=). La pestaña del plan puede tardar en aparecer: se insiste un rato.
+function abrirDesdeAviso() {
+  const abrir = (nombre) => {
+    if (!/^[a-z0-9.-]{3,40}$/.test(nombre ?? "")) return;
+    cajon("martita", true);
+    let van = 0;
+    const reloj = setInterval(() => {
+      verEnGestor(nombre);
+      if (ladoAbierto() === "chat-plan" || ++van > 40) clearInterval(reloj);
+    }, 500);
+  };
+  navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.tipo === "abrir-sesion") abrir(e.data.sesion); });
+  navigator.serviceWorker?.startMessages?.();
+  const url = new URL(location.href), pedida = url.searchParams.get("sesion");
+  if (!pedida) return;
+  url.searchParams.delete("sesion");
+  history.replaceState(null, "", url);
+  document.addEventListener("datos", () => abrir(pedida), { once: true });
+}
+
 // ---------- El cajón ----------
 // Lo llama carcasa.js (CAJONES en apartados.js): iniciar una vez, dibujar al llegar datos, alAbrir al abrirlo.
 export function iniciarMartita() {
@@ -250,6 +271,7 @@ export function iniciarMartita() {
   iniciarLados();
   iniciarPlan(); // paso 298
   iniciarGestor({ bloques, bajar }); // paso 328
+  abrirDesdeAviso(); // paso 7 del gestor
   iniciarVoz(); // paso 286: el micrófono y su panel
   document.addEventListener("voz-dice", () => { if (abierto()) dibujarMensajes(); }); // paso 290: lo hablado se ve aquí, no en el panel
   document.addEventListener("asistente", pintarCabeza); // paso 145: su nombre y su logo
