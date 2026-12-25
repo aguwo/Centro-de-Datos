@@ -7,7 +7,7 @@ const PENDIENTES = `const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => "&
 async function pintar() { vueltas++;
   try { dolar = "dolar " + JSON.parse((await centro.internet("https://a.example.com/dolar")).texto).valor; } catch (e) { dolar = "sin dolar: " + e.message; }
   const t = await centro.leer("nodos:tarea");
-  centro.dibujar("<p>" + limpio(dolar) + "</p>" + t.map((x) => '<button data-accion="lista" data-valor="' + x.ref + '">' + limpio(x.titulo + " · " + x.estado) + "</button>").join("") + "<p>" + limpio(aviso) + "</p>", "button{display:block;min-height:44px}"); }
+  centro.dibujar('<a href="https://a.example.com/ayuda">ayuda</a>' + "<p>" + limpio(dolar) + "</p>" + t.map((x) => '<button data-accion="lista" data-valor="' + x.ref + '">' + limpio(x.titulo + " · " + x.estado) + "</button>").join("") + "<p>" + limpio(aviso) + "</p>", "button{display:block;min-height:44px}"); }
 centro.alTocar(async (a, ref) => { try { await centro.cambiar("tarea", ref, { estado: "Hecho" }); aviso = "listo"; } catch (e) { aviso = e.message; } await pintar(); });
 centro.alCambiar(pintar); await pintar();`;
 const MALO = `const r = []; const intenta = async (n, f) => { try { await f(); r.push(n + " PASO"); } catch { r.push(n + " no"); } };
@@ -27,10 +27,10 @@ const id = creado.bloque;
 await dice(ana, "Pendientes", "Regar las plantas"); await dice(cel, "Pendientes", "Regar las plantas");
 vale(await ana.locator(".cuerpo-pagina > .grupo-carpeta").count() === deAntes + 1 && await ana.locator(".cuerpo-pagina > .grupo-carpeta").last().getAttribute("aria-label") === "Pendientes", "va al final y los bloques de siempre siguen ahí");
 vale(!(await adentro(ana, "Pendientes").innerText()).includes("Secreto de Beto"), "no lee lo de otra cuenta");
-vale((await tarjeta(ana, "Pendientes").locator(".aviso-bloque").innerText()).includes("https://a.example.com/dolar"), "el aviso dice qué sitios usa");
-vale(salidas.length === 0 && (await adentro(ana, "Pendientes").innerText()).includes("sin dolar"), "sin permiso no sale nada a internet");
+vale(await tarjeta(ana, "Pendientes").locator(".aviso-bloque:not([hidden])").count() === 0, "es tuyo: no hay aviso ni permisos que dar (paso 358)");
+await dice(ana, "Pendientes", "dolar 950");
+vale(salidas.every((s) => s === "https://a.example.com/dolar") && salidas.length >= 1, "sale solo la dirección declarada, sin preguntar: " + JSON.stringify([...new Set(salidas)]));
 await ana.screenshot({ path: "/fotos/pc.png" }); await cel.locator(".programado").scrollIntoViewIfNeeded(); await cel.screenshot({ path: "/fotos/celular.png" });
-vale(await tarjeta(cel, "Pendientes").evaluate((x) => { const b = x.querySelector(".aviso-bloque button:last-child"); x.scrollTop = 9999; b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), v = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return v === b; }), "en el celular se alcanza el botón «Apagar» del aviso");
 for (const [p, n] of [[ana, "PC"], [cel, "celular"]]) vale(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se desborda en " + n);
 
 // ---------- 2. Redibujar la página no recarga la caja ----------
@@ -39,22 +39,17 @@ for (let i = 0; i < 5; i++) await ajeno(ana);
 await ana.waitForTimeout(500);
 vale(marco() === elMarco && !(await tarjeta(ana, "Pendientes").innerText()).includes("se detuvo"), "cinco redibujos y el iframe es el mismo");
 
-// ---------- 3. Internet, con el sí de la persona ----------
-await tarjeta(ana, "Pendientes").getByRole("button", { name: "Permitir internet" }).click();
-await dice(ana, "Pendientes", "dolar 950");
-vale(salidas.every((s) => s === "https://a.example.com/dolar") && salidas.length >= 1, "sale solo la dirección aceptada: " + JSON.stringify([...new Set(salidas)]));
-
-// ---------- 4. La primera escritura pregunta; después no ----------
+// ---------- 3. Escribir: en el tuyo, sin preguntar ----------
 const estado = async (x) => (await rest(ANA, "nodos?select=estado&id=eq." + x))[0].estado;
 await adentro(ana, "Pendientes").getByRole("button", { name: "Regar" }).click();
-await tarjeta(ana, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).waitFor();
-vale(await estado("a0000000-0000-0000-0000-000000000002") === "Por hacer", "mientras pregunta no escribe");
-await ana.screenshot({ path: "/fotos/pregunta.png" });
-await tarjeta(ana, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).click();
-await espera(async () => await estado("a0000000-0000-0000-0000-000000000002") === "Hecho", "con el sí, escribe");
+await espera(async () => await estado("a0000000-0000-0000-0000-000000000002") === "Hecho", "escribe sin preguntar");
+vale(await tarjeta(ana, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).count() === 0, "y no pregunta nada");
 await dice(ana, "Pendientes", "Regar las plantas · Hecho");
 await adentro(ana, "Pendientes").getByRole("button", { name: "Comprar pan" }).click();
-await espera(async () => await estado("a0000000-0000-0000-0000-000000000003") === "Hecho", "la segunda vez no pregunta");
+await espera(async () => await estado("a0000000-0000-0000-0000-000000000003") === "Hecho", "la segunda también");
+
+await Promise.all([ana.context().waitForEvent("page").then((x) => x.close()), adentro(ana, "Pendientes").getByRole("link", { name: "ayuda" }).click()]);
+vale(await tarjeta(ana, "Pendientes").getByRole("link", { name: "Abrir" }).count() === 0, "en el tuyo, el enlace se abre al tocarlo");
 
 // ---------- 5. Un bloque malo ----------
 console.log("Un bloque que intenta escaparse");
@@ -105,6 +100,17 @@ await beto.waitForTimeout(700); await beto.screenshot({ path: "/fotos/revisar-ce
 await beto.locator(".permiso-bloque input").first().check(); await beto.locator(".botones-bloque").getByRole("button", { name: "Guardar" }).click();
 await dice(beto, "Pendientes", "Secreto de Beto");
 vale(!(await adentro(beto, "Pendientes").innerText()).includes("Comprar pan"), "con la sesión de Beto: no ve lo privado de Ana");
+vale((await adentro(beto, "Pendientes").innerText()).includes("sin dolar"), "en uno ajeno, sin su permiso no hay internet");
+const suya = async () => (await rest(BETO, "nodos?select=estado&titulo=eq.Secreto%20de%20Beto"))[0].estado, antes = await suya();
+await adentro(beto, "Pendientes").getByRole("button", { name: /Secreto de Beto/ }).click();
+await tarjeta(beto, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).waitFor();
+vale(antes !== "Hecho" && await suya() === antes, "en uno ajeno, escribir pregunta y mientras no escribe");
+await tarjeta(beto, "Pendientes").getByRole("button", { name: "Ahora no" }).click();
+const abiertas = beto.context().pages().length;
+await adentro(beto, "Pendientes").getByRole("link", { name: "ayuda" }).click();
+await tarjeta(beto, "Pendientes").getByRole("link", { name: "Abrir" }).waitFor();
+vale((await tarjeta(beto, "Pendientes").innerText()).includes("https://a.example.com/ayuda") && beto.context().pages().length === abiertas, "en uno ajeno, primero muestra adónde lleva y no abre nada");
+await tarjeta(beto, "Pendientes").getByRole("button", { name: "No abrir" }).click();
 await ia(ANA, "cambiar_bloque", { bloque: id, codigo: 'centro.dibujar("version dos")' });
 await dice(ana, "Pendientes", "version dos");
 await releer(beto);

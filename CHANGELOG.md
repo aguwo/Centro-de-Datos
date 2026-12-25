@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 357, desde el 8 de diciembre de 2026.
+Pasos 242 a 358, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.117 · 25 de diciembre de 2026 · Campos y enlaces en tus bloques
+
+- Los bloques que programe tu IA ya pueden tener casillas para escribir y enlaces. Y los tuyos ya no te piden permisos: solo los enciendes o los apagas.
+- En un bloque que te compartieron, antes de abrir un enlace se ve adónde lleva, y sigue pidiendo permiso como antes. Sin SQL.
 
 ### v0.13.116 · 25 de diciembre de 2026 · Archivos para las demás cuentas
 

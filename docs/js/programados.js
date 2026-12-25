@@ -6,7 +6,7 @@ import { abrirCaja } from "./caja.js";
 import { habitosParaElBloque, TOPES } from "./caja-reglas.js";
 import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivosDe, leerArchivo } from "./bloques-datos.js";
 import { serviciosDe, crearInternet, CADA } from "./bloques-servicios.js";
-import { abrirBloque, usoDe, listaDeSitios } from "./bloques-panel.js";
+import { abrirBloque, usoDe } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
 import { anchoEn } from "./grilla.js";
 import { anchoDe, altoDe } from "./resumenes.js";
@@ -63,14 +63,25 @@ function bytesDeLaLetra(nombre) {
 const marca = (cual) => "caja-abierta:" + cual;
 const conSesion = (f) => { try { return f(sessionStorage); } catch { return null; } };
 // alMostrar(b): se dibujó b, lo que entregó fuente(). alCaer(texto, b): el bloque b falló andando. alSenalar(parte): la persona señaló una parte (los dos, para el boceto del paso 324).
-export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {}, alCaer = () => {}, alMostrar = () => {}, alSenalar }) {
+export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {}, alCaer = () => {}, alMostrar = () => {}, alSenalar, confia = () => false }) {
   const estado = el("p", { className: "vacio", role: "status" }), lugar = el("div", { className: "lugar-caja" });
+  // Paso 358: un enlace se abre afuera de la caja. En un bloque tuyo, al tiro; en los demás, primero se ve adónde lleva.
+  const salida = el("div", { className: "aviso-bloque" });
+  const sinSalida = () => salida.remove(); // está en la página solo mientras pregunta
+  const alEnlace = (url) => {
+    if (confia()) return void window.open(url, "_blank", "noopener,noreferrer");
+    salida.replaceChildren(el("p", {}, "Este enlace lleva a ", el("b", { textContent: url })),
+      el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: "Abrir", onclick: () => setTimeout(sinSalida) }),
+      el("button", { type: "button", textContent: "No abrir", onclick: sinSalida }));
+    donde.prepend(salida);
+    salida.scrollIntoView({ block: "nearest" });
+  };
   donde.append(lugar, estado);
   let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true, senalando = false, puesto = null, cambios = 0;
 
   const marcar = () => conSesion((s) => s.setItem(marca(cual), "1"));
   const desmarcar = () => conSesion((s) => s.removeItem(marca(cual)));
-  const cerrar = () => { turno++; abriendo = false; if (caja) { caja.cerrar(); caja = null; desmarcar(); } };
+  const cerrar = () => { turno++; abriendo = false; sinSalida(); if (caja) { caja.cerrar(); caja = null; desmarcar(); } };
   const conLetra = async () => {
     const nombre = getComputedStyle(document.documentElement).getPropertyValue("--sans").match(/^\s*"([^"]+)"/)?.[1];
     if (!nombre || nombre === letra || !caja) return;
@@ -97,7 +108,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
       caja = abrirCaja(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: (t, elAnterior) => {
         fallar(t);
         if (elAnterior) yo.reabrir(); else alCaer(t, puesto); // se cayó el que ya se iba: el nuevo no tiene la culpa
-      }, alSenalar, alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; alMostrar(puesto); } });
+      }, alSenalar, alEnlace, alDibujar: () => { estado.textContent = ""; lugar.style.minHeight = ""; alMostrar(puesto); } });
       if (fallo) caja = null; else { conLetra(); if (senalando) caja.senalar(true); }
     } catch (e) { if (mio === turno) fallar(e.message); } finally { if (mio === turno) abriendo = false; }
   }
@@ -111,7 +122,8 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     caja?.ve(seVe && !document.hidden); // paso 318: fuera de la vista, las animaciones se detienen al momento
     if (!puede()) { cerrar(); estado.textContent = ""; lugar.style.minHeight = ""; } // apagado: al momento
     else if (seVe && !document.hidden) abrir();
-    else apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, 3000);
+    // Con algo escrito sin enviar (se fue a copiar un dato a otra app) se espera 10 minutos antes de cerrarlo.
+    else apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, caja?.escrito() ? 600_000 : 3000);
   };
   addEventListener("pagehide", desmarcar);
   if (conSesion((s) => s.getItem(marca(cual)))) fallar("La última vez la página se cerró mal con él abierto.");
@@ -181,12 +193,15 @@ export function tarjetaProgramada(id, lugar) {
   let carpeta = null, editando = false, clave = "", vieja = "", pregunta = null, dijoNo = false, reloj = null, version = null, mirando = "";
 
   const b = () => bloques.todos.get(id), mio = () => bloques.permisos.get(id);
+  // Paso 358: un bloque tuyo no pide permisos: lo que declaró vale mientras esté encendido. El de otra persona, como antes.
+  const propioMio = () => !!b() && esMio(b());
+  const conInternet = () => propioMio() || !!mio()?.internet;
   const corre = () => !editando && (propio ? deLaWebPuede() : !!b() && !b().archivado && !!mio()?.encendido && !apagadoGeneral(id));
   const responder = (si) => { pregunta?.(si); pregunta = null; };
   // La primera escritura: se pregunta aquí, fuera de la caja, donde el bloque no puede dibujar ni tapar nada.
   async function puedeEscribir() {
     if (!corre()) return false;
-    if (mio().escribir) return true;
+    if (mio().escribir || propioMio()) return true;
     if (dijoNo) return false;
     if (pregunta) return false; // ya hay una pregunta puesta: las demás esperan a otra vez
     const si = await new Promise((ok) => { pregunta = ok; pintarAviso(); });
@@ -195,10 +210,10 @@ export function tarjetaProgramada(id, lugar) {
     return !!p && await permitir(id, p.version, { ...p, escribir: true }) && corre();
   }
   const m = motor(dibujo, {
-    cual: `${id}@${lugar}`, puede: corre, tarjeta: seccion,
+    cual: `${id}@${lugar}`, puede: corre, tarjeta: seccion, confia: () => !propio && propioMio(),
     // Los sitios se bajan mientras la tarjeta se ve, pida lo que pida el bloque y aunque se haya caído (bloques-servicios.js).
     alVerse: (seVe) => {
-      const sitios = seVe && corre() && mio()?.internet && version ? version.manifiesto.sitios : null;
+      const sitios = seVe && corre() && conInternet() && version ? version.manifiesto.sitios : null;
       if (!sitios?.length) { clearInterval(reloj); reloj = null; return; }
       if (reloj) return;
       internet.bajarTodos(sitios);
@@ -206,7 +221,7 @@ export function tarjetaProgramada(id, lugar) {
     },
     fuente: propio ? deLaWeb(id) : async () => {
       const p = mio(), v = version = await versionDe(id, p.version);
-      const manifiesto = { ...v.manifiesto, sitios: p.internet ? v.manifiesto.sitios : [] };
+      const manifiesto = { ...v.manifiesto, sitios: conInternet() ? v.manifiesto.sitios : [] };
       m.revisar(); // ya se sabe de qué sitios baja
       return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: pedirRecarga }) };
     },
@@ -218,23 +233,20 @@ export function tarjetaProgramada(id, lugar) {
     if (propio || editando || !b() || b().archivado) return mostrar();
     const x = b(), p = mio(), nuevaParaMi = !esMio(x) && p && p.version !== x.version;
     if (apagadoGeneral(id)) return mostrar(el("p", { textContent: bloques.apagados ? "Este bloque está apagado para todos por ahora." : "No se pudo revisar si este bloque está apagado. Se intenta de nuevo solo." }));
-    if (p?.encendido && p.visto && !nuevaParaMi && !pregunta) return mostrar();
+    if (p?.encendido && (esMio(x) || (p.visto && !nuevaParaMi && !pregunta))) return mostrar();
     if (p && !p.encendido && !nuevaParaMi) return mostrar(el("p", { textContent: "Está apagado." }), boton("Encender", () => abrirBloque(id)));
     const cual = !p || nuevaParaMi ? x.version : p.version;
     let v;
     try { v = await versionDe(id, cual); } catch (e) { return mostrar(el("p", { textContent: e.message })); }
     if (b()?.version !== x.version || mio() !== p) return; // cambió mientras se leía: ya viene otro dibujo
-    const uso = usoDe(v.manifiesto), hay = v.manifiesto.sitios.length;
+    const uso = usoDe(v.manifiesto);
     if (pregunta) return mostrar(el("p", {}, el("b", { textContent: `«${x.nombre}» quiere escribir en tu centro. ` }), `${uso.escribe}. Si lo dejas, después lo hace sin preguntar. Puede archivar, pero no borrar.`),
       boton("Dejar que escriba", () => responder(true), "principal"), boton("Ahora no", () => responder(false)));
     if (!esMio(x)) return mostrar(el("p", {}, el("b", { textContent: nuevaParaMi ? `${nombreDe(x.owner_id)} cambió este bloque. ` : `Este bloque lo hizo ${nombreDe(x.owner_id)}, no tú. ` }),
       nuevaParaMi ? "Sigues con la versión que aceptaste. " : "Corre solo si lo aceptas, con tus permisos y tus datos. ", uso.lee ? uso.lee + "." : "No lee tus datos."),
       boton(nuevaParaMi ? "Ver la nueva" : "Revisarlo", () => abrirBloque(id), "principal"));
-    mostrar(el("p", {}, el("b", { textContent: "Lo programó tu IA y ya está encendido. " }), uso.lee ? uso.lee + ". " : "No lee tus datos. ", uso.escribe ? `Quiere escribir (te pregunta la primera vez): ${uso.escribe}. ` : "No escribe. ",
-      hay ? "Pide recibir datos de internet:" : "No usa internet."), hay ? listaDeSitios(v.manifiesto) : "",
-      boton("Entendido", () => permitir(id, p.version, p), hay ? "" : "principal"),
-      hay && !p.internet ? boton("Permitir internet", () => permitir(id, p.version, { ...p, internet: true }), "principal") : "",
-      boton("Apagar", () => permitir(id, p.version, { ...p, encendido: false })));
+    // Queda uno tuyo sin fila de permisos: no corre hasta encenderlo.
+    mostrar(el("p", { textContent: "Está apagado." }), boton("Encender", () => abrirBloque(id), "principal"));
   }
   function pintar() {
     const x = b(), nombre = propio ? PROGRAMADOS[id].nombre : x?.nombre ?? "Bloque programado";
@@ -246,7 +258,7 @@ export function tarjetaProgramada(id, lugar) {
       : x.archivado ? "Este bloque está archivado. Lo recuperas en Ajustes, Bloques programados." : "";
     if (!editando && corre() && !propio) versionDe(id, p.version).then(({ manifiesto }) => {
       const { lee, escribe } = usoDe(manifiesto), n = manifiesto.sitios.length;
-      if (mio() === p && corre()) pie.textContent = [lee || "No lee tus datos", escribe && (p.escribir ? escribe : `${escribe} (falta tu permiso)`), n ? (p.internet ? `Internet: ${n === 1 ? "1 sitio" : n + " sitios"}` : "Internet: falta tu permiso, en «⋯»") : "Sin internet"].filter(Boolean).join(" · ");
+      if (mio() === p && corre()) pie.textContent = [lee || "No lee tus datos", escribe && (p.escribir || propioMio() ? escribe : `${escribe} (falta tu permiso)`), n ? (conInternet() ? `Internet: ${n === 1 ? "1 sitio" : n + " sitios"}` : "Internet: falta tu permiso, en «⋯»") : "Sin internet"].filter(Boolean).join(" · ");
     }).catch(() => {});
     pintarAviso();
   }

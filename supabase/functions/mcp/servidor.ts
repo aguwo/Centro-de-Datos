@@ -338,7 +338,7 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
 // Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
-export const VERSION = "0.13.116";
+export const VERSION = "0.13.117";
 
 export type Herramienta = {
   name: string;
@@ -701,7 +701,7 @@ const CAMPOS_BLOQUE = {
   pagina: { type: "string", enum: Object.keys(PAGINAS_FIJAS), description: "La página donde aparece, si es una de las fijas de la web: " +
     Object.entries(PAGINAS_FIJAS).map(([k, n]) => `${k} = ${n}`).join(", ") + ". Si la persona dice «Hoy» o «Finanzas», es esta. servidor solo la ve la cuenta dueña" },
 };
-/** Revisa y guarda. Nada de aquí da internet ni escritura: eso lo acepta la persona en la web. */
+/** Revisa y guarda. No toca permisos: en los propios la web no pregunta; en los compartidos los acepta cada persona. */
 async function guardarBloque(repo: Repositorio, a: any) {
   sinClaves({ nombre: a.nombre, para_que: a.para_que, codigo: a.codigo, permisos: a.permisos, sitios: a.sitios });
   if (a.nombre !== undefined && (typeof a.nombre !== "string" || !a.nombre.trim() || a.nombre.length > 80)) throw new ErrorHerramienta("nombre va de 1 a 80 letras.");
@@ -732,15 +732,10 @@ async function guardarBloque(repo: Repositorio, a: any) {
   const nombrados = a.codigo ? archivosNombrados(a.codigo) : [], hay = nombrados.length ? (await repo.archivosDeBloque(g.id)).map((x) => x.nombre) : [];
   const sinSubir = nombrados.filter((x) => !hay.includes(x)), ojo = a.codigo ? pistasDelCodigo(a.codigo) : [];
   const uso = m ? enPalabras(m) : { lee: "", escribe: "" };
-  const falta = [
-    m?.sitios.length && !g.internet && "recibir datos de internet (hasta entonces centro.internet falla: muestra algo igual)",
-    uso.escribe && !g.escribir && "escribir en el centro (la web lo pregunta la primera vez que lo intente)",
-  ].filter(Boolean);
   return {
     bloque: g.id, version: g.version, encendido: g.encendido, usa: { lee: uso.lee || "nada", escribe: uso.escribe || "nada", sitios: m?.sitios ?? [] },
     ...(sinSubir.length ? { faltan_archivos: `Guárdalos con guardar_imagen_o_letra o pídele a la persona que los suba en la web: ${sinSubir.join(", ")}` } : {}),
     ...(ojo.length ? { no_va_a_verse: ojo } : {}),
-    ...(falta.length ? { la_persona_debe_aceptar_en_la_web: falta } : {}),
     ...(a.dentro && !(await repo.esPagina(a.dentro)) ? { aviso: "Esa carpeta todavía no es una página: la persona tiene que hacer clic derecho en ella, en Archivos, y elegir convertirla en página. Ahí aparecerá el bloque." } : {}),
     ...(sinLugar ? { aviso: sinLugar } : a.pagina ? { queda_en: `Al final de «${(PAGINAS_FIJAS as Record<string, string>)[a.pagina]}». La persona lo mueve o lo agranda con «Editar bloques».` } : {}),
   };
@@ -756,7 +751,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "crear_bloque",
     description: "Crea un bloque programado y lo pone, encendido, al final de una página de la web de la persona: una fija como Hoy o Finanzas (pagina) o una carpeta suya (dentro). Lee primero guia_de_bloques. " +
-      "Úsalo solo cuando la persona pide un bloque. No puede darle internet ni escritura: eso lo acepta ella en la web. Dile qué datos y sitios usa.",
+      "Úsalo solo cuando la persona pide un bloque. Como el bloque es suyo, escribe y recibe internet sin preguntarle: pide solo lo que usa, no pongas sus datos en las direcciones y dile qué datos y sitios usa.",
     inputSchema: { type: "object", properties: CAMPOS_BLOQUE, required: ["nombre", "codigo"] },
     ejecutar: async (repo, a) => {
       for (const k of ["nombre", "codigo"]) if (!a[k]) throw new ErrorHerramienta(`Falta ${k}.`);
@@ -767,7 +762,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "cambiar_bloque",
     description: "Guarda una versión nueva de un bloque programado tuyo (o lo pone además en otra página, con pagina o dentro; donde ya estaba lo quita la persona en la web). Lo que no mandes queda igual; codigo va entero. " +
-      "Si pide sitios o escrituras nuevas, la persona los vuelve a aceptar. A quienes se lo compartieron les sigue la versión que aceptaron.",
+      "Lo nuevo que pida vale sin preguntarle a su dueño: dile qué cambió. A quienes se lo compartieron les sigue la versión que aceptaron.",
     inputSchema: { type: "object", properties: { bloque: { ...texto, description: "El id completo del bloque" }, ...CAMPOS_BLOQUE }, required: ["bloque"] },
     ejecutar: async (repo, a) => guardarBloque(repo, { ...a, bloque: idDeBloque(a.bloque) }),
   },
