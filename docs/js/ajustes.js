@@ -8,6 +8,7 @@
 //   cuenta    con qué correo entraste, el botón para salir y la versión de la web (paso 162)
 //   tuIA      la dirección del conector MCP para conectar tu IA (Claude, ChatGPT u otra), y cuáles tienes conectadas
 import { db, el, avisar, datos, recargar, ocupado } from "./base.js";
+import { soltarAvisos } from "./avisos-celular.js";
 import { SUPABASE_URL } from "../config.js";
 import { icono } from "./dibujos.js";
 import { VERSION, CAMBIOS } from "./version.js";
@@ -227,7 +228,7 @@ export function cuenta(v) {
   const ponerCara = () => { cara.replaceChildren(tuCara()); quitar.hidden = !tuFoto("perfil"); };
   const perfil = tuPerfil();
   v.append(el("div", { className: "tu-cara" }, cara, el("div", {}, correo, quitar)), subir, perfil.caja,
-    el("button", { type: "button", className: "peligro", textContent: "Salir de la cuenta", onclick: () => db.auth.signOut({ scope: "local" }) }),
+    el("button", { type: "button", className: "peligro", textContent: "Salir de la cuenta", onclick: async () => { await soltarAvisos(); await db.auth.signOut({ scope: "local" }); } }),
     el("p", { className: "version" }, "Versión v" + VERSION + " · ", el("a", { href: CAMBIOS, target: "_blank", rel: "noopener", textContent: "Qué cambió" })));
   return async () => {
     ponerCara();

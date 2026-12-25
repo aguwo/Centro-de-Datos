@@ -3,7 +3,7 @@
 // tocaste «Activar avisos» (SQL 0057) y se borra. El mensaje sale cifrado para ese aparato (RFC 8291): el servicio de
 // envío del navegador no lo puede leer. La llave privada (VAPID) se crea aquí y no sale del servidor.
 import { createCipheriv, createECDH, createPrivateKey, generateKeyPairSync, hkdfSync, randomBytes, sign } from "node:crypto";
-import { readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
+import { readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { CARPETA } from "./ordenes.mjs";
@@ -11,6 +11,8 @@ import { leerSecretos, tapar } from "./conversaciones.mjs";
 
 const LLAVES = process.env.AVISOS_LLAVES ?? join(homedir(), ".config/centro-de-datos/avisos-vapid.json");
 const VIEJO = 30 * 60e3; // un aviso más atrasado que esto ya no sirve
+const REINTENTO = 60e3;
+const PREGUNTA_S = 900; // lo que encargo.py espera una respuesta: después, el aviso de la pregunta sobra
 const CADA = 3000, MIRAR_TABLA = 5 * 60e3;
 const CONTACTO = "https://github.com/aguwo/Centro-de-Datos"; // lo pide el estándar; no lleva datos personales
 const b64 = (b) => Buffer.from(b).toString("base64url");
@@ -60,9 +62,9 @@ export function firma(destino, l, ahora = Date.now()) {
   return `vapid t=${datos}.${b64(f)}, k=${l.publica}`;
 }
 
-export async function mandar(s, mensaje, l, pedirFuera = fetch) {
+export async function mandar(s, mensaje, l, pedirFuera = fetch, ttl = 86400) {
   const r = await pedirFuera(s.destino, { method: "POST", redirect: "error", signal: AbortSignal.timeout(15_000),
-    headers: { Authorization: firma(s.destino, l), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: "86400", Urgency: "high" },
+    headers: { Authorization: firma(s.destino, l), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", TTL: String(ttl), Urgency: "high" },
     body: cifrar(JSON.stringify(mensaje), s.p256dh, s.auth) });
   return r.status;
 }
@@ -78,27 +80,38 @@ export function mensajeDe(a, secretos = []) {
   return { titulo: corto(`${QUE[a.tipo]}: ${nombre}`, 90), texto: corto(limpio(a.texto), 180), sesion };
 }
 
-// Una vuelta: manda lo que haya en la carpeta. suscripciones(): las de la base. quitar(destino): la que ya no existe.
+// Una vuelta: manda lo que haya en la carpeta, en el orden en que pasó (el último pisa al anterior de la misma sesión).
+// suscripciones(): las de la base. quitar(destino): la que ya no existe. Si el servicio de envío falla, se reintenta al
+// rato solo con los aparatos que faltaron, mientras el aviso sirva.
 export async function enviarAvisos({ carpeta, l, suscripciones, quitar, secretos, pedirFuera = fetch, ahora = Date.now() }) {
   let lista = null, claves = null;
+  const van = [];
   for (const f of (await readdir(carpeta).catch(() => [])).filter((x) => x.endsWith(".json"))) {
     const ruta = join(carpeta, f);
-    let a, hace;
-    try { a = JSON.parse(await readFile(ruta, "utf8")); hace = ahora - (await stat(ruta)).mtimeMs; }
-    catch { await rm(ruta, { force: true }); continue; }
-    if (hace < VIEJO) {
-      lista ??= await suscripciones(); // si falla (sin internet), el aviso queda para la próxima vuelta
-      claves ??= await secretos();
-      const m = mensajeDe(a, claves);
-      for (const s of m ? lista : []) {
-        if (!destinoValido(s.destino)) continue;
-        // Se intenta una vez: repetir por un aparato que falla avisaría dos veces a los demás.
-        const estado = await mandar(s, m, l, pedirFuera).catch((e) => e.message);
-        if (estado === 404 || estado === 410) await quitar(s.destino).catch(() => {});
-        else if (!(estado >= 200 && estado < 300)) console.error(`Aviso al celular: no salió (${estado}).`);
+    try { van.push({ ruta, a: JSON.parse(await readFile(ruta, "utf8")), cuando: (await stat(ruta)).mtimeMs }); }
+    catch { await rm(ruta, { force: true }); }
+  }
+  for (const { ruta, a, cuando } of van.sort((x, y) => x.cuando - y.cuando)) {
+    const vale = a?.tipo === "pregunta" ? PREGUNTA_S * 1000 : VIEJO;
+    if (ahora - cuando >= vale) { await rm(ruta, { force: true }); continue; }
+    if (a?.probar > ahora) continue;
+    lista ??= await suscripciones(); // si falla (sin internet), el aviso queda para la próxima vuelta
+    claves ??= await secretos();
+    const m = mensajeDe(a, claves), faltan = [];
+    for (const s of m ? lista : []) {
+      if (!destinoValido(s.destino) || (a.faltan && !a.faltan.includes(s.destino))) continue;
+      const estado = await mandar(s, m, l, pedirFuera, a.tipo === "pregunta" ? PREGUNTA_S : 86400).catch((e) => e.message);
+      if (estado === 404 || estado === 410) await quitar(s.destino).catch(() => {});
+      else if (!(estado >= 200 && estado < 300)) {
+        console.error(`Aviso al celular: no salió (${estado}).`);
+        if (typeof estado !== "number" || estado === 429 || estado >= 500) faltan.push(s.destino); // lo demás no se arregla repitiendo
       }
     }
-    await rm(ruta, { force: true });
+    if (!faltan.length) await rm(ruta, { force: true });
+    else {
+      await writeFile(ruta, JSON.stringify({ ...a, faltan, probar: ahora + REINTENTO }), { mode: 0o600 });
+      await utimes(ruta, new Date(), new Date(cuando)); // sigue contando desde que pasó
+    }
   }
 }
 

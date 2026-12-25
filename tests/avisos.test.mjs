@@ -113,3 +113,27 @@ test("el cupo se dice mientras no se renueve, y la semana solo si va alta", asyn
   assert.match(cupoParaVer({ ...cupo, visto: s - 7200 }, 0, ahora).dice, /Medido a las 10:00\.$/);
   assert.equal(cupoParaVer(undefined), null);
 });
+
+test("si el servicio de envío falla, se reintenta solo con ese aparato; la pregunta vieja no sale", async () => {
+  const d = await carpeta(), l = await llaves(join(await carpeta(), "vapid.json"));
+  const aparato = createECDH("prime256v1");
+  aparato.generateKeys();
+  const de = (n) => ({ destino: `https://fcm.googleapis.com/${n}`, p256dh: aparato.getPublicKey("base64url"), auth: Buffer.alloc(16, 1).toString("base64url") });
+  const poner = async (f, a, hace) => { await writeFile(join(d, f), JSON.stringify(a)); const t = new Date(Date.now() - hace); await utimes(join(d, f), t, t); };
+  await poner("z.json", { tipo: "pregunta", titulo: "primera" }, 120e3);
+  await poner("a.json", { tipo: "listo", titulo: "segunda" }, 60e3);
+  await poner("v.json", { tipo: "pregunta", titulo: "cerrada" }, 20 * 60e3);
+  let falla = true;
+  const salio = [];
+  const que = { carpeta: d, l, suscripciones: async () => [de("uno"), de("dos")], quitar: async () => {}, secretos: async () => [],
+    pedirFuera: async (url, o) => { salio.push([url.split("/").pop(), o.headers.TTL]); return { status: falla && url.endsWith("dos") ? 503 : 201 }; } };
+  await enviarAvisos(que);
+  assert.deepEqual(salio, [["uno", "900"], ["dos", "900"], ["uno", "86400"], ["dos", "86400"]]);
+  salio.length = 0;
+  falla = false;
+  await enviarAvisos(que); // todavía no toca
+  assert.deepEqual(salio, []);
+  await enviarAvisos({ ...que, ahora: Date.now() + 61e3 });
+  assert.deepEqual(salio.map(([u]) => u), ["dos", "dos"]);
+  assert.deepEqual(await readdir(d), []);
+});

@@ -34,6 +34,20 @@ async function desactivar() {
   estado = false;
 }
 
+// Al salir de tu cuenta: este aparato deja de recibir. Aunque falle lo de la base, el navegador lo suelta (y el servidor
+// borra la fila cuando el servicio de envío le dice que ya no existe).
+export async function soltarAvisos() {
+  try {
+    const registro = hay() ? await navigator.serviceWorker.getRegistration() : null;
+    const s = await registro?.pushManager.getSubscription();
+    if (s) {
+      await db.from("avisos_suscripciones").delete().eq("destino", s.endpoint);
+      await s.unsubscribe();
+    }
+  } catch { /* salir no se detiene por esto */ }
+  estado = null;
+}
+
 // Lo que cambia el dibujo (para la firma del gestor).
 export const firmaDeAvisos = () => [estado, ocupado, hay() ? Notification.permission : ""];
 // El botón (o por qué no se puede), o "" si aquí no corresponde. redibujar: al saber algo nuevo.
@@ -43,7 +57,12 @@ export function botonDeAvisos(clave, redibujar) {
   if (estado === null) {
     if (!mirando) {
       mirando = true;
-      suscripcion().then((s) => { estado = !!s && igual(s, clave) && Notification.permission === "granted"; }, () => { estado = false; })
+      // Lo del navegador solo no basta: se vuelve a anotar en la base (por si falló o se borró); si no queda, no está activo.
+      suscripcion().then(async (s) => {
+        const sirve = !!s && igual(s, clave) && Notification.permission === "granted";
+        if (sirve) await guardar(s);
+        estado = sirve;
+      }).catch(() => { estado = false; })
         .finally(() => { mirando = false; redibujar(); });
     }
     return "";
