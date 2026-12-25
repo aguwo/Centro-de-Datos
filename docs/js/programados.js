@@ -193,13 +193,14 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes }) {
   } });
   let antes = null, vieja = "";
   const dibujar = () => {
-    if (!bloques.falta && bloques.apagados?.has("todos")) {
+    // También si no se pudo revisar el apagado: la de antes es de la web y no queda la ventana en blanco.
+    if (!bloques.falta && (bloques.apagados?.has("todos") || (!bloques.apagados && bloques.fallo))) {
       if (!antes) v.replaceChildren();
       (antes ??= deAntes(v))();
       return m.revisar();
     }
     if (dibujo.parentElement !== v) { antes = null; v.replaceChildren(dibujo); }
-    const firma = firmaDe(permisos);
+    const firma = new Date().toDateString() + firmaDe(permisos); // con el día: pasada la medianoche «hoy» es otro
     if (firma !== vieja) { if (vieja) m.cambio(); vieja = firma; }
     m.revisar();
   };
