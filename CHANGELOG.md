@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 353, desde el 8 de diciembre de 2026.
+Pasos 242 a 355, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.114 · 25 de diciembre de 2026 · Las tarjetas ya no se salen del chat
+
+- En Planes y sesiones, un encargo con título largo se salía del chat y aparecía una barra para moverse de lado. Ahora el título se corta con «…», y el modelo, el estado y la flecha quedan siempre a la vista.
+- «Mensajes nuevos» es sólido: ya no se mezcla con el texto de atrás. Sin SQL.
 
 ### v0.13.113 · 25 de diciembre de 2026 · Buscar dentro de los archivos
 
