@@ -21,7 +21,7 @@ export const comandosDe = (cosas) => [...new Set((cosas ?? []).map(comandoDe).fi
 // La línea fija con que un encargo suelto dice lo que quedó a mano: «Te toca: una cosa; otra».
 export function teTocaDe(resultado) {
   const m = [...String(resultado ?? "").matchAll(/^[ \t*_>-]*te toca[ \t*_]*:[ \t*_]*(.+)$/gim)].at(-1);
-  return m ? m[1].split(";").map((x) => x.replace(/[*_`]/g, "").trim().replace(/\.$/, "")).filter((x) => x && !/^(nada|no)$/i.test(x)).slice(0, 6) : [];
+  return m ? m[1].split(";").map((x) => x.replace(/[*_`]/g, "").trim().replace(/\.$/, "")).filter((x) => x && !/^(nada|no)$/i.test(x) && !/^unir (el )?pr #?\d+$/i.test(x)).slice(0, 6) : [];
 }
 
 // ---------- Las propuestas que quedaron sin contestar ----------
@@ -93,7 +93,7 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
         else if (!enPaso) sumar({ ...base, k: `e:${e.id}:si`, tipo: "si", que: nombre, detalle: "Espera tu «sí».", encargo: e });
       }
       // Todas las que no se sabe si corren, también las de un plan: el paso no tiene botón para ellas.
-      else if (e.estado === "duda") sumar({ ...base, k: `e:${e.id}:duda`, tipo: "retomar", que: nombre, detalle: e.duda?.dice ?? "Sin confirmar.", encargo: e, puede: puedeRetomar(e, encargos) });
+      else if (e.estado === "duda" && e.duda?.nombre !== "Partiendo") sumar({ ...base, k: `e:${e.id}:duda`, tipo: "retomar", que: nombre, detalle: e.duda?.dice ?? "Sin confirmar.", encargo: e, puede: puedeRetomar(e, encargos) });
     }
     const e = s.ultimo;
     // Un fallo viejo no reabre un paso que ya terminó o que está en marcha.
@@ -105,6 +105,6 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
     if (e.estado === "listo" && !l && ahora - Date.parse(fecha(e)) < PASADA)
       teTocaDe(e.resultado).forEach((cosa, i) => sumar({ ...base, k: `t:${e.id}:${i}`, tipo: "mano", que: cosa, detalle: nombre, comandos: comandosDe([cosa]) }));
   }
-  for (const p of vencidas) if (estadoDelPaso(p.plan?.id && { plan: p.plan.id, paso: p.plan.paso }) !== "listo") sumar({ k: `v:${p.id}`, tipo: "vencida", que: p.titulo || "Una propuesta", detalle: "Venció sin tu «sí».", donde: p.sesion || "Propuesta", propuesta: p });
+  for (const p of vencidas) if (estadoDelPaso(p.plan?.id && { plan: p.plan.id, paso: p.plan.paso }) !== "listo" && !lista.some((x) => x.plan && x.plan === p.plan?.id && x.paso === p.plan.paso)) sumar({ k: `v:${p.id}`, tipo: "vencida", que: p.titulo || "Una propuesta", detalle: "Venció sin tu «sí».", donde: p.sesion || "Propuesta", propuesta: p });
   return lista.sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo));
 }

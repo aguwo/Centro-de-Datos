@@ -251,12 +251,15 @@ function botonesDeToca(j, x) {
   const marcar = { texto: "Ya está listo", k: "hecho", principal: !x.comandos.length, unaVez: true, hacer: () => marcarPaso(x.plan, x.paso, j.planes.find((p) => p.id === x.plan).pasos[x.paso - 1]) };
   const pedir = (tipo) => manda(t.boton, enviar && (() => enviar(`Para el paso ${x.paso} del plan «${x.nombre}», ${t.pedido}.`)), tipo);
   const retry = (id, renueva, pidiendo) => manda(pidiendo ? "Reintentando…" : textoReintentar(renueva), reintentar && (() => reintentar(id)), { apagado: j.ocupado || pidiendo || renueva > Date.now() || !reintentar });
+  // Un reinicio se le puede pedir a Martita: su código decide si pide tu «sí» (comandos.mjs). El comando es el de la tabla.
+  const reinicios = x.comandos.filter((c) => c.startsWith("sudo systemctl restart ")).map((c) => c.slice(5));
+  const pide = reinicios.length === 1 ? [manda("Pedírselo a Martita", enviar && (() => enviar(`Corre en el servidor: ${reinicios[0]}`)), { k: "pedirlo" })] : [];
   switch (x.tipo) {
     case "si": return e && !e.voz && enviar ? [tarjeta, { texto: "No", k: "no", unaVez: true, hacer: () => { enviar("No", e.id); alChatDeMartita(); } }] : [tarjeta];
     case "unir": return [manda("Unir", unir && (() => unir(x.pr ?? t.pr)))];
     case "comenzar": return [manda(x.que.startsWith("Seguir") ? "Seguir" : "Comenzar", comenzar && (() => comenzar(j.planes.find((p) => p.id === x.plan), x.paso)))];
     case "pedir": return [t.marcar ? marcar : pedir()];
-    case "mano": return t ? [t.marcar ? marcar : manda("Ya está listo", enviar && (() => enviar(`Para el paso ${x.paso} del plan «${x.nombre}», ${t.pedido}.`)), { principal: !x.comandos.length })] : [{ ...quitar("Ya está listo"), principal: !x.comandos.length }];
+    case "mano": return [...pide, ...(t ? [t.marcar ? marcar : manda("Ya está listo", enviar && (() => enviar(`Para el paso ${x.paso} del plan «${x.nombre}», ${t.pedido}.`)), { principal: !x.comandos.length })] : [{ ...quitar("Ya está listo"), principal: !x.comandos.length }])];
     case "vencida": return [manda("Proponer de nuevo", enviar && (() => enviar(`Propón de nuevo el encargo «${x.que}»: venció sin mi «sí».`, null, { reproponer: x.propuesta.id }))), quitar()];
     case "retomar": return [...(x.puede ? [manda(j.pidiendo.has(e.id) ? "Comprobando…" : "Comprobar y retomar", enviar && (() => retomar(enviar, e.id)), { apagado: j.ocupado || j.pidiendo.has(e.id) || !enviar })] : []), quitar()];
     default: { // reintentar: en un paso de un plan viene en t; en una sesión suelta, en el encargo

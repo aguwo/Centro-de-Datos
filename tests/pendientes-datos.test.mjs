@@ -16,7 +16,7 @@ test("el comando sale de una lista cerrada, nunca del texto", () => {
 });
 
 test("la línea «Te toca» de un informe", () => {
-  assert.deepEqual(teTocaDe("Listo.\n**Te toca:** unir el PR #9; reiniciar martita.service."), ["unir el PR #9", "reiniciar martita.service"]);
+  assert.deepEqual(teTocaDe("Listo.\n**Te toca:** unir el PR #9; reiniciar martita.service."), ["reiniciar martita.service"]);
   assert.deepEqual(teTocaDe("Te toca: nada"), []);
   assert.deepEqual(teTocaDe("No te toca: nada de eso"), []);
 });
@@ -58,4 +58,12 @@ test("un paso terminado no vuelve por un fallo viejo, y su «sí» sale una sola
   const lugares = new Map([["f", { plan: "p1", paso: 1 }], ["s", { plan: "p1", paso: 2 }]]);
   const van = pendientesDe({ planes, va, sesiones: sesionesDe(encargos), encargos, lugares, titulo: (s) => s.clave, ahora: AHORA });
   assert.deepEqual(van.map((x) => [x.tipo, x.encargo?.id]), [["si", "s"]]);
+});
+
+test("lo mismo no sale dos veces: el PR del informe, la vencida de un paso que ya tiene botón y el recién mandado", () => {
+  assert.deepEqual(teTocaDe("Te toca: unir el PR #9; reiniciar martita-voz"), ["reiniciar martita-voz"]);
+  const planes = [{ id: "p1", titulo: "Plan 2026-12-01: uno", pasos: ["a"] }], va = [{ pasos: ["falta"], teToca: [], comenzar: { numero: 1 } }];
+  const nuevo = encargo("n", "duda", { duda: { nombre: "Partiendo" } });
+  const van = pendientesDe({ planes, va, sesiones: sesionesDe([nuevo]), encargos: [nuevo], vencidas: [{ id: "v", plan: { id: "p1", paso: 1 } }], titulo: (s) => s.clave, ahora: AHORA });
+  assert.deepEqual(van.map((x) => x.tipo), ["comenzar"]);
 });
