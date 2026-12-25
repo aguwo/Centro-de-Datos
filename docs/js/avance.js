@@ -18,7 +18,7 @@ const DIBUJOS = {
   nota: "M6 3.5h8l4.5 4.5v12.5H6zM14 3.5V8h4.5M9 13h6M9 16.5h4",
   imagen: "M5 5h14a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 5 5zM4 16l5-4.5 4 3.5 2.5-2 4.5 4M15.5 9v.01",
   listo: "m5 12.5 4.5 4.5L19 7.5", curso: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7.5a4.5 4.5 0 0 1 0 9zM14 10v4", toca: "M12 4v10M12 19.2v.1", fallo: "m6 6 12 12M18 6 6 18",
-  falta: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", hacer: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", nose: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18.5v.1", nohace: "M6 12h12",
+  falta: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", hacer: "M12 4.5a7.5 7.5 0 1 1 0 15 7.5 7.5 0 0 1 0-15", nose: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18.5v.1",
   abre: "M8 16 17 7M9.5 7H17v7.5", baja: "m6 9 6 6 6-6",
   busca: "M11 4.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM16 16l4 4", mas: "M12 5v14M5 12h14", lapiz: "M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4",
   chat: "M20 12a7.5 7.5 0 0 1-11 6.6L4 20l1.4-4.5A7.5 7.5 0 1 1 20 12z", plan: "M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01",
@@ -106,32 +106,32 @@ function botonMarcar(o, n, id, clase) {
   boton.onclick = () => { boton.disabled = true; o.marcar(n); };
   return boton;
 }
-// Cuándo se intentó, con qué modelo y qué pasó. Solo cuando hay algo que contar: más de una vez, o una que no pudo.
-function intentos(p) {
-  const van = p.encargos.filter((e) => e.estado !== "espera");
-  if (van.length < 2 && !van.some((e) => e.estado === "fallo" || e.estado === "perdido")) return "";
-  return el("section", {}, el("h5", { textContent: "Intentos" }), el("ul", { className: "avance-intentos" }, ...van.map((e) => {
-    const [tono, nombre] = vistaDe(e);
-    return el("li", { className: `b-${tono}` }, dibujo(tono),
-      el("span", { textContent: e.estado === "fallo" || e.estado === "perdido" ? e.motivo || resumenDeResultado(e.resultado).resumen || nombre : nombre }),
-      el("small", { textContent: [(e.hasta ?? e.desde) && cuando(e.hasta ?? e.desde), e.modelo && mayuscula(e.modelo)].filter(Boolean).join(" · ") }));
-  })));
-}
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
-const PALABRA = { hecho: "Hecho", falta: "Falta", nohace: "No hace falta", nose: "Sin comprobar" };
-const TONO = { hecho: "listo", falta: "falta", nohace: "nohace", nose: "nose" };
+// Paso 341: lo que falta para terminar el paso, una línea por cosa. Lo hecho dice qué quedó (r.nombre); lo que falta, qué hay que
+// hacer. Resalta solo lo que pasa ahora o te toca; lo que no hace falta no sale.
+const POR_HACER = { programado: "Programar el cambio", unido: "Unir a la web", sql: "Aplicar la base de datos", web: "Publicar en la web", ia: "Publicar para tu IA" };
+const PEDIDO = { sql: "aplica el SQL", ia: "publica el conector para mi IA" }; // el de cada cosa que se pide (toca, avance-datos.js)
+const DE_PR = { unido: "Unido", abierto: "Abierto", cerrado: "Cerrado sin unir" };
+function comoVa(p, r) {
+  if (r.estado === "hecho") return ["listo", oculto("Hecho")];
+  if (r.estado === "nose") return ["nose", "Sin comprobar"];
+  if (r.id === "programado" && p.estado === "curso") return ["curso", oculto(ESTADO.curso.nombre)]; // ya lo dicen la cabeza del paso y la sesión
+  if (r.id === "programado" && p.estado === "fallo") return ["fallo", oculto(ESTADO.fallo.nombre)];
+  if ((r.id === "unido" && p.toca?.tipo === "unir") || (PEDIDO[r.id] && p.toca?.pedido === PEDIDO[r.id])
+    || (r.id === "otro" && p.toca?.pedido?.startsWith("márcalo terminado"))) return ["toca", ESTADO.toca.nombre];
+  return ["falta", oculto("Falta")];
+}
+// Paso 346: «Ver qué cambió», salvo que ya esté en la caja de arriba del paso.
 const botonCambios = (o, paso, pr, id) => el("button", { type: "button", id, className: "avance-boton avance-cambios", textContent: "Ver qué cambió",
   ariaLabel: `Ver qué cambió en el PR #${pr}`, onclick: () => o.cambios(paso, pr) });
-function requisito(o, paso, r) {
-  const linea = (...x) => el("div", {}, ...x);
-  if (r.id === "unido" && r.prs.length) {
-    return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: PALABRA[r.estado] }),
-      el("ul", { className: "avance-prs" }, ...r.prs.map((p) => el("li", { className: "entera" },
-        afuera(enlacePr(p.n), { id: `av-pr-${paso}-${p.n}`, className: "avance-todo", textContent: `Ver PR #${p.n}` }),
-        el("small", { textContent: p.estado === "unido" ? "Unido" : p.estado === "abierto" ? "Abierto" : p.estado === "cerrado" ? "Cerrado sin unir" : "Sin comprobar" }),
-        o.cambios && p.estado !== "cerrado" ? botonCambios(o, paso, p.n, `av-ver-${paso}-${p.n}`) : "")))));
-  }
-  return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: PALABRA[r.estado] })));
+function requisito(o, p, r, enCaja) {
+  const [tono, dice] = comoVa(p, r), prs = r.id === "unido" ? r.prs : [];
+  // Con PR, su estado ya lo dice todo: la palabra de la línea queda solo para el lector de pantalla.
+  return el("li", { className: `b-${tono}` }, dibujo(tono), el("span", { textContent: r.estado === "falta" ? POR_HACER[r.id] ?? mayuscula(r.nombre) : mayuscula(r.nombre) }),
+    el("span", { className: "avance-va-asi" }, prs.length && typeof dice === "string" ? oculto(dice) : dice,
+      ...prs.map((x) => el("span", { className: "avance-pr" }, afuera(enlacePr(x.n), { id: `av-pr-${p.numero}-${x.n}`, textContent: `PR #${x.n}` }),
+        r.estado === "hecho" ? "" : el("small", { textContent: DE_PR[x.estado] ?? "Sin comprobar" }),
+        o.cambios && x.estado !== "cerrado" && !(enCaja && x.n === p.toca?.pr) ? botonCambios(o, p.numero, x.n, `av-ver-${p.numero}-${x.n}`) : ""))));
 }
 
 // Lo que dice un paso: su estado con el nombre de siempre. «Listo para seguir» es el que se puede comenzar de un toque.
@@ -157,7 +157,8 @@ function accion(o, t, id, principal) {
   return unaVez(t.boton, () => o.enviar(`Para el paso ${t.paso} del plan «${o.nombre}», ${t.pedido}.`), { id, className: clase, disabled: o.ocupado });
 }
 // Por qué no pudo: lo anotado en el plan o lo que dijo la sesión.
-const queFallo = (p) => { const e = p.encargos.find((x) => x.estado === "fallo" || x.estado === "perdido"); return p.motivo || e?.motivo || resumenDeResultado(e?.resultado).resumen || ""; };
+const noPudo = (e) => e.estado === "fallo" || e.estado === "perdido";
+const queFallo = (p) => { const e = p.encargos.find(noPudo); return p.motivo || e?.motivo || resumenDeResultado(e?.resultado).resumen || ""; };
 
 // La caja de arriba del paso: qué pasó, el PR listo o lo que se espera de ti.
 function motivo(o, p, id, principal) {
@@ -176,19 +177,43 @@ function motivo(o, p, id, principal) {
   return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), botones(accion(o, t, `${id}-toca`, principal)));
 }
 const seccionDe = (titulo, ...x) => el("section", {}, el("h5", { textContent: titulo }), ...x);
-function lineaDeSesion(o, e, n) {
+// razon: por qué no pudo, si no está dicho ya en «Qué pasó».
+function lineaDeSesion(o, e, n, razon) {
   const [tono, nombre] = vistaDe(e), titulo = tituloDeEncargo(e), id = `av-${n}-${e.id}`;
   const abre = o.verSesion ? () => o.verSesion(e) : null;
   return el("li", { className: `avance-linea b-${tono}${abre ? " entera" : ""}` }, dibujo("chat"),
     el("div", {}, abre ? el("button", { type: "button", id, className: "avance-todo", textContent: titulo, onclick: abre }) : el("b", { textContent: titulo }),
-      el("small", { textContent: [e.modelo && mayuscula(e.modelo), (e.hasta ?? e.desde) && cuando(e.hasta ?? e.desde)].filter(Boolean).join(" · ") })),
+      el("small", { textContent: [e.modelo && mayuscula(e.modelo), (e.hasta ?? e.desde) && cuando(e.hasta ?? e.desde)].filter(Boolean).join(" · ") }),
+      razon ? el("small", { textContent: razon }) : ""),
     el("span", { className: `avance-estado t-${tono}`, textContent: nombre }));
 }
-const punto = (tono, texto) => el("p", { className: `avance-chk b-${tono}` }, dibujo(tono), el("span", { textContent: texto }));
+// La última y las que siguen vivas, a la vista; las de antes, plegadas.
+function sesiones(o, p, destacado) {
+  if (o.aMano || !p.encargos.length) return "";
+  const fallo = destacado && (p.estado === "fallo" || p.toca?.tipo === "reintentar") ? p.encargos.find(noPudo) : null;
+  const linea = (e) => {
+    const razon = noPudo(e) ? e.motivo || resumenDeResultado(e.resultado).resumen : "";
+    return lineaDeSesion(o, e, p.numero, e === fallo && razon === queFallo(p) ? "" : razon);
+  };
+  const viva = (e, i) => i === 0 || e.estado === "curso" || e.estado === "espera" || e.estado === "duda", antes = p.encargos.filter((e, i) => !viva(e, i));
+  return seccionDe(p.encargos.length > 1 ? "Sesiones" : "Sesión", el("ul", { className: "avance-lineas" }, ...p.encargos.filter(viva).map(linea)),
+    antes.length ? pliegue(o, `avance/antes ${p.texto}`, "avance-antes", el("summary", { id: `av-antes-${p.numero}` }, antes.length === 1 ? "1 sesión anterior" : `${antes.length} sesiones anteriores`, dibujo("baja")), false,
+      el("ul", { className: "avance-lineas" }, ...antes.map(linea))) : "");
+}
+// Qué falta para terminar. Ya terminado, basta con su PR (y lo que haya quedado sin hacer, si lo cerraste tú). Lo que pide el plan (los hitos) va solo si hay algo que agregar.
+function paraTerminar(o, p, destacado) {
+  // Si no se sabe del PR, tampoco del resto: basta con decirlo una vez.
+  const listo = p.estado === "listo", sinPr = p.requisitos.some((r) => r.id === "unido" && r.estado === "nose");
+  const van = p.requisitos.filter((r) => (listo ? r.id === "unido" || r.estado === "falta" : r.estado !== "nohace" && !(sinPr && r.estado === "nose" && r.id !== "unido")));
+  const nota = listo ? (van.length || p.encargos.length ? "" : "Hecho.") : p.hitos.length ? `Termina con: ${p.hitos.map((h) => h.texto).join("; ")}.`
+    : van.length ? "" : o.aMano ? "Lo marcas tú cuando esté hecho." : "Termina cuando su PR esté unido y publicado.";
+  if (!van.length && !nota) return "";
+  const x = [nota ? el("p", { className: "avance-detalle", textContent: nota }) : "", van.length ? el("ul", { className: "avance-lista" }, ...van.map((r) => requisito(o, p, r, destacado && p.toca?.tipo === "unir"))) : ""];
+  return listo || !van.length ? el("section", {}, ...x) : seccionDe("Para terminar", ...x);
+}
 
 // Lo que hay al abrir un paso: el detalle y lo que consta de él. destacado: sus botones ya van a la vista.
 function dentro(o, p, detalle, destacado, id = `av-d-${p.numero}`) {
-  const termina = p.hitos.length ? p.hitos.map((h) => h.texto).join("; ") : o.aMano ? "lo confirmas tú" : "PR unido y publicado";
   const hacer = [];
   if (!destacado) {
     if (p.marcar && o.marcar) hacer.push(botonMarcar(o, p.numero, `${id}-hecho`, ""));
@@ -198,10 +223,8 @@ function dentro(o, p, detalle, destacado, id = `av-d-${p.numero}`) {
   if (o.aMano && p.estado !== "listo" && o.ayuda) hacer.push(boton("Pedir ayuda a una sesión", () => o.ayuda(p.numero), { id: `${id}-ayuda`, disabled: o.ocupado }));
   return el("div", { className: "avance-dentro" },
     detalle ? el("p", { className: "avance-detalle", textContent: detalle }) : "",
-    o.aMano || !p.encargos.length ? "" : seccionDe("Sesiones de este paso", el("ul", { className: "avance-lineas" }, ...p.encargos.map((e) => lineaDeSesion(o, e, p.numero)))),
-    intentos(p),
-    el("div", {}, punto(p.estado === "listo" ? "listo" : "hacer", `Se da por terminado cuando: ${termina}.`),
-      p.requisitos.length ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(o, p.numero, r))) : ""),
+    paraTerminar(o, p, destacado),
+    sesiones(o, p, destacado),
     botones(...hacer));
 }
 
