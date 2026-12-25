@@ -767,7 +767,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 @media (hover: hover) { .chat-hola .pildora:hover { background: color-mix(in srgb, var(--acento) 16%, transparent); } }
 
 .chat-bajar { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); z-index: 1; padding: 5px 12px; border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 600;
-  background: var(--vidrio-fuerte); box-shadow: var(--borde-luz), var(--sombra); }
+  background: linear-gradient(var(--vidrio-fuerte), var(--vidrio-fuerte)), var(--fondo); box-shadow: var(--borde-luz), var(--sombra); } /* paso 355: sólido, tapa lo de atrás */
 .chat-escribir { flex: none; display: flex; align-items: flex-end; gap: 8px; margin: 0 12px 12px; padding: 6px 6px 6px 14px; border-radius: var(--radio-l);
   border: 1px solid var(--linea); background: color-mix(in srgb, var(--texto) 5%, transparent); transition: border-color var(--rapido), box-shadow var(--rapido); }
 .chat-escribir:focus-within { border-color: color-mix(in srgb, var(--acento) 55%, transparent); box-shadow: var(--anillo); }
@@ -4750,6 +4750,9 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 #martita.gestor .chat-msg.mio .burbuja { background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--texto); }
 #martita.gestor .chat-pie .escuchar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #martita.gestor .chat-pie .repite-hora { display: none; }
+/* Paso 355: la tarjeta no crece con un título largo (se salía del chat); se corta el título, nunca el modelo ni el estado. */
+#martita.gestor .tarjeta:has(> .tarjeta-linea) { grid-template-columns: minmax(0, 1fr); }
+#martita.gestor .tarjeta-linea > :not(b) { flex: none; white-space: nowrap; }
 #martita.gestor .tarjeta-linea { display: flex; align-items: center; gap: var(--espacio-2); width: 100%; min-height: var(--alto-control); padding: 0; border: 0; background: none; color: var(--suave); font-size: var(--letra-s); text-align: left; }
 #martita.gestor .tarjeta-linea b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--texto); }
 #martita.gestor .tarjeta-linea .tarjeta-estado { margin-left: auto; white-space: nowrap; }
