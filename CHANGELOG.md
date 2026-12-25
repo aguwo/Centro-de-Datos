@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 350, desde el 8 de diciembre de 2026.
+Pasos 242 a 351, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.110 · 25 de diciembre de 2026 · Los archivos, como en el boceto
+
+- El bloque «Archivos» de cada carpeta se ve como el boceto aprobado: tarjetas con el color de cada tipo, o una lista como la de Windows, y un botón «Cuadrícula / Lista» para cambiar. Va justo debajo de las notas y tareas.
+- Al elegir un archivo, sus propiedades salen en la columna de la derecha (en el celular, abajo). También en modo oscuro. Sin SQL.
 
 ### v0.13.109 · 25 de diciembre de 2026 · «Trabajando» solo cuando de verdad está corriendo
 
