@@ -27,3 +27,17 @@ export function avisoSinServidor(permiso, intentado = false) {
   if (permiso === "denied") return { texto: "El navegador tiene bloqueado el acceso a tu red local, y sin él no se llega al servidor. Actívalo en el ícono junto a la dirección → Permisos → Acceso a la red local, y recarga.", boton: "Reintentar" };
   return { texto: "No llego al servidor. Revisa que Tailscale esté prendido en este equipo y que el servidor esté encendido.", boton: "Reintentar" };
 }
+// Paso 351: el nombre del tipo, el color de su cuadro y la fecha corta, como en el boceto.
+export function tipoDe(a) {
+  const e = extensionDe(a.nombre), clase = claseDe(a);
+  if (["ppt", "pptx", "odp"].includes(e)) return { nombre: "PowerPoint", color: "ppt" };
+  if (["xls", "xlsx", "ods", "csv"].includes(e)) return { nombre: "Planilla", color: "otro" };
+  if (["zip", "rar", "7z", "gz", "tar"].includes(e)) return { nombre: "Comprimido", color: "otro" };
+  return { pdf: { nombre: "PDF", color: "pdf" }, word: { nombre: "Word", color: "word" }, imagen: { nombre: "Imagen", color: "imagen" },
+    video: { nombre: "Video", color: "imagen" }, audio: { nombre: "Audio", color: "otro" }, otro: { nombre: "Archivo", color: "otro" } }[clase];
+}
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+export function fechaCorta(cuando, hoy = new Date()) {
+  const d = new Date(cuando), corta = `${String(d.getDate()).padStart(2, "0")}-${MESES[d.getMonth()]}`;
+  return d.getFullYear() === hoy.getFullYear() ? corta : `${corta}-${d.getFullYear()}`;
+}

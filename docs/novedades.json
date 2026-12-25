@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.110",
+    "fecha": "2026-12-25",
+    "titulo": "Los archivos, como en el boceto",
+    "texto": "El bloque «Archivos» de cada carpeta tiene tarjetas con el color de cada tipo, o una lista como la de Windows. Al elegir uno, sus propiedades salen en la columna de la derecha.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.109",
     "fecha": "2026-12-25",
     "titulo": "«Trabajando» solo cuando de verdad está corriendo",
