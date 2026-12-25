@@ -58,7 +58,7 @@ export function hilo(colores, menos) {
   // El de siempre también se detiene cuando el bloque no se ve.
   if (rafDeVerdad) self.requestAnimationFrame = (f) => (seVe ? rafDeVerdad(f) : -enPausa.push(f));
 
-  const esperan = new Map(), oyentes = { toque: [], cambio: [] };
+  const esperan = new Map(), oyentes = { toque: [], cambio: [], escribe: [] };
   let n = 0;
   const texto = (e) => String(e?.message ?? e).slice(0, 300);
   self.fallo = (e) => mandar({ t: "error", texto: texto(e) });
@@ -70,7 +70,8 @@ export function hilo(colores, menos) {
       const p = esperan.get(m.id);
       esperan.delete(m.id);
       if (p) m.ok ? p.bien(m.datos) : p.mal(new Error(m.error));
-    } else if (m.t === "toque") for (const f of oyentes.toque) f(m.accion, m.valor);
+    } else if (m.t === "toque") for (const f of oyentes.toque) f(m.accion, m.valor, m.campos);
+    else if (m.t === "escribe") for (const f of oyentes.escribe) f(m.campo, m.valor, m.campos);
     else if (m.t === "cambio") for (const f of oyentes.cambio) f();
     else if (m.t === "lienzo") { vivos.set(m.nombre, { lienzo: new OffscreenCanvas(1, 1), ancho: m.ancho, alto: m.alto, densidad: m.densidad, sucio: true }); programar(); }
     else if (m.t === "mide") { const v = vivos.get(m.nombre); if (v && (v.ancho !== m.ancho || v.alto !== m.alto || v.densidad !== m.densidad)) { Object.assign(v, { ancho: m.ancho, alto: m.alto, densidad: m.densidad, sucio: true }); programar(); } }
@@ -103,8 +104,10 @@ export function hilo(colores, menos) {
     /** Dibuja el bloque. Se manda entero y la caja cambia solo lo distinto: lo demás sigue como estaba, con sus animaciones.
      *  Lo que se toca lleva data-accion (y si quieres data-valor). En una lista, data-clave dice cuál es cuál. */
     dibujar: (html, css = "") => mandar({ t: "dibuja", html: String(html), css: String(css) }),
-    /** f(accion, valor) cuando se toca algo con data-accion. */
+    /** f(accion, valor, campos) cuando se toca algo con data-accion. campos: { nombre: valor } de los que llevan data-campo. */
     alTocar: (f) => { oyentes.toque.push(f); },
+    /** f(campo, valor, campos) mientras la persona escribe o elige en un campo con data-campo. */
+    alEscribir: (f) => { oyentes.escribe.push(f); },
     /** f() cuando cambiaron los datos que el bloque puede leer. */
     alCambiar: (f) => { oyentes.cambio.push(f); },
     /** Dibujo libre en el <canvas data-lienzo="nombre"> del dibujo. pintar(x, ancho, alto, segundos): x es el contexto 2D, ya
@@ -131,7 +134,7 @@ export function hilo(colores, menos) {
 /** El dibujante, dentro del iframe. T: los topes (TOPES de caja-reglas.js). */
 export function marco(T) {
   const HTML = new Set(("div span p h1 h2 h3 h4 h5 h6 b strong i em small br hr ul ol li dl dt dd table caption colgroup col thead tbody tfoot tr th td section header footer figure figcaption time code pre button " +
-    "article aside nav main blockquote q cite abbr mark s u del ins sub sup kbd wbr ruby rt rp progress meter img canvas").split(" "));
+    "article aside nav main blockquote q cite abbr mark s u del ins sub sup kbd wbr ruby rt rp progress meter img canvas a label input textarea select option optgroup").split(" "));
   // Sin <use> (anidado se multiplica solo y pega la página), sin <animate> (cambiaría atributos ya revisados y no se puede
   // pausar) y sin <foreignObject> ni <feImage>.
   const SVG = new Set(("svg g path rect circle ellipse line polyline polygon text tspan textPath title desc defs linearGradient radialGradient stop clipPath mask pattern marker image filter " +
@@ -145,11 +148,15 @@ export function marco(T) {
     "marker-start marker-mid marker-end markerwidth markerheight markerunits refx refy orient filter filterunits primitiveunits in in2 result stddeviation type values tablevalues slope intercept amplitude exponent " +
     "k1 k2 k3 k4 operator mode basefrequency numoctaves seed stitchtiles scale xchannelselector ychannelselector radius flood-color flood-opacity lighting-color surfacescale diffuseconstant specularconstant " +
     "specularexponent azimuth elevation z pointsatx pointsaty pointsatz limitingconeangle order kernelmatrix divisor bias edgemode preservealpha targetx targety").split(" "));
-  const LIBRES = /^(aria|data)-[a-z0-9-]+$/, vale = (n) => ATRIBUTOS.has(n) || LIBRES.test(n);
+  // Campos (paso 346): solo estos. Sin «password» ni «file»: un bloque no pide claves ni archivos.
+  const CAMPOS = new Set("text number date time datetime-local month week search email tel url checkbox radio range color".split(" "));
+  const DE_CAMPOS = new Set("type name placeholder maxlength minlength step checked selected rows cols inputmode for multiple".split(" "));
+  const ES_CAMPO = "input,textarea,select", LARGO = 2000; // letras de un campo
+  const LIBRES = /^(aria|data)-[a-z0-9-]+$/, vale = (n) => ATRIBUTOS.has(n) || DE_CAMPOS.has(n) || LIBRES.test(n);
   // Lo que en un filtro de SVG se paga por cada píxel tiene un máximo.
   const MAXIMOS = { numoctaves: 5, stddeviation: 100, radius: 20, order: 5 };
   // En el CSS vale todo menos esto: lo que atrapa el dedo o la ventana, y un reflejo que se duplica en cada nivel.
-  const VEDADO = /^(-webkit-box-reflect|touch-action|-ms-touch-action|overscroll-behavior|(-webkit-)?app-region|-webkit-touch-callout|behavior|-moz-binding|view-transition-)/;
+  const VEDADO = /^(-webkit-text-security|-webkit-box-reflect|touch-action|-ms-touch-action|overscroll-behavior|(-webkit-)?app-region|-webkit-touch-callout|behavior|-moz-binding|view-transition-)/;
   const DE_LA_CAJA = /^(animation|transition|filter|(-webkit-)?(backdrop|mask)|box-shadow|text-shadow|mix-blend|will-change|fill$|stroke$|clip-path|marker)/;
   const REGLAS = new Set(("CSSStyleRule CSSMediaRule CSSNestedDeclarations CSSKeyframesRule CSSSupportsRule CSSContainerRule CSSLayerBlockRule CSSLayerStatementRule CSSPropertyRule CSSStartingStyleRule CSSScopeRule").split(" "));
   const NS = "http://www.w3.org/2000/svg", raiz = document.getElementById("bloque"), html = document.documentElement;
@@ -268,6 +275,7 @@ export function marco(T) {
       if (++cuenta.n > T.elementos) throw new Error("El bloque dibuja demasiados elementos.");
       const svg = x.namespaceURI === NS, tag = x.localName;
       if (!(svg ? SVG : HTML).has(tag)) continue;
+      if (tag === "input" && !CAMPOS.has((x.getAttribute("type") ?? "text").toLowerCase())) continue;
       const y = svg ? document.createElementNS(NS, tag) : document.createElement(tag);
       for (const { name, value } of x.attributes) {
         const n = name.toLowerCase();
@@ -285,6 +293,9 @@ export function marco(T) {
       if (y.hasAttribute("style")) { podar(y.style, true); y.setAttribute("style", y.style.cssText); cuenta.css.push(y.style.cssText); } // sin lo que no se entendió
       for (const n of ["filter", "mask"]) if (y.hasAttribute(n)) cuenta.css.push(n);
       if (tag === "button") y.type = "button";
+      if (!svg && y.matches(ES_CAMPO)) { y.setAttribute("autocomplete", "off"); if (tag !== "select") y.maxLength = y.maxLength < 0 ? LARGO : Math.min(LARGO, y.maxLength); }
+      // Un enlace nunca lleva href aquí adentro (navegar cerraría la caja): la web lo abre afuera, cuando la persona lo toca.
+      if (tag === "a" && !svg) { if (x.hasAttribute("href")) y.dataset.enlace = x.getAttribute("href"); if (y.dataset.enlace) { y.setAttribute("role", "link"); y.tabIndex = 0; } }
       copiar(x, y, cuenta, hondo + 1);
       a.append(y);
     }
@@ -292,7 +303,7 @@ export function marco(T) {
 
   // ---------- Cambiar solo lo distinto ----------
   // Lo que no cambió sigue siendo el mismo elemento: conserva su animación, su foco, lo que se bajó por dentro y su lienzo.
-  const llave = (x) => x?.dataset?.accion && x.dataset.accion + "\n" + (x.dataset.valor ?? "");
+  const llave = (x) => (x?.dataset?.campo ? "campo\n" + x.dataset.campo + (x.type === "radio" ? "\n" + x.value : "") : x?.dataset?.accion && x.dataset.accion + "\n" + (x.dataset.valor ?? ""));
   const clave = (x) => (x.nodeType !== 1 ? null : x.dataset.clave ?? (x.localName === "canvas" ? x.dataset.lienzo : null) ?? (x.id || null) ?? llave(x) ?? null);
   const calza = (a, b) => a.nodeType === b.nodeType && (a.nodeType !== 1 || (a.localName === b.localName && a.namespaceURI === b.namespaceURI));
   const NUESTROS = new Set(["sin-efectos", "sin-relleno", "senalado"]);
@@ -300,6 +311,23 @@ export function marco(T) {
     const medidas = a.localName === "canvas"; // el ancho y el alto de un lienzo los pone la caja según lo que se pinta
     for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !NUESTROS.has(name) && !(medidas && /^(width|height)$/.test(name))) a.removeAttribute(name);
     for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  }
+  // Lo que la persona escribió o marcó se queda al redibujar, salvo que el dibujo diga otra cosa que el dibujo anterior.
+  // (Para vaciar un campo después de enviarlo, el bloque le cambia el data-clave: es un campo nuevo.)
+  function escrito(x) {
+    if (x.localName === "input") {
+      const v = x.getAttribute("value"), c = x.hasAttribute("checked");
+      return () => { if (x.getAttribute("value") !== v) x.value = x.getAttribute("value") ?? ""; if (x.hasAttribute("checked") !== c) x.checked = !c; };
+    }
+    if (x.localName === "textarea") { const v = x.defaultValue; return () => { if (x.defaultValue !== v) x.value = x.defaultValue; }; }
+    if (x.localName === "select") {
+      const marcadas = () => [...x.options].filter((o) => o.defaultSelected).map((o) => o.value);
+      const antes = String(marcadas()), elegidas = [...x.selectedOptions].map((o) => o.value);
+      return () => {
+        const ahora = marcadas(), quiere = String(ahora) === antes ? elegidas : ahora;
+        if (quiere.some((v) => [...x.options].some((o) => o.value === v))) for (const o of x.options) o.selected = quiere.includes(o.value);
+      };
+    }
   }
   function igualar(a, b) {
     const nuevos = [...b.childNodes], quedan = new Set(nuevos.map(clave).filter(Boolean)), porClave = new Map();
@@ -324,7 +352,7 @@ export function marco(T) {
       while (aqui && aqui !== x && !(clave(aqui) && quedan.has(clave(aqui)))) { const y = aqui.nextSibling; aqui.remove(); aqui = y; }
       if (aqui === x) aqui = x.nextSibling;
       else if (a.moveBefore) a.moveBefore(x, aqui); else a.insertBefore(x, aqui);
-      if (x.nodeType === 3) { if (x.data !== n.data) x.data = n.data; } else { igualarAtributos(x, n); igualar(x, n); }
+      if (x.nodeType === 3) { if (x.data !== n.data) x.data = n.data; } else { const despues = escrito(x); igualarAtributos(x, n); igualar(x, n); despues?.(); }
     }
     while (aqui) { const y = aqui.nextSibling; aqui.remove(); aqui = y; }
   }
@@ -443,7 +471,7 @@ export function marco(T) {
       limitarEfectos(todoElCss);
       conEfectos = EFECTOS.test(todoElCss);
     } catch (e) { return cerrar(e.message); }
-    if (foco && document.activeElement !== activo) [...raiz.querySelectorAll("[data-accion]")].find((x) => llave(x) === foco)?.focus({ preventScroll: true });
+    if (foco && document.activeElement !== activo) [...raiz.querySelectorAll("[data-accion], [data-campo]")].find((x) => llave(x) === foco)?.focus({ preventScroll: true });
     medir(); // obliga a acomodar la página: así el costo cuenta también el CSS
     atenderLienzos();
     if (conEfectos || lienzos.size) mirarFluidez();
@@ -526,6 +554,7 @@ export function marco(T) {
   }
   const corto = (t, n) => String(t ?? "").replace(/\s+/g, " ").trim().slice(0, n);
   const nombreDe = (x) => x.localName + (x.getAttribute("class") ? "." + x.getAttribute("class").trim().split(/\s+/).join(".") : "");
+  raiz.addEventListener("mousedown", (e) => { if (senalando) e.preventDefault(); }, true); // señalando, un campo no toma el foco
   raiz.addEventListener("click", (e) => {
     if (!senalando) return;
     e.preventDefault(); e.stopImmediatePropagation();
@@ -568,7 +597,7 @@ export function marco(T) {
   const soltar = () => { clearTimeout(dedo?.reloj); dedo = null; };
   document.addEventListener("pointerdown", (e) => {
     soltar(); tragar = 0;
-    if (e.pointerType === "touch" && e.isPrimary) dedo = { x: e.clientX, y: e.clientY, reloj: setTimeout(() => { dedo = null; tragar = Date.now() + 10000; menu(e); }, 550) };
+    if (e.pointerType === "touch" && e.isPrimary && !e.target.closest?.(ES_CAMPO)) dedo = { x: e.clientX, y: e.clientY, reloj: setTimeout(() => { dedo = null; tragar = Date.now() + 10000; menu(e); }, 550) };
   }, true);
   document.addEventListener("pointermove", (e) => { if (dedo && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > 10) soltar(); }, true);
   for (const t of ["pointerup", "pointercancel", "scroll"]) document.addEventListener(t, soltar, true);
@@ -579,12 +608,42 @@ export function marco(T) {
     const conDedo = !!dedo;
     soltar();
     if (Date.now() < tragar) return e.preventDefault();
-    if (!puerto || !e.isTrusted || (!conDedo && String(getSelection()))) return;
+    if (!puerto || !e.isTrusted || e.target.closest?.(ES_CAMPO) || (!conDedo && String(getSelection()))) return;
     e.preventDefault();
     menu(e);
   });
+  // Lo que hay en los campos con data-campo, por nombre.
+  function campos() {
+    const todo = {};
+    for (const x of [...raiz.querySelectorAll("input[data-campo],textarea[data-campo],select[data-campo]")].slice(0, 50)) {
+      const k = x.dataset.campo.slice(0, 40);
+      if (x.type === "radio") { if (x.checked) todo[k] = x.value.slice(0, LARGO); else todo[k] ??= null; }
+      else todo[k] = x.type === "checkbox" ? x.checked : x.value.slice(0, LARGO);
+    }
+    return todo;
+  }
+  let sinEnviar = false;
+  const hayEscrito = (hay) => { if (hay !== sinEnviar) puerto.postMessage({ t: "escrito", hay: (sinEnviar = hay) }); };
+  const tocar = (x) => { if (!cerrado && !x.disabled) { hayEscrito(false); w.postMessage({ t: "toque", accion: x.dataset.accion, valor: x.dataset.valor ?? null, campos: campos() }); } };
+  const deTexto = (x) => x.matches("textarea,select,input:not([type=checkbox],[type=radio])");
+  raiz.addEventListener("input", (e) => {
+    const x = e.target;
+    if (cerrado || !x.matches(ES_CAMPO)) return;
+    if (deTexto(x)) hayEscrito(true);
+    if (x.dataset.campo) w.postMessage({ t: "escribe", campo: x.dataset.campo.slice(0, 40), valor: x.type === "checkbox" ? x.checked : x.value.slice(0, LARGO), campos: campos() });
+  });
+  raiz.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing || senalando) return;
+    if (e.target.matches("a[data-enlace]")) { e.preventDefault(); e.target.click(); }
+    else if (e.target.matches("input[data-accion]") && deTexto(e.target)) { e.preventDefault(); tocar(e.target); }
+  });
   raiz.addEventListener("click", (e) => {
+    const enlace = e.target.closest("[data-enlace]");
+    // isTrusted: un toque de verdad. El código del bloque corre en el hilo y no puede fabricar uno.
+    if (enlace) { e.preventDefault(); if (e.isTrusted && !cerrado) puerto.postMessage({ t: "enlace", url: enlace.dataset.enlace }); return; }
     const x = e.target.closest("[data-accion]");
-    if (x && !cerrado && !x.disabled) w.postMessage({ t: "toque", accion: x.dataset.accion, valor: x.dataset.valor ?? null });
+    // Un campo de texto se toca para escribir (envía con Enter); y el toque de un <label> llega otra vez desde su casilla.
+    if (!x || (x.matches(ES_CAMPO) && deTexto(x)) || (e.target.closest("label")?.control && !e.target.matches(ES_CAMPO))) return;
+    tocar(x);
   });
 }

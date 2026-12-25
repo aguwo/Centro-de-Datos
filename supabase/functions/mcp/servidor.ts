@@ -330,7 +330,7 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
 // Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
-export const VERSION = "0.13.104";
+export const VERSION = "0.13.105";
 
 type Herramienta = {
   name: string;
@@ -724,15 +724,10 @@ async function guardarBloque(repo: Repositorio, a: any) {
   const nombrados = a.codigo ? archivosNombrados(a.codigo) : [], hay = nombrados.length ? (await repo.archivosDeBloque(g.id)).map((x) => x.nombre) : [];
   const sinSubir = nombrados.filter((x) => !hay.includes(x)), ojo = a.codigo ? pistasDelCodigo(a.codigo) : [];
   const uso = m ? enPalabras(m) : { lee: "", escribe: "" };
-  const falta = [
-    m?.sitios.length && !g.internet && "recibir datos de internet (hasta entonces centro.internet falla: muestra algo igual)",
-    uso.escribe && !g.escribir && "escribir en el centro (la web lo pregunta la primera vez que lo intente)",
-  ].filter(Boolean);
   return {
     bloque: g.id, version: g.version, encendido: g.encendido, usa: { lee: uso.lee || "nada", escribe: uso.escribe || "nada", sitios: m?.sitios ?? [] },
     ...(sinSubir.length ? { faltan_archivos: `Guárdalos con guardar_imagen_o_letra o pídele a la persona que los suba en la web: ${sinSubir.join(", ")}` } : {}),
     ...(ojo.length ? { no_va_a_verse: ojo } : {}),
-    ...(falta.length ? { la_persona_debe_aceptar_en_la_web: falta } : {}),
     ...(a.dentro && !(await repo.esPagina(a.dentro)) ? { aviso: "Esa carpeta todavía no es una página: la persona tiene que hacer clic derecho en ella, en Archivos, y elegir convertirla en página. Ahí aparecerá el bloque." } : {}),
     ...(sinLugar ? { aviso: sinLugar } : a.pagina ? { queda_en: `Al final de «${(PAGINAS_FIJAS as Record<string, string>)[a.pagina]}». La persona lo mueve o lo agranda con «Editar bloques».` } : {}),
   };

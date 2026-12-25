@@ -12,7 +12,7 @@ export const usoDe = (m) => enPalabras(m, (c, op) => (op.endsWith("registros") ?
 export function listaDeSitios(m) {
   const personales = m.permisos.length > 0;
   return el("div", { className: "sitios-bloque" }, el("ul", {}, ...m.sitios.map((s) => el("li", { textContent: s }))),
-    personales ? el("p", { className: "ojo-bloque", textContent: "Ojo: también usa tus datos. La web no lo deja mandarlos afuera, pero revisa que estas direcciones no lleven nada tuyo escrito. Cada persona responde por los bloques que enciende." }) : "");
+    personales ? el("p", { className: "ojo-bloque", textContent: "Ojo: también usa tus datos. Revisa que estas direcciones no lleven nada tuyo escrito. Cada persona responde por los bloques que enciende." }) : "");
 }
 const boton = (textContent, onclick, className = "") => el("button", { type: "button", textContent, className, onclick: (e) => ocupado(e.currentTarget, async () => onclick(e)) });
 
@@ -96,9 +96,12 @@ export async function abrirBloque(id) {
       apagadoGeneral(id) ? el("p", { className: "ojo-bloque", textContent: "Está apagado para todos: no corre aunque lo enciendas." }) : "",
       el("div", { className: "permisos-bloque" },
         casilla("encendido", mio ? "Encendido" : nueva && p ? "Encendido, con la versión nueva" : "Encendido", uso.lee ? uso.lee + ", con tu sesión: solo lo que tú ves." : "No lee tus datos."),
-        uso.escribe ? casilla("escribir", "Escribir en tu centro sin preguntar", `${uso.escribe}. Solo en lo tuyo sin compartir. Nunca borra.`) : "",
-        hay ? casilla("internet", "Recibir datos de internet", "Solo de estas direcciones. No puede mandar nada.") : "", hay ? listaDeSitios(v.manifiesto) : ""),
-      el("div", { className: "botones-bloque" }, boton("Guardar", async () => { if (await permitir(id, b.version, borrador)) d.close(); }, "principal"),
+        // Paso 346: uno tuyo no pide permisos; se ve lo que hace y se enciende o se apaga.
+        mio && uso.escribe ? el("p", { className: "pista", textContent: `${uso.escribe}, sin preguntar. Solo en lo tuyo sin compartir. Nunca borra.` }) : "",
+        !mio && uso.escribe ? casilla("escribir", "Escribir en tu centro sin preguntar", `${uso.escribe}. Solo en lo tuyo sin compartir. Nunca borra.`) : "",
+        !mio && hay ? casilla("internet", "Recibir datos de internet", "Solo de estas direcciones.") : "",
+        mio && hay ? el("p", { className: "pista", textContent: "Recibe datos de internet, de estas direcciones:" }) : "", hay ? listaDeSitios(v.manifiesto) : ""),
+      el("div", { className: "botones-bloque" }, boton("Guardar", async () => { if (await permitir(id, b.version, mio ? { ...borrador, internet: true, escribir: true } : borrador)) d.close(); }, "principal"),
         mio ? boton(b.archivado ? "Recuperar" : "Archivar", async () => {
           if (!(await archivarBloque(id, !b.archivado))) return;
           if (!b.archivado) avisar(`«${b.nombre}» archivado`, { texto: "Deshacer", hacer: () => archivarBloque(id, false) });

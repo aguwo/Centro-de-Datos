@@ -777,7 +777,7 @@ test("guardar_imagen_o_letra revisa antes de guardar, y crear_bloque dice qué f
   assert.equal(r.no_va_a_verse.length, 2);
   puestos.length = guardados.length = 0; // los comparten las pruebas de abajo
 });
-test("crear_bloque: revisa el manifiesto, no da permisos y dice qué falta aceptar", async () => {
+test("crear_bloque: revisa el manifiesto, no da permisos y no manda a aceptar nada", async () => {
   const repo = repoFalso();
   const crear = async (mas: Record<string, unknown>) => (await llamar(repo, { jsonrpc: "2.0", id: 1, method: "tools/call",
     params: { name: "crear_bloque", arguments: { nombre: "Dólar", codigo: "centro.dibujar('x')", dentro: "pag", ...mas } } })).json.result;
@@ -785,7 +785,7 @@ test("crear_bloque: revisa el manifiesto, no da permisos y dice qué falta acept
   repo.idsConRuta = async (r) => [{ id: r, ruta: r }];
   const bien = (await crear({ permisos: ["leer:nodos:tarea", "crear:nodos:tarea"], sitios: ["https://a.example.com/dolar"], internet: true, escribir: true })).structuredContent.resultado;
   assert.equal(bien.encendido, true);
-  assert.equal(bien.la_persona_debe_aceptar_en_la_web.length, 2);
+  assert.equal(bien.la_persona_debe_aceptar_en_la_web, undefined); // paso 346: el bloque es suyo, no pide permisos
   assert.deepEqual(Object.keys(guardados.at(-1)).sort(), ["bloque", "codigo", "manifiesto", "nombre", "pagina", "para_que"], "nada más llega a la base");
   assert.match((await crear({ dentro: "otra" })).structuredContent.resultado.aviso, /no es una página/);
   const antes = guardados.length;
