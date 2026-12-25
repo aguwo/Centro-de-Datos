@@ -251,6 +251,9 @@ export function carpetaAbierta(v, ctx) {
   });
   cuerpo.addEventListener("dragend", () => marcarLinea(null));
   soltable(v);
+  // Paso 351: con archivos, el cuerpo mide lo justo; lo vacío de la ventana sigue respondiendo como si fuera suyo.
+  v.addEventListener("click", (e) => { if (e.target === v) cuerpo.onclick(e); });
+  v.addEventListener("contextmenu", (e) => { if (e.target === v) cuerpo.oncontextmenu(e); });
   cuerpo.ondblclick = (e) => { const item = itemDe(e); if (item && !botonPropio(e, item)) abrir(ctx, datos.nodo.get(item.dataset.id)); };
   cuerpo.oncontextmenu = (e) => {
     const item = itemDe(e);

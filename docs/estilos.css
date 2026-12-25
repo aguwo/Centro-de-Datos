@@ -39,7 +39,7 @@
   /* Esquinas: todas salen de --radio (Ajustes → Esquinas), así "Rectas" endereza toda la web. Con 16 px: 3, 6, 10, 12, 16, 22. */
   --radio-2xs: calc(var(--radio) * .1875); --radio-xs: calc(var(--radio) * .375); --radio-s: calc(var(--radio) * .625);
   --radio-m: calc(var(--radio) * .75); --radio-l: calc(var(--radio) * 1.375); --pildora: 999px;
-  /* Paso 349: los colores y letras del boceto de los archivos. */
+  /* Paso 351: los colores y letras del boceto de los archivos. */
   --arch-texto: #1d2b22; --arch-texto-2: #3b4d41; --arch-suave: #56685c; --arch-rotulo: #4a5d51; --arch-fondo: #f8faf8; --arch-tarjeta: #fff; --arch-pie: #fbfcfb; --arch-linea: #dfe7e1; --arch-linea-suave: #eef2ef; --arch-linea-fila: #f1f4f2; --arch-borde-fuerte: #d5e0d8; --arch-raya: #cdd9d0; --arch-riel: #e9efea; --arch-verde: #2f7a4c; --arch-verde-hondo: #1f5734; --arch-anillo: #cfe5d6; --arch-elegida: #eef6f0; --arch-pdf: #fde2df; --arch-pdf-texto: #9b1c10; --arch-word: #dde8fb; --arch-word-texto: #1847a1; --arch-ppt: #fde7d3; --arch-ppt-texto: #8a3b00; --arch-imagen: #ece2fb; --arch-imagen-texto: #5a2a9e; --arch-otro: #e7ebe8; --arch-otro-texto: #34433a;
   --arch-sans: "Source Sans 3", system-ui, sans-serif; --arch-titulos: Lexend, sans-serif; --arch-radio-6: 6px; --arch-radio-8: 8px; --arch-radio-10: 10px; --arch-radio-12: 12px; --arch-radio-16: 16px;
   /* Negro y blanco con transparencia, para velos y bordes sobre la foto. */
@@ -3802,12 +3802,15 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
   .reportar *, .reportar *::before, .reportar *::after, .rep-hero * { animation: none !important; transition: none !important; }
 }
 
-/* Pasos 345 y 349: los archivos de una carpeta (archivos-carpeta.js), iguales al boceto «Archivos dentro del árbol»:
+/* Pasos 345 y 351: los archivos de una carpeta (archivos-carpeta.js), iguales al boceto «Archivos dentro del árbol»:
    sus colores y letras son las variables --arch-* (en oscuro, sus pares), no las del resto de la web. */
 .bloque-archivos, .ficha-archivo { font-family: var(--arch-sans); letter-spacing: normal; color: var(--arch-texto); }
 .bloque-archivos { display: flex; flex-direction: column; gap: 18px; padding: var(--espacio-4) var(--espacio-5); border-radius: var(--arch-radio-12); background: var(--arch-fondo); border: 1px solid var(--arch-borde-fuerte); outline: none; }
 .bloque-archivos[hidden], .ficha-archivo[hidden] { display: none; }
 .w-carpeta .bloque-archivos { flex: none; max-height: 58%; overflow-y: auto; }
+/* Va justo debajo de las notas y tareas, no al fondo. */
+.w-carpeta .cuerpo-carpeta:has(~ .bloque-archivos:not([hidden])) { flex: 0 1 auto; }
+.w-carpeta .bloque-archivos ~ .estado-carpeta { margin-top: auto; }
 .soltando .bloque-archivos { border-color: var(--arch-verde); box-shadow: 0 0 0 2px var(--arch-anillo); }
 .bloque-archivos > * { flex: none; }
 .bloque-archivos > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -3871,6 +3874,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .ficha-archivo .acciones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); margin-top: var(--espacio-4); }
 .ficha-archivo .acciones button { flex: 1; height: var(--alto-control); border-radius: var(--arch-radio-10); border: 1px solid var(--arch-borde-fuerte); background: var(--arch-tarjeta); font: var(--letra-m) var(--arch-sans); color: var(--arch-texto); box-shadow: none; }
 .ficha-archivo .acciones button.principal { border: 0; background: var(--arch-verde); color: var(--blanco); font-weight: 600; }
+@media (pointer: fine) { .ficha-archivo .acciones:not(.otras) { --alto-control: 40px; } }
 .ficha-archivo .acciones.otras { margin-top: var(--espacio-2); }
 .ficha-archivo .acciones.otras button { border-color: transparent; font-size: var(--letra-s); color: var(--arch-suave); }
 .ficha-archivo .acciones.otras button.peligro { color: var(--alerta); }

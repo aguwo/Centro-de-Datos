@@ -27,7 +27,7 @@ export function avisoSinServidor(permiso, intentado = false) {
   if (permiso === "denied") return { texto: "El navegador tiene bloqueado el acceso a tu red local, y sin él no se llega al servidor. Actívalo en el ícono junto a la dirección → Permisos → Acceso a la red local, y recarga.", boton: "Reintentar" };
   return { texto: "No llego al servidor. Revisa que Tailscale esté prendido en este equipo y que el servidor esté encendido.", boton: "Reintentar" };
 }
-// Paso 349: el nombre del tipo, el color de su cuadro y la fecha corta, como en el boceto.
+// Paso 351: el nombre del tipo, el color de su cuadro y la fecha corta, como en el boceto.
 export function tipoDe(a) {
   const e = extensionDe(a.nombre), clase = claseDe(a);
   if (["ppt", "pptx", "odp"].includes(e)) return { nombre: "PowerPoint", color: "ppt" };
