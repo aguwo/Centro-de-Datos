@@ -62,3 +62,23 @@ async function archivo(r) {
   if (res.ok && (!version || res.headers.get("last-modified") === version)) await caja.put(r, res.clone());
   return res;
 }
+
+// Paso 7 del gestor: los avisos al celular (los manda estado-servidor/avisos.mjs, cifrados para este aparato).
+self.addEventListener("push", (e) => {
+  let m = {};
+  try { m = e.data.json(); } catch { /* sin datos */ }
+  e.waitUntil(self.registration.showNotification(m.titulo || "Martita", {
+    body: m.texto || "", tag: m.sesion || "martita", renotify: true, data: { sesion: m.sesion || "" },
+  }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const sesion = e.notification.data?.sesion;
+  e.waitUntil((async () => {
+    const abiertas = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const web = abiertas.find((c) => c.url.startsWith(self.registration.scope) && !c.url.includes("/oauth/"));
+    if (!web) return self.clients.openWindow(self.registration.scope + (sesion ? `?sesion=${encodeURIComponent(sesion)}` : ""));
+    await web.focus();
+    if (sesion) web.postMessage({ tipo: "abrir-sesion", sesion });
+  })());
+});
