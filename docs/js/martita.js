@@ -27,13 +27,14 @@ import { ir, cajon, pendientesDeApartados } from "./carcasa.js";
 import { viejas, explicar } from "./frescura.js";
 import { faltaRevisar, abrirRevision } from "./revision.js";
 import { conectarServidor, enLinea } from "./servidor.js";
+import { alCambiarSenal } from "./senal.js";
 import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { conMenciones } from "./adjuntos.js"; // paso 339
 import { recibirEncargos, quitarEncargo, encargosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarLados, pestana, cerrarLado } from "./lados.js"; // paso 289
-import { iniciarGestor, verEnGestor } from "./gestor.js"; // paso 328
+import { iniciarGestor, verEnGestor, verPendientes, cuantosPendientes } from "./gestor.js"; // paso 328
 import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan, volverAMirarPrs } from "./plan.js"; // paso 298
 import { anotarUnido } from "./github.js"; // paso 320
 import { archivosDe } from "./archivos-usados.js";
@@ -47,6 +48,8 @@ import { hoyTexto } from "./fechas.js";
 
 // ---------- Avisos ----------
 const AVISOS = [
+  // Paso 352: lo que te toca en tus planes y sesiones, con sus botones en la lista del gestor.
+  () => { const n = cuantosPendientes(); return n ? [{ icono: "reloj", tono: "aviso", boton: "Ver", hacer: () => { cajon("martita", true); verPendientes(); }, texto: n === 1 ? "1 cosa te espera" : `${n} cosas te esperan` }] : []; },
   // Lo que pide cada apartado: lo mismo que dicen sus insignias en la barra (paso 120).
   () => {
     const de = pendientesDeApartados();
@@ -84,6 +87,8 @@ function mirar(boton = document.querySelector(".dock .martita")) {
   if (abierto()) { dibujarAvisos(); pintarEncargos(); }
 }
 document.addEventListener("datos", () => mirar());
+// Cambió quién sigue vivo (o se dejó de saber): se redibuja todo lo que dice «Trabajando».
+alCambiarSenal(() => { if (!C.conectado) return; if (abierto()) pintarEncargos(); alCambiar(); });
 setInterval(() => { mirar(); if (abierto()) { dibujarMensajes(); pintarPlan(); } }, 60_000);
 
 // ---------- El chat: los datos ----------
@@ -158,6 +163,7 @@ function abrirCanal() {
 function conectar() {
   if (C.conectado) return;
   C.conectado = true;
+  conectarServidor().catch(() => {}); // de ahí llega la prueba de qué encargos siguen vivos (senal.js)
   abrirCanal();
   traer();
   refrescarEncargos();
@@ -212,10 +218,10 @@ function marcarVisto(siempre) {
 // ---------- Escribir ----------
 // propuesta: el id del mensaje que contesta un botón (paso 290): con varios encargos a la vez, el aviso de otro puede haber
 // quedado en medio, y así el «sí» llega a la que tocaste.
-async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir) {
+async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, extra) {
   texto = texto.trim();
   if (!texto) return;
-  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }) } }) };
+  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir || extra) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }), ...extra } }) };
   recibir([{ datos: {}, ...fila, estado: "pendiente", error: null, responde_a: null, creado: new Date().toISOString(), local: true }]);
   bajar(true);
   const { error } = await db.from("martita_mensajes").insert(fila);
@@ -233,7 +239,8 @@ async function reintentar(f) {
     const { error } = await db.from("martita_mensajes").delete().eq("id", f.id);
     if (error) { avisar(`No pude reintentar: ${error.message}`); return traer(); }
   }
-  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar, f.datos?.unir_pedir);
+  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar, f.datos?.unir_pedir,
+    (f.datos?.reproponer || f.datos?.retomar) ? { ...(f.datos.reproponer && { reproponer: f.datos.reproponer }), ...(f.datos.retomar && { retomar: true }) } : undefined);
 }
 
 // ---------- El cajón ----------

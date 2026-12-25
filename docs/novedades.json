@@ -1,9 +1,44 @@
 [
   {
-    "version": "0.13.105",
+    "version": "0.13.114",
     "fecha": "2026-12-25",
     "titulo": "Campos y enlaces en tus bloques",
     "texto": "Los bloques que programe tu IA ya pueden tener casillas para escribir y enlaces. Y los tuyos ya no te piden permisos: solo los enciendes o los apagas.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.113",
+    "fecha": "2026-12-25",
+    "titulo": "Buscar dentro de los archivos",
+    "texto": "El buscador (barra espaciadora) también encuentra tus archivos por su nombre y por lo que dicen adentro: PDF, Word, fotos con texto y escaneos. Al elegir uno, se abre en su página. Martita y las IA que conectes también pueden buscarlos y leerlos.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.112",
+    "fecha": "2026-12-25",
+    "titulo": "Lo que te toca, cada cosa con su botón",
+    "texto": "En Planes y sesiones, todo lo que te espera sale en una lista con botones: unir, reintentar, retomar una sesión sin señal, proponer de nuevo lo que venció y copiar el comando de lo que se hace a mano.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.110",
+    "fecha": "2026-12-25",
+    "titulo": "Los archivos, como en el boceto",
+    "texto": "El bloque «Archivos» de cada carpeta tiene tarjetas con el color de cada tipo, o una lista como la de Windows. Al elegir uno, sus propiedades salen en la columna de la derecha.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.109",
+    "fecha": "2026-12-25",
+    "titulo": "«Trabajando» solo cuando de verdad está corriendo",
+    "texto": "Los encargos a Claude Code muestran «Trabajando» solo si el servidor acaba de confirmar que siguen vivos. Si se cortan, lo dicen y puedes reintentarlos.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.105",
+    "fecha": "2026-12-24",
+    "titulo": "Comentar y ver qué cambió",
+    "texto": "En un paso con un cambio por unir, toca «Ver qué cambió»: el resumen, las fotos de antes y después si las hay, y cada línea para comentarla. En el documento de un plan, cada decisión tiene «Comentar».",
     "importancia": "normal"
   },
   {

@@ -65,7 +65,7 @@ const conSesion = (f) => { try { return f(sessionStorage); } catch { return null
 // alMostrar(b): se dibujó b, lo que entregó fuente(). alCaer(texto, b): el bloque b falló andando. alSenalar(parte): la persona señaló una parte (los dos, para el boceto del paso 324).
 export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {}, alCaer = () => {}, alMostrar = () => {}, alSenalar, confia = () => false }) {
   const estado = el("p", { className: "vacio", role: "status" }), lugar = el("div", { className: "lugar-caja" });
-  // Paso 346: un enlace se abre afuera de la caja. En un bloque tuyo, al tiro; en los demás, primero se ve adónde lleva.
+  // Paso 355: un enlace se abre afuera de la caja. En un bloque tuyo, al tiro; en los demás, primero se ve adónde lleva.
   const salida = el("div", { className: "aviso-bloque", hidden: true });
   const sinSalida = () => { salida.replaceChildren(); salida.hidden = true; };
   const alEnlace = (url) => {
@@ -193,7 +193,7 @@ export function tarjetaProgramada(id, lugar) {
   let carpeta = null, editando = false, clave = "", vieja = "", pregunta = null, dijoNo = false, reloj = null, version = null, mirando = "";
 
   const b = () => bloques.todos.get(id), mio = () => bloques.permisos.get(id);
-  // Paso 346: un bloque tuyo no pide permisos: lo que declaró vale mientras esté encendido. El de otra persona, como antes.
+  // Paso 355: un bloque tuyo no pide permisos: lo que declaró vale mientras esté encendido. El de otra persona, como antes.
   const propioMio = () => !!b() && esMio(b());
   const conInternet = () => propioMio() || !!mio()?.internet;
   const corre = () => !editando && (propio ? deLaWebPuede() : !!b() && !b().archivado && !!mio()?.encendido && !apagadoGeneral(id));

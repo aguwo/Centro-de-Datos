@@ -3,13 +3,16 @@
 // buzón (encargos-datos.js); los trae y avisa martita.js. Aprobar se hace donde siempre: los botones del chat o tu voz.
 import { db, el, $ } from "./base.js";
 import { pestana } from "./lados.js"; // paso 289
+import { sinContestar, GUARDA_PROPUESTA } from "./pendientes-datos.js";
 import { dibujarTarjeta, olvidarTarjetas } from "./tarjetas.js"; // paso 290
 import { tituloDeEncargo, resumenDeEncargo, sesionDeEncargo, modeloDeEncargo, pasoDeTarjeta } from "./tarjetas-datos.js";
-import { encargosDe, tituloDe, cuando, activo, ESTADOS, CLAVES } from "./encargos-datos.js";
+import { encargosDe, tituloDe, cuando, activo, estadoVisto, CLAVES } from "./encargos-datos.js";
 
 const FILAS = 80; // envío + resultado: unos 40 encargos
 const VISIBLES = 10;
 const filas = new Map(); // aparte de las del chat: son más viejas y le correrían su «Ver mensajes anteriores»
+const propuestas = new Map(); // paso 352: las propuestas y sus «no», para las que quedaron sin contestar
+const DE_PROPUESTA = ["encargo", "encargo_voz", "encargo_cancelado", "reproponer_hecho"];
 const tocados = new Map(); // paso 308: los que acabas de tocar en «Reintentar»; los suelta la respuesta de Martita, o diez minutos
 const pidiendo = () => new Set([...tocados].filter(([, desde]) => Date.now() - desde < 10 * 60e3).map(([id]) => id));
 let falla = "", firma = "", vence = null;
@@ -17,6 +20,7 @@ let falla = "", firma = "", vence = null;
 export function recibirEncargos(nuevas) {
   for (const f of nuevas) {
     if (CLAVES.some((k) => f.datos?.[k])) filas.set(f.id, f);
+    if (DE_PROPUESTA.some((k) => f.datos?.[k])) propuestas.set(f.id, f);
     const id = f.autor === "agustin" && f.datos?.reintentar;
     if (id && ["pendiente", "procesando"].includes(f.estado)) tocados.set(id, Date.parse(f.creado));
     else if (id && !(tocados.get(id) > Date.parse(f.creado))) tocados.delete(id); // un toque viejo ya contestado no suelta el nuevo
@@ -25,6 +29,7 @@ export function recibirEncargos(nuevas) {
 export const encargosPidiendo = () => pidiendo(); // paso 309: el avance del plan
 export const encargosVistos = () => encargosDe(filas.values(), null, undefined, pidiendo()); // para las tarjetas del chat
 export const quitarEncargo = (id) => filas.delete(id);
+export const propuestasSinContestar = () => sinContestar([...propuestas.values(), ...filas.values()]); // paso 352
 export async function traerEncargos(vigente) {
   const { data, error } = await db.from("martita_mensajes").select("id, texto, datos, creado")
     .or(CLAVES.map((k) => `datos->>${k}.not.is.null`).join(",")).order("creado", { ascending: false }).limit(FILAS);
@@ -36,9 +41,13 @@ export async function traerEncargos(vigente) {
     .or("and(datos->>encargo_listo.not.is.null,datos->>ok.eq.false),datos->>encargo_fallo.not.is.null,datos->>reintento_de.not.is.null,datos->>reintento_fallo.not.is.null")
     .gte("creado", new Date(Date.now() - 7 * 24 * 3600e3).toISOString()).order("creado", { ascending: false }).limit(200);
   if (vigente() && fallos.data) recibirEncargos(fallos.data);
+  // Paso 352: las propuestas del último día y lo que se les contestó.
+  const pedidas = await db.from("martita_mensajes").select("id, autor, texto, datos, creado").or(DE_PROPUESTA.map((k) => `datos->>${k}.not.is.null`).join(","))
+    .gte("creado", new Date(Date.now() - GUARDA_PROPUESTA).toISOString()).order("creado", { ascending: false }).limit(60);
+  if (vigente() && pedidas.data) recibirEncargos(pedidas.data);
 }
 export function olvidarEncargos() {
-  filas.clear(); tocados.clear(); olvidarTarjetas();
+  filas.clear(); propuestas.clear(); tocados.clear(); olvidarTarjetas();
   clearTimeout(vence);
   falla = firma = "";
   const caja = $("chat-encargos");
@@ -58,7 +67,7 @@ export function dibujarEncargos(ultimo, bloques, reintentar, unidos = new Set(),
   clearTimeout(vence);
   if (lista[0]?.voz) vence = setTimeout(() => dibujarEncargos(ultimo, bloques, reintentar, unidos, unir, ver), lista[0].vence - Date.now() + 50);
   // Se rehace solo si algo cambió (si no, solo los «hace 5 min»): así no se pierde lo que abriste, marcaste o leías.
-  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.texto, e.enlace, e.subs, e.cuantas, e.reintento, e.reintentarId, e.renueva, (e.prs ?? []).filter((n) => !unidos.has(n))])]);
+  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.duda?.dice, e.texto, e.enlace, e.subs, e.cuantas, e.reintento, e.reintentarId, e.renueva, (e.prs ?? []).filter((n) => !unidos.has(n))])]);
   if (ahora === firma) return caja.querySelectorAll("time").forEach((t) => { t.textContent = cuando(t.dateTime); });
   firma = ahora;
   const arriba = caja.scrollTop;
@@ -73,7 +82,7 @@ export function dibujarEncargos(ultimo, bloques, reintentar, unidos = new Set(),
 // Lo que lleva la tarjeta de un encargo (tarjetas.js): la usan esta pestaña y el gestor (gestor.js).
 export function datosDeTarjeta(e, unidos = new Set()) {
   return {
-    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, ...pasoDeTarjeta(e.plan), modelo: modeloDeEncargo(e), ...ESTADOS[e.estado], estado: e.estado, resumen: e.motivo || resumenDeEncargo(e), ...sesionDeEncargo(e), porUnir: (e.prs ?? []).filter((n) => !unidos.has(n)),
+    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, ...pasoDeTarjeta(e.plan), modelo: modeloDeEncargo(e), ...estadoVisto(e), estado: e.estado, resumen: e.duda?.dice || e.motivo || resumenDeEncargo(e), ...sesionDeEncargo(e), porUnir: (e.prs ?? []).filter((n) => !unidos.has(n)),
     detalles: [e.resultado && { nombre: "Resultado", texto: e.resultado, formato: true }, e.texto && { nombre: "Encargo completo", texto: e.texto }].filter(Boolean),
     nota: e.estado !== "espera" ? sesionDeEncargo(e).nota : e.voz ? "Dile «sí» o «no» en voz alta." : "Contéstale en el chat.",
   };

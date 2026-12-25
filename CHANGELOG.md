@@ -10,14 +10,41 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 346, desde el 8 de diciembre de 2026.
+Pasos 242 a 355, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
-### v0.13.105 · 2026-12-25 · Campos y enlaces en tus bloques
+### v0.13.114 · 25 de diciembre de 2026 · Campos y enlaces en tus bloques
 
 - Los bloques que programe tu IA ya pueden tener casillas para escribir y enlaces. Y los tuyos ya no te piden permisos: solo los enciendes o los apagas.
-- En un bloque que te compartieron, antes de abrir un enlace se ve adónde lleva, y sigue pidiendo permiso como antes.
+- En un bloque que te compartieron, antes de abrir un enlace se ve adónde lleva, y sigue pidiendo permiso como antes. Sin SQL.
+
+### v0.13.113 · 25 de diciembre de 2026 · Buscar dentro de los archivos
+
+- El buscador (barra espaciadora) también encuentra tus archivos, por su nombre y por lo que dicen adentro: PDF, Word, textos, fotos con texto y PDF escaneados. Dice en qué carpeta y página está, y al elegirlo se abre ahí. Solo en equipos que llegan al servidor (Tailscale).
+- Dos herramientas nuevas para Martita y las IA conectadas: `buscar_archivos` y `leer_archivo`, que trae solo las páginas que se piden. `ver_nodo` dice qué archivos tiene una carpeta.
+- Lo que dicen los archivos se queda en el servidor de la casa; en Supabase va solo la ficha (nombre, carpeta, tipo, tamaño y fecha). Con el servidor apagado, las IA buscan solo por nombre, y lo dicen.
+- SQL 0056, antes o después de unir. Para que las IA lean por dentro falta abrir la entrada del servidor (Tailscale Funnel).
+
+### v0.13.112 · 25 de diciembre de 2026 · Lo que te toca, cada cosa con su botón
+
+- «Te toca», en Planes y sesiones: unir, reintentar, comenzar, marcar hecho o copiar el comando de lo que se hace a mano. Ningún botón salta tu «sí».
+- Las sesiones «Sin señal» se pueden comprobar y retomar (el servidor no duplica una que sigue viva), y las propuestas que vencieron, pedir de nuevo. Sin SQL.
+
+### v0.13.110 · 25 de diciembre de 2026 · Los archivos, como en el boceto
+
+- El bloque «Archivos» de cada carpeta se ve como el boceto aprobado: tarjetas con el color de cada tipo, o una lista como la de Windows, y un botón «Cuadrícula / Lista» para cambiar. Va justo debajo de las notas y tareas.
+- Al elegir un archivo, sus propiedades salen en la columna de la derecha (en el celular, abajo). También en modo oscuro. Sin SQL.
+
+### v0.13.109 · 25 de diciembre de 2026 · «Trabajando» solo cuando de verdad está corriendo
+
+- Un encargo de Claude Code dice «Trabajando» solo si el servidor confirmó hace segundos que su proceso está vivo. Si calla: «Sin señal, último dato a las HH:MM».
+- Uno que se corta queda como «Cortado», se puede reintentar y no cuenta como en curso. Nada se relanza solo. Sin SQL.
+
+### v0.13.105 · 24 de diciembre de 2026 · Comentar y ver qué cambió
+
+- «Ver qué cambió» en un paso con PR: qué cambia, las pruebas, las fotos de antes y después y las líneas; tocar una línea la comenta en el cuadro de su sesión.
+- En el documento de un plan, «Comentar» en cada decisión. Sin SQL.
 
 ### v0.13.104 · 24 de diciembre de 2026 · Archivos en cada carpeta
 

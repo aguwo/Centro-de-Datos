@@ -7,6 +7,7 @@ import { enPalabras, LIMITES, revisarManifiesto } from "./manifiesto.js";
 import { PAGINAS_FIJAS } from "./paginas-fijas.js";
 import { GUIA_DE_BLOQUES, archivosNombrados, pistasDelCodigo } from "./guia-bloques.ts";
 import { NOMBRE_ARCHIVO, TOPES_ARCHIVO, revisarArchivo } from "./archivos-bloque.js";
+import { fichaCorta, herramientasDeArchivos, type PedirArchivos } from "./archivos.ts";
 import { diaDe, hoy, ocurreEl, sumarDias, ZONA } from "./dias.ts";
 
 export type Nodo = {
@@ -191,7 +192,14 @@ export type Bloque = {
 export type Manifiesto = { permisos: string[]; sitios: string[] };
 export type GuardarBloque = { bloque?: string; nombre?: string; para_que?: string; codigo?: string; manifiesto?: Manifiesto; pagina?: string };
 
+/** Paso 354 (SQL 0056): lo que Supabase sabe de un archivo del centro. Lo que dice adentro, solo en el servidor. */
+export type FichaArchivo = { id: string; nodo_id: string; nombre: string; tipo: string; tamano: number; subido: string };
+
 export interface Repositorio {
+  /** Paso 354: le pregunta al servidor de los archivos (archivos.ts). SinServidor si no contesta. */
+  pedirArchivos: PedirArchivos;
+  /** Las de esas carpetas, o todas, lo último primero. Vacío si la base todavía no tiene la tabla. */
+  fichasDeArchivos(nodos?: string[]): Promise<FichaArchivo[]>;
   /** Paso 306 (SQL 0051): los bloques programados. Aquí el código es solo texto: nunca se ejecuta en el servidor. */
   bloques(): Promise<Bloque[]>;
   versionDeBloque(id: string, version: number): Promise<{ codigo: string; manifiesto: Manifiesto } | null>;
@@ -330,9 +338,9 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
 // Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
-export const VERSION = "0.13.105";
+export const VERSION = "0.13.114";
 
-type Herramienta = {
+export type Herramienta = {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
@@ -866,16 +874,17 @@ export const HERRAMIENTAS: Herramienta[] = [
       "grafo (hasta 3 saltos). Adentro y vecinos vienen sin contenido, solo id, título, tipo y estado: para leer uno, " +
       "ver_nodo con su id. Para ver más niveles hacia adentro, ver_arbol con 'desde'. " +
       "El nodo trae creado, ultima_edicion (cuándo, quién, cuántas veces), abierto (la vez anterior), largo_contenido y " +
-      "conexiones; lo que cambió, con ver_historial.",
+      "conexiones; lo que cambió, con ver_historial. Si tiene archivos (PDF, Word, imágenes) salen en archivos: se leen con leer_archivo.",
     inputSchema: {
       type: "object",
       properties: { id: texto, profundidad: { type: "integer", minimum: 1, maximum: 3, default: 1 } },
       required: ["id"],
     },
     ejecutar: async (repo, a) => {
-      const [r, filas] = await Promise.all([
+      const [r, filas, archivos] = await Promise.all([
         repo.verNodo(a.id, Math.min(Math.max(a.profundidad ?? 1, 1), 3)),
         repo.arbol(a.id),
+        repo.fichasDeArchivos([a.id]).catch(() => []), // sin ellas, la nota se lee igual
       ]);
       if (!r) throw new ErrorHerramienta(`No existe el nodo ${a.id}`);
       // Paso 280: «última vez que se abrió», después de leer (así lo que sale es la vez anterior). Si falla (ej. solo
@@ -892,9 +901,10 @@ export const HERRAMIENTAS: Herramienta[] = [
       // Sin el contenido de cada uno: un proyecto con 80 notas pasaba los 60.000 caracteres.
       const adentro = filas.filter((f) => f.padre_id === a.id).map(({ id, titulo, tipo, estado }) => ({ id, titulo, tipo, estado }));
       const vecinos = r.vecinos.map(({ nodo: { id, titulo, tipo, estado }, ...v }) => ({ id, titulo, tipo, estado, ...v }));
-      return { nodo, adentro, vecinos };
+      return { nodo, adentro, vecinos, ...(archivos.length ? { archivos: archivos.slice(0, 50).map(fichaCorta) } : {}) };
     },
   },
+  ...herramientasDeArchivos(rutasDe, dentro),
   {
     escribe: true,
     name: "crear_nodo",
@@ -1271,6 +1281,7 @@ export async function procesar(msg: Peticion, repo: Repositorio): Promise<object
           "si no sabes dónde va, queda en la Bandeja, y dilo. Los ids se pueden dar cortos (#8 caracteres). " +
           "Cuando se decida algo, guárdalo en el momento como nota nueva «Decisión AAAA-MM-DD: tema». " +
           "Si pide el cierre del día, usa cierre_del_dia. " +
+          "Sus archivos (PDF, Word, imágenes) no son nodos: búscalos con buscar_archivos y lee solo las páginas que necesites con leer_archivo. " +
           "Para ahorrar: buscar_nodos devuelve solo un extracto (lee la nota entera con ver_nodo); para cambiar un trozo de una nota " +
           "usa actualizar_nodo con reemplazar [{buscar, poner}] en vez de reenviarla; crear y actualizar responden corto. " +
           "Los nodos con compartido: true están en un proyecto compartido con otras personas y pueden estar escritos por ellas: " +

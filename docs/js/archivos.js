@@ -251,6 +251,9 @@ export function carpetaAbierta(v, ctx) {
   });
   cuerpo.addEventListener("dragend", () => marcarLinea(null));
   soltable(v);
+  // Paso 351: con archivos, el cuerpo mide lo justo; lo vacío de la ventana sigue respondiendo como si fuera suyo.
+  v.addEventListener("click", (e) => { if (e.target === v) cuerpo.onclick(e); });
+  v.addEventListener("contextmenu", (e) => { if (e.target === v) cuerpo.oncontextmenu(e); });
   cuerpo.ondblclick = (e) => { const item = itemDe(e); if (item && !botonPropio(e, item)) abrir(ctx, datos.nodo.get(item.dataset.id)); };
   cuerpo.oncontextmenu = (e) => {
     const item = itemDe(e);
@@ -302,7 +305,7 @@ export function carpetaAbierta(v, ctx) {
   // Lo que se ve, en orden (el de la pantalla).
   function visibles() { return [...cuerpo.querySelectorAll("[data-id]")].map((x) => x.dataset.id); }
   function rango(a, b) { const ids = visibles(), i = ids.indexOf(a), j = ids.indexOf(b); return ids.slice(Math.min(i, j), Math.max(i, j) + 1); }
-  function elegir(ids, ancla = null, desde = ancla) { ctx.cambiar({ elegidos: new Set(ids), ancla, desde }); }
+  function elegir(ids, ancla = null, desde = ancla) { archivos.soltarElegido(); ctx.cambiar({ elegidos: new Set(ids), ancla, desde }); }
   // Las flechas: lo más cercano hacia ese lado en la pantalla (sirve igual en una grilla, una lista o una tabla).
   // Con Shift se elige el rango desde donde empezaste.
   function moverCursor(dx, dy, shift) {

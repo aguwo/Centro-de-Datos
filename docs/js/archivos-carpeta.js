@@ -3,10 +3,9 @@
 // El bloque dura entre redibujos, y lo que se está subiendo vive aquí: cambiar de carpeta no lo corta.
 import { db, el, datos, avisar, avisarError, escribir, flotante } from "./base.js";
 import { ARCHIVOS_URL } from "../config.js";
-import { dibujo } from "./avance.js";
 import { elegirArchivos, recibeArchivos } from "./adjuntos.js";
 import { mostrarPanel } from "./panel.js";
-import { TROZO, claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, extensionDe } from "./archivos-carpeta-datos.js";
+import { TROZO, claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, extensionDe, tipoDe, fechaCorta } from "./archivos-carpeta-datos.js";
 
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
 const carpetas = new Map(); // id de la carpeta -> { archivos, error, sinServidor, oculta, leida, leyendo }
@@ -192,7 +191,19 @@ async function dibujarPdf(url, caja, abierto) {
   hojas.forEach((h) => abierto.mira.observe(h));
 }
 
-async function ver(a) {
+// ---------- El buscador (paso 354) ----------
+// Los archivos que calzan por nombre o por lo que dicen adentro. Nunca pide el permiso de red local ni avisa si no se
+// llega: eso lo hace la carpeta. Sin respuesta, se deja en paz un minuto para no esperar en cada letra.
+let sinSenal = 0;
+export async function buscarArchivos(texto) {
+  if (Date.now() < sinSenal || !(await hayServidor()) || ["prompt", "denied"].includes(await permisoDeRed())) return [];
+  try { return (await pedir(`/v1/buscar?q=${encodeURIComponent(texto)}`, { espera: 5_000 })).archivos ?? []; }
+  catch { sinSenal = Date.now() + 60_000; return []; }
+}
+// Lo que se puede ver se abre (en su página); lo demás, su carpeta.
+export const abrirHallado = (a) => (claseDe(a) === "otro" ? mostrarPanel(a.nodo) : ver(a, a.partes?.[0]?.pagina));
+
+async function ver(a, pagina = 1) {
   const clase = claseDe(a), abierto = {};
   if (clase === "otro") return descargar(a);
   const caja = el("div", { className: "visor-cuerpo" }, el("p", { className: "visor-aviso", textContent: clase === "word" ? "Haciendo la copia en PDF…" : "Abriendo…" }));
@@ -209,7 +220,11 @@ async function ver(a) {
   try {
     const url = await direccion();
     if (!d.isConnected) return;
-    if (clase === "pdf" || clase === "word") return await dibujarPdf(url, caja, abierto);
+    if (clase === "pdf" || clase === "word") {
+      await dibujarPdf(url, caja, abierto);
+      if (pagina > 1) caja.children[pagina - 1]?.scrollIntoView();
+      return;
+    }
     const x = el(clase === "imagen" ? "img" : clase, { src: url, ...(clase === "imagen" ? { alt: a.nombre } : { controls: true, autoplay: true }) });
     let reintentado = 0;
     x.onerror = async () => {
@@ -261,22 +276,21 @@ function borrar(a, listo) {
 }
 
 // ---------- El bloque ----------
-const DIBUJO = { pdf: "nota", word: "nota", imagen: "imagen", video: "imagen", audio: "nota", otro: "nota" };
-const CLASE = { pdf: "PDF", word: "Word", imagen: "Imagen", video: "Video", audio: "Audio", otro: "Archivo" };
 const llaveDeVista = (nodo) => "archivos-vista:" + nodo;
-const fechaDe = (a) => new Date(a.subido).toLocaleDateString("es-CL", { day: "numeric", month: "short", year: "numeric" });
+export const cuadro = (a) => el("span", { className: "arch-tipo " + tipoDe(a).color, textContent: extensionDe(a.nombre).slice(0, 4).toUpperCase() || "—", ariaHidden: "true" });
+const rotulo = (texto) => el("span", { className: "arch-sec", textContent: texto });
 
 // zona: donde también se puede soltar (la carpeta entera). mostrar(nodo) lo llena; mostrar(null) lo esconde.
 export function bloqueArchivos(zona) {
   const lista = el("div", { className: "archivos-lista" }), colas = el("ul", { className: "archivos-subidas", ariaLive: "polite" });
   const aviso = el("div", { className: "archivos-aviso", role: "status" });
-  const cambiar = el("button", { type: "button", className: "pildora" });
-  const boton = el("button", { type: "button", className: "pildora", textContent: "Subir archivos", onclick: () => elegirArchivos((a) => agregar(a)) });
-  const ficha = el("aside", { className: "ficha-archivo vidrio", hidden: true, ariaLabel: "Propiedades del archivo" });
+  const titulo = rotulo("Archivos");
+  const vistas = [["iconos", "Cuadrícula"], ["lista", "Lista"]].map(([v, texto]) => el("button", { type: "button", textContent: texto, onclick: () => cambiarVista(v) }));
+  const cambiar = el("div", { className: "arch-cambiar", role: "group", ariaLabel: "Cómo ver los archivos" }, ...vistas);
+  const boton = el("button", { type: "button", className: "arch-verde", textContent: "+ Subir archivo", onclick: () => elegirArchivos((a) => agregar(a)) });
+  const ficha = el("aside", { className: "ficha-archivo", hidden: true, ariaLabel: "Propiedades del archivo" });
   const nodo = el("section", { className: "bloque-archivos", tabIndex: -1, hidden: true },
-    el("header", {}, el("h4", { textContent: "Archivos" }), cambiar, boton), aviso, colas, lista);
-  // La ficha va suelta en la página: dentro de la ventana de la carpeta quedaría recortada por ella.
-  document.body.append(ficha);
+    el("header", {}, el("h4", {}, titulo), el("span", { className: "arch-raya" }), el("span", { className: "arch-pista", textContent: "Arrastra aquí para subir" }), cambiar, boton), aviso, colas, lista);
   let carpeta = null, elegido = null, firma = "";
   const agregar = (archivos) => { if (carpeta && !nodo.hidden && archivos.length) subir(carpeta, archivos); };
   recibeArchivos(zona, agregar, () => !nodo.hidden);
@@ -285,43 +299,71 @@ export function bloqueArchivos(zona) {
   // Pegar, con la carpeta activa (no en un campo, que es para escribir).
   zona.addEventListener("paste", (e) => { const a = [...(e.clipboardData?.files ?? [])]; if (a.length && !nodo.hidden && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); agregar(a); } });
   ficha.onkeydown = nodo.onkeydown;
+  // Tocar las notas y tareas suelta el archivo elegido: la columna vuelve a ser de ellas.
+  // En captura: el clic redibuja las notas, y después lo tocado ya no está en la página. (En Archivos, también archivos.js al elegir.)
+  zona.addEventListener("click", (e) => { if (elegido && (e.target === zona || e.target.closest(".cuerpo-carpeta, .cuerpo-pagina"))) elegir(null); }, { capture: true });
   // Al irse a otro apartado o página, la ficha no se queda encima.
   const fuera = new AbortController();
   document.addEventListener("ir", () => elegir(null), { signal: fuera.signal });
   addEventListener("hashchange", () => elegir(null), { signal: fuera.signal });
+  let reloj; // la columna aparece o se va un poco después del aviso
+  addEventListener("resize", () => { clearTimeout(reloj); reloj = setTimeout(() => { if (!ficha.hidden) ubicarFicha(); }, 200); }, { signal: fuera.signal });
   nodo.onclick = nodo.oncontextmenu = nodo.ondblclick = (e) => e.stopPropagation();
+  ficha.onclick = ficha.oncontextmenu = nodo.onclick;
+
+  // Las propiedades van en la columna de la derecha de Archivos; donde no la hay (página, celular), flotan sueltas en la
+  // página (dentro de la ventana de la carpeta quedarían recortadas). La columna se redibuja sola: se vuelve a poner.
+  const columna = () => {
+    const c = document.body.classList.contains("con-escritorio") && zona.closest("#archivos")?.querySelector(".w-propiedades-carpeta");
+    return c && c.offsetParent ? c : null;
+  };
+  const mira = new MutationObserver(() => { if (!ficha.hidden && !ficha.isConnected) ubicarFicha(); });
+  const mide = new ResizeObserver(() => { if (!ficha.hidden && ficha.isConnected && !ficha.offsetParent && !ficha.classList.contains("flota")) ubicarFicha(); }); // se escondió la columna
+  function ubicarFicha() {
+    const c = columna(), casa = c || document.body;
+    ficha.classList.toggle("flota", !c);
+    if (ficha.parentElement !== casa) casa.append(ficha);
+    mira.disconnect(); mide.disconnect();
+    if (c) { mira.observe(c, { childList: true }); mide.observe(c); }
+  }
 
   const comoLista = () => datos.disposiciones.get(llaveDeVista(carpeta))?.[0] === "lista";
-  cambiar.onclick = () => {
-    const llave = llaveDeVista(carpeta), columnas = [comoLista() ? "iconos" : "lista"];
+  function cambiarVista(vista) {
+    if (vista === (comoLista() ? "lista" : "iconos")) return;
+    const llave = llaveDeVista(carpeta), columnas = [vista];
     escribir(db.from("disposiciones").upsert({ apartado: llave, columnas }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(llave, columnas));
     datos.disposiciones.set(llave, columnas);
     pintar();
-  };
+  }
   function elegir(a) {
     elegido = a?.id ?? null;
     pintar();
   }
   function abrirlo(a) { elegir(a); ver(a); }
   const tocar = (a) => ({ type: "button", ariaPressed: String(a.id === elegido), title: a.nombre, onclick: () => elegir(a), ondblclick: () => abrirlo(a) });
-  const tarjeta = (a) => el("button", { ...tocar(a), className: "archivo-tarjeta" }, el("span", { className: "archivo-dibujo" }, dibujo(DIBUJO[claseDe(a)]), el("small", { textContent: extensionDe(a.nombre).slice(0, 5).toUpperCase() })),
-    el("b", { textContent: a.nombre }), el("small", { textContent: tamanoDicho(a.tamano) }));
+  const tarjeta = (a) => el("button", { ...tocar(a), className: "archivo-tarjeta" }, cuadro(a),
+    el("span", {}, el("b", { textContent: a.nombre }), el("small", { textContent: `${tamanoDicho(a.tamano)} · ${fechaCorta(a.subido)}` })));
   const tabla = (archivos) => el("table", {}, el("thead", {}, el("tr", {}, ...["Nombre", "Tipo", "Tamaño", "Subido"].map((t) => el("th", { textContent: t })))),
-    el("tbody", {}, ...archivos.map((a) => el("tr", {}, el("td", {}, el("button", { ...tocar(a), className: "archivo-fila" }, dibujo(DIBUJO[claseDe(a)]), el("span", { textContent: a.nombre }))),
-      el("td", { textContent: CLASE[claseDe(a)] }), el("td", { textContent: tamanoDicho(a.tamano) }), el("td", { textContent: fechaDe(a) })))));
+    el("tbody", {}, ...archivos.map((a) => el("tr", { className: a.id === elegido ? "elegida" : "", onclick: () => elegir(a), ondblclick: () => abrirlo(a) },
+      el("td", {}, el("button", { ...tocar(a), onclick: null, ondblclick: null, className: "archivo-fila" }, cuadro(a), el("span", { textContent: a.nombre }))),
+      el("td", { textContent: tipoDe(a).nombre }), el("td", { textContent: tamanoDicho(a.tamano) }), el("td", { textContent: fechaCorta(a.subido) })))));
+  const pie = () => el("div", { className: "arch-soltar", textContent: `Arrastra archivos aquí para guardarlos en ${datos.nodo.get(carpeta)?.titulo ?? "esta carpeta"}` });
   function pintarFicha(a) {
     ficha.hidden = !a;
-    if (!a) return ficha.replaceChildren();
+    if (!a) { mira.disconnect(); mide.disconnect(); ficha.remove(); return ficha.replaceChildren(); }
     const deQue = datos.nodo.get(a.nodo);
-    const dato = (t, v) => [el("dt", { textContent: t }), el("dd", {}, v)];
-    ficha.replaceChildren(el("header", {}, el("h4", { textContent: a.nombre }), el("button", { type: "button", className: "cerrar", ariaLabel: "Cerrar", textContent: "×", onclick: () => elegir(null) })),
-      el("dl", {}, ...dato("Tipo", CLASE[claseDe(a)]), ...dato("Tamaño", tamanoDicho(a.tamano)), ...dato("Subido", fechaDe(a)),
-        ...dato("En", deQue ? el("button", { type: "button", textContent: deQue.titulo + " ›", onclick: () => { elegir(null); mostrarPanel(deQue.id); } }) : "—")),
+    const dato = (t, v) => el("div", {}, el("dt", { textContent: t }), el("dd", {}, v));
+    ficha.replaceChildren(el("header", {}, rotulo("Propiedades"), el("button", { type: "button", className: "cerrar", ariaLabel: "Cerrar", textContent: "×", onclick: () => elegir(null) })),
+      el("h4", { textContent: a.nombre }),
+      el("dl", {}, dato("Tipo", tipoDe(a).nombre), dato("Tamaño", tamanoDicho(a.tamano)), dato("Subido", fechaCorta(a.subido)),
+        dato("Carpeta", deQue ? el("button", { type: "button", textContent: deQue.titulo, onclick: () => { elegir(null); mostrarPanel(deQue.id); } }) : "—")),
       el("div", { className: "acciones" },
         claseDe(a) === "otro" ? "" : el("button", { type: "button", className: "principal", textContent: "Abrir", onclick: () => ver(a) }),
-        el("button", { type: "button", textContent: "Descargar", onclick: () => descargar(a) }),
+        el("button", { type: "button", textContent: "Descargar", onclick: () => descargar(a) })),
+      el("div", { className: "acciones otras" },
         el("button", { type: "button", textContent: "Renombrar", onclick: () => renombrar(a, elegir) }),
         el("button", { type: "button", className: "peligro", textContent: "Borrar", onclick: () => borrar(a, () => elegir(null)) })));
+    ubicarFicha();
   }
   function fila1(s) {
     const li = el("li", { className: s.error ? "con-error" : "" }, el("span", { textContent: s.archivo.name || "imagen pegada" }),
@@ -334,13 +376,14 @@ export function bloqueArchivos(zona) {
   function pintar() {
     const c = carpeta && carpetas.get(carpeta);
     nodo.hidden = !carpeta || !c || !!c.oculta;
-    if (nodo.hidden) return void (ficha.hidden = true);
+    if (nodo.hidden) return void pintarFicha(null);
     const van = subidas.filter((s) => s.nodo === carpeta);
-    const nueva = JSON.stringify([carpeta, c.archivos, c.error, c.sinServidor, !!c.leyendo, elegido, comoLista(), van.map((s) => [s.archivo.name, s.id, s.error])]);
-    if (nueva === firma) return;
+    const nueva = JSON.stringify([carpeta, datos.nodo.get(carpeta)?.titulo, c.archivos, c.error, c.sinServidor, !!c.leyendo, elegido, comoLista(), van.map((s) => [s.archivo.name, s.id, s.error])]);
+    if (nueva === firma) return void (ficha.hidden || ubicarFicha()); // cambió el ancho: la columna pudo aparecer o irse
     firma = nueva;
     const archivos = c.archivos ?? [], comoTabla = comoLista();
-    cambiar.textContent = comoTabla ? "Ver como íconos" : "Ver como lista";
+    titulo.textContent = archivos.length && !c.sinServidor ? `Archivos · ${archivos.length}` : "Archivos";
+    vistas.forEach((b, i) => { b.ariaPressed = String(!!i === comoTabla); });
     cambiar.hidden = !archivos.length;
     boton.disabled = !!c.sinServidor;
     aviso.replaceChildren(...(c.sinServidor ? [el("p", { textContent: c.sinServidor.texto }), el("button", { type: "button", className: "pildora", textContent: c.leyendo ? "Probando…" : c.sinServidor.boton, disabled: !!c.leyendo, onclick: () => leer(carpeta, { pedido: true }) })]
@@ -349,16 +392,16 @@ export function bloqueArchivos(zona) {
       : !archivos.length && !van.length ? [el("p", { textContent: "Arrastra aquí un PDF, un Word, fotos o videos." })] : []));
     colas.replaceChildren(...van.map(fila1));
     lista.className = "archivos-lista" + (comoTabla ? " en-tabla" : "");
-    lista.replaceChildren(...(c.sinServidor || !archivos.length ? [] : comoTabla ? [tabla(archivos)] : archivos.map(tarjeta)));
+    lista.replaceChildren(...(c.sinServidor || !archivos.length ? [] : comoTabla ? [tabla(archivos), pie()] : archivos.map(tarjeta)));
     pintarFicha(c.sinServidor ? null : archivos.find((a) => a.id === elegido));
   }
-  const yo = { pintar, nodo, soltar: () => { fuera.abort(); ficha.remove(); } };
-  return { nodo, mostrar: async (id) => {
+  const yo = { pintar, nodo, soltar: () => { fuera.abort(); mira.disconnect(); mide.disconnect(); ficha.remove(); } };
+  return { nodo, soltarElegido: () => { if (elegido) elegir(null); }, mostrar: async (id) => {
     // Los que ya no están en la página se sueltan.
     for (const b of bloques) if (b !== yo && !b.nodo.isConnected) { b.soltar(); bloques.delete(b); }
     bloques.add(yo);
     if (id !== carpeta) { carpeta = id; elegido = null; firma = ""; }
-    if (!id || !(await hayServidor())) { nodo.hidden = ficha.hidden = true; return; }
+    if (!id || !(await hayServidor())) { nodo.hidden = true; pintarFicha(null); return; }
     if (id !== carpeta) return;
     const c = carpetas.get(id);
     if (!c || (!c.sinServidor && Date.now() - c.leida > 30_000)) leer(id);

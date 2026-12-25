@@ -1,7 +1,8 @@
 // El panel del servidor (paso 137): mide el servidor cada 5 segundos y lo deja en el centro de datos con tu sesión.
 // Lo corre systemd (estado-servidor.service) todo el tiempo; a mano: node estado-servidor/enviar.mjs
 //
-//   cada INTERVALO   reemplaza la fila de servidor_estado (la web la recibe al instante por tiempo real)
+//   cada INTERVALO   reemplaza la fila de servidor_estado (la web la recibe al instante por tiempo real); lleva qué
+//                    encargos de Claude Code siguen vivos y sale antes si eso cambia (vivos.mjs)
 //   cada minuto      agrega una fila a servidor_muestras con el promedio del minuto (para los gráficos)
 //   cada hora        borra las muestras de hace más de 2 días y los pedidos de archivos de hace más de 1 hora
 //   aparte           contesta los pedidos de archivos de la web (servidor_pedidos, archivos.mjs): mira cada 3 s, y
@@ -19,6 +20,7 @@ import { subirConversaciones } from "./conversaciones.mjs";
 import { atenderOrdenes, CARPETA as CARPETA_WEB } from "./ordenes.mjs";
 import { atenderAdjuntos } from "./adjuntos.mjs";
 import { leerSecretos } from "./conversaciones.mjs";
+import { leerVivos, pausa } from "./vivos.mjs";
 import { medirFlujo, diaLocal, GUARDAR_DIAS as FLUJO_DIAS } from "./flujo.mjs";
 
 export const INTERVALO = Number(process.env.INTERVALO ?? 5) * 1000;
@@ -119,13 +121,15 @@ async function correr() {
   console.log(`Midiendo cada ${INTERVALO / 1000} s y enviando a ${URL}`);
   for (;;) {
     const inicio = Date.now();
+    let encargos;
     try {
       const m = await medir(marca);
       marca = m.marca;
       const equipo = process.env.EQUIPO ?? "servidor";
       await conSesion();
+      encargos = await leerVivos(); // recién leído: es la prueba de que siguen vivos
       await pedir("servidor_estado?on_conflict=owner_id,equipo", { method: "POST", prefer: "resolution=merge-duplicates",
-        body: { owner_id: sesion.usuario, equipo, fecha: new Date(inicio).toISOString(), datos: { ...m.datos, intervalo: INTERVALO / 1000 } } });
+        body: { owner_id: sesion.usuario, equipo, fecha: new Date(inicio).toISOString(), datos: { ...m.datos, intervalo: INTERVALO / 1000, encargos } } });
       minuto.push(paraGrafico(m.datos));
       if (inicio - ultimoMinuto >= MINUTO) {
         await pedir("servidor_muestras", { method: "POST", body: { equipo, fecha: new Date(inicio).toISOString(), ...promedio(minuto) } });
@@ -145,7 +149,10 @@ async function correr() {
     }
     // Sin internet se espera un poco más entre intentos (hasta 1 minuto).
     const espera = fallas ? Math.min(MINUTO, INTERVALO * 2 ** Math.min(fallas, 4)) : INTERVALO;
-    await new Promise((ok) => setTimeout(ok, Math.max(0, espera - (Date.now() - inicio))));
+    // Sin fallas, la espera se corta apenas cambia quién está vivo.
+    const queda = Math.max(0, espera - (Date.now() - inicio));
+    if (fallas) await new Promise((ok) => setTimeout(ok, queda));
+    else await pausa(queda, encargos);
   }
 }
 
