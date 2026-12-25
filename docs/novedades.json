@@ -1,9 +1,16 @@
 [
   {
-    "version": "0.13.114",
+    "version": "0.13.115",
     "fecha": "2026-12-25",
     "titulo": "Campos y enlaces en tus bloques",
     "texto": "Los bloques que programe tu IA ya pueden tener casillas para escribir y enlaces. Y los tuyos ya no te piden permisos: solo los enciendes o los apagas.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.114",
+    "fecha": "2026-12-25",
+    "titulo": "Las tarjetas ya no se salen del chat",
+    "texto": "En Planes y sesiones, los encargos con título largo caben en el chat: el título se corta y el estado queda siempre a la vista. «Mensajes nuevos» ya no se mezcla con el texto de atrás.",
     "importancia": "normal"
   },
   {

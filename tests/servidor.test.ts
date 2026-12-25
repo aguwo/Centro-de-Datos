@@ -791,7 +791,7 @@ test("crear_bloque: revisa el manifiesto, no da permisos y no manda a aceptar na
   repo.idsConRuta = async (r) => [{ id: r, ruta: r }];
   const bien = (await crear({ permisos: ["leer:nodos:tarea", "crear:nodos:tarea"], sitios: ["https://a.example.com/dolar"], internet: true, escribir: true })).structuredContent.resultado;
   assert.equal(bien.encendido, true);
-  assert.equal(bien.la_persona_debe_aceptar_en_la_web, undefined); // paso 355: el bloque es suyo, no pide permisos
+  assert.equal(bien.la_persona_debe_aceptar_en_la_web, undefined); // paso 356: el bloque es suyo, no pide permisos
   assert.deepEqual(Object.keys(guardados.at(-1)).sort(), ["bloque", "codigo", "manifiesto", "nombre", "pagina", "para_que"], "nada más llega a la base");
   assert.match((await crear({ dentro: "otra" })).structuredContent.resultado.aviso, /no es una página/);
   const antes = guardados.length;
