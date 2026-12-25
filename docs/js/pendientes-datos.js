@@ -27,7 +27,7 @@ export function teTocaDe(resultado) {
 // ---------- Las propuestas que quedaron sin contestar ----------
 export const VIGENCIA = 10 * 60e3, GUARDA_PROPUESTA = 24 * 3600e3;
 const propuestaDe = (d) => (d?.encargo_voz ? { ...d.encargo_voz, voz: true } : d?.encargo ? d.encargo : null);
-const idDe = (d) => d?.encargado ?? d?.encargo_cancelado ?? d?.encargo_fallo ?? d?.encargo_listo;
+const idDe = (d) => d?.programado?.id ?? d?.encargado ?? d?.encargo_cancelado ?? d?.encargo_fallo ?? d?.encargo_listo;
 
 // filas: mensajes con propuesta o con lo que pasó con ella. Queda la que venció sin «sí» ni «no» y sin otra posterior del
 // mismo paso (o de la misma sesión): esa la reemplazó.

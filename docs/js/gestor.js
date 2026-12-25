@@ -214,8 +214,8 @@ function filaSesion(j, s) {
   let si = "";
   if (reintentar && ["si", "pidiendo"].includes(e.reintento)) {
     const pidiendo = e.reintento === "pidiendo";
-    si = marcar(boton(pidiendo ? "Reintentando…" : textoReintentar(e.renueva), () => { si.disabled = true; reintentar(e.reintentarId ?? e.id); }, { className: "pildora", disabled: pidiendo }), `re:${s.clave}`);
-    if (!pidiendo) alRenovarse(si, e.renueva);
+    si = marcar(boton(pidiendo ? "Reintentando…" : textoReintentar(e.renueva, undefined, e.programado), () => { si.disabled = true; reintentar(e.reintentarId ?? e.id, e); }, { className: "pildora", disabled: pidiendo }), `re:${s.clave}`);
+    if (!pidiendo) alRenovarse(si, e.renueva, e.programado);
   }
   li.className = "gestor-mal";
   li.append(el("p", { textContent: porQue(e), title: porQue(e) }), e.reintento === "no" ? el("p", { textContent: `${e.porQueNo}: pídeselo de nuevo a Martita.` }) : "",
@@ -252,7 +252,7 @@ function botonesDeToca(j, x) {
   const tarjeta = { texto: "Ver la tarjeta", k: "ver", principal: true, hacer: alChatDeMartita };
   const marcar = { texto: "Ya está listo", k: "hecho", principal: !x.comandos.length, unaVez: true, hacer: () => marcarPaso(x.plan, x.paso, j.planes.find((p) => p.id === x.plan).pasos[x.paso - 1]) };
   const pedir = (tipo) => manda(t.boton, enviar && (() => enviar(`Para el paso ${x.paso} del plan «${x.nombre}», ${t.pedido}.`)), tipo);
-  const retry = (id, renueva, pidiendo) => manda(pidiendo ? "Reintentando…" : textoReintentar(renueva), reintentar && (() => reintentar(id)), { apagado: j.ocupado || pidiendo || renueva > Date.now() || !reintentar });
+  const retry = (id, { renueva, programado, pidiendo }) => manda(pidiendo ? "Reintentando…" : textoReintentar(renueva, undefined, programado), reintentar && (() => reintentar(id, { renueva, programado })), { apagado: j.ocupado || pidiendo || !reintentar });
   // Un reinicio se le puede pedir a Martita: su código decide si pide tu «sí» (comandos.mjs). El comando es el de la tabla.
   const reinicios = x.comandos.filter((c) => c.startsWith("sudo systemctl restart ")).map((c) => c.slice(5));
   const pide = reinicios.length === 1 ? [manda("Pedírselo a Martita", enviar && (() => enviar(`Corre en el servidor: ${reinicios[0]}`)), { k: "pedirlo" })] : [];
@@ -265,8 +265,8 @@ function botonesDeToca(j, x) {
     case "vencida": return [manda("Proponer de nuevo", enviar && (() => enviar(`Propón de nuevo el encargo «${x.que}»: venció sin mi «sí».`, null, { reproponer: x.propuesta.id }))), quitar()];
     case "retomar": return [...(x.puede ? [manda(j.pidiendo.has(e.id) ? "Comprobando…" : "Comprobar y retomar", enviar && (() => retomar(enviar, e.id)), { apagado: j.ocupado || j.pidiendo.has(e.id) || !enviar })] : []), quitar()];
     default: { // reintentar: en un paso de un plan viene en t; en una sesión suelta, en el encargo
-      if (t) return [retry(t.id, t.renueva, t.pidiendo)];
-      if (["si", "pidiendo"].includes(e.reintento)) return [retry(e.reintentarId ?? e.id, e.renueva, e.reintento === "pidiendo"), quitar()];
+      if (t) return [retry(t.id, t)];
+      if (["si", "pidiendo"].includes(e.reintento)) return [retry(e.reintentarId ?? e.id, { ...e, pidiendo: e.reintento === "pidiendo" }), quitar()];
       // Ya no se puede reenviar lo mismo: se le escribe a la sesión, que conserva lo hablado. No parte hasta que tú lo mandes.
       return [{ texto: "Escribirle", k: "escribir", principal: true, hacer: async () => {
         verSesion(x.sesion, false);
@@ -418,7 +418,7 @@ export function pintar() {
   const { visto, ...cupo } = claudeDe().cupo ?? {}; // la hora de la medición no redibuja: «Medido a las» va con el minuto
   const deClaude = [cupo, claudeDe().avisos, firmaDeAvisos(), trabajando()];
   const guardadas = (k) => conversaciones().some((c) => claveDeConversacion(c) === k); // apenas llega la primera, se dibuja
-  const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos), s.ultimo.reintento, s.ultimo.renueva, s.ultimo.motivo, estaDescartado(marcaDe(s))]);
+  const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos), s.ultimo.reintento, s.ultimo.renueva, s.ultimo.programado, s.ultimo.motivo, estaDescartado(marcaDe(s))]);
   const planes = j.planes.map((p, i) => [p.id, p.titulo, p.caja, j.va[i]]);
   poner("gestor-lado", [comun, sesiones, planes, minuto, G.toca, G.terminados, j.ocupado, pendientes(j).map((x) => [x.k, x.que, x.detalle, x.puede, x.encargo?.reintento, j.pidiendo.has(x.encargo?.id), x.toca?.pidiendo, x.toca?.marcar]), deClaude], () => panelLado(j));
   const firmaDe = (k) => { const s = j.sesiones.find((x) => x.clave === k); return [comun, k, G.dos, G.antes, guardadas(k), s?.encargos.map((e) => [e, j.unidos.size]), s && [j.titulo(s), lugarDicho(j, s)], minuto, claudeDe().contexto?.[k]]; };

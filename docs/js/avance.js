@@ -6,7 +6,7 @@
 import { comandosDe } from "./pendientes-datos.js";
 import { filaDeComando } from "./pendientes.js"; // paso 352
 import { el } from "./base.js";
-import { porLanzar } from "./avance-datos.js";
+import { porLanzar, porPartirSolo } from "./avance-datos.js";
 import { ESTADO } from "./estados.js";
 import { partirPaso } from "./plan-datos.js";
 import { iconoClaude } from "./dibujos.js";
@@ -89,16 +89,16 @@ function tarjeta(o, e, n) {
   }
   // En la cadena de reintentos el botón va solo en el último: aquí están todos juntos.
   if (["fallo", "perdido"].includes(e.estado) && ["si", "pidiendo"].includes(e.reintento) && (e.reintentarId ?? e.id) === e.id) {
-    x.append(botonReintentar(o, { id: e.id, pidiendo: e.reintento === "pidiendo", renueva: e.renueva > Date.now() ? e.renueva : null }, `av-re-${n}-${e.id}`, "avance-encima"));
+    x.append(botonReintentar(o, { id: e.id, pidiendo: e.reintento === "pidiendo", renueva: e.renueva > Date.now() ? e.renueva : null, programado: e.programado }, `av-re-${n}-${e.id}`, "avance-encima"));
   }
   return x;
 }
 
 function botonReintentar(o, t, id, clase) {
-  const boton = el("button", { type: "button", id, className: `avance-boton ${clase}`, disabled: t.pidiendo || !!t.renueva || !o.reintentar,
-    textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva) });
-  boton.onclick = () => { boton.disabled = true; o.reintentar(t.id); };
-  if (!t.pidiendo && o.reintentar) alRenovarse(boton, t.renueva);
+  const boton = el("button", { type: "button", id, className: `avance-boton ${clase}`, disabled: t.pidiendo || !o.reintentar,
+    textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva, undefined, t.programado) });
+  boton.onclick = () => { boton.disabled = true; o.reintentar(t.id, t); };
+  if (!t.pidiendo && o.reintentar) alRenovarse(boton, t.renueva, t.programado);
   return boton;
 }
 
@@ -195,6 +195,9 @@ function dentro(o, p, detalle, destacado, id = `av-d-${p.numero}`) {
   if (!destacado) {
     if (p.marcar && o.marcar) hacer.push(botonMarcar(o, p.numero, `${id}-hecho`, ""));
     if (o.lanzar && o.puedeLanzar?.(p.numero)) hacer.push(unaVez("Lanzar una sesión", () => o.lanzar(p.numero), { id: `${id}-lanzar`, disabled: o.ocupado }));
+    const solo = o.programado?.(p.numero);
+    if (solo) hacer.push(unaVez(`Cancelar: parte solo al terminar el paso ${solo.tras}`, () => o.desprogramar(solo.id), { id: `${id}-solo`, disabled: o.ocupado }));
+    else { const tras = o.partirSolo && o.puedePartirSolo?.(p.numero); if (tras) hacer.push(unaVez(`Partir solo al terminar el paso ${tras}`, () => o.partirSolo(p.numero), { id: `${id}-solo`, disabled: o.ocupado })); }
     if (!o.aMano && o.cambiar && p.estado === "listo") hacer.push(boton("Pedir un cambio", () => o.cambiar(p.numero, "terminado"), { id: `${id}-pedir` }));
   }
   if (o.aMano && p.estado !== "listo" && o.ayuda) hacer.push(boton("Pedir ayuda a una sesión", () => o.ayuda(p.numero), { id: `${id}-ayuda`, disabled: o.ocupado }));
@@ -292,7 +295,7 @@ export function dibujarAvance(a, o) {
   // El único botón lleno: comenzar o, si algo te toca, lo primero que se puede hacer.
   const primero = (a.teToca ?? []).find((t) => (t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "unir" ? !o.ocupado && !!o.unir : true));
   const principal = a.comenzar?.numero ?? primero?.paso ?? a.pasos.find((p) => p.estado === "curso")?.numero;
-  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado, puedeLanzar: (n) => porLanzar(a, n), comenzarDe: a.comenzar ?? null, principal };
+  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado, puedeLanzar: (n) => porLanzar(a, n), puedePartirSolo: (n) => porPartirSolo(a, n), comenzarDe: a.comenzar ?? null, principal };
   const avisar = (texto) => (texto ? el("p", { className: "avance-aviso", role: "status", textContent: texto }) : "");
   if (!a.aprobado) return el("div", { className: "plan-avance" }, avisar(a.falla && "No pude leer los encargos de este plan: puede que algún paso ya haya partido."), ...pasos(o, a));
   const aviso = [a.falla && "No pude leer los encargos de este plan.", a.sinGitHub && "No pude consultar GitHub: algunos datos quedan sin comprobar o pueden estar atrasados."].filter(Boolean).join(" ");

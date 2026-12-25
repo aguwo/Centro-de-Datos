@@ -186,8 +186,8 @@ function toca(n, encargos, reqs, fila, ahora) {
     return { tipo: "pedir", paso: n, que: "Pide el encargo de nuevo", por: `${ultimo.porQueNo ?? "Este ya no se puede reintentar"}.`, pedido: "proponme de nuevo el encargo de este paso", boton: "Pedir de nuevo" };
   if (["fallo", "perdido"].includes(ultimo?.estado) && ["si", "pidiendo"].includes(ultimo.reintento)) {
     const espera = ultimo.renueva && ahora < ultimo.renueva;
-    return { tipo: "reintentar", paso: n, id: ultimo.reintentarId ?? ultimo.id, pidiendo: ultimo.reintento === "pidiendo", renueva: espera ? ultimo.renueva : null,
-      que: espera ? "Podrás reintentar cuando se renueve tu cupo" : "Ya puedes reintentar", por: (espera && ultimo.cupo) || ultimo.motivo || "No pudo terminar." };
+    return { tipo: "reintentar", paso: n, id: ultimo.reintentarId ?? ultimo.id, pidiendo: ultimo.reintento === "pidiendo", renueva: espera ? ultimo.renueva : null, ...(ultimo.programado && { programado: ultimo.programado }),
+      que: ultimo.programado ? "Se reintenta solo cuando se renueve tu cupo" : espera ? "Puedes dejarlo programado para cuando se renueve tu cupo" : "Ya puedes reintentar", por: (espera && ultimo.cupo) || ultimo.motivo || "No pudo terminar." };
   }
   // Después del fallo: no se pide unir un trabajo que quedó a medias.
   const abierto = fila.prs.find((p) => p.estado === "abierto");
@@ -288,6 +288,15 @@ function porComenzar(pasos, sueltos, teToca) {
   return { numero: p.numero, texto: p.texto, hitos: p.hitos, seguir: p.dicho === "falta" };
 }
 
+// Paso 361: ¿se ofrece «Partir solo» en este paso? Solo en el que viene justo después del primero que falta, sin nada suyo en
+// marcha. Devuelve el paso al que esperaría, o null.
+export function porPartirSolo(a, numero) {
+  const p = a.pasos[numero - 1];
+  if (!p || !a.aprobado || a.aMano || a.pasos.findIndex((x) => x.estado !== "listo") !== numero - 2) return null;
+  if (p.toca || p.dicho === "curso" || !["falta", "hacer"].includes(p.estado) || (p.faltan ?? []).some((x) => !/^hacer\b/.test(clave(x)))) return null;
+  return (p.encargos ?? []).some((e) => talVezCorre(e) || e.estado === "espera") ? null : numero - 1;
+}
+
 // Paso 332: ¿se ofrece «Lanzar una sesión» en este paso? Solo en uno pendiente de un plan aprobado, sin nada en marcha, sin PR
 // por unir o comprobar y sin algo que te toque: si no, podría repetirse un trabajo ya hecho.
 export function porLanzar(a, numero) {
@@ -336,7 +345,7 @@ const DE_INSTALAR = /^(instalar|reiniciar|desplegar|actualizar|aplicar|publicar|
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const porQue = (e, motivo) => e?.cupo || motivo || e?.motivo || (e ? resumenDeResultado(e.resultado).resumen : "") || "No quedó dicho por qué.";
 const fallado = (e) => e?.estado === "fallo" || e?.estado === "perdido";
-const reenvio = (e) => (fallado(e) && ["si", "pidiendo"].includes(e.reintento) ? { reintentar: { id: e.reintentarId ?? e.id, pidiendo: e.reintento === "pidiendo", renueva: e.renueva ?? null } } : {});
+const reenvio = (e) => (fallado(e) && ["si", "pidiendo"].includes(e.reintento) ? { reintentar: { id: e.reintentarId ?? e.id, pidiendo: e.reintento === "pidiendo", renueva: e.renueva ?? null, ...(e.programado && { programado: e.programado }) } } : {});
 
 function faltaDe(p) {
   const n = p.numero, ultimo = p.encargos[0], de = (orden, que, k = que) => ({ orden, paso: n, que, clave: k });

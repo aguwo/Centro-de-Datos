@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 360, desde el 8 de diciembre de 2026.
+Pasos 242 a 361, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.120 · 25 de diciembre de 2026 · Partir solo el paso siguiente y reintentar cuando se renueve el cupo
+
+- Un plan puede dejar **el paso siguiente programado**: «Partir solo al terminar el paso N» muestra el encargo entero, espera tu «sí» y parte solo cuando el anterior queda terminado. Y el botón «Reintentar a las HH:MM» ya no está apagado: tocarlo lo reintenta solo cuando se renueve el cupo. Los dos se pueden cancelar. Falta reiniciar martita.service en el servidor.
 
 ### v0.13.119 · 25 de diciembre de 2026 · Finanzas empieza a pasar a bloques
 

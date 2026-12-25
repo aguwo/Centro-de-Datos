@@ -32,7 +32,7 @@ import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { conMenciones } from "./adjuntos.js"; // paso 339
-import { recibirEncargos, quitarEncargo, encargosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
+import { recibirEncargos, quitarEncargo, encargosVistos, programadosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
 import { iniciarLados, pestana, cerrarLado, ladoAbierto } from "./lados.js"; // paso 289
 import { iniciarGestor, verEnGestor, verPendientes, cuantosPendientes } from "./gestor.js"; // paso 328
 import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan, volverAMirarPrs } from "./plan.js"; // paso 298
@@ -230,7 +230,10 @@ async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, extra)
 // Paso 308: «Reintentar» en un encargo que no se pudo. Va solo cuál; lo que se manda es lo que ya aprobaste.
 const comenzarPlan = (pide, texto) => enviar(texto, null, null, pide); // paso 319: { plan, paso }
 const unirPr = (n) => enviar(`Unir el PR #${n}`, null, null, null, n); // paso 320: no une; pide su tarjeta, que espera tu «sí»
-const reintentarEncargo = (id) => enviar("Reintentar", null, id);
+// Paso 361: con el cupo por renovarse, el mismo botón lo deja programado; ya programado, lo cancela.
+const reintentarEncargo = (id, { renueva, programado } = {}) => (programado ? desprogramar(id)
+  : renueva > Date.now() ? enviar("Reintentar cuando se renueve mi cupo", null, null, null, null, { programar_reintento: id, a_las: renueva }) : enviar("Reintentar", null, id));
+const desprogramar = (id) => enviar("Cancelar lo programado", null, null, null, null, { desprogramar: id });
 // Reintentar: el que falló se borra (era tuyo) y se manda de nuevo, así la conversación queda limpia.
 async function reintentar(f) {
   C.filas.delete(f.id);
@@ -240,7 +243,7 @@ async function reintentar(f) {
     if (error) { avisar(`No pude reintentar: ${error.message}`); return traer(); }
   }
   enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar, f.datos?.unir_pedir,
-    (f.datos?.reproponer || f.datos?.retomar) ? { ...(f.datos.reproponer && { reproponer: f.datos.reproponer }), ...(f.datos.retomar && { retomar: true }) } : undefined);
+    Object.fromEntries(["reproponer", "retomar", "programar_reintento", "a_las", "desprogramar"].filter((k) => f.datos?.[k]).map((k) => [k, f.datos[k]])));
 }
 
 // Paso 7 del gestor: tocar un aviso del celular abre la sesión en el gestor. Con la web abierta llega por sw.js; cerrada,
@@ -335,7 +338,7 @@ export function alAbrirMartita() {
 function pintarPlan() {
   if (!C.conectado || sesion.dueno === false || !C.cargado) return;
   const filas = ordenados(), ultimo = ultimoDeLaCharla(filas), pide = botonesDe(ultimo);
-  actualizarPlan({ filas, enviar, comenzar: comenzarPlan, unir: unirPr, reintentar: reintentarEncargo, pidiendo: encargosPidiendo(), ultimo, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
+  actualizarPlan({ filas, enviar, comenzar: comenzarPlan, unir: unirPr, reintentar: reintentarEncargo, pidiendo: encargosPidiendo(), programados: programadosVistos(), desprogramar, ultimo, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
     ocupado: !!(pide || venceA(ultimo) || esperando().length) });
 }
 function alCambiar() {
