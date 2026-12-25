@@ -19,6 +19,9 @@ import { claveDeSesion, lugaresDe } from "./gestor-datos.js";
 import { vistaDeArchivos, hayArchivos, mirarSiHay, refrescarArchivos, olvidarArchivos } from "./adjuntos.js";
 import { prsUnidos } from "./tarjetas-datos.js";
 import { dibujarAvance, dibujo } from "./avance.js";
+import { abrirCambios } from "./cambios.js";
+import { anotarEnCuadro, irAlCuadro } from "./escribir.js";
+import { sumarAlBorrador } from "./cambios-datos.js";
 import { ESTADO, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
 
 const VISTAS = { pasos: "Pasos", documento: "Documento", foco: "Por decidir", archivos: "Archivos" }; // la clave «foco» ya está guardada en los navegadores
@@ -308,7 +311,11 @@ const VER = {
       el("h4", { textContent: f.length ? `Falta decidir ${f.length}` : P.plan.activo ? "Nada pendiente por ahora" : `Plan ${P.estado.toLowerCase()}` }), ...(f.length ? [lista(f, true)] : []));
     const principal = el("div", { className: "plan-principal" },
       ...(plan.idea ? [el("h4", { textContent: "Idea" }), conNuevo(el("p", { className: "plan-idea", textContent: plan.idea }), "idea")] : []),
-      ...grupo("Decidido", de(plan, "decidida")), ...grupo("Descartado", de(plan, "descartada")), ...grupo("Para después", de(plan, "despues")));
+      ...(de(plan, "decidida").length ? [el("h4", { textContent: "Decidido" }), el("ul", {}, ...de(plan, "decidida").map((i) => {
+        const li = linea(i);
+        li.append(el("button", { type: "button", className: "pildora plan-comentar", textContent: "Comentar", ariaLabel: `Comentar: ${i.texto}`, onclick: () => comentarDecision(i.texto) }));
+        return li;
+      }))] : []), ...grupo("Descartado", de(plan, "descartada")), ...grupo("Para después", de(plan, "despues")));
     const orden = plan.pasos.length ? el("div", { className: "plan-orden" }, el("h4", { textContent: "Pasos" }),
       el("ol", {}, ...plan.pasos.map((t, n) => conNuevo(el("li", { className: "plan-item" }, el("span", { className: "plan-num", textContent: n + 1 }), textoDePaso(t)), `paso ${clave(t)}`)))) : "";
     return el("div", { className: "plan-doc" }, falta, principal, orden);
@@ -320,6 +327,7 @@ const VER = {
     if (!avance) return vacio("Abriendo…");
     return dibujarAvance(avance, { verSesion, nombre, ocupado: P.ocupado, abiertos: P.abiertos, alChat, enviar: (t) => { P.ocupado = true; P.enviar(t); }, reintentar: P.reintentar,
       unir: P.unir && unirPr,
+      cambios: (n, pr) => verCambios(avance, n, pr),
       comenzar: P.comenzar && ((n) => comenzarPaso(P.plan.nota, n)),
       marcar: (n) => marcar(P.plan.nota.id, n, plan.pasos[n - 1]), ayuda: P.enviar && ((n) => pedirAyuda(n, nombre)),
       lanzar: P.enviar && ((n) => lanzarPaso(P.plan.nota, n, avance)), cambiar: P.enviar && ((n, como) => pedirCambio(n, nombre, como)),
@@ -458,6 +466,26 @@ function lanzarPaso(plan, n, avance) {
   // Con el id y el número, Martita ata el encargo a este paso.
   P.enviar(`Para el paso ${n} del plan «${nombreDe(plan.titulo)}», proponme un encargo para una sesión de Claude Code, atado al plan (plan: ${plan.id}, paso: ${n}).`);
   alChat();
+}
+// Paso 344: lo que se comenta queda escrito en el cuadro de Martita, junto con lo que ya hubiera: se manda todo junto.
+function escribirAMartita(texto) {
+  alChat();
+  const campo = $("chat-texto");
+  campo.value = sumarAlBorrador(campo.value, texto);
+  campo.dispatchEvent(new Event("input"));
+  campo.focus();
+}
+const comentarDecision = (texto) => escribirAMartita(P.plan.activo ? `Sobre «${texto}»: ` : `Sobre «${texto}», del plan «${nombreDe(P.plan.nota?.titulo)}»: `);
+// «Ver qué cambió»: el comentario de una línea va a la sesión de ese paso; si ahora no se le puede escribir, a Martita.
+function verCambios(avance, n, pr) {
+  const van = avance.pasos.find((p) => p.numero === n)?.encargos.filter((e) => e.estado !== "espera") ?? [];
+  const suya = van.find((e) => e.prs?.includes(pr)) ?? van[0];
+  abrirCambios({ n: pr, sesiones: [...new Set(van.map(claveDeSesion))], comentar: async (texto) => {
+    const clave = suya && claveDeSesion(suya);
+    if (!clave || !(await anotarEnCuadro(clave, texto))) return escribirAMartita(texto);
+    verSesion(suya);
+    requestAnimationFrame(() => irAlCuadro(clave));
+  } });
 }
 // Cambiar algo (antes de reintentar, o en un paso terminado): queda escrito en el cuadro para que digas qué.
 function pedirCambio(n, nombre, como) {

@@ -19,6 +19,11 @@ Pasos 242 a 350, desde el 8 de diciembre de 2026.
 - Un encargo de Claude Code dice «Trabajando» solo si el servidor confirmó hace segundos que su proceso está vivo. Si calla: «Sin señal, último dato a las HH:MM».
 - Uno que se corta queda como «Cortado», se puede reintentar y no cuenta como en curso. Nada se relanza solo. Sin SQL.
 
+### v0.13.105 · 24 de diciembre de 2026 · Comentar y ver qué cambió
+
+- «Ver qué cambió» en un paso con PR: qué cambia, las pruebas, las fotos de antes y después y las líneas; tocar una línea la comenta en el cuadro de su sesión.
+- En el documento de un plan, «Comentar» en cada decisión. Sin SQL.
+
 ### v0.13.104 · 24 de diciembre de 2026 · Archivos en cada carpeta
 
 - Cada carpeta (en Archivos y en su página) tiene un bloque «Archivos» con lo que subiste a ella: botón, arrastrar o pegar; si se corta, la subida sigue donde quedó.
