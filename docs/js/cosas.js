@@ -42,15 +42,18 @@ export function partirCosas(texto) {
 
 // "el": solo la puede hacer Agustín (ahí va «Marcar como hecho»). "reinicio": se le pide a Martita con un botón.
 // "trabajo": todo lo demás; lo que no se entiende nunca se le pide que lo marque.
-const DE_EL = /\bagustin\b|^que tu\b|^(que confirmes|confirmar|que (actives|pruebes|decidas|elijas|revises|apruebes|confirmes|hagas|crees)|probar|probarlo|activar|decidir|elegir|aprobar|comprar|pagar)\b/;
-const A_MANO = /^(correr|instalar|(hacer )?(un )?git pull)\b/;
+const DE_EL = /\bagustin\b|^que tu\b|^(que confirmes|confirmar|que (actives|pruebes|decidas|elijas|revises|apruebes|confirmes|hagas|crees|unas)|probar|probarlo|activar|decidir|elegir|aprobar|comprar|pagar)\b/;
+const SE_COMPRUEBA = /\b(prs?|sql|base de datos|conector|mcp|cerebro|servicio|reiniciado|nota|decision|tarea)\b/;
+const A_MANO = /^(correr .*instalar[. ]sh|instalar|(hacer )?(un )?git pull)\b/;
 export function claseDeCosa(cosa, hito = false) {
   const k = clave(cosa);
   // «cerebro instalado» lo comprueba el cerebro: con reiniciar Martita basta.
   if (hito && /^instalar el cambio del cerebro$/.test(k)) return "reinicio";
   if (/^(reiniciar|reinicia)\b/.test(k)) return reiniciosDe([cosa]).length ? "reinicio" : "el";
+  // «comprobar …» que no nombra nada que el cerebro sepa mirar no lo cierra nadie más.
+  if (/^comprobar\b/.test(k) && !SE_COMPRUEBA.test(k)) return "el";
   return DE_EL.test(k) || A_MANO.test(k) ? "el" : "trabajo";
 }
 // ¿Es trabajo que puede hacer un encargo nuevo? No lo que se espera (un PR, la base de datos, que se publique).
-const SE_ESPERA = /^(unir|que unas|aplicar|publicar|comprobar|esperar|rehacer)\b/;
+const SE_ESPERA = /^(unir|aplicar|publicar|comprobar|esperar)\b/;
 export const esSeguible = (cosa, hito = false) => claseDeCosa(cosa, hito) === "trabajo" && !SE_ESPERA.test(clave(cosa));

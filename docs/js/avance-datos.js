@@ -195,6 +195,8 @@ function toca(n, encargos, reqs, fila, ahora) {
   const anotado = reqs.filter((r) => r.id === "otro").map((r) => clave(r.nombre));
   if (anotado.some((k) => DE_SQL.test(k))) return { tipo: "pedir", paso: n, que: "Pide que se aplique el cambio en la base de datos", por: "Quedó anotado como pendiente.", pedido: "aplica el SQL", boton: "Pedir que se aplique" };
   if (anotado.some((k) => DE_IA.test(k))) return { tipo: "pedir", paso: n, que: "Pide que se publique para tu IA", por: "Quedó anotado como pendiente.", pedido: "publica el conector para mi IA", boton: "Pedir que se publique" };
+  const sinCampo = anotado.map((k) => /^unir el pr (\d+)$/.exec(k)).find(Boolean);
+  if (sinCampo && !fila.prs.length && !["fallo", "perdido"].includes(ultimo?.estado)) return { tipo: "unir", paso: n, que: "Une el cambio", por: "Primero ves qué trae; se une con tu «sí».", pr: Number(sinCampo[1]) };
   // Paso 362: de lo que queda, lo suyo y los reinicios. El trabajo pendiente no le toca: se muestra y se sigue con un encargo.
   const quedan = reqs.filter((r) => r.id === "otro").map((r) => r.nombre);
   const de = (clase) => quedan.filter((x) => claseDeCosa(x, fila.hito) === clase);
@@ -290,12 +292,18 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
   return { pasos: lista, sueltos, aMano, teToca, anotado, comenzar: porComenzar(lista, sueltos, teToca), ...resumir(lista, sueltos) };
 }
 
+// ¿Lo que falta deja seguirlo con un encargo? Nada que se espere ni un reinicio y, si hay algo tuyo, también trabajo.
+function sePuedeSeguir(p) {
+  const l = p.faltan ?? [];
+  return l.every((x) => esSeguible(x, p.conHito) || claseDeCosa(x, p.conHito) === "el") && (!l.length || l.some((x) => esSeguible(x, p.conHito)));
+}
+
 // Paso 319: el paso que se puede comenzar { numero, texto, hitos, seguir }, o null. Solo si nada corre ni te espera: el que sigue en orden.
 // El cerebro lo vuelve a comprobar, arma el encargo y espera tu «sí»: esto solo decide si se ve el botón.
 function porComenzar(pasos, sueltos, teToca) {
-  if (teToca.length || [...pasos.flatMap((p) => p.encargos), ...sueltos].some((e) => talVezCorre(e) || e.estado === "espera")) return null;
+  if (teToca.some((t) => t.tipo !== "hacer") || [...pasos.flatMap((p) => p.encargos), ...sueltos].some((e) => talVezCorre(e) || e.estado === "espera")) return null;
   const p = pasos.find((x) => x.estado !== "listo");
-  if (!p || p.estado !== "falta" || p.dicho === "curso" || p.faltan.some((x) => !esSeguible(x, p.conHito))) return null;
+  if (!p || !(p.estado === "falta" || p.toca?.tipo === "hacer") || p.dicho === "curso" || !sePuedeSeguir(p)) return null;
   return { numero: p.numero, texto: p.texto, hitos: p.hitos, seguir: p.dicho === "falta" };
 }
 
@@ -304,7 +312,7 @@ function porComenzar(pasos, sueltos, teToca) {
 export function porPartirSolo(a, numero) {
   const p = a.pasos[numero - 1];
   if (!p || !a.aprobado || a.aMano || a.pasos.findIndex((x) => x.estado !== "listo") !== numero - 2) return null;
-  if (p.toca || p.dicho === "curso" || !["falta", "hacer"].includes(p.estado) || (p.faltan ?? []).some((x) => !esSeguible(x, p.conHito))) return null;
+  if (p.toca || p.dicho === "curso" || !["falta", "hacer"].includes(p.estado) || !sePuedeSeguir(p)) return null;
   return (p.encargos ?? []).some((e) => talVezCorre(e) || e.estado === "espera") ? null : numero - 1;
 }
 
@@ -312,8 +320,8 @@ export function porPartirSolo(a, numero) {
 // por unir o comprobar y sin algo que te toque: si no, podría repetirse un trabajo ya hecho.
 export function porLanzar(a, numero) {
   const p = a.pasos[numero - 1];
-  if (!p || !a.aprobado || a.aMano || p.toca || p.dicho === "curso" || !["falta", "hacer"].includes(p.estado)) return false;
-  if ((p.faltan ?? []).some((x) => !esSeguible(x, p.conHito))) return false;
+  if (!p || !a.aprobado || a.aMano || (p.toca && p.toca.tipo !== "hacer") || p.dicho === "curso" || !["falta", "hacer", "toca"].includes(p.estado)) return false;
+  if (!sePuedeSeguir(p)) return false;
   return ![...(p.encargos ?? []), ...(a.sueltos ?? [])].some((e) => talVezCorre(e) || e.estado === "espera");
 }
 

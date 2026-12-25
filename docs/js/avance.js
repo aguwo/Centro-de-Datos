@@ -149,7 +149,7 @@ const unaVez = (texto, hacer, extra) => { const b = boton(texto, () => { b.disab
 const botones = (...x) => (x.some(Boolean) ? el("div", { className: "avance-botones" }, ...x.filter(Boolean)) : "");
 
 // Paso 362: un reinicio se le pide a Martita, que pide tu «sí» si hace falta. El servicio sale de la tabla cerrada.
-const botonesReiniciar = (o, t, id, principal) => (o.enviar ? reiniciosDe(comandosDe(t.quedan)).map((s, i) =>
+const botonesReiniciar = (o, t, id, principal) => (o.enviar ? reiniciosDe(t.quedan).map((s, i) =>
   unaVez(`Reiniciar ${s}`, () => o.enviar(`Corre en el servidor: systemctl restart ${s}.service`), { id: `${id}-${s}`, className: principal && !i ? "principal" : "", disabled: o.ocupado })) : []);
 // El botón de algo que te toca (el mismo en la lista de arriba, en el paso y en el detalle). id: para no repetirlos.
 function accion(o, t, id, principal) {
@@ -237,7 +237,8 @@ function acciones(o, p, k, principal) {
   }
   if (k === "sigue") {
     const c = o.comenzarDe;
-    return el("div", { className: "avance-acciones" }, queFalta(p), botones(
+    // Con algo tuyo además del trabajo, las dos cosas: lo que te toca y «Seguir».
+    return el("div", { className: "avance-acciones" }, p.toca ? motivo(o, p, id, false) : "", queFalta(p), botones(
       unaVez(c.seguir ? "Seguir" : "Comenzar", () => o.comenzar(c.numero), { id: "av-comenzar", className: "principal", disabled: o.ocupado || !o.comenzar }),
       o.cambiar ? boton("Pedir un cambio", () => o.cambiar(p.numero, "empezar"), { id: `${id}-cambiar` }) : ""),
       el("small", { className: "avance-nota", textContent: "No parte hasta que digas «sí» en el chat." }));

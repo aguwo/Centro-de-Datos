@@ -14,7 +14,7 @@ test("de quién es cada cosa", () => {
   assert.equal(claseDeCosa("reiniciar estado-servidor.service"), "reinicio");
   assert.equal(claseDeCosa("reiniciar claude-remote.service"), "el"); // nunca con botón
   assert.equal(claseDeCosa("instalar el cambio del cerebro", true), "reinicio");
-  for (const x of ["pasar a programados los demás bloques fijos", "hacer 1 PR", "esperar que se publique en la web", "comprobar algo"]) assert.equal(claseDeCosa(x), "trabajo", x);
+  for (const x of ["pasar a programados los demás bloques fijos", "hacer 1 PR", "esperar que se publique en la web", "comprobar el PR #3"]) assert.equal(claseDeCosa(x), "trabajo", x);
   assert.equal(esSeguible("pasar a programados los bloques"), true);
   assert.equal(esSeguible("esperar que se publique en la web"), false);
 });
@@ -52,6 +52,19 @@ test("trabajo y algo suyo: sale lo suyo, sin botón de marcar", () => {
   assert.equal(p.marcar, false);
   assert.equal(p.toca.tipo, "hacer");
   assert.deepEqual(p.pendientes, ["Escribir la parte dos"]);
+});
+
+test("trabajo y algo suyo se puede seguir; «unir» sin campo PR tiene su botón", () => {
+  const a = va(plan("falta hacer la parte dos, que Agustín active los avisos"));
+  assert.equal(a.comenzar?.numero, 1);
+  assert.equal(va(plan("falta unir el PR #70")).pasos[0].toca.pr, 70);
+  assert.equal(va(plan("falta comprobar que ande", { hito: "lo confirma Agustín" })).pasos[0].toca?.tipo !== undefined, true);
+});
+
+// Las mismas frases se prueban en el cerebro (test/decisiones.test.mjs).
+test("qué se puede seguir con un encargo", () => {
+  for (const x of ["que quede documentado", "correr las pruebas", "rehacer el PR #3 que se cerró sin unir", "pasar el resto"]) assert.equal(esSeguible(x), true, x);
+  for (const x of ["que confirmes si quedó listo", "que Agustín active los avisos", "reiniciar martita.service", "correr sistema/encargos/instalar.sh", "unir el PR #3", "comprar el dominio"]) assert.equal(esSeguible(x), false, x);
 });
 
 test("un reinicio se pide con botón y no se marca", () => {
