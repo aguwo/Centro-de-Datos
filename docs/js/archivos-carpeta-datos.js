@@ -36,6 +36,11 @@ export function tipoDe(a) {
   return { pdf: { nombre: "PDF", color: "pdf" }, word: { nombre: "Word", color: "word" }, imagen: { nombre: "Imagen", color: "imagen" },
     video: { nombre: "Video", color: "imagen" }, audio: { nombre: "Audio", color: "otro" }, otro: { nombre: "Archivo", color: "otro" } }[clase];
 }
+// Paso 354: la segunda línea de un archivo en el buscador: dónde está y, si calzó por dentro, qué dice y en qué página.
+export function detalleHallado(a, carpeta) {
+  const p = a.partes?.[0];
+  return [tipoDe(a).nombre + (carpeta ? ` en ${carpeta}` : ""), p && (a.paginas > 1 ? `pág. ${p.pagina}: ` : "") + p.extracto].filter(Boolean).join(" · ");
+}
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 export function fechaCorta(cuando, hoy = new Date()) {
   const d = new Date(cuando), corta = `${String(d.getDate()).padStart(2, "0")}-${MESES[d.getMonth()]}`;

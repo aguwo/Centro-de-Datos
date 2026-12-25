@@ -14,6 +14,13 @@ Pasos 242 a 353, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
+### v0.13.113 · 25 de diciembre de 2026 · Buscar dentro de los archivos
+
+- El buscador (barra espaciadora) también encuentra tus archivos, por su nombre y por lo que dicen adentro: PDF, Word, textos, fotos con texto y PDF escaneados. Dice en qué carpeta y página está, y al elegirlo se abre ahí. Solo en equipos que llegan al servidor (Tailscale).
+- Dos herramientas nuevas para Martita y las IA conectadas: `buscar_archivos` y `leer_archivo`, que trae solo las páginas que se piden. `ver_nodo` dice qué archivos tiene una carpeta.
+- Lo que dicen los archivos se queda en el servidor de la casa; en Supabase va solo la ficha (nombre, carpeta, tipo, tamaño y fecha). Con el servidor apagado, las IA buscan solo por nombre, y lo dicen.
+- SQL 0056, antes o después de unir. Para que las IA lean por dentro falta abrir la entrada del servidor (Tailscale Funnel).
+
 ### v0.13.112 · 25 de diciembre de 2026 · Lo que te toca, cada cosa con su botón
 
 - «Te toca», en Planes y sesiones: unir, reintentar, comenzar, marcar hecho o copiar el comando de lo que se hace a mano. Ningún botón salta tu «sí».

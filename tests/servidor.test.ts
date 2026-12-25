@@ -3,6 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { crearRepositorio } from "../supabase/functions/mcp/repositorio.ts";
+import { crearPedirArchivos, SinServidor } from "../supabase/functions/mcp/archivos.ts";
 import { aplicarReemplazos, extractoDe, atenderPost, completarIds, dibujarArbol, inicioDelDia, limpiarConversacion, resumirRegistros, revisarProps, type EntradaHistorial, type FiltroHistorial, type Nodo, type Registro, type Repositorio } from "../supabase/functions/mcp/servidor.ts";
 
 type Falso = Repositorio & {
@@ -107,6 +108,8 @@ function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
     async arbol() {
       return [];
     },
+    async pedirArchivos() { throw new SinServidor(); },
+    async fichasDeArchivos() { return []; },
     async buscarNodos({ texto, tipo }) {
       return nodos.filter((n) => (!texto || n.titulo.includes(texto)) && (!tipo || n.tipo === tipo));
     },
@@ -157,12 +160,12 @@ test("las notificaciones responden 202 sin cuerpo", async () => {
   assert.equal(status, 202);
 });
 
-test("tools/list incluye las 25 herramientas", async () => {
+test("tools/list incluye las 27 herramientas", async () => {
   const { json } = await llamar(repoFalso(), { jsonrpc: "2.0", id: 2, method: "tools/list" });
   assert.deepEqual(
     json.result.tools.map((t: any) => t.name).sort(),
-    ["actualizar_nodo", "agenda_de_hoy", "anotar_registro", "archivar_bloque", "borrar_nodo", "borrar_registro", "buscar_nodos", "cambiar_bloque", "cierre_del_dia",
-     "conectar_nodos", "consultar_registros", "crear_bloque", "crear_nodo", "desconectar_nodos", "editar_registro", "guardar_imagen_o_letra", "guardar_tipo", "guia_de_bloques",
+    ["actualizar_nodo", "agenda_de_hoy", "anotar_registro", "archivar_bloque", "borrar_nodo", "borrar_registro", "buscar_archivos", "buscar_nodos", "cambiar_bloque", "cierre_del_dia",
+     "conectar_nodos", "consultar_registros", "crear_bloque", "crear_nodo", "desconectar_nodos", "editar_registro", "guardar_imagen_o_letra", "guardar_tipo", "guia_de_bloques", "leer_archivo",
      "listar_tipos", "mover_nodos", "que_cambio", "ver_arbol", "ver_bloques", "ver_historial", "ver_nodo"],
   );
 });
@@ -417,9 +420,12 @@ test("cierre_del_dia junta clases con su asistencia, notas pendientes y mañana"
 
 // Paso 143: la IA de cualquier cuenta entra por este conector, así que no puede traer nada del servidor ni de Martita
 // (panel, archivos, buzón, voz, acciones). Si algún día se agrega, tiene que ser con una revisión de dueño aparte.
+// Paso 354: buscar_archivos y leer_archivo son los archivos de cada cuenta en el centro (decisión del 24-dic). La revisión
+// aparte la hace el servidor en cada pedido, con la sesión de quien pregunta (sistema/archivos/indice.mjs, crearEntrada).
 test("el conector no toca el servidor ni a Martita", async () => {
   const lista: any = await (await atenderPost(new Request("http://x", { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }), repoFalso())).json();
-  for (const h of lista.result.tools) assert.doesNotMatch(h.name, /servidor|martita|archivo|accion|voz|comando/i, h.name);
+  const DEL_CENTRO = new Set(["buscar_archivos", "leer_archivo"]);
+  for (const h of lista.result.tools) if (!DEL_CENTRO.has(h.name)) assert.doesNotMatch(h.name, /servidor|martita|archivo|accion|voz|comando/i, h.name);
   const { readFileSync } = await import("node:fs");
   const fuente = readFileSync(new URL("../supabase/functions/mcp/repositorio.ts", import.meta.url), "utf8");
   const tablas = [...fuente.matchAll(/\.(?:from|rpc)\("([a-z_]+)"/g)].map((m) => m[1]);
@@ -803,4 +809,54 @@ test("crear_bloque: revisa el manifiesto, no da permisos y dice qué falta acept
     assert.equal((await crear(mal)).isError, true, JSON.stringify(mal));
   assert.equal(guardados.length, van);
   assert.match((await crear({ dentro: undefined, pagina: "historial" })).structuredContent.resultado.aviso, /No lo crees de nuevo/);
+});
+
+// Paso 354: los archivos del centro.
+const usar = async (repo: Falso, name: string, args: Record<string, unknown>) => (await llamar(repo, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } })).json.result;
+const ARCHIVO = "aaaaaaaa-0000-4000-8000-000000000001", RAMO_1 = "bbbbbbbb-0000-4000-8000-000000000001";
+test("buscar_archivos y leer_archivo: le preguntan al servidor y dicen carpeta, página y qué falta", async () => {
+  const repo = repoFalso(), pedidos: any[] = [];
+  repo.nodos.push({ id: RAMO_1, tipo: "ramo", titulo: "Física", ruta: "Universidad / Física" });
+  repo.rutas = async (ids) => new Map(ids.filter((i) => i === RAMO_1).map((i) => [i, "Universidad / Física"]));
+  repo.pedirArchivos = async (que, cuerpo) => {
+    pedidos.push([que, cuerpo]);
+    const a = { id: ARCHIVO, nodo: RAMO_1, nombre: "guía.pdf", tamano: 5, tipo: "application/pdf", subido: "2026-12-25", texto: "listo", paginas: 9 };
+    return que === "buscar" ? { archivos: [{ ...a, partes: [{ pagina: 4, extracto: "la entropía" }] }, { ...a, texto: "sin_texto", paginas: 0, partes: [] }], hay_mas: false, leyendo: 1 } : { archivo: a, paginas: [{ pagina: 4, texto: "la entropía crece" }], sigue: 5 };
+  };
+  const r = (await usar(repo, "buscar_archivos", { texto: "entropía", dentro: "bbbbbbbb" })).structuredContent.resultado;
+  assert.deepEqual(pedidos[0], ["buscar", { texto: "entropía", limite: 10, nodos: [RAMO_1] }]);
+  assert.deepEqual([r.archivos[0].archivo, r.archivos[0].carpeta, r.archivos[0].partes[0].pagina, r.archivos[0].texto], [ARCHIVO, "Universidad / Física", 4, undefined]);
+  assert.match(r.archivos[1].texto, /no tiene texto/);
+  assert.match(r.leyendo, /1 archivo/);
+  const l = (await usar(repo, "leer_archivo", { archivo: ARCHIVO, pagina: 4 })).structuredContent.resultado;
+  assert.deepEqual(pedidos[1], ["leer", { archivo: ARCHIVO, desde: 4, hasta: 8 }]);
+  assert.deepEqual([l.leido[0].texto, l.sigue], ["la entropía crece", 5]);
+  for (const mal of [{ archivo: "aaaaaaaa" }, { archivo: ARCHIVO, pagina: 0 }, { archivo: ARCHIVO, pagina: 3, hasta_pagina: 1 }]) assert.equal((await usar(repo, "leer_archivo", mal)).isError, true);
+  assert.equal(pedidos.length, 2);
+});
+test("con el servidor de los archivos apagado: busca por nombre en las fichas y lo dice; ver_nodo muestra los suyos", async () => {
+  const repo = repoFalso(), ficha = { id: ARCHIVO, nodo_id: RAMO_1, nombre: "Guía de Física.pdf", tipo: "application/pdf", tamano: 5, subido: "2026-12-25" };
+  repo.nodos.push({ id: RAMO_1, tipo: "ramo", titulo: "Física" });
+  repo.fichasDeArchivos = async (nodos) => (!nodos || nodos.includes(RAMO_1) ? [ficha] : []);
+  const r = (await usar(repo, "buscar_archivos", { texto: "guia fisica" })).structuredContent.resultado;
+  assert.equal(r.archivos[0].archivo, ARCHIVO);
+  assert.match(r.aviso, /solo por nombre/);
+  assert.deepEqual((await usar(repo, "buscar_archivos", { texto: "química" })).structuredContent.resultado.archivos, []);
+  assert.match((await usar(repo, "leer_archivo", { archivo: ARCHIVO })).content[0].text, /no contesta/);
+  assert.deepEqual((await usar(repo, "ver_nodo", { id: RAMO_1 })).structuredContent.resultado.archivos, [{ archivo: ARCHIVO, nombre: ficha.nombre, tamano: 5, subido: ficha.subido }]);
+  repo.fichasDeArchivos = async () => { throw new Error("x"); };
+  assert.equal((await usar(repo, "ver_nodo", { id: RAMO_1 })).isError, undefined);
+});
+test("crearPedirArchivos: manda la sesión, y distingue «no contesta» de «no se puede»", async () => {
+  let responde: () => Promise<Response>, visto: any;
+  const pedir = crearPedirArchivos("https://s", "tok", (async (u: string, o: any) => { visto = [u, o.headers.Authorization]; return responde(); }) as any);
+  responde = async () => Response.json({ archivos: [] });
+  assert.deepEqual(await pedir("buscar", {}), { archivos: [] });
+  assert.deepEqual(visto, ["https://s/v1/buscar", "Bearer tok"]);
+  responde = async () => Response.json({ error: "Los archivos todavía no están abiertos para tu cuenta" }, { status: 403 });
+  await assert.rejects(pedir("leer", {}), /todavía no están abiertos/);
+  for (const f of [async () => { throw new TypeError("red"); }, async () => new Response("<html>", { status: 502 }), async () => Response.json({ error: "x" }, { status: 500 })]) {
+    responde = f as any;
+    await assert.rejects(pedir("leer", {}), SinServidor);
+  }
 });
