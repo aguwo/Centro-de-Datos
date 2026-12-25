@@ -139,3 +139,12 @@ test("Paso 361: «Partir solo» solo en el que viene justo después del que falt
   assert.equal(porPartirSolo({ ...a, aprobado: false }, 3), null);
   assert.equal(porPartirSolo({ ...a, pasos: [a.pasos[0], a.pasos[1], paso("hacer", { encargos: [{ estado: "espera" }] })] }, 3), null);
 });
+
+test("Paso 361: lo programado se marca también cuando las filas llegan como iterador", async () => {
+  const { encargosDe } = await import("../docs/js/encargos-datos.js");
+  const hace = (m) => new Date(Date.now() - m * 60e3).toISOString(), id = "11111111-1111-1111-1111-111111111111";
+  const filas = new Map([["a", { id: "a", creado: hace(30), texto: "Enviado.", datos: { encargado: id, encargo_info: { texto: "x", sesion: "a.b" } } }],
+    ["b", { id: "b", creado: hace(20), texto: "Claude Code no pudo.", datos: { encargo_listo: id, ok: false } }],
+    ["c", { id: "c", creado: hace(10), texto: "Programado.", datos: { programado: { id, cuando: Date.now() + 3600e3 } } }]]);
+  assert.ok(encargosDe(filas.values()).find((e) => e.id === id).programado > Date.now());
+});
