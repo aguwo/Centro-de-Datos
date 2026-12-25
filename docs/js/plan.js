@@ -535,7 +535,7 @@ function pintar() {
   const dice = avance?.aprobado ? "Aprobado" : estado;
   // Editando, solo se redibuja por lo que haces tú: que la nota cambie por detrás no te mueve el cursor.
   const firma = borrador ? JSON.stringify(["editar", id, borrador.v, nombre]) : JSON.stringify([v, id, hayArchivos(), nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, dice, cargando,
-    avance && [avance.aprobado, avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.comenzar, avance.pasos, avance.sueltos], P.lista?.find((p) => p.id === id)?.caja]);
+    avance && [avance.aprobado, avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.comenzar, avance.pasos, avance.sueltos], P.programados && [...P.programados.pasos], P.lista?.find((p) => p.id === id)?.caja]);
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
   if (viejo) P.alturas.set(viejo.dataset.vista, viejo.scrollTop);

@@ -39,7 +39,7 @@ export async function traerEncargos(vigente) {
   if (data) recibirEncargos(data);
   // Y los fallos de la semana con sus reintentos, aunque ya haya muchos más nuevos: se pueden reenviar mientras el servidor los guarda.
   const fallos = await db.from("martita_mensajes").select("id, texto, datos, creado")
-    .or("and(datos->>encargo_listo.not.is.null,datos->>ok.eq.false),datos->>encargo_fallo.not.is.null,datos->>reintento_de.not.is.null,datos->>reintento_fallo.not.is.null")
+    .or("and(datos->>encargo_listo.not.is.null,datos->>ok.eq.false),datos->>encargo_fallo.not.is.null,datos->>reintento_de.not.is.null,datos->>reintento_fallo.not.is.null,datos->>programado.not.is.null,datos->>desprogramado.not.is.null,datos->>partio_solo.not.is.null")
     .gte("creado", new Date(Date.now() - 7 * 24 * 3600e3).toISOString()).order("creado", { ascending: false }).limit(200);
   if (vigente() && fallos.data) recibirEncargos(fallos.data);
   // Paso 352: las propuestas del último día y lo que se les contestó.
