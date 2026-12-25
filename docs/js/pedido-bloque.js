@@ -35,3 +35,20 @@ Cómo hacerlo, con el conector Centro de datos:
 4. Pide solo los permisos que necesite. Si algo de lo que quiero no se puede, dímelo en simple y haz lo más parecido.
 Si no tienes ese conector, no escribas el código: dime que falta conectarlo.`;
 }
+
+/** Paso 338: el pedido para cambiar un bloque que ya está. bloque: { id, nombre }. */
+export function armarCambio(texto, { nombre: pagina }, { id, nombre }) {
+  const quiero = String(texto ?? "").trim().slice(0, LARGO);
+  return `Cambia mi bloque programado «${enUnaLinea(nombre)}» (id ${id}) de la página «${enUnaLinea(pagina)}» del Centro de datos.
+
+Lo que quiero cambiar:
+${quiero}
+
+Cómo hacerlo, con el conector Centro de datos:
+1. Lee primero guia_de_bloques.
+2. Lee su código con ver_bloques y bloque: "${id}".
+3. Guárdalo con cambiar_bloque y bloque: "${id}". No crees otro bloque ni mandes pagina ni dentro.
+4. Cambia solo lo que pido: lo demás queda igual.
+5. Pide permisos nuevos solo si hacen falta. Si algo de lo que quiero no se puede, dímelo en simple y haz lo más parecido.
+Si no tienes ese conector, no escribas el código: dime que falta conectarlo.`;
+}

@@ -10,15 +10,34 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 341, desde el 8 de diciembre de 2026.
+Pasos 242 a 347, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
-### v0.13.100 · 24 de diciembre de 2026 · El detalle de cada paso, de un vistazo
+### v0.13.106 · 24 de diciembre de 2026 · El detalle de cada paso, de un vistazo
 
 - Al abrir un paso de un plan se ve **Para terminar**: una línea por cosa (programar, unir, base de datos, publicar), con lo que pasa ahora o te toca resaltado. Lo que no hace falta ya no sale, y el PR va en su misma línea.
 - «Sesiones» e «Intentos» decían lo mismo: ahora es una sola lista, con la última sesión a la vista, las anteriores plegadas y el motivo si alguna no pudo.
 - «Se da por terminado cuando…» sale solo si el plan pide algo que la lista no dice.
+
+### v0.13.104 · 24 de diciembre de 2026 · Archivos en cada carpeta
+
+- Cada carpeta (en Archivos y en su página) tiene un bloque «Archivos» con lo que subiste a ella: botón, arrastrar o pegar; si se corta, la subida sigue donde quedó.
+- PDF y Word (como copia en PDF), imágenes, video y audio se ven sin salir de la web. Al elegir uno salen sus datos, con Abrir, Descargar, Renombrar y Borrar (30 días en la papelera).
+- Se ve como íconos o como lista, y cada carpeta recuerda cuál elegiste.
+- Los archivos viven en el servidor de la casa: se abren con Tailscale, y si no se llega, la web lo dice.
+- Para ver Word hace falta actualizar el servicio de archivos del servidor.
+
+### v0.13.102 · 24 de diciembre de 2026 · Galería de bloques listos
+
+- En cualquier página, con clic derecho (o dedo apretado) está «Elegir de la galería», y también desde «Crear bloque»: gastos del mes, lo que entra y sale, tareas de la semana, rachas de hábitos y lo que viene.
+- Cada uno se ve con tus datos antes de agregarlo, sin poder escribir. Lo que queda es una copia tuya: se le pueden pedir cambios y el original no cambia. Sin SQL.
+
+### v0.13.101 · 24 de diciembre de 2026 · Pedir un cambio en cada bloque
+
+- Cada bloque programado tuyo tiene «Pedir un cambio» (clic derecho, dedo apretado o «⋯»). Se dice qué cambiar, igual que al crear.
+- En la cuenta dueña, Martita muestra el cambio como boceto: el bloque sigue igual hasta aprobarlo, aprobar guarda una versión nueva del mismo bloque y descartar no lo toca.
+- Las demás cuentas reciben el pedido para su IA, con el bloque ya indicado. Sin SQL.
 
 ### v0.13.99 · 24 de diciembre de 2026 · Archivos y @ en el gestor de planes
 

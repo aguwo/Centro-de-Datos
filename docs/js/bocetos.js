@@ -1,10 +1,10 @@
 // Paso 324: leer, pedir, cancelar, aprobar y descartar los bocetos de Martita. Avisa con el evento «bocetos».
 import { db, datos, sesion, avisarError } from "./base.js";
 import { revisarManifiesto, escrituras } from "./manifiesto.js";
-import { permitir, ponerEnFija, archivarBloque, recargarBloques, bloques } from "./bloques-datos.js";
+import { permitir, ponerEnFija, archivarBloque, recargarBloques, versionDe, bloques } from "./bloques-datos.js";
 import { PREFIJO, CANCELADO, bocetosAbiertos, trabajando, nuevaConversacion } from "./bocetos-datos.js";
 
-const CAMPOS = "id, conversacion, autor, estado, error, intentos, responde_a, creado, texto, pagina:datos->boceto->pagina, parte:datos->boceto->parte, sobre:datos->boceto->>sobre, falla:datos->boceto->>falla, fin:datos->boceto->>fin, guardado:datos->boceto->guardado, nombre:datos->boceto->>nombre";
+const CAMPOS = "id, conversacion, autor, estado, error, intentos, responde_a, creado, texto, pagina:datos->boceto->pagina, parte:datos->boceto->parte, sobre:datos->boceto->>sobre, falla:datos->boceto->>falla, fin:datos->boceto->>fin, guardado:datos->boceto->guardado, nombre:datos->boceto->>nombre, base:datos->boceto->base, bloque:datos->boceto->bloque, de:datos->boceto->>de";
 export let bocetos = new Map(); // página -> su boceto abierto
 const codigos = new Map(); // id de la respuesta -> { nombre, para_que, codigo, manifiesto }: una versión no cambia nunca
 let de = null, canal = null, leyendo = null, otra = false, firma = "";
@@ -51,7 +51,26 @@ const poner = async (fila) => {
 };
 /** El primer pedido (sin boceto) o un cambio. parte: lo que se señaló; sobre: la versión a la vista; falla: el error que dio.
  *  unaVez: una clave; con la misma, la base acepta un solo pedido aunque haya dos pestañas. */
-export const pedir = (pagina, texto, { boceto, unaVez, ...mas } = {}) => poner({ ...(unaVez && { id_externo: unaVez }), conversacion: boceto?.conversacion ?? nuevaConversacion(pagina), texto, estado: "procesando", datos: { boceto: { pagina, ...mas } } });
+export const pedir = (pagina, texto, { boceto, unaVez, ...mas } = {}) => poner({ ...(unaVez && { id_externo: unaVez }), conversacion: boceto?.conversacion ?? nuevaConversacion(pagina), texto, estado: "procesando",
+  datos: { boceto: { pagina, ...(boceto?.bloque && { bloque: boceto.bloque, de: boceto.base }), ...mas } } }); // cada pedido dice de qué bloque es
+/** Paso 338: pedirle un cambio a un bloque puesto. La fila «base» lleva el bloque como está ahora (bocetos-datos.js). */
+export async function pedirSobreBloque(pagina, id, texto) {
+  const x = bloques.todos.get(id);
+  if (!x) { avisarError("Ese bloque ya no está."); return false; }
+  const va = await comoVa(id); // de la base: lo de aquí puede venir atrasado
+  if (!va?.version) { if (va) avisarError("Ese bloque ya no está."); return false; }
+  const version = va.version;
+  let v;
+  try { v = await versionDe(id, version); } catch (e) { avisarError(e.message); return false; }
+  const conversacion = nuevaConversacion(pagina), base = crypto.randomUUID();
+  // Lo que tenía aceptado, de la base: es lo que se hereda y lo que vuelve si el cambio se descarta a medias.
+  const { data: p, error } = await db.from("bloque_permisos").select("version, encendido, internet, escribir").eq("bloque_id", id).maybeSingle();
+  if (error) { avisarError(error.message); return false; }
+  const bloque = { id, version, encendido: p?.encendido ?? true, internet: !!p?.internet && p.version === version, escribir: !!p?.escribir && p.version === version };
+  const boceto = { base: true, bloque, nombre: x.nombre, para_que: x.para_que ?? "", codigo: v.codigo, permisos: v.manifiesto.permisos, sitios: v.manifiesto.sitios };
+  if (!await poner({ id: base, conversacion, autor: "martita", texto: "Así está ahora.", estado: "listo", datos: { boceto } })) return false;
+  return pedir(pagina, texto, { boceto: { conversacion, bloque, base }, sobre: base });
+}
 async function cortar(b) {
   const { error } = await db.from("martita_mensajes").update({ estado: "error", error: CANCELADO }).eq("conversacion", b.conversacion).eq("estado", "procesando").select("id");
   if (error) avisarError(error.message);
@@ -70,8 +89,39 @@ export async function descartar(b) {
   const hay = await comoEsta(b);
   if (!hay) return false;
   const g = hay.guardado;
-  if (g && !await archivarBloque(g.id, true)) return false;
+  // Un cambio nunca archiva: el bloque ya era de la persona. Si una aprobación quedó a medias, vuelve su código de antes.
+  if (b.bloque ? !await reponer(b, g) : g && !await archivarBloque(g.id, true)) return false;
   return cerrar(b, "descartado");
+}
+// El bloque como está en la base: { version, archivado }, o {} si ya no está; null si no se pudo leer.
+async function comoVa(id) {
+  const { data, error } = await db.from("bloques").select("version, archivado").eq("id", id).maybeSingle();
+  if (error) { avisarError(error.message); return null; }
+  return data ?? {};
+}
+const guardar = async (id, v, carpeta) => {
+  const { data, error } = await db.rpc("guardar_bloque", { p_bloque: id, p_nombre: v.nombre, p_para_que: v.para_que, p_codigo: v.codigo, p_manifiesto: v.manifiesto, p_pagina: carpeta });
+  if (error || !data?.[0]) { avisarError(error?.message ?? "No se pudo guardar el bloque."); return null; }
+  return data[0];
+};
+// ¿La versión que hay salió de este boceto? Se pudo guardar sin que llegara a quedar anotado.
+async function salioDe(versiones, id, version) {
+  try {
+    const { codigo } = await versionDe(id, version);
+    for (const x of versiones) if ((await versionDeBoceto(x)).codigo === codigo) return true;
+  } catch {}
+  return false;
+}
+// Descartar un cambio: si llegó a guardarse, vuelven el código y lo aceptado de antes. Si después lo cambió otro (su IA,
+// otro aparato), no se pisa.
+async function reponer(b, g) {
+  const { id, encendido, internet, escribir } = b.bloque, va = await comoVa(id);
+  if (!va) return false;
+  if (va.version === undefined || va.version === b.bloque.version) return true;
+  if (va.version !== g?.version && !await salioDe(b.versiones.map((v) => v.id), id, va.version)) return true;
+  if (va.archivado) { avisarError("El bloque está archivado: quedó con el cambio. Recupéralo y pide que vuelva a como estaba."); return true; }
+  const x = await guardar(id, await versionDeBoceto(b.base), null);
+  return !!x && permitir(id, x.version, { encendido, internet, escribir });
 }
 // Lo último de la base, por si otra pestaña ya lo aprobó, lo descartó o lo guardó: { cerrado, guardado }, o null si no se pudo leer.
 async function comoEsta(b) {
@@ -91,23 +141,34 @@ export async function versionDeBoceto(id) {
   return codigos.get(id);
 }
 
-// Aprobar: recién aquí existe el bloque. Se guarda el mismo código que está a la vista, y lo que escribe queda permitido (el
-// boceto lo dice antes del botón). Lo guardado queda anotado en la conversación: si algo falla a medias, al apretar de nuevo
-// sigue desde ahí; y si entretanto cambió el boceto, el mismo bloque recibe el código nuevo antes de encenderse.
+// Aprobar: recién aquí existe el bloque (o, en un cambio, su versión nueva). Se guarda el mismo código que está a la vista,
+// y lo que escribe queda permitido (el boceto lo dice antes del botón). Lo guardado queda anotado en la conversación: si
+// algo falla a medias, al apretar de nuevo sigue desde ahí; y si entretanto cambió el boceto, el mismo bloque recibe el
+// código nuevo antes de encenderse. Un cambio deja el bloque donde estaba, y apagado si lo estaba.
 export async function aprobar(b, version, pagina, { internet = false } = {}) {
   const v = await versionDeBoceto(version);
   const hay = await comoEsta(b);
   if (!hay) return false;
   let g = hay.guardado;
   if (hay.cerrado) { await recargarBocetos(); return false; }
+  const encendido = (b.bloque && bloques.permisos.get(b.bloque.id)?.encendido) ?? true;
   if (g?.de !== version) {
-    const { data, error } = await db.rpc("guardar_bloque", { p_bloque: g?.id ?? null, p_nombre: v.nombre, p_para_que: v.para_que, p_codigo: v.codigo, p_manifiesto: v.manifiesto, p_pagina: pagina.carpeta ?? null });
-    if (error || !data?.[0]) { avisarError(error?.message ?? "No se pudo guardar el bloque."); return false; }
-    g = { id: data[0].id, version: data[0].version, de: version };
+    let x = null;
+    if (b.bloque) {
+      const va = await comoVa(b.bloque.id);
+      if (!va) return false;
+      if (va.version !== (g?.version ?? b.bloque.version)) {
+        if (!await salioDe([version], b.bloque.id, va.version)) { avisarError("El bloque cambió mientras tanto. Descarta este boceto y pide el cambio de nuevo."); return false; }
+        x = { id: b.bloque.id, version: va.version }; // ya estaba guardado
+      }
+    }
+    x ??= await guardar(g?.id ?? b.bloque?.id ?? null, v, b.bloque ? null : pagina.carpeta ?? null);
+    if (!x) return false;
+    g = { id: x.id, version: x.version, de: version };
     if (!await poner({ conversacion: b.conversacion, texto: "Guardado.", estado: "listo", datos: { boceto: { guardado: g } } })) return false;
   }
-  if (!await permitir(g.id, g.version, { encendido: true, internet, escribir: escrituras(v.manifiesto).length > 0 })) return false;
-  if (pagina.fija && !await ponerEnFija(g.id, pagina.fija)) return false;
+  if (!await permitir(g.id, g.version, { encendido, internet, escribir: escrituras(v.manifiesto).length > 0 })) return false;
+  if (!b.bloque && pagina.fija && !await ponerEnFija(g.id, pagina.fija)) return false;
   await recargarBloques();
   if (!bloques.todos.has(g.id)) await recargarBloques();
   return cerrar(b, "aprobado", { bloque: g.id });

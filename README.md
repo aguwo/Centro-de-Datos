@@ -67,6 +67,7 @@ manifiesto.js    qué puede pedir un bloque programado (el MCP usa una copia id�
 programados.js   el marco de un bloque programado: abrirlo, cerrarlo y preguntar permisos
 franja.js        los bloques programados de una página fija, al final (paginas-fijas.js: cuáles, igual en el MCP)
 crear-bloque.js  «Crear bloque», con clic derecho en la página: el cuadro para pedirlo y abrir tu IA (pedido-bloque.js arma el texto y los enlaces)
+galeria-bloques.js  la galería de bloques listos (lista en galeria-datos.js, código en docs/bloques/galeria/): vista previa de solo lectura y copia propia
 bloques-datos.js, bloques-servicios.js, bloques-panel.js   sus permisos y versiones, lo que la web hace por él y sus ventanas
 formas.js        cómo se ve cada categoría (la «apariencia» de su tipo)
 ficha.js         la ficha de cualquier cosa: la ventana grande con sus datos y conexiones

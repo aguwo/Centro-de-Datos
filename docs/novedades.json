@@ -1,9 +1,30 @@
 [
   {
-    "version": "0.13.100",
+    "version": "0.13.106",
     "fecha": "2026-12-24",
     "titulo": "El detalle de cada paso, de un vistazo",
     "texto": "Al abrir un paso de un plan ves qué falta para terminarlo, una línea por cosa y con lo de ahora resaltado, y su última sesión; las anteriores quedan plegadas. Ya no se repite lo mismo dos veces.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.104",
+    "fecha": "2026-12-24",
+    "titulo": "Archivos en cada carpeta",
+    "texto": "Cada carpeta tiene un bloque «Archivos»: sube PDF, Word, fotos, videos y audio (arrastrando, pegando o con el botón), míralos en la web, cámbiales el nombre o bórralos. Quedan en el servidor de la casa y se abren con Tailscale.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.102",
+    "fecha": "2026-12-24",
+    "titulo": "Galería de bloques listos",
+    "texto": "En una página, con clic derecho (o dejando el dedo apretado) elige «Elegir de la galería»: hay bloques ya hechos de gastos, ingresos, tareas, hábitos y fechas. Los ves con tus datos antes de agregarlos, y la copia es tuya: le puedes pedir cambios.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.101",
+    "fecha": "2026-12-24",
+    "titulo": "Pedir un cambio en cada bloque",
+    "texto": "En un bloque tuyo, con clic derecho (o dejando el dedo apretado) ahora puedes «Pedir un cambio»: dices qué le cambiarías, igual que al crearlo. Con Martita el bloque sigue como estaba hasta que apruebes el cambio.",
     "importancia": "normal"
   },
   {
