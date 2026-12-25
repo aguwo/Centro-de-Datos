@@ -37,7 +37,8 @@ function avisar(ahora = Date.now()) {
   const s = senalDe(ahora);
   if (!s) return;
   if (s.fresca && typeof document !== "undefined") reloj = setTimeout(avisar, S.recibida + VENCE - ahora + 50);
-  const va = JSON.stringify([s.fresca, [...s.ids], [...s.sesiones], S.claude]);
+  // Sin la hora de la medición: cambia con cada respuesta aunque no se vea nada distinto, y redibujar cada 5 s se come toques.
+  const va = JSON.stringify([s.fresca, [...s.ids], [...s.sesiones], S.claude], (k, v) => (k === "visto" ? undefined : v));
   if (va === firma) return;
   firma = va;
   for (const f of oyentes) f();

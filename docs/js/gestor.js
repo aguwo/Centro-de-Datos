@@ -415,7 +415,8 @@ export function pintar() {
   ponerTira();
 
   const minuto = Math.floor(Date.now() / 60e3), comun = [j.actual, G.ses, G.tab, j.leyendo, j.falla];
-  const deClaude = [claudeDe().cupo, claudeDe().avisos, firmaDeAvisos(), trabajando()];
+  const { visto, ...cupo } = claudeDe().cupo ?? {}; // la hora de la medición no redibuja: «Medido a las» va con el minuto
+  const deClaude = [cupo, claudeDe().avisos, firmaDeAvisos(), trabajando()];
   const guardadas = (k) => conversaciones().some((c) => claveDeConversacion(c) === k); // apenas llega la primera, se dibuja
   const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos), s.ultimo.reintento, s.ultimo.renueva, s.ultimo.motivo, estaDescartado(marcaDe(s))]);
   const planes = j.planes.map((p, i) => [p.id, p.titulo, p.caja, j.va[i]]);
