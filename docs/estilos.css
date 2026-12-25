@@ -4775,3 +4775,24 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 .escribir .chat-escribir .adj-mas { width: 34px; height: 34px; min-height: 0; border: 0; border-radius: 50%; background: none; align-self: flex-end; }
 .escribir .chat-escribir:has(.adj-mas:not([hidden])) { padding-left: 6px; }
 @media (pointer: coarse) { .escribir .chat-escribir .adj-mas { width: 44px; height: 44px; } }
+
+/* Paso 344: «Comentar» en una decisión y «Ver qué cambió» (cambios.js) */
+.plan-comentar { grid-column: 2; justify-self: start; margin-top: var(--espacio-1); }
+dialog.cambios.flotante { width: min(760px, calc(100vw - 24px)); background: var(--fondo); }
+dialog.cambios p { margin: 0 0 var(--espacio-2); }
+.cambios-que { font-size: var(--letra-m); }
+.cambios-nota, .cambios-archivo small { color: var(--suave); font-size: var(--letra-s); }
+.cambios-fotos { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--espacio-2); margin-bottom: var(--espacio-3); }
+.cambios-fotos figure { margin: 0; }
+.cambios-fotos img { display: block; width: 100%; max-height: 320px; object-fit: contain; border-radius: var(--radio-m); background: var(--linea); }
+.cambios-fotos figcaption { color: var(--suave); font-size: var(--letra-s); text-align: center; }
+.cambios-archivo { border-top: 1px solid var(--linea); }
+.cambios-archivo summary { display: flex; justify-content: space-between; gap: var(--espacio-2); padding: var(--espacio-2) 0; cursor: pointer; overflow-wrap: anywhere; }
+.cambios-lineas { max-height: 55vh; overflow: auto; font-family: ui-monospace, monospace; font-size: var(--letra-s); line-height: 1.5; }
+.cambios-lineas p { margin: 0; color: var(--suave); white-space: pre; }
+.cambios-lineas button { display: grid; grid-template-columns: 4ch 1fr; gap: var(--espacio-2); width: 100%; padding: 1px 4px; border: 0; border-radius: 0; background: none; color: var(--texto); font: inherit; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cambios-lineas button i { color: var(--suave); font-style: normal; text-align: right; }
+.cambios-lineas button.mas { box-shadow: inset 3px 0 var(--bien); }
+.cambios-lineas button.menos { box-shadow: inset 3px 0 var(--alerta); color: var(--suave); }
+.cambios-lineas button:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+@media (hover: hover) { .cambios-lineas button:hover { outline: 2px solid var(--acento); outline-offset: -2px; } }

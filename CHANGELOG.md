@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 345, desde el 8 de diciembre de 2026.
+Pasos 242 a 346, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.105 · 24 de diciembre de 2026 · Comentar y ver qué cambió
+
+- «Ver qué cambió» en un paso con PR: qué cambia, las pruebas, las fotos de antes y después y las líneas; tocar una línea la comenta en el cuadro de su sesión.
+- En el documento de un plan, «Comentar» en cada decisión. Sin SQL.
 
 ### v0.13.104 · 24 de diciembre de 2026 · Archivos en cada carpeta
 

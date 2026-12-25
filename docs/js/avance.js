@@ -117,13 +117,16 @@ function intentos(p) {
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 const PALABRA = { hecho: "Hecho", falta: "Falta", nohace: "No hace falta", nose: "Sin comprobar" };
 const TONO = { hecho: "listo", falta: "falta", nohace: "nohace", nose: "nose" };
-function requisito(paso, r) {
+const botonCambios = (o, paso, pr, id) => el("button", { type: "button", id, className: "avance-boton avance-cambios", textContent: "Ver qué cambió",
+  ariaLabel: `Ver qué cambió en el PR #${pr}`, onclick: () => o.cambios(paso, pr) });
+function requisito(o, paso, r) {
   const linea = (...x) => el("div", {}, ...x);
   if (r.id === "unido" && r.prs.length) {
     return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: PALABRA[r.estado] }),
       el("ul", { className: "avance-prs" }, ...r.prs.map((p) => el("li", { className: "entera" },
         afuera(enlacePr(p.n), { id: `av-pr-${paso}-${p.n}`, className: "avance-todo", textContent: `Ver PR #${p.n}` }),
-        el("small", { textContent: p.estado === "unido" ? "Unido" : p.estado === "abierto" ? "Abierto" : p.estado === "cerrado" ? "Cerrado sin unir" : "Sin comprobar" }))))));
+        el("small", { textContent: p.estado === "unido" ? "Unido" : p.estado === "abierto" ? "Abierto" : p.estado === "cerrado" ? "Cerrado sin unir" : "Sin comprobar" }),
+        o.cambios && p.estado !== "cerrado" ? botonCambios(o, paso, p.n, `av-ver-${paso}-${p.n}`) : "")))));
   }
   return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: PALABRA[r.estado] })));
 }
@@ -165,7 +168,7 @@ function motivo(o, p, id, principal) {
   if (!t || t.marcar) return ""; // lo que marcas tú va con su botón, abajo
   if (t.tipo === "unir") {
     return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: `PR #${t.pr}, listo para unir` }), el("p", { textContent: t.por }),
-      botones(accion(o, t, `${id}-unir`, principal), afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
+      botones(accion(o, t, `${id}-unir`, principal), o.cambios ? botonCambios(o, p.numero, t.pr, `${id}-cambios`) : "", afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
   }
   return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), botones(accion(o, t, `${id}-toca`, principal)));
 }
@@ -195,7 +198,7 @@ function dentro(o, p, detalle, destacado, id = `av-d-${p.numero}`) {
     o.aMano || !p.encargos.length ? "" : seccionDe("Sesiones de este paso", el("ul", { className: "avance-lineas" }, ...p.encargos.map((e) => lineaDeSesion(o, e, p.numero)))),
     intentos(p),
     el("div", {}, punto(p.estado === "listo" ? "listo" : "hacer", `Se da por terminado cuando: ${termina}.`),
-      p.requisitos.length ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(p.numero, r))) : ""),
+      p.requisitos.length ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(o, p.numero, r))) : ""),
     botones(...hacer));
 }
 
@@ -279,7 +282,7 @@ function pasos(o, a) {
 }
 
 // a: preparacionDe(…), o avanceDe(…) más aprobado, falla y sinGitHub.
-// o: { nombre, ocupado, abiertos, alChat, enviar, reintentar, unir, comenzar, lanzar, cambiar, marcar, ayuda, verSesion, nuevo }
+// o: { nombre, ocupado, abiertos, alChat, enviar, reintentar, unir, cambios, comenzar, lanzar, cambiar, marcar, ayuda, verSesion, nuevo }
 export function dibujarAvance(a, o) {
   // El único botón lleno: comenzar o, si algo te toca, lo primero que se puede hacer.
   const primero = (a.teToca ?? []).find((t) => (t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "unir" ? !o.ocupado && !!o.unir : true));
