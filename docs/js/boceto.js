@@ -156,7 +156,7 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
       uso.dataset.de = de + acepto; uso.dataset.version = de;
       const { lee, escribe } = usoDe(v.manifiesto), sitios = v.manifiesto.sitios.length;
       uso.replaceChildren(el("p", { textContent: [lee ? lee + "." : "No lee tus datos.", escribe ? `Al aprobarlo podrá escribir sin preguntar: ${escribe[0].toLowerCase()}${escribe.slice(1)}.` : "No escribe nada.", sitios ? "" : "No usa internet."].filter(Boolean).join(" ") }),
-        ...(sitios ? [el("p", { textContent: acepto ? "Recibe datos de internet, solo de aquí:" : "Quiere recibir datos de internet, solo de aquí:" }), listaDeSitios(v.manifiesto),
+        ...(sitios ? [el("p", { textContent: acepto ? "Recibe datos de internet, solo de aquí:" : "Al aprobarlo recibirá datos de internet sin preguntar, solo de aquí:" }), listaDeSitios(v.manifiesto),
           ...(acepto ? [] : [boton("Permitir internet", () => { for (const s of v.manifiesto.sitios) aceptados.add(s); heredado = null; internet.bajarTodos(v.manifiesto.sitios).then(() => m.cambio()); m.reemplazar(); pintar(); })])] : []));
       si.disabled = !sePuedeAprobar();
     }

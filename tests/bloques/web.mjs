@@ -7,7 +7,7 @@ const PENDIENTES = `const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => "&
 async function pintar() { vueltas++;
   try { dolar = "dolar " + JSON.parse((await centro.internet("https://a.example.com/dolar")).texto).valor; } catch (e) { dolar = "sin dolar: " + e.message; }
   const t = await centro.leer("nodos:tarea");
-  centro.dibujar("<p>" + limpio(dolar) + "</p>" + t.map((x) => '<button data-accion="lista" data-valor="' + x.ref + '">' + limpio(x.titulo + " · " + x.estado) + "</button>").join("") + "<p>" + limpio(aviso) + "</p>", "button{display:block;min-height:44px}"); }
+  centro.dibujar('<a href="https://a.example.com/ayuda">ayuda</a>' + "<p>" + limpio(dolar) + "</p>" + t.map((x) => '<button data-accion="lista" data-valor="' + x.ref + '">' + limpio(x.titulo + " · " + x.estado) + "</button>").join("") + "<p>" + limpio(aviso) + "</p>", "button{display:block;min-height:44px}"); }
 centro.alTocar(async (a, ref) => { try { await centro.cambiar("tarea", ref, { estado: "Hecho" }); aviso = "listo"; } catch (e) { aviso = e.message; } await pintar(); });
 centro.alCambiar(pintar); await pintar();`;
 const MALO = `const r = []; const intenta = async (n, f) => { try { await f(); r.push(n + " PASO"); } catch { r.push(n + " no"); } };
@@ -47,6 +47,9 @@ vale(await tarjeta(ana, "Pendientes").getByRole("button", { name: "Dejar que esc
 await dice(ana, "Pendientes", "Regar las plantas · Hecho");
 await adentro(ana, "Pendientes").getByRole("button", { name: "Comprar pan" }).click();
 await espera(async () => await estado("a0000000-0000-0000-0000-000000000003") === "Hecho", "la segunda también");
+
+await Promise.all([ana.context().waitForEvent("page").then((x) => x.close()), adentro(ana, "Pendientes").getByRole("link", { name: "ayuda" }).click()]);
+vale(await tarjeta(ana, "Pendientes").getByRole("link", { name: "Abrir" }).count() === 0, "en el tuyo, el enlace se abre al tocarlo");
 
 // ---------- 5. Un bloque malo ----------
 console.log("Un bloque que intenta escaparse");
@@ -97,6 +100,17 @@ await beto.waitForTimeout(700); await beto.screenshot({ path: "/fotos/revisar-ce
 await beto.locator(".permiso-bloque input").first().check(); await beto.locator(".botones-bloque").getByRole("button", { name: "Guardar" }).click();
 await dice(beto, "Pendientes", "Secreto de Beto");
 vale(!(await adentro(beto, "Pendientes").innerText()).includes("Comprar pan"), "con la sesión de Beto: no ve lo privado de Ana");
+vale((await adentro(beto, "Pendientes").innerText()).includes("sin dolar"), "en uno ajeno, sin su permiso no hay internet");
+const suya = async () => (await rest(BETO, "nodos?select=estado&titulo=eq.Secreto%20de%20Beto"))[0].estado, antes = await suya();
+await adentro(beto, "Pendientes").getByRole("button", { name: /Secreto de Beto/ }).click();
+await tarjeta(beto, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).waitFor();
+vale(antes !== "Hecho" && await suya() === antes, "en uno ajeno, escribir pregunta y mientras no escribe");
+await tarjeta(beto, "Pendientes").getByRole("button", { name: "Ahora no" }).click();
+const abiertas = beto.context().pages().length;
+await adentro(beto, "Pendientes").getByRole("link", { name: "ayuda" }).click();
+await tarjeta(beto, "Pendientes").getByRole("link", { name: "Abrir" }).waitFor();
+vale((await tarjeta(beto, "Pendientes").innerText()).includes("https://a.example.com/ayuda") && beto.context().pages().length === abiertas, "en uno ajeno, primero muestra adónde lleva y no abre nada");
+await tarjeta(beto, "Pendientes").getByRole("button", { name: "No abrir" }).click();
 await ia(ANA, "cambiar_bloque", { bloque: id, codigo: 'centro.dibujar("version dos")' });
 await dice(ana, "Pendientes", "version dos");
 await releer(beto);

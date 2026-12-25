@@ -701,7 +701,7 @@ const CAMPOS_BLOQUE = {
   pagina: { type: "string", enum: Object.keys(PAGINAS_FIJAS), description: "La página donde aparece, si es una de las fijas de la web: " +
     Object.entries(PAGINAS_FIJAS).map(([k, n]) => `${k} = ${n}`).join(", ") + ". Si la persona dice «Hoy» o «Finanzas», es esta. servidor solo la ve la cuenta dueña" },
 };
-/** Revisa y guarda. Nada de aquí da internet ni escritura: eso lo acepta la persona en la web. */
+/** Revisa y guarda. No toca permisos: en los propios la web no pregunta; en los compartidos los acepta cada persona. */
 async function guardarBloque(repo: Repositorio, a: any) {
   sinClaves({ nombre: a.nombre, para_que: a.para_que, codigo: a.codigo, permisos: a.permisos, sitios: a.sitios });
   if (a.nombre !== undefined && (typeof a.nombre !== "string" || !a.nombre.trim() || a.nombre.length > 80)) throw new ErrorHerramienta("nombre va de 1 a 80 letras.");
@@ -751,7 +751,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "crear_bloque",
     description: "Crea un bloque programado y lo pone, encendido, al final de una página de la web de la persona: una fija como Hoy o Finanzas (pagina) o una carpeta suya (dentro). Lee primero guia_de_bloques. " +
-      "Úsalo solo cuando la persona pide un bloque. No puede darle internet ni escritura: eso lo acepta ella en la web. Dile qué datos y sitios usa.",
+      "Úsalo solo cuando la persona pide un bloque. Como el bloque es suyo, escribe y recibe internet sin preguntarle: pide solo lo que usa, no pongas sus datos en las direcciones y dile qué datos y sitios usa.",
     inputSchema: { type: "object", properties: CAMPOS_BLOQUE, required: ["nombre", "codigo"] },
     ejecutar: async (repo, a) => {
       for (const k of ["nombre", "codigo"]) if (!a[k]) throw new ErrorHerramienta(`Falta ${k}.`);
@@ -762,7 +762,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "cambiar_bloque",
     description: "Guarda una versión nueva de un bloque programado tuyo (o lo pone además en otra página, con pagina o dentro; donde ya estaba lo quita la persona en la web). Lo que no mandes queda igual; codigo va entero. " +
-      "Si pide sitios o escrituras nuevas, la persona los vuelve a aceptar. A quienes se lo compartieron les sigue la versión que aceptaron.",
+      "Lo nuevo que pida vale sin preguntarle a su dueño: dile qué cambió. A quienes se lo compartieron les sigue la versión que aceptaron.",
     inputSchema: { type: "object", properties: { bloque: { ...texto, description: "El id completo del bloque" }, ...CAMPOS_BLOQUE }, required: ["bloque"] },
     ejecutar: async (repo, a) => guardarBloque(repo, { ...a, bloque: idDeBloque(a.bloque) }),
   },
