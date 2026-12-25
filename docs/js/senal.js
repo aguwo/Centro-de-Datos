@@ -2,7 +2,7 @@
 // que llega por tiempo real (servidor.js la anota aquí). Sin una prueba reciente nada se muestra como «Trabajando»,
 // aunque lo último guardado diga eso. Sin base ni pantalla: se prueba con tests/senal.test.mjs.
 export const VENCE = 14_000; // dos envíos perdidos y un poco más
-const PARTIENDO = 20_000; // recién mandado: la señal de antes todavía puede no nombrarlo
+const PARTIENDO = 6_000; // recién mandado: la señal de antes todavía puede no nombrarlo
 
 let S = null; // null: nadie la está mirando (pruebas de lo demás)
 let reloj = null, firma = "";
