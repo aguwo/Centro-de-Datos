@@ -191,7 +191,19 @@ async function dibujarPdf(url, caja, abierto) {
   hojas.forEach((h) => abierto.mira.observe(h));
 }
 
-async function ver(a) {
+// ---------- El buscador (paso 354) ----------
+// Los archivos que calzan por nombre o por lo que dicen adentro. Nunca pide el permiso de red local ni avisa si no se
+// llega: eso lo hace la carpeta. Sin respuesta, se deja en paz un minuto para no esperar en cada letra.
+let sinSenal = 0;
+export async function buscarArchivos(texto) {
+  if (Date.now() < sinSenal || !(await hayServidor()) || ["prompt", "denied"].includes(await permisoDeRed())) return [];
+  try { return (await pedir(`/v1/buscar?q=${encodeURIComponent(texto)}`, { espera: 5_000 })).archivos ?? []; }
+  catch { sinSenal = Date.now() + 60_000; return []; }
+}
+// Lo que se puede ver se abre (en su página); lo demás, su carpeta.
+export const abrirHallado = (a) => (claseDe(a) === "otro" ? mostrarPanel(a.nodo) : ver(a, a.partes?.[0]?.pagina));
+
+async function ver(a, pagina = 1) {
   const clase = claseDe(a), abierto = {};
   if (clase === "otro") return descargar(a);
   const caja = el("div", { className: "visor-cuerpo" }, el("p", { className: "visor-aviso", textContent: clase === "word" ? "Haciendo la copia en PDF…" : "Abriendo…" }));
@@ -208,7 +220,11 @@ async function ver(a) {
   try {
     const url = await direccion();
     if (!d.isConnected) return;
-    if (clase === "pdf" || clase === "word") return await dibujarPdf(url, caja, abierto);
+    if (clase === "pdf" || clase === "word") {
+      await dibujarPdf(url, caja, abierto);
+      if (pagina > 1) caja.children[pagina - 1]?.scrollIntoView();
+      return;
+    }
     const x = el(clase === "imagen" ? "img" : clase, { src: url, ...(clase === "imagen" ? { alt: a.nombre } : { controls: true, autoplay: true }) });
     let reintentado = 0;
     x.onerror = async () => {
@@ -261,7 +277,7 @@ function borrar(a, listo) {
 
 // ---------- El bloque ----------
 const llaveDeVista = (nodo) => "archivos-vista:" + nodo;
-const cuadro = (a) => el("span", { className: "arch-tipo " + tipoDe(a).color, textContent: extensionDe(a.nombre).slice(0, 4).toUpperCase() || "—", ariaHidden: "true" });
+export const cuadro = (a) => el("span", { className: "arch-tipo " + tipoDe(a).color, textContent: extensionDe(a.nombre).slice(0, 4).toUpperCase() || "—", ariaHidden: "true" });
 const rotulo = (texto) => el("span", { className: "arch-sec", textContent: texto });
 
 // zona: donde también se puede soltar (la carpeta entera). mostrar(nodo) lo llena; mostrar(null) lo esconde.

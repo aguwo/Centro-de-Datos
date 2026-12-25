@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, tipoDe, fechaCorta } from "../docs/js/archivos-carpeta-datos.js";
+import { claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, tipoDe, fechaCorta, detalleHallado } from "../docs/js/archivos-carpeta-datos.js";
 
 test("cómo se ve cada archivo, su peso y el nombre sin la extensión", () => {
   const de = (nombre, tipo) => claseDe({ nombre, tipo });
@@ -23,4 +23,11 @@ test("tipo y fecha como en el boceto", () => {
   assert.deepEqual(tipoDe({ nombre: "a.docx", tipo: "x/x" }), { nombre: "Word", color: "word" });
   assert.equal(fechaCorta("2026-11-03T15:00:00", new Date("2026-12-25T12:00:00")), "03-nov");
   assert.equal(fechaCorta("2025-11-20T15:00:00", new Date("2026-12-25T12:00:00")), "20-nov-2025");
+});
+
+test("en el buscador: dónde está y qué dice, con la página solo si hay más de una", () => {
+  const a = { nombre: "guía.pdf", tipo: "application/pdf", paginas: 9, partes: [{ pagina: 4, extracto: "la entropía" }] };
+  assert.equal(detalleHallado(a, "Física"), "PDF en Física · pág. 4: la entropía");
+  assert.equal(detalleHallado({ ...a, paginas: 1 }), "PDF · la entropía");
+  assert.equal(detalleHallado({ ...a, partes: [] }, "Física"), "PDF en Física");
 });

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.113",
+    "fecha": "2026-12-25",
+    "titulo": "Buscar dentro de los archivos",
+    "texto": "El buscador (barra espaciadora) también encuentra tus archivos por su nombre y por lo que dicen adentro: PDF, Word, fotos con texto y escaneos. Al elegir uno, se abre en su página. Martita y las IA que conectes también pueden buscarlos y leerlos.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.110",
     "fecha": "2026-12-25",
     "titulo": "Los archivos, como en el boceto",
