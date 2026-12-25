@@ -15,6 +15,8 @@ test("sin servidor se explica según el permiso de red local", () => {
   assert.match(avisoSinServidor("denied").texto, /bloqueado/);
   assert.match(avisoSinServidor("prompt", true).texto, /No llego/); // ya se intentó: no se repite «Conectar»
   for (const p of ["granted", null]) assert.match(avisoSinServidor(p).texto, /Tailscale/);
+  // Quien entra por internet no tiene Tailscale ni permiso que dar.
+  for (const p of ["prompt", "denied", null]) assert.doesNotMatch(avisoSinServidor(p, false, true).texto, /Tailscale|red local/);
 });
 
 test("tipo y fecha como en el boceto", () => {

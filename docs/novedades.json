@@ -1,9 +1,16 @@
 [
   {
-    "version": "0.13.115",
+    "version": "0.13.117",
     "fecha": "2026-12-25",
     "titulo": "Cupo de Claude y avisos al celular",
     "texto": "En Planes y sesiones se ve cuánto llevas del cupo de 5 horas de Claude y cuán llena va cada conversación. Con «Avisarme en este aparato» te llega un aviso cuando una sesión te pregunta, termina o falla.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.116",
+    "fecha": "2026-12-25",
+    "titulo": "Archivos para las demás cuentas",
+    "texto": "La web ya sabe guardar archivos de las demás cuentas, cada una lo suyo. Todavía no está abierto: aparecerá en cada carpeta cuando el servidor tenga su dirección de internet, y antes de la primera subida avisará que esos archivos no tienen respaldo.",
     "importancia": "normal"
   },
   {

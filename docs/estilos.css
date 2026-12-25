@@ -3826,6 +3826,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .archivos-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); color: var(--arch-suave); font-size: var(--letra-s); }
 .archivos-aviso:empty, .archivos-subidas:empty, .bloque-archivos > .archivos-lista:empty { display: none; }
 .archivos-aviso p { margin: 0; }
+.arch-sin-respaldo { margin: 0; color: var(--arch-suave); font-size: var(--letra-s); }
 .archivos-subidas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
 .archivos-subidas li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); font-size: var(--letra-s); }
 .archivos-subidas li > span { overflow-wrap: anywhere; }

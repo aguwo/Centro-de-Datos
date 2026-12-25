@@ -10,16 +10,21 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 355, desde el 8 de diciembre de 2026.
+Pasos 242 a 357, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
-### v0.13.115 · 25 de diciembre de 2026 · Cupo de Claude y avisos al celular
+### v0.13.117 · 25 de diciembre de 2026 · Cupo de Claude y avisos al celular
 
 - En Planes y sesiones, al pie de la lista: cuánto llevas del cupo de 5 horas, cuándo se renueva y cuántas sesiones trabajan. Si la semana va en 80 % o más, también se dice.
 - En cada sesión, sobre el cuadro para escribir: qué tan llena está la conversación.
 - «Avisarme en este aparato»: aviso cuando una sesión te pregunta, termina o falla. Necesita el SQL `0057_avisos_celular.sql` y reiniciar `estado-servidor`.
 - Los números salen de los encargos: se actualizan mientras trabaja alguno.
+
+### v0.13.116 · 25 de diciembre de 2026 · Archivos para las demás cuentas
+
+- La web queda lista para que las demás cuentas guarden archivos en sus carpetas, cada una solo lo suyo (5 GB). Por ahora no ven nada distinto: aparece cuando el servidor tenga su dirección de internet.
+- Antes de la primera subida, a esas cuentas se les avisa que sus archivos no tienen respaldo.
 
 ### v0.13.114 · 25 de diciembre de 2026 · Las tarjetas ya no se salen del chat
 
