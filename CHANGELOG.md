@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 359, desde el 8 de diciembre de 2026.
+Pasos 242 a 360, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.119 · 25 de diciembre de 2026 · Finanzas empieza a pasar a bloques
+
+- «Suscripciones este mes» corre como bloque programado, en el mismo lugar y viéndose igual. Solo lee tus suscripciones y tus gastos.
+- Está en la galería como «Suscripciones este mes»: la copia se puede cambiar con «Pedir un cambio».
+- Las demás ventanas de Finanzas siguen fijas: a la caja le falta poder abrir el menú de una cosa, los formularios de la web y el período elegido.
 
 ### v0.13.118 · 25 de diciembre de 2026 · Cupo de Claude y avisos al celular
 

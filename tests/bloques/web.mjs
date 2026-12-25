@@ -394,5 +394,43 @@ await dlg.getByRole("button", { name: "Cancelar" }).click();
 await galCel.setViewportSize({ width: 360, height: 740 });
 dlg = await abrirGal(galCel, "pagina").catch(() => null);
 if (dlg) { await leeBloque(dlg, galCel, "Tareas de la semana"); await galCel.screenshot({ path: "/fotos/galeria-celular.png" }); vale(await galCel.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "en el celular no se desborda"); }
+// ---------- Paso 360: «Suscripciones este mes» de Finanzas es ahora un bloque: dice lo mismo que la ventana fija ----------
+console.log("Finanzas: el bloque contra la ventana de antes");
+{
+  const hoy = new Date().toLocaleDateString("sv-SE"), mes = hoy.slice(0, 8);
+  const [tipo] = await rest(ANA, "tipos?select=id&clave=eq.suscripcion&owner_id=is.null");
+  const sub = (titulo, props) => ({ tipo_id: tipo.id, titulo, props: { activa: true, periodo: "Mensual", ...props } });
+  await rest(ANA, "nodos", { method: "POST", body: JSON.stringify([
+    sub("Música <b>", { precio: 4990, fecha_cobro: mes + "01" }), sub("Video", { precio: 7990, fecha_cobro: "2025-01-31" }),
+    sub("Gimnasio", { precio: 5000, periodo: "Semanal", fecha_cobro: mes + "03" }), sub("Dominio", { precio: 12000, periodo: "Anual", fecha_cobro: "2025-" + hoy.slice(5, 7) + "-15" }),
+    sub("Nube", { precio: 1990 }), sub("Misma fecha", { precio: 1000, fecha_cobro: mes + "01" }), sub("Pausada", { precio: 99999, activa: false, fecha_cobro: mes + "02" })]) });
+  await rest(ANA, "registros", { method: "POST", body: JSON.stringify({ clase: "gasto", titulo: "Compra NUBE Las Condes", valor: 1990, unidad: "CLP", fecha: "2025-03-20T15:00:00Z" }) });
+  const de = (x) => ({ texto: x.textContent.replace(/\s+/g, ""), dias: [...x.querySelectorAll('[role="img"] span')].map((d) => [d.textContent, d.className, d.title].join("|")) });
+  for (const [p, n] of [[gal, "PC"], [galCel, "celular"]]) {
+    await p.setViewportSize(n === "PC" ? { width: 1280, height: 800 } : { width: 360, height: 740 });
+    await p.goto("http://127.0.0.1:8080/#finanzas"); await p.reload(); await p.waitForSelector("#finanzas .tarjeta-bloque", { timeout: 30_000 });
+    await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
+    await p.locator("#finanzas .tarjeta-bloque", { hasText: "Suscripciones" }).click();
+    const ventana = p.locator("#finanzas .w-este-mes");
+    await ventana.scrollIntoViewIfNeeded();
+    const cuerpo = async () => (await (await ventana.locator("iframe").elementHandle())?.contentFrame())?.locator("#bloque");
+    await espera(async () => (await (await cuerpo())?.innerText())?.includes("al mes"), "el bloque se dibuja en Finanzas, " + n);
+    const fija = await p.evaluate(`(async () => { const { esteMes } = await import("/js/finanzas.js"); const v = document.createElement("div"); esteMes(v)(); return (${de})(v); })()`);
+    const bloque = await (await cuerpo()).evaluate(de);
+    vale(JSON.stringify(bloque) === JSON.stringify(fija), "dice y marca lo mismo que la fija, " + n + ": " + (JSON.stringify(bloque) === JSON.stringify(fija) ? fija.texto.slice(0, 90) : JSON.stringify([fija, bloque])));
+    await ventana.screenshot({ path: `/fotos/finanzas-bloque-${n}.png` });
+    await p.evaluate(async () => { const { esteMes } = await import("/js/finanzas.js"); const x = document.querySelector("#finanzas .w-este-mes"), v = x.cloneNode(false); v.id = "fija"; x.after(v); esteMes(v)(); });
+    await p.locator("#fija").screenshot({ path: `/fotos/finanzas-fija-${n}.png` });
+    await p.evaluate(() => document.getElementById("fija").remove());
+  }
+  await gal.setViewportSize({ width: 1280, height: 800 });
+  const caja = gal.locator("#finanzas .w-este-mes iframe");
+  await gal.goto("http://127.0.0.1:8080/#finanzas"); await gal.reload(); await gal.waitForSelector("#finanzas .tarjeta-bloque", { timeout: 30_000 });
+  await gal.locator("#finanzas .tarjeta-bloque", { hasText: "Suscripciones" }).click(); await caja.waitFor();
+  const editar = gal.locator("#finanzas .editar-apartado");
+  for (let i = 0; i < 2; i++) { await editar.click(); await gal.waitForTimeout(1500); await editar.click(); await gal.waitForTimeout(1500); }
+  await gal.locator("#finanzas .w-este-mes").scrollIntoViewIfNeeded(); await gal.waitForTimeout(1500);
+  vale(await caja.count() === 1 && !(await gal.locator("#finanzas .w-este-mes").innerText()).includes("se detuvo"), "entrar y salir de «Editar apartado» no lo detiene");
+}
 for (const [n, p] of Object.entries({ gal, galCel })) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
 const [bien, mal] = resultado(); console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); await iphone.close(); process.exit(mal ? 1 : 0);

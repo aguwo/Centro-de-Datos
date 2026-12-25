@@ -44,7 +44,7 @@ function cobrosEntre(s, desde, hasta) {
 
 const CSS = `
 .todo{display:flex;flex-direction:column;gap:14px}
-.grande{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:0 8px}
+.grande{display:flex;align-items:baseline;justify-content:center;gap:8px}
 .grande b{font-size:var(--letra-5xl);line-height:1.1;letter-spacing:var(--interletra-grande);font-variant-numeric:tabular-nums}
 .grande span{color:var(--suave);font-size:var(--letra-l);letter-spacing:var(--interletra-titulo)}
 .mes{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
@@ -54,7 +54,7 @@ const CSS = `
 .mes .cobro{background:#7c3aed;color:#fff;font-weight:600}
 .mes .es-hoy{outline:1.5px solid var(--texto);color:var(--texto);font-weight:600}
 .mes .cobro.es-hoy{color:var(--texto)}
-.frase{margin:0;padding:9px 12px;border-radius:var(--radio-s);font-size:var(--letra-s);background:color-mix(in srgb,var(--bien) 16%,transparent)}
+.frase{margin:0;padding:9px 12px;border-radius:var(--radio-s);font-size:var(--letra-s);background:color-mix(in srgb,#7c3aed 16%,transparent)}
 .nada{margin:0;color:var(--suave);font-size:var(--letra-s)}
 @media (max-width:370px){.grande b{font-size:var(--letra-4xl)}}`;
 
