@@ -553,7 +553,7 @@ function pintar() {
 }
 
 // Sin plan en curso: todos los planes. Paso 316: el estado de cada uno, con su palabra y su color, y su lugar en la lista (paso 323).
-const CLASE_DE = { fallo: "duda", toca: "duda", sigue: "duda", curso: "propuesta", quieto: "despues", prep: "despues", listo: "decidida" };
+const CLASE_DE = { fallo: "duda", toca: "duda", sigue: "duda", curso: "propuesta", duda: "despues", quieto: "despues", prep: "despues", listo: "decidida" };
 // null: todavía no se sabe (no llegaron los encargos).
 function comoVa() {
   if (!P.encargosLista) return (P.lista ?? []).map(() => null);

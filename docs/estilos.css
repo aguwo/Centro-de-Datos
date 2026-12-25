@@ -4589,7 +4589,7 @@ dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); padding: v
 .tarjeta-linea, .tarjeta-claude svg, .tarjeta-ver .en-el-gestor { display: none; }
 .tarjeta-codigo { display: block; margin-top: var(--espacio-2); color: var(--suave); font-size: var(--letra-xs); overflow-wrap: anywhere; }
 
-.plan-avance :is(.b-sigue, .t-sigue, .t-espera, .t-unir) { --c: var(--aviso); }
+.plan-avance :is(.b-sigue, .t-sigue, .t-espera, .t-unir, .b-duda, .t-duda) { --c: var(--aviso); }
 .plan-avance .d-prep { stroke-dasharray: 2.5 3.5; }
 .avance-pasos { overflow: hidden; }
 .avance-paso[hidden] { display: none; }

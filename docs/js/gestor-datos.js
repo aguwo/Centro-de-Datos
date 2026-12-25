@@ -6,7 +6,7 @@ import { clave } from "./plan-datos.js";
 export const nombreDePlan = (titulo = "") => titulo.replace(/^plan \d{4}-\d{2}-\d{2}\s*:?\s*/i, "") || "El plan";
 export const claveDeSesion = (e) => e.sesion || e.id;
 const fecha = (e) => e.hasta ?? e.desde ?? "";
-const ORDEN = ["espera", "fallo", "perdido", "curso", "listo"];
+const ORDEN = ["espera", "fallo", "perdido", "curso", "duda", "listo"];
 
 export function sesionesDe(encargos) {
   const van = new Map();
@@ -17,7 +17,7 @@ export function sesionesDe(encargos) {
   }
   // La que espera tu «sí» o está trabajando manda sobre la fecha: es lo que pasa ahora en esa sesión.
   return [...van.values()].map((s) => {
-    const ahora = s.encargos.find((e) => e.estado === "espera") ?? s.encargos.find((e) => e.estado === "curso") ?? s.encargos[0];
+    const ahora = s.encargos.find((e) => e.estado === "espera") ?? s.encargos.find((e) => e.estado === "curso") ?? s.encargos.find((e) => e.estado === "duda") ?? s.encargos[0];
     return { ...s, ultimo: ahora, estado: ahora.estado, hasta: fecha(s.encargos[0]) };
   }).sort((a, b) => ORDEN.indexOf(a.estado) - ORDEN.indexOf(b.estado) || b.hasta.localeCompare(a.hasta));
 }

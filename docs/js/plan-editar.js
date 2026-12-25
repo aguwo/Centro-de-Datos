@@ -92,7 +92,7 @@ export function guardarPasos({ planId, nota, tareas, borrador, encargos = [], aM
   const cambio = new Map(pasos.filter((x) => x.de !== null && x.texto !== base[x.de].texto).map((x) => [x.de, x.texto]));
   const antes = van.map((x) => x.texto);
   const { porPaso } = repartir(planId, antes, leerAvance(componerAvance(nota, van, tareas)), encargos);
-  const vivo = (i) => porPaso[i].some((e) => e.estado === "curso" || e.estado === "espera");
+  const vivo = (i) => porPaso[i].some((e) => ["curso", "duda", "espera"].includes(e.estado));
   // Tampoco se mueve: el cerebro reconoce el paso en curso por su número.
   const tocado = base.findIndex((_, i) => vivo(i) && (nuevo[i] !== i || cambio.has(i)));
   if (tocado >= 0) return { error: `El paso ${tocado + 1} tiene un encargo en marcha: no se puede mover, quitar ni cambiar todavía.` };

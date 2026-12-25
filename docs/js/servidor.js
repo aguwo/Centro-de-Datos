@@ -14,6 +14,7 @@
 //   archivosServidor        paso 137b: un explorador de las carpetas del servidor. Pide cada carpeta o archivo con
 //                           una fila en servidor_pedidos y el servidor la contesta (estado-servidor/archivos.mjs).
 import { db, el } from "./base.js";
+import { anotarSenal, mirarSenal, olvidarSenal } from "./senal.js";
 import { cargando, trasLaCarga } from "./carga.js";
 import { icono } from "./dibujos.js";
 
@@ -26,6 +27,7 @@ let canal = null;
 export async function conectarServidor() {
   if (S.conectado) return;
   S.conectado = true;
+  mirarSenal();
   abrirCanal();
   await traer();
 }
@@ -37,7 +39,7 @@ function abrirCanal() {
   canal = null; // antes de cerrarlo: su «CLOSED» no debe pedir otro canal
   if (viejo) db.removeChannel(viejo);
   const este = db.channel(`servidor-${++vez}`) // nombre nuevo cada vez: supabase-js reutiliza un canal con el mismo nombre
-    .on("postgres_changes", { event: "*", schema: "public", table: "servidor_estado" }, ({ new: fila }) => fila?.equipo === EQUIPO && recibir(fila))
+    .on("postgres_changes", { event: "*", schema: "public", table: "servidor_estado" }, ({ new: fila }) => { if (fila?.equipo !== EQUIPO) return; anotarSenal(fila, true); recibir(fila); })
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "servidor_muestras" }, ({ new: m }) => {
       if (m?.equipo !== EQUIPO) return;
       S.muestras.push(m);
@@ -64,7 +66,7 @@ async function traer() {
   // Lo «en vivo» parte con las muestras de los últimos 10 minutos, así el gráfico no empieza vacío.
   const hace10 = Date.now() - RANGOS.vivo.ms;
   S.vivo = S.muestras.filter((m) => Date.parse(m.fecha) >= hace10).map((m) => ({ ...m, t: Date.parse(m.fecha) }));
-  if (estado.data) recibir(estado.data, true);
+  if (estado.data) { anotarSenal(estado.data, false); recibir(estado.data, true); }
   else avisar("estado");
 }
 function recibir(fila, sinPunto) {
@@ -119,6 +121,7 @@ db.auth.onAuthStateChange((evento) => {
   if (evento !== "SIGNED_OUT") return;
   clearTimeout(rehaciendo);
   if (canal) db.removeChannel(canal);
+  olvidarSenal();
   Object.assign(S, { estado: null, muestras: [], vivo: [], error: "", conectado: false, enLinea: null, recibido: 0 });
   canal = null;
 });
