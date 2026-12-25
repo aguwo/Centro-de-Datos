@@ -679,7 +679,7 @@ function irAlPaso() {
 export function datosDelGestor() {
   const filas = new Map([...(P.encargosLista ?? []), ...P.chat].map((f) => [f.id, f]));
   return { planes: P.lista ?? [], va: comoVa(), encargos: encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo), prs: P.prsLista,
-    actual: P.plan?.nota?.id ?? null, hayPlan: !!P.plan, unidos: prsUnidos(P.todo), ocupado: P.ocupado, leyendo: !P.lista && !P.fallaLista, falla: P.fallaLista };
+    actual: P.plan?.nota?.id ?? null, hayPlan: !!P.plan, pidiendo: P.pidiendo, unidos: prsUnidos(P.todo), ocupado: P.ocupado, leyendo: !P.lista && !P.fallaLista, falla: P.fallaLista };
 }
 // Paso 339: las sesiones de un plan, para saber de cuáles son los archivos que dejaron.
 function sesionesDelPlan(id) {
@@ -705,4 +705,7 @@ export function abrirPlanDelGestor(id, paso = null) {
 }
 export const unirDesdeGestor = () => P.unir && unirPr;
 export const reintentarDesdeGestor = () => P.reintentar;
+// Paso 352: lo que mandan los botones de «Te toca». Ninguno aprueba nada: Martita contesta y espera tu «sí».
+export const comenzarDesdeGestor = () => P.comenzar && comenzarPaso;
+export const enviarDesdeGestor = () => P.enviar && ((texto, propuesta, reproponer) => { P.ocupado = true; P.enviar(texto, propuesta, null, null, null, reproponer); });
 export const refrescarGestor = async () => { await traerLista(); leerNota(); };

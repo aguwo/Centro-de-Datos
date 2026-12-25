@@ -3,6 +3,8 @@
 // ideas y sus motivos no van aquí: están en «Documento».
 // Lo que abre algo se toca entero (el título es el enlace y su ::after cubre la tarjeta); lo que hace algo tiene su botón,
 // y hay un solo botón principal. Todo el texto de afuera va con textContent.
+import { comandosDe } from "./pendientes-datos.js";
+import { filaDeComando } from "./pendientes.js"; // paso 352
 import { el } from "./base.js";
 import { porLanzar } from "./avance-datos.js";
 import { ESTADO } from "./estados.js";
@@ -173,7 +175,7 @@ function motivo(o, p, id, principal) {
     return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: `PR #${t.pr}, listo para unir` }), el("p", { textContent: t.por }),
       botones(accion(o, t, `${id}-unir`, principal), o.cambios ? botonCambios(o, p.numero, t.pr, `${id}-cambios`) : "", afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
   }
-  return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), botones(accion(o, t, `${id}-toca`, principal)));
+  return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), ...comandosDe(t.quedan).map(filaDeComando), botones(accion(o, t, `${id}-toca`, principal)));
 }
 const seccionDe = (titulo, ...x) => el("section", {}, el("h5", { textContent: titulo }), ...x);
 function lineaDeSesion(o, e, n) {
