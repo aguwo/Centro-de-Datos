@@ -51,9 +51,22 @@ import { paginaCarpeta } from "./pagina.js";
 import { wiki } from "./wiki.js";
 import { historial } from "./historial.js";
 import { boveda } from "./boveda.js"; // paso 285
-import { habitosProgramado } from "./programados.js"; // paso 305
+import { habitosProgramado, fijoProgramado } from "./programados.js"; // paso 305
+import { GALERIA } from "./galeria-datos.js";
 import { bloquesEnAjustes } from "./bloques-panel.js"; // paso 306
 import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeColumna, barraDeEdicion, panelDePiezas, arrastrar, conViaje, guardarEditada } from "./editar.js";
+
+// Paso 360: una ventana que ahora corre como bloque programado. La función fija queda de respaldo (fijoProgramado).
+// ctx.alDesarmar: al rearmar el apartado hay que cerrar la caja anterior antes de abrir la nueva.
+function programado(bloque, deAntes) {
+  return (v, ctx) => {
+    const b = GALERIA.find((x) => x.id === bloque);
+    ctx.puestos = (ctx.puestos ?? 0) + 1;
+    const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx) });
+    (ctx.alDesarmar ??= []).push(f.cerrar);
+    return f.dibujar;
+  };
+}
 
 export const WIDGETS = {
   "tareas-de-hoy": { titulo: "Tareas de hoy", crece: true, crear: tareasDeHoy },
@@ -98,7 +111,7 @@ export const WIDGETS = {
   "apartar":       { titulo: "Apartar plata", crear: apartar },
   "objetivo-ahorro": { titulo: "Tu objetivo", crear: objetivoAhorro },
   "historial-ahorro": { titulo: "Lo que entró y salió del ahorro", crece: true, crear: historialAhorro },
-  "este-mes":      { nombre: "Suscripciones este mes", crear: esteMes },
+  "este-mes":      { nombre: "Suscripciones este mes", crear: programado("suscripciones-del-mes", esteMes) }, // paso 360
   "suscripciones": { titulo: "Activas", crece: true, crear: suscripciones },
   "detectadas":    { titulo: "¿Son suscripciones?", crear: suscripcionesDetectadas },
   "en-un-ano":     { titulo: "En un año", crear: enUnAno },
@@ -272,7 +285,7 @@ export function montar(a, extra) {
   const vistas = a.vistas?.length > 1 && !a.lugar ? selectorDeVistas(a, () => dibujar()) : null;
   const cabeza = vistas || extra ? el("div", { className: "cabeza-apartado" }, titulo, vistas ?? "", extra ?? "") : titulo;
   const seccion = el("section", { id: a.id, className: "apartado con-widgets oculto" }, cabeza, barra);
-  const ctx = { barra, cambiar(campos) { Object.assign(ctx, campos); dibujar(); } };
+  const ctx = { barra, apartado: a.id, cambiar(campos) { Object.assign(ctx, campos); dibujar(); } };
   let armada = { clave: null, grilla: null, redibujar: [] };
   const bloques = Object.hasOwn(PAGINAS_FIJAS, a.id) ? franja(a) : null; // paso 307: tus bloques programados, al final
   if (bloques) { seccion.dataset.menuPagina = ""; seccion.opcionesDePagina = () => (ctx.editando ? [] : bloques.opcionesDePagina()); } // paso 329: menu.js
@@ -311,6 +324,8 @@ export function montar(a, extra) {
     ver: (celular) => conViaje(seccion, () => seccion.classList.toggle("vista-celular", celular)) });
 
   function armar(columnas) {
+    for (const cerrar of ctx.alDesarmar?.splice(0) ?? []) cerrar();
+    ctx.puestos = 0;
     const redibujar = [];
     const ventana = (id) => {
       const w = WIDGETS[id], sub = el("small");

@@ -179,6 +179,34 @@ export function habitosProgramado(v) {
   };
 }
 
+// Paso 360: una ventana fija de un apartado que ahora es un bloque programado. Corre el mismo código que se ofrece en la
+// galería, solo leyendo lo que declara y lo mismo que la ventana de antes (tus listas). Si apagaste todos los bloques,
+// vuelve la de antes (deAntes). Devuelve { dibujar, cerrar }.
+export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes }) {
+  // Las mismas cosas que veía la ventana fija, siempre las de ahora (datos las reemplaza en cada carga).
+  const vista = { get yo() { return datos.yo; }, get todos() { return datos.nodos; }, get nodo() { return datos.nodo; }, get tipo() { return datos.tipo; } };
+  const dibujo = el("div", { className: "dibujo-bloque" });
+  const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, fuente: async () => {
+    const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
+    if (!r.ok) throw new Error("No se encontró su código.");
+    return { nombre, codigo: await r.text(), ...serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => false, internet: () => null }) };
+  } });
+  let antes = null, vieja = "";
+  const dibujar = () => {
+    if (!bloques.falta && bloques.apagados?.has("todos")) {
+      if (!antes) v.replaceChildren();
+      (antes ??= deAntes(v))();
+      return m.revisar();
+    }
+    if (dibujo.parentElement !== v) { antes = null; v.replaceChildren(dibujo); }
+    const firma = firmaDe(permisos);
+    if (firma !== vieja) { if (vieja) m.cambio(); vieja = firma; }
+    m.revisar();
+  };
+  document.addEventListener("bloques", dibujar);
+  return { dibujar, cerrar() { document.removeEventListener("bloques", dibujar); m.desmontar(); } };
+}
+
 // ---------- Como bloque de una página (pagina.js) ----------
 // La tarjeta dura entre dibujos: un iframe que sale de la página se recarga, así que pagina.js la deja en su lugar.
 export const internet = crearInternet();
@@ -308,5 +336,5 @@ export function firmaDe(permisos) {
   const lee = (que) => new Set(permisos.filter((p) => p.startsWith(`leer:${que}:`)).map((p) => p.split(":")[2]));
   const tipos = lee("nodos"), clases = lee("registros");
   return JSON.stringify([datos.todos.filter((n) => tipos.has(n.tipos.clave)).map((n) => [n.id, n.actualizado_en, n.titulo, n.estado, n.fecha]),
-    datos.registros.filter((r) => clases.has(r.clase)).map((r) => [r.id, r.fecha, r.valor])]);
+    datos.registros.filter((r) => clases.has(r.clase)).map((r) => [r.id, r.fecha, r.valor, r.titulo, r.nodo_id, r.otro_id])]);
 }
