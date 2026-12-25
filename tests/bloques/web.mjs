@@ -27,10 +27,10 @@ const id = creado.bloque;
 await dice(ana, "Pendientes", "Regar las plantas"); await dice(cel, "Pendientes", "Regar las plantas");
 vale(await ana.locator(".cuerpo-pagina > .grupo-carpeta").count() === deAntes + 1 && await ana.locator(".cuerpo-pagina > .grupo-carpeta").last().getAttribute("aria-label") === "Pendientes", "va al final y los bloques de siempre siguen ahí");
 vale(!(await adentro(ana, "Pendientes").innerText()).includes("Secreto de Beto"), "no lee lo de otra cuenta");
-vale((await tarjeta(ana, "Pendientes").locator(".aviso-bloque").innerText()).includes("https://a.example.com/dolar"), "el aviso dice qué sitios usa");
-vale(salidas.length === 0 && (await adentro(ana, "Pendientes").innerText()).includes("sin dolar"), "sin permiso no sale nada a internet");
+vale(await tarjeta(ana, "Pendientes").locator(".aviso-bloque:not([hidden])").count() === 0, "es tuyo: no hay aviso ni permisos que dar (paso 355)");
+await dice(ana, "Pendientes", "dolar 950");
+vale(salidas.every((s) => s === "https://a.example.com/dolar") && salidas.length >= 1, "sale solo la dirección declarada, sin preguntar: " + JSON.stringify([...new Set(salidas)]));
 await ana.screenshot({ path: "/fotos/pc.png" }); await cel.locator(".programado").scrollIntoViewIfNeeded(); await cel.screenshot({ path: "/fotos/celular.png" });
-vale(await tarjeta(cel, "Pendientes").evaluate((x) => { const b = x.querySelector(".aviso-bloque button:last-child"); x.scrollTop = 9999; b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), v = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return v === b; }), "en el celular se alcanza el botón «Apagar» del aviso");
 for (const [p, n] of [[ana, "PC"], [cel, "celular"]]) vale(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se desborda en " + n);
 
 // ---------- 2. Redibujar la página no recarga la caja ----------
@@ -39,22 +39,14 @@ for (let i = 0; i < 5; i++) await ajeno(ana);
 await ana.waitForTimeout(500);
 vale(marco() === elMarco && !(await tarjeta(ana, "Pendientes").innerText()).includes("se detuvo"), "cinco redibujos y el iframe es el mismo");
 
-// ---------- 3. Internet, con el sí de la persona ----------
-await tarjeta(ana, "Pendientes").getByRole("button", { name: "Permitir internet" }).click();
-await dice(ana, "Pendientes", "dolar 950");
-vale(salidas.every((s) => s === "https://a.example.com/dolar") && salidas.length >= 1, "sale solo la dirección aceptada: " + JSON.stringify([...new Set(salidas)]));
-
-// ---------- 4. La primera escritura pregunta; después no ----------
+// ---------- 3. Escribir: en el tuyo, sin preguntar ----------
 const estado = async (x) => (await rest(ANA, "nodos?select=estado&id=eq." + x))[0].estado;
 await adentro(ana, "Pendientes").getByRole("button", { name: "Regar" }).click();
-await tarjeta(ana, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).waitFor();
-vale(await estado("a0000000-0000-0000-0000-000000000002") === "Por hacer", "mientras pregunta no escribe");
-await ana.screenshot({ path: "/fotos/pregunta.png" });
-await tarjeta(ana, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).click();
-await espera(async () => await estado("a0000000-0000-0000-0000-000000000002") === "Hecho", "con el sí, escribe");
+await espera(async () => await estado("a0000000-0000-0000-0000-000000000002") === "Hecho", "escribe sin preguntar");
+vale(await tarjeta(ana, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).count() === 0, "y no pregunta nada");
 await dice(ana, "Pendientes", "Regar las plantas · Hecho");
 await adentro(ana, "Pendientes").getByRole("button", { name: "Comprar pan" }).click();
-await espera(async () => await estado("a0000000-0000-0000-0000-000000000003") === "Hecho", "la segunda vez no pregunta");
+await espera(async () => await estado("a0000000-0000-0000-0000-000000000003") === "Hecho", "la segunda también");
 
 // ---------- 5. Un bloque malo ----------
 console.log("Un bloque que intenta escaparse");

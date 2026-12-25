@@ -66,17 +66,17 @@ const conSesion = (f) => { try { return f(sessionStorage); } catch { return null
 export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {}, alCaer = () => {}, alMostrar = () => {}, alSenalar, confia = () => false }) {
   const estado = el("p", { className: "vacio", role: "status" }), lugar = el("div", { className: "lugar-caja" });
   // Paso 355: un enlace se abre afuera de la caja. En un bloque tuyo, al tiro; en los demás, primero se ve adónde lleva.
-  const salida = el("div", { className: "aviso-bloque", hidden: true });
-  const sinSalida = () => { salida.replaceChildren(); salida.hidden = true; };
+  const salida = el("div", { className: "aviso-bloque" });
+  const sinSalida = () => salida.remove(); // está en la página solo mientras pregunta
   const alEnlace = (url) => {
     if (confia()) return void window.open(url, "_blank", "noopener,noreferrer");
     salida.replaceChildren(el("p", {}, "Este enlace lleva a ", el("b", { textContent: url })),
       el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: "Abrir", onclick: () => setTimeout(sinSalida) }),
       el("button", { type: "button", textContent: "No abrir", onclick: sinSalida }));
-    salida.hidden = false;
+    donde.prepend(salida);
     salida.scrollIntoView({ block: "nearest" });
   };
-  donde.append(salida, lugar, estado);
+  donde.append(lugar, estado);
   let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true, senalando = false, puesto = null, cambios = 0;
 
   const marcar = () => conSesion((s) => s.setItem(marca(cual), "1"));
