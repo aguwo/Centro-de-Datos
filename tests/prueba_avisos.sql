@@ -1,4 +1,4 @@
--- Paso 356: solo el dueño del servidor, desde la web (no una IA conectada ni Martita), suscribe un aparato a los avisos.
+-- Paso 359: solo el dueño del servidor, desde la web (no una IA conectada ni Martita), suscribe un aparato a los avisos.
 -- Se corre con tests/probar_bd.sh (el usuario 1 es dueño del servidor; el 2, otra cuenta cualquiera).
 set role authenticated;
 

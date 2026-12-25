@@ -16,7 +16,9 @@ const CSP = (nonce) => `default-src 'none'; script-src 'nonce-${nonce}'; worker-
 const BASE = `*{box-sizing:border-box}html,body{margin:0;background:transparent;overflow:hidden}
 body{font:var(--letra-m,14px)/1.5 var(--sans,system-ui);letter-spacing:var(--interletra-texto,0);color:var(--texto)}
 img{max-width:100%;height:auto}img:not([src]){opacity:0}canvas{display:block;width:100%;height:150px}
-button{font:inherit;letter-spacing:inherit;color:inherit}:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}`;
+button{font:inherit;letter-spacing:inherit;color:inherit}a[data-enlace]{color:var(--acento);text-decoration:underline;cursor:pointer}
+input:not([type=checkbox],[type=radio],[type=range],[type=color]),textarea,select{font:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:1px solid var(--linea);border-radius:var(--radio-s,8px);padding:6px 10px;min-height:40px;max-width:100%}
+input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(--acento)}option{color:CanvasText;background:Canvas}:focus-visible{outline:2px solid var(--acento);outline-offset:-2px}`;
 
 // Lo que manda la caja sobre el bloque: la pausa, menos movimiento y los topes. Va en la primera capa, donde «!important» le
 // gana a cualquier regla del bloque; el nombre de la capa cambia cada vez para que no pueda escribir en ella.
@@ -40,11 +42,11 @@ const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscur
  * @param {{ nombre: string, codigo: string, permisos: string[], servicios: Record<string, (datos?: unknown) => Promise<unknown>>,
  *   estilo: { variables: Record<string, string>, oscuro: boolean },
  *   archivos?: { lista: { nombre: string, tipo: string }[], leer: (nombre: string) => Promise<ArrayBuffer> }, alDibujar?: () => void, alFallar?: (texto: string, elAnterior: boolean) => void,
- *   alSenalar?: (parte: { texto: string, camino: string, html: string }) => void }} o
- * @returns {{ codigo(o: { codigo: string, permisos: string[], servicios: object }): void, senalar(si: boolean): void, estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
+ *   alSenalar?: (parte: { texto: string, camino: string, html: string }) => void, alEnlace?: (url: string) => void }} o
+ * @returns {{ escrito(): boolean, codigo(o: { codigo: string, permisos: string[], servicios: object }): void, senalar(si: boolean): void, estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
  */
-export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {} }) {
-  if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { codigo() {}, senalar() {}, estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
+export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {}, alEnlace = () => {} }) {
+  if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { escrito: () => false, codigo() {}, senalar() {}, estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
   let atender = crearPortero({ permisos, servicios });
   const { port1: puerto, port2: suyo } = new MessageChannel();
   const f = document.createElement("iframe");
@@ -54,7 +56,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
   f.title = nombre;
   f.srcdoc = paginaDeLaCaja(crypto.randomUUID(), estilo.oscuro);
 
-  let abierta = true, cargo = false, dibujo = false, cambiando = 0, espera = false, faltas = 0, latidos = 0, n = 0, van = 0;
+  let abierta = true, cargo = false, dibujo = false, cambiando = 0, espera = false, faltas = 0, latidos = 0, n = 0, van = 0, sinEnviar = false;
   const cerrar = () => {
     if (!abierta) return;
     abierta = false;
@@ -100,6 +102,9 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     else if (m.t === "error") fallar(m.texto || "El bloque falló.");
     else if (m.t === "archivo") darArchivo(m.nombre);
     else if (m.t === "senalado") alSenalar(m);
+    else if (m.t === "escrito") sinEnviar = m.hay;
+    // El toque dentro de la caja también activa esta página: sin uno reciente no se abre nada.
+    else if (m.t === "enlace") { if (navigator.userActivation?.isActive !== false) alEnlace(m.url); }
     else if (m.t === "menu") { // paso 329: el clic derecho no sale solo del iframe; se repite sobre él y sigue como en cualquier parte
       const r = f.getBoundingClientRect();
       f.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + m.x * r.width, clientY: r.top + m.y * r.height, button: 2 }));
@@ -116,9 +121,9 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
   const otroCodigo = (o) => {
     if (o.codigo.length > TOPES.codigo) return fallar("El código del bloque es demasiado largo.");
     atender = crearPortero(o);
-    espera = dibujo = false; faltas = latidos = 0;
+    espera = dibujo = sinEnviar = false; faltas = latidos = 0;
     cambiando++; // un «dibujado» que venía en camino es del código anterior
     mandar({ t: "codigo", codigo: o.codigo });
   };
-  return { codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => mandar({ t: "ve", ve: si }), cerrar };
+  return { escrito: () => sinEnviar, codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => mandar({ t: "ve", ve: si }), cerrar };
 }

@@ -5,7 +5,9 @@ Un bloque es JavaScript solo (sin framework, sin import, sin HTML aparte) que co
 
 ## centro
 - centro.dibujar(html, css): manda siempre el dibujo entero; la caja cambia solo lo que quedó distinto y lo demás sigue igual, con sus animaciones donde iban. Hazlo antes de 16 s, aunque sea «Cargando…». En una lista que cambia de orden pon data-clave="…" a cada cosa.
-- centro.alTocar((accion, valor) => …): cuando se toca un <button data-accion="x" data-valor="y">. No hay campos de texto ni enlaces.
+- centro.alTocar((accion, valor, campos) => …): cuando se toca un <button data-accion="x" data-valor="y">. campos = { nombre: valor } de todo lo que lleve data-campo.
+- Campos: <input data-campo="x"> (text, number, date, time, datetime-local, month, week, search, email, tel, url, checkbox, radio, range, color), <textarea> y <select>, con <label>. No hay password, file ni <form>. Un <input data-accion="x"> envía con Enter. centro.alEscribir((campo, valor, campos) => …) avisa mientras escribe (para filtrar). No devuelvas en value lo que la persona va escribiendo. Al redibujar se queda lo que la persona escribió, salvo que tú dibujes un value distinto al anterior; para vaciar un campo después de enviar, cámbiale el data-clave (ej. data-clave="nota-2").
+- Enlaces: <a href="https://…">. Solo https; lo abre la web afuera cuando la persona lo toca. No pongas sus datos en la dirección.
 - centro.alCambiar(() => …): cambiaron los datos que lee. Vuelve a leer y dibujar.
 - await centro.leer("nodos:tarea") → [{ ref, titulo, estado, fecha, props, carpeta, compartido }]. Sin archivadas.
 - await centro.leer("contenido:nota", { ref }) → el texto de esa cosa (necesita también leer:nodos).
@@ -29,7 +31,7 @@ En crear_bloque y cambiar_bloque: pagina para una página fija de la web (hoy, f
 ## Permisos (manifiesto)
 Se declaran al crear el bloque y no se pueden pedir después desde el código: leer:nodos:<tipo>, leer:contenido:<tipo>, leer:registros:<clase>, crear:nodos:<tipo>, cambiar:nodos:<tipo>, archivar:nodos:<tipo>, anotar:registros:<clase>. Pide solo lo que usa. Nunca existe borrar ni leer claves.
 sitios: direcciones https completas y fijas, escritas igual que en el código. Sirven solo las que dejan leerse desde otras páginas (CORS). No pongas datos de la persona en la dirección.
-El bloque nace encendido y leyendo. Internet y la primera escritura los acepta la persona en la web: hasta entonces fallan, así que dibuja algo igual.
+El bloque nace encendido y leyendo. Como el bloque es de la persona, internet y escribir funcionan sin preguntarle. Si se lo comparte a otra persona, esa sí tiene que aceptarlo: dibuja algo igual mientras falle.
 No escribe en proyectos compartidos ni en cosas de otra persona, y lo que escribe no puede llevar direcciones, enlaces ni HTML.
 
 ## Topes

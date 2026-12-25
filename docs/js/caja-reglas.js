@@ -29,6 +29,11 @@ export const TOPES = {
   primero: 8,         // latidos que tiene para dibujar algo
 };
 
+function direccionDeEnlace(texto) {
+  if (typeof texto !== "string" || texto.length > 2000) return null;
+  try { const u = new URL(texto.trim()); return u.protocol === "https:" && !u.username && !u.password ? u.href : null; } catch { return null; }
+}
+
 /** Un mensaje de la caja, limpio; o null si no se entiende. */
 export function leerMensaje(m) {
   if (!m || typeof m !== "object") return null;
@@ -39,6 +44,10 @@ export function leerMensaje(m) {
   if (m.t === "senalado") return ["texto", "camino", "html"].every((k) => typeof m[k] === "string") ? { t: "senalado", texto: m.texto.slice(0, 120), camino: m.camino.slice(0, 300), html: m.html.slice(0, 500) } : null;
   // Paso 329: clic derecho dentro del bloque. x, y: en qué parte de la caja, de 0 a 1.
   if (m.t === "menu") return [m.x, m.y].every((k) => Number.isFinite(k) && k >= 0 && k <= 1) ? { t: "menu", x: m.x, y: m.y } : null;
+  // Paso 358: hay algo escrito sin enviar (la web no cierra el bloque al tiro al salir de la vista).
+  if (m.t === "escrito") return { t: "escrito", hay: m.hay === true };
+  // Paso 358: un enlace que la persona tocó. Solo https, completo y sin usuario ni contraseña.
+  if (m.t === "enlace") { const url = direccionDeEnlace(m.url); return url ? { t: "enlace", url } : null; }
   if (m.t === "pong") return Number.isInteger(m.n) ? { t: "pong", n: m.n } : null;
   if (m.t === "error") return { t: "error", texto: String(typeof m.texto === "string" ? m.texto : "").slice(0, 300) };
   if (m.t === "pide") {
