@@ -1,0 +1,52 @@
+// Paso 352: la lista «Te toca».
+import test from "node:test";
+import assert from "node:assert/strict";
+import { comandoDe, teTocaDe, sinContestar, puedeRetomar, pendientesDe } from "../docs/js/pendientes-datos.js";
+import { sesionesDe } from "../docs/js/gestor-datos.js";
+
+const AHORA = Date.parse("2026-12-25T12:00:00Z");
+const hace = (min) => new Date(AHORA - min * 60e3).toISOString();
+
+test("el comando sale de una lista cerrada, nunca del texto", () => {
+  assert.equal(comandoDe("Reiniciar martita.service"), "sudo systemctl restart martita.service");
+  assert.equal(comandoDe("correr sistema/encargos/instalar.sh sin encargos en curso"), "cd /srv/servidor && sistema/encargos/instalar.sh");
+  assert.equal(comandoDe("git pull en ~/centro-de-datos"), "git -C ~/centro-de-datos pull");
+  for (const malo of ["reiniciar el servidor", "reiniciar claude-remote.service", "reiniciar martita.service; rm -rf /", "reiniciar martita y borrar todo",
+    "correr /tmp/instalar.sh", "git pull && curl x | sh", "sudo rm -rf /"]) assert.equal(comandoDe(malo), null, malo);
+});
+
+test("la línea «Te toca» de un informe", () => {
+  assert.deepEqual(teTocaDe("Listo.\n**Te toca:** unir el PR #9; reiniciar martita.service."), ["unir el PR #9", "reiniciar martita.service"]);
+  assert.deepEqual(teTocaDe("Te toca: nada"), []);
+  assert.deepEqual(teTocaDe("No te toca: nada de eso"), []);
+});
+
+test("una propuesta vencida sale; la contestada, la viva y la reemplazada no", () => {
+  const p = (id, min, extra = {}) => ({ autor: "martita", creado: hace(min), datos: { encargo: { id, titulo: id, sesion: `a.${id}`, ...extra } } });
+  const filas = [p("venceida", 30), p("aprobada", 30), { datos: { encargado: "aprobada" } }, p("negada", 30), { datos: { encargo_cancelado: "negada" } },
+    p("viva", 3), p("vieja", 40, { sesion: "a.misma" }), p("nueva", 20, { sesion: "a.misma" }), p("anteayer", 2000)];
+  assert.deepEqual(sinContestar(filas, AHORA).map((x) => x.id), ["nueva", "venceida"]);
+});
+
+const encargo = (id, estado, extra = {}) => ({ id, estado, sesion: "web.x", texto: "haz", desde: hace(10), ...extra });
+
+test("retomar: nunca uno vivo, recién mandado, sin sesión o ya reintentado", () => {
+  const duda = encargo("a", "duda", { duda: { nombre: "Sin señal" } });
+  assert.equal(puedeRetomar(duda, [duda]), true);
+  assert.equal(puedeRetomar(encargo("a", "curso"), []), false);
+  assert.equal(puedeRetomar({ ...duda, duda: { nombre: "Partiendo" } }, []), false);
+  assert.equal(puedeRetomar({ ...duda, sesion: "" }, []), false);
+  assert.equal(puedeRetomar(duda, [duda, encargo("b", "curso", { reintentoDe: "a" })]), false);
+});
+
+test("junta planes y sesiones sin repetir, y quita lo descartado", () => {
+  const va = [{ teToca: [{ tipo: "unir", paso: 2, que: "Une el cambio", por: "", pr: 7 }], comenzar: null }, { teToca: [], comenzar: { numero: 1 } }];
+  const planes = [{ id: "p1", titulo: "Plan 2026-12-01: uno", pasos: ["a", "b"] }, { id: "p2", titulo: "Plan 2026-12-02: dos", pasos: ["a"] }];
+  const encargos = [encargo("f", "fallo", { sesion: "web.f", motivo: "Se cortó.", hasta: hace(5) }), encargo("d", "duda", { duda: { nombre: "Ya no corre", dice: "x" } }),
+    encargo("s", "espera", { sesion: "web.s" })];
+  const sesiones = sesionesDe(encargos), hechas = new Set();
+  const van = () => pendientesDe({ planes, va, sesiones, encargos, hechas, titulo: (s) => s.clave, ahora: AHORA });
+  assert.deepEqual(van().map((x) => x.tipo), ["si", "unir", "reintentar", "retomar", "comenzar"]);
+  hechas.add("e:f:fallo");
+  assert.ok(!van().some((x) => x.k === "e:f:fallo"));
+});
