@@ -707,5 +707,5 @@ export const unirDesdeGestor = () => P.unir && unirPr;
 export const reintentarDesdeGestor = () => P.reintentar;
 // Paso 352: lo que mandan los botones de «Te toca». Ninguno aprueba nada: Martita contesta y espera tu «sí».
 export const comenzarDesdeGestor = () => P.comenzar && comenzarPaso;
-export const enviarDesdeGestor = () => P.enviar && ((texto, propuesta, reproponer) => { P.ocupado = true; P.enviar(texto, propuesta, null, null, null, reproponer); });
+export const enviarDesdeGestor = () => P.enviar && ((texto, propuesta, extra) => { P.ocupado = true; P.enviar(texto, propuesta, extra?.reintentar, null, null, extra); });
 export const refrescarGestor = async () => { await traerLista(); leerNota(); };

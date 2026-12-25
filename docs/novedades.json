@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.112",
+    "fecha": "2026-12-25",
+    "titulo": "Lo que te toca, cada cosa con su botón",
+    "texto": "En Planes y sesiones, todo lo que te espera sale en una lista con botones: unir, reintentar, retomar una sesión sin señal, proponer de nuevo lo que venció y copiar el comando de lo que se hace a mano.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.110",
     "fecha": "2026-12-25",
     "titulo": "Los archivos, como en el boceto",

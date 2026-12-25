@@ -257,8 +257,8 @@ function botonesDeToca(j, x) {
     case "comenzar": return [manda(x.que.startsWith("Seguir") ? "Seguir" : "Comenzar", comenzar && (() => comenzar(j.planes.find((p) => p.id === x.plan), x.paso)))];
     case "pedir": return [t.marcar ? marcar : pedir()];
     case "mano": return t ? [t.marcar ? marcar : manda("Ya está listo", enviar && (() => enviar(`Para el paso ${x.paso} del plan «${x.nombre}», ${t.pedido}.`)), { principal: !x.comandos.length })] : [{ ...quitar("Ya está listo"), principal: !x.comandos.length }];
-    case "vencida": return [manda("Proponer de nuevo", enviar && (() => enviar(`Propón de nuevo el encargo «${x.que}»: venció sin mi «sí».`, null, x.propuesta.id))), quitar()];
-    case "retomar": return [...(x.puede ? [manda(j.pidiendo.has(e.id) ? "Comprobando…" : "Comprobar y retomar", reintentar && (() => reintentar(e.id)), { apagado: j.ocupado || j.pidiendo.has(e.id) || !reintentar })] : []), quitar()];
+    case "vencida": return [manda("Proponer de nuevo", enviar && (() => enviar(`Propón de nuevo el encargo «${x.que}»: venció sin mi «sí».`, null, { reproponer: x.propuesta.id }))), quitar()];
+    case "retomar": return [...(x.puede ? [manda(j.pidiendo.has(e.id) ? "Comprobando…" : "Comprobar y retomar", enviar && (() => retomar(enviar, e.id)), { apagado: j.ocupado || j.pidiendo.has(e.id) || !enviar })] : []), quitar()];
     default: { // reintentar: en un paso de un plan viene en t; en una sesión suelta, en el encargo
       if (t) return [retry(t.id, t.renueva, t.pidiendo)];
       if (["si", "pidiendo"].includes(e.reintento)) return [retry(e.reintentarId ?? e.id, e.renueva, e.reintento === "pidiendo"), quitar()];
@@ -271,6 +271,8 @@ function botonesDeToca(j, x) {
     }
   }
 }
+// «Reintentar» diciendo que es para retomar: Martita deja que el servidor decida si sigue viva.
+const retomar = (enviar, id) => enviar("Reintentar", null, { reintentar: id, retomar: true });
 function abrirPendiente(x) {
   if (x.sesion) return verSesion(x.sesion);
   if (x.plan) return abrirPlan(x.plan, x.paso);
@@ -339,7 +341,7 @@ function panelSesion(j, nombre = G.ses, segunda = false) {
     ...(G.tab === "subs" && !segunda ? [el("ul", { className: "gestor-subs" }, ...subs.map((x) => el("li", {}, el("div", {}, el("b", { textContent: x.nombre }), nota([x.tipo, x.hora].filter(Boolean).join(" · "))), conEstado(x.nombreEstado, x.tono))))]
       // Con la conversación guardada, abajo queda solo la tarjeta de ahora (el «sí», reintentar, unir); sin ella, todas.
       : [...(charla ? [charla, ...(s.encargos.length ? [tarjeta(s.ultimo)] : [])] : s.encargos.map(tarjeta)),
-      reintentar && !segunda && puedeRetomar(s.ultimo, j.encargos) ? boton(j.pidiendo.has(s.ultimo.id) ? "Comprobando…" : "Comprobar y retomar", () => { reintentar(s.ultimo.id); alChatDeMartita(); }, { className: "pildora", disabled: j.ocupado || j.pidiendo.has(s.ultimo.id) }) : "",
+      enviarDesdeGestor() && !segunda && puedeRetomar(s.ultimo, j.encargos) ? boton(j.pidiendo.has(s.ultimo.id) ? "Comprobando…" : "Comprobar y retomar", () => { retomar(enviarDesdeGestor(), s.ultimo.id); alChatDeMartita(); }, { className: "pildora", disabled: j.ocupado || j.pidiendo.has(s.ultimo.id) }) : "",
       s.ultimo.estado === "espera" ? boton("Ver la tarjeta", () => { G.dos = null; verMartita(); pintar(); G.otra.bajar(); }, { className: "principal" }) : ""])),
   cuadroDeEscribir(s.clave)];
 }

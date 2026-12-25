@@ -50,3 +50,12 @@ test("junta planes y sesiones sin repetir, y quita lo descartado", () => {
   hechas.add("e:f:fallo");
   assert.ok(!van().some((x) => x.k === "e:f:fallo"));
 });
+
+test("un paso terminado no vuelve por un fallo viejo, y su «sí» sale una sola vez", () => {
+  const planes = [{ id: "p1", titulo: "Plan 2026-12-01: uno", pasos: ["a", "b"] }];
+  const va = [{ pasos: ["listo", "toca"], teToca: [{ tipo: "si", paso: 2, que: "Di «sí»", por: "" }], comenzar: null }];
+  const encargos = [encargo("f", "fallo", { sesion: "web.f", hasta: hace(5) }), encargo("s", "espera", { sesion: "web.s" })];
+  const lugares = new Map([["f", { plan: "p1", paso: 1 }], ["s", { plan: "p1", paso: 2 }]]);
+  const van = pendientesDe({ planes, va, sesiones: sesionesDe(encargos), encargos, lugares, titulo: (s) => s.clave, ahora: AHORA });
+  assert.deepEqual(van.map((x) => [x.tipo, x.encargo?.id]), [["si", "s"]]);
+});

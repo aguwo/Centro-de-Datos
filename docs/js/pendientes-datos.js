@@ -80,17 +80,24 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
       sumar({ k: `p:${p.id}:${numero}:comenzar`, tipo: "comenzar", que: `${seguir ? "Seguir" : "Comenzar"} el paso ${numero}`, donde: titular(p.titulo), plan: p.id, paso: numero, nombre: nombreDePlan(p.titulo) });
     }
   });
+  const estadoDelPaso = (l) => (l?.paso ? va[planes.findIndex((p) => p.id === l.plan)]?.pasos?.[l.paso - 1] : undefined);
   for (const s of sesiones) {
     if (s.suelta) continue;
     const l = lugarDeSesion(s, lugares), enPaso = l?.paso && pasos.has(`${l.plan}:${l.paso}`);
     const nombre = titulo(s), base = { sesion: s.clave, donde: l?.paso ? `Paso ${l.paso}` : "Sesión" };
     for (const e of s.encargos) {
-      if (e.estado === "espera") sumar({ ...base, k: `e:${e.id}:si`, tipo: "si", que: nombre, detalle: "Espera tu «sí».", encargo: e });
+      if (e.estado === "espera") {
+        // La de un paso ya sale por su plan: ahí se le pone el encargo, para su botón «No».
+        const suya = enPaso && lista.find((x) => x.tipo === "si" && x.plan === l.plan && x.paso === l.paso);
+        if (suya) Object.assign(suya, { encargo: e, sesion: s.clave });
+        else if (!enPaso) sumar({ ...base, k: `e:${e.id}:si`, tipo: "si", que: nombre, detalle: "Espera tu «sí».", encargo: e });
+      }
       // Todas las que no se sabe si corren, también las de un plan: el paso no tiene botón para ellas.
       else if (e.estado === "duda") sumar({ ...base, k: `e:${e.id}:duda`, tipo: "retomar", que: nombre, detalle: e.duda?.dice ?? "Sin confirmar.", encargo: e, puede: puedeRetomar(e, encargos) });
     }
     const e = s.ultimo;
-    if (["fallo", "perdido"].includes(e.estado) && !enPaso && !dichos.has(e.id) && ahora - Date.parse(fecha(e)) < PASADA)
+    // Un fallo viejo no reabre un paso que ya terminó o que está en marcha.
+    if (["fallo", "perdido"].includes(e.estado) && !enPaso && !["listo", "curso", "duda"].includes(estadoDelPaso(l)) && !dichos.has(e.id) && ahora - Date.parse(fecha(e)) < PASADA)
       sumar({ ...base, k: `e:${e.id}:fallo`, tipo: "reintentar", que: nombre, detalle: e.motivo || (e.cortado ? "Se cortó." : "No pudo terminar."), encargo: e });
     const pr = prPorUnir(s, lugares, unidos, ahora);
     if (pr) sumar({ ...base, k: `pr:${pr}`, tipo: "unir", que: `Unir el PR #${pr}`, detalle: nombre, pr });
@@ -98,6 +105,6 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
     if (e.estado === "listo" && !l && ahora - Date.parse(fecha(e)) < PASADA)
       teTocaDe(e.resultado).forEach((cosa, i) => sumar({ ...base, k: `t:${e.id}:${i}`, tipo: "mano", que: cosa, detalle: nombre, comandos: comandosDe([cosa]) }));
   }
-  for (const p of vencidas) sumar({ k: `v:${p.id}`, tipo: "vencida", que: p.titulo || "Una propuesta", detalle: "Venció sin tu «sí».", donde: p.sesion || "Propuesta", propuesta: p });
+  for (const p of vencidas) if (estadoDelPaso(p.plan?.id && { plan: p.plan.id, paso: p.plan.paso }) !== "listo") sumar({ k: `v:${p.id}`, tipo: "vencida", que: p.titulo || "Una propuesta", detalle: "Venció sin tu «sí».", donde: p.sesion || "Propuesta", propuesta: p });
   return lista.sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo));
 }

@@ -49,7 +49,7 @@ import { hoyTexto } from "./fechas.js";
 // ---------- Avisos ----------
 const AVISOS = [
   // Paso 352: lo que te toca en tus planes y sesiones, con sus botones en la lista del gestor.
-  () => { const n = cuantosPendientes(); return n ? [{ icono: "reloj", tono: "aviso", boton: "Ver", hacer: verPendientes, texto: n === 1 ? "1 cosa te espera" : `${n} cosas te esperan` }] : []; },
+  () => { const n = cuantosPendientes(); return n ? [{ icono: "reloj", tono: "aviso", boton: "Ver", hacer: () => { cajon("martita", true); verPendientes(); }, texto: n === 1 ? "1 cosa te espera" : `${n} cosas te esperan` }] : []; },
   // Lo que pide cada apartado: lo mismo que dicen sus insignias en la barra (paso 120).
   () => {
     const de = pendientesDeApartados();
@@ -218,10 +218,10 @@ function marcarVisto(siempre) {
 // ---------- Escribir ----------
 // propuesta: el id del mensaje que contesta un botón (paso 290): con varios encargos a la vez, el aviso de otro puede haber
 // quedado en medio, y así el «sí» llega a la que tocaste.
-async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, reproponer) {
+async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, extra) {
   texto = texto.trim();
   if (!texto) return;
-  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir || reproponer) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }), ...(reproponer && { reproponer }) } }) };
+  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir || extra) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }), ...extra } }) };
   recibir([{ datos: {}, ...fila, estado: "pendiente", error: null, responde_a: null, creado: new Date().toISOString(), local: true }]);
   bajar(true);
   const { error } = await db.from("martita_mensajes").insert(fila);
@@ -239,7 +239,8 @@ async function reintentar(f) {
     const { error } = await db.from("martita_mensajes").delete().eq("id", f.id);
     if (error) { avisar(`No pude reintentar: ${error.message}`); return traer(); }
   }
-  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar, f.datos?.unir_pedir, f.datos?.reproponer);
+  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar, f.datos?.unir_pedir,
+    (f.datos?.reproponer || f.datos?.retomar) ? { ...(f.datos.reproponer && { reproponer: f.datos.reproponer }), ...(f.datos.retomar && { retomar: true }) } : undefined);
 }
 
 // ---------- El cajón ----------

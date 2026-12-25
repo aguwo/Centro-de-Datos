@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 351, desde el 8 de diciembre de 2026.
+Pasos 242 a 353, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.112 · 25 de diciembre de 2026 · Lo que te toca, cada cosa con su botón
+
+- «Te toca», en Planes y sesiones: unir, reintentar, comenzar, marcar hecho o copiar el comando de lo que se hace a mano. Ningún botón salta tu «sí».
+- Las sesiones «Sin señal» se pueden comprobar y retomar (el servidor no duplica una que sigue viva), y las propuestas que vencieron, pedir de nuevo. Sin SQL.
 
 ### v0.13.110 · 25 de diciembre de 2026 · Los archivos, como en el boceto
 
