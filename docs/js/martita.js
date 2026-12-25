@@ -27,6 +27,7 @@ import { ir, cajon, pendientesDeApartados } from "./carcasa.js";
 import { viejas, explicar } from "./frescura.js";
 import { faltaRevisar, abrirRevision } from "./revision.js";
 import { conectarServidor, enLinea } from "./servidor.js";
+import { alCambiarSenal } from "./senal.js";
 import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
@@ -84,6 +85,8 @@ function mirar(boton = document.querySelector(".dock .martita")) {
   if (abierto()) { dibujarAvisos(); pintarEncargos(); }
 }
 document.addEventListener("datos", () => mirar());
+// Cambió quién sigue vivo (o se dejó de saber): se redibuja todo lo que dice «Trabajando».
+alCambiarSenal(() => { if (!C.conectado) return; if (abierto()) pintarEncargos(); alCambiar(); });
 setInterval(() => { mirar(); if (abierto()) { dibujarMensajes(); pintarPlan(); } }, 60_000);
 
 // ---------- El chat: los datos ----------
@@ -158,6 +161,7 @@ function abrirCanal() {
 function conectar() {
   if (C.conectado) return;
   C.conectado = true;
+  conectarServidor().catch(() => {}); // de ahí llega la prueba de qué encargos siguen vivos (senal.js)
   abrirCanal();
   traer();
   refrescarEncargos();

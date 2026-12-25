@@ -1,9 +1,23 @@
 [
   {
-    "version": "0.13.106",
+    "version": "0.13.111",
     "fecha": "2026-12-24",
     "titulo": "El detalle de cada paso, de un vistazo",
     "texto": "Al abrir un paso de un plan ves qué falta para terminarlo, una línea por cosa y con lo de ahora resaltado, y su última sesión; las anteriores quedan plegadas. Ya no se repite lo mismo dos veces.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.109",
+    "fecha": "2026-12-25",
+    "titulo": "«Trabajando» solo cuando de verdad está corriendo",
+    "texto": "Los encargos a Claude Code muestran «Trabajando» solo si el servidor acaba de confirmar que siguen vivos. Si se cortan, lo dicen y puedes reintentarlos.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.105",
+    "fecha": "2026-12-24",
+    "titulo": "Comentar y ver qué cambió",
+    "texto": "En un paso con un cambio por unir, toca «Ver qué cambió»: el resumen, las fotos de antes y después si las hay, y cada línea para comentarla. En el documento de un plan, cada decisión tiene «Comentar».",
     "importancia": "normal"
   },
   {

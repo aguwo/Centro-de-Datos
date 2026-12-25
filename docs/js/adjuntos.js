@@ -147,6 +147,17 @@ async function borrarArchivo(f) {
   await db.storage.from(CUBO).remove([await enNube(f)]);
 }
 export const borrarAdjunto = (id) => borrarArchivo({ id, origen: "subido" });
+// Paso 344: las fotos que dejaron esas sesiones, la más nueva primero, cada una con un enlace que dura una hora.
+export async function fotosDeSesiones(sesiones) {
+  if (!sesiones.length) return [];
+  const { data, error } = await db.from("adjuntos").select(COLUMNAS).eq("origen", "sesion").in("sesion", sesiones).order("creado", { ascending: false }).limit(100);
+  if (error) return [];
+  const van = data.filter((f) => esImagen(f) && /^(antes|despu[eé]s)-/i.test(f.nombre)).slice(0, 12);
+  return (await Promise.all(van.map(async (f) => {
+    const r = await db.storage.from(CUBO).createSignedUrl(await enNube(f), 3600);
+    return r.error ? null : { ...f, url: r.data.signedUrl };
+  }))).filter(Boolean);
+}
 // El nodo de la vista «Archivos» de un plan; no se rehace, así no parpadea. sesiones(): las sesiones del plan.
 export function vistaDeArchivos(plan, sesiones) {
   let v = S.vistas.get(plan);
