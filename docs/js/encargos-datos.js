@@ -14,6 +14,7 @@
 // El id es el mismo desde la propuesta hasta el resultado (los de antes del paso 290 no lo traen al proponer). Pueden
 // correr hasta cinco a la vez. Función pura, con pruebas (tests/encargos.test.mjs).
 import { botonesDe } from "./aprobar.js";
+import { senalDe, dudaDe } from "./senal.js";
 
 export const CLAVES = ["encargado", "encargo_listo", "encargo_fallo", "reintento_fallo"]; // las filas que se piden a la base
 const SIN_NOTICIAS = 80 * 60e3; // el servidor lo corta a la hora y Martita se rinde a los 75 min: pasado esto, nadie va a avisar
@@ -21,10 +22,13 @@ export const ESTADOS = {
   espera: { nombre: "Espera tu «sí»", tono: "aviso" },
   curso: { nombre: "Trabajando", tono: "acento" },
   listo: { nombre: "Terminado", tono: "bien" },
+  duda: { nombre: "Sin señal", tono: "aviso" }, // mandado y sin resultado, pero sin prueba de que corra (senal.js)
   fallo: { nombre: "No pudo", tono: "alerta" },
   perdido: { nombre: "Sin noticias", tono: "alerta" },
 };
-export const activo = (e) => e.estado === "espera" || e.estado === "curso";
+export const activo = (e) => e.estado === "espera" || e.estado === "curso" || e.estado === "duda";
+// Puede que siga corriendo: no se ofrece repetirlo ni darlo por hecho.
+export const talVezCorre = (e) => e.estado === "curso" || e.estado === "duda";
 
 // «Claude Code terminó.\n\n[Sesión «x»; …]\nresultado»: el estado y la sesión ya se ven aparte.
 export const limpio = (t) => String(t ?? "").replace(/^Claude Code (terminó|no pudo)\.\s*/, "").replace(/^\[Sesión «[^»]*»[^\]]*\]\s*/, "").trim();
@@ -45,7 +49,7 @@ function seguirReintentos(por, hijos) {
     let t = e;
     for (const vistos = new Set(); hijo.has(t.id) && !vistos.has(t.id);) { vistos.add(t.id); t = hijo.get(t.id); }
     const u = propios.get(t.id);
-    if (!fallado(u)) e.reintento = u.estado === "listo" || t === e ? "hecho" : "curso";
+    if (!fallado(u)) e.reintento = u.estado === "listo" || t === e ? "hecho" : u.estado === "duda" ? "duda" : "curso";
     else Object.assign(e, { reintento: u.reintento, porQueNo: u.porQueNo, renueva: u.renueva, reintentarId: u.id });
   }
 }
@@ -123,7 +127,7 @@ export function motivoDeLimite(texto, desde) {
 
 // filas: envíos y resultados; ultimo: el mensaje que espera tu respuesta (ultimoDeLaCharla, tarjetas-datos.js);
 // pidiendo: los ids que acabas de tocar en «Reintentar» y Martita todavía no contesta.
-export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set()) {
+export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set(), senal = senalDe(ahora)) {
   const por = new Map(), sesiones = new Map(), hijos = new Set(), yaNo = new Set();
   for (const f of filas) {
     const s = f.datos?.sesion_claude, nombre = f.datos?.encargo_info?.sesion;
@@ -142,13 +146,23 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
     if (d.reintento_de) e.reintentoDe = d.reintento_de;
     if (d.encargo_fallo) Object.assign(e, { desde: f.creado, hasta: f.creado, estado: "fallo", noPartio: true, resultado: limpio(f.texto) });
     else if (d.encargado) e.desde = f.creado;
-    else Object.assign(e, { hasta: f.creado, estado: d.ok ?? /^Claude Code terminó/.test(f.texto) ? "listo" : "fallo", resultado: limpio(f.texto), prs: prsDe(d) });
+    else Object.assign(e, { hasta: f.creado, estado: d.ok ?? /^Claude Code terminó/.test(f.texto) ? "listo" : "fallo", resultado: limpio(f.texto), prs: prsDe(d), ...(d.cortado && { cortado: true }) });
     por.set(id, e);
   }
+  const ultimoDeSesion = new Map(); // el más nuevo mandado en cada sesión
+  for (const e of por.values()) if (e.sesion && e.desde && !(ultimoDeSesion.get(e.sesion)?.desde > e.desde)) ultimoDeSesion.set(e.sesion, e);
   for (const e of por.values()) {
-    e.estado ??= ahora - Date.parse(e.desde) > SIN_NOTICIAS ? "perdido" : "curso";
+    if (!e.estado) {
+      // El que sigue vivo no se pierde por viejo (una sesión retomada puede correr mucho después).
+      const esUltimo = ultimoDeSesion.get(e.sesion) === e;
+      const vivo = senal?.fresca && (senal.ids.has(e.id) || (esUltimo && senal.sesiones.has(e.sesion)));
+      const duda = !vivo && dudaDe(e, senal, esUltimo, ahora);
+      e.estado = vivo ? "curso" : ahora - Date.parse(e.desde) > SIN_NOTICIAS ? "perdido" : duda ? "duda" : "curso";
+      if (e.estado === "duda") e.duda = duda;
+    }
     const s = sesiones.get(e.sesion);
-    if (s) Object.assign(e, { enlace: s.enlace, subs: s.subs, cuantas: s.cuantas });
+    // Un subagente solo «trabaja» si su encargo trabaja.
+    if (s) Object.assign(e, { enlace: s.enlace, cuantas: s.cuantas, subs: e.estado === "curso" ? s.subs : s.subs.map((x) => (x.nombreEstado === "Trabajando" ? { ...x, nombreEstado: "Sin confirmar", tono: "aviso" } : x)) });
     if (!fallado(e)) continue;
     e.motivo = motivoDeLimite(e.resultado, e.hasta) || (e.noPartio ? e.resultado : "");
     e.renueva = renuevaEn(e.resultado, e.hasta);
@@ -164,6 +178,8 @@ export function encargosDe(filas, ultimo, ahora = Date.now(), pidiendo = new Set
   const p = pendiente(ultimo, ahora);
   return p ? [p, ...lista] : lista;
 }
+// Lo que se dice del estado de un encargo: con duda, la suya («Sin señal», «Ya no corre»…); cortado, así.
+export const estadoVisto = (e) => ({ ...ESTADOS[e.estado], ...(e.duda && { nombre: e.duda.nombre }), ...(e.cortado && e.estado === "fallo" && { nombre: "Cortado" }) });
 function pendiente(f, ahora) {
   const { encargo, encargo_voz: voz } = f?.datos ?? {};
   if (encargo && !f.datos.comando && botonesDe(f, ahora)) return { id: f.id, estado: "espera", ...(encargo.plan && { plan: encargo.plan }), texto: encargo.encargo ?? "", sesion: encargo.sesion ?? "", modelo: encargo.modelo, titulo: encargo.titulo, resumen: encargo.resumen, desde: f.creado };
@@ -183,6 +199,6 @@ function diaYHora(iso, ahora = Date.now()) {
   return d.toDateString() === new Date(ahora).toDateString() ? hora : `${d.toLocaleDateString("es-CL", { day: "numeric", month: "short" })}, ${hora}`;
 }
 export function tituloDe(lista) {
-  const espera = lista.some((e) => e.estado === "espera"), curso = lista.filter((e) => e.estado === "curso").length;
-  return ["Encargos", espera && "1 espera tu «sí»", curso && `${curso} trabajando`].filter(Boolean).join(" · ");
+  const espera = lista.some((e) => e.estado === "espera"), curso = lista.filter((e) => e.estado === "curso").length, duda = lista.filter((e) => e.estado === "duda").length;
+  return ["Encargos", espera && "1 espera tu «sí»", curso && `${curso} trabajando`, duda && `${duda} sin confirmar`].filter(Boolean).join(" · ");
 }

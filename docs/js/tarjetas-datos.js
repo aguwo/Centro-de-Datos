@@ -3,7 +3,7 @@
 // Encargos. Un encargo tiene UNA tarjeta de propuesta que va cambiando de estado, y otra con su resultado al terminar.
 // Funciones puras, con pruebas (tests/tarjetas.test.mjs); las dibuja tarjetas.js.
 import { botonesDe } from "./aprobar.js";
-import { ESTADOS, limpio, prsDe, activo as activoEncargo } from "./encargos-datos.js";
+import { ESTADOS, limpio, prsDe, activo as activoEncargo, estadoVisto } from "./encargos-datos.js";
 
 const corto = (t, max) => {
   const x = String(t ?? "").replace(/\*\*|`/g, "").replace(/\s+/g, " ").trim();
@@ -25,7 +25,7 @@ export function resumenDeResultado(texto) {
 
 // Paso 308: lo que lleva la tarjeta de un encargo mandado: el enlace a su sesión de Claude, sus sub sesiones y «Reintentar».
 export function sesionDeEncargo(e) {
-  const nota = e.reintento === "hecho" ? "Ya lo reintentaste: mira el más nuevo." : e.reintento === "curso" ? "Se está reintentando: mira el más nuevo."
+  const nota = e.reintento === "hecho" ? "Ya lo reintentaste: mira el más nuevo." : e.reintento === "curso" ? "Se está reintentando: mira el más nuevo." : e.reintento === "duda" ? "Lo reintentaste, pero no se sabe si corre: mira el más nuevo."
     : e.reintento === "no" ? `${e.porQueNo ?? "Este ya no se puede reintentar"}: pídeselo de nuevo a Martita.` : e.renueva > Date.now() ? e.cupo ?? "" : "";
   return { ...(e.enlace && { enlace: e.enlace }), ...(e.subs?.length && { subs: e.subs, cuantas: Math.max(e.cuantas, e.subs.length) }),
     ...(["si", "pidiendo"].includes(e.reintento) && { reintentar: e.reintentarId ?? e.id, pidiendo: e.reintento === "pidiendo", ...(e.renueva > Date.now() && { renueva: e.renueva }) }), ...(nota && { nota }) };
@@ -82,7 +82,7 @@ export function tarjetaDe(f, filas, encargos = [], ahora = Date.now()) {
   const estado = mandado && !mandado.noPartio ? mandado.estado : deId("encargo_cancelado") ? "cancelado" : deId("encargo_fallo") ? "no"
     : suya(activo) && espera(activo, ahora) ? "espera" : contestando(filas, suya, ahora) ? "contestando" : "no";
   return {
-    tipo: "encargo", titulo: tituloDeEncargo(p), sesion: p.sesion, ...pasoDeTarjeta(p.plan), modelo: modeloDeEncargo(p), sigue: p.sigue, ...ENCARGOS[estado], estado, resumen: resumenDeEncargo(p),
+    tipo: "encargo", titulo: tituloDeEncargo(p), sesion: p.sesion, ...pasoDeTarjeta(p.plan), modelo: modeloDeEncargo(p), sigue: p.sigue, ...ENCARGOS[estado], ...(mandado?.estado === estado && estadoVisto(mandado)), estado, resumen: (mandado?.estado === estado && mandado.duda?.dice) || resumenDeEncargo(p),
     detalles: [{ nombre: "Encargo completo", texto: p.texto }],
     ...(mandado && (activoEncargo(mandado) || mandado.estado === "perdido" || mandado.estado === "fallo" ? sesionDeEncargo(mandado) : mandado.enlace && { enlace: mandado.enlace })), // lo que salió bien, lo demás va en su resultado
     ...(estado === "espera" && (p.voz ? { nota: "Dile «sí» o «no» en voz alta." } : { botones: botonesDe(activo, ahora)?.botones, propuesta: activo.id, ...conBoton(filas, activo) })),

@@ -3,6 +3,7 @@
 export const ESTADO = {
   hacer: { nombre: "Por hacer", tono: "suave", dibujo: "hacer" },
   curso: { nombre: "Trabajando", tono: "acento", dibujo: "curso" },
+  duda: { nombre: "Sin confirmar", tono: "aviso", dibujo: "nose" }, // mandado, sin prueba de que corra (senal.js)
   toca: { nombre: "Te toca", tono: "aviso", dibujo: "toca" },
   sigue: { nombre: "Listo para seguir", tono: "aviso", dibujo: "sigue" },
   fallo: { nombre: "No pudo", tono: "alerta", dibujo: "fallo" },
@@ -20,9 +21,10 @@ export function estadoVisibleDePlan(va) {
   if (va.pasos.includes("fallo")) return "fallo";
   if (va.estado === "toca") return "toca";
   if (va.estado === "ejecutando") return "curso";
+  if (va.estado === "sinsenal") return "duda";
   if (va.estado === "terminado") return "listo";
   if (va.estado === "preparacion") return "prep";
   return va.comenzar ? "sigue" : "quieto";
 }
 // El orden de la lista: por lo que importa. Los terminados van aparte.
-export const ORDEN_DE_PLANES = ["fallo", "toca", "sigue", "curso", "quieto", "prep", "listo"];
+export const ORDEN_DE_PLANES = ["fallo", "toca", "sigue", "curso", "duda", "quieto", "prep", "listo"];
