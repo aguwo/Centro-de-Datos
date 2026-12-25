@@ -64,7 +64,7 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
     let heredado = null; // los permisos con que se aceptó internet
     const conInternet = (m) => m.sitios.length > 0 && m.sitios.every((s) => aceptados.has(s)) && (!heredado || m.permisos.every((p) => heredado.has(p)));
     const suyo = b.bloque?.id, deAntes = (async () => {
-      if (!suyo || !b.bloque.internet || bloques.permisos.get(suyo)?.internet === false) return; // o lo quitó después de pedir
+      if (!suyo) return; // un cambio es siempre de un bloque tuyo: lo que ya tenía no se vuelve a preguntar (paso 346)
       const { manifiesto } = await versionDe(suyo, b.bloque.version);
       for (const s of manifiesto.sitios) aceptados.add(s);
       heredado = new Set(manifiesto.permisos);

@@ -250,8 +250,9 @@ ver((await R(p)).dibujos === 1, "después de todo eso, otro bloque abre bien");
 // ---------- Paso 346: campos y enlaces ----------
 const dibujado = async (codigo) => { await enCaja(p, codigo); for (let i = 0; i < 50 && !(await R(p)).dibujos; i++) await pausa(100); return marcoDe(p); };
 {
-  const f = await dibujado(`centro.dibujar('<a href="https://ejemplo.cl/x?a=1">bueno</a> <a href="javascript:alert(1)">js</a> <a href="data:text/html,x">datos</a> <a href="http://ejemplo.cl/">plano</a> <a href="https://u:c@ejemplo.cl/">clave</a> <a href="/relativo">rel</a><input type="password"><input type="PassWord"><input type="file"><input type="image"><input type="submit"><input data-campo="t">');`);
+  const f = await dibujado(`centro.dibujar('<a href="https://ejemplo.cl/x?a=1">bueno</a> <a href="javascript:alert(1)">js</a> <a href="data:text/html,x">datos</a> <a href="http://ejemplo.cl/">plano</a> <a href="https://u:c@ejemplo.cl/">clave</a> <a href="/relativo">rel</a><input type="password"><input type="PassWord"><input type="file"><input type="image"><input type="submit"><input data-campo="t"><div data-enlace="https://malo.example/"><button>guardar</button></div>');`);
   ver(await f.evaluate(() => !document.querySelector("#bloque [href]") && document.querySelectorAll("#bloque input").length === 1 && document.querySelector("#bloque input").autocomplete === "off"), "sin href, sin password ni file");
+  await f.click("button");
   for (const a of await f.$$("a")) await a.click();
   await pausa(300);
   ver(JSON.stringify((await R(p)).enlaces) === '["https://ejemplo.cl/x?a=1"]', "solo se abre el enlace https, y al tocarlo", JSON.stringify((await R(p)).enlaces));
@@ -276,6 +277,17 @@ ver((await R(p)).enlaces.length === 0, "el bloque no abre enlaces sin un toque")
   await f.click("button"); await pausa(300);
   ver(await f.evaluate(() => document.querySelector("input[data-campo=t]").value === ""), "cambiar data-clave vacía el campo");
   ver(!(await p.evaluate(() => caja.escrito())), "al enviar ya no queda nada pendiente");
+}
+
+{
+  const f = await dibujado(`let aviso = "";
+    const pintar = () => centro.dibujar(aviso + '<div data-accion="tarjeta"><input data-campo="t"></div><a href="https://ejemplo.cl/e">e</a><p></p>');
+    centro.alEscribir(() => { aviso = "<div>escribiendo</div>"; pintar(); });
+    centro.alTocar(() => centro.dibujar("tocada")); pintar();`);
+  await f.click("input"); await p.keyboard.type("hola mundo", { delay: 120 }); await pausa(300);
+  ver(await f.evaluate(() => document.querySelector("input")?.value) === "hola mundo", "no se pierde lo escrito si cambia lo de alrededor, ni al tocar un campo dentro de una tarjeta", await f.evaluate(() => document.querySelector("input")?.value));
+  await f.focus("a"); await p.keyboard.press("Enter"); await pausa(300);
+  ver((await R(p)).enlaces[0] === "https://ejemplo.cl/e", "Enter abre un enlace");
 }
 
 console.log(`${mal ? "✗" : "✓"} ${cual}: ${bien} bien, ${mal} mal.${sueltas.length ? ` Para saber: si el iframe mismo tuviera una falla, la CSP no frenaría ${sueltas.join(" ni ")} (por eso el bloque corre en un hilo, donde no existen).` : ""}`);

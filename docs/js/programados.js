@@ -74,6 +74,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
       el("a", { href: url, target: "_blank", rel: "noopener noreferrer", textContent: "Abrir", onclick: () => setTimeout(sinSalida) }),
       el("button", { type: "button", textContent: "No abrir", onclick: sinSalida }));
     salida.hidden = false;
+    salida.scrollIntoView({ block: "nearest" });
   };
   donde.append(salida, lugar, estado);
   let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true, senalando = false, puesto = null, cambios = 0;

@@ -279,7 +279,7 @@ export function marco(T) {
       const y = svg ? document.createElementNS(NS, tag) : document.createElement(tag);
       for (const { name, value } of x.attributes) {
         const n = name.toLowerCase();
-        if (!vale(n)) continue;
+        if (!vale(n) || n === "data-enlace") continue;
         if (tag === "canvas" && (n === "width" || n === "height")) continue; // el lienzo mide lo que diga su CSS
         if (!LIBRES.test(n) && !["title", "alt", "class", "style"].includes(n) && (raro(value) || (/url\(/i.test(value) && !/^\s*url\(\s*["']?#[^"'()\s]+["']?\s*\)\s*$/i.test(value)))) continue;
         y.setAttribute(name, n in MAXIMOS ? value.replace(/[\d.]+(e[+-]?\d+)?/gi, (v) => String(Math.min(MAXIMOS[n], Number(v) || 0))) : value);
@@ -328,6 +328,21 @@ export function marco(T) {
         if (quiere.some((v) => [...x.options].some((o) => o.value === v))) for (const o of x.options) o.selected = quiere.includes(o.value);
       };
     }
+  }
+  // Si el dibujo cambia alrededor (un aviso antes), un campo puede crearse de nuevo: lo escrito se le devuelve por su clave.
+  const lista = () => [...raiz.querySelectorAll(ES_CAMPO)].filter(clave);
+  const dibujado = (x) => JSON.stringify(x.localName === "input" ? [x.getAttribute("value"), x.hasAttribute("checked")] : x.localName === "textarea" ? x.defaultValue : [...x.options].filter((o) => o.defaultSelected).map((o) => o.value));
+  function guardarCampos() {
+    const antes = new Map(lista().map((x) => [clave(x), { x, d: dibujado(x), v: x.value, c: x.checked, s: x.options && [...x.selectedOptions].map((o) => o.value) }]));
+    return () => {
+      for (const y of lista()) {
+        const a = antes.get(clave(y));
+        if (!a || a.x === y || a.d !== dibujado(y)) continue;
+        if (a.s) for (const o of y.options) o.selected = a.s.includes(o.value);
+        else if (y.type === "checkbox" || y.type === "radio") y.checked = a.c;
+        else y.value = a.v;
+      }
+    };
   }
   function igualar(a, b) {
     const nuevos = [...b.childNodes], quedan = new Set(nuevos.map(clave).filter(Boolean)), porClave = new Map();
@@ -455,7 +470,7 @@ export function marco(T) {
   function dibujar() {
     esperando = false;
     if (cerrado || !porDibujar) return;
-    const { html: texto, css } = porDibujar, antes = performance.now(), activo = document.activeElement, foco = llave(activo);
+    const { html: texto, css } = porDibujar, antes = performance.now(), activo = document.activeElement, foco = llave(activo), cursor = [activo?.selectionStart, activo?.selectionEnd];
     faltan = false;
     try {
       const nuevo = document.createDocumentFragment(), cuenta = { n: 0, hondo: 0, css: [] };
@@ -465,13 +480,19 @@ export function marco(T) {
       const todoElCss = enHoja + "\n" + cuenta.css.join("\n");
       // Con @container, mirar un estilo ya obliga a acomodar: ahí no se alcanza a revisar antes y el tope general es el de las grillas.
       if (cuenta.hondo > T.grillas && /container/i.test(todoElCss)) throw new Error(`Con @container, el bloque anida hasta ${T.grillas} elementos.`);
+      const devolver = guardarCampos();
       igualar(raiz, nuevo);
+      devolver();
       if (cuenta.hondo > T.grillas || /column/i.test(todoElCss)) for (const x of raiz.children) contarGrillas(x, 0);
       for (const n of letras) if (!archivos.has(n) && (css.includes(n) || texto.includes(n))) pedirArchivo(n);
       limitarEfectos(todoElCss);
       conEfectos = EFECTOS.test(todoElCss);
     } catch (e) { return cerrar(e.message); }
-    if (foco && document.activeElement !== activo) [...raiz.querySelectorAll("[data-accion], [data-campo]")].find((x) => llave(x) === foco)?.focus({ preventScroll: true });
+    if (foco && document.activeElement !== activo) {
+      const x = [...raiz.querySelectorAll("[data-accion], [data-campo]")].find((y) => llave(y) === foco);
+      x?.focus({ preventScroll: true });
+      if (cursor[0] != null) try { x?.setSelectionRange(...cursor); } catch { /* este campo no tiene cursor */ }
+    }
     medir(); // obliga a acomodar la página: así el costo cuenta también el CSS
     atenderLienzos();
     if (conEfectos || lienzos.size) mirarFluidez();
@@ -634,16 +655,16 @@ export function marco(T) {
   });
   raiz.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" || e.isComposing || senalando) return;
-    if (e.target.matches("a[data-enlace]")) { e.preventDefault(); e.target.click(); }
+    if (e.target.matches("a[data-enlace]")) { e.preventDefault(); if (e.isTrusted) puerto.postMessage({ t: "enlace", url: e.target.dataset.enlace }); }
     else if (e.target.matches("input[data-accion]") && deTexto(e.target)) { e.preventDefault(); tocar(e.target); }
   });
   raiz.addEventListener("click", (e) => {
     const enlace = e.target.closest("[data-enlace]");
     // isTrusted: un toque de verdad. El código del bloque corre en el hilo y no puede fabricar uno.
     if (enlace) { e.preventDefault(); if (e.isTrusted && !cerrado) puerto.postMessage({ t: "enlace", url: enlace.dataset.enlace }); return; }
-    const x = e.target.closest("[data-accion]");
+    const x = e.target.closest("[data-accion]"), campo = e.target.closest(ES_CAMPO);
     // Un campo de texto se toca para escribir (envía con Enter); y el toque de un <label> llega otra vez desde su casilla.
-    if (!x || (x.matches(ES_CAMPO) && deTexto(x)) || (e.target.closest("label")?.control && !e.target.matches(ES_CAMPO))) return;
+    if (!x || (campo && deTexto(campo)) || (e.target.closest("label")?.control && !e.target.matches(ES_CAMPO))) return;
     tocar(x);
   });
 }
