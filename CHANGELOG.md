@@ -18,6 +18,12 @@ Pasos 242 a 361, desde el 8 de diciembre de 2026.
 
 - Un plan puede dejar **el paso siguiente programado**: «Partir solo al terminar el paso N» muestra el encargo entero, espera tu «sí» y parte solo cuando el anterior queda terminado. Y el botón «Reintentar a las HH:MM» ya no está apagado: tocarlo lo reintenta solo cuando se renueve el cupo. Los dos se pueden cancelar. Falta reiniciar martita.service en el servidor.
 
+### v0.13.119 · 25 de diciembre de 2026 · Finanzas empieza a pasar a bloques
+
+- «Suscripciones este mes» corre como bloque programado, en el mismo lugar y viéndose igual. Solo lee tus suscripciones y tus gastos.
+- Está en la galería como «Suscripciones este mes»: la copia se puede cambiar con «Pedir un cambio».
+- Las demás ventanas de Finanzas siguen fijas: a la caja le falta poder abrir el menú de una cosa, los formularios de la web y el período elegido.
+
 ### v0.13.118 · 25 de diciembre de 2026 · Cupo de Claude y avisos al celular
 
 - En Planes y sesiones, al pie de la lista: cuánto llevas del cupo de 5 horas, cuándo se renueva y cuántas sesiones trabajan. Si la semana va en 80 % o más, también se dice.
