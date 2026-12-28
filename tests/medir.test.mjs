@@ -68,4 +68,5 @@ test("un pendiente: toques y cambios de pantalla hasta que sale de la lista", ()
   e.toques++;
   assert.deepEqual(seguir(e, [], "b", 2000).resuelto, { toques: 2, pantallas: 1 });
   assert.deepEqual(seguir(empezar(null, "x", "a", 0), [], "a", 11 * 60e3), { sigue: null });
+  assert.ok(seguir(empezar(null, "p:n:3:comenzar", "a", 0), ["p:n:3:si:z"], "a", 1000).sigue, "falta el «sí»: no está resuelto");
 });

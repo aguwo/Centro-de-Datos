@@ -166,10 +166,12 @@ export function demoras(previos, filas, desde, ahora) {
 }
 
 // Un pendiente desde el primer toque hasta que sale de «Te toca».
-export const empezar = (e, k, pantalla, ahora) => (e?.k === k ? e : { k, toques: 0, pantallas: 0, pantalla, desde: ahora });
+// Un paso que pasa de «Comenzar» a esperar tu «sí» sigue siendo el mismo pendiente: se sigue por plan y paso.
+const asunto = (k) => (k.startsWith("p:") ? k.split(":").slice(0, 3).join(":") : k);
+export const empezar = (e, k, pantalla, ahora) => (e?.k === asunto(k) ? e : { k: asunto(k), toques: 0, pantallas: 0, pantalla, desde: ahora });
 export function seguir(e, llaves, pantalla, ahora) {
   if (!e) return { sigue: null };
   if (ahora - e.desde > 10 * 60e3) return { sigue: null }; // se dejó a medias: no cuenta
   if (pantalla !== e.pantalla) { e.pantallas++; e.pantalla = pantalla; }
-  return llaves.includes(e.k) ? { sigue: e } : { sigue: null, resuelto: { toques: e.toques, pantallas: e.pantallas } };
+  return llaves.some((k) => asunto(k) === e.k) ? { sigue: e } : { sigue: null, resuelto: { toques: e.toques, pantallas: e.pantallas } };
 }

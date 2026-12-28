@@ -5,12 +5,12 @@ import { VERSION } from "./version.js";
 import { sumar, juntar, clave, demoras, empezar, seguir } from "./medir-datos.js";
 
 const CADA_GUARDADO = 10_000, CADA_ENVIO = 15 * 60e3, ENTRE_ESCONDIDAS = 5 * 60e3, EN_USO = 60_000;
-const SOLO_REPOSO = ["reposo", "consulta_reposo", "propio"]; // esto solo no despierta un envío: en reposo no se consulta nada
 const SIN_TABLA = ["42P01", "PGRST205"];
 
 export const aparato = () => (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 700 ? "celular" : "pc");
 const M = { yo: null, pendientes: new Map(), sinTabla: false, ultimoEnvio: Date.now(), ultimoToque: Date.now(), tic: Date.now(), reloj: 0,
   clics: [], eventos: new Map(), pedidos: new Set(), episodio: null, oculta: document.hidden, escondidaAlguna: document.hidden };
+const CON_EVENTOS = !!globalThis.PerformanceObserver?.supportedEntryTypes?.includes("event"); // sin esto, todo clic parecería instantáneo
 const enUso = () => !document.hidden && Date.now() - M.ultimoToque < EN_USO;
 const dia = () => new Date().toLocaleDateString("sv-SE");
 
@@ -78,10 +78,11 @@ export async function traerMediciones() {
 // ---------- Clics y teclas ----------
 // El navegador solo informa las que demoran 16 ms o más: cada clic se anota aparte y el que no aparece cuenta como rápido.
 const donde = () => (document.getElementById("martita")?.classList.contains("gestor") ? "clic" : "clic_web");
-function anotarAccion(tipo, e) { if (e.isTrusted && !document.hidden) M.clics.push({ t: e.timeStamp, metrica: tipo === "tecla" ? "teclado" : donde(), ms: 0 }); }
+function anotarAccion(tipo, e) { if (M.yo && CON_EVENTOS && e.isTrusted && !document.hidden) M.clics.push({ t: e.timeStamp, metrica: tipo === "tecla" ? "teclado" : donde(), ms: 0 }); }
 function alMedirEventos(lista) {
   for (const x of lista.getEntries()) {
     if (!x.interactionId) continue;
+    if (!M.yo) continue;
     const y = M.eventos.get(x.interactionId) ?? { t: x.startTime, ms: 0 };
     y.ms = Math.max(y.ms, x.duration);
     M.eventos.set(x.interactionId, y);
@@ -138,6 +139,9 @@ function alTocar(e) {
 // ---------- El vidrio ----------
 // Mueve algo detrás de los paneles y cuenta los cuadros con y sin desenfoque, en orden con-sin-sin-con. Siempre lo deja como estaba.
 export async function probarVidrio(fase = 3000) {
+  let cortada = document.hidden; // escondida, el navegador no pinta: la prueba no vale
+  const cortar = () => { cortada ||= document.hidden; };
+  document.addEventListener("visibilitychange", cortar);
   const fondo = document.createElement("div");
   fondo.className = "medir-fondo";
   document.body.append(fondo);
@@ -152,15 +156,16 @@ export async function probarVidrio(fase = 3000) {
           if (antes !== null && t - inicio > 300) total[k].push(t - antes);
           antes = t;
           fondo.style.transform = `translate3d(${Math.sin(t / 300) * 20}%, ${Math.cos(t / 400) * 20}%, 0)`;
-          if (t - inicio < fase && !document.hidden) requestAnimationFrame(paso); else listo();
+          if (t - inicio < fase && !cortada) requestAnimationFrame(paso); else listo();
         };
         requestAnimationFrame(paso);
       });
-      if (document.hidden) return false;
+      if (cortada) return false;
     }
     for (const [k, xs] of Object.entries(total)) for (const ms of xs) medir(k, { valor: ms });
     return true;
   } finally {
+    document.removeEventListener("visibilitychange", cortar);
     fondo.remove();
     document.documentElement.classList.remove("sin-vidrio");
   }
@@ -174,7 +179,8 @@ function tictac() {
   if (paso > 0 && paso <= 70_000) medir(enUso() ? "uso" : "reposo", { suma: paso / 1000 });
   cerrarAcciones();
   guardar().then(() => {
-    if (ahora - M.ultimoEnvio >= CADA_ENVIO && leer().sucias.some((k) => !SOLO_REPOSO.includes(k.split("|")[3]))) enviar();
+    // Solo si usaste la web desde el último envío: sin nadie usándola, medir no consulta nada (va con el próximo envío).
+    if (ahora - M.ultimoEnvio >= CADA_ENVIO && M.ultimoToque > M.ultimoEnvio && leer().sucias.length) enviar();
   });
 }
 document.addEventListener("sonda", ({ detail: { que, url, n, ms, motivo } }) => {
@@ -182,17 +188,16 @@ document.addEventListener("sonda", ({ detail: { que, url, n, ms, motivo } }) => 
   if (que === "consulta" || que === "bytes") {
     const k = url.includes("/rest/v1/mediciones") ? "propio" : enUso() ? "consulta_uso" : "consulta_reposo";
     medir(k, que === "consulta" ? {} : { n: 0, suma: n });
-  } else if (que === "recarga") medir(`rec_${motivo}`, {});
+  } else if (que === "recarga") { if (enUso()) medir(`rec_${motivo}`, {}); }
   else if (que === "tiempo") medir(motivo, { valor: ms });
-  else if (que === "error") medir("error", {});
+  else if (que === "error" && enUso()) medir("error", {});
 });
-for (const tipo of ["pointerdown", "keydown", "wheel", "touchstart"]) addEventListener(tipo, () => { M.ultimoToque = Date.now(); }, { capture: true, passive: true });
+for (const tipo of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) addEventListener(tipo, () => { M.ultimoToque = Date.now(); }, { capture: true, passive: true });
 addEventListener("click", (e) => { if (e.detail) anotarAccion("clic", e); alTocar(e); }, true);
 addEventListener("keydown", (e) => anotarAccion("tecla", e), true);
-addEventListener("error", () => medir("error", {}));
-addEventListener("unhandledrejection", () => medir("error", {}));
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) { M.vueltaEn = Date.now(); return; }
+  // Volver a la pestaña es usarla: lo que se relee al volver no es reposo.
+  if (!document.hidden) { M.vueltaEn = M.ultimoToque = Date.now(); return; }
   M.escondidaAlguna = true;
   if (!M.yo) return;
   cerrarAcciones(true);
@@ -202,7 +207,7 @@ try {
   const soporta = PerformanceObserver.supportedEntryTypes;
   if (soporta.includes("event")) new PerformanceObserver(alMedirEventos).observe({ type: "event", durationThreshold: 16 });
   const largo = ["long-animation-frame", "longtask"].find((t) => soporta.includes(t));
-  if (largo) new PerformanceObserver((l) => { for (const x of l.getEntries()) if (x.duration >= 100 && !document.hidden) medir("congelon", { suma: x.duration }); }).observe({ type: largo });
+  if (largo) new PerformanceObserver((l) => { for (const x of l.getEntries()) if (x.duration >= 100 && enUso()) medir("congelon", { suma: x.duration }); }).observe({ type: largo });
 } catch { /* un navegador sin estas medidas: se mide lo demás */ }
 
 document.addEventListener("dueno", async () => {
