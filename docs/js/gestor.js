@@ -22,6 +22,7 @@ import { clave, partirPaso } from "./plan-datos.js";
 import { conversaciones, ponerAlDia, olvidarConversaciones, vistaDeConversacion, refrescarConversaciones, irAlMensaje, buscarEnConversaciones, ultimoMovimiento } from "./conversacion.js";
 import { cuadroDeEscribir, olvidarEscribir, anotarEnCuadro, irAlCuadro } from "./escribir.js";
 import { olvidarArchivos } from "./adjuntos.js";
+import { abrirHallado, archivosHallados } from "./archivos-carpeta.js";
 import { claveDeConversacion, sumarConversaciones, sueltaDe, nombreDeModelo } from "./conversacion-datos.js";
 import { claudeDe, senalDe } from "./senal.js";
 import { botonDeAvisos, firmaDeAvisos } from "./avisos-celular.js"; // paso 7 del gestor
@@ -533,21 +534,26 @@ function buscador() {
       el("b", { textContent: x.tipo === "plan" ? titular(x.que) : x.tipo === "paso" ? partirPaso(x.que).titulo : x.que }), nota(x.tipo === "paso" ? `Paso ${x.paso}` : x.dice))))
       : [el("li", { className: "gestor-vacio", textContent: "Nada con ese nombre. Prueba con otra palabra." })]));
     // Paso 335: y lo dicho dentro de las conversaciones, un momento después de dejar de escribir.
+    // Paso 364: y los archivos del centro. Cada cosa se agrega al final cuando llega: nada se corre justo al ir a tocarlo.
     clearTimeout(espera);
-    const esta = ++vuelta;
-    if (t.trim().length < 3) return;
-    espera = setTimeout(async () => {
-      const hallados = await buscarEnConversaciones(t.trim());
-      if (esta !== vuelta || !lista.isConnected || !hallados.length) return;
-      if (!van.length) lista.replaceChildren();
-      lista.append(el("li", { className: "gestor-en", textContent: "En las conversaciones" }), ...hallados.map((x) => el("li", {}, el("button", { type: "button", onclick: () => ir({ ...x, tipo: "mensaje" }) }, dibujo("chat"),
-        el("b", {}, x.titulo || "Conversación sin título", nota(x.extracto)), nota(cuando(x.hasta))))));
+    const esta = ++vuelta, texto = t.trim();
+    if (texto.length < 3) return;
+    const sumar = (titulo, filas) => {
+      if (esta !== vuelta || !lista.isConnected || !filas.length) return;
+      lista.querySelector(".gestor-vacio")?.remove();
+      lista.append(el("li", { className: "gestor-en", textContent: titulo }), ...filas);
+    };
+    espera = setTimeout(() => {
+      archivosHallados(texto).then((hay) => sumar("En los archivos", hay.map((h) => el("li", {}, el("button", { type: "button", onclick: () => { d.close(); abrirHallado(h.archivo); } }, h.dibujo,
+        el("b", {}, h.titulo, nota(h.detalle)))))));
+      buscarEnConversaciones(texto).then((hallados) => sumar("En las conversaciones", hallados.map((x) => el("li", {}, el("button", { type: "button", onclick: () => ir({ ...x, tipo: "mensaje" }) }, dibujo("chat"),
+        el("b", {}, x.titulo || "Conversación sin título", nota(x.extracto)), nota(cuando(x.hasta)))))));
     }, 300);
   };
-  const campo = el("input", { type: "search", placeholder: "Escribe para buscar", ariaLabel: "Buscar planes, pasos y sesiones", autocomplete: "off",
+  const campo = el("input", { type: "search", placeholder: "Escribe para buscar", ariaLabel: "Buscar planes, pasos, sesiones y archivos", autocomplete: "off",
     oninput: () => filtrar(campo.value), onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); lista.querySelector("button")?.click(); } } });
   filtrar("");
-  d = ventana("Buscar planes, pasos y sesiones", campo, lista);
+  d = ventana("Buscar planes, pasos, sesiones y archivos", campo, lista);
   campo.focus();
 }
 

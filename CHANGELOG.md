@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 362, desde el 8 de diciembre de 2026.
+Pasos 242 a 364, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.123 · 28 de diciembre de 2026 · Buscar archivos desde el gestor de planes
+
+- En el gestor de planes, **Ctrl K** (o «Buscar») también encuentra tus **archivos**, por su nombre y por lo que dicen, con su carpeta y la página. Al escribir **@** en el chat (de Martita o de una sesión) salen junto a las notas y tareas, y queda escrito cuál es y en qué página.
 
 ### v0.13.121 · 25 de diciembre de 2026 · Decisiones a un toque, reiniciar con un botón y «Marcar como hecho» solo en lo tuyo
 
