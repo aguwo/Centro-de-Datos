@@ -2,7 +2,8 @@
 // plan sigue siendo el de plan.js y la conversación la de siempre; aquí van lo de los lados, la sesión abierta y el paso.
 // Paso 334: una sola disposición (planes y sesiones, plan y chat), sin barra arriba: cada panel lleva lo suyo en su cabecera.
 // Todo el texto de afuera va con textContent.
-import { db, el, $, avisar, datos } from "./base.js";
+import { db, el, $, avisar, datos, sonda } from "./base.js";
+import { pendientesAlDia, pantallaAhora, midiendoPendiente } from "./medir.js"; // paso 366
 import { abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
 import { datosDelGestor, abrirPlanDelGestor, unirDesdeGestor, reintentarDesdeGestor, refrescarGestor, editar,
   comenzarDesdeGestor, enviarDesdeGestor, decidirPlanDelGestor, marcar as marcarPaso } from "./plan.js";
@@ -87,7 +88,9 @@ export function iniciarGestor(otra) {
   iniciarTira(medio);
   $("martita").append(el("nav", { id: "gestor-abajo", className: "gestor-abajo", ariaLabel: "Paneles", hidden: true }));
   document.addEventListener("plan-pintado", pintar);
-  document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; pintar(); }); // al volver a abrirlo, parte en el plan
+  // En el celular se ve un panel a la vez: cambiarlo también es cambiar de pantalla.
+  pantallaAhora.dice = () => (abierto() ? `${matchMedia("(max-width: 700px)").matches ? G.ver : ""}|${G.ses}|${G.dos}|${G.plan}` : "fuera");
+  document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; else G.abre ||= performance.now(); pintar(); }); // al volver a abrirlo, parte en el plan
   document.addEventListener("al-chat", () => { verMartita(); pintar(); });
   setInterval(() => {
     if (!abierto() || document.hidden) return;
@@ -142,6 +145,7 @@ function poner(id, firma, hijos) {
   const caja = $(id), f = JSON.stringify(firma);
   if (G.firmas[id] === f && caja.firstChild) return;
   G.firmas[id] = f;
+  G.redibujo = true;
   const rueda = () => caja.querySelector(".gestor-rueda");
   const arriba = rueda()?.scrollTop ?? 0, foco = caja.contains(document.activeElement) ? document.activeElement.dataset.k ?? document.activeElement.id : null;
   caja.replaceChildren(...hijos());
@@ -377,7 +381,20 @@ function panelSesion(j, nombre = G.ses, segunda = false) {
       s.ultimo.estado === "espera" ? boton("Ver la tarjeta", () => { G.dos = null; verMartita(); pintar(); G.otra.bajar(); }, { className: "principal" }) : ""])),
   llenado(s.clave), cuadroDeEscribir(s.clave)];
 }
+// Paso 366: cuánto demora redibujar (solo cuando algo cambió), cuánto en abrir, y qué sigue en «Te toca».
 export function pintar() {
+  const desde = performance.now();
+  G.redibujo = false;
+  dibujar();
+  if (!abierto()) { G.abre = 0; return; }
+  if (G.redibujo && !document.hidden) sonda("tiempo", { motivo: "redibujo_gestor", ms: performance.now() - desde });
+  if (!G.abre && !midiendoPendiente()) return; // juntar los datos otra vez solo si hay algo que mirar
+  const j = junta();
+  if (j.leyendo || !j.va.every(Boolean)) return;
+  if (G.abre) { if (!document.hidden) sonda("tiempo", { motivo: "abrir_gestor", ms: performance.now() - G.abre }); G.abre = 0; }
+  if (midiendoPendiente()) pendientesAlDia(pendientes(j).map((x) => x.k), pantallaAhora.dice(), j.ocupado);
+}
+function dibujar() {
   const m = $("martita");
   if (!m || !$("gestor-lado")) return;
   const si = abierto();

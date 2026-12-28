@@ -14,6 +14,13 @@ Pasos 242 a 364, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
+### v0.13.125 · 28 de diciembre de 2026 · Mediciones de la web
+
+- En Ajustes → Tu cuenta, «Ver las mediciones de la web» (solo el dueño del servidor): respuesta al clic, congelones, tiempo en abrir, demora en ver un mensaje de una sesión, toques y cambios de pantalla por pendiente, botones que fallan, errores, redibujos, encargos que salen bien a la primera y consultas y datos por hora.
+- Cada meta dice si se cumple; lo que no, va primero. Compara con la versión anterior y dice «Faltan datos» si hay pocas muestras.
+- «Probar el vidrio» compara unos segundos con y sin desenfoque.
+- Se guardan solo números resumidos por día, versión y aparato, y se suben juntos cada 15 minutos como mucho. Necesita el SQL 0058; sin él, se ve lo de ese equipo.
+
 ### v0.13.123 · 28 de diciembre de 2026 · Buscar archivos desde el gestor de planes
 
 - En el gestor de planes, **Ctrl K** (o «Buscar») también encuentra tus **archivos**, por su nombre y por lo que dicen, con su carpeta y la página. Al escribir **@** en el chat (de Martita o de una sesión) salen junto a las notas y tareas, y queda escrito cuál es y en qué página.

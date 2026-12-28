@@ -3,6 +3,7 @@
 // (estado-servidor/ordenes.mjs) solo a encargos ya aprobados. Sin el SQL o sin servidor, no aparece nada.
 // Todo el texto de afuera va con textContent.
 import { db, el, avisar, avisarError } from "./base.js";
+import { botonResuelto } from "./medir.js"; // paso 366
 import { dibujo } from "./avance.js";
 import { icono } from "./dibujos.js";
 import { puedeEscribir, ordenNueva, partirOrdenes, queHaceElBoton, tipoDeEnvio, CALMA } from "./escribir-datos.js";
@@ -118,6 +119,7 @@ async function mandar(v, tipo, extra = {}, vaciar = false) {
   if (!orden || v.mandando) return;
   v.mandando = true;
   const { error } = await db.from("conversacion_ordenes").insert(orden);
+  botonResuelto(!error); // paso 366
   v.mandando = false;
   if (error) return avisarError("No se pudo mandar. Intenta de nuevo.");
   if (vaciar) { v.texto.value = ""; v.comentario = false; }

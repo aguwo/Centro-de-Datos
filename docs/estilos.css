@@ -4875,3 +4875,20 @@ dialog.cambios p { margin: 0 0 var(--espacio-2); }
 .gestor-barra.alta i { background: var(--aviso); }
 .gestor-pie .gestor-avisos { justify-self: start; min-height: 32px; margin-top: var(--espacio-1); padding: 0; border: 0; background: none; color: var(--acento); font: inherit; cursor: pointer; }
 .gestor-pie .gestor-nota { margin: 0; color: var(--suave); }
+
+/* Paso 366: las mediciones (Ajustes → Tu cuenta) y la prueba del vidrio. */
+dialog.flotante.ancha { width: min(680px, calc(100vw - 2 * var(--espacio-3))); }
+.mediciones { display: grid; gap: var(--espacio-2); justify-items: start; }
+.mediciones p, .mediciones h4 { margin: 0; }
+.mediciones ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--espacio-2); width: 100%; margin: 0; padding: 0; list-style: none; }
+.medida-caja { display: grid; align-content: start; gap: var(--espacio-1); padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--linea); border-inline-start: 4px solid var(--linea); border-radius: var(--radio-s); }
+.medida-caja div { display: flex; justify-content: space-between; gap: var(--espacio-2); }
+.medida-caja span, .medida-caja small, .medir-aviso { color: var(--suave); }
+.medida-caja span { font-size: var(--letra-s); white-space: nowrap; }
+.medida-caja.m-mal { border-inline-start-color: var(--alerta); }
+.medida-caja.m-mal span { color: var(--alerta); }
+.medida-caja.m-bien { border-inline-start-color: var(--bien); }
+.medir-aparatos { display: flex; gap: var(--espacio-1); }
+.medir-aparatos [aria-pressed="true"] { background: var(--acento-fondo); color: var(--sobre-acento); }
+.medir-fondo { position: fixed; inset: -30%; z-index: var(--capa-fondo); pointer-events: none; background: repeating-linear-gradient(45deg, var(--acento) 0 60px, var(--aviso) 60px 120px, var(--bien) 120px 180px); opacity: .5; }
+html.sin-vidrio :is(*, #nada#nada) { backdrop-filter: none; -webkit-backdrop-filter: none; }
