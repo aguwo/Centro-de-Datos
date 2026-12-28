@@ -15,6 +15,22 @@ import { TOPES } from "./receta.js";
 import { escritorioActivo } from "./escritorio.js";
 import { crearBloque } from "./crear-bloque.js";
 
+// Medir obliga al navegador a acomodar la página entera. Las franjas que piden su alto en el mismo cuadro se miden juntas:
+// primero se lee todo, después se escribe, y así se acomoda dos veces y no varias por cada apartado.
+const porMedir = new Set();
+function medirPronto(m) {
+  if (!porMedir.size) requestAnimationFrame(medirJuntas);
+  porMedir.add(m);
+}
+function medirJuntas() {
+  const van = [...porMedir];
+  porMedir.clear();
+  const leidas = van.map((m) => m.leer()).filter(Boolean);
+  for (const x of leidas) x.poner();
+  const altos = leidas.map((x) => x.alto());
+  leidas.forEach((x, i) => x.terminar(altos[i]));
+}
+
 /** La franja de un apartado: { seccion, dibujar }. */
 export function franja(a) {
   const llave = llaveDeFijos(a.id);
@@ -90,17 +106,28 @@ export function franja(a) {
   // no les alcanza, el de su contenido. En el celular cada una ya mide lo suyo. El alto nunca se suelta para medir: las
   // listas y la página perderían el lugar por donde ibas.
   let mira = null, medida = null;
-  function conSuAlto() {
+  const medidor = { leer() {
     const pagina = seccion.parentElement, g = pagina.querySelector(":scope > .columnas"), hay = !seccion.hidden;
     const fijo = g && hay && escritorioActivo();
-    if (fijo && !pagina.clientHeight) return; // escondida: se mide al mostrarla (el observador avisa)
-    const y = pagina.scrollTop;
-    if (g) g.style.height = fijo ? pagina.clientHeight - parseFloat(getComputedStyle(pagina).paddingBottom) - g.offsetTop + "px" : "";
-    pagina.classList.toggle("con-franja", hay);
-    if (!fijo) return;
-    if (g.scrollHeight > g.clientHeight + 1) g.style.height = g.scrollHeight + "px";
-    if (pagina.scrollTop !== y) pagina.scrollTop = y; // ponerlo igual cortaría un deslizamiento en curso (abrir «Crear bloque»)
-    if (medida === g) return;
+    if (!fijo) { // sin franja (o en el celular) no hay nada que medir
+      if (g?.style.height) g.style.height = "";
+      pagina.classList.toggle("con-franja", hay);
+      return null;
+    }
+    if (!pagina.clientHeight) return null; // escondida: se mide al mostrarla (el observador avisa)
+    const y = pagina.scrollTop, cabe = pagina.clientHeight - parseFloat(getComputedStyle(pagina).paddingBottom) - g.offsetTop + "px";
+    return {
+      poner() { g.style.height = cabe; pagina.classList.add("con-franja"); },
+      alto: () => (g.scrollHeight > g.clientHeight + 1 ? g.scrollHeight : null),
+      terminar(alto) {
+        if (alto) g.style.height = alto + "px";
+        if (pagina.scrollTop !== y) pagina.scrollTop = y; // ponerlo igual cortaría un deslizamiento en curso (abrir «Crear bloque»)
+        if (medida !== g) mirarla(pagina, g);
+      },
+    };
+  } };
+  const conSuAlto = () => medirPronto(medidor);
+  function mirarla(pagina, g) {
     // Una ventana que crece sola (algo que se despliega) también cuenta.
     medida = g;
     mira?.disconnect();

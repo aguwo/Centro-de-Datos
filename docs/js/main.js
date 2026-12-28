@@ -23,7 +23,7 @@ import "./menu.js"; // paso 106: el clic derecho de toda la web (el zoom) // pri
 import "./clic-derecho.js"; // paso 127: y sobre tus cosas (tareas, eventos...), lo que se les puede hacer
 import { pedidoAMedias } from "./crear-bloque.js"; // paso 311
 import { db, $, avisar, recargar, escucharCambios, dejarDeEscuchar, escribiendoEn, irA } from "./base.js";
-import { iniciarCarcasa, apartadoActual, dibujarTodo } from "./carcasa.js";
+import { iniciarCarcasa, apartadoActual, dibujarTodo, tapada, alDestapar } from "./carcasa.js";
 import { enfocar } from "./mapa.js";
 import { mostrarPanel, refrescarPanel } from "./panel.js";
 import { iniciarNuevo } from "./nuevo.js";
@@ -59,7 +59,7 @@ setInterval(async () => { if (!document.hidden && (await hayVersionNueva())) ofr
 // es instantáneo y lo que cambió en otro lado aparece solo).
 document.addEventListener("datos", ({ detail }) => {
   dibujarTodo();
-  dibujarPostits();
+  if (!tapada()) dibujarPostits();
   if (detail.enfocarId) (apartadoActual() === "mapa" ? enfocar : mostrarPanel)(detail.enfocarId);
   else refrescarPanel();
 });
@@ -67,6 +67,7 @@ document.addEventListener("datos", ({ detail }) => {
 // Si cambió el modo (claro u oscuro) o llegaron tus ajustes de la base, se redibuja (el mapa lee los colores al dibujarse).
 document.addEventListener("apariencia", () => dibujarTodo());
 
+alDestapar(dibujarPostits);
 iniciarNuevo();
 iniciarPostits();
 iniciarRevision();

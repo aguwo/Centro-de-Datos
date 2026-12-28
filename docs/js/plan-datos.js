@@ -12,7 +12,16 @@ const TITULOS = [
 ];
 const plano = (t) => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 const limpio = (t) => t.replace(/\*\*|__|`/g, "").replace(/\s+/g, " ").trim();
-export const clave = (texto) => plano(texto).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+// Se pide miles de veces para los mismos textos (cada paso contra cada encargo): se recuerda.
+const claves = new Map();
+export function clave(texto) {
+  let k = claves.get(texto);
+  if (k === undefined) {
+    if (claves.size > 5000) claves.clear();
+    claves.set(texto, (k = plano(texto).replace(/[^\p{L}\p{N}]+/gu, " ").trim()));
+  }
+  return k;
+}
 
 // ¿La línea es un título? Devuelve [sección, lo que sigue en la misma línea] o null. Un título desconocido cierra la sección.
 function titulo(linea) {

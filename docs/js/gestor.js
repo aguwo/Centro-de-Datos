@@ -149,7 +149,7 @@ function poner(id, firma, hijos) {
   const rueda = () => caja.querySelector(".gestor-rueda");
   const arriba = rueda()?.scrollTop ?? 0, foco = caja.contains(document.activeElement) ? document.activeElement.dataset.k ?? document.activeElement.id : null;
   caja.replaceChildren(...hijos());
-  if (rueda()) rueda().scrollTop = arriba;
+  if (arriba && rueda()) rueda().scrollTop = arriba; // recién dibujada ya parte arriba: ponerlo obliga a acomodar todo
   if (foco) caja.querySelector(`[data-k="${CSS.escape(foco)}"], #${CSS.escape(foco)}`)?.focus({ preventScroll: true });
 }
 const marcar = (b, k) => { b.dataset.k = k; return b; };
