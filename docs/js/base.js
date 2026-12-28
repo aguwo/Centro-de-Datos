@@ -6,6 +6,7 @@ import { sesionDelToken } from "./historial-datos.js";
 import { valoresPropios } from "./propias.js";
 import { usarPropias } from "./tabla.js";
 import { conSesionRenovada } from "./sesion-vencida.js";
+import { juntarFilas, comparar, porPaginas, destinoDe, resumirCambios } from "./datos-vivos.js";
 
 // Paso 281: cada escritura dice que viene de la web (SQL 0049 lo anota en el historial como «canal»). Solo a la base
 // (/rest/v1/): las Edge Functions (ej. alimentos) no dejan pasar encabezados que no conocen (CORS) y fallarían.
@@ -256,33 +257,50 @@ export function colorDeProyecto(id) {
   return colores.mapa.get(id) ?? PALETA[elegido(n) >= 0 ? elegido(n) : suyo(id)];
 }
 
-// Lee todo de Supabase. No hace falta filtrar por dueño: RLS ya lo hace.
-// Cuando termina avisa con el evento "datos", y cada vista (mapa, apartados, panel) se vuelve a dibujar.
-// enfocarId: si viene, se abre ese nodo después de dibujar (útil tras crear o editar).
+// ---------- Leer ----------
+// La primera vez se lee todo. Después, cada cambio trae solo lo que cambió (ponerAlDia, más abajo) y el evento «datos»
+// dice qué fue en detail.cambios ({ tablas, tipos, ids, soloTexto }, datos-vivos.js); sin cambios, no se sabe: todo.
+// No hace falta filtrar por dueño: RLS ya lo hace.
+// recargar(id): pide lo último ya mismo; con id, además abre ese nodo después de dibujar (útil tras crear o editar).
 export async function recargar(enfocarId, motivo = "otra") {
   // Paso 238: la primera vez, mientras tanto se ve el saludo (carga.js); después se actualiza sin parpadear.
-  try { return await leerTodo(enfocarId, datos.cargado ? motivo : "inicio"); }
-  catch (e) { yaLlegaron(); avisarError(e?.message ?? String(e)); } // la red cayó a medio leer: nada se queda esperando
+  try {
+    if (!datos.cargado || !enfocarId) return await leerTodo(enfocarId, datos.cargado ? motivo : "inicio");
+    falta.nodos.add(enfocarId);
+    falta.revisar.add("conexiones");
+    return await ponerAlDia(enfocarId);
+  } catch (e) { yaLlegaron(); avisarError(e?.message ?? String(e)); } // la red cayó a medio leer: nada se queda esperando
 }
 
 // Paso 366: cuánto demora redibujar, hasta que la pantalla queda pintada. Con la pestaña escondida no se pinta: no cuenta.
-function redibujando(evento) {
+let dibujadoTodo = 0;  // cuándo se redibujó todo
+let dibujadoEl = null; // el día del último dibujo: si cambió, «hoy» es otro y se redibuja todo
+function redibujando(detail) {
+  dibujadoEl = new Date().toDateString();
+  if (!detail.cambios) dibujadoTodo = Date.now();
   const desde = performance.now(), vista = !document.hidden;
-  document.dispatchEvent(evento);
+  document.dispatchEvent(new CustomEvent("datos", { detail }));
   if (vista) requestAnimationFrame(() => setTimeout(() => sonda("tiempo", { motivo: "redibujo", ms: performance.now() - desde })));
 }
 
+// La base entrega hasta mil filas por consulta: lo que puede pasar de eso se pide por páginas, en un orden que no cambia.
+const paginado = (consulta, orden = ["id"], juntas = 1) => porPaginas((a, b) => orden.reduce((q, c) => q.order(c), consulta()).range(a, b), { juntas });
+const desdeRegistros = () => new Date(Date.now() - DIAS_REGISTROS * 864e5).toISOString();
+const consultaRegistros = (desde) => db.from("registros").select("id, fecha, clase, titulo, valor, unidad, nodo_id, otro_id, props").or(`fecha.gte.${desde},clase.in.(${DE_SIEMPRE})`);
+const leerRegistros = (desde) => paginado(() => consultaRegistros(desde), ["fecha", "id"]);
+const porFecha = (a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
+
+let leyendoTodo = 0; // cuál es la última lectura completa que partió: si se cruzan, vale la más nueva
 async function leerTodo(enfocarId, motivo) {
   sonda("recarga", { motivo });
-  const empieza = performance.now();
-  const desde = new Date(Date.now() - DIAS_REGISTROS * 864e5).toISOString();
-  const vuelta = escrituras;
+  const empieza = performance.now(), turno = ++leyendoTodo, desde = desdeRegistros(), vuelta = escrituras;
+  const tenia = vaciarFalta(); // esta lectura los trae a todos
   const { data: { session } } = await db.auth.getSession();
   const [nodos, conexiones, tipos, registros, disposiciones, perfiles, miembros, invitaciones, nombres] = await Promise.all([
     leerNodos(),
     leerConexiones(),
     db.from("tipos").select("*").order("orden"), // todas sus columnas: así una nueva (ej. apariencia, paso 102) llega sola
-    db.from("registros").select("id, fecha, clase, titulo, valor, unidad, nodo_id, otro_id, props").or(`fecha.gte.${desde},clase.in.(${DE_SIEMPRE})`).order("fecha"),
+    leerRegistros(desde),
     db.from("disposiciones").select("apartado, columnas"),
     db.from("perfiles").select("id, usuario, nombre, foto"), // si falta el SQL 0039, vienen con error y se usan vacíos
     db.from("miembros").select("proyecto_id, usuario_id, rol, aceptado"),
@@ -290,13 +308,16 @@ async function leerTodo(enfocarId, motivo) {
     db.from("historial_nombres").select("quien, nombre"), // paso 283; sin el SQL 0049 viene con error y queda vacío
   ]);
   if (!document.hidden) sonda("tiempo", { motivo: "lectura", ms: performance.now() - empieza });
+  if (turno !== leyendoTodo) return; // partió otra después: esa trae lo mismo o más nuevo
   const error = nodos.error || conexiones.error || tipos.error || registros.error;
-  if (error) { yaLlegaron(); return avisarError(error.message); }
-  // Si mientras se leía escribiste algo (otro clic), esto ya viene viejo: se bota, y la recarga de esa escritura trae lo nuevo.
-  // Así un hábito recién marcado no se desmarca un instante.
-  // (Paso 238: aquí no se avisa «intentado»; lo avisa esa recarga que viene, y el saludo tiene su tope de 15 s.)
-  if (enCamino || vuelta !== escrituras) return;
+  if (error) { devolverFalta(tenia); falta.todo = datos.cargado; yaLlegaron(); return avisarError(error.message); }
+  // Si mientras se leía escribiste algo (otro clic), esto ya viene viejo: se bota, y la lectura que sigue a esa escritura trae
+  // todo de nuevo. Así un hábito recién marcado no se desmarca un instante.
+  // (Paso 238: aquí no se avisa «intentado»; lo avisa esa lectura que viene, y el saludo tiene su tope de 15 s.)
+  if (enCamino || vuelta !== escrituras) { falta.todo = true; if (!enCamino) pedirRecarga(motivo); return; }
 
+  const primera = !datos.cargado || datos.yo !== (session?.user.id ?? null);
+  const alrededor = JSON.stringify([tipos.data, perfiles.data, miembros.data, invitaciones.data, nombres.data, disposiciones.data]);
   datos.yo = session?.user.id ?? null;
   datos.tipo = new Map();
   for (const t of tipos.data) {
@@ -309,26 +330,55 @@ async function leerTodo(enfocarId, motivo) {
   datos.invitaciones = invitaciones.data ?? [];
   datos.nombresQuien = new Map((nombres.data ?? []).map((f) => [f.quien, f.nombre]));
   datos.miSesion = session ? sesionDelToken(session.access_token) : null;
-  datos.todos = nodos.data;
-  datos.nodos = nodos.data.filter(vaEnTusListas);
-  datos.nodo = new Map(nodos.data.map((n) => [n.id, n]));
-  datos.conexiones = conexiones.data.filter((c) => datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id)); // por si alguna apunta a un archivado (o a algo que ya no ves)
-  // Paso 130: cada nodo guarda su carpeta. Si la carpeta está archivada, queda en la raíz (igual que la vista arbol).
-  datos.padre = new Map(nodos.data.filter((n) => datos.nodo.has(n.padre_id)).map((n) => [n.id, n.padre_id]));
-  datos.registros = registros.data;
-  // Se pidieron desde una hora de ese día (en UTC): ese día puede venir a medias, así que completos desde el siguiente.
-  // Vale para la última carga: si la pestaña queda abierta días sin recargar, el corte es el de esa carga.
-  datos.registrosDesde = new Date(Date.parse(desde) + 864e5).toISOString().slice(0, 10);
-  datos.registrosDeSiempre = DE_SIEMPRE.split(",");
+  if (primera) Object.assign(datos, { todos: [], conexiones: [], registros: [] }); // de otra cuenta no queda nada
+  nodos.data.sort((a, b) => (a.creado_en < b.creado_en ? -1 : a.creado_en > b.creado_en ? 1 : 0)); // vienen por id: del más viejo al más nuevo
+  const cambios = acomodar({ nodos: { filas: nodos.data, completa: true }, conexiones: { filas: conexiones.data, completa: true }, registros: { filas: registros.data, completa: true } });
+  completosDesde(desde);
   datos.cargado = true;
+  revisado = Date.now();
+  sano = canalVivo;
   // Si la tabla todavía no existe (falta pegar el SQL 8), no pasa nada: se usa la disposición de siempre.
   datos.disposiciones = new Map((disposiciones.data ?? []).map((d) => [d.apartado, d.columnas]));
 
   // Paso 246: un aviso con botón («Deshacer», «Reportar») no se borra al recargar: antes duraba menos de un segundo.
   if (!nodos.data.length) avisar("Todavía no tienes nodos. Crea el primero con «+ Nuevo».");
   else if (!$("mensaje").querySelector("button")) avisar("");
-  redibujando(new CustomEvent("datos", { detail: { enfocarId } }));
+  // Lo pide alguien que cambió algo por su cuenta («otra»), o cambió lo de alrededor (tipos, personas): se redibuja todo.
+  const todo = primera || tenia.forzar || motivo === "otra" || alrededor !== leerTodo.alrededor;
+  leerTodo.alrededor = alrededor;
+  avisarDatos(enfocarId, todo ? undefined : cambios);
   yaLlegaron();
+}
+// Se pidieron desde una hora de ese día (en UTC): ese día puede venir a medias, así que completos desde el siguiente.
+// Vale para la última lectura: si la pestaña queda abierta días sin leerlos, el corte es el de esa.
+function completosDesde(desde) {
+  datos.registrosDesde = new Date(Date.parse(desde) + 864e5).toISOString().slice(0, 10);
+  datos.registrosDeSiempre = DE_SIEMPRE.split(",");
+}
+// Junta lo que llegó con lo que hay y arma lo que se calcula de eso. que: { nodos, conexiones, registros }, cada uno como
+// lo pide juntarFilas. Los arreglos son nuevos solo si algo cambió: varias partes calculan una vez por cada arreglo.
+function acomodar(que) {
+  const cambios = {};
+  const juntar = (tabla, antes) => { const r = juntarFilas(antes, que[tabla]); cambios[tabla] = r.cambios; return r.cambios.length ? [...r.filas] : antes; };
+  if (que.nodos) {
+    datos.todos = juntar("nodos", datos.todos);
+    if (cambios.nodos.length) {
+      datos.nodos = datos.todos.filter(vaEnTusListas);
+      datos.nodo = new Map(datos.todos.map((n) => [n.id, n]));
+      // Paso 130: cada nodo guarda su carpeta. Si la carpeta está archivada, queda en la raíz (igual que la vista arbol).
+      datos.padre = new Map(datos.todos.filter((n) => datos.nodo.has(n.padre_id)).map((n) => [n.id, n.padre_id]));
+    }
+  }
+  if (que.conexiones) datos.conexiones = juntar("conexiones", datos.conexiones);
+  // Por si alguna apunta a un archivado (o a algo que ya no ves).
+  if (cambios.conexiones?.length || cambios.nodos?.some((c) => !c.campos)) datos.conexiones = datos.conexiones.filter((c) => datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id));
+  if (que.registros) { datos.registros = juntar("registros", datos.registros); if (cambios.registros.length) datos.registros.sort(porFecha); }
+  return resumirCambios(cambios);
+}
+// Avisa solo si hay algo que redibujar: cambió algo que se ve, hay que abrir un nodo o ya es otro día.
+function avisarDatos(enfocarId, cambios) {
+  if (dibujadoEl !== new Date().toDateString()) cambios = undefined;
+  if (cambios !== null || enfocarId) redibujando({ enfocarId, cambios: cambios ?? undefined });
 }
 
 // Los nodos, con las columnas de los proyectos compartidos (paso 156). Si la base todavía no tiene el SQL 0039,
@@ -336,62 +386,211 @@ async function leerTodo(enfocarId, motivo) {
 const COLUMNAS_NODO = "id, titulo, contenido, estado, fecha, props, creado_en, padre_id, orden, tipos!inner(clave, nombre)";
 // Paso 283: lo que la base llena sola en cada nodo (SQL 0049). Va en la lectura extendida: sin el SQL, el respaldo 42703.
 const PROPIAS_NODO = ", actualizado_en, creado_quien, creado_canal, editado_por, editado_quien, ediciones, abierto_en";
+const NODO_ENTERO = COLUMNAS_NODO + ", owner_id, compartido_en, asignado_a, creado_por" + PROPIAS_NODO;
+let sinPropias = false; // falta un SQL: no hay con qué saber qué cambió, y cada cambio lee todo como antes
 async function leerNodos() {
-  const r = await db.from("nodos").select(COLUMNAS_NODO + ", owner_id, compartido_en, asignado_a, creado_por" + PROPIAS_NODO).eq("archivado", false);
-  return r.error?.code === "42703" ? db.from("nodos").select(COLUMNAS_NODO).eq("archivado", false) : r;
+  const r = await paginado(() => db.from("nodos").select(NODO_ENTERO).eq("archivado", false), ["id"], 2);
+  sinPropias = r.error?.code === "42703";
+  return sinPropias ? paginado(() => db.from("nodos").select(COLUMNAS_NODO).eq("archivado", false)) : r;
 }
 
 // Las conexiones, con de quién son y si son de un proyecto compartido (paso 159, SQL 0041); sin ese SQL, como antes.
 async function leerConexiones() {
-  const r = await db.from("conexiones").select("id, origen_id, relacion, destino_id, owner_id, compartido_en").is("valido_hasta", null);
-  return r.error?.code === "42703" ? db.from("conexiones").select("id, origen_id, relacion, destino_id").is("valido_hasta", null) : r;
+  const r = await paginado(consultaConexiones);
+  return r.error?.code === "42703" ? paginado(() => db.from("conexiones").select("id, origen_id, relacion, destino_id").is("valido_hasta", null)) : r;
+}
+const consultaConexiones = () => db.from("conexiones").select("id, origen_id, relacion, destino_id, owner_id, compartido_en").is("valido_hasta", null);
+
+// ---------- Ponerse al día con solo lo que cambió ----------
+// Lo que falta leer: ids que cambiaron, tablas por revisar enteras, o todo.
+const falta = { nodos: new Set(), conexiones: new Set(), registros: new Set(), revisar: new Set(), todo: false, forzar: false };
+function vaciarFalta() {
+  const x = { ...falta };
+  Object.assign(falta, { nodos: new Set(), conexiones: new Set(), registros: new Set(), revisar: new Set(), todo: false, forzar: false });
+  return x;
+}
+function devolverFalta(x) {
+  for (const k of ["nodos", "conexiones", "registros", "revisar"]) for (const y of x[k]) falta[k].add(y);
+  falta.todo ||= x.todo;
+  falta.forzar ||= x.forzar;
+}
+const hayFalta = () => falta.todo || falta.forzar || ["nodos", "conexiones", "registros", "revisar"].some((k) => falta[k].size);
+let revisado = 0;         // cuándo se comparó todo por última vez
+let canalVivo = false, sano = false; // sano: el tiempo real no se ha cortado desde entonces, así que no se perdió ningún aviso
+const MUCHOS = 300;       // con más que esto conviene leer todo
+const trozos = (xs) => Array.from({ length: Math.ceil(xs.length / 100) }, (_, i) => xs.slice(i * 100, i * 100 + 100)); // los ids van en la dirección
+async function porIds(consulta, ids) {
+  const van = await Promise.all(trozos(ids).map((x) => consulta().in("id", x)));
+  return van.find((r) => r.error) ?? { data: van.flatMap((r) => r.data), error: null };
+}
+// Lo editado desde el último cambio que se conoce (hora de la base), con un margen por lo que se guardó a la vez.
+function editadosDesde() {
+  const ultimo = datos.todos.reduce((m, n) => (n.actualizado_en > m ? n.actualizado_en : m), "");
+  return ultimo && new Date(Date.parse(ultimo) - 5000).toISOString();
+}
+// Lee lo que falta de esas tablas. Devuelve lo que pide acomodar(), o null si conviene leer todo.
+async function leerLoQueFalta(x) {
+  const que = {}, ids = new Set(x.nodos), fuera = new Set();
+  if (x.revisar.has("nodos")) {
+    // Un índice liviano (sin textos): dice cuáles cambiaron, cuáles aparecieron y cuáles ya no están.
+    const r = await paginado(() => db.from("nodos").select("id, actualizado_en, compartido_en, abierto_en").eq("archivado", false), ["id"], 2);
+    if (r.error) throw r.error;
+    const d = comparar(datos.todos, r.data);
+    for (const id of d.leer) ids.add(id);
+    for (const id of d.quitar) fuera.add(id);
+  } else if (x.revisar.has("editados")) {
+    const desde = editadosDesde();
+    if (!desde) return null;
+    const { data, error } = await db.from("nodos").select("id, actualizado_en").gte("actualizado_en", desde).limit(MUCHOS + 1);
+    if (error) throw error;
+    for (const f of data) if (datos.nodo.get(f.id)?.actualizado_en !== f.actualizado_en) ids.add(f.id);
+  }
+  if (ids.size > MUCHOS || x.conexiones.size > MUCHOS || x.registros.size > MUCHOS) return null;
+  const desde = desdeRegistros();
+  const nada = { data: [], error: null };
+  const [nodos, conexiones, registros, disposiciones] = await Promise.all([
+    ids.size ? porIds(() => db.from("nodos").select(NODO_ENTERO).eq("archivado", false), [...ids]) : nada,
+    x.revisar.has("conexiones") ? leerConexiones() : x.conexiones.size ? porIds(consultaConexiones, [...x.conexiones]) : nada,
+    x.revisar.has("registros") ? leerRegistros(desde) : x.registros.size ? porIds(() => consultaRegistros(desde), [...x.registros]) : nada,
+    x.revisar.has("disposiciones") ? db.from("disposiciones").select("apartado, columnas") : null,
+  ]);
+  const error = nodos.error || conexiones.error || registros.error;
+  if (error) throw error;
+  // Lo que se pidió y no volvió, ya no está (se archivó, se borró o dejaste de verlo).
+  if (ids.size || fuera.size) que.nodos = { filas: nodos.data, quitar: [...ids, ...fuera] };
+  if (x.revisar.has("conexiones")) que.conexiones = { filas: conexiones.data, completa: true };
+  else if (x.conexiones.size) que.conexiones = { filas: conexiones.data, quitar: [...x.conexiones] };
+  if (x.revisar.has("registros")) { que.registros = { filas: registros.data, completa: true }; que.desde = desde; }
+  else if (x.registros.size) que.registros = { filas: registros.data, quitar: [...x.registros] };
+  // Algo que aparece (se creó o se sacó del archivo) trae sus conexiones, que antes no se podían mostrar.
+  const nuevos = nodos.data.filter((n) => !datos.nodo.has(n.id)).map((n) => n.id);
+  if (nuevos.length && !x.revisar.has("conexiones")) {
+    const van = await Promise.all(trozos(nuevos).map((y) => consultaConexiones().or(`origen_id.in.(${y.join()}),destino_id.in.(${y.join()})`)));
+    const mala = van.find((r) => r.error);
+    if (mala) throw mala.error;
+    const suyas = van.flatMap((r) => r.data);
+    if (suyas.length) que.conexiones = { filas: [...(que.conexiones?.filas ?? []), ...suyas], quitar: que.conexiones?.quitar ?? [] };
+  }
+  if (disposiciones?.data) que.disposiciones = new Map(disposiciones.data.map((d) => [d.apartado, d.columnas]));
+  return que;
+}
+// De a una: lo que llegue mientras tanto se lee al terminar.
+let poniendo = null;
+function ponerAlDia(enfocarId) {
+  if (poniendo) return poniendo.then(() => (enfocarId || hayFalta() ? ponerAlDia(enfocarId) : undefined));
+  return (poniendo = traerLoQueFalta(enfocarId).finally(() => { poniendo = null; }));
+}
+async function traerLoQueFalta(enfocarId) {
+  const motivo = porQue ?? "otra";
+  porQue = null;
+  if (falta.todo || sinPropias || !datos.cargado) return leerTodo(enfocarId, motivo);
+  const x = vaciarFalta(), vuelta = escrituras, completas = leyendoTodo, empieza = performance.now();
+  let que;
+  try { que = await leerLoQueFalta(x); }
+  catch (e) { devolverFalta(x); throw e; } // sigue faltando: se intenta con el próximo cambio o al volver a la pestaña
+  if (completas !== leyendoTodo) return devolverFalta(x); // se cruzó con una lectura completa: se mira de nuevo encima de ella
+  if (!que) { devolverFalta(x); return leerTodo(enfocarId, motivo); }
+  // Escribiste algo mientras se leía: esto puede venir viejo. Queda pendiente, y se lee después de esa escritura.
+  if (enCamino || vuelta !== escrituras) { devolverFalta(x); if (!enCamino) pedirRecarga(motivo); return; }
+  if (!document.hidden) sonda("tiempo", { motivo: "lectura", ms: performance.now() - empieza });
+  let cambios = acomodar(que);
+  if (que.desde) completosDesde(que.desde);
+  if (que.disposiciones) {
+    const van = (m) => JSON.stringify([...m].sort(([a], [b]) => (a < b ? -1 : 1)));
+    if (van(que.disposiciones) !== van(datos.disposiciones)) { datos.disposiciones = que.disposiciones; cambios = undefined; }
+  }
+  if (x.revisar.has("nodos") && x.revisar.has("conexiones") && x.revisar.has("registros")) { revisado = Date.now(); sano = canalVivo; }
+  avisarDatos(enfocarId, x.forzar ? undefined : cambios);
 }
 
-// Pide una recarga, pero espera un momento por si llegan más cambios juntos
-// (ej. el agente crea un nodo y lo conecta: son 2 avisos, y se recarga 1 sola vez).
+// Pide ponerse al día, pero espera un momento por si llegan más cambios juntos
+// (ej. el agente crea un nodo y lo conecta: son 2 avisos, y se lee 1 sola vez).
+// Con la pestaña escondida no se lee nada: queda anotado y se trae al volver.
 let espera, porQue = null;
 export function pedirRecarga(motivo) {
+  if (document.hidden && motivo === "real") return;
   porQue ??= ["real", "vuelta", "escritura"].includes(motivo) ? motivo : "otra"; // si llegan varios, vale el primero
   clearTimeout(espera);
-  espera = setTimeout(() => { const m = porQue; porQue = null; recargar(undefined, m); }, 300);
+  espera = setTimeout(() => ponerAlDia().catch((e) => avisarError(e?.message ?? String(e))), 300);
 }
 
-// Escribe en la base y, si salió bien, pide recargar. Lo usan los botones del Inicio.
+// Escribe en la base y, si salió bien, pide lo que cambió. Lo usan los botones del Inicio.
 // consulta: cualquier db.from(...).insert/update/delete(...).
 // alTiro (paso 89, opcional): cambia los datos cargados como van a quedar, y se redibuja YA, sin esperar a la base
-// ("actualización optimista"). Si la base dice que no, se avisa y se recarga: vuelve a como estaba.
+// ("actualización optimista"). Si la base dice que no, se avisa y se lee todo: vuelve a como estaba.
 let enCamino = 0, escrituras = 0; // escrituras sin respuesta todavía, y cuántas van en total
 export async function escribir(consulta, alTiro) {
-  if (alTiro) { alTiro(); redibujarYa(); }
+  const a = destinoDe(consulta);
+  if (alTiro) { const antes = a?.ids.map((id) => datos.nodo.get(id)?.tipos.clave) ?? []; alTiro(); redibujarYa(a, antes); }
   enCamino++; escrituras++;
-  const { error } = await consulta;
-  enCamino--;
-  if (error) { avisarError(error.message); if (alTiro) recargar(); }
-  else pedirRecarga("escritura");
+  let error;
+  try { ({ error } = await consulta); }
+  finally { enCamino--; }
+  if (error) { avisarError(error.message); if (alTiro) recargar(); else if (hayFalta()) pedirRecarga("escritura"); }
+  else { faltaPor(a, !alTiro); pedirRecarga("escritura"); }
   return !error;
 }
-// Redibuja todo con los datos como están ahora. Las listas se copian para que lo que se calcula
+// Lo que hay que volver a leer por algo que escribiste. forzar: no se había mostrado todavía, así que se redibuja igual
+// (también lo que no está en estos datos, como tus metas de Salud).
+function faltaPor(a, forzar) {
+  falta.forzar ||= forzar;
+  if (!a) falta.todo = true;
+  else if (a.tabla === "nodos") { if (a.ids.length) for (const id of a.ids) falta.nodos.add(id); else falta.revisar.add("editados"); }
+  else if (a.tabla === "conexiones" || a.tabla === "registros") { if (a.ids.length) for (const id of a.ids) falta[a.tabla].add(id); else falta.revisar.add(a.tabla); }
+  else if (a.tabla === "disposiciones") { if (forzar) falta.revisar.add("disposiciones"); }
+  else if (["tipos", "miembros", "perfiles", "historial_nombres"].includes(a.tabla)) falta.todo = true;
+}
+// Redibuja con los datos como están ahora. Las listas se copian para que lo que se calcula
 // una vez por carga (como los colores) se vuelva a calcular.
-function redibujarYa() {
+function redibujarYa(a, antes) {
   datos.nodos = [...datos.nodos];
   datos.registros = [...datos.registros];
-  redibujando(new CustomEvent("datos", { detail: {} }));
+  const deNodo = a?.tabla === "nodos" && a.ids.length > 0;
+  const cambios = deNodo ? { tablas: new Set(["nodos"]), tipos: new Set([...antes, ...a.ids.map((id) => datos.nodo.get(id)?.tipos.clave)].filter(Boolean)), ids: new Set(a.ids), soloTexto: a.soloTexto }
+    : a?.tabla === "registros" || a?.tabla === "conexiones" ? { tablas: new Set([a.tabla]), tipos: new Set(), ids: new Set(), soloTexto: false } : undefined;
+  redibujando({ cambios });
 }
 
 // Tiempo real (paso 25): Supabase avisa cada vez que cambia una de estas tablas, venga el cambio
 // de esta pestaña, de otra, del celular o del agente. RLS también aplica aquí: solo llegan tus cambios.
+// Del aviso se usa solo cuál cambió: la fila se lee después, con las mismas columnas y permisos de siempre.
 const TABLAS = ["nodos", "conexiones", "registros", "tipos", "miembros"]; // miembros: paso 156
 let canal;
 export function escucharCambios() {
   if (canal) return;
-  canal = db.channel("cambios");
-  for (const table of TABLAS) canal.on("postgres_changes", { event: "*", schema: "public", table }, () => pedirRecarga("real"));
-  canal.subscribe();
+  const este = canal = db.channel("cambios");
+  for (const table of TABLAS) canal.on("postgres_changes", { event: "*", schema: "public", table }, ({ new: fila, old }) => {
+    const id = fila?.id ?? old?.id;
+    if (falta[table] && id) falta[table].add(id); else falta.todo = true; // un tipo o quién comparte cambia lo que se ve
+    pedirRecarga("real");
+  });
+  canal.subscribe((estado) => {
+    if (este !== canal) return;
+    canalVivo = estado === "SUBSCRIBED";
+    if (!canalVivo) { sano = false; return; }
+    if (!datos.cargado || sano) return;
+    // Al abrir, suele conectarse un instante después de la primera lectura: basta con lo editado. Si se había cortado, todo.
+    if (!huboCanal && Date.now() - revisado < 30_000) { sano = true; falta.revisar.add("editados"); } else revisarTodo();
+    huboCanal = true;
+    pedirRecarga("real");
+  });
 }
-// Si la pestaña estuvo dormida (el celular bloqueado, otra pestaña), al volver se recarga
-// por si se perdió algún aviso, y de paso "hoy" pasa a ser el día correcto.
-document.addEventListener("visibilitychange", () => { if (canal && !document.hidden) pedirRecarga("vuelta"); });
+const revisarTodo = () => { for (const t of ["nodos", "conexiones", "registros", "disposiciones"]) falta.revisar.add(t); };
+// Si la pestaña estuvo dormida (el celular bloqueado, otra pestaña), al volver se trae lo que cambió. Si fue un rato corto
+// y el tiempo real no se cortó, basta con lo anotado y lo recién editado; si no, se compara todo con un índice liviano.
+const RATO = 2 * 60e3;
+let escondidaEl = 0, huboCanal = false;
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { escondidaEl = Date.now(); return; }
+  if (!canal || !datos.cargado) return;
+  if (!sano || Date.now() - escondidaEl > RATO || Date.now() - revisado > 15 * 60e3) revisarTodo();
+  else { falta.revisar.add("editados"); falta.revisar.add("disposiciones"); }
+  if (Date.now() - dibujadoTodo > 10 * 60e3) falta.forzar = true; // el clima y las horas también se ponen al día
+  pedirRecarga("vuelta");
+});
 export function dejarDeEscuchar() {
   if (canal) db.removeChannel(canal);
   canal = null;
+  canalVivo = sano = false;
+  vaciarFalta();
 }

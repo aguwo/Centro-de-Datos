@@ -146,9 +146,9 @@ function deslizar() {
 // Cuando llegan datos se dibuja lo que se ve; los cajones cerrados no hacen nada. Paso 89: lo escondido (el mapa,
 // otro apartado) queda "atrasado" y se dibuja al ir a él, así marcar una tarea no rearma el mapa entero por detrás.
 const atrasados = new Set();
-function dibujarApartado(a) {
-  atrasados.delete(a.id);
-  (redibujar.get(a.id) ?? a.dibujar)();
+function dibujarApartado(a, cambios) {
+  if (atrasados.delete(a.id)) cambios = undefined; // se perdió cambios anteriores: entero
+  (redibujar.get(a.id) ?? a.dibujar)(cambios);
 }
 // El gestor de planes ocupa la pantalla entera: lo que tapa queda atrasado y se dibuja al cerrarlo.
 export const tapada = () => { const m = $("martita"); return m.classList.contains("gestor") && m.classList.contains("abierto"); };
@@ -157,10 +157,11 @@ export function alDestapar(hacer) {
   new MutationObserver(() => { const ahora = tapada(); if (antes && !ahora) hacer(); antes = ahora; }).observe($("martita"), { attributes: true, attributeFilter: ["class"] });
 }
 const ponerAtrasados = () => { for (const a of APARTADOS) if (atrasados.has(a.id) && !$(a.id).classList.contains("oculto")) dibujarApartado(a); };
-export function dibujarTodo() {
+// cambios: qué cambió (evento «datos»); sin decirlo, se dibuja todo.
+export function dibujarTodo(cambios) {
   abrirLoDelEnlace();
   if (tapada()) { for (const a of APARTADOS) atrasados.add(a.id); for (const c of CAJONES) c.dibujar(); return; }
-  for (const a of APARTADOS) $(a.id).classList.contains("oculto") ? atrasados.add(a.id) : dibujarApartado(a);
+  for (const a of APARTADOS) $(a.id).classList.contains("oculto") ? atrasados.add(a.id) : dibujarApartado(a, cambios);
   for (const c of CAJONES) c.dibujar();
 }
 

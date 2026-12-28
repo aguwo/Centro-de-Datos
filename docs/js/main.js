@@ -26,6 +26,7 @@ import { db, $, avisar, recargar, escucharCambios, dejarDeEscuchar, escribiendoE
 import { iniciarCarcasa, apartadoActual, dibujarTodo, tapada, alDestapar } from "./carcasa.js";
 import { enfocar } from "./mapa.js";
 import { mostrarPanel, refrescarPanel } from "./panel.js";
+import { cualFicha } from "./ficha.js";
 import { iniciarNuevo } from "./nuevo.js";
 import { dibujarPostits, iniciarPostits } from "./postits.js";
 import { iniciarRevision } from "./revision.js";
@@ -56,12 +57,13 @@ document.addEventListener("visibilitychange", async () => {
 setInterval(async () => { if (!document.hidden && (await hayVersionNueva())) ofrecer(); }, 5 * 60e3);
 
 // Cada vez que se cargan los datos se dibujan todos los apartados (así cambiar de uno a otro
-// es instantáneo y lo que cambió en otro lado aparece solo).
+// es instantáneo y lo que cambió en otro lado aparece solo). detail.cambios dice qué cambió: se redibuja solo eso.
 document.addEventListener("datos", ({ detail }) => {
-  dibujarTodo();
-  if (!tapada()) dibujarPostits();
+  const { cambios } = detail;
+  dibujarTodo(cambios);
+  if (!tapada() && !cambios?.soloTexto && (!cambios || cambios.tablas.has("nodos"))) dibujarPostits();
   if (detail.enfocarId) (apartadoActual() === "mapa" ? enfocar : mostrarPanel)(detail.enfocarId);
-  else refrescarPanel();
+  else if (!cambios?.soloTexto || cambios.ids.has(cualFicha())) refrescarPanel();
 });
 
 // Si cambió el modo (claro u oscuro) o llegaron tus ajustes de la base, se redibuja (el mapa lee los colores al dibujarse).

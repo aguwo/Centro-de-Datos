@@ -255,7 +255,9 @@ export function iniciarPlan() {
     refrescarArchivos();
   }, 10_000);
   document.addEventListener("lado", () => { if (ladoAbierto() === "chat-plan") mirarSiHay(); });
-  document.addEventListener("datos", () => {
+  document.addEventListener("datos", ({ detail }) => {
+    const c = detail?.cambios; // un hábito o un gasto no cambian ningún plan; una nota, solo si es un plan
+    if (c && ![...c.ids].some((id) => id === P.plan?.nota?.id || P.lista?.some((p) => p.id === id) || [undefined, "tarea"].includes(datos.nodo.get(id)?.tipos.clave) || /^plan\b/i.test(datos.nodo.get(id)?.titulo ?? ""))) return;
     if (P.plan?.nota) leerNota();
     // Paso 328: en el gestor la lista y la bandeja se ven siempre; se ponen al día, sin una lectura por cada cambio.
     if (P.lista && ladoAbierto() === "chat-plan") { clearTimeout(espera); espera = setTimeout(traerLista, 1500); }
@@ -584,7 +586,7 @@ function pintar() {
   pie.append(el("button", { type: "button", className: "pildora plan-al-chat", textContent: P.encargo ? "Ver la tarjeta" : "Al chat", onclick: alChat }));
   pie.classList.toggle("solo-celular", !P.encargo);
   caja.replaceChildren(cabeza, pestanas, cuerpo, pie);
-  cuerpo.scrollTop = P.alturas.get(v) ?? 0;
+  if (P.alturas.get(v)) cuerpo.scrollTop = P.alturas.get(v); // recién dibujado ya parte arriba: ponerlo obliga a acomodar todo
   const antesEnfocado = foco && cuerpo.querySelector(`#${CSS.escape(foco)}`);
   if (antesEnfocado) antesEnfocado.focus({ preventScroll: true });
   else if (enfocado) cuerpo.focus({ preventScroll: true });
