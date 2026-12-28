@@ -401,3 +401,10 @@ test("probar o confirmar algo de un paso posterior ya hecho sigue saliendo", () 
   const v = vaTurno(`## Avance\n- Paso 2: ${DOS[1]} | estado: falta que confirmes si quedó listo`);
   assert.equal(v.faltan.length, 1);
 });
+
+test("por llegar: lo que sigue a algo ya hecho sale igual, y la compra no se cuela al lado", () => {
+  const de = (falta) => conPr(`## Avance\n- Paso 2: ${DOS[1]} | estado: falta ${falta}`).teToca.map((t) => [t.que, t.por]);
+  assert.equal(de("correr sistema/encargos/instalar.sh").length, 1);
+  assert.deepEqual(de("comprar el dominio, probarlo").map((x) => x[0]), ["Falta probarlo"]);
+  assert.doesNotMatch(String(de("comprar el dominio, reiniciar martita")), /dominio/);
+});

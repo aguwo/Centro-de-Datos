@@ -170,10 +170,12 @@ export function requisitos({ prs, sql, ia, terminado, faltan = [] }, ultimo) {
   return [...r, ...otros(faltan, { prs, sql, ia }, r)];
 }
 
-const esRevision = (cosa) => /^(que (confirmes|pruebes|revises)|confirmar|comprobar|probar|probarlo)\b/.test(clave(cosa));
+// Lo que solo tiene sentido cuando le llega el turno al paso: comprar, pagar, decidir. Lo demás tuyo sigue a algo ya hecho
+// (probar, confirmar, instalar, unir) y se muestra igual.
+const esDeTurno = (cosa) => /^(que (compres|pagues|decidas|elijas|apruebes)|comprar|pagar|decidir|elegir|aprobar)\b/.test(clave(cosa));
 
 // Lo que te toca en un paso (como mucho una cosa). ahora: para saber si ya se renovó el cupo.
-function toca(n, encargos, reqs, fila, ahora) {
+function toca(n, encargos, reqs, fila, ahora, porLlegar) {
   const ultimo = encargos[0];
   if (ultimo?.estado === "espera") return { tipo: "si", paso: n, que: "Di «sí» para empezar", por: "Contesta en la tarjeta del chat." };
   if (encargos.some(talVezCorre)) return null;
@@ -200,7 +202,7 @@ function toca(n, encargos, reqs, fila, ahora) {
   const sinCampo = anotado.map((k) => /^unir el pr (\d+)$/.exec(k)).find(Boolean);
   if (sinCampo && !fila.prs.length && !["fallo", "perdido"].includes(ultimo?.estado)) return { tipo: "unir", paso: n, que: "Une el cambio", por: "Primero ves qué trae; se une con tu «sí».", pr: Number(sinCampo[1]) };
   // Paso 362: de lo que queda, lo suyo y los reinicios. El trabajo pendiente no le toca: se muestra y se sigue con un encargo.
-  const quedan = reqs.filter((r) => r.id === "otro").map((r) => r.nombre);
+  const todas = reqs.filter((r) => r.id === "otro").map((r) => r.nombre), quedan = todas.filter((x) => !(porLlegar && esDeTurno(x)));
   const de = (clase) => quedan.filter((x) => claseDeCosa(x, fila.hito) === clase);
   const suyas = de("el"), reinicios = de("reinicio"), trabajo = de("trabajo");
   const confirmar = { tipo: "pedir", paso: n, pedido: "márcalo terminado: ya quedó listo", boton: "Ya está listo" };
@@ -212,7 +214,7 @@ function toca(n, encargos, reqs, fila, ahora) {
   }
   if (suyas.length && trabajo.length) return { tipo: "hacer", paso: n, quedan: suyas, que: falta_(suyas), por: "También queda trabajo en este paso." };
   if (suyas.length && !/^que confirmes/i.test(suyas[0])) return { ...confirmar, quedan: suyas, que: falta_(suyas), por: "Cuando esté hecho, márcalo." };
-  if (suyas.length || (!trabajo.length && !fila.hito && !fila.terminado && !fila.prs.length && ultimo?.estado === "listo")) return { ...confirmar, que: "Confirma si quedó listo", por: "Claude Code terminó y no hay cómo comprobarlo." };
+  if (suyas.length || (quedan.length === todas.length && !trabajo.length && !fila.hito && !fila.terminado && !fila.prs.length && ultimo?.estado === "listo")) return { ...confirmar, que: "Confirma si quedó listo", por: "Claude Code terminó y no hay cómo comprobarlo." };
   return null;
 }
 
@@ -241,6 +243,7 @@ export const preparacionDe = (pasos, contenido = "") => {
 // Todo lo que dibuja la vista de un plan aprobado. prs: Map número → lo que dice GitHub.
 export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), ahora = Date.now() }) {
   const avance = leerAvance(contenido), hitos = leerHitos(contenido), { porPaso, sueltos } = repartir(planId, pasos, avance, encargos);
+  let antes = false; // hay un paso anterior sin terminar
   const lista = pasos.map((texto, i) => {
     const filas = avance.filter((f) => pasoDe(pasos, f) === i), suyos = porPaso[i];
     const numeros = [...new Set(filas.flatMap((f) => f.prs))];
@@ -251,7 +254,7 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
     const fila = { prs: vivos.length || dicho?.estado === "terminado" ? vivos : todosPrs, sql: ultimoDe("sql"), ia: ultimoDe("ia"), terminado: dicho?.estado === "terminado", faltan: dicho?.faltan ?? [], hito: hitos.has(i + 1) };
     // Paso 322: su tarea está Hecha. Si la marcaste tú, el plan te cree aunque quede algo sin unir; un PR nuevo va en otra tarea.
     const hecha = dicho?.estado === "terminado" && dicho.hecha;
-    const reqs = requisitos(fila, suyos[0]), pendiente = hecha ? null : toca(i + 1, suyos, reqs, fila, ahora);
+    const reqs = requisitos(fila, suyos[0]), pendiente = hecha ? null : toca(i + 1, suyos, reqs, fila, ahora, antes);
     // Sin PR de la web no hay cómo comprobarlo: solo termina si la nota lo dice.
     // Con hito, termina cuando el cerebro lo comprobó (paso 319).
     const completo = hecha ? true : fila.terminado ? !reqs.some((r) => r.estado === "falta") : !fila.hito && fila.prs.length > 0 && reqs.every((r) => r.estado === "hecho" || r.estado === "nohace");
@@ -261,12 +264,16 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
       : pendiente && pendiente.tipo !== "reintentar" ? "toca"
       : completo ? "listo"
       : ["fallo", "perdido"].includes(ultimo?.estado) || (!ultimo && dicho?.estado === "fallo") ? "fallo"
+      // Solo le queda esperar el turno: está por hacer, no detenido.
+      : antes && reqs.some((r) => r.id === "otro" && esDeTurno(r.nombre)) ? "hacer"
       // Si GitHub no contesta y la nota no lo da por terminado, falta: qué, lo dicen los requisitos («Sin comprobar»).
       : "falta";
+    const porLlegar = antes && estado !== "listo";
+    antes ||= estado !== "listo";
     const motivo = dicho?.estado === "fallo" ? dicho.motivo : "";
     // Lo que queda por hacer y no es de él: se muestra en el paso.
     const pendientes = ["listo", "curso", "duda"].includes(estado) ? [] : reqs.filter((r) => r.id === "otro" && esSeguible(r.nombre, fila.hito)).map((r) => r.nombre);
-    return { numero: i + 1, texto, estado, motivo, pendientes, conHito: fila.hito, dicho: dicho?.estado ?? null, hitos: hitos.get(i + 1)?.hitos ?? [], faltan: fila.faltan, requisitos: reqs, encargos: suyos, toca: ["listo", "curso", "duda"].includes(estado) ? null : pendiente };
+    return { numero: i + 1, texto, estado, porLlegar, motivo, pendientes, conHito: fila.hito, dicho: dicho?.estado ?? null, hitos: hitos.get(i + 1)?.hitos ?? [], faltan: fila.faltan, requisitos: reqs, encargos: suyos, toca: ["listo", "curso", "duda"].includes(estado) ? null : pendiente };
   });
   // Un paso que solo confirma Agustín le toca cuando los de antes ya terminaron.
   const sigue = lista.find((p) => p.estado !== "listo");
@@ -276,15 +283,6 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
   }
   // Lo suyo de un paso al que no le llegó el turno (comprar, decidir…) todavía no le toca: se activa cuando terminen los de
   // antes. Probar o confirmar algo ya hecho sí, y también unir, reintentar, reiniciar o pedir lo que sigue a un PR.
-  let antes = false;
-  for (const p of lista) {
-    p.porLlegar = antes && p.estado !== "listo";
-    antes ||= p.estado !== "listo";
-    if (!p.porLlegar || !["hacer", "pedir"].includes(p.toca?.tipo) || !p.toca.quedan || p.toca.quedan.some(esRevision)) continue;
-    p.toca = null;
-    p.pendientes = [];
-    if (p.estado === "toca") p.estado = "hacer";
-  }
   // Paso 330: a qué paso espera cada uno (van en orden: el anterior sin terminar) y cuáles puede marcar él, sin pasar por Martita:
   // los que confirma él y no tienen nada vivo ni un PR sin unir. Paso 362: y sin trabajo, reinicios ni otro requisito pendiente.
   const aMano = pasos.length > 0 && sinSesiones({ planId, pasos, contenido, encargos });
@@ -401,7 +399,7 @@ function faltaDe(p) {
     else if (r.id === "ia") van.push(de(3, "Publicar para tu IA"));
     else if (r.id === "otro") {
       const k = clave(r.nombre), clase = claseDeCosa(r.nombre, p.hitos.length > 0);
-      if (clase === "trabajo" || (p.porLlegar && clase === "el" && !esRevision(r.nombre))) continue;
+      if (clase === "trabajo" || (p.porLlegar && esDeTurno(r.nombre))) continue;
       if (/^que confirmes/.test(k)) van.push(de(4, `Confirmar si quedó listo el paso ${n}`));
       else if (clase === "reinicio") van.push(de(3, /cerebro/.test(k) ? "Reiniciar martita" : mayuscula(r.nombre)));
       else van.push(de(4, mayuscula(r.nombre), `${n} ${r.nombre}`));
