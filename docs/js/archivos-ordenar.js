@@ -3,7 +3,7 @@
 import { el, datos, cajasDe, sinTildes, avisarError, flotante } from "./base.js";
 import { insignia } from "./dibujos.js";
 import { iconoDe } from "./formas.js";
-import { tipoDe as tipoDeNodo, colorDeCarpeta } from "./piezas.js";
+import { esCarpeta, colorDeCarpeta } from "./piezas.js";
 import { tamanoDicho, fechaCorta } from "./archivos-carpeta-datos.js";
 
 // La papelera es de toda la cuenta: primero lo de esta carpeta. A la que ya no está, se recupera aquí.
@@ -37,7 +37,7 @@ export async function verPapelera(nodo, { pedir, cuadro, recuperado }) {
 // Las carpetas tuyas, con su camino. elegir(id) hace el cambio.
 export function elegirCarpeta(a, elegir) {
   const camino = (n) => [...cajasDe(n.id).reverse().map((id) => datos.nodo.get(id).titulo), n.titulo].join(" › ");
-  const carpetas = datos.nodos.filter((n) => n.id !== a.nodo && tipoDeNodo(n)?.contiene && (!n.owner_id || n.owner_id === datos.yo))
+  const carpetas = datos.nodos.filter((n) => n.id !== a.nodo && esCarpeta(n) && (!n.owner_id || n.owner_id === datos.yo))
     .map((n) => ({ n, camino: camino(n) })).sort((x, y) => x.camino.localeCompare(y.camino, "es"));
   const buscar = el("input", { type: "search", placeholder: "Buscar carpeta…", ariaLabel: "Buscar carpeta" }), lista = el("ul", { className: "candidatos" });
   const llenar = () => {

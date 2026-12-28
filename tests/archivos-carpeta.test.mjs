@@ -43,21 +43,28 @@ test("en la carpeta: se filtra por nombre sin tildes y por tipo", () => {
   assert.equal(nombres("", "").length, 3);
 });
 
-test("mover: papelera y recuperar; si no llega a la otra carpeta, vuelve a la suya o se avisa dónde quedó", async () => {
-  const a = { id: "x", nodo: "origen" };
-  const correr = async (fallan) => {
-    const hecho = [];
+test("mover: papelera y recuperar; ante una falla mira dónde quedó, aunque la respuesta se haya perdido", async () => {
+  // Un servidor de mentira. fallan: pedidos rechazados. pierden: se hacen, pero la respuesta no llega.
+  const correr = async ({ fallan = [], pierden = [] } = {}) => {
+    let donde = "origen"; // una carpeta o "papelera"
     const pedir = async (ruta, { metodo = "GET", cuerpo } = {}) => {
-      const paso = `${metodo} ${ruta.split("/")[3]}${cuerpo ? " " + cuerpo.nodo : ""}`;
-      hecho.push(paso);
+      const paso = `${metodo} ${cuerpo?.nodo ?? ruta.split("/")[3]}`;
       if (fallan.includes(paso)) throw new Error("no se pudo");
-      return { id: "x" };
+      if (metodo === "DELETE") donde = "papelera";
+      if (metodo === "POST") { if (donde !== "papelera") throw new Error("no está"); donde = cuerpo.nodo; }
+      if (pierden.includes(paso)) throw new Error("se cortó");
+      return { id: "x", archivos: donde === ruta.split("/")[3] ? [{ id: "x" }] : [] };
     };
-    const error = await moverArchivo(pedir, a, "destino").then(() => "", (e) => e.message);
-    return { hecho, error };
+    const error = await moverArchivo(pedir, { id: "x", nodo: "origen" }, "destino").then(() => "", (e) => e.message);
+    return [donde, error];
   };
-  assert.deepEqual(await correr([]), { error: "", hecho: ["GET destino", "DELETE origen", "POST x destino"] });
-  assert.deepEqual(await correr(["GET destino"]), { error: "no se pudo", hecho: ["GET destino"] });
-  assert.deepEqual((await correr(["POST x destino"])).hecho.at(-1), "POST x origen");
-  assert.match((await correr(["POST x destino", "POST x origen"])).error, /papelera/);
+  assert.deepEqual(await correr(), ["destino", ""]);
+  assert.deepEqual(await correr({ fallan: ["GET destino"] }), ["origen", "no se pudo"]);
+  assert.deepEqual(await correr({ pierden: ["DELETE origen"] }), ["origen", "se cortó"]);
+  assert.deepEqual(await correr({ fallan: ["POST destino"] }), ["origen", "no se pudo"]);
+  assert.deepEqual(await correr({ pierden: ["POST destino"] }), ["destino", ""]);
+  const [donde, error] = await correr({ fallan: ["POST destino", "POST origen"] });
+  assert.equal(donde, "papelera");
+  assert.match(error, /quedó en la papelera/);
+  assert.match((await correr({ fallan: ["POST destino", "POST origen", "GET origen"] }))[1], /se cortó a medias/);
 });

@@ -59,16 +59,23 @@ export function filtrarArchivos(archivos, texto, tipo) {
   const palabras = llano(texto).split(/\s+/).filter(Boolean);
   return archivos.filter((a) => (!tipo || tipoDe(a).nombre === tipo) && palabras.every((p) => llano(a.nombre).includes(p)));
 }
-// Mover no tiene pedido propio en el servidor: es a la papelera y recuperar en la otra carpeta. Si eso último falla,
-// vuelve a la suya; si tampoco, se dice que quedó en la papelera. pedir: el que habla con el servidor.
+// Mover no tiene pedido propio en el servidor: es a la papelera y recuperar en la otra carpeta. Un corte puede perder la
+// respuesta de algo que sí se hizo, así que ante cualquier falla se mira dónde quedó antes de decirlo.
+// pedir: el que habla con el servidor.
 export async function moverArchivo(pedir, a, destino) {
-  await pedir(`/v1/nodos/${destino}/archivos`); // antes de tocar nada: que se llegue y la carpeta sea tuya
-  await pedir(`/v1/nodos/${a.nodo}/archivos/${a.id}`, { metodo: "DELETE" });
+  const esta = async (nodo) => (await pedir(`/v1/nodos/${nodo}/archivos`)).archivos.find((x) => x.id === a.id);
   const recuperar = (nodo) => pedir(`/v1/papelera/${a.id}/recuperar`, { metodo: "POST", cuerpo: { nodo } });
-  try { return await recuperar(destino); }
-  catch (e) {
-    try { await recuperar(a.nodo); }
-    catch { throw new Error("quedó en la papelera: recupéralo desde ahí"); }
+  await pedir(`/v1/nodos/${destino}/archivos`); // antes de tocar nada: que se llegue y la carpeta sea tuya
+  try {
+    await pedir(`/v1/nodos/${a.nodo}/archivos/${a.id}`, { metodo: "DELETE" });
+    return await recuperar(destino);
+  } catch (e) {
+    const alla = await esta(destino).catch(() => null);
+    if (alla) return alla;
+    await recuperar(a.nodo).catch(() => {});
+    const aqui = await esta(a.nodo).catch(() => "no se sabe");
+    if (aqui === "no se sabe") throw new Error("se cortó a medias: si no está en su carpeta, búscalo en la papelera");
+    if (!aqui) throw new Error("quedó en la papelera: recupéralo desde ahí");
     throw e;
   }
 }

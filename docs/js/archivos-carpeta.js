@@ -192,7 +192,8 @@ function encolar(nodo, archivos) {
   }
   pintarTodos();
 }
-addEventListener("beforeunload", (e) => { if (subidas.length) e.preventDefault(); });
+let moviendo = 0; // cerrar a medias dejaría el archivo en la papelera
+addEventListener("beforeunload", (e) => { if (subidas.length || moviendo) e.preventDefault(); });
 const releer = (nodo) => { const c = carpetas.get(nodo); if (c) c.leyendo = false; return leer(nodo, { pedido: true }); };
 
 // ---------- Ver, bajar, renombrar y borrar ----------
@@ -321,10 +322,12 @@ function borrar(a, listo) {
 const alCambiar = (...nodos) => { for (const n of new Set(nodos)) if (carpetas.has(n)) releer(n); };
 async function mover(a, destino, { vuelta = false } = {}) {
   const de = a.nodo;
+  moviendo++;
   try {
     const n = await moverArchivo(pedir, a, destino);
     avisar(`«${a.nombre}» ${vuelta ? "volvió a" : "movido a"} «${datos.nodo.get(destino)?.titulo}»`, vuelta ? undefined : { texto: "Deshacer", hacer: () => mover({ ...a, ...n, nodo: destino }, de, { vuelta: true }) });
   } catch (e) { avisarError(`No se pudo mover: ${e.message}.`); }
+  finally { moviendo--; }
   alCambiar(de, destino);
 }
 
