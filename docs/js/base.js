@@ -10,7 +10,7 @@ import { conSesionRenovada } from "./sesion-vencida.js";
 // Paso 281: cada escritura dice que viene de la web (SQL 0049 lo anota en el historial como «canal»). Solo a la base
 // (/rest/v1/): las Edge Functions (ej. alimentos) no dejan pasar encabezados que no conocen (CORS) y fallarían.
 const aLaBase = conSesionRenovada((url, init) => fetch(url, init), () => db.auth); // paso 288: «JWT expired» se renueva y se repite
-// Paso 363: lo que medir.js escucha (así este archivo no depende de él). Solo números y la dirección pedida a tu base.
+// Paso 366: lo que medir.js escucha (así este archivo no depende de él). Solo números y la dirección pedida a tu base.
 export const sonda = (que, dato) => document.dispatchEvent(new CustomEvent("sonda", { detail: { que, ...dato } }));
 // Cada consulta se cuenta, y lo que pesa se suma al leerla (sin copiar la respuesta).
 const contada = async (url, pedido) => {
@@ -60,7 +60,7 @@ export function avisar(t, accion) {
 // antes de enviar. avisarError(t) es avisar(t) con el botón «Reportar», para los avisos de cuando algo falla.
 export const erroresRecientes = [];
 export function anotarError(texto) {
-  sonda("error", {}); // paso 363: solo la cuenta, nunca el texto
+  sonda("error", {}); // paso 366: solo la cuenta, nunca el texto
   erroresRecientes.push({ cuando: new Date().toISOString(), texto: String(texto).slice(0, 300) });
   if (erroresRecientes.length > 5) erroresRecientes.shift();
 }
@@ -265,7 +265,7 @@ export async function recargar(enfocarId, motivo = "otra") {
   catch (e) { yaLlegaron(); avisarError(e?.message ?? String(e)); } // la red cayó a medio leer: nada se queda esperando
 }
 
-// Paso 363: cuánto demora redibujar, hasta que la pantalla queda pintada. Con la pestaña escondida no se pinta: no cuenta.
+// Paso 366: cuánto demora redibujar, hasta que la pantalla queda pintada. Con la pestaña escondida no se pinta: no cuenta.
 function redibujando(evento) {
   const desde = performance.now(), vista = !document.hidden;
   document.dispatchEvent(evento);

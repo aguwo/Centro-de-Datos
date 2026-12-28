@@ -1,4 +1,4 @@
-// Paso 363: medir el gestor. Junta solo números (medir-datos.js) en este navegador y los sube de a poco (SQL 0058).
+// Paso 366: medir el gestor. Junta solo números (medir-datos.js) en este navegador y los sube de a poco (SQL 0058).
 // Solo para la cuenta dueña del servidor. Sin el SQL, quedan aquí y se ven igual. Nada de esto relee tus datos.
 import { db, sesion } from "./base.js";
 import { VERSION } from "./version.js";

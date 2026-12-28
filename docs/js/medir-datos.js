@@ -1,4 +1,4 @@
-// Paso 363: lo que se mide del gestor y cómo se resume, sin tocar la página (tests/medir.test.mjs).
+// Paso 366: lo que se mide del gestor y cómo se resume, sin tocar la página (tests/medir.test.mjs).
 // Cada número guardado es { n, suma, tramos } por día, versión, aparato, navegador y medida. Nunca textos.
 import { compararVersiones } from "./version.js";
 

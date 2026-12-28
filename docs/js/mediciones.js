@@ -1,4 +1,4 @@
-// Paso 363: la vista de las mediciones (Ajustes → Tu cuenta). Lo que está fuera de meta, primero. Los números salen de
+// Paso 366: la vista de las mediciones (Ajustes → Tu cuenta). Lo que está fuera de meta, primero. Los números salen de
 // medir-datos.js, sin IA. Todo con textContent.
 import { db, el, flotante, avisar } from "./base.js";
 import { resumir, resumirVidrio, aLaPrimera } from "./medir-datos.js";

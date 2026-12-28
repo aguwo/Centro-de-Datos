@@ -17,7 +17,7 @@
 //   ajustes.js   los widgets del apartado Ajustes, que la cambian
 //   revision.js  la revisión de la noche: una ventana que te guía paso a paso para dejar todo al día
 //   plantas.js   las plantas con sed (en Esta semana)
-import "./medir.js"; // paso 363: antes que todo, para medir desde el comienzo
+import "./medir.js"; // paso 366: antes que todo, para medir desde el comienzo
 import { traerDeLaBase } from "./apariencia.js";
 import "./menu.js"; // paso 106: el clic derecho de toda la web (el zoom) // primero: así la web se pinta con tu estilo desde el comienzo
 import "./clic-derecho.js"; // paso 127: y sobre tus cosas (tareas, eventos...), lo que se les puede hacer

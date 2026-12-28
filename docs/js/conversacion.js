@@ -2,7 +2,7 @@
 // servidor ya sin claves (estado-servidor/conversaciones.mjs). Sin el SQL, o sin ninguna, el gestor se ve como antes.
 // Todo el texto de afuera va con textContent.
 import { db, el } from "./base.js";
-import { mensajesVistos, ocultaDesde } from "./medir.js"; // paso 363
+import { mensajesVistos, ocultaDesde } from "./medir.js"; // paso 366
 import { claveDeConversacion, juntarMensajes, resumenDeHizo, diceDe } from "./conversacion-datos.js";
 import { cuando } from "./encargos-datos.js";
 
@@ -108,7 +108,7 @@ async function leer(v) {
       if (!error) filas = r.data;
     }
     v.falla = !!error;
-    // Paso 363: cuánto demoró en verse un mensaje nuevo. Solo con la conversación a la vista desde antes de que se escribiera.
+    // Paso 366: cuánto demoró en verse un mensaje nuevo. Solo con la conversación a la vista desde antes de que se escribiera.
     const aLaVista = !document.hidden && v.nodo.isConnected && v.nodo.getClientRects().length > 0, ahora = Date.now();
     if (!aLaVista) v.desde = 0;
     else if (!v.desde || ahora - v.leidaEn > 30_000 || ocultaDesde() > v.desde) v.desde = ahora;

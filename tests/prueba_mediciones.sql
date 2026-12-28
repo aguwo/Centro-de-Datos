@@ -1,4 +1,4 @@
--- Paso 363: solo el dueño del servidor, desde la web, anota mediciones; y ahí no cabe ningún texto.
+-- Paso 366: solo el dueño del servidor, desde la web, anota mediciones; y ahí no cabe ningún texto.
 -- Se corre con tests/probar_bd.sh (el usuario 1 es dueño del servidor; el 2, otra cuenta cualquiera).
 set role authenticated;
 

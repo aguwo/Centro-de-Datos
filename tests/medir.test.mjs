@@ -1,4 +1,4 @@
-// Paso 363: los resúmenes de las mediciones, las metas, «faltan datos» y que nunca se guarde un texto.
+// Paso 366: los resúmenes de las mediciones, las metas, «faltan datos» y que nunca se guarde un texto.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";

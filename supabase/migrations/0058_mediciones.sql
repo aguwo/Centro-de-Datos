@@ -1,4 +1,4 @@
--- Paso 363 (paso 1 del plan «gestor cómodo, rápido y completo»): las mediciones de la web.
+-- Paso 366 (paso 1 del plan «gestor cómodo, rápido y completo»): las mediciones de la web.
 --   mediciones  un número resumido por día, versión, aparato, navegador y medida. Nunca textos, títulos ni notas:
 --               la base rechaza cualquier medida que no esté en la lista y cualquier versión que no sea un número.
 -- La escribe solo el dueño del servidor desde la web; una IA conectada no la ve. (Se puede pegar dos veces sin error.)

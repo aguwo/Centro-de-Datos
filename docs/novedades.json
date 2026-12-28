@@ -1,9 +1,16 @@
 [
   {
-    "version": "0.13.122",
+    "version": "0.13.125",
     "fecha": "2026-12-28",
     "titulo": "Mediciones de la web",
     "texto": "En Ajustes → Tu cuenta puedes ver qué tan rápido responde la web y cuánto gasta, con lo que está fuera de meta primero.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.123",
+    "fecha": "2026-12-28",
+    "titulo": "Buscar archivos desde el gestor de planes",
+    "texto": "En el gestor de planes, Ctrl K y la @ del chat ahora encuentran también tus archivos, por su nombre y por lo que dicen, con su carpeta y la página.",
     "importancia": "normal"
   },
   {
