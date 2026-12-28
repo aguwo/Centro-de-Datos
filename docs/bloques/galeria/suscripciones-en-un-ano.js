@@ -11,15 +11,14 @@ const TONOS = [100, 70, 45, 28, 16]; // de la más cara a la más barata, el col
 const CSS = `
 .todo{--c:light-dark(#7c3aed,color-mix(in oklch,#7c3aed 55%,#fff));display:flex;flex-direction:column;gap:14px}
 .grande{display:flex;align-items:baseline;gap:8px}
-.grande b{font-size:var(--letra-5xl);line-height:1.1;letter-spacing:var(--interletra-grande);font-variant-numeric:tabular-nums}
+.grande b{font-size:var(--letra-4xl);line-height:1.1;letter-spacing:var(--interletra-grande);font-variant-numeric:tabular-nums}
 .grande span{color:var(--suave);font-size:var(--letra-l);letter-spacing:var(--interletra-titulo)}
 .partes{display:flex;height:16px;border-radius:var(--radio-s);overflow:hidden;gap:2px}
 .partes span,.leyenda i{background:color-mix(in srgb,var(--c) var(--tono),transparent)}
 .leyenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:var(--letra-s);color:var(--suave)}
 .leyenda span{display:flex;align-items:center;gap:6px}
 .leyenda i{width:10px;height:10px;border-radius:var(--radio-2xs)}
-.nada{margin:0;color:var(--suave);font-size:var(--letra-s)}
-@media (max-width:370px){.grande b{font-size:var(--letra-4xl)}}`;
+.nada{margin:0;color:var(--suave);font-size:var(--letra-s)}`;
 
 async function pintar() {
   const lista = (await centro.leer("nodos:suscripcion")).filter((s) => s.props.activa !== false).sort((a, b) => alMes(b) - alMes(a));

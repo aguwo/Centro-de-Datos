@@ -152,7 +152,7 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir
     servicios[p] = esLectura(p) ? f : async (d) => { await f(d); return true; };
   }
   for (const s of manifiesto.sitios) servicios["internet:" + s] = async () => internet(s);
-  return { cosaDe: (ref) => ids.get(ref) ?? null, permisos: Object.keys(servicios), servicios };
+  return { cosaDe: (ref) => (datos.nodo.has(ids.get(ref)) ? ids.get(ref) : null), permisos: Object.keys(servicios), servicios };
 }
 
 /**
