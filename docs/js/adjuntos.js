@@ -112,12 +112,11 @@ export function conMenciones(campo, archivos) {
     li.onclick = () => poner(n);
     return li;
   };
-  const pintar = () => {
+  const mostrar = () => {
     lista.hidden = !van.length;
-    if (!van.length) return;
-    if (lista.previousElementSibling !== campo) campo.after(lista);
-    lista.replaceChildren(...van.map(fila));
+    if (van.length && lista.previousElementSibling !== campo) campo.after(lista);
   };
+  const pintar = () => { mostrar(); lista.replaceChildren(...van.map(fila)); };
   function buscarArchivos(pedido) {
     const mio = turno;
     espera = setTimeout(async () => {
@@ -125,8 +124,12 @@ export function conMenciones(campo, archivos) {
       // Mientras contestaba se pudo seguir escribiendo, enviar o irse a otro lado.
       const ahora = mencionEn(campo.value, campo.selectionStart);
       if (mio !== turno || !hay.length || document.activeElement !== campo || ahora?.busca !== pedido.busca) return;
+      // Solo se agregan: rehacer las que ya estaban se comería un toque a medias.
+      const antes = van.length;
+      if (!antes) lista.replaceChildren();
       van = [...van, ...hay.slice(0, 4)];
-      pintar();
+      lista.append(...van.slice(antes).map((n, i) => fila(n, antes + i)));
+      mostrar();
     }, 250);
   }
   campo.addEventListener("input", () => {
@@ -135,10 +138,13 @@ export function conMenciones(campo, archivos) {
     van = donde ? paraMencionar(datos.nodos, donde.busca) : [];
     marcada = 0;
     pintar();
-    if (archivos && donde && donde.busca.trim().length >= 3) buscarArchivos(donde);
+    // Con muchas palabras ya es la frase que sigue, no un nombre: así no aparece un archivo justo al dar Enter.
+    const pedido = donde?.busca.trim() ?? "";
+    if (archivos && pedido.length >= 3 && pedido.split(/\s+/).length <= 4) buscarArchivos(donde);
   });
   campo.addEventListener("blur", cerrar);
   campo.addEventListener("keydown", (e) => {
+    if (lista.hidden && e.key === "Escape") olvidar(); // lo que venía en camino ya no se quiere
     if (lista.hidden) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") marcada = (marcada + (e.key === "ArrowDown" ? 1 : van.length - 1)) % van.length;
     else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); e.stopImmediatePropagation(); return poner(van[marcada]); }

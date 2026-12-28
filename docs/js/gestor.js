@@ -534,20 +534,19 @@ function buscador() {
       el("b", { textContent: x.tipo === "plan" ? titular(x.que) : x.tipo === "paso" ? partirPaso(x.que).titulo : x.que }), nota(x.tipo === "paso" ? `Paso ${x.paso}` : x.dice))))
       : [el("li", { className: "gestor-vacio", textContent: "Nada con ese nombre. Prueba con otra palabra." })]));
     // Paso 335: y lo dicho dentro de las conversaciones, un momento después de dejar de escribir.
-    // Paso 364: y los archivos del centro. Cada cosa aparece cuando llega; los archivos siempre van antes que las conversaciones.
+    // Paso 364: y los archivos del centro. Cada cosa se agrega al final cuando llega: nada se corre justo al ir a tocarlo.
     clearTimeout(espera);
     const esta = ++vuelta, texto = t.trim();
     if (texto.length < 3) return;
-    const sumar = (clase, titulo, filas, antes = null) => {
+    const sumar = (titulo, filas) => {
       if (esta !== vuelta || !lista.isConnected || !filas.length) return;
       lista.querySelector(".gestor-vacio")?.remove();
-      const rotulo = el("li", { className: `gestor-en ${clase}`, textContent: titulo });
-      for (const li of [rotulo, ...filas]) lista.insertBefore(li, antes && lista.querySelector(antes));
+      lista.append(el("li", { className: "gestor-en", textContent: titulo }), ...filas);
     };
     espera = setTimeout(() => {
-      archivosHallados(texto).then((hay) => sumar("de-archivos", "En los archivos", hay.map((h) => el("li", {}, el("button", { type: "button", onclick: () => { d.close(); abrirHallado(h.archivo); } }, h.dibujo,
-        el("b", {}, h.titulo, nota(h.detalle))))), ".de-conversaciones"));
-      buscarEnConversaciones(texto).then((hallados) => sumar("de-conversaciones", "En las conversaciones", hallados.map((x) => el("li", {}, el("button", { type: "button", onclick: () => ir({ ...x, tipo: "mensaje" }) }, dibujo("chat"),
+      archivosHallados(texto).then((hay) => sumar("En los archivos", hay.map((h) => el("li", {}, el("button", { type: "button", onclick: () => { d.close(); abrirHallado(h.archivo); } }, h.dibujo,
+        el("b", {}, h.titulo, nota(h.detalle)))))));
+      buscarEnConversaciones(texto).then((hallados) => sumar("En las conversaciones", hallados.map((x) => el("li", {}, el("button", { type: "button", onclick: () => ir({ ...x, tipo: "mensaje" }) }, dibujo("chat"),
         el("b", {}, x.titulo || "Conversación sin título", nota(x.extracto)), nota(cuando(x.hasta)))))));
     }, 300);
   };
