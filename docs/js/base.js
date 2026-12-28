@@ -10,11 +10,20 @@ import { conSesionRenovada } from "./sesion-vencida.js";
 // Paso 281: cada escritura dice que viene de la web (SQL 0049 lo anota en el historial como «canal»). Solo a la base
 // (/rest/v1/): las Edge Functions (ej. alimentos) no dejan pasar encabezados que no conocen (CORS) y fallarían.
 const aLaBase = conSesionRenovada((url, init) => fetch(url, init), () => db.auth); // paso 288: «JWT expired» se renueva y se repite
+// Paso 366: lo que medir.js escucha (así este archivo no depende de él). Solo números y la dirección pedida a tu base.
+export const sonda = (que, dato) => document.dispatchEvent(new CustomEvent("sonda", { detail: { que, ...dato } }));
+// Cada consulta se cuenta, y lo que pesa se suma al leerla (sin copiar la respuesta).
+const contada = async (url, pedido) => {
+  const r = await pedido, texto = r.text.bind(r);
+  r.text = async () => { const t = await texto(); sonda("bytes", { url: String(url), n: t.length }); return t; };
+  sonda("consulta", { url: String(url) });
+  return r;
+};
 const conCanal = (url, init = {}) => {
-  if (!String(url).includes("/rest/v1/")) return fetch(url, init);
+  if (!String(url).includes("/rest/v1/")) return contada(url, fetch(url, init));
   const headers = new Headers(init.headers);
   headers.set("x-centro-canal", "web");
-  return aLaBase(url, { ...init, headers });
+  return contada(url, aLaBase(url, { ...init, headers }));
 };
 export const db = createClient(SUPABASE_URL, SUPABASE_KEY, { global: { fetch: conCanal } });
 // Paso 143: ¿la cuenta con que entraste es dueña del servidor? El servidor y el chat con Martita son solo suyos (SQL 0033;
@@ -51,6 +60,7 @@ export function avisar(t, accion) {
 // antes de enviar. avisarError(t) es avisar(t) con el botón «Reportar», para los avisos de cuando algo falla.
 export const erroresRecientes = [];
 export function anotarError(texto) {
+  sonda("error", {}); // paso 366: solo la cuenta, nunca el texto
   erroresRecientes.push({ cuando: new Date().toISOString(), texto: String(texto).slice(0, 300) });
   if (erroresRecientes.length > 5) erroresRecientes.shift();
 }
@@ -249,13 +259,22 @@ export function colorDeProyecto(id) {
 // Lee todo de Supabase. No hace falta filtrar por dueño: RLS ya lo hace.
 // Cuando termina avisa con el evento "datos", y cada vista (mapa, apartados, panel) se vuelve a dibujar.
 // enfocarId: si viene, se abre ese nodo después de dibujar (útil tras crear o editar).
-export async function recargar(enfocarId) {
+export async function recargar(enfocarId, motivo = "otra") {
   // Paso 238: la primera vez, mientras tanto se ve el saludo (carga.js); después se actualiza sin parpadear.
-  try { return await leerTodo(enfocarId); }
+  try { return await leerTodo(enfocarId, datos.cargado ? motivo : "inicio"); }
   catch (e) { yaLlegaron(); avisarError(e?.message ?? String(e)); } // la red cayó a medio leer: nada se queda esperando
 }
 
-async function leerTodo(enfocarId) {
+// Paso 366: cuánto demora redibujar, hasta que la pantalla queda pintada. Con la pestaña escondida no se pinta: no cuenta.
+function redibujando(evento) {
+  const desde = performance.now(), vista = !document.hidden;
+  document.dispatchEvent(evento);
+  if (vista) requestAnimationFrame(() => setTimeout(() => sonda("tiempo", { motivo: "redibujo", ms: performance.now() - desde })));
+}
+
+async function leerTodo(enfocarId, motivo) {
+  sonda("recarga", { motivo });
+  const empieza = performance.now();
   const desde = new Date(Date.now() - DIAS_REGISTROS * 864e5).toISOString();
   const vuelta = escrituras;
   const { data: { session } } = await db.auth.getSession();
@@ -270,6 +289,7 @@ async function leerTodo(enfocarId) {
     db.rpc("mis_invitaciones"),
     db.from("historial_nombres").select("quien, nombre"), // paso 283; sin el SQL 0049 viene con error y queda vacío
   ]);
+  if (!document.hidden) sonda("tiempo", { motivo: "lectura", ms: performance.now() - empieza });
   const error = nodos.error || conexiones.error || tipos.error || registros.error;
   if (error) { yaLlegaron(); return avisarError(error.message); }
   // Si mientras se leía escribiste algo (otro clic), esto ya viene viejo: se bota, y la recarga de esa escritura trae lo nuevo.
@@ -307,7 +327,7 @@ async function leerTodo(enfocarId) {
   // Paso 246: un aviso con botón («Deshacer», «Reportar») no se borra al recargar: antes duraba menos de un segundo.
   if (!nodos.data.length) avisar("Todavía no tienes nodos. Crea el primero con «+ Nuevo».");
   else if (!$("mensaje").querySelector("button")) avisar("");
-  document.dispatchEvent(new CustomEvent("datos", { detail: { enfocarId } }));
+  redibujando(new CustomEvent("datos", { detail: { enfocarId } }));
   yaLlegaron();
 }
 
@@ -329,10 +349,11 @@ async function leerConexiones() {
 
 // Pide una recarga, pero espera un momento por si llegan más cambios juntos
 // (ej. el agente crea un nodo y lo conecta: son 2 avisos, y se recarga 1 sola vez).
-let espera;
-export function pedirRecarga() {
+let espera, porQue = null;
+export function pedirRecarga(motivo) {
+  porQue ??= ["real", "vuelta", "escritura"].includes(motivo) ? motivo : "otra"; // si llegan varios, vale el primero
   clearTimeout(espera);
-  espera = setTimeout(() => recargar(), 300);
+  espera = setTimeout(() => { const m = porQue; porQue = null; recargar(undefined, m); }, 300);
 }
 
 // Escribe en la base y, si salió bien, pide recargar. Lo usan los botones del Inicio.
@@ -346,7 +367,7 @@ export async function escribir(consulta, alTiro) {
   const { error } = await consulta;
   enCamino--;
   if (error) { avisarError(error.message); if (alTiro) recargar(); }
-  else pedirRecarga();
+  else pedirRecarga("escritura");
   return !error;
 }
 // Redibuja todo con los datos como están ahora. Las listas se copian para que lo que se calcula
@@ -354,7 +375,7 @@ export async function escribir(consulta, alTiro) {
 function redibujarYa() {
   datos.nodos = [...datos.nodos];
   datos.registros = [...datos.registros];
-  document.dispatchEvent(new CustomEvent("datos", { detail: {} }));
+  redibujando(new CustomEvent("datos", { detail: {} }));
 }
 
 // Tiempo real (paso 25): Supabase avisa cada vez que cambia una de estas tablas, venga el cambio
@@ -364,12 +385,12 @@ let canal;
 export function escucharCambios() {
   if (canal) return;
   canal = db.channel("cambios");
-  for (const table of TABLAS) canal.on("postgres_changes", { event: "*", schema: "public", table }, pedirRecarga);
+  for (const table of TABLAS) canal.on("postgres_changes", { event: "*", schema: "public", table }, () => pedirRecarga("real"));
   canal.subscribe();
 }
 // Si la pestaña estuvo dormida (el celular bloqueado, otra pestaña), al volver se recarga
 // por si se perdió algún aviso, y de paso "hoy" pasa a ser el día correcto.
-document.addEventListener("visibilitychange", () => { if (canal && !document.hidden) pedirRecarga(); });
+document.addEventListener("visibilitychange", () => { if (canal && !document.hidden) pedirRecarga("vuelta"); });
 export function dejarDeEscuchar() {
   if (canal) db.removeChannel(canal);
   canal = null;

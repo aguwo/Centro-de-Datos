@@ -5,7 +5,7 @@ import { db, el, datos, avisar, avisarError, escribir, flotante } from "./base.j
 import { ARCHIVOS_URL, ARCHIVOS_ABIERTOS_URL } from "../config.js";
 import { elegirArchivos, recibeArchivos } from "./adjuntos.js";
 import { mostrarPanel } from "./panel.js";
-import { TROZO, claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, SIN_RESPALDO, extensionDe, tipoDe, fechaCorta } from "./archivos-carpeta-datos.js";
+import { TROZO, claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, SIN_RESPALDO, extensionDe, tipoDe, fechaCorta, detalleHallado } from "./archivos-carpeta-datos.js";
 
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
 const carpetas = new Map(); // id de la carpeta -> { archivos, error, sinServidor, oculta, leida, leyendo }
@@ -235,6 +235,9 @@ export async function buscarArchivos(texto) {
   try { return (await pedir(`/v1/buscar?q=${encodeURIComponent(texto)}`, { espera: 5_000 })).archivos ?? []; }
   catch { sinSenal = Date.now() + 60_000; return []; }
 }
+// Paso 364: lo mismo, ya listo para una fila: con su dibujo, su carpeta y la página (Ctrl K y el @ del chat).
+export const archivosHallados = async (texto) => (await buscarArchivos(texto)).map((a) =>
+  ({ archivo: a, dibujo: cuadro(a), titulo: a.nombre, detalle: detalleHallado(a, datos.nodo.get(a.nodo)?.titulo) }));
 // Lo que se puede ver se abre (en su página); lo demás, su carpeta.
 export const abrirHallado = (a) => (claseDe(a) === "otro" ? mostrarPanel(a.nodo) : ver(a, a.partes?.[0]?.pagina));
 

@@ -4,28 +4,28 @@ Vale igual para personas y para agentes (Claude Code u otros).
 
 ## Un PR por paso
 
-- Cada PR que se une a `main` es un **paso**, con el número siguiente al último de [HISTORIAL.md](HISTORIAL.md), y va en su propia rama: `paso-NNN-tema`, por ejemplo `paso-211-novedades`. Si otro PR se une antes, el tuyo toma el número que sigue.
-- Para que dos chats no tomen el mismo número: si tienes acceso al centro de datos, reserva tu paso y versión en la nota «Versiones de la web: en qué paso vamos» antes de empezar, y actualízala al abrir y al unir el PR.
-- Un PR hace una sola cosa. Si aparece otra, va en otro paso.
-- `main` siempre funciona: lo que se une a la web se publica solo con GitHub Pages. El agente lo publica `publicar-agente.yml` al unir un cambio en `supabase/functions/` o `tests/`.
+- Cada PR que se une a `main` es un **paso** y una versión, y va en su propia rama, `tema-corto` (sin número).
+- **El número no se elige ni se reserva**: lo pone GitHub al unir, en el orden en que se unen. Así dos PR sin relación se unen en cualquier orden, sin tocarlos.
+- Un PR hace una sola cosa. Si aparece otra, va en otro PR.
+- `main` siempre funciona: lo que se une a la web se publica solo con GitHub Pages. El agente lo publica `publicar-agente.yml`.
 
 ## La versión
 
-**Usa el script, no lo hagas a mano:** `node scripts/nuevo-paso.mjs <paso> "<título>" [--sql 0046] [--destacada] [--texto "…"]` pone la versión y la entrada en `version.js`, `servidor.ts`, CHANGELOG, HISTORIAL y novedades (completa las marcas «TODO(paso):» que deja; `npm test` falla mientras queden). Si otro PR se unió antes: `node scripts/nuevo-paso.mjs --renumerar <paso-nuevo>` **antes de renombrar la rama** (el paso viejo sale del nombre de la rama; o usa `--de <paso-viejo>`). Distingue tu entrada de la de otro PR comparando con `origin/main` (haz `git fetch` antes) y no escribe nada si falta o es dudosa. No sirve para un paso que abre etapa (v0.N.0): ese se cambia a mano.
+Cada PR trae **una nota** en `cambios/`, y nada más:
 
-Cada paso es una versión. Vive en `docs/js/version.js`, con la forma `vMAYOR.MENOR.PARCHE`:
+```
+node scripts/armar-version.mjs --nueva "Título corto"    # crea cambios/<tu-rama>.json; completa los «TODO(paso):»
+```
 
-| Sube | Cuándo | Ejemplo |
-| --- | --- | --- |
-| PARCHE | cada paso (todo PR, también los de documentos o del repo) | v0.12.6 → v0.12.7 |
-| MENOR | el primer paso de una etapa nueva (un tema grande); el PARCHE vuelve a 0 | v0.12.7 → v0.13.0 |
-| MAYOR | cuando la web se abra a más gente | v1.0.0 |
+Los campos están en [cambios/LEEME.md](cambios/LEEME.md). Escríbela en simple: `novedad` es lo que cambia para quien usa la web; `"destacada"` sale en una ventana al entrar y **lleva foto** 16:9 en `docs/novedades/<tema>.webp`, con datos de ejemplo (en el servidor: `RECORTE='<selector>' FOTO=<tema>.webp herramientas/capturas-web/mirar.sh pc …`, con la cuenta de prueba).
 
-- La etapa nueva la decide Agustín (o el plan de la web en el centro de datos). Si no, el paso sigue en la etapa de ahora.
-- El agente repite el número en `VERSION` de `supabase/functions/mcp/servidor.ts`. `tests/version.test.mjs` revisa que la web, el agente y el CHANGELOG digan lo mismo.
-- **Trae su novedad** en [docs/novedades.json](docs/novedades.json), arriba de todo: lo que cambia para quien usa la web, en simple y corto (`version`, `fecha`, `titulo`, `texto`, `importancia`; `foto` opcional, un archivo dentro de `docs/`). `"destacada"` sale en una ventana al entrar y **lleva foto**: una imagen 16:9 de lo nuevo en `docs/novedades/vX-Y-Z.webp`, con datos de ejemplo (en el servidor: `RECORTE='<selector>' FOTO=vX-Y-Z.webp herramientas/capturas-web/mirar.sh pc …`, con la cuenta de prueba); `"normal"`, solo en Ajustes → Novedades. Al unir el PR se publica sola. `tests/novedades.test.mjs` revisa que esté.
-- Cuenta el cambio en [CHANGELOG.md](CHANGELOG.md), en palabras simples, con un `### vX.Y.Z · fecha · título` dentro de su etapa (`## v0.N · nombre`), y agrega su fila a [HISTORIAL.md](HISTORIAL.md) con su versión, su PR y su SQL.
-- Al unir el PR se pone la etiqueta `vX.Y.Z` en ese merge de `main` y se crea su Release en GitHub con el texto del CHANGELOG (en el servidor: `gh release create`).
+**No edites** a mano `VERSION` (`docs/js/version.js`, `supabase/functions/mcp/servidor.ts`) ni agregues versiones a `CHANGELOG.md`, `HISTORIAL.md` o `docs/novedades.json`: GitHub lo revisa en el PR y lo rechaza. Corregir el texto de una versión ya publicada sí se puede.
+
+Al unir el PR (desde GitHub o con la tarjeta de Martita), `armar-version.yml` toma la nota, sube el PARCHE (v0.13.6 → v0.13.7), escribe esos cinco archivos, borra la nota en un commit «Versión vX.Y.Z · …» a `main`, publica la web y el agente, y crea la etiqueta y el Release. Tarda uno o dos minutos: en ese rato la web ya tiene el código nuevo con el número anterior. La MENOR sube solo si la nota trae `etapa` (la decide Agustín); la MAYOR, cuando la web se abra a más gente.
+
+Si la versión no aparece: Actions → **Armar versión** → Run workflow (hace solo lo que falte).
+
+Los comentarios del código dicen por qué; no lleven número de paso (todavía no existe).
 
 ## La Wiki
 
@@ -40,11 +40,11 @@ Quien cambie cómo funciona algo actualiza su página de la Wiki en el mismo tra
 
 ## Pruebas y entrega
 
-GitHub corre en cada PR `npm test` completo y la prueba de la base (`pruebas.yml`). Por eso, en la sesión se prueba poco y lo justo:
+GitHub corre en cada PR `npm test` completo, la nota del PR y la prueba de la base (`pruebas.yml`). Por eso, en la sesión se prueba poco y lo justo:
 
 - **Solo las pruebas relacionadas** con lo que se tocó (un archivo: [README.md](README.md#cómo-probar)). La batería completa la corre GitHub en el PR.
 - **GitHub no corre** `npm run test:caja` ni `npm run test:bloques`: si tocas la caja o los bloques programados (`docs/js/caja*`, `bloques*`, `boceto*`, `docs/bloques/`, sus herramientas en `mcp`), córrelas en la sesión.
-- **Pruebas nuevas**, solo para comportamiento nuevo o fallas corregidas, y las mínimas. Si es un archivo nuevo, va en `npm test` (`package.json`) o no corre.
+- **Pruebas nuevas**, solo para comportamiento nuevo o fallas corregidas, y las mínimas. `npm test` corre solo todo `tests/*.test.mjs` y `tests/*.test.ts`.
 - **Pantallas** (capturas, navegador, teléfonos simulados): solo si el cambio se ve, y solo las pantallas afectadas. El teléfono de referencia es un Samsung Galaxy S21 (360 px de ancho); no se prueba iPhone, salvo en un arreglo propio de Safari. La captura va con **datos de ejemplo**: el repo es público.
 - **Cambios delicados** (seguridad, permisos, claves, datos, base de datos): revisión completa como siempre, con `npm test`, `tests/probar_bd.sh` y una revisión independiente antes del PR.
 - **El trabajo termina con GitHub en verde** en el último commit del PR; si falla, se arregla. Recién ahí va en el texto del PR `Pruebas según Claude Code: pasaron (N)`, con el N de `npm test` en GitHub.
@@ -54,4 +54,4 @@ Y siempre: si toca el CSS, usa las variables del sistema de diseño ([DESIGN.md]
 
 ## Cómo escribir
 
-En español y simple: qué cambia para quien usa la web, no cómo está hecho por dentro. Los comentarios del código dicen por qué, y llevan el número del paso que los puso.
+En español y simple: qué cambia para quien usa la web, no cómo está hecho por dentro.

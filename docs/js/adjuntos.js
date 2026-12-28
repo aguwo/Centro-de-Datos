@@ -3,7 +3,7 @@
 import { db, el, datos, avisar, avisarError } from "./base.js";
 import { dibujo } from "./avance.js";
 import { cuando } from "./encargos-datos.js";
-import { SERVIDOR_CALLADO, nombreDeArchivo, pesoDicho, esImagen, mencionEn, paraMencionar, ponerMencion, archivosDelPlan, revisarArchivos } from "./adjuntos-datos.js";
+import { SERVIDOR_CALLADO, nombreDeArchivo, pesoDicho, esImagen, mencionEn, paraMencionar, ponerMencion, ponerArchivo, archivosDelPlan, revisarArchivos } from "./adjuntos-datos.js";
 
 const CUBO = "adjuntos", COLUMNAS = "id, origen, plan, sesion, nombre, tipo, tamano, creado";
 const S = { visto: 0, mirado: 0, filas: null, leyendo: false, vistas: new Map() };
@@ -87,34 +87,64 @@ export function adjuntosDeMensaje(campo, caja, alCambiar = () => {}) {
 
 // ---------- Mencionar con @ ----------
 // La lista sale sobre el campo. Con ella abierta, Enter elige (no envía) y Escape la cierra.
-export function conMenciones(campo) {
-  const lista = el("ul", { className: "mencion", role: "listbox", ariaLabel: "Notas y tareas", hidden: true });
-  let van = [], marcada = 0, donde = null;
-  const cerrar = () => { lista.hidden = true; van = []; };
+// Paso 364: «archivos(texto)» busca los archivos del centro (archivosHallados); lo entrega quien llama, porque
+// archivos-carpeta.js ya importa este módulo. Llegan después que las notas y se agregan al final, sin mover lo marcado.
+export function conMenciones(campo, archivos) {
+  const lista = el("ul", { className: "mencion", role: "listbox", ariaLabel: "Notas, tareas y archivos", hidden: true });
+  let van = [], marcada = 0, donde = null, espera = 0, turno = 0;
+  // Lo pedido antes ya no sirve.
+  const olvidar = () => { clearTimeout(espera); turno++; };
+  const cerrar = () => { olvidar(); lista.hidden = true; van = []; };
   const poner = (n) => {
-    const r = ponerMencion(campo.value, donde, campo.selectionStart, n);
+    const r = (n.archivo ? ponerArchivo : ponerMencion)(campo.value, donde, campo.selectionStart, n.archivo ?? n);
     campo.value = r.texto;
     campo.setSelectionRange(r.cursor, r.cursor);
     cerrar();
     campo.dispatchEvent(new Event("input"));
     campo.focus();
   };
-  const pintar = () => lista.replaceChildren(...van.map((n, i) => {
-    const li = el("li", { role: "option", ariaSelected: String(i === marcada) }, dibujo(n.tipos.clave === "nota" ? "nota" : "tarea"), el("span", { textContent: n.titulo }), el("small", { textContent: n.tipos.nombre ?? n.tipos.clave }));
-    li.onpointerdown = (e) => { e.preventDefault(); poner(n); }; // antes de que el campo pierda el foco
+  const fila = (n, i) => {
+    const li = el("li", { role: "option", ariaSelected: String(i === marcada) }, ...(n.archivo
+      ? [n.dibujo, el("span", { textContent: n.titulo }, el("small", { textContent: n.detalle }))]
+      : [dibujo(n.tipos.clave === "nota" ? "nota" : "tarea"), el("span", { textContent: n.titulo }), el("small", { textContent: n.tipos.nombre ?? n.tipos.clave })]));
+    if (n.archivo) li.className = "archivo";
+    li.onmousedown = (e) => e.preventDefault(); // el campo no pierde el foco, y se elige al soltar: así la lista se desliza
+    li.onclick = () => poner(n);
     return li;
-  }));
+  };
+  const mostrar = () => {
+    lista.hidden = !van.length;
+    if (van.length && lista.previousElementSibling !== campo) campo.after(lista);
+  };
+  const pintar = () => { mostrar(); lista.replaceChildren(...van.map(fila)); };
+  function buscarArchivos(pedido) {
+    const mio = turno;
+    espera = setTimeout(async () => {
+      const hay = await archivos(pedido.busca.trim());
+      // Mientras contestaba se pudo seguir escribiendo, enviar o irse a otro lado.
+      const ahora = mencionEn(campo.value, campo.selectionStart);
+      if (mio !== turno || !hay.length || document.activeElement !== campo || ahora?.busca !== pedido.busca) return;
+      // Solo se agregan: rehacer las que ya estaban se comería un toque a medias.
+      const antes = van.length;
+      if (!antes) lista.replaceChildren();
+      van = [...van, ...hay.slice(0, 4)];
+      lista.append(...van.slice(antes).map((n, i) => fila(n, antes + i)));
+      mostrar();
+    }, 250);
+  }
   campo.addEventListener("input", () => {
+    olvidar();
     donde = mencionEn(campo.value, campo.selectionStart);
     van = donde ? paraMencionar(datos.nodos, donde.busca) : [];
     marcada = 0;
-    lista.hidden = !van.length;
-    if (!van.length) return;
-    if (lista.previousElementSibling !== campo) campo.after(lista);
     pintar();
+    // Con muchas palabras ya es la frase que sigue, no un nombre: así no aparece un archivo justo al dar Enter.
+    const pedido = donde?.busca.trim() ?? "";
+    if (archivos && pedido.length >= 3 && pedido.split(/\s+/).length <= 4) buscarArchivos(donde);
   });
   campo.addEventListener("blur", cerrar);
   campo.addEventListener("keydown", (e) => {
+    if (lista.hidden && e.key === "Escape") olvidar(); // lo que venía en camino ya no se quiere
     if (lista.hidden) return;
     if (e.key === "ArrowDown" || e.key === "ArrowUp") marcada = (marcada + (e.key === "ArrowDown" ? 1 : van.length - 1)) % van.length;
     else if (e.key === "Enter" || e.key === "Tab") { e.preventDefault(); e.stopImmediatePropagation(); return poner(van[marcada]); }
@@ -123,6 +153,7 @@ export function conMenciones(campo) {
     e.preventDefault();
     e.stopImmediatePropagation();
     pintar();
+    lista.children[marcada]?.scrollIntoView({ block: "nearest" });
   });
 }
 

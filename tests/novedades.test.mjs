@@ -1,4 +1,4 @@
-// Paso 216: cada PR trae su novedad en docs/novedades.json y se publica sola al unirlo. Esta prueba la exige.
+// Paso 216: cada versión tiene su novedad en docs/novedades.json. La escribe scripts/armar-version.mjs con la nota del PR.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -6,7 +6,7 @@ import { VERSION, novedadValida, juntarNovedades, compararVersiones } from "../d
 
 const novedades = JSON.parse(readFileSync(new URL("../docs/novedades.json", import.meta.url), "utf8"));
 
-test("cada PR trae la novedad de su versión", () => {
+test("la versión actual tiene su novedad", () => {
   assert.ok(novedades.some((n) => n.version === VERSION),
     `falta la novedad de la v${VERSION} en docs/novedades.json: cuenta en simple qué cambia para quien usa la web`);
 });

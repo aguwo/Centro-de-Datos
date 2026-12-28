@@ -1,5 +1,26 @@
 [
   {
+    "version": "0.13.126",
+    "fecha": "2026-12-28",
+    "titulo": "Unir un PR ya no hace chocar a los demás",
+    "texto": "Cambió la forma de numerar las versiones de la web, para que unir un cambio no trabe los demás. Para quien la usa, todo sigue igual.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.125",
+    "fecha": "2026-12-28",
+    "titulo": "Mediciones de la web",
+    "texto": "En Ajustes → Tu cuenta puedes ver qué tan rápido responde la web y cuánto gasta, con lo que está fuera de meta primero.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.123",
+    "fecha": "2026-12-28",
+    "titulo": "Buscar archivos desde el gestor de planes",
+    "texto": "En el gestor de planes, Ctrl K y la @ del chat ahora encuentran también tus archivos, por su nombre y por lo que dicen, con su carpeta y la página.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.121",
     "fecha": "2026-12-25",
     "titulo": "Decidir y reiniciar desde los planes",
