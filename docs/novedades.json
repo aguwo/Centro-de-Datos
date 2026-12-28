@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.126",
+    "fecha": "2026-12-28",
+    "titulo": "Unir un PR ya no hace chocar a los demás",
+    "texto": "Cambió la forma de numerar las versiones de la web, para que unir un cambio no trabe los demás. Para quien la usa, todo sigue igual.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.125",
     "fecha": "2026-12-28",
     "titulo": "Mediciones de la web",

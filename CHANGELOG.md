@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 364, desde el 8 de diciembre de 2026.
+Pasos 242 a 367, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.126 · 28 de diciembre de 2026 · Unir un PR ya no hace chocar a los demás
+
+- Cada PR deja una nota en `cambios/`, sin número. Al unirlo, GitHub pone el paso, la versión, el CHANGELOG, el HISTORIAL y la novedad, y crea la etiqueta y el Release.
+- La web muestra la versión nueva uno o dos minutos después de unir; puede avisar dos veces que hay una versión nueva.
 
 ### v0.13.125 · 28 de diciembre de 2026 · Mediciones de la web
 
