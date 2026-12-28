@@ -33,7 +33,7 @@ flowchart LR
 
 - **La web** es HTML, CSS y JavaScript sin compilar: lo que está en `docs/` es lo que se publica.
 - **Supabase** guarda todo: tipos, nodos, conexiones y registros. Cada cuenta ve y toca solo lo suyo; eso lo decide la base, no la web.
-- **El agente MCP** es la puerta para las IA. Corre en Supabase. `publicar-agente.yml` publica las funciones al unir a `main` un cambio en `supabase/functions/` o `tests/`, si pasa `npm test`; como cada paso sube la versión del agente, en la práctica es en cada PR. El SQL no se aplica solo: si un cambio lo necesita, aplícalo apenas unas el PR.
+- **El agente MCP** es la puerta para las IA. Corre en Supabase. `publicar-agente.yml` publica las funciones al unir a `main` un cambio en `supabase/functions/` o `tests/`, si pasa `npm test`; como cada paso sube la versión del agente (`armar-version.yml`, al unir), en la práctica es en cada PR. El SQL no se aplica solo: si un cambio lo necesita, aplícalo apenas unas el PR.
 - **El servidor de la casa** no se abre a internet: deja sus datos en Supabase y la web los lee desde ahí.
 
 ## Carpetas
@@ -134,7 +134,7 @@ npm run test:bloques # de punta a punta: una IA crea un bloque por MCP y la web 
 ## Enlaces
 
 - [CHANGELOG.md](CHANGELOG.md): qué cambió en cada versión (también en [Releases](https://github.com/aguwo/Centro-de-Datos/releases)).
-- [CONTRIBUTING.md](CONTRIBUTING.md): cómo se trabaja (un PR por paso, la versión, los SQL).
+- [CONTRIBUTING.md](CONTRIBUTING.md): cómo se trabaja (un PR por paso, su nota en `cambios/`, los SQL).
 - [SECURITY.md](SECURITY.md): cómo avisar una falla de seguridad.
 - [LICENSE](LICENSE): todos los derechos reservados.
 - [HISTORIAL.md](HISTORIAL.md): los 210 pasos con los que se construyó, con su versión, su PR y su SQL.
