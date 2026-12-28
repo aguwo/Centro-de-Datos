@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.123",
+    "fecha": "2026-12-28",
+    "titulo": "Buscar archivos desde el gestor de planes",
+    "texto": "En el gestor de planes, Ctrl K y la @ del chat ahora encuentran también tus archivos, por su nombre y por lo que dicen, con su carpeta y la página.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.121",
     "fecha": "2026-12-25",
     "titulo": "Decidir y reiniciar desde los planes",

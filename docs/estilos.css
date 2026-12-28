@@ -3856,7 +3856,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .archivos-lista tbody tr.elegida { background: var(--arch-elegida); }
 .archivo-fila { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; padding: 0; justify-content: flex-start; text-align: left; border: 0; background: none; box-shadow: none; font: 600 var(--letra-m) var(--arch-sans); color: var(--arch-texto); }
 .archivo-fila > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.archivo-fila .arch-tipo, .buscador .arch-tipo { width: 34px; height: 24px; border-radius: var(--arch-radio-6); font-size: var(--letra-3xs); }
+.archivo-fila .arch-tipo, .buscador .arch-tipo, .gestor-resultados .arch-tipo, .mencion .arch-tipo { width: 34px; height: 24px; border-radius: var(--arch-radio-6); font-size: var(--letra-3xs); }
 .arch-soltar { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 var(--espacio-3); text-align: center; font-size: var(--letra-s); color: var(--arch-suave); border-top: 1px dashed var(--arch-raya); background: var(--arch-pie); }
 /* Las propiedades: en la columna de la derecha si la hay; si no (página, celular), flotando. */
 .ficha-archivo { display: flex; flex-direction: column; gap: var(--espacio-1); padding: var(--espacio-5); background: var(--arch-tarjeta); }
@@ -4821,14 +4821,15 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 .adj-fichas svg { flex: none; width: 15px; height: 15px; }
 .adj-fichas button { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--suave); font-size: var(--letra-l); line-height: 1; }
 .soltando { outline: 2px dashed var(--acento); outline-offset: -6px; }
-.mencion { margin: 0; padding: 4px; list-style: none; flex: none; max-height: 240px; overflow-y: auto; border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--fondo); }
+.mencion { margin: 0; padding: 4px; list-style: none; flex: none; max-height: min(360px, 45vh); overflow-y: auto; border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--fondo); }
 .mencion[hidden] { display: none; }
 .mencion li { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--alto-control); padding: 4px 8px; border-radius: var(--radio-s); font-size: var(--letra-s); cursor: pointer; }
 .mencion li[aria-selected="true"] { background: color-mix(in srgb, var(--acento) 16%, transparent); }
 @media (hover: hover) { .mencion li:hover { background: color-mix(in srgb, var(--acento) 16%, transparent); } }
 .mencion svg { flex: none; width: 15px; height: 15px; }
-.mencion span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mencion span:not(.arch-tipo) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mencion small { color: var(--suave); }
+.mencion li.archivo small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; font-size: var(--letra-xs); } /* paso 364: carpeta y página */
 .chat-escribir .mencion { position: absolute; bottom: calc(100% + 4px); left: 0; right: 0; z-index: 4; }
 .adj-vista { display: flex; flex-direction: column; gap: var(--espacio-3); min-height: 100%; }
 .adj-vista > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }

@@ -22,9 +22,13 @@ export function paraMencionar(nodos, busca, tope = 6) {
     .slice(0, tope);
 }
 // Lo que queda escrito: sin @ (en Claude Code abriría su propio menú) y con el id, para que la sesión lea la correcta.
-export function ponerMencion(texto, m, cursor, nodo) {
-  const dicho = `«${String(nodo.titulo).replace(/[«»@\s]+/g, " ").trim().slice(0, 120)}» (${nodo.tipos.clave} ${nodo.id.slice(0, 8)}) `;
-  return { texto: texto.slice(0, m.desde) + dicho + texto.slice(cursor), cursor: m.desde + dicho.length };
+const entreComillas = (t) => `«${String(t).replace(/[«»@\s]+/g, " ").trim().slice(0, 120)}»`;
+const escrito = (texto, m, cursor, dicho) => ({ texto: texto.slice(0, m.desde) + dicho + texto.slice(cursor), cursor: m.desde + dicho.length });
+export const ponerMencion = (texto, m, cursor, nodo) => escrito(texto, m, cursor, `${entreComillas(nodo.titulo)} (${nodo.tipos.clave} ${nodo.id.slice(0, 8)}) `);
+// Paso 364: un archivo del centro va con el id entero (leer_archivo no acepta el corto) y, si calzó por lo que dice, la página.
+export function ponerArchivo(texto, m, cursor, a) {
+  const pagina = a.paginas > 1 && a.partes?.[0]?.pagina;
+  return escrito(texto, m, cursor, `${entreComillas(a.nombre)} (archivo ${a.id}${pagina ? `, pág. ${pagina}` : ""}) `);
 }
 // Los archivos de un plan: los que subiste a él y los que dejaron sus sesiones, del más nuevo al más viejo.
 export function archivosDelPlan(filas, plan, sesiones) {
