@@ -14,6 +14,13 @@ Pasos 242 a 362, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
+### v0.13.122 · 28 de diciembre de 2026 · Mediciones de la web
+
+- En Ajustes → Tu cuenta, «Ver las mediciones de la web» (solo el dueño del servidor): respuesta al clic, congelones, tiempo en abrir, demora en ver un mensaje de una sesión, toques y cambios de pantalla por pendiente, botones que fallan, errores, redibujos, encargos que salen bien a la primera y consultas y datos por hora.
+- Cada meta dice si se cumple; lo que no, va primero. Compara con la versión anterior y dice «Faltan datos» si hay pocas muestras.
+- «Probar el vidrio» compara unos segundos con y sin desenfoque.
+- Se guardan solo números resumidos por día, versión y aparato, y se suben juntos cada 15 minutos como mucho. Necesita el SQL 0058; sin él, se ve lo de ese equipo.
+
 ### v0.13.121 · 25 de diciembre de 2026 · Decisiones a un toque, reiniciar con un botón y «Marcar como hecho» solo en lo tuyo
 
 - Lo que queda **por decidir** en un plan sale en «Te toca» con «Decidir», que entra al modo plan de ese plan. Cuando un paso espera un reinicio sale **«Reiniciar …»** (Martita pide tu «sí» si hace falta). «Marcar como hecho» aparece solo en lo que tienes que hacer tú; si falta trabajo, el paso dice qué falta y se puede seguir. Falta reiniciar martita.service en el servidor.

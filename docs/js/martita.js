@@ -19,6 +19,7 @@
 //
 // Avisos: una función más en AVISOS. Devuelve una lista de { icono, tono, texto, boton, hacer }.
 // tono: "alerta" (rojo), "aviso" (amarillo) o "acento"; los más urgentes van primero.
+import { botonPedido, botonFallo, respuestas } from "./medir.js"; // paso 363
 import { db, el, $, avisar, sesion, ocupado, datos } from "./base.js";
 import { cargando, faltaPara } from "./carga.js";
 import { icono } from "./dibujos.js";
@@ -148,6 +149,7 @@ function abrirCanal() {
   if (viejo) db.removeChannel(viejo);
   const este = db.channel(`martita-chat-${++vez}`) // nombre nuevo cada vez: supabase-js reutiliza un canal con el mismo nombre
     .on("postgres_changes", { event: "*", schema: "public", table: "martita_mensajes" }, ({ eventType, new: fila, old }) => {
+      if (fila?.datos) respuestas([fila]); // paso 363
       if (eventType === "DELETE") { quitarEncargo(old?.id); if (C.filas.delete(old?.id)) alCambiar(); return; }
       if (fila?.conversacion === CONVERSACION) recibir([fila]);
     })
@@ -224,7 +226,9 @@ async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, extra)
   const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir || extra) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }), ...extra } }) };
   recibir([{ datos: {}, ...fila, estado: "pendiente", error: null, responde_a: null, creado: new Date().toISOString(), local: true }]);
   bajar(true);
+  if (fila.datos) botonPedido(fila.id); // paso 363: un botón que le pide algo (no lo que escribes)
   const { error } = await db.from("martita_mensajes").insert(fila);
+  if (error && fila.datos) botonFallo();
   if (error) recibir([{ id: fila.id, estado: "error", error: `No se envió: ${error.message}`, local: true }]);
 }
 // Paso 308: «Reintentar» en un encargo que no se pudo. Va solo cuál; lo que se manda es lo que ya aprobaste.

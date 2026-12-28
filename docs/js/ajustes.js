@@ -7,7 +7,8 @@
 //   ventanas  qué tan transparente y difuminado es el vidrio, las esquinas y la letra
 //   cuenta    con qué correo entraste, el botón para salir y la versión de la web (paso 162)
 //   tuIA      la dirección del conector MCP para conectar tu IA (Claude, ChatGPT u otra), y cuáles tienes conectadas
-import { db, el, avisar, datos, recargar, ocupado } from "./base.js";
+import { db, el, avisar, datos, recargar, ocupado, sesion as quien } from "./base.js";
+import { abrirMediciones } from "./mediciones.js"; // paso 363
 import { soltarAvisos } from "./avisos-celular.js";
 import { SUPABASE_URL } from "../config.js";
 import { icono } from "./dibujos.js";
@@ -227,7 +228,10 @@ export function cuenta(v) {
   const quitar = el("button", { type: "button", className: "chico", textContent: "Quitar la foto", onclick: () => { ponerFoto("perfil", null); ponerCara(); } });
   const ponerCara = () => { cara.replaceChildren(tuCara()); quitar.hidden = !tuFoto("perfil"); };
   const perfil = tuPerfil();
-  v.append(el("div", { className: "tu-cara" }, cara, el("div", {}, correo, quitar)), subir, perfil.caja,
+  // Paso 363: las mediciones, solo para la cuenta dueña del servidor.
+  const medidas = el("button", { type: "button", className: "chico", textContent: "Ver las mediciones de la web", hidden: !quien.dueno, onclick: abrirMediciones });
+  document.addEventListener("dueno", () => { medidas.hidden = !quien.dueno; });
+  v.append(el("div", { className: "tu-cara" }, cara, el("div", {}, correo, quitar)), subir, perfil.caja, medidas,
     el("button", { type: "button", className: "peligro", textContent: "Salir de la cuenta", onclick: async () => { await soltarAvisos(); await db.auth.signOut({ scope: "local" }); } }),
     el("p", { className: "version" }, "Versión v" + VERSION + " · ", el("a", { href: CAMBIOS, target: "_blank", rel: "noopener", textContent: "Qué cambió" })));
   return async () => {
