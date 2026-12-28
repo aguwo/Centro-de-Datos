@@ -3,11 +3,13 @@
 // (estado-servidor/ordenes.mjs) solo a encargos ya aprobados. Sin el SQL o sin servidor, no aparece nada.
 // Todo el texto de afuera va con textContent.
 import { db, el, avisar, avisarError } from "./base.js";
+import { botonResuelto } from "./medir.js"; // paso 366
 import { dibujo } from "./avance.js";
 import { icono } from "./dibujos.js";
 import { puedeEscribir, ordenNueva, partirOrdenes, queHaceElBoton, tipoDeEnvio, CALMA } from "./escribir-datos.js";
 import { sumarAlBorrador } from "./cambios-datos.js";
 import { adjuntosDeMensaje, conMenciones, hayArchivos, mirarSiHay, borrarAdjunto } from "./adjuntos.js";
+import { archivosHallados } from "./archivos-carpeta.js";
 import { sesionViva, alCambiarSenal } from "./senal.js";
 
 const CADA = 3000;
@@ -55,7 +57,7 @@ function armar(sesion) {
   v.arriba = el("div", { className: "escribir-arriba", role: "status" });
   v.texto = el("textarea", { rows: 1, maxLength: 4000, ariaLabel: "Escríbele a la sesión" });
   v.texto.dataset.k = `escribir:${sesion}`; // el gestor redibuja cada minuto: así recupera el foco
-  conMenciones(v.texto); // antes que el Enter de enviar: con la lista abierta, Enter elige
+  conMenciones(v.texto, archivosHallados); // antes que el Enter de enviar: con la lista abierta, Enter elige
   v.texto.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing && matchMedia("(pointer: fine)").matches) { e.preventDefault(); enviar(v); }
   });
@@ -117,6 +119,7 @@ async function mandar(v, tipo, extra = {}, vaciar = false) {
   if (!orden || v.mandando) return;
   v.mandando = true;
   const { error } = await db.from("conversacion_ordenes").insert(orden);
+  botonResuelto(!error); // paso 366
   v.mandando = false;
   if (error) return avisarError("No se pudo mandar. Intenta de nuevo.");
   if (vaciar) { v.texto.value = ""; v.comentario = false; }

@@ -19,6 +19,7 @@
 //
 // Avisos: una función más en AVISOS. Devuelve una lista de { icono, tono, texto, boton, hacer }.
 // tono: "alerta" (rojo), "aviso" (amarillo) o "acento"; los más urgentes van primero.
+import { botonPedido, botonFallo, respuestas } from "./medir.js"; // paso 366
 import { db, el, $, avisar, sesion, ocupado, datos } from "./base.js";
 import { cargando, faltaPara } from "./carga.js";
 import { icono } from "./dibujos.js";
@@ -38,6 +39,7 @@ import { iniciarGestor, verEnGestor, verPendientes, cuantosPendientes } from "./
 import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan, volverAMirarPrs } from "./plan.js"; // paso 298
 import { anotarUnido } from "./github.js"; // paso 320
 import { archivosDe } from "./archivos-usados.js";
+import { archivosHallados } from "./archivos-carpeta.js";
 import { notasUsadas } from "./notas-usadas.js"; // paso 292
 import { iniciarVoz, dichoEnVivo } from "./voz-panel.js"; // paso 286
 import { tarjetaDe, prsUnidos, ultimoDeLaCharla, venceA, enModoPlan } from "./tarjetas-datos.js"; // paso 290
@@ -148,6 +150,7 @@ function abrirCanal() {
   if (viejo) db.removeChannel(viejo);
   const este = db.channel(`martita-chat-${++vez}`) // nombre nuevo cada vez: supabase-js reutiliza un canal con el mismo nombre
     .on("postgres_changes", { event: "*", schema: "public", table: "martita_mensajes" }, ({ eventType, new: fila, old }) => {
+      if (fila?.datos) respuestas([fila]); // paso 366
       if (eventType === "DELETE") { quitarEncargo(old?.id); if (C.filas.delete(old?.id)) alCambiar(); return; }
       if (fila?.conversacion === CONVERSACION) recibir([fila]);
     })
@@ -224,7 +227,9 @@ async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, extra)
   const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir || extra) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }), ...extra } }) };
   recibir([{ datos: {}, ...fila, estado: "pendiente", error: null, responde_a: null, creado: new Date().toISOString(), local: true }]);
   bajar(true);
+  if (fila.datos) botonPedido(fila.id); // paso 366: un botón que le pide algo (no lo que escribes)
   const { error } = await db.from("martita_mensajes").insert(fila);
+  if (error && fila.datos) botonFallo();
   if (error) recibir([{ id: fila.id, estado: "error", error: `No se envió: ${error.message}`, local: true }]);
 }
 // Paso 308: «Reintentar» en un encargo que no se pudo. Va solo cuál; lo que se manda es lo que ya aprobaste.
@@ -286,7 +291,7 @@ export function iniciarMartita() {
     boton.disabled = !campo.value.trim();
   };
   campo.addEventListener("input", ajustar);
-  conMenciones(campo); // paso 339: antes que el Enter de enviar
+  conMenciones(campo, archivosHallados); // paso 339: antes que el Enter de enviar
   // Soltar un archivo en el chat no puede sacarte de la web.
   for (const t of ["dragover", "drop"]) $("martita").addEventListener(t, (e) => { if (e.dataTransfer?.types?.includes("Files")) e.preventDefault(); });
   // Enter envía y Mayús + Enter salta de línea. En el teléfono (sin mouse) Enter salta de línea y se envía con el botón.

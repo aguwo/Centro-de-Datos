@@ -10,13 +10,25 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 365, desde el 8 de diciembre de 2026.
+Pasos 242 a 367, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
-### v0.13.124 · 28 de diciembre de 2026 · Ordena los archivos de cada carpeta
+### v0.13.126 · 28 de diciembre de 2026 · Unir un PR ya no hace chocar a los demás
 
-- En el bloque «Archivos» de cada carpeta puedes **buscar por nombre**, **filtrar por tipo**, **mover** un archivo a otra carpeta (con «Deshacer»), abrir la **papelera** y recuperar lo borrado, y ver **cuánto espacio** llevas usado.
+- Cada PR deja una nota en `cambios/`, sin número. Al unirlo, GitHub pone el paso, la versión, el CHANGELOG, el HISTORIAL y la novedad, y crea la etiqueta y el Release.
+- La web muestra la versión nueva uno o dos minutos después de unir; puede avisar dos veces que hay una versión nueva.
+
+### v0.13.125 · 28 de diciembre de 2026 · Mediciones de la web
+
+- En Ajustes → Tu cuenta, «Ver las mediciones de la web» (solo el dueño del servidor): respuesta al clic, congelones, tiempo en abrir, demora en ver un mensaje de una sesión, toques y cambios de pantalla por pendiente, botones que fallan, errores, redibujos, encargos que salen bien a la primera y consultas y datos por hora.
+- Cada meta dice si se cumple; lo que no, va primero. Compara con la versión anterior y dice «Faltan datos» si hay pocas muestras.
+- «Probar el vidrio» compara unos segundos con y sin desenfoque.
+- Se guardan solo números resumidos por día, versión y aparato, y se suben juntos cada 15 minutos como mucho. Necesita el SQL 0058; sin él, se ve lo de ese equipo.
+
+### v0.13.123 · 28 de diciembre de 2026 · Buscar archivos desde el gestor de planes
+
+- En el gestor de planes, **Ctrl K** (o «Buscar») también encuentra tus **archivos**, por su nombre y por lo que dicen, con su carpeta y la página. Al escribir **@** en el chat (de Martita o de una sesión) salen junto a las notas y tareas, y queda escrito cuál es y en qué página.
 
 ### v0.13.121 · 25 de diciembre de 2026 · Decisiones a un toque, reiniciar con un botón y «Marcar como hecho» solo en lo tuyo
 
