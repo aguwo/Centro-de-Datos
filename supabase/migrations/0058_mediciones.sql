@@ -11,7 +11,7 @@ create table if not exists public.mediciones (
   equipo   uuid not null,
   metrica  text not null check (metrica in (
     'clic', 'clic_web', 'teclado', 'congelon', 'abrir', 'abrir_gestor', 'mensaje', 'toques', 'pantallas', 'boton', 'error',
-    'uso', 'reposo', 'consulta_uso', 'consulta_reposo', 'propio', 'redibujo', 'redibujo_gestor', 'lectura',
+    'uso', 'reposo', 'escondida', 'consulta_uso', 'consulta_reposo', 'consulta_escondida', 'propio', 'redibujo', 'redibujo_gestor', 'lectura',
     'rec_inicio', 'rec_real', 'rec_vuelta', 'rec_escritura', 'rec_otra', 'vidrio_con', 'vidrio_sin')),
   n        integer not null check (n >= 0),
   suma     double precision not null check (suma >= 0 and suma < 1e15),

@@ -3,7 +3,7 @@
 // Paso 334: una sola disposición (planes y sesiones, plan y chat), sin barra arriba: cada panel lleva lo suyo en su cabecera.
 // Todo el texto de afuera va con textContent.
 import { db, el, $, avisar, datos, sonda } from "./base.js";
-import { pendientesAlDia, pantallaAhora } from "./medir.js"; // paso 363
+import { pendientesAlDia, pantallaAhora, midiendoPendiente } from "./medir.js"; // paso 363
 import { abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
 import { datosDelGestor, abrirPlanDelGestor, unirDesdeGestor, reintentarDesdeGestor, refrescarGestor, editar,
   comenzarDesdeGestor, enviarDesdeGestor, decidirPlanDelGestor, marcar as marcarPaso } from "./plan.js";
@@ -387,10 +387,11 @@ export function pintar() {
   dibujar();
   if (!abierto()) { G.abre = 0; return; }
   if (G.redibujo && !document.hidden) sonda("tiempo", { motivo: "redibujo_gestor", ms: performance.now() - desde });
+  if (!G.abre && !midiendoPendiente()) return; // juntar los datos otra vez solo si hay algo que mirar
   const j = junta();
   if (j.leyendo || !j.va.every(Boolean)) return;
   if (G.abre) { if (!document.hidden) sonda("tiempo", { motivo: "abrir_gestor", ms: performance.now() - G.abre }); G.abre = 0; }
-  pendientesAlDia(() => pendientes(j).map((x) => x.k), pantallaAhora.dice());
+  if (midiendoPendiente()) pendientesAlDia(pendientes(j).map((x) => x.k), pantallaAhora.dice(), j.ocupado);
 }
 function dibujar() {
   const m = $("martita");

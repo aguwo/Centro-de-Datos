@@ -9,7 +9,7 @@ const SIN_TABLA = ["42P01", "PGRST205"];
 
 export const aparato = () => (matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 700 ? "celular" : "pc");
 const M = { yo: null, pendientes: new Map(), sinTabla: false, ultimoEnvio: Date.now(), ultimoToque: Date.now(), tic: Date.now(), reloj: 0,
-  clics: [], eventos: new Map(), pedidos: new Set(), episodio: null, oculta: document.hidden, escondidaAlguna: document.hidden };
+  cola: [], llaves: [], ocupado: false, probando: false, clics: [], eventos: new Map(), pedidos: new Set(), episodio: null, oculta: document.hidden, escondidaAlguna: document.hidden };
 const CON_EVENTOS = !!globalThis.PerformanceObserver?.supportedEntryTypes?.includes("event"); // sin esto, todo clic parecería instantáneo
 const enUso = () => !document.hidden && Date.now() - M.ultimoToque < EN_USO;
 const dia = () => new Date().toLocaleDateString("sv-SE");
@@ -61,6 +61,7 @@ export async function enviar() {
 }
 // Para la vista: lo de la base (todos tus aparatos) y, encima, lo de este que todavía no sube.
 export async function traerMediciones() {
+  cerrarAcciones(true);
   await enviar();
   const g = leer(), locales = Object.entries(g.filas).map(([k, x]) => filaDe(g.equipo, k, x));
   const desde = new Date(Date.now() - 90 * 864e5).toLocaleDateString("sv-SE"), de = [];
@@ -117,11 +118,18 @@ export function mensajesVistos(previos, filas, desde) {
   for (const ms of demoras(previos, filas, desde, Date.now())) medir("mensaje", { valor: ms });
 }
 export const ocultaDesde = () => M.vueltaEn ?? 0;
-export function pendientesAlDia(llaves, pantalla) {
+export const midiendoPendiente = () => !!M.episodio;
+const anotarResuelto = (r) => { medir("toques", { valor: r.toques }); medir("pantallas", { valor: r.pantallas }); };
+function seguirPendiente(pantalla = M.episodio?.pantalla) {
   if (!M.episodio) return;
-  const r = seguir(M.episodio, llaves(), pantalla, Date.now());
+  const r = seguir(M.episodio, M.llaves, pantalla, Date.now(), M.ocupado);
   M.episodio = r.sigue;
-  if (r.resuelto) { medir("toques", { valor: r.resuelto.toques }); medir("pantallas", { valor: r.resuelto.pantallas }); }
+  if (r.resuelto) anotarResuelto(r.resuelto);
+}
+export function pendientesAlDia(llaves, pantalla, ocupado) {
+  if (!M.episodio) return;
+  Object.assign(M, { llaves, ocupado });
+  seguirPendiente(pantalla);
 }
 export const pantallaAhora = { dice: () => "" };
 function alTocar(e) {
@@ -131,7 +139,9 @@ function alTocar(e) {
   const k = b.closest(".pendientes") && b.dataset.k;
   if (k) {
     if (b.textContent === "Descartar") { M.episodio = null; return; }
-    M.episodio = empezar(M.episodio, k.slice(k.indexOf(":") + 1), pantallaAhora.dice(), Date.now());
+    const antes = M.episodio;
+    M.episodio = empezar(antes, k.slice(k.indexOf(":") + 1), pantallaAhora.dice(), Date.now());
+    if (antes && antes !== M.episodio && antes.fuera) anotarResuelto(antes.fuera); // el anterior ya había salido
   }
   if (M.episodio) M.episodio.toques++;
 }
@@ -145,6 +155,7 @@ export async function probarVidrio(fase = 3000) {
   const fondo = document.createElement("div");
   fondo.className = "medir-fondo";
   document.body.append(fondo);
+  M.probando = true;
   const total = { vidrio_con: [], vidrio_sin: [] };
   try {
     for (const k of ["vidrio_con", "vidrio_sin", "vidrio_sin", "vidrio_con"]) {
@@ -166,37 +177,47 @@ export async function probarVidrio(fase = 3000) {
     return true;
   } finally {
     document.removeEventListener("visibilitychange", cortar);
+    M.probando = false;
     fondo.remove();
     document.documentElement.classList.remove("sin-vidrio");
   }
 }
 
 // ---------- Encender y apagar ----------
-function tictac() {
+// Cuánto rato estuvo así: en uso, a la vista sin usar (reposo) o escondida. Van aparte porque escondida casi no consulta.
+function contarTiempo(escondida) {
   const ahora = Date.now(), paso = ahora - M.tic;
   M.tic = ahora;
   // Con la pestaña escondida el navegador espacia los relojes; más de 70 s es que el equipo estaba dormido.
-  if (paso > 0 && paso <= 70_000) medir(enUso() ? "uso" : "reposo", { suma: paso / 1000 });
+  if (paso > 0 && paso <= 70_000) medir(escondida ? "escondida" : enUso() ? "uso" : "reposo", { suma: paso / 1000 });
+}
+function tictac() {
+  const ahora = Date.now();
+  contarTiempo(document.hidden);
   cerrarAcciones();
+  seguirPendiente();
   guardar().then(() => {
     // Solo si usaste la web desde el último envío: sin nadie usándola, medir no consulta nada (va con el próximo envío).
     if (ahora - M.ultimoEnvio >= CADA_ENVIO && M.ultimoToque > M.ultimoEnvio && leer().sucias.length) enviar();
   });
 }
-document.addEventListener("sonda", ({ detail: { que, url, n, ms, motivo } }) => {
-  if (!M.yo) return;
+// Lo de la primera lectura llega antes de saber si la cuenta es la dueña: espera en una cola y se anota (o se bota) al saberlo.
+function alSondear({ que, url, n, ms, motivo }, uso = enUso(), escondida = document.hidden) {
+  if (!M.yo) { if (sesion.dueno !== false && M.cola.length < 500) M.cola.push([{ que, url, n, ms, motivo }, uso, escondida]); return; }
   if (que === "consulta" || que === "bytes") {
-    const k = url.includes("/rest/v1/mediciones") ? "propio" : enUso() ? "consulta_uso" : "consulta_reposo";
+    const k = url.includes("/rest/v1/mediciones") ? "propio" : escondida ? "consulta_escondida" : uso ? "consulta_uso" : "consulta_reposo";
     medir(k, que === "consulta" ? {} : { n: 0, suma: n });
-  } else if (que === "recarga") { if (enUso()) medir(`rec_${motivo}`, {}); }
+  } else if (que === "recarga") { if (uso) medir(`rec_${motivo}`, {}); }
   else if (que === "tiempo") medir(motivo, { valor: ms });
-  else if (que === "error" && enUso()) medir("error", {});
-});
+  else if (que === "error" && uso) medir("error", {});
+}
+document.addEventListener("sonda", (e) => alSondear(e.detail));
 for (const tipo of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) addEventListener(tipo, () => { M.ultimoToque = Date.now(); }, { capture: true, passive: true });
 addEventListener("click", (e) => { if (e.detail) anotarAccion("clic", e); alTocar(e); }, true);
 addEventListener("keydown", (e) => anotarAccion("tecla", e), true);
 document.addEventListener("visibilitychange", () => {
   // Volver a la pestaña es usarla: lo que se relee al volver no es reposo.
+  contarTiempo(!document.hidden); // lo que pasó hasta aquí fue en el estado anterior
   if (!document.hidden) { M.vueltaEn = M.ultimoToque = Date.now(); return; }
   M.escondidaAlguna = true;
   if (!M.yo) return;
@@ -207,15 +228,16 @@ try {
   const soporta = PerformanceObserver.supportedEntryTypes;
   if (soporta.includes("event")) new PerformanceObserver(alMedirEventos).observe({ type: "event", durationThreshold: 16 });
   const largo = ["long-animation-frame", "longtask"].find((t) => soporta.includes(t));
-  if (largo) new PerformanceObserver((l) => { for (const x of l.getEntries()) if (x.duration >= 100 && enUso()) medir("congelon", { suma: x.duration }); }).observe({ type: largo });
+  if (largo) new PerformanceObserver((l) => { for (const x of l.getEntries()) if (x.duration >= 100 && !M.probando && enUso()) medir("congelon", { suma: x.duration }); }).observe({ type: largo });
 } catch { /* un navegador sin estas medidas: se mide lo demás */ }
 
 document.addEventListener("dueno", async () => {
   clearInterval(M.reloj);
-  if (!sesion.dueno) { Object.assign(M, { yo: null, episodio: null, clics: [] }); M.pendientes.clear(); M.pedidos.clear(); M.eventos.clear(); return; }
+  if (!sesion.dueno) { Object.assign(M, { yo: null, episodio: null, clics: [], cola: [] }); M.pendientes.clear(); M.pedidos.clear(); M.eventos.clear(); return; }
   const { data } = await db.auth.getSession();
   M.yo = data.session?.user.id ?? null;
   M.tic = Date.now();
+  for (const x of M.cola.splice(0)) alSondear(...x);
   M.reloj = setInterval(tictac, CADA_GUARDADO);
 });
 // Cuánto demoró la web en abrir: hasta que llegan tus datos la primera vez. No cuenta si la pestaña estuvo escondida.

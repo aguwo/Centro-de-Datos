@@ -14,8 +14,8 @@ export const LIMITES = {
 // La lista cerrada de medidas (la misma del SQL 0058) y, si la medida reparte en tramos, sus límites.
 export const MEDIDAS = {
   clic: "respuesta", clic_web: "respuesta", teclado: "respuesta", congelon: null, abrir: "abrir", abrir_gestor: "abrir",
-  mensaje: "mensaje", toques: "toques", pantallas: "pantallas", boton: null, error: null, uso: null, reposo: null,
-  consulta_uso: null, consulta_reposo: null, propio: null, redibujo: "redibujo", redibujo_gestor: "redibujo", lectura: "redibujo",
+  mensaje: "mensaje", toques: "toques", pantallas: "pantallas", boton: null, error: null, uso: null, reposo: null, escondida: null,
+  consulta_uso: null, consulta_reposo: null, consulta_escondida: null, propio: null, redibujo: "redibujo", redibujo_gestor: "redibujo", lectura: "redibujo",
   rec_inicio: null, rec_real: null, rec_vuelta: null, rec_escritura: null, rec_otra: null, vidrio_con: "cuadro", vidrio_sin: "cuadro",
 };
 export const MINIMO = { muestras: 20, pendientes: 5, horas: 1 }; // con menos, «faltan datos»
@@ -93,11 +93,15 @@ export const TARJETAS = [
     if (!c.suma && c.n < MINIMO.muestras) return null;
     return { valor: c.suma / c.n, texto: `${numero(c.suma, 0)} de ${numero(c.n, 0)}`, cumple: c.suma === 0, muestras: c.n };
   } },
-  { id: "reposo", nombre: "Consultas por hora sin usar la web", meta: "no más que en la primera medición", leer: (v, ref) => {
+  { id: "reposo", nombre: "Consultas por hora con la web a la vista, sin usarla", meta: "no más que en la primera medición", leer: (v, ref) => {
     const x = porHora(v, "consulta_reposo", "reposo", "n", 1, "por hora", 1);
     return x && { ...x, ...(ref !== null && { cumple: x.valor <= ref * 1.05 + 1 }) };
   }, referencia: (v) => porHora(v, "consulta_reposo", "reposo", "n", 1, "", 1)?.valor ?? null },
-  { id: "mb_reposo", nombre: "Datos bajados por hora sin usar la web", leer: (v) => porHora(v, "consulta_reposo", "reposo", "suma", 1e6, "MB por hora", 2) },
+  { id: "escondida", nombre: "Consultas por hora con la web escondida", meta: "no más que en la primera medición", leer: (v, ref) => {
+    const x = porHora(v, "consulta_escondida", "escondida", "n", 1, "por hora", 1);
+    return x && { ...x, ...(ref !== null && { cumple: x.valor <= ref * 1.05 + 1 }) };
+  }, referencia: (v) => porHora(v, "consulta_escondida", "escondida", "n", 1, "", 1)?.valor ?? null },
+  { id: "mb_reposo", nombre: "Datos bajados por hora a la vista, sin usarla", leer: (v) => porHora(v, "consulta_reposo", "reposo", "suma", 1e6, "MB por hora", 2) },
   { id: "consultas_uso", nombre: "Consultas por hora de uso", leer: (v) => porHora(v, "consulta_uso", "uso", "n", 1, "por hora") },
   { id: "mb_uso", nombre: "Datos bajados por hora de uso", leer: (v) => porHora(v, "consulta_uso", "uso", "suma", 1e6, "MB por hora", 2) },
   { id: "congelon", nombre: "Congelones (la pantalla se queda pegada)", leer: (v) => porHora(v, "congelon", "uso", "n", 1, "por hora de uso") },
@@ -169,9 +173,15 @@ export function demoras(previos, filas, desde, ahora) {
 // Un paso que pasa de «Comenzar» a esperar tu «sí» sigue siendo el mismo pendiente: se sigue por plan y paso.
 const asunto = (k) => (k.startsWith("p:") ? k.split(":").slice(0, 3).join(":") : k);
 export const empezar = (e, k, pantalla, ahora) => (e?.k === asunto(k) ? e : { k: asunto(k), toques: 0, pantallas: 0, pantalla, desde: ahora });
-export function seguir(e, llaves, pantalla, ahora) {
+// Al tocar, un pendiente puede salir de la lista y volver (la tarjeta que espera tu «sí»): vale como resuelto solo si
+// sigue fuera un rato y Martita no está contestando. Lo que se anota es lo contado cuando salió.
+export const FUERA = 25_000;
+export function seguir(e, llaves, pantalla, ahora, ocupado = false) {
   if (!e) return { sigue: null };
   if (ahora - e.desde > 10 * 60e3) return { sigue: null }; // se dejó a medias: no cuenta
   if (pantalla !== e.pantalla) { e.pantallas++; e.pantalla = pantalla; }
-  return llaves.some((k) => asunto(k) === e.k) ? { sigue: e } : { sigue: null, resuelto: { toques: e.toques, pantallas: e.pantallas } };
+  if (llaves.some((k) => asunto(k) === e.k)) { e.fuera = null; return { sigue: e }; }
+  e.fuera ??= { toques: e.toques, pantallas: e.pantallas, desde: ahora };
+  if (ocupado || ahora - e.fuera.desde < FUERA) return { sigue: e };
+  return { sigue: null, resuelto: { toques: e.fuera.toques, pantallas: e.fuera.pantallas } };
 }
