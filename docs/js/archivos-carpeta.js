@@ -5,6 +5,8 @@ import { db, el, datos, avisar, avisarError, escribir, flotante } from "./base.j
 import { ARCHIVOS_URL, ARCHIVOS_ABIERTOS_URL } from "../config.js";
 import { elegirArchivos, recibeArchivos } from "./adjuntos.js";
 import { mostrarPanel } from "./panel.js";
+import { verPapelera, elegirCarpeta } from "./archivos-ordenar.js";
+import { tiposDe, filtrarArchivos, moverArchivo, espacioDicho } from "./archivos-carpeta-datos.js";
 import { TROZO, claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, SIN_RESPALDO, extensionDe, tipoDe, fechaCorta } from "./archivos-carpeta-datos.js";
 
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
@@ -12,6 +14,7 @@ const carpetas = new Map(); // id de la carpeta -> { archivos, error, sinServido
 const subidas = [];         // { n, nodo, archivo, id, recibido, error, cortar }
 let cuantasSubidas = 0;
 const bloques = new Set();
+let espacio = null; // lo usado en la cuenta (GET /v1/espacio)
 const pintarTodos = () => { for (const b of bloques) b.pintar(); };
 
 // Por dónde entra esta cuenta. La del dueño del servidor (tiene fila en adjuntos_estado, SQL 0055), por Tailscale: basta que
@@ -22,7 +25,7 @@ const abierta = () => base !== ARCHIVOS_URL;
 async function hayServidor() {
   const yo = (await db.auth.getSession()).data.session?.user.id;
   if (!yo) return false;
-  if (yo !== deQuien) { deQuien = yo; tiene = null; preguntando = null; noAntesDe = 0; sinRespaldo = false; base = ARCHIVOS_URL; carpetas.clear(); }
+  if (yo !== deQuien) { deQuien = yo; tiene = null; preguntando = null; noAntesDe = 0; sinRespaldo = false; base = ARCHIVOS_URL; carpetas.clear(); espacio = null; }
   if (tiene !== null) return tiene;
   if (Date.now() < noAntesDe) return false;
   const esta = preguntando ??= averiguar(yo).finally(() => { if (preguntando === esta) preguntando = null; });
@@ -84,6 +87,9 @@ async function leer(nodo, { pedido = false } = {}) {
       const r = await pedir(`/v1/nodos/${nodo}/archivos`, { espera: permiso === "prompt" ? 120_000 : 12_000 });
       if (turno !== c.turno) return;
       Object.assign(c, { archivos: r.archivos, error: null, sinServidor: null, oculta: false });
+      // Sin esperarlo ni fallar por él: la lista no depende de cuánto hay usado.
+      const yo = deQuien;
+      pedir("/v1/espacio").then((e) => { if (yo === deQuien) { espacio = e; pintarTodos(); } }, () => {});
     }
   } catch (e) {
     if (turno !== c.turno) return;
@@ -310,6 +316,18 @@ function borrar(a, listo) {
     el("div", { className: "acciones" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }), si));
 }
 
+// ---------- Ordenar (paso 365) ----------
+// Lo que cambió en una carpeta que no está a la vista se vuelve a leer al entrar.
+const alCambiar = (...nodos) => { for (const n of new Set(nodos)) if (carpetas.has(n)) releer(n); };
+async function mover(a, destino, { vuelta = false } = {}) {
+  const de = a.nodo;
+  try {
+    const n = await moverArchivo(pedir, a, destino);
+    avisar(`«${a.nombre}» ${vuelta ? "volvió a" : "movido a"} «${datos.nodo.get(destino)?.titulo}»`, vuelta ? undefined : { texto: "Deshacer", hacer: () => mover({ ...a, ...n, nodo: destino }, de, { vuelta: true }) });
+  } catch (e) { avisarError(`No se pudo mover: ${e.message}.`); }
+  alCambiar(de, destino);
+}
+
 // ---------- El bloque ----------
 const llaveDeVista = (nodo) => "archivos-vista:" + nodo;
 export const cuadro = (a) => el("span", { className: "arch-tipo " + tipoDe(a).color, textContent: extensionDe(a.nombre).slice(0, 4).toUpperCase() || "—", ariaHidden: "true" });
@@ -326,12 +344,23 @@ export function bloqueArchivos(zona) {
   const boton = el("button", { type: "button", className: "arch-verde", textContent: "+ Subir archivo", onclick: () => elegirArchivos((a) => agregar(a)) });
   const ficha = el("aside", { className: "ficha-archivo", hidden: true, ariaLabel: "Propiedades del archivo" });
   const nodo = el("section", { className: "bloque-archivos", tabIndex: -1, hidden: true },
-    el("header", {}, el("h4", {}, titulo), el("span", { className: "arch-raya" }), el("span", { className: "arch-pista", textContent: "Arrastra aquí para subir" }), cambiar, boton), respaldo, aviso, colas, lista);
-  let carpeta = null, elegido = null, firma = "";
+    el("header", {}, el("h4", {}, titulo), el("span", { className: "arch-raya" }), el("span", { className: "arch-pista", textContent: "Arrastra aquí para subir" }), cambiar, basura, boton), respaldo, aviso, colas, filtros, lista, usado);
+  let carpeta = null, elegido = null, firma = "", tipo = "";
+  const buscar = el("input", { type: "search", placeholder: "Buscar en esta carpeta…", ariaLabel: "Buscar en esta carpeta por nombre", oninput: () => pintar() });
+  const tipos = el("div", { className: "arch-tipos", role: "group", ariaLabel: "Filtrar por tipo" });
+  const filtros = el("div", { className: "arch-filtros", hidden: true }, buscar, tipos);
+  const usado = el("p", { className: "arch-espacio", hidden: true });
+  const basura = el("button", { type: "button", className: "arch-papelera", textContent: "Papelera", onclick: () => verPapelera(carpeta, { pedir, cuadro, recuperado: (n) => alCambiar(n) }) });
+  const limpiarFiltros = () => { buscar.value = ""; tipo = ""; };
   const agregar = (archivos) => { if (carpeta && !nodo.hidden && archivos.length) subir(carpeta, archivos); };
   recibeArchivos(zona, agregar, () => !nodo.hidden);
   // Las teclas de aquí no son de la carpeta (Supr archivaría el nodo elegido, Ctrl+V pegaría nodos).
-  nodo.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Escape") elegir(null); };
+  nodo.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.key !== "Escape") return;
+    if (e.target === buscar && buscar.value) { e.preventDefault(); buscar.value = ""; return pintar(); }
+    elegir(null);
+  };
   // Pegar, con la carpeta activa (no en un campo, que es para escribir).
   zona.addEventListener("paste", (e) => { const a = [...(e.clipboardData?.files ?? [])]; if (a.length && !nodo.hidden && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); agregar(a); } });
   ficha.onkeydown = nodo.onkeydown;
@@ -398,6 +427,7 @@ export function bloqueArchivos(zona) {
         el("button", { type: "button", textContent: "Descargar", onclick: () => descargar(a) })),
       el("div", { className: "acciones otras" },
         el("button", { type: "button", textContent: "Renombrar", onclick: () => renombrar(a, elegir) }),
+        el("button", { type: "button", textContent: "Mover", onclick: () => elegirCarpeta(a, (destino) => { elegir(null); mover(a, destino); }) }),
         el("button", { type: "button", className: "peligro", textContent: "Borrar", onclick: () => borrar(a, () => elegir(null)) })));
     ubicarFicha();
   }
@@ -414,30 +444,45 @@ export function bloqueArchivos(zona) {
     nodo.hidden = !carpeta || !c || !!c.oculta;
     if (nodo.hidden) return void pintarFicha(null);
     const van = subidas.filter((s) => s.nodo === carpeta);
-    const nueva = JSON.stringify([carpeta, datos.nodo.get(carpeta)?.titulo, c.archivos, c.error, c.sinServidor, !!c.leyendo, elegido, comoLista(), van.map((s) => [s.archivo.name, s.id, s.error])]);
+    const todos = c.archivos ?? [], hay = tiposDe(todos);
+    if (!hay.includes(tipo)) tipo = "";
+    if (todos.length < 2) buscar.value = "";
+    const archivos = filtrarArchivos(todos, buscar.value, tipo);
+    const nueva = JSON.stringify([carpeta, datos.nodo.get(carpeta)?.titulo, c.archivos, c.error, c.sinServidor, !!c.leyendo, elegido, comoLista(), van.map((s) => [s.archivo.name, s.id, s.error]), buscar.value, tipo, espacio]);
     if (nueva === firma) return void (ficha.hidden || ubicarFicha()); // cambió el ancho: la columna pudo aparecer o irse
     firma = nueva;
-    const archivos = c.archivos ?? [], comoTabla = comoLista();
-    titulo.textContent = archivos.length && !c.sinServidor ? `Archivos · ${archivos.length}` : "Archivos";
+    const comoTabla = comoLista(), filtrando = archivos.length < todos.length;
+    titulo.textContent = todos.length && !c.sinServidor ? `Archivos · ${filtrando ? `${archivos.length} de ` : ""}${todos.length}` : "Archivos";
+    filtros.hidden = !!c.sinServidor || todos.length < 2;
+    tipos.replaceChildren(...(hay.length < 2 ? [] : ["", ...hay].map((t) => el("button", { type: "button", textContent: t || "Todos", ariaPressed: String(t === tipo), onclick: () => {
+      tipo = t; pintar();
+      [...tipos.children].find((b) => b.ariaPressed === "true")?.focus(); // se redibujan: el foco no se pierde
+    } }))));
+    basura.hidden = !!c.sinServidor || !c.archivos;
+    usado.hidden = !!c.sinServidor || !c.archivos || !espacio;
+    if (!usado.hidden) usado.textContent = espacioDicho(espacio, todos.reduce((n, a) => n + a.tamano, 0));
     vistas.forEach((b, i) => { b.ariaPressed = String(!!i === comoTabla); });
-    cambiar.hidden = !archivos.length;
+    cambiar.hidden = !todos.length;
     boton.disabled = !!c.sinServidor;
     respaldo.hidden = !sinRespaldo || !!c.sinServidor;
     aviso.replaceChildren(...(c.sinServidor ? [el("p", { textContent: c.sinServidor.texto }), el("button", { type: "button", className: "pildora", textContent: c.leyendo ? "Probando…" : c.sinServidor.boton, disabled: !!c.leyendo, onclick: () => leer(carpeta, { pedido: true }) })]
       : c.error ? [el("p", { textContent: c.error }), el("button", { type: "button", className: "pildora", textContent: "Reintentar", onclick: () => releer(carpeta) })]
       : !c.archivos ? [el("p", { textContent: "Buscando tus archivos…" })]
-      : !archivos.length && !van.length ? [el("p", { textContent: "Arrastra aquí un PDF, un Word, fotos o videos." })] : []));
+      : !todos.length && !van.length ? [el("p", { textContent: "Arrastra aquí un PDF, un Word, fotos o videos." })]
+      : todos.length && !archivos.length ? [el("p", { textContent: "Ningún archivo calza." }), el("button", { type: "button", className: "pildora", textContent: "Ver todos", onclick: () => { limpiarFiltros(); pintar(); } })] : []));
     colas.replaceChildren(...van.map(fila1));
     lista.className = "archivos-lista" + (comoTabla ? " en-tabla" : "");
     lista.replaceChildren(...(c.sinServidor || !archivos.length ? [] : comoTabla ? [tabla(archivos), pie()] : archivos.map(tarjeta)));
-    pintarFicha(c.sinServidor ? null : archivos.find((a) => a.id === elegido));
+    const visto = c.sinServidor ? null : archivos.find((a) => a.id === elegido);
+    if (!visto && c.archivos) elegido = null;
+    pintarFicha(visto);
   }
   const yo = { pintar, nodo, soltar: () => { fuera.abort(); mira.disconnect(); mide.disconnect(); ficha.remove(); } };
   return { nodo, soltarElegido: () => { if (elegido) elegir(null); }, mostrar: async (id) => {
     // Los que ya no están en la página se sueltan.
     for (const b of bloques) if (b !== yo && !b.nodo.isConnected) { b.soltar(); bloques.delete(b); }
     bloques.add(yo);
-    if (id !== carpeta) { carpeta = id; elegido = null; firma = ""; }
+    if (id !== carpeta) { carpeta = id; elegido = null; firma = ""; limpiarFiltros(); }
     if (!id || !(await hayServidor())) { nodo.hidden = true; pintarFicha(null); return; }
     if (id !== carpeta) return;
     const c = carpetas.get(id);

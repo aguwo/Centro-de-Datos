@@ -3889,6 +3889,20 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .hoja-pdf canvas { display: block; width: 100%; height: 100%; }
 .nombre-archivo { display: flex; align-items: center; gap: var(--espacio-2); }
 .nombre-archivo input { flex: 1; min-width: 0; }
+/* Paso 365: buscar, filtrar por tipo, lo usado y la papelera. */
+.arch-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+.arch-filtros[hidden], .arch-espacio[hidden] { display: none; }
+.arch-filtros input { flex: 1 1 180px; min-width: 0; height: var(--alto-control); padding: 0 12px; border: 1px solid var(--arch-borde-fuerte); border-radius: var(--arch-radio-10); background: var(--arch-tarjeta); color: var(--arch-texto); font: var(--letra-m) var(--arch-sans); }
+.arch-tipos { display: flex; flex-wrap: wrap; gap: 6px; }
+.arch-tipos:empty { display: none; }
+.arch-tipos button, .arch-papelera { height: var(--alto-control); padding: 0 12px; border: 1px solid var(--arch-borde-fuerte); border-radius: var(--arch-radio-10); background: var(--arch-tarjeta); color: var(--arch-texto-2); font: var(--letra-m) var(--arch-sans); box-shadow: none; }
+.arch-tipos button[aria-pressed="true"] { border-color: var(--arch-verde); background: var(--arch-elegida); color: var(--arch-verde-hondo); font-weight: 600; }
+.arch-espacio { margin: 0; color: var(--arch-suave); font-size: var(--letra-xs); }
+.papelera-archivos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); max-height: 55dvh; overflow-y: auto; }
+.papelera-archivos li { display: flex; align-items: center; gap: var(--espacio-3); }
+.papelera-archivos li > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-size: var(--letra-s); }
+.papelera-archivos small { color: var(--suave); }
+.papelera-archivos button { flex: none; }
 /* En el celular la lista deja nombre y tamaño; lo demás está en las propiedades. */
 @media (width <= 520px) {
   .bloque-archivos { padding: var(--espacio-3); }

@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 362, desde el 8 de diciembre de 2026.
+Pasos 242 a 365, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.124 · 28 de diciembre de 2026 · Ordena los archivos de cada carpeta
+
+- En el bloque «Archivos» de cada carpeta puedes **buscar por nombre**, **filtrar por tipo**, **mover** un archivo a otra carpeta (con «Deshacer»), abrir la **papelera** y recuperar lo borrado, y ver **cuánto espacio** llevas usado.
 
 ### v0.13.121 · 25 de diciembre de 2026 · Decisiones a un toque, reiniciar con un botón y «Marcar como hecho» solo en lo tuyo
 

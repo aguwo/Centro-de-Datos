@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.124",
+    "fecha": "2026-12-28",
+    "titulo": "Ordena los archivos de cada carpeta",
+    "texto": "En el bloque «Archivos» puedes buscar por nombre, filtrar por tipo, mover a otra carpeta, recuperar de la papelera y ver cuánto espacio llevas usado.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.121",
     "fecha": "2026-12-25",
     "titulo": "Decidir y reiniciar desde los planes",

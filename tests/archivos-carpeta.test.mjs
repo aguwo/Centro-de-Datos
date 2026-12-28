@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, tipoDe, fechaCorta, detalleHallado } from "../docs/js/archivos-carpeta-datos.js";
+import { claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, tipoDe, fechaCorta, detalleHallado, tiposDe, filtrarArchivos, moverArchivo } from "../docs/js/archivos-carpeta-datos.js";
 
 test("cómo se ve cada archivo, su peso y el nombre sin la extensión", () => {
   const de = (nombre, tipo) => claseDe({ nombre, tipo });
@@ -32,4 +32,32 @@ test("en el buscador: dónde está y qué dice, con la página solo si hay más 
   assert.equal(detalleHallado(a, "Física"), "PDF en Física · pág. 4: la entropía");
   assert.equal(detalleHallado({ ...a, paginas: 1 }), "PDF · la entropía");
   assert.equal(detalleHallado({ ...a, partes: [] }, "Física"), "PDF en Física");
+});
+
+test("en la carpeta: se filtra por nombre sin tildes y por tipo", () => {
+  const archivos = [{ nombre: "Guía de Física.pdf", tipo: "application/pdf" }, { nombre: "foto física.jpg", tipo: "image/jpeg" }, { nombre: "acta.docx", tipo: "x/x" }];
+  const nombres = (t, tipo) => filtrarArchivos(archivos, t, tipo).map((a) => a.nombre);
+  assert.deepEqual(tiposDe(archivos), ["Imagen", "PDF", "Word"]);
+  assert.deepEqual(nombres("fisica guia", ""), ["Guía de Física.pdf"]);
+  assert.deepEqual(nombres("física", "Imagen"), ["foto física.jpg"]);
+  assert.equal(nombres("", "").length, 3);
+});
+
+test("mover: papelera y recuperar; si no llega a la otra carpeta, vuelve a la suya o se avisa dónde quedó", async () => {
+  const a = { id: "x", nodo: "origen" };
+  const correr = async (fallan) => {
+    const hecho = [];
+    const pedir = async (ruta, { metodo = "GET", cuerpo } = {}) => {
+      const paso = `${metodo} ${ruta.split("/")[3]}${cuerpo ? " " + cuerpo.nodo : ""}`;
+      hecho.push(paso);
+      if (fallan.includes(paso)) throw new Error("no se pudo");
+      return { id: "x" };
+    };
+    const error = await moverArchivo(pedir, a, "destino").then(() => "", (e) => e.message);
+    return { hecho, error };
+  };
+  assert.deepEqual(await correr([]), { error: "", hecho: ["GET destino", "DELETE origen", "POST x destino"] });
+  assert.deepEqual(await correr(["GET destino"]), { error: "no se pudo", hecho: ["GET destino"] });
+  assert.deepEqual((await correr(["POST x destino"])).hecho.at(-1), "POST x origen");
+  assert.match((await correr(["POST x destino", "POST x origen"])).error, /papelera/);
 });
