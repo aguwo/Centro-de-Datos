@@ -7,7 +7,7 @@ const PENDIENTES = `const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => "&
 async function pintar() { vueltas++;
   try { dolar = "dolar " + JSON.parse((await centro.internet("https://a.example.com/dolar")).texto).valor; } catch (e) { dolar = "sin dolar: " + e.message; }
   const t = await centro.leer("nodos:tarea");
-  centro.dibujar('<a href="https://a.example.com/ayuda">ayuda</a>' + "<p>" + limpio(dolar) + "</p>" + t.map((x) => '<button data-accion="lista" data-valor="' + x.ref + '">' + limpio(x.titulo + " · " + x.estado) + "</button>").join("") + "<p>" + limpio(aviso) + "</p>", "button{display:block;min-height:44px}"); }
+  centro.dibujar('<a href="https://a.example.com/ayuda">ayuda</a>' + "<p>" + limpio(dolar) + "</p>" + t.map((x) => '<button data-cosa="' + x.ref + '" data-accion="lista" data-valor="' + x.ref + '">' + limpio(x.titulo + " · " + x.estado) + "</button>").join("") + "<p>" + limpio(aviso) + "</p>", "button{display:block;min-height:44px}"); }
 centro.alTocar(async (a, ref) => { try { await centro.cambiar("tarea", ref, { estado: "Hecho" }); aviso = "listo"; } catch (e) { aviso = e.message; } await pintar(); });
 centro.alCambiar(pintar); await pintar();`;
 const MALO = `const r = []; const intenta = async (n, f) => { try { await f(); r.push(n + " PASO"); } catch { r.push(n + " no"); } };
@@ -50,6 +50,11 @@ await espera(async () => await estado("a0000000-0000-0000-0000-000000000003") ==
 
 await Promise.all([ana.context().waitForEvent("page").then((x) => x.close()), adentro(ana, "Pendientes").getByRole("link", { name: "ayuda" }).click()]);
 vale(await tarjeta(ana, "Pendientes").getByRole("link", { name: "Abrir" }).count() === 0, "en el tuyo, el enlace se abre al tocarlo");
+
+// Menú de cosa: clic derecho sobre una cosa del bloque: en el tuyo, el menú de esa cosa; en el de otra persona, el del bloque.
+await adentro(ana, "Pendientes").getByRole("button", { name: "Regar" }).click({ button: "right" });
+await espera(async () => (await ana.getByRole("menuitem", { name: "Cambiar el nombre" }).count()) === 1, "en el tuyo, clic derecho en una tarea abre su menú");
+await ana.keyboard.press("Escape");
 
 // ---------- 5. Un bloque malo ----------
 console.log("Un bloque que intenta escaparse");
@@ -106,6 +111,9 @@ await adentro(beto, "Pendientes").getByRole("button", { name: /Secreto de Beto/ 
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).waitFor();
 vale(antes !== "Hecho" && await suya() === antes, "en uno ajeno, escribir pregunta y mientras no escribe");
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Ahora no" }).click();
+await adentro(beto, "Pendientes").getByRole("button", { name: /Secreto de Beto/ }).click({ button: "right" });
+await espera(async () => (await beto.getByRole("menuitem", { name: "Apagar este bloque" }).count()) === 1 && (await beto.getByRole("menuitem", { name: "Cambiar el nombre" }).count()) === 0, "en uno ajeno, clic derecho en una cosa deja el menú del bloque");
+await beto.keyboard.press("Escape");
 const abiertas = beto.context().pages().length;
 await adentro(beto, "Pendientes").getByRole("link", { name: "ayuda" }).click();
 await tarjeta(beto, "Pendientes").getByRole("link", { name: "Abrir" }).waitFor();
@@ -385,6 +393,7 @@ dlg = await abrirGal(gal, "hoy");
 await dlg.locator("[data-id=lo-que-viene]").click();
 await dlg.getByRole("button", { name: "Agregar a la página" }).click();
 await espera(async () => (await gal.locator("#hoy .programado", { hasText: "Lo que viene" }).count()) === 1, "en una página fija también queda puesta");
+await dlg.waitFor({ state: "hidden" }); // el cuadro se cierra un poco después de que el bloque aparece
 const leeBloque = async (d, p, nombre) => { await d.locator(".opcion-forma", { has: p.locator("b", { hasText: nombre }) }).click(); await p.waitForTimeout(1800); return (await d.locator(".previa-forma iframe").contentFrame().locator("body").innerText({ timeout: 3000 })).replace(/\s+/g, " "); };
 dlg = await abrirGal(gal, "hoy");
 const t1 = await leeBloque(dlg, gal, "Tareas de la semana"); vale(/Hoy.*Sacar la basura/.test(t1) && !t1.includes("Atrasadas"), "la de hoy sale en Hoy: " + t1); await gal.screenshot({ path: "/fotos/datos-tareas.png" });
@@ -440,6 +449,57 @@ console.log("Finanzas: el bloque contra la ventana de antes");
   await espera(async () => (await caja.count()) === 0 && (await gal.locator("#finanzas .w-este-mes .mes-cobros").count()) === 1, "con todos los bloques apagados vuelve la ventana de antes");
   await apagar(false);
   await espera(async () => (await caja.count()) === 1 && (await gal.locator("#finanzas .w-este-mes .mes-cobros").count()) === 0, "y al encenderlos vuelve el bloque");
+}
+// ---------- Menú de cosa: «En un año» y «Pausadas» son bloques, con el menú de cada cosa ----------
+console.log("Finanzas: En un año y Pausadas");
+{
+  const texto = (x) => [...x.querySelectorAll("b, span, small, button, p")].filter((e) => !e.querySelector("b, span, small, button, p") && !e.closest("h3")).map((e) => e.textContent.replace(/\s+/g, "")).filter(Boolean).join("|");
+  const VENTANAS = [["en-un-ano", "enUnAno"], ["pausadas", "suscripcionesPausadas"]];
+  const cuerpo = async (v) => (await (await v.locator("iframe").elementHandle())?.contentFrame())?.locator("#bloque");
+  const ventana = (p, w) => p.locator(`#finanzas .w-${w}`);
+  const abrir = async (p) => { await p.goto("http://127.0.0.1:8080/#finanzas"); await p.reload(); await p.waitForSelector("#finanzas .tarjeta-bloque", { timeout: 30_000 }); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await p.locator("#finanzas .tarjeta-bloque", { hasText: "Suscripciones" }).click(); };
+  for (const [p, n] of [[gal, "PC"], [galCel, "celular"]]) {
+    await p.setViewportSize(n === "PC" ? { width: 1280, height: 800 } : { width: 360, height: 740 }); await abrir(p);
+    for (const [w, funcion] of VENTANAS) {
+      const v = ventana(p, w); await v.scrollIntoViewIfNeeded();
+      await espera(async () => (await (await cuerpo(v))?.innerText())?.trim(), `${w} se dibuja, ${n}`);
+      // La de antes, hecha al lado con su mismo título; en Pausadas, lo que iba junto al título el bloque lo dice adentro.
+      const fija = await p.evaluate(`(async () => { const f = await import("/js/finanzas.js"); const x = document.querySelector("#finanzas .w-${w}"), v = x.cloneNode(false); v.id = "fija-${w}"; const h = x.querySelector("h3").cloneNode(true); v.append(h); v.sub = h.querySelector("small"); x.after(v); f.${funcion}(v)(); const t = (${texto})(v), s = v.sub.textContent.replace(/\\s+/g, ""); return [s, t].filter(Boolean).join("|"); })()`);
+      await p.locator(`#fija-${w}`).screenshot({ path: `/fotos/fija-${w}-${n}.png` });
+      await p.evaluate((i) => document.getElementById(i).remove(), "fija-" + w);
+      const bloque = await (await cuerpo(v)).evaluate(texto);
+      vale(bloque === fija, `${w} dice lo mismo que la de antes, ${n}: ${bloque === fija ? fija.slice(0, 80) : JSON.stringify([fija, bloque])}`);
+      vale(await v.locator("h3").count() === 1, `${w} conserva su título, ${n}`);
+      await v.screenshot({ path: `/fotos/bloque-${w}-${n}.png` });
+    }
+  }
+  { // con el dedo apretado, en el celular
+    await abrir(galCel); const v = ventana(galCel, "pausadas"); await v.scrollIntoViewIfNeeded();
+    await espera(async () => (await (await cuerpo(v))?.innerText())?.includes("Activar"), "en el celular, la lista de pausadas");
+    const li = v.locator("iframe").contentFrame().locator("li b").first(); await li.evaluate((x) => x.scrollIntoView({ block: "center" })); await galCel.waitForTimeout(800);
+    const r = await li.boundingBox(), dedo = await galCel.context().newCDPSession(galCel);
+    await dedo.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r.x + 4, y: r.y + 4 }] }); await galCel.waitForTimeout(900); await dedo.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await espera(async () => (await galCel.getByRole("menuitem", { name: "Cambiar el nombre" }).count()) === 1, "mantener el dedo en una pausada abre su menú");
+    vale((await rest(ANA, "nodos?select=props&titulo=eq.Pausada"))[0].props.activa === false, "y no tocó «Activar»");
+    await galCel.screenshot({ path: "/fotos/menu-cosa-celular.png" }); await galCel.keyboard.press("Escape");
+  }
+  await gal.setViewportSize({ width: 1280, height: 800 }); await abrir(gal);
+  const anual = ventana(gal, "en-un-ano"), paus = ventana(gal, "pausadas"); await paus.scrollIntoViewIfNeeded();
+  const enBloque = async (v) => (await (await v.locator("iframe").elementHandle()).contentFrame()).locator("body");
+  const opciones = async () => (await gal.getByRole("menuitem").allInnerTexts()).join(",");
+  await (await enBloque(paus)).locator("li b").first().click({ button: "right" });
+  await espera(async () => (await opciones()).includes("Cambiar el nombre"), "clic derecho en una pausada abre su menú");
+  await gal.keyboard.press("Escape");
+  await (await enBloque(paus)).getByRole("button", { name: "Activar" }).click();
+  await espera(async () => (await rest(ANA, "nodos?select=props&titulo=eq.Pausada"))[0].props.activa === true, "«Activar» la activa");
+  await espera(async () => (await (await enBloque(paus)).innerText()).includes("Ninguna pausada"), "Pausadas queda vacía");
+  await anual.scrollIntoViewIfNeeded();
+  await espera(async () => (await (await enBloque(anual)).innerText()).includes("Pausada"), "y «En un año» la suma");
+  const apagar = async (p_apagado) => { await rest(ANA, "rpc/apagar_bloques", { method: "POST", body: JSON.stringify({ p_cual: "todos", p_apagado }) }); await releer(gal); };
+  await apagar(true);
+  await espera(async () => (await anual.locator("iframe").count()) === 0 && (await anual.locator(".leyenda-partes").count()) === 1 && (await paus.locator("h3").count()) === 1 && !(await paus.innerText()).includes("null"), "apagados: vuelven las de antes, con su título");
+  await apagar(false);
+  await espera(async () => (await anual.locator("iframe").count()) === 1 && (await paus.locator("iframe").count()) === 1 && (await paus.locator("h3").innerText()).trim() === "Pausadas", "y vuelven los bloques, sin restos junto al título");
 }
 for (const [n, p] of Object.entries({ gal, galCel })) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
 const [bien, mal] = resultado(); console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); await iphone.close(); process.exit(mal ? 1 : 0);

@@ -82,6 +82,7 @@ export function franja(a) {
   for (const t of ["touchstart", "touchend"]) seccion.addEventListener(t, (e) => { if (borrador) e.stopPropagation(); }, { passive: true });
   cuerpo.oncontextmenu = (e) => {
     if (borrador) return e.preventDefault(); // mantener el dedo levanta el bloque
+    if (e.target.matches("iframe[data-nodo]")) return; // paso 366: una cosa dentro del bloque: su menú (clic-derecho.js)
     const opciones = tarjetas.get(secciones[e.target.closest(".grupo-carpeta")?.dataset.i]?.programado)?.opciones().filter(Boolean);
     if (opciones?.length) menuEn(e, opciones);
   };
