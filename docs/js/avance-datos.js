@@ -170,6 +170,8 @@ export function requisitos({ prs, sql, ia, terminado, faltan = [] }, ultimo) {
   return [...r, ...otros(faltan, { prs, sql, ia }, r)];
 }
 
+const esRevision = (cosa) => /^(que (confirmes|pruebes|revises)|confirmar|comprobar|probar|probarlo)\b/.test(clave(cosa));
+
 // Lo que te toca en un paso (como mucho una cosa). ahora: para saber si ya se renovó el cupo.
 function toca(n, encargos, reqs, fila, ahora) {
   const ultimo = encargos[0];
@@ -271,6 +273,17 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
   if (sigue?.estado === "falta" && !sigue.encargos.length && !sigue.dicho && hitos.get(sigue.numero)?.tuyo) {
     sigue.estado = "toca";
     sigue.toca = { tipo: "pedir", paso: sigue.numero, que: "Confirma si quedó listo", por: "Este paso lo haces tú: márcalo cuando esté.", pedido: "márcalo terminado: ya quedó listo", boton: "Ya está listo" };
+  }
+  // Lo suyo de un paso al que no le llegó el turno (comprar, decidir…) todavía no le toca: se activa cuando terminen los de
+  // antes. Probar o confirmar algo ya hecho sí, y también unir, reintentar, reiniciar o pedir lo que sigue a un PR.
+  let antes = false;
+  for (const p of lista) {
+    p.porLlegar = antes && p.estado !== "listo";
+    antes ||= p.estado !== "listo";
+    if (!p.porLlegar || !["hacer", "pedir"].includes(p.toca?.tipo) || !p.toca.quedan || p.toca.quedan.some(esRevision)) continue;
+    p.toca = null;
+    p.pendientes = [];
+    if (p.estado === "toca") p.estado = "hacer";
   }
   // Paso 330: a qué paso espera cada uno (van en orden: el anterior sin terminar) y cuáles puede marcar él, sin pasar por Martita:
   // los que confirma él y no tienen nada vivo ni un PR sin unir. Paso 362: y sin trabajo, reinicios ni otro requisito pendiente.
@@ -388,7 +401,7 @@ function faltaDe(p) {
     else if (r.id === "ia") van.push(de(3, "Publicar para tu IA"));
     else if (r.id === "otro") {
       const k = clave(r.nombre), clase = claseDeCosa(r.nombre, p.hitos.length > 0);
-      if (clase === "trabajo") continue;
+      if (clase === "trabajo" || (p.porLlegar && clase === "el" && !esRevision(r.nombre))) continue;
       if (/^que confirmes/.test(k)) van.push(de(4, `Confirmar si quedó listo el paso ${n}`));
       else if (clase === "reinicio") van.push(de(3, /cerebro/.test(k) ? "Reiniciar martita" : mayuscula(r.nombre)));
       else van.push(de(4, mayuscula(r.nombre), `${n} ${r.nombre}`));

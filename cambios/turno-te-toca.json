@@ -1,0 +1,8 @@
+{
+  "titulo": "«Te toca» espera a que le llegue el turno al paso",
+  "cambios": [
+    "Lo tuyo de un paso al que todavía no le llega el turno (comprar, decidir) ya no sale como «Te toca» ni pinta el paso de amarillo; aparece cuando terminan los de antes"
+  ],
+  "novedad": "«Te toca» ya no muestra lo de un paso al que todavía no le llega el turno.",
+  "importancia": "normal"
+}
