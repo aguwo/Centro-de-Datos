@@ -343,15 +343,16 @@ export function bloqueArchivos(zona) {
   const cambiar = el("div", { className: "arch-cambiar", role: "group", ariaLabel: "Cómo ver los archivos" }, ...vistas);
   const boton = el("button", { type: "button", className: "arch-verde", textContent: "+ Subir archivo", onclick: () => elegirArchivos((a) => agregar(a)) });
   const ficha = el("aside", { className: "ficha-archivo", hidden: true, ariaLabel: "Propiedades del archivo" });
-  const nodo = el("section", { className: "bloque-archivos", tabIndex: -1, hidden: true },
-    el("header", {}, el("h4", {}, titulo), el("span", { className: "arch-raya" }), el("span", { className: "arch-pista", textContent: "Arrastra aquí para subir" }), cambiar, basura, boton), respaldo, aviso, colas, filtros, lista, usado);
-  let carpeta = null, elegido = null, firma = "", tipo = "";
+  let tipo = "";
   const buscar = el("input", { type: "search", placeholder: "Buscar en esta carpeta…", ariaLabel: "Buscar en esta carpeta por nombre", oninput: () => pintar() });
   const tipos = el("div", { className: "arch-tipos", role: "group", ariaLabel: "Filtrar por tipo" });
   const filtros = el("div", { className: "arch-filtros", hidden: true }, buscar, tipos);
   const usado = el("p", { className: "arch-espacio", hidden: true });
   const basura = el("button", { type: "button", className: "arch-papelera", textContent: "Papelera", onclick: () => verPapelera(carpeta, { pedir, cuadro, recuperado: (n) => alCambiar(n) }) });
   const limpiarFiltros = () => { buscar.value = ""; tipo = ""; };
+  const nodo = el("section", { className: "bloque-archivos", tabIndex: -1, hidden: true },
+    el("header", {}, el("h4", {}, titulo), el("span", { className: "arch-raya" }), el("span", { className: "arch-pista", textContent: "Arrastra aquí para subir" }), cambiar, basura, boton), respaldo, aviso, colas, filtros, lista, usado);
+  let carpeta = null, elegido = null, firma = "";
   const agregar = (archivos) => { if (carpeta && !nodo.hidden && archivos.length) subir(carpeta, archivos); };
   recibeArchivos(zona, agregar, () => !nodo.hidden);
   // Las teclas de aquí no son de la carpeta (Supr archivaría el nodo elegido, Ctrl+V pegaría nodos).
