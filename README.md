@@ -54,6 +54,7 @@ estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Ser
 ```
 main.js          punto de partida: la sesión y qué se dibuja al llegar los datos
 base.js          conexión a Supabase, atajos, los datos cargados y el tiempo real
+datos-vivos.js   traer y redibujar solo lo que cambió: juntar filas y qué ventana usa qué (una ventana que no está ahí se redibuja siempre)
 carcasa.js       la barra, el dock escondido y el cambio de apartado
 apartados.js     la lista de apartados: agregar uno = sumarlo ahí y poner su <section>
 escritorio.js    el lienzo movible con los apartados que tienen lugar, y su minimapa

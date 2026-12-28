@@ -112,12 +112,12 @@ export function pasoDe(pasos, { texto, numero }) {
 // reintento hereda el paso del que no se pudo.
 export function repartir(planId, pasos, avance, encargos) {
   const porPaso = pasos.map(() => []), sueltos = [];
-  const porId = new Map(encargos.map((e) => [e.id, e]));
+  const porId = new Map(encargos.map((e) => [e.id, e])), nombrados = new Set(avance.flatMap((f) => f.encargos));
   // Los lugares de un encargo (índices de paso; null: sin paso), o null si no es de este plan.
   const lugar = (e, vistos = new Set()) => {
     vistos.add(e.id);
     // 1) la nota lo nombra por su id, quizás en varios pasos
-    const nombrado = avance.filter((f) => f.encargos.includes(e.id));
+    const nombrado = nombrados.has(e.id) ? avance.filter((f) => f.encargos.includes(e.id)) : [];
     if (nombrado.length) {
       const i = [...new Set(nombrado.map((f) => pasoDe(pasos, f)))], con = i.filter((x) => x !== null);
       return con.length ? con : [null];

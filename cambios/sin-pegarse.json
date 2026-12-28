@@ -1,0 +1,10 @@
+{
+  "titulo": "La web deja de sentirse pegada",
+  "cambios": [
+    "Cada cambio trae solo lo que cambió (cerca de 1 KB en vez de releer todas las notas) y redibuja solo las ventanas que lo usan; con la pestaña escondida no lee nada y se pone al día al volver.",
+    "El gestor de planes ya no se congela cada pocos segundos: un aviso de bocetos hacía medir de nuevo todas las páginas, también las que tapaba. Lo que queda detrás del gestor se dibuja al cerrarlo, y cada clic calcula una sola vez cómo va cada plan.",
+    "Se leen todas tus cosas aunque sean más de mil: antes la base entregaba solo las primeras mil y el resto no aparecía."
+  ],
+  "novedad": "La web responde más rápido, sobre todo el gestor de planes: cada cambio trae y redibuja solo lo que cambió, y volver a la pestaña ya no la deja pegada. Además, con más de mil cosas guardadas ya aparecen todas.",
+  "importancia": "normal"
+}
