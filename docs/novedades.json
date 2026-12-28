@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.128",
+    "fecha": "2026-12-28",
+    "titulo": "Finanzas: «En un año» y «Pausadas» ya son bloques",
+    "texto": "En Finanzas, «En un año» y «Pausadas» ya son bloques que puedes copiar y cambiar. Y en tus bloques puedes abrir el menú de una cosa con clic derecho o manteniendo el dedo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.127",
     "fecha": "2026-12-28",
     "titulo": "Ordenar los archivos de cada carpeta",

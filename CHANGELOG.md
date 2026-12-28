@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 368, desde el 8 de diciembre de 2026.
+Pasos 242 a 369, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.128 · 28 de diciembre de 2026 · Finanzas: «En un año» y «Pausadas» ya son bloques
+
+- En Finanzas, «En un año» y «Pausadas» corren como bloques programados; se ven como antes (salvo que las pausadas de un proyecto compartido ya no traen «Activar»: se abren con su menú) y están en la galería.
+- En tus bloques, el clic derecho o mantener el dedo sobre una cosa abre el menú de esa cosa.
 
 ### v0.13.127 · 28 de diciembre de 2026 · Ordenar los archivos de cada carpeta
 
