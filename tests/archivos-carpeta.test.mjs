@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, tipoDe, fechaCorta, detalleHallado } from "../docs/js/archivos-carpeta-datos.js";
+import { claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, tipoDe, fechaCorta, detalleHallado, tiposDe, filtrarArchivos, moverArchivo } from "../docs/js/archivos-carpeta-datos.js";
 
 test("cómo se ve cada archivo, su peso y el nombre sin la extensión", () => {
   const de = (nombre, tipo) => claseDe({ nombre, tipo });
@@ -32,4 +32,39 @@ test("en el buscador: dónde está y qué dice, con la página solo si hay más 
   assert.equal(detalleHallado(a, "Física"), "PDF en Física · pág. 4: la entropía");
   assert.equal(detalleHallado({ ...a, paginas: 1 }), "PDF · la entropía");
   assert.equal(detalleHallado({ ...a, partes: [] }, "Física"), "PDF en Física");
+});
+
+test("en la carpeta: se filtra por nombre sin tildes y por tipo", () => {
+  const archivos = [{ nombre: "Guía de Física.pdf", tipo: "application/pdf" }, { nombre: "foto física.jpg", tipo: "image/jpeg" }, { nombre: "acta.docx", tipo: "x/x" }];
+  const nombres = (t, tipo) => filtrarArchivos(archivos, t, tipo).map((a) => a.nombre);
+  assert.deepEqual(tiposDe(archivos), ["Imagen", "PDF", "Word"]);
+  assert.deepEqual(nombres("fisica guia", ""), ["Guía de Física.pdf"]);
+  assert.deepEqual(nombres("física", "Imagen"), ["foto física.jpg"]);
+  assert.equal(nombres("", "").length, 3);
+});
+
+test("mover: papelera y recuperar; ante una falla mira dónde quedó, aunque la respuesta se haya perdido", async () => {
+  // Un servidor de mentira. fallan: pedidos rechazados. pierden: se hacen, pero la respuesta no llega.
+  const correr = async ({ fallan = [], pierden = [] } = {}) => {
+    let donde = "origen"; // una carpeta o "papelera"
+    const pedir = async (ruta, { metodo = "GET", cuerpo } = {}) => {
+      const paso = `${metodo} ${cuerpo?.nodo ?? ruta.split("/")[3]}`;
+      if (fallan.includes(paso)) throw new Error("no se pudo");
+      if (metodo === "DELETE") donde = "papelera";
+      if (metodo === "POST") { if (donde !== "papelera") throw new Error("no está"); donde = cuerpo.nodo; }
+      if (pierden.includes(paso)) throw new Error("se cortó");
+      return { id: "x", archivos: donde === ruta.split("/")[3] ? [{ id: "x" }] : [] };
+    };
+    const error = await moverArchivo(pedir, { id: "x", nodo: "origen" }, "destino").then(() => "", (e) => e.message);
+    return [donde, error];
+  };
+  assert.deepEqual(await correr(), ["destino", ""]);
+  assert.deepEqual(await correr({ fallan: ["GET destino"] }), ["origen", "no se pudo"]);
+  assert.deepEqual(await correr({ pierden: ["DELETE origen"] }), ["origen", "se cortó"]);
+  assert.deepEqual(await correr({ fallan: ["POST destino"] }), ["origen", "no se pudo"]);
+  assert.deepEqual(await correr({ pierden: ["POST destino"] }), ["destino", ""]);
+  const [donde, error] = await correr({ fallan: ["POST destino", "POST origen"] });
+  assert.equal(donde, "papelera");
+  assert.match(error, /quedó en la papelera/);
+  assert.match((await correr({ fallan: ["POST destino", "POST origen", "GET origen"] }))[1], /se cortó a medias/);
 });
