@@ -1,0 +1,10 @@
+{
+  "titulo": "Unir un PR ya no hace chocar a los demás",
+  "cambios": [
+    "Cada PR deja una nota en `cambios/`, sin número. Al unirlo, GitHub pone el paso, la versión, el CHANGELOG, el HISTORIAL y la novedad, y crea la etiqueta y el Release.",
+    "La web muestra la versión nueva uno o dos minutos después de unir; puede avisar dos veces que hay una versión nueva."
+  ],
+  "novedad": "Cambió la forma de numerar las versiones de la web, para que unir un cambio no trabe los demás. Para quien la usa, todo sigue igual.",
+  "historial": "Cada PR escribía su número en los mismos cinco archivos y, al unir uno, los demás chocaban. Ahora `scripts/armar-version.mjs` los escribe después de unir (`armar-version.yml`), y `npm test` corre `tests/*` sin lista a mano.",
+  "archivos": "`scripts/armar-version.mjs`, `.github/workflows/`, `cambios/`"
+}

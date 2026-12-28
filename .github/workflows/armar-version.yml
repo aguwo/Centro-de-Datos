@@ -1,0 +1,79 @@
+# Al unir un PR: convierte su nota de cambios/ en versión (paso, CHANGELOG, HISTORIAL, novedad) con un commit en main,
+# publica la web y el agente con ese número y crea la etiqueta y el Release.
+# Lo que sube GitHub con su propia llave no dispara otros flujos ni publica Pages: por eso se piden aquí.
+# Se puede volver a correr a mano (Actions → Armar versión → Run workflow): solo hace lo que falte.
+name: Armar versión
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write # el commit de la versión, la etiqueta y el Release
+  pages: write    # pedir que se publique la web
+  actions: write  # lanzar «Publicar agente»
+
+# De a una. Si llegan varios merges, la corrida que queda esperando arma todas las notas.
+concurrency:
+  group: armar-version
+  cancel-in-progress: false
+
+jobs:
+  armar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main # la punta, no el commit que disparó esto
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Armar las notas pendientes y subirlas
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for intento in 1 2 3 4 5; do
+            git fetch -q origin main && git reset -q --hard origin/main
+            node scripts/armar-version.mjs --commit
+            if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then exit 0; fi
+            node --test tests/version.test.mjs tests/novedades.test.mjs
+            if git push -q origin HEAD:main; then exit 0; fi
+            echo "main cambió mientras tanto; se arma de nuevo (intento $intento)"
+          done
+          echo "::error::No se pudo subir la versión a main" && exit 1
+
+      # Las tres cosas que siguen miran la última versión armada, así una segunda corrida completa lo que falló.
+      - name: Publicar el agente
+        run: |
+          if git log -1 --format=%s | grep -q '^Versión v'; then
+            gh workflow run publicar-agente.yml --ref main
+          fi
+
+      - name: Etiqueta y Release
+        run: |
+          git log -30 --first-parent --reverse --format='%H %s' | grep -E '^[0-9a-f]{40} Versión v[0-9.]+ ' | while read -r sha _ version resto; do
+            gh release view "$version" >/dev/null 2>&1 && continue
+            rm -rf /tmp/notas && mkdir -p /tmp/notas && git show "$sha:CHANGELOG.md" > /tmp/notas/CHANGELOG.md
+            RAIZ=/tmp/notas node scripts/armar-version.mjs --notas "${version#v}" > /tmp/notas.md
+            titulo="$(git log -1 --format=%s "$sha" | sed -E 's/^[^:]*: //')"
+            gh release create "$version" --target "$sha" --title "$version · $titulo" --notes-file /tmp/notas.md
+          done
+
+      - name: Publicar la web
+        run: |
+          git log -1 --format=%s | grep -q '^Versión v' || exit 0
+          sha="$(git rev-parse HEAD)"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null
+          for i in $(seq 1 36); do
+            sleep 5
+            estado="$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + " " + .status')"
+            [ "$estado" = "$sha built" ] && exit 0
+            git fetch -q origin main && [ "$(git rev-parse origin/main)" != "$sha" ] && exit 0 # otro merge: su publicación trae esto
+          done
+          echo "::error::La web no quedó publicada con la versión nueva (último estado: $estado)" && exit 1

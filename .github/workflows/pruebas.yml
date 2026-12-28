@@ -16,10 +16,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2 # el merge del PR y su base, para ver qué cambia
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - run: npm test
+      # Cada PR trae su nota en cambios/ y no toca la versión (así dos PR no chocan).
+      - if: github.event_name == 'pull_request'
+        run: node scripts/armar-version.mjs --revisar-pr HEAD^1
 
   base:
     runs-on: ubuntu-latest
