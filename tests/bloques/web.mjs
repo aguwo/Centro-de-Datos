@@ -51,7 +51,7 @@ await espera(async () => await estado("a0000000-0000-0000-0000-000000000003") ==
 await Promise.all([ana.context().waitForEvent("page").then((x) => x.close()), adentro(ana, "Pendientes").getByRole("link", { name: "ayuda" }).click()]);
 vale(await tarjeta(ana, "Pendientes").getByRole("link", { name: "Abrir" }).count() === 0, "en el tuyo, el enlace se abre al tocarlo");
 
-// Menú de cosa: clic derecho sobre una cosa del bloque: en el tuyo, el menú de esa cosa; en el de otra persona, el del bloque.
+// Clic derecho sobre una cosa del bloque: en el tuyo, el menú de esa cosa; en el de otra persona, el del bloque.
 await adentro(ana, "Pendientes").getByRole("button", { name: "Regar" }).click({ button: "right" });
 await espera(async () => (await ana.getByRole("menuitem", { name: "Cambiar el nombre" }).count()) === 1, "en el tuyo, clic derecho en una tarea abre su menú");
 await ana.keyboard.press("Escape");
@@ -450,7 +450,7 @@ console.log("Finanzas: el bloque contra la ventana de antes");
   await apagar(false);
   await espera(async () => (await caja.count()) === 1 && (await gal.locator("#finanzas .w-este-mes .mes-cobros").count()) === 0, "y al encenderlos vuelve el bloque");
 }
-// ---------- Menú de cosa: «En un año» y «Pausadas» son bloques, con el menú de cada cosa ----------
+// ---------- «En un año» y «Pausadas» son bloques, con el menú de cada cosa ----------
 console.log("Finanzas: En un año y Pausadas");
 {
   const texto = (x) => [...x.querySelectorAll("b, span, small, button, p")].filter((e) => !e.querySelector("b, span, small, button, p") && !e.closest("h3")).map((e) => e.textContent.replace(/\s+/g, "")).filter(Boolean).join("|");

@@ -192,7 +192,7 @@ export function paginaCarpeta(v, ctx) {
   };
   v.oncontextmenu = (e) => {
     if (e.target.closest("input, textarea, select")) return;
-    if (e.target.matches("iframe[data-nodo]")) return; // paso 366: una cosa dentro de un bloque programado: su menú (clic-derecho.js)
+    if (e.target.matches("iframe[data-nodo]")) return; // una cosa dentro de un bloque programado: su menú (clic-derecho.js)
     if (editando() && cuerpo.contains(e.target)) return e.preventDefault(); // mantener el dedo levanta el bloque
     const n = nodoDe(e)?.n, i = e.target.closest(".grupo-carpeta[data-i]")?.dataset.i;
     if (!n) return i !== undefined && cuerpo.contains(e.target) ? menuEn(e, delBloque(Number(i))) : undefined;

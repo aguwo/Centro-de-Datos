@@ -107,7 +107,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     else if (m.t === "enlace") { if (navigator.userActivation?.isActive !== false) alEnlace(m.url); }
     else if (m.t === "menu") { // paso 329: el clic derecho no sale solo del iframe; se repite sobre él y sigue como en cualquier parte
       const r = f.getBoundingClientRect(), id = m.cosa && cosaDe?.(m.cosa);
-      // Menú de cosa: sobre una cosa suya sale el menú de esa cosa. El iframe la lleva solo mientras dura el evento.
+      // Sobre una cosa suya sale el menú de esa cosa. El iframe la lleva solo mientras dura el evento.
       if (id) f.dataset.nodo = id;
       f.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + m.x * r.width, clientY: r.top + m.y * r.height, button: 2 }));
       delete f.dataset.nodo;
