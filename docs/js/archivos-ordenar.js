@@ -3,12 +3,13 @@
 import { el, datos, cajasDe, sinTildes, avisarError, flotante } from "./base.js";
 import { insignia } from "./dibujos.js";
 import { iconoDe } from "./formas.js";
+import { cargando } from "./carga.js";
 import { esCarpeta, colorDeCarpeta } from "./piezas.js";
 import { tamanoDicho, fechaCorta } from "./archivos-carpeta-datos.js";
 
 // La papelera es de toda la cuenta: primero lo de esta carpeta. A la que ya no está, se recupera aquí.
 export async function verPapelera(nodo, { pedir, cuadro, recuperado }) {
-  const lista = el("ul", { className: "papelera-archivos" }), estado = el("p", { role: "status", textContent: "Abriendo…" });
+  const lista = el("ul", { className: "papelera-archivos" }), estado = el("div", { role: "status" }, cargando());
   flotante("Papelera de archivos", estado, lista);
   const titulo = (id) => datos.nodo.get(id)?.titulo;
   const fila = (a) => {
