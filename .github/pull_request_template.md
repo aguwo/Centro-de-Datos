@@ -2,18 +2,11 @@
 
 <!-- En palabras simples: qué nota quien usa la web. -->
 
-## Versión
+## Nota
 
-<!-- Cada paso es una versión: el PARCHE sube en todo PR; la MENOR, solo al empezar una etapa. -->
+<!-- Una por PR, sin número ni versión: se ponen solos al unir. Ver cambios/LEEME.md. No edites a mano VERSION, CHANGELOG, HISTORIAL ni novedades. -->
 
-- [ ] (`node scripts/nuevo-paso.mjs` hace esto y lo de abajo) Subí el número en `docs/js/version.js` y en `VERSION` de `supabase/functions/mcp/servidor.ts`
-- [ ] Agregué la versión a `CHANGELOG.md` y la fila del paso a `HISTORIAL.md`
-
-## Novedad
-
-<!-- La que ve quien usa la web en «Qué hay de nuevo». Va en docs/novedades.json y se publica sola al unir. -->
-
-- [ ] Agregué la novedad de esta versión a `docs/novedades.json` (destacada o normal)
+- [ ] Trae `cambios/<tema>.json` (`node scripts/armar-version.mjs --nueva "título"`)
 
 ## Base de datos
 

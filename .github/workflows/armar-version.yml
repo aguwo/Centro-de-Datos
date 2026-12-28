@@ -35,12 +35,15 @@ jobs:
           node-version: 22
 
       - name: Armar las notas pendientes y subirlas
+        id: armar
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for intento in 1 2 3 4 5; do
             git fetch -q origin main && git reset -q --hard origin/main
-            node scripts/armar-version.mjs --commit
+            malas=""
+            node scripts/armar-version.mjs --commit || malas=1
+            echo "malas=$malas" >> "$GITHUB_OUTPUT"
             if [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ]; then exit 0; fi
             node --test tests/version.test.mjs tests/novedades.test.mjs
             if git push -q origin HEAD:main; then exit 0; fi
@@ -48,14 +51,30 @@ jobs:
           done
           echo "::error::No se pudo subir la versión a main" && exit 1
 
-      # Las tres cosas que siguen miran la última versión armada, así una segunda corrida completa lo que falló.
+      # Cada cosa de aquí en adelante corre aunque falle otra, y solo hace lo que falte: se puede volver a correr.
+      - name: Publicar la web
+        if: ${{ !cancelled() && steps.armar.outcome == 'success' }}
+        run: |
+          git log -1 --format=%s | grep -q '^Versión v' || exit 0
+          sha="$(git rev-parse HEAD)"
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null
+          for i in $(seq 1 90); do
+            sleep 5
+            estado="$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + " " + .status')" || continue
+            [ "$estado" = "$sha built" ] && exit 0
+            git fetch -q origin main && [ "$(git rev-parse origin/main)" != "$sha" ] && exit 0 # otro merge: su publicación trae esto
+          done
+          echo "::error::La web no quedó publicada con la versión nueva (último estado: $estado)" && exit 1
+
       - name: Publicar el agente
+        if: ${{ !cancelled() && steps.armar.outcome == 'success' }}
         run: |
           if git log -1 --format=%s | grep -q '^Versión v'; then
             gh workflow run publicar-agente.yml --ref main
           fi
 
       - name: Etiqueta y Release
+        if: ${{ !cancelled() && steps.armar.outcome == 'success' }}
         run: |
           git log -30 --first-parent --reverse --format='%H %s' | grep -E '^[0-9a-f]{40} Versión v[0-9.]+ ' | while read -r sha _ version resto; do
             gh release view "$version" >/dev/null 2>&1 && continue
@@ -65,15 +84,15 @@ jobs:
             gh release create "$version" --target "$sha" --title "$version · $titulo" --notes-file /tmp/notas.md
           done
 
-      - name: Publicar la web
+      - name: Avisar si algo quedó sin versión
+        if: ${{ !cancelled() }}
+        env:
+          MALAS: ${{ steps.armar.outputs.malas }}
         run: |
-          git log -1 --format=%s | grep -q '^Versión v' || exit 0
-          sha="$(git rev-parse HEAD)"
-          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null
-          for i in $(seq 1 36); do
-            sleep 5
-            estado="$(gh api "repos/$GITHUB_REPOSITORY/pages/builds/latest" --jq '.commit + " " + .status')"
-            [ "$estado" = "$sha built" ] && exit 0
-            git fetch -q origin main && [ "$(git rev-parse origin/main)" != "$sha" ] && exit 0 # otro merge: su publicación trae esto
-          done
-          echo "::error::La web no quedó publicada con la versión nueva (último estado: $estado)" && exit 1
+          if [ -n "$MALAS" ]; then echo "::error::Hay notas de cambios/ sin armar (mira el paso «Armar»)"; exit 1; fi
+          [ "$GITHUB_EVENT_NAME" = push ] || exit 0
+          git log -1 --format=%s "$GITHUB_SHA" | grep -q '^Merge pull request' || exit 0
+          if [ -z "$(git diff --name-only --diff-filter=A "$GITHUB_SHA^1" "$GITHUB_SHA" -- 'cambios/*.json')" ] \
+            && git diff --quiet "$GITHUB_SHA^1" "$GITHUB_SHA" -- docs/js/version.js; then
+            echo "::error::Se unió un PR sin nota en cambios/: su cambio quedó sin versión" && exit 1
+          fi

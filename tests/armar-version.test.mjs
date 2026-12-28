@@ -114,6 +114,21 @@ test("la revisión del PR exige la nota y no deja escribir la versión a mano", 
   assert.match(revisar().stderr, /no cambies VERSION/);
 });
 
+test("una nota mala no frena a las demás, y un PR no puede traer dos notas", { skip: sinGit }, () => {
+  const x = repo();
+  rama(x, "uno"); rama(x, "dos");
+  x.hacer("checkout", "-q", "uno"); x.poner("cambios/uno.json", "{"); x.hacer("commit", "-qam", "rota"); x.hacer("checkout", "-q", "main");
+  assert.ok(unir(x, "uno", 1).ok && unir(x, "dos", 2).ok);
+  const s = x.script("--commit");
+  assert.equal(s.status, 1);
+  assert.match(s.stderr, /cambios\/uno\.json/);
+  assert.equal(JSON.parse(x.leer("docs/novedades.json"))[0].titulo, "Cambio dos");
+  x.hacer("checkout", "-q", "-b", "tres");
+  x.poner("cambios/a.json", nota("a")); x.poner("cambios/b.json", nota("b"));
+  x.hacer("add", "-A"); x.hacer("commit", "-q", "-m", "dos notas");
+  assert.match(x.script("--revisar-pr", "main").stderr, /una sola nota/);
+});
+
 // El cerco en este repo: una nota mal escrita se ataja antes de unir.
 test("las notas pendientes de cambios/ están en orden", () => {
   for (const f of pendientes()) leerNota(f);

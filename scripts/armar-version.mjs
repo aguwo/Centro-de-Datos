@@ -132,9 +132,11 @@ function porOrdenDeUnion() {
 }
 
 export function armar({ commit = false } = {}) {
-  const hechas = [];
+  const hechas = [], malas = [];
   for (const u of porOrdenDeUnion()) {
-    const nota = leerNota(u.archivo);
+    let nota;
+    // Una nota mala no frena a las demás: se deja donde está y se avisa al final.
+    try { nota = leerNota(u.archivo); } catch (e) { if (!(e instanceof Falla)) throw e; malas.push(e.message); continue; }
     const actual = leer(VERSIONES[0]).match(PATRON)?.[2] ?? fail(`no encuentro la versión en ${VERSIONES[0]}`);
     const p = { ...nota, ...siguiente(leer("HISTORIAL.md"), actual, nota.etapa), ...fechas(u.cuando), pr: prDe(u.sha, u.asunto) };
     // Todo en memoria primero: si algo falla, no queda una versión a medias.
@@ -156,7 +158,7 @@ export function armar({ commit = false } = {}) {
     }
     hechas.push({ version: p.version, paso: p.paso, pr: p.pr, titulo: p.titulo });
   }
-  return hechas;
+  return Object.assign(hechas, { malas });
 }
 
 export function notasDe(version) {
@@ -173,6 +175,7 @@ export function revisarPr(base) {
   const nuevas = git("diff", "--name-only", "--no-renames", "--diff-filter=A", base, "HEAD", "--", NOTAS).split("\n").filter((f) => f.endsWith(".json"));
   const antes = (f) => git("show", `${base}:${f}`);
   const problemas = [];
+  if (nuevas.length > 1) problemas.push(`un PR lleva una sola nota y este agrega ${nuevas.length}: ${nuevas.join(", ")}`);
   if (!nuevas.length) problemas.push("falta la nota de este PR: node scripts/armar-version.mjs --nueva \"<título>\"");
   for (const f of nuevas) { try { leerNota(f); } catch (e) { problemas.push(e.message); } }
   for (const f of VERSIONES) if (antes(f).match(PATRON)?.[2] !== leer(f).match(PATRON)?.[2]) problemas.push(`${f}: no cambies VERSION, se pone sola al unir`);
@@ -211,6 +214,7 @@ function main(argv) {
   else if (argv.every((a) => a === "--commit")) {
     const hechas = armar({ commit: argv.includes("--commit") });
     console.log(hechas.length ? hechas.map((h) => `v${h.version} (paso ${h.paso}${h.pr ? `, PR #${h.pr}` : ""}): ${h.titulo}`).join("\n") : "No hay notas pendientes.");
+    if (hechas.malas.length) fail("notas sin armar:\n  - " + hechas.malas.join("\n  - "));
   } else fail("opción desconocida: " + argv.join(" "));
 }
 
