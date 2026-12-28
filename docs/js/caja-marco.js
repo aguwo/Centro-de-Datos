@@ -613,7 +613,7 @@ export function marco(T) {
   });
   // Paso 329: el clic derecho abre el menú de la web, que está afuera. Con texto pintado queda el del navegador, para copiar.
   // Con el dedo apretado, lo mismo que menu.js: si el navegador no manda su clic derecho, se manda aquí, y sale una sola vez.
-  const parte = (x) => Math.min(1, Math.max(0, x)), menu = (e) => puerto?.postMessage({ t: "menu", x: parte(e.clientX / innerWidth), y: parte(e.clientY / innerHeight) });
+  const parte = (x) => Math.min(1, Math.max(0, x)), menu = (e) => puerto?.postMessage({ t: "menu", x: parte(e.clientX / innerWidth), y: parte(e.clientY / innerHeight), cosa: e.target.closest?.("[data-cosa]")?.dataset.cosa });
   let dedo = null, tragar = 0;
   const soltar = () => { clearTimeout(dedo?.reloj); dedo = null; };
   document.addEventListener("pointerdown", (e) => {

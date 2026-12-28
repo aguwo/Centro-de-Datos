@@ -114,8 +114,8 @@ export const WIDGETS = {
   "este-mes":      { nombre: "Suscripciones este mes", crear: programado("suscripciones-del-mes", esteMes) }, // paso 360
   "suscripciones": { titulo: "Activas", crece: true, crear: suscripciones },
   "detectadas":    { titulo: "¿Son suscripciones?", crear: suscripcionesDetectadas },
-  "en-un-ano":     { titulo: "En un año", crear: enUnAno },
-  "pausadas":      { titulo: "Pausadas", crear: suscripcionesPausadas },
+  "en-un-ano":     { titulo: "En un año", crear: programado("suscripciones-en-un-ano", enUnAno) },
+  "pausadas":      { titulo: "Pausadas", crear: programado("suscripciones-pausadas", suscripcionesPausadas) },
   "finanzas-semana": { titulo: "Gastos", crear: finanzasSemana },
   "en-que-gastas": { titulo: "¿En qué gastas?", crear: enQueGastas },
   "plantas":       { titulo: "Plantas con sed", crear: plantasConSed },

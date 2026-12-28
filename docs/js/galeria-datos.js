@@ -7,6 +7,8 @@ export const GALERIA = [
   { id: "tareas-de-la-semana", nombre: "Tareas de la semana", para_que: "Lo atrasado y lo que viene, para marcarlo ahí mismo", dibujo: "lista", permisos: ["leer:nodos:tarea", "cambiar:nodos:tarea"] },
   { id: "rachas-de-habitos", nombre: "Rachas de hábitos", para_que: "Días seguidos de cada hábito, y marcar el de hoy", dibujo: "marcas", permisos: ["leer:nodos:habito", "leer:registros:habito", "anotar:registros:habito"] },
   { id: "suscripciones-del-mes", nombre: "Suscripciones este mes", para_que: "Lo que se va al mes, los días de cobro y cuál viene", dibujo: "calendario", permisos: ["leer:nodos:suscripcion", "leer:registros:gasto"] },
+  { id: "suscripciones-en-un-ano", nombre: "Suscripciones en un año", para_que: "Lo que se va en un año y qué parte es de cada una", dibujo: "grafico", permisos: ["leer:nodos:suscripcion"] },
+  { id: "suscripciones-pausadas", nombre: "Suscripciones pausadas", para_que: "Las que no cobran ahora, para activarlas ahí mismo", dibujo: "lista", permisos: ["leer:nodos:suscripcion", "cambiar:nodos:suscripcion"] },
   { id: "lo-que-viene", nombre: "Lo que viene", para_que: "Cuántos días faltan para tus eventos y tareas", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea"] },
 ];
 export const manifiestoDe = (b) => ({ permisos: b.permisos, sitios: [] });

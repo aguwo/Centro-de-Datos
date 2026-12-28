@@ -180,7 +180,7 @@ export function habitosProgramado(v) {
 }
 
 // Paso 360: una ventana fija de un apartado que ahora es un bloque programado. Corre el mismo código que se ofrece en la
-// galería, solo leyendo lo que declara y lo mismo que la ventana de antes (tus listas). Si apagaste todos los bloques,
+// galería, con lo que declara (leer y, también escribir) sobre lo mismo que la ventana de antes (tus listas). Si apagaste todos los bloques,
 // vuelve la de antes (deAntes). Devuelve { dibujar, cerrar }.
 export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes }) {
   // Las mismas cosas que veía la ventana fija, siempre las de ahora (datos las reemplaza en cada carga).
@@ -189,17 +189,20 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes }) {
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
-    return { nombre, codigo: await r.text(), ...serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => false, internet: () => null }) };
+    return { nombre, codigo: await r.text(), ...serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: pedirRecarga }) };
   } });
   let antes = null, vieja = "";
+  // El título de la ventana queda; lo que la de antes escribe a su lado se borra al volver al bloque.
+  const cabeza = v.querySelector(":scope > h3");
+  const poner = (...x) => { if (v.sub) v.sub.textContent = ""; v.replaceChildren(...(cabeza ? [cabeza] : []), ...x); };
   const dibujar = () => {
     // También si no se pudo revisar el apagado: la de antes es de la web y no queda la ventana en blanco.
     if (!bloques.falta && (bloques.apagados?.has("todos") || (!bloques.apagados && bloques.fallo))) {
-      if (!antes) v.replaceChildren();
+      if (!antes) poner();
       (antes ??= deAntes(v))();
       return m.revisar();
     }
-    if (dibujo.parentElement !== v) { antes = null; v.replaceChildren(dibujo); }
+    if (dibujo.parentElement !== v) { antes = null; poner(dibujo); }
     const firma = new Date().toDateString() + firmaDe(permisos); // con el día: pasada la medianoche «hoy» es otro
     if (firma !== vieja) { if (vieja) m.cambio(); vieja = firma; }
     m.revisar();
@@ -252,7 +255,9 @@ export function tarjetaProgramada(id, lugar) {
       const p = mio(), v = version = await versionDe(id, p.version);
       const manifiesto = { ...v.manifiesto, sitios: conInternet() ? v.manifiesto.sitios : [] };
       m.revisar(); // ya se sabe de qué sitios baja
-      return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: pedirRecarga }) };
+      const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: pedirRecarga });
+      // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
+      return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined };
     },
   });
   dibujo.append(pie);
