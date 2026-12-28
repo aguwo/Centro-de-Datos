@@ -1,0 +1,10 @@
+{
+  "titulo": "Ordenar los archivos de cada carpeta",
+  "cambios": [
+    "En el bloque «Archivos» de cada carpeta puedes **buscar por nombre**, **filtrar por tipo**, **mover** un archivo a otra carpeta (con «Deshacer»), abrir la **papelera** y recuperar lo borrado, y ver **cuánto espacio** llevas usado."
+  ],
+  "novedad": "En el bloque «Archivos» puedes buscar por nombre, filtrar por tipo, mover a otra carpeta, recuperar de la papelera y ver cuánto espacio llevas usado.",
+  "importancia": "normal",
+  "historial": "**Ordenar los archivos de cada carpeta** (paso 5 del plan de archivos). Buscar por nombre, filtrar por tipo, mover a otra carpeta, papelera y espacio usado. Sin cambios en el servidor: mover es papelera y recuperar en la otra carpeta.",
+  "archivos": "`docs/js/archivos-carpeta.js`, `docs/js/archivos-ordenar.js`, `docs/js/archivos-carpeta-datos.js`"
+}

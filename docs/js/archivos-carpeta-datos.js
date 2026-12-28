@@ -11,6 +11,7 @@ export function claseDe(a) {
   return m === "image" ? "imagen" : m ?? "otro";
 }
 export function tamanoDicho(b) {
+  if (!b) return "0 kB";
   if (b < 1024 * 1024) return `${Math.max(1, Math.round(b / 1024))} kB`;
   const [n, u] = b < 1024 ** 3 ? [b / 1024 ** 2, "MB"] : [b / 1024 ** 3, "GB"];
   return `${n.toFixed(1).replace(/\.0$/, "").replace(".", ",")} ${u}`;
@@ -50,3 +51,32 @@ export function fechaCorta(cuando, hoy = new Date()) {
   const d = new Date(cuando), corta = `${String(d.getDate()).padStart(2, "0")}-${MESES[d.getMonth()]}`;
   return d.getFullYear() === hoy.getFullYear() ? corta : `${corta}-${d.getFullYear()}`;
 }
+// Paso 365: ordenar lo de una carpeta. El tipo es el nombre que ya se muestra (PDF, Word, Imagen…).
+export const tiposDe = (archivos) => [...new Set(archivos.map((a) => tipoDe(a).nombre))].sort((a, b) => a.localeCompare(b, "es"));
+const llano = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+// Por el nombre (todas las palabras, sin mirar tildes) y por tipo; "" no filtra.
+export function filtrarArchivos(archivos, texto, tipo) {
+  const palabras = llano(texto).split(/\s+/).filter(Boolean);
+  return archivos.filter((a) => (!tipo || tipoDe(a).nombre === tipo) && palabras.every((p) => llano(a.nombre).includes(p)));
+}
+// Mover no tiene pedido propio en el servidor: es a la papelera y recuperar en la otra carpeta. Un corte puede perder la
+// respuesta de algo que sí se hizo, así que ante cualquier falla se mira dónde quedó antes de decirlo.
+// pedir: el que habla con el servidor.
+export async function moverArchivo(pedir, a, destino) {
+  const esta = async (nodo) => (await pedir(`/v1/nodos/${nodo}/archivos`)).archivos.find((x) => x.id === a.id);
+  const recuperar = (nodo) => pedir(`/v1/papelera/${a.id}/recuperar`, { metodo: "POST", cuerpo: { nodo } });
+  await pedir(`/v1/nodos/${destino}/archivos`); // antes de tocar nada: que se llegue y la carpeta sea tuya
+  try {
+    await pedir(`/v1/nodos/${a.nodo}/archivos/${a.id}`, { metodo: "DELETE" });
+    return await recuperar(destino);
+  } catch (e) {
+    const alla = await esta(destino).catch(() => null);
+    if (alla) return alla;
+    await recuperar(a.nodo).catch(() => {});
+    const aqui = await esta(a.nodo).catch(() => "no se sabe");
+    if (aqui === "no se sabe") throw new Error("se cortó a medias: si no está en su carpeta, búscalo en la papelera");
+    if (!aqui) throw new Error("quedó en la papelera: recupéralo desde ahí");
+    throw e;
+  }
+}
+export const espacioDicho = (e, aqui) => [`En esta carpeta ${tamanoDicho(aqui)}`, `usado en total ${tamanoDicho(e.usado)} de ${tamanoDicho(e.tope)}`, e.papelera ? `${tamanoDicho(e.papelera)} en la papelera` : ""].filter(Boolean).join(" · ");
