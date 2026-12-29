@@ -1,9 +1,10 @@
 // Paso 352: todo lo que te toca, cada cosa con su botón. Funciones puras, con pruebas (tests/pendientes-datos.test.mjs).
 // Ningún botón salta una confirmación: los que encargan, unen o publican mandan lo de siempre a Martita, que pide tu «sí».
 import { nombreDePlan, lugarDeSesion, prPorUnir } from "./gestor-datos.js";
-import { comandoDe, comandosDe, serviciosDe, reiniciadoEn } from "./cosas.js";
+import { comandoDe, comandosDe, serviciosDe, reiniciadoEn, pedidoEn } from "./cosas.js";
 import { comoEsta } from "./abiertos.js";
 import { arranquesDe } from "./senal.js";
+import { prsGuardados } from "./github.js";
 import { leerPlan, ABIERTAS } from "./plan-datos.js";
 export { comandoDe, comandosDe };
 
@@ -52,7 +53,7 @@ const fecha = (e) => e.hasta ?? e.desde ?? "";
 
 // planes, va (estadoDePlan de cada uno), sesiones y lugares como los junta gestor.js. hechas: marcas de lo que ya
 // descartaste o diste por hecho. Cada cosa: { k, tipo, que, detalle, donde, comandos, plan?, paso?, sesion?, … }.
-export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now(), arranques = arranquesDe(), resueltos = [] }) {
+export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now(), arranques = arranquesDe(), resueltos = [], prs = prsGuardados() }) {
   const lista = [], pasos = new Set(), dichos = new Set();
   planes.forEach((p, i) => resueltos.push(...(va[i]?.resueltos ?? []).map((r) => ({ ...r, plan: p.id }))));
   const sumar = (x) => { if (!hechas.has(x.k)) lista.push({ comandos: [], detalle: "", ...x }); };
@@ -99,7 +100,8 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
     // Lo que el informe deja a mano (las de un plan lo dicen en su paso).
     if (e.estado === "listo" && !l && ahora - Date.parse(fecha(e)) < PASADA)
       teTocaDe(e.resultado).forEach((cosa, i) => {
-        const comandos = comandosDe([cosa]), hecho = reiniciadoEn(serviciosDe(comandos), Date.parse(fecha(e)), arranques);
+        const comandos = comandosDe([cosa]), servicios = serviciosDe(comandos);
+        const hecho = reiniciadoEn(servicios, pedidoEn(servicios, Date.parse(fecha(e)), (e.prs ?? []).map((n) => prs.get(n))), arranques);
         if (hecho) resueltos.push({ sesion: s.clave, que: cosa, cuando: hecho });
         else sumar({ ...base, k: `t:${e.id}:${i}`, tipo: "mano", que: cosa, detalle: nombre, comandos });
       });

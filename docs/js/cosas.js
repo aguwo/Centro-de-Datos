@@ -29,6 +29,13 @@ export function reiniciadoEn(servicios, desde, arranques) {
   return Math.max(...servicios.map((s) => arranques[s]));
 }
 
+// Desde cuándo cuenta un reinicio: lo que se une después del encargo todavía no lo tiene un servicio que partió antes. El panel
+// (estado-servidor) corre desde el repo de la web: con un PR suyo sin unir, ningún reinicio vale.
+export function pedidoEn(servicios, hasta, prs = []) {
+  if (servicios.includes("estado-servidor") && prs.some((p) => p?.estado !== "unido")) return NaN;
+  return Math.max(hasta, ...prs.map((p) => p?.unidoEn ?? 0));
+}
+
 // «falta a, b y unir…» → cosas sueltas. Las comas dentro de paréntesis o de «» son parte de la cosa.
 const SEPARA = /^(?:\s*[;,]\s*(?:y\s+)?|\s+y\s+(?=(?:unir|aplicar|publicar|reiniciar|correr|probar|confirmar|instalar)\b))/;
 export function partirCosas(texto) {

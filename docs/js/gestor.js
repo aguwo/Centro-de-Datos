@@ -27,7 +27,7 @@ import { abrirHallado, archivosHallados } from "./archivos-carpeta.js";
 import { claveDeConversacion, sumarConversaciones, sueltaDe, nombreDeModelo } from "./conversacion-datos.js";
 import { claudeDe, senalDe, arranquesDe } from "./senal.js";
 import { comoEsta, pedirAbiertos, versionDeAbiertos } from "./abiertos.js";
-import { mirarPrs, prsGuardados } from "./github.js";
+import { horaDeUnion, prsGuardados } from "./github.js";
 import { botonDeAvisos, firmaDeAvisos } from "./avisos-celular.js"; // paso 7 del gestor
 import { cupoParaVer, idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUnir, buscarEn, sumarEnSeccion, nombreDePlan, partesDeSesion } from "./gestor-datos.js";
 
@@ -274,7 +274,7 @@ function botonesDeToca(j, x) {
   const pide = reinicios.map((s, i) => manda(`Reiniciar ${s}`, enviar && (() => enviar(`Corre en el servidor: systemctl restart ${s}.service`)), { k: `pedirlo-${s}`, principal: !i }));
   switch (x.tipo) {
     case "si": return e && !e.voz && enviar ? [tarjeta, { texto: "No", k: "no", unaVez: true, hacer: () => { enviar("No", e.id); alChatDeMartita(); } }] : [tarjeta];
-    case "unir": return x.sinComprobar ? [{ texto: "Sin comprobar", k: "hacer", apagado: true, hacer: () => {} }] : [manda("Unir", unir && (() => unir(x.pr ?? t.pr)))];
+    case "unir": return x.sinComprobar || t?.sinComprobar ? [{ texto: "Sin comprobar", k: "hacer", apagado: true, hacer: () => {} }] : [manda("Unir", unir && (() => unir(x.pr ?? t.pr)))];
     case "comenzar": return [manda(x.que.startsWith("Seguir") ? "Seguir" : "Comenzar", comenzar && (() => comenzar(j.planes.find((p) => p.id === x.plan), x.paso)))];
     case "pedir": return [t.marcar ? marcar : pedir()];
     // Paso 362: «Ya está listo» solo si lo que queda es tuyo (t.marcar).
@@ -335,19 +335,18 @@ function panelLado(j) {
 }
 // Lo que ya se hizo solo (un PR que se unió, un servicio reiniciado) queda en «Terminados», con su hora: si desapareciera sin
 // rastro no se sabría si se hizo o si falló. Una semana.
-const horas = new Set();
 function loYaHecho(j, resueltos) {
   const prs = prsGuardados(), faltan = [], van = [...resueltos];
+  const dicho = new Set(van.map((x) => x.que));
   for (const s of j.sesiones) {
     if (s.suelta || lugarDeSesion(s, j.lugares) || Date.now() - Date.parse(s.hasta) >= SEMANA) continue;
     for (const n of s.ultimo.prs ?? []) {
       const p = prs.get(n);
-      if (p?.estado === "unido" && p.unidoEn) van.push({ sesion: s.clave, que: `PR #${n} unido`, cuando: p.unidoEn });
-      else if (comoEsta(n, Date.parse(s.hasta)) === "no" && !horas.has(n)) faltan.push(n);
+      if (p?.estado === "unido" && p.unidoEn) { if (!dicho.has(`PR #${n} unido`)) van.push({ sesion: s.clave, que: `PR #${n} unido`, cuando: p.unidoEn }); }
+      else if (p?.estado !== "cerrado" && comoEsta(n, Date.parse(s.hasta)) === "no") faltan.push(n);
     }
   }
-  // La hora de la unión se le pregunta a GitHub una sola vez por PR.
-  if (faltan.length) { faltan.forEach((n) => horas.add(n)); mirarPrs(faltan).then(() => { G.firmas = {}; pintar(); }); }
+  if (faltan.length) horaDeUnion(faltan).then((hubo) => { if (hubo) { G.firmas = {}; pintar(); } });
   return van.filter((x) => Date.now() - x.cuando < SEMANA).sort((a, b) => b.cuando - a.cuando).slice(0, 8);
 }
 const filaHecha = (x, i) => fila(`h:${i}`, false, () => (x.sesion ? verSesion(x.sesion) : abrirPlan(x.plan, x.paso)), x.que.charAt(0).toUpperCase() + x.que.slice(1),

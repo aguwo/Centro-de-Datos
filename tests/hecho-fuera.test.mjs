@@ -35,6 +35,15 @@ test("en un plan: el paso queda terminado, sin botón ni «Seguir»", () => {
   assert.equal(estadoDePlan({ ...x, arranques: { martita: AHORA } }).resueltos[0].cuando, AHORA);
 });
 
+test("un reinicio de antes de la unión no vale, y el panel no cuenta con su PR sin unir", () => {
+  const x = { planId: "p", pasos: ["a"], contenido: "## Avance\n- Paso 1: a | PR #8 | estado: falta reiniciar martita.service", encargos: [encargo({ plan: { id: "p", paso: 1, texto: "a" } })], aprobado: true, ahora: AHORA };
+  const prs = new Map([[8, { estado: "unido", publicado: true, sql: false, ia: false, unidoEn: AHORA - 10 * 60e3 }]]);
+  assert.equal(avanceDe({ ...x, prs, arranques: { martita: AHORA - 20 * 60e3 } }).teToca[0].tipo, "reiniciar");
+  assert.equal(avanceDe({ ...x, prs, arranques: { martita: AHORA } }).teToca.length, 0);
+  const e = encargo({ prs: [8], resultado: "Te toca: reiniciar estado-servidor.service" });
+  assert.equal(sueltos(e, { arranques: { "estado-servidor": AHORA }, prs: new Map() }).van.filter((v) => v.tipo === "mano").length, 1);
+});
+
 test("«Unir» solo para los abiertos; sin respuesta, «sin comprobar»; y no se ofrece repetir el paso", async (t) => {
   t.after(olvidarAbiertos);
   let ahora = AHORA, abiertos = [{ number: 7 }], cae = false, consultas = 0;
