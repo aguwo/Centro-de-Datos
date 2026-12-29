@@ -35,17 +35,10 @@ const CSS = `
 .c:first-child b{color:var(--acento)}
 .nada{margin:0;color:var(--suave)}`;
 
-let eventos = null, tareas = null, ajustes = {};
 async function pintar() {
-  ajustes = await centro.ajustes();
-  if (eventos && tareas) dibujar(); // lo ya leído, con lo recién elegido
-  [eventos, tareas] = await Promise.all([centro.leer("nodos:evento"), centro.leer("nodos:tarea")]);
-  dibujar();
-}
-function dibujar() {
-  const { que, cuantos } = ajustes;
   const hoy = new Date().toLocaleDateString("sv-SE");
-  const proximas = [...(que === "Solo tareas" ? [] : eventos), ...(que === "Solo eventos" ? [] : tareas)].filter((x) => x.estado !== "Hecho").map((x) => ({ ...x, dia: proxima(x, hoy) })).filter((x) => x.dia).sort((a, b) => a.dia.localeCompare(b.dia)).slice(0, Number(cuantos) || 6);
+  const [eventos, tareas] = await Promise.all([centro.leer("nodos:evento"), centro.leer("nodos:tarea")]);
+  const proximas = [...eventos, ...tareas].filter((x) => x.estado !== "Hecho").map((x) => ({ ...x, dia: proxima(x, hoy) })).filter((x) => x.dia).sort((a, b) => a.dia.localeCompare(b.dia)).slice(0, 6);
   centro.dibujar(proximas.map((x) => {
     const n = Math.round((Date.parse(x.dia) - Date.parse(hoy)) / 864e5);
     return `<div class="c"><b>${n || "Hoy"}${n ? `<small>${n === 1 ? "día" : "días"}</small>` : ""}</b><div><span>${limpio(x.titulo)}</span><em>${decir(x.dia)}</em></div></div>`;

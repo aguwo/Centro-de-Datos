@@ -54,7 +54,10 @@ vale(await tarjeta(ana, "Pendientes").getByRole("link", { name: "Abrir" }).count
 // Clic derecho sobre una cosa del bloque: en el tuyo, el menú de esa cosa; en el de otra persona, el del bloque.
 await adentro(ana, "Pendientes").getByRole("button", { name: "Regar" }).click({ button: "right" });
 await espera(async () => (await ana.getByRole("menuitem", { name: "Cambiar el nombre" }).count()) === 1, "en el tuyo, clic derecho en una tarea abre su menú");
+await ana.getByRole("menuitem", { name: "Pedir un cambio" }).click();
+await espera(async () => (await ana.locator(".cuadro-pedido textarea:visible").count()) === 1, "y desde ahí también se le pide un cambio al bloque");
 await ana.keyboard.press("Escape");
+await espera(async () => (await ana.locator(".cuadro-pedido textarea:visible").count()) === 0, "Esc cierra el pedido");
 
 // ---------- 5. Un bloque malo ----------
 console.log("Un bloque que intenta escaparse");

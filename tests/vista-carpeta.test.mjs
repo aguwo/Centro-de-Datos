@@ -1,7 +1,7 @@
 // Paso 248: lo que una vista de carpeta guarda (pestañas, chips y la tabla) y la vista de fábrica.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { contarCambios, limpiarSecciones, recetaDe, conCambio, limpiarQuitados, sumarNuevas, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica, llaveDePagina, idsDePaginas, caminoDePagina, paraFiltrar, operadoresDe, condicionDe } from "../docs/js/vista-carpeta.js";
+import { contarCambios, limpiarSecciones, recetaDe, conCambio, sumarNuevas, sinMarca, filtrosDe, alternarFiltro, nombreDeCondicion, vistaDeFabrica, llaveDePagina, idsDePaginas, caminoDePagina, paraFiltrar, operadoresDe, condicionDe } from "../docs/js/vista-carpeta.js";
 import { validarReceta } from "../docs/js/receta.js";
 
 const base = { muestra: "tipo:tarea", como: "tabla" };
@@ -223,11 +223,4 @@ test("el sello de una vista vale hasta que esa vista cambia otra vez (paso 294)"
   assert.equal(sigueIgual(), true);
   cambios.anotar("carpeta:a");
   assert.equal(sigueIgual(), false);
-});
-test("un bloque programado guarda el nombre y los ajustes que le pusiste, y nada raro", () => {
-  const s = { programado: "abc", ancho: 2, titulo: "Mis gastos", ajustes: { orden: "Nombre" } };
-  assert.deepEqual(limpiarSecciones([s]), [s]);
-  assert.deepEqual(limpiarQuitados([{ cuando: "2026-12-29", s }]), [{ cuando: "2026-12-29", s }]);
-  assert.deepEqual(limpiarSecciones([{ programado: "abc", titulo: " ", ajustes: { "Mala clave": "x", a: 3, b: "x".repeat(41) } }]), [{ programado: "abc" }]);
-  assert.deepEqual(conCambio([s], 0, { titulo: null, ajustes: null, ancho: null }), [{ programado: "abc" }]);
 });

@@ -18,14 +18,14 @@ const CSS = `
 .fila em i{display:block;height:100%;border-radius:inherit;background:var(--acento)}
 .nada{margin:0;color:var(--suave)}`;
 
-let gastos = null, atras = 0, ajustes = {};
+let gastos = [], atras = 0;
 
 function dibujar() {
   const actual = hoy().slice(0, 7), mes = correrMes(actual, -atras);
   const suyos = gastos.filter((g) => g.dia.startsWith(mes));
   const grupos = new Map();
   for (const g of suyos) { const k = g.otra ?? "Sin categoría"; grupos.set(k, (grupos.get(k) ?? 0) + (g.valor ?? 0)); }
-  const lista = [...grupos].sort((a, b) => b[1] - a[1]).slice(0, ajustes.categorias === "Las 3 mayores" ? 3 : undefined), tope = Math.max(1, lista[0]?.[1] ?? 0);
+  const lista = [...grupos].sort((a, b) => b[1] - a[1]), tope = Math.max(1, lista[0]?.[1] ?? 0);
   const primero = gastos[0]?.dia.slice(0, 7) ?? actual;
   centro.dibujar(`
     <div class="mes"><button data-accion="mes" data-valor="1" aria-label="Mes anterior"${mes <= primero ? " disabled" : ""}>‹</button><span>${nombreDeMes(mes)}</span><button data-accion="mes" data-valor="-1" aria-label="Mes siguiente"${atras ? "" : " disabled"}>›</button></div>
@@ -33,8 +33,7 @@ function dibujar() {
     ${lista.map(([k, v]) => `<div class="fila"><span>${limpio(k)}</span><b>${plata(v)}</b><em><i style="width:${Math.max(0, v / tope * 100).toFixed(1)}%"></i></em></div>`).join("") || '<p class="nada">No hay gastos anotados en este mes.</p>'}`, CSS);
 }
 
-centro.alTocar((accion, valor) => { if (accion !== "mes") return; atras = Math.max(0, atras + Number(valor)); if (gastos) dibujar(); });
-// Los ajustes primero: con lo ya leído se ven al tiro.
-async function leer() { ajustes = await centro.ajustes(); if (gastos) dibujar(); gastos = await centro.leer("registros:gasto"); dibujar(); }
+centro.alTocar((accion, valor) => { if (accion !== "mes") return; atras = Math.max(0, atras + Number(valor)); dibujar(); });
+async function leer() { gastos = await centro.leer("registros:gasto"); dibujar(); }
 centro.alCambiar(() => leer().catch(() => {}));
 await leer();

@@ -1,7 +1,7 @@
 // Paso 305 (D1): los bloques programados dentro de la web: se les buscan los datos y se dibuja su marco (título, cargando,
 // error). Paso 306 (D2): los que hace la IA de cada persona (bloques-datos.js), con lo que ella les deja hacer, además del
 // que viene con la web (el gráfico de hábitos, de solo lectura).
-import { el, db, datos, dia, nombreDe, pedirRecarga, sesion, escribir } from "./base.js";
+import { el, db, datos, dia, nombreDe, pedirRecarga, sesion } from "./base.js";
 import { abrirCaja } from "./caja.js";
 import { formulario } from "./panel.js";
 import { categoriaDeSuscripciones, periodoElegido, anotar } from "./finanzas.js";
@@ -12,8 +12,6 @@ import { abrirBloque, usoDe } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
 import { anchoEn } from "./grilla.js";
 import { anchoDe, altoDe } from "./resumenes.js";
-import { limpiarSecciones, conCambio } from "./vista-carpeta.js";
-import { abrirEditarBloque } from "./editar-bloque.js";
 
 // Lo que escribe un bloque puede ser una cosa, un registro o una conexión.
 const loEscrito = () => pedirRecarga("escritura", ["nodos", "registros", "conexiones"]);
@@ -197,54 +195,29 @@ export function habitosProgramado(v) {
 // Paso 360: una ventana fija de un apartado que ahora es un bloque programado. Corre el mismo código que se ofrece en la
 // galería, con lo que declara (leer y, también escribir) sobre lo mismo que la ventana de antes (tus listas). Si apagaste todos los bloques,
 // vuelve la de antes (deAntes). Devuelve { dibujar, cerrar }.
-// El nombre y los ajustes que les pones van en una fila tuya, con la misma forma que una sección. Su lugar y su tamaño siguen
-// siendo de «Editar apartado».
-const VENTANAS = "ajustes-ventanas";
-const deVentana = (id) => limpiarSecciones(datos.disposiciones.get(VENTANAS)).find((s) => s.programado === id) ?? { programado: id };
-function guardarVentana(id, cambio) {
-  const otras = limpiarSecciones(datos.disposiciones.get(VENTANAS)).filter((s) => s.programado !== id), [suya] = conCambio([deVentana(id)], 0, cambio);
-  const van = suya.titulo || suya.ajustes ? [...otras, suya] : otras;
-  return van.length
-    ? escribir(db.from("disposiciones").upsert({ apartado: VENTANAS, columnas: van }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(VENTANAS, van))
-    : escribir(db.from("disposiciones").delete().eq("apartado", VENTANAS), () => datos.disposiciones.delete(VENTANAS));
-}
-export function fijoProgramado(v, { id, nombre, permisos, ajustes, lugar, deAntes, periodo = periodoElegido }) {
+export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, periodo = periodoElegido }) {
   // Las mismas cosas que veía la ventana fija, siempre las de ahora (datos las reemplaza en cada carga).
   const vista = { get yo() { return datos.yo; }, get todos() { return datos.nodos; }, get nodo() { return datos.nodo; }, get tipo() { return datos.tipo; } };
   const dibujo = el("div", { className: "dibujo-bloque" });
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
-    const suyo = serviciosDe({ manifiesto: { permisos, sitios: [], ajustes }, ajustes: () => deVentana(id).ajustes, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, periodo });
+    const suyo = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, periodo });
     return { nombre, codigo: await r.text(), ...suyo, alFormulario: conFormulario(suyo.cosaDe, permisos) };
   } });
   let antes = null, vieja = "";
   // El título de la ventana queda; lo que la de antes escribe a su lado se borra al volver al bloque.
   const cabeza = v.querySelector(":scope > h3");
-  const letrero = [...cabeza?.childNodes ?? []].find((x) => x.nodeType === 3), original = letrero?.data ?? nombre;
-  const titular = (t) => { if (letrero && letrero.data !== t) letrero.data = t; };
-  const editar = { texto: "Editar bloque…", hacer: () => abrirEditarBloque({ nombre: original, tarjeta: v, seccion: () => deVentana(id), ajustes: Promise.resolve(ajustes), cambiar: (cambio) => guardarVentana(id, cambio), conNombre: !!letrero, conAncho: false }) };
-  const nada = !letrero && !ajustes?.length; // sin título a la vista ni ajustes («Suscripciones este mes») no hay qué editar
-  if (!nada) v.dataset.menuBloque = ""; // el dedo apretado (menu.js)
-  v.opcionesDeBloque = () => (antes || nada ? [] : [editar]); // con la de antes puesta no hay bloque que editar
-  v.addEventListener("contextmenu", (e) => {
-    // Sobre una cosa del bloque sale el menú de esa cosa, con esto adentro (clic-derecho.js).
-    if (e.defaultPrevented || antes || nada || e.target.matches("iframe[data-nodo]") || e.target.closest("input, textarea, select, .editando")) return;
-    menuEn(e, [editar]);
-  });
   const poner = (...x) => { if (v.sub) v.sub.textContent = ""; v.replaceChildren(...(cabeza ? [cabeza] : []), ...x); };
   const dibujar = () => {
     // También si no se pudo revisar el apagado: la de antes es de la web y no queda la ventana en blanco.
     if (!bloques.falta && (bloques.apagados?.has("todos") || (!bloques.apagados && bloques.fallo))) {
       if (!antes) poner();
-      titular(original);
       (antes ??= deAntes(v))();
       return m.revisar();
     }
     if (dibujo.parentElement !== v) { antes = null; poner(dibujo); }
-    const suya = deVentana(id);
-    titular(suya.titulo ?? original);
-    const firma = new Date().toDateString() + JSON.stringify([periodo(), suya.ajustes]) + firmaDe(permisos); // con el día: pasada la medianoche «hoy» es otro
+    const firma = new Date().toDateString() + JSON.stringify(periodo()) + firmaDe(permisos); // con el día: pasada la medianoche «hoy» es otro
     if (firma !== vieja) { if (vieja) m.cambio(); vieja = firma; }
     m.revisar();
   };
@@ -263,7 +236,7 @@ export function tarjetaProgramada(id, lugar) {
   const titulo = el("h4"), aviso = el("div", { className: "aviso-bloque", hidden: true }), dibujo = el("div", { className: "dibujo-bloque" });
   const pie = el("small", { className: "usa-bloque" });
   const seccion = el("section", { className: "grupo-carpeta programado" }, titulo, aviso, dibujo);
-  let carpeta = null, editando = false, clave = "", vieja = "", suya = {}, pregunta = null, dijoNo = false, reloj = null, version = null, mirando = "";
+  let carpeta = null, editando = false, clave = "", vieja = "", pregunta = null, dijoNo = false, reloj = null, version = null, mirando = "";
 
   const b = () => bloques.todos.get(id), mio = () => bloques.permisos.get(id);
   // Paso 358: un bloque tuyo no pide permisos: lo que declaró vale mientras esté encendido. El de otra persona, como antes.
@@ -297,7 +270,7 @@ export function tarjetaProgramada(id, lugar) {
       const manifiesto = { ...v.manifiesto, sitios: conInternet() ? v.manifiesto.sitios : [] };
       m.revisar(); // ya se sabe de qué sitios baja
       vieja = firmaDeAhora(); // parte con lo de ahora: si no, el primer cambio después de abrirse no se le avisaría
-      const { cosaDe, ...suyo } = serviciosDe({ manifiesto, ajustes: () => suya.ajustes, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, periodo: periodoElegido });
+      const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, periodo: periodoElegido });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta) : undefined };
     },
@@ -324,9 +297,8 @@ export function tarjetaProgramada(id, lugar) {
     // Queda uno tuyo sin fila de permisos: no corre hasta encenderlo.
     mostrar(el("p", { textContent: "Está apagado." }), boton("Encender", () => abrirBloque(id), "principal"));
   }
-  const deSiempre = () => (propio ? PROGRAMADOS[id].nombre : b()?.nombre ?? "Bloque programado");
   function pintar() {
-    const x = b(), nombre = suya.titulo ?? deSiempre();
+    const x = b(), nombre = propio ? PROGRAMADOS[id].nombre : x?.nombre ?? "Bloque programado";
     seccion.ariaLabel = nombre;
     titulo.replaceChildren(nombre, editando ? "" : el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${nombre}»`, onclick: (e) => { e.stopPropagation(); menuEn(e, opciones()); } }));
     const p = mio();
@@ -341,29 +313,22 @@ export function tarjetaProgramada(id, lugar) {
   }
   // editar: cómo se editan los bloques de la página donde está (paso 329). Va también en uno que ya no existe, para poder quitarlo.
   // cambiar: «Pedir un cambio» (paso 338), solo en los tuyos: el de otra persona lo cambia su dueño.
-  // panel: { cambiar(cambio), quitar() }, lo que «Editar bloque» hace en la página donde está. suya: su sección guardada.
-  let editar = null, cambiar = null, panel = null;
-  const pedible = () => !!cambiar && !!b() && esMio(b()) && !b().archivado;
-  // Los ajustes son los de la versión que corre aquí: en uno compartido, la que aceptaste.
-  const susAjustes = async () => (propio ? PROGRAMADOS[id].ajustes : (await versionDe(id, mio()?.version ?? b().version)).manifiesto.ajustes);
-  const editarlo = () => (panel && (propio || b()) ? [{ texto: "Editar bloque…", hacer: () => abrirEditarBloque({ nombre: deSiempre(), tarjeta: seccion, seccion: () => (seccion.isConnected ? suya : null),
-    ajustes: susAjustes(), cambiar: panel.cambiar, quitar: panel.quitar, pedirCambio: pedible() ? cambiar : undefined }) }] : []);
-  seccion.opcionesDeBloque = editarlo; // también en el menú de una cosa del bloque (clic-derecho.js)
-  const opciones = () => [...editarlo(), ...(pedible() ? [{ texto: "Pedir un cambio", hacer: () => cambiar() }] : []), ...(propio || !b() ? [] : [{ texto: "Permisos y código…", hacer: () => abrirBloque(id) },
+  let editar = null, cambiar = null;
+  const pedirlo = () => (cambiar && b() && esMio(b()) && !b().archivado ? [{ texto: "Pedir un cambio", hacer: cambiar }] : []);
+  seccion.pedirCambio = pedirlo; // también en el menú de una cosa del bloque (clic-derecho.js)
+  const opciones = () => [...pedirlo(), ...(propio || !b() ? [] : [{ texto: "Permisos y código…", hacer: () => abrirBloque(id) },
     mio()?.encendido && { texto: "Apagar este bloque", hacer: () => permitir(id, mio().version, { ...mio(), encendido: false }) }]), "-", editar];
 
-  const firmaDeAhora = () => (propio ? firmaDeHabitos() : version ? JSON.stringify([periodoElegido(), suya.ajustes]) + firmaDe(version.manifiesto.permisos) : "");
+  const firmaDeAhora = () => (propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) : "");
   function actualizar(con = {}) {
     if (con.carpeta !== undefined) carpeta = con.carpeta;
     if (con.editando !== undefined) editando = con.editando;
     if (con.editar) editar = con.editar;
     if (con.cambiar) cambiar = con.cambiar;
-    if (con.panel) panel = con.panel;
-    if (con.seccion) suya = con.seccion;
     const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta, ...(propio ? [] : archivosDe(id).map((a) => a.nombre + a.peso))]);
     if (!corre()) responder(false);
     if (nueva !== clave) { clave = nueva; clearInterval(reloj); reloj = null; version = null; dijoNo = false; responder(false); m.reabrir(); }
-    const visto = JSON.stringify([editando, suya.titulo, b(), p, bloques.hay, [...bloques.apagados ?? ["?"]]]);
+    const visto = JSON.stringify([editando, b(), p, bloques.hay, [...bloques.apagados ?? ["?"]]]);
     if (visto !== mirando) { mirando = visto; pintar(); }
     // Al bloque se le avisa solo si cambió algo de lo que puede leer.
     const firma = firmaDeAhora();
