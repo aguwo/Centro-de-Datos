@@ -123,7 +123,9 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     aLaVista();
   }
   // Se desliza solo la página: scrollIntoView movería también lo que la rodea (el escritorio).
-  function aLaVista() {
+  // En el cuadro siguiente: la franja recién mide ahí el alto de la página (franja.js), y antes no habría dónde deslizar.
+  const aLaVista = () => void requestAnimationFrame(deslizar);
+  function deslizar() {
     let p = caja.parentElement;
     while (p && !(p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
     if (!p) return;
