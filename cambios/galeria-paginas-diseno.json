@@ -1,0 +1,13 @@
+{
+  "titulo": "Galería de páginas: más clara y a la mano",
+  "cambios": [
+    "«Agregar página» en la barra abre la galería; sigue en el clic derecho y en el buscador.",
+    "Dos pasos: elegir entre tarjetas con la maqueta de cada página, y verla entera con tus datos, en la misma grilla que tendrá.",
+    "El botón «Agregar a mi barra» queda siempre a la vista, también en el celular.",
+    "La página que agregas llega con su ícono y su color, en vez de una carpeta igual a las demás.",
+    "En el celular, un bloque programado de ancho 2 o más va a todo el ancho (antes, dos por fila y se cortaban); el de ancho 1 sigue a la mitad.",
+    "Su prueba de navegador es un grupo aparte (`tests/bloques/correr.sh <fotos> paginas`)."
+  ],
+  "novedad": "La galería de páginas ahora se abre desde la barra, con «Agregar página»: eliges una mirando, la ves entera con tus datos y la agregas.",
+  "importancia": "normal"
+}

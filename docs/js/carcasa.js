@@ -225,10 +225,12 @@ function armarDock() {
     b.setAttribute("aria-description", "Alt y flechas para moverla");
     return b;
   });
+  const masPagina = boton("Agregar página", "mas", () => abrirGaleriaDePaginas());
+  masPagina.classList.add("mas-pagina");
   // Escritorio sube junto a Martita; la rayita va después de él (o de Martita, si no hay escritorio).
   const escritorio = botones.filter((b) => b.dataset.escritorio), medio = botones.filter((b) => !b.abajo && !b.dataset.escritorio);
   $("dock").replaceChildren(el("div", { className: "marca", ariaHidden: "true" }), martita, ...escritorio, separador(),
-    ...medio, ...(suyas.length ? [separador(), el("div", { className: "paginas-barra", onscroll: () => moverMarca() }, ...suyas)] : []), el("div", { className: "pie" }, separador(), ...botones.filter((b) => b.abajo), retraer));
+    ...medio, separador(), ...(suyas.length ? [el("div", { className: "paginas-barra", onscroll: () => moverMarca() }, ...suyas)] : []), masPagina, el("div", { className: "pie" }, separador(), ...botones.filter((b) => b.abajo), retraer));
   $("cajones").replaceChildren(...entradas.filter(({ x, clase }) => clase === "cajon" && !x.propio).map(({ x, accion }) => {
     const b = el("button", { className: "boton-cajon", title: x.nombre, ariaLabel: x.nombre, onclick: accion }, icono(x.icono));
     b.dataset.cajon = x.id;

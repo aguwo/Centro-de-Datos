@@ -65,3 +65,8 @@ test("alto se guarda y se lee; la fila que se desliza pasa a ser tarjetas de alt
   assert.deepEqual(limpiarSecciones([{ muestra: "archivos", como: "fila" }]), [{ muestra: "archivos", como: "tarjetas", alto: 1 }]);
   assert.deepEqual(limpiarSecciones([{ muestra: "archivos", como: "fila", alto: 2 }]), [{ muestra: "archivos", como: "tarjetas", alto: 2 }]);
 });
+
+test("en el celular, un bloque programado va entero desde ancho 2 y a la mitad con ancho 1", () => {
+  assert.deepEqual([1, 2, 3, 4].map((ancho) => anchoEn(2, { programado: "x", ancho })), [1, 2, 2, 2]);
+  assert.equal(anchoEn(4, { programado: "x", ancho: 2 }), 2);
+});

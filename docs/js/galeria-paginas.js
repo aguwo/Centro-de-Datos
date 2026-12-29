@@ -1,10 +1,12 @@
-// La galería de páginas: sale con clic derecho en una página, en el menú de una página de la barra y en el buscador. La
-// elegida se ve con tus datos, sin poder escribir; «Agregar» crea una carpeta con copias tuyas de sus bloques y la deja en
-// la barra. Se usa igual que la galería de bloques (galeria-bloques.js).
-import { el, db, datos, avisar, flotante, ocupado, recargar } from "./base.js";
+// La galería de páginas: se abre con «Agregar página» en la barra, con clic derecho en una página y en el buscador. Dos
+// pasos: elegir mirando (una maqueta de cada una) y verla entera con tus datos, sin poder escribir. «Agregar» crea una
+// carpeta con copias tuyas de sus bloques y la deja en la barra.
+import { el, db, datos, avisar, flotante, ocupado, recargar, PALETA, NOMBRES } from "./base.js";
 import { motor, firmaDe } from "./programados.js";
 import { serviciosDelBoceto } from "./boceto.js";
 import { dibujoDe } from "./galeria-formas.js";
+import { insignia } from "./dibujos.js";
+import { anchoEn } from "./grilla.js";
 import { bloques, misBloques, archivarBloque, recargarBloques, yaPuesto } from "./bloques-datos.js";
 import { copiar, codigoDe } from "./galeria-bloques.js";
 import { manifiestoDe } from "./galeria-datos.js";
@@ -20,7 +22,7 @@ async function agregar(p) {
   const tipo = datos.tipo.get("area");
   if (!tipo) throw new Error("No se pudo: falta el tipo de carpeta.");
   const titulo = nombreLibre(p.nombre, datos.nodos.map((n) => n.titulo));
-  const { data, error } = await db.from("nodos").insert({ tipo_id: tipo.id, titulo }).select("id").single();
+  const { data, error } = await db.from("nodos").insert({ tipo_id: tipo.id, titulo, props: { icono: p.icono, color: p.color } }).select("id").single();
   if (error) throw new Error(error.message);
   const carpeta = data.id, copias = [];
   try {
@@ -45,13 +47,31 @@ async function agregar(p) {
 
 let creando = false; // una a la vez, aunque cierres la ventana mientras trabaja
 
+const colorDe = (p) => PALETA[NOMBRES.indexOf(p.color)];
+const enSuLugar = (x, [, ancho, alto]) => { Object.assign(x.dataset, { ancho, anchoCelular: anchoEn(2, { ancho, programado: true }), alto }); return x; };
+const cuantos = (p) => `${p.bloques.length} bloques`;
+
 export function abrirGaleriaDePaginas() {
   if (!bloques.hay) return avisar("Aquí todavía no se pueden usar bloques.");
   if (creando) return avisar("Todavía se está creando la página anterior.");
   let elegida = null, motores = [];
-  const lista = el("div", { className: "opciones-forma lista-galeria", role: "group", ariaLabel: "Páginas listas" });
-  const vista = el("div", { className: "previa-forma previa-pagina", role: "region", ariaLabel: "Así se vería", tabIndex: 0 });
-  const uso = el("p", { className: "pista", role: "status" });
+  const soltar = () => { for (const m of motores) m.motor.desmontar(); motores = []; };
+
+  // ---------- 1. Elegir ----------
+  const tarjeta = (p) => {
+    const maqueta = el("span", { className: "maqueta-pagina", ariaHidden: "true" },
+      ...bloquesDe(p).map((b, i) => enSuLugar(el("span", {}, dibujoDe(b.dibujo)), p.bloques[i])));
+    const x = el("button", { type: "button", className: "tarjeta-pagina", onclick: () => ver(p) }, maqueta,
+      el("span", { className: "nombre-pagina" }, insignia(p.icono, colorDe(p)), el("span", {}, el("b", { textContent: p.nombre }), el("small", { textContent: cuantos(p) }))),
+      el("span", { className: "para-que", textContent: p.para_que }));
+    x.dataset.id = p.id;
+    x.style.setProperty("--c", colorDe(p));
+    return x;
+  };
+  const lista = el("div", { className: "lista-paginas", role: "group", ariaLabel: "Páginas listas" }, ...PAGINAS.map(tarjeta));
+
+  // ---------- 2. Verla entera ----------
+  const vista = el("div", { className: "previa-pagina", role: "region", tabIndex: 0 });
   const boton = el("button", { type: "button", className: "principal", textContent: "Agregar a mi barra", onclick: (e) => ocupado(e.currentTarget, async () => {
     if (creando) return;
     if (bloques.apagados?.has("todos")) return avisar("Tus bloques programados están apagados: enciéndelos antes de agregar una página.");
@@ -62,36 +82,50 @@ export function abrirGaleriaDePaginas() {
     if (d.open) { d.close(); abrirPagina(hecha.carpeta); }
     avisar(hecha.sinAceptar ? `«${hecha.titulo}» está en la barra, pero falta aceptar un bloque: mira su aviso.` : `«${hecha.titulo}» está en la barra`);
   }) });
-  const soltar = () => { for (const m of motores) m.motor.desmontar(); motores = []; };
+  const volver = el("button", { type: "button", className: "volver-galeria", textContent: "‹ Todas las páginas", onclick: () => elegir() });
+  const pie = el("footer", { className: "pie-pagina" },
+    el("p", { textContent: "Queda una copia tuya. ¿Algo no te gusta? Clic derecho en el bloque (o deja el dedo apretado) y le pides a la IA que lo cambie." }), boton);
 
-  function elegir(p) {
-    if (p === elegida) return;
-    elegida = p;
-    for (const x of lista.children) x.ariaPressed = String(x.dataset.id === p.id);
+  function elegir() {
+    const antes = elegida;
     soltar();
-    vista.replaceChildren(...bloquesDe(p).map((b) => {
+    elegida = null;
+    titulo.textContent = "Galería de páginas";
+    bajada.textContent = "Elige una para verla con tus datos. No cambia nada hasta que la agregas.";
+    cara.replaceChildren();
+    volver.hidden = pie.hidden = vista.hidden = true;
+    vista.replaceChildren();
+    lista.hidden = false;
+    (lista.querySelector(`[data-id="${antes?.id}"]`) ?? lista.firstChild).focus();
+  }
+  function ver(p) {
+    if (creando) return avisar("Todavía se está creando la página anterior.");
+    soltar();
+    elegida = p;
+    titulo.textContent = p.nombre;
+    bajada.textContent = p.para_que;
+    cara.replaceChildren(insignia(p.icono, colorDe(p)));
+    vista.ariaLabel = `Así se ve «${p.nombre}» con tus datos`;
+    vista.replaceChildren(...bloquesDe(p).map((b, i) => {
       const dibujo = el("div", { className: "dibujo-bloque" });
-      const tarjeta = el("section", { className: "grupo-carpeta programado" }, el("h4", { textContent: b.nombre }), dibujo);
-      const m = motor(dibujo, { cual: `galeria-pagina:${p.id}:${b.id}`, tarjeta, puede: () => !!bloques.apagados && !bloques.apagados.has("todos"),
+      const seccion = enSuLugar(el("section", { className: "grupo-carpeta programado" }, el("h4", { textContent: b.nombre }), dibujo), p.bloques[i]);
+      const m = motor(dibujo, { cual: `galeria-pagina:${p.id}:${b.id}`, tarjeta: seccion, puede: () => !!bloques.apagados && !bloques.apagados.has("todos"),
         fuente: async () => ({ nombre: b.nombre, codigo: await codigoDe(b), ...serviciosDelBoceto(manifiestoDe(b), { carpeta: null, conInternet: false, alEscribir: "Es una vista previa: al agregarla, esto ya funciona." }) }) });
       motores.push({ motor: m, permisos: b.permisos, firma: firmaDe(b.permisos) });
-      return tarjeta;
+      return seccion;
     }));
+    lista.hidden = true;
+    volver.hidden = pie.hidden = vista.hidden = false;
     vista.scrollTop = 0;
-    uso.textContent = "Se crea una carpeta nueva en la barra, con copias tuyas de estos bloques: después los puedes cambiar, mover o quitar. No usan internet.";
+    boton.focus({ preventScroll: true });
   }
-  lista.append(...PAGINAS.map((p) => {
-    // En el celular la vista previa queda debajo de la lista: al tocar una se baja hasta ella y «Agregar».
-    const x = el("button", { type: "button", className: "opcion-forma", onclick: () => { elegir(p); if (matchMedia("(max-width: 700px)").matches) boton.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); } }, dibujoDe(p.dibujo),
-      el("span", {}, el("b", { textContent: p.nombre }), el("small", { textContent: p.para_que })));
-    x.dataset.id = p.id;
-    return x;
-  }));
 
-  const d = flotante("Páginas listas",
-    el("div", { className: "galeria-nueva" }, lista, el("div", { className: "lado-galeria" }, vista, uso)),
-    el("footer", { className: "pie-forma" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }), boton));
-  d.classList.add("dialogo-forma");
+  const d = flotante("Galería de páginas", lista, vista, pie);
+  d.classList.add("galeria-paginas");
+  const cabeza = d.querySelector("header"), titulo = cabeza.querySelector("h3");
+  const cara = el("span", { className: "cara-pagina" }), bajada = el("p");
+  cabeza.prepend(cara, el("div", {}, titulo, bajada));
+  cabeza.before(volver);
   // La vista previa sigue los cambios del centro y el apagado, igual que un bloque puesto.
   const alCambiar = () => {
     for (const m of motores) {
@@ -103,6 +137,5 @@ export function abrirGaleriaDePaginas() {
   document.addEventListener("bloques", alCambiar);
   document.addEventListener("datos", alCambiar);
   d.addEventListener("close", () => { soltar(); document.removeEventListener("bloques", alCambiar); document.removeEventListener("datos", alCambiar); }, { once: true });
-  elegir(PAGINAS[0]);
-  lista.firstChild.focus();
+  elegir();
 }

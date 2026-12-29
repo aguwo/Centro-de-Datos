@@ -37,7 +37,7 @@ function anotacion(tipo, resto) {
 }
 
 // Los apartados (y cajones, como Calendario) cuyo nombre tiene lo que escribiste. Con la caja vacía, los de la barra.
-const PAGINAS_LISTAS = { icono: "carpeta", titulo: "Galería de páginas", detalle: "Agrega una página con sus bloques", hacer: () => abrirGaleriaDePaginas() };
+const PAGINAS_LISTAS = { icono: "cuadricula", titulo: "Galería de páginas", detalle: "Páginas listas para agregar a tu barra", hacer: () => abrirGaleriaDePaginas() };
 const galeriaSi = (q) => (!q || sinTildes(PAGINAS_LISTAS.titulo).includes(q) ? [PAGINAS_LISTAS] : []);
 const lugares = (q) => entradasDeLaBarra().filter(({ x }) => (q ? sinTildes(x.nombre).includes(q) : !x.lugar))
   .map(({ x, accion }) => ({ icono: x.icono, titulo: x.nombre, detalle: x.lugar ? "Sección del escritorio" : "Apartado", hacer: accion }));
