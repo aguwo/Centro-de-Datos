@@ -336,7 +336,7 @@ function panelLado(j) {
     if (!van.length) return [];
     const b = marcar(el("button", { type: "button", className: `gestor-toca ${clase}`, ariaExpanded: String(G[k]), onclick: () => { G[k] = !G[k]; pintar(); } },
       dibujo(trazo), el("span", { textContent: texto }), dibujo("baja")), k);
-    return [b, G[k] ? listaDePendientes(van, { abrir: abrirPendiente, botones: (x) => botonesDeToca(j, x), ocupado: k === "toca" || !tocan.length ? j.ocupado : false, porQue: j.porQue }) : ""];
+    return [b, G[k] ? listaDePendientes(van, { abrir: abrirPendiente, botones: (x) => botonesDeToca(j, x), ocupado: j.ocupado, porQue: j.porQue }) : ""];
   };
   const vacio = !planes.length && !sesiones.length ? el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes." }) : "";
   return [punta("Planes y sesiones", marcar(icono("gestor-salir", "Volver a la conversación", "atras", cerrarLado), "salir"), nuevoPlan()), buscarAqui(), el("div", { className: "gestor-rueda" },

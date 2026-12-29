@@ -619,7 +619,7 @@ function pintar() {
 }
 
 // Sin plan en curso: todos los planes. Paso 316: el estado de cada uno, con su palabra y su color, y su lugar en la lista (paso 323).
-const CLASE_DE = { fallo: "duda", toca: "duda", sigue: "despues", curso: "propuesta", duda: "despues", quieto: "despues", prep: "despues", listo: "decidida" };
+const CLASE_DE = { fallo: "duda", toca: "duda", sigue: "despues", curso: "propuesta", duda: "duda", quieto: "despues", prep: "despues", listo: "decidida" };
 // Un clic en el gestor lo pregunta varias veces seguidas con los mismos datos: se calcula una y vale hasta terminar ese turno.
 let deEsteTurno = null;
 function encargosAhora() {

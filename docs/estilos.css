@@ -582,6 +582,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .plan-fila-ahora span { margin-right: var(--espacio-1); font-weight: 600; color: var(--texto); }
 .plan-fila-toca strong { font-weight: 600; color: var(--aviso); }
 .plan-lista .plan-comenzar { position: relative; justify-self: start; min-height: 44px; padding-inline: var(--espacio-4); font-weight: 600; color: var(--texto); background: color-mix(in srgb, var(--acento) 16%, transparent); }
+.plan-lista .plan-comenzar.partir, .plan-lista .plan-comenzar.partir:hover { background: var(--partir); border-color: var(--partir); color: var(--sobre-partir); }
 .plan-fila-va { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--espacio-2) var(--espacio-3); font-size: var(--letra-s); line-height: 1.6; }
 .plan-fila-estado { display: flex; align-items: center; gap: var(--espacio-2); font-weight: 600; }
 .plan-fila-estado::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
