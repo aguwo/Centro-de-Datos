@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.132",
+    "fecha": "2026-12-29",
+    "titulo": "Las sesiones llegan casi al instante",
+    "texto": "Lo que hace una sesión de Claude Code aparece casi al instante en el gestor, y lo que le escribes le llega antes.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.131",
     "fecha": "2026-12-28",
     "titulo": "«Te toca» ya no pide lo que ya hiciste",
