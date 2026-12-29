@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 374, desde el 8 de diciembre de 2026.
+Pasos 242 a 375, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.134 · 29 de diciembre de 2026 · La base para unir la galería de fotos con el centro
+
+- SQL 0060: dos tablas para unir personas, lugares y temas de la galería con los nodos (sin un nodo por foto) y guardar lo que falta preguntar sobre las fotos.
 
 ### v0.13.133 · 29 de diciembre de 2026 · Finanzas: «Activas» ya es un bloque
 
