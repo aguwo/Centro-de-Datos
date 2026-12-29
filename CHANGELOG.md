@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 378, desde el 8 de diciembre de 2026.
+Pasos 242 a 379, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.138 · 29 de diciembre de 2026 · Finanzas: «Lo que entró y salió» ya es un bloque
+
+- En Finanzas, «Lo que entró y salió» corre como bloque programado y está en la galería; el período va dentro de la ventana y no junto al título.
+- Los bloques pueden saber qué semana, mes o año miras, y los tuyos pueden abrir «Anotar».
 
 ### v0.13.137 · 29 de diciembre de 2026 · El gestor de planes, ordenado: cinco estados y «Listo para partir»
 

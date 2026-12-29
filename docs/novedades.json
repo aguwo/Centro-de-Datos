@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.138",
+    "fecha": "2026-12-29",
+    "titulo": "Finanzas: «Lo que entró y salió» ya es un bloque",
+    "texto": "En Finanzas, «Lo que entró y salió» ya es un bloque que puedes copiar y cambiar. Sigue la semana, el mes o el año que elijas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.137",
     "fecha": "2026-12-29",
     "titulo": "El gestor de planes, ordenado: cinco estados y «Listo para partir»",
