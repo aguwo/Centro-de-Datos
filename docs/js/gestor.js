@@ -316,13 +316,12 @@ function panelLado(j) {
   const hecha = (s) => !s.suelta && claveDeEstado(j, s) === "listo";
   const vivos = planes.filter((x) => x.k !== "listo"), vivas = sesiones.filter((s) => !hecha(s));
   const finPlanes = planes.filter((x) => x.k === "listo"), finSesiones = sesiones.filter(hecha);
-  
   // Lo que estás mirando no se esconde dentro del grupo cerrado.
-  const terminados = finPlanes.length + finSesiones.length + hechos.length;
   const mirando = finSesiones.some((s) => s.clave === G.ses) || finPlanes.some((x) => x.p.id === j.actual);
   const abierto = G.terminados ?? mirando;
   const resueltos = [], lista = pendientes(j, resueltos), cuantos = lista.length;
   const hechos = loYaHecho(j, resueltos);
+  const terminados = finPlanes.length + finSesiones.length + hechos.length;
   const toca = cuantos ? marcar(el("button", { type: "button", className: "gestor-toca", ariaExpanded: String(G.toca), onclick: () => { G.toca = !G.toca; pintar(); } },
     dibujo("toca"), el("span", { textContent: cuantos === 1 ? "1 te espera" : `${cuantos} te esperan` }), el("small", { textContent: G.toca ? "Esconder" : "Ver" })), "toca") : "";
   const vacio = !planes.length && !sesiones.length ? el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes." }) : "";
