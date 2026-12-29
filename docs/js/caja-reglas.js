@@ -45,7 +45,7 @@ export function leerMensaje(m) {
   // Paso 329: clic derecho dentro del bloque. x, y: en qué parte de la caja, de 0 a 1.
   if (m.t === "menu") return [m.x, m.y].every((k) => Number.isFinite(k) && k >= 0 && k <= 1) ? { t: "menu", x: m.x, y: m.y, ...(typeof m.cosa === "string" && /^c[1-9]\d{0,5}$/.test(m.cosa) && { cosa: m.cosa }) } : null;
   // El formulario de la web: de una cosa que leyó (c1) o para una nueva de un tipo (nuevo:suscripcion).
-  if (m.t === "formulario") return typeof m.cual === "string" && /^(c[1-9]\d{0,5}|nuevo:[a-z][a-z0-9_]{0,39})$/.test(m.cual) ? { t: "formulario", cual: m.cual } : null;
+  if (m.t === "formulario") return typeof m.cual === "string" && /^(c[1-9]\d{0,5}|nuevo:[a-z][a-z0-9_]{0,39}|anotar:(gasto|ingreso))$/.test(m.cual) ? { t: "formulario", cual: m.cual } : null;
   // Paso 358: hay algo escrito sin enviar (la web no cierra el bloque al tiro al salir de la vista).
   if (m.t === "escrito") return { t: "escrito", hay: m.hay === true };
   // Paso 358: un enlace que la persona tocó. Solo https, completo y sin usuario ni contraseña.

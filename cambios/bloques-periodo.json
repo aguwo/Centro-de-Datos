@@ -1,0 +1,9 @@
+{
+  "titulo": "Finanzas: «Lo que entró y salió» ya es un bloque",
+  "cambios": [
+    "En Finanzas, «Lo que entró y salió» corre como bloque programado y está en la galería; el período va dentro de la ventana y no junto al título.",
+    "Los bloques pueden saber qué semana, mes o año miras, y los tuyos pueden abrir «Anotar»."
+  ],
+  "novedad": "En Finanzas, «Lo que entró y salió» ya es un bloque que puedes copiar y cambiar. Sigue la semana, el mes o el año que elijas.",
+  "importancia": "normal"
+}

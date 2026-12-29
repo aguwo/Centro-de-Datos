@@ -87,6 +87,8 @@ const semana = (l) => periodo("semana", l);
 // El del apartado (lo que elegiste con «Semana | Mes | Año» y ‹ ›) y el de hoy, del tipo que dejaste (escritorio, Anotar).
 const elegido = (ctx) => { const tipo = ctx.periodo ?? tipoGuardado(); return periodo(tipo, ctx.desde ?? inicioDe(tipo, hoyTexto())); };
 const deHoy = () => periodo(tipoGuardado());
+/** Lo que le toca saber a un bloque: cuál se mira (el del apartado; en una página, el de hoy del tipo que dejaste). */
+export const periodoElegido = (ctx = {}) => { const { tipo, desde, hasta, actual } = elegido(ctx); return { tipo, desde, hasta, actual }; };
 const ir = (ctx, tipo, desde) => ctx.cambiar({ periodo: tipo, desde: desde === inicioDe(tipo, hoyTexto()) ? null : desde });
 const nombrePeriodo = (p) => {
   if (p.tipo === "ano") return p.actual ? "Este año" : p.desde.slice(0, 4);

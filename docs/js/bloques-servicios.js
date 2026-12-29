@@ -23,7 +23,7 @@ const soloEstas = (o, claves) => { const otra = Object.keys(o).find((k) => !clav
  *   alEscribir?: () => void }} o
  * @returns {{ permisos: string[], servicios: Record<string, (d?: unknown) => Promise<unknown>> }}
  */
-export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet, alEscribir = () => {} }) {
+export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet, alEscribir = () => {}, periodo }) {
   // El bloque no recibe ids: recibe un nombre corto por cosa, y solo puede nombrar lo que ya recibió.
   const refs = new Map(), ids = new Map();
   let escritos = 0;
@@ -151,6 +151,8 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir
     const [op, que, cual] = p.split(":"), f = HACER[`${op}:${que}`](cual);
     servicios[p] = esLectura(p) ? f : async (d) => { await f(d); return true; };
   }
+  // Qué semana, mes o año se está mirando: no es un dato de nadie, va sin permiso.
+  if (periodo) servicios["leer:periodo"] = async () => periodo();
   for (const s of manifiesto.sitios) servicios["internet:" + s] = async () => internet(s);
   return { cosaDe: (ref) => (datos.nodo.has(ids.get(ref)) ? ids.get(ref) : null), permisos: Object.keys(servicios), servicios };
 }

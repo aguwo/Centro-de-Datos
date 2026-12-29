@@ -94,6 +94,8 @@ export function hilo(colores, menos) {
   self.centro = Object.freeze({
     /** Pide un dato a la web, que decide si lo entrega. Ej. await centro.leer("registros:habito") */
     leer: (que, datos) => pedir("leer", que, datos),
+    /** El período elegido en Finanzas: { tipo: "semana"|"mes"|"ano", desde, hasta, actual }. Si cambia, se avisa con alCambiar. */
+    periodo: () => pedir("leer", "periodo"),
     /** Lo último que la web bajó de uno de sus sitios declarados: { texto, cuando }. La dirección va igual que en el manifiesto. */
     internet: (sitio) => pedir("internet", sitio),
     /** Escribir en el centro: la web lo confirma con la persona la primera vez. ref: el de algo que se leyó. No hay borrar. */

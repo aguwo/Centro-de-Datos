@@ -10,6 +10,7 @@ export const GALERIA = [
   { id: "suscripciones-en-un-ano", nombre: "Suscripciones en un año", para_que: "Lo que se va en un año y qué parte es de cada una", dibujo: "grafico", permisos: ["leer:nodos:suscripcion"] },
   { id: "suscripciones-pausadas", nombre: "Suscripciones pausadas", para_que: "Las que no cobran ahora, para activarlas ahí mismo", dibujo: "lista", permisos: ["leer:nodos:suscripcion", "cambiar:nodos:suscripcion"] },
   { id: "suscripciones-activas", nombre: "Suscripciones activas", para_que: "Cuánto cuesta cada una y cuándo cobra, para editarlas o pausarlas", dibujo: "lista", permisos: ["leer:nodos:suscripcion", "leer:registros:gasto", "cambiar:nodos:suscripcion"] },
+  { id: "lo-que-entro-y-salio", nombre: "Lo que entró y salió", para_que: "Lo que entró, lo que salió y lo que apartaste en la semana, el mes o el año", dibujo: "grafico", permisos: ["leer:registros:ingreso", "leer:registros:gasto", "leer:registros:transferencia"] },
   { id: "lo-que-viene", nombre: "Lo que viene", para_que: "Cuántos días faltan para tus eventos y tareas", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea"] },
 ];
 export const manifiestoDe = (b) => ({ permisos: b.permisos, sitios: [] });
