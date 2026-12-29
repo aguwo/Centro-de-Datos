@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 376, desde el 8 de diciembre de 2026.
+Pasos 242 a 377, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.136 · 29 de diciembre de 2026 · Botones de los planes: solo los que funcionan, y al instante
+
+- La regla de qué botón se ofrece en un paso es un solo archivo (docs/js/cosas.js), idéntico al del cerebro de Martita, con una huella y una tabla de casos que corren en los dos lados: lo que la web ofrece, Martita lo acepta.
+- Cada cosa que te toca tiene su «Ya lo hice», en el paso y en «Te toca», aunque quede además trabajo para Claude Code. Se guarda directo en la base, se puede deshacer y no vuelve a pedirse (campo «ya hizo» en el avance).
+- Los botones cambian al tocarlos y el trabajo pesado va después de pintar (toques.js): un segundo toque no hace nada y, si falla, el mismo botón dice «Reintentar».
+- «Comenzar» manda la tarea del paso y no solo su número; un mensaje que no salió se reenvía con el mismo id, sin repetirse.
+- El gestor ya no recalcula todos los planes en cada redibujo ni se redibuja en cadena al preguntar por los PR unidos.
 
 ### v0.13.135 · 29 de diciembre de 2026 · El detalle de cada paso, de un vistazo
 

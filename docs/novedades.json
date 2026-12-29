@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.136",
+    "fecha": "2026-12-29",
+    "titulo": "Botones de los planes: solo los que funcionan, y al instante",
+    "texto": "En los planes, cada cosa que te toca tiene su propio botón «Ya lo hice», los botones responden al tocarlos y ya no aparece ninguno que termine en «no se puede».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.135",
     "fecha": "2026-12-29",
     "titulo": "El detalle de cada paso, de un vistazo",
