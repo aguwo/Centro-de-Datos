@@ -47,31 +47,15 @@ export function franja(a) {
   const empezar = () => { antes = borrador = secciones; dibujar(); acciones.querySelector(".principal")?.focus(); };
   const salir = () => { antes = borrador = null; dibujar(); (cuerpo.querySelector(".mas-bloque") ?? titulo())?.focus({ preventScroll: true }); };
   async function listo() {
-    if (JSON.stringify(borrador) === JSON.stringify(antes) || await guardar(borrador, antes)) salir();
-  }
-  // Deja esos bloques en la página. viejas: los que había, para saber cuáles quitaste. Devuelve si quedó.
-  async function guardar(nuevas, viejas) {
-    const tope = topeDeVista(nuevas);
-    if (tope) { avisar(tope); return false; }
+    const nuevas = borrador, viejas = antes, tope = topeDeVista(nuevas);
+    if (tope) return avisar(tope);
+    if (JSON.stringify(nuevas) === JSON.stringify(viejas)) return salir();
     const guardado = guardandoFijos(() => (nuevas.length
       ? escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: nuevas }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(llave, nuevas))
       : escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave))));
     // Los que esperaban y ya tienen su lugar, o que quitaste, dejan de esperar. Si no se guardó, siguen.
     const listos = esperanEn(a.id).filter((id) => [...nuevas, ...viejas].some((s) => s.programado === id));
-    if (!await guardado) return false;
-    if (listos.length) await yaPuestoEn(a.id, listos);
-    return true;
-  }
-  // Lo de «Editar bloque»: se guarda al tiro, sin pasar por la edición de la página.
-  const lugarDe = (id) => secciones.findIndex((s) => s.programado === id);
-  const cambiarUno = (id, cambio) => { if (borrador) return avisar("Termina de editar los bloques primero."); const i = lugarDe(id); if (i >= 0 && !borrador) guardar(conCambio(secciones, i, cambio), secciones); };
-  async function quitarUno(id, nombre) {
-    const i = lugarDe(id), s = secciones[i], cuenta = datos.yo;
-    if (!s || borrador || !await guardar(secciones.filter((x) => x !== s), secciones)) return;
-    avisar(`«${nombre}» ya no está en «${a.nombre}»`, { texto: "Deshacer", hacer: () => {
-      if (datos.yo !== cuenta || borrador || lugarDe(id) >= 0) return;
-      guardar([...secciones.slice(0, i), s, ...secciones.slice(i)], secciones);
-    } });
+    if (await guardado) { if (listos.length) await yaPuestoEn(a.id, listos); salir(); }
   }
   // Si ya no quedan bloques, el teclado vuelve al título de la página.
   const titulo = () => { const t = document.getElementById(a.id + "-titulo"); if (t) t.tabIndex = -1; return t; };
@@ -175,8 +159,7 @@ export function franja(a) {
     const bloques = secciones.map((s, i) => {
       const id = s.programado, t = tarjetas.get(id) ?? tarjetas.set(id, tarjetaProgramada(id, a.id)).get(id);
       if (!claves.has(id)) claves.set(id, `${a.id}-b${claves.size + 1}`);
-      t.actualizar({ carpeta: null, editando, editar: { texto: "Editar bloques", hacer: empezar }, cambiar: (texto) => crear.cambiar(id, texto),
-        seccion: s, panel: { cambiar: (cambio) => cambiarUno(id, cambio), quitar: () => quitarUno(id, t.seccion.ariaLabel) } });
+      t.actualizar({ carpeta: null, editando, editar: { texto: "Editar bloques", hacer: empezar }, cambiar: () => crear.cambiar(id) });
       return ponerTarjeta(t, s, i, { clave: claves.get(id), editando, quitar: () => quitar(i) });
     });
     ponerSinMover(cuerpo, bloques.length || !editando ? bloques : [el("p", { className: "vacio entero", textContent: "Sin bloques. Suma uno con «+ Bloque», o «Listo» para dejarla como estaba." })]);
