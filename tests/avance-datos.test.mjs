@@ -366,3 +366,45 @@ test("«Lanzar una sesión» no sale sobre trabajo en marcha, hecho o sin compro
   assert.equal(de({}, { sueltos: [{ estado: "curso" }] }), false);
   assert.equal(de({}, { aprobado: false }), false);
 });
+
+// El turno de un paso: lo suyo de uno que todavía no llega no es «Te toca».
+const DOS = ["Instalar la galería", "Abrirlo por el dominio"];
+const notaTurno = (primero) => `## Avance\n${primero}- Paso 2: ${DOS[1]} | estado: falta comprar el dominio, abrir el túnel | encargo: 320b72bb-8eb4-4b2e-8fd8-bae8fda4a706`;
+const vaTurno = (contenido) => estadoDePlan({ planId: "p", pasos: DOS, contenido, aprobado: true });
+
+const conPr = (contenido) => estadoDePlan({ planId: "p", pasos: DOS, contenido: contenido.replace("Paso 2: " + DOS[1] + " |", "Paso 2: " + DOS[1] + " | PR #7 |"), aprobado: true,
+  prs: new Map([[7, { n: 7, estado: "unido", publicado: true, sql: false, ia: false }]]) });
+
+test("con el PR ya unido, tampoco: ni botón ni paso en amarillo", () => {
+  const v = conPr(notaTurno(""));
+  assert.deepEqual(v.teToca, []);
+  assert.deepEqual(v.faltan, []);
+  assert.equal(v.pasos[1], "hacer");
+  assert.deepEqual(conPr(notaTurno(`- Paso 1: ${DOS[0]} | estado: terminado\n`)).teToca.map((t) => t.que), ["Falta comprar el dominio"]);
+});
+
+test("lo tuyo de un paso cuyo turno no llegó no sale como «Te toca»", () => {
+  const v = vaTurno(notaTurno(""));
+  assert.deepEqual(v.teToca, []);
+  assert.deepEqual(v.faltan, []);
+  assert.notEqual(v.pasos[1], "toca");
+  assert.notEqual(v.estado, "toca");
+});
+
+test("y sale en cuanto terminan los de antes", () => {
+  const v = vaTurno(notaTurno(`- Paso 1: ${DOS[0]} | estado: terminado\n`));
+  assert.deepEqual(v.faltan.map((x) => x.que), ["Comprar el dominio"]);
+  assert.equal(v.estado, "toca");
+});
+
+test("probar o confirmar algo de un paso posterior ya hecho sigue saliendo", () => {
+  const v = vaTurno(`## Avance\n- Paso 2: ${DOS[1]} | estado: falta que confirmes si quedó listo`);
+  assert.equal(v.faltan.length, 1);
+});
+
+test("por llegar: lo que sigue a algo ya hecho sale igual, y la compra no se cuela al lado", () => {
+  const de = (falta) => conPr(`## Avance\n- Paso 2: ${DOS[1]} | estado: falta ${falta}`).teToca.map((t) => [t.que, t.por]);
+  assert.equal(de("correr sistema/encargos/instalar.sh").length, 1);
+  assert.deepEqual(de("comprar el dominio, probarlo").map((x) => x[0]), ["Falta probarlo"]);
+  assert.doesNotMatch(String(de("comprar el dominio, reiniciar martita")), /dominio/);
+});

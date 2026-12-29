@@ -67,3 +67,11 @@ test("lo mismo no sale dos veces: el PR del informe, la vencida de un paso que y
   const van = pendientesDe({ planes, va, sesiones: sesionesDe([nuevo]), encargos: [nuevo], vencidas: [{ id: "v", plan: { id: "p1", paso: 1 } }], titulo: (s) => s.clave, ahora: AHORA });
   assert.deepEqual(van.map((x) => x.tipo), ["comenzar"]);
 });
+
+test("la propuesta vencida de un paso que espera a los de antes no sale; cuando le toca, sí", () => {
+  const planes = [{ id: "p", titulo: "Plan 2026-12-28: algo", contenido: "", aprobado: true }];
+  const vencidas = [{ id: "v1", titulo: "Paso dos", plan: { id: "p", paso: 2 } }];
+  const de = (pasos) => pendientesDe({ planes, va: [{ pasos, teToca: [] }], vencidas }).map((x) => x.tipo);
+  assert.deepEqual(de(["falta", "hacer"]), []);
+  assert.deepEqual(de(["listo", "hacer"]), ["vencida"]);
+});
