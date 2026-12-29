@@ -149,7 +149,9 @@ const menuDelBloque = async (p, a, nombre) => { const i = fijo(p, a, nombre).loc
 const editarCon = async (p, a, nombre) => { const { m, cerca } = await menuDelBloque(p, a, nombre); vale(cerca && !(await m.innerText()).includes("Crear bloque"), "el clic derecho dentro del bloque abre su menú ahí mismo"); await p.screenshot({ path: "/fotos/menu-del-bloque.png" }); await m.getByText("Editar bloques").click(); };
 const FIJO = `const t = await centro.leer("nodos:tarea"); centro.dibujar("<p>tengo " + t.length + " tareas</p>");`;
 const siempre = {};
-for (const [n, p] of [["pc", ana], ["celular", cel]]) for (const a of ["hoy", "finanzas"]) { await ir(p, a); siempre[n + a] = await loDeSiempre(p, a); vale(await p.locator(`#${a} > .franja-bloques`).isHidden(), `sin bloques no se ve nada de más (${a}, ${n})`); await p.screenshot({ path: `/fotos/${a}-${n}-antes.png` }); }
+// Las ventanas fijas que son bloques miden distinto mientras no han dibujado: se espera antes de medir.
+const conBloque = async (p) => { const v = p.locator("#finanzas .w-entra-sale"); await espera(async () => { await releer(p); await v.scrollIntoViewIfNeeded({ timeout: 1000 }); return (await v.locator("iframe").contentFrame().locator(".todo").count()) === 1; }, "«Lo que entró y salió» dibujó antes de medir", 30_000); await p.waitForTimeout(400); };
+for (const [n, p] of [["pc", ana], ["celular", cel]]) for (const a of ["hoy", "finanzas"]) { await ir(p, a); if (a === "finanzas") await conBloque(p); siempre[n + a] = await loDeSiempre(p, a); vale(await p.locator(`#${a} > .franja-bloques`).isHidden(), `sin bloques no se ve nada de más (${a}, ${n})`); await p.screenshot({ path: `/fotos/${a}-${n}-antes.png` }); }
 const enHoy = await ia(ANA, "crear_bloque", { nombre: "Cuenta", codigo: FIJO, permisos: ["leer:nodos:tarea"], pagina: "hoy" });
 vale(enHoy.encendido && enHoy.queda_en?.includes("Hoy") && !enHoy.aviso, "el MCP lo pone en Hoy " + JSON.stringify(enHoy.error ?? enHoy.aviso ?? ""));
 const enFin = await ia(ANA, "crear_bloque", { nombre: "Plata", codigo: FIJO, permisos: ["leer:nodos:tarea"], pagina: "finanzas" });
@@ -515,6 +517,24 @@ console.log("Finanzas: En un año y Pausadas");
   await gimnasio.getByRole("button", { name: "Pausar" }).click(); 
   await espera(async () => (await rest(ANA, "nodos?select=props&titulo=eq.Gimnasio&props->>periodo=eq.Semanal"))[0].props.activa === false, "«Pausar» la pausa");
   await espera(async () => (await (await enBloque(paus)).innerText()).includes("Gimnasio"), "y aparece en «Pausadas»");
+  { // «Lo que entró y salió»: sigue el período elegido arriba y dice lo mismo que la de antes
+    const hoy = new Date().toLocaleDateString("sv-SE"), antes = new Date(Date.now() - 40 * 864e5).toLocaleDateString("sv-SE");
+    await rest(ANA, "registros", { method: "POST", body: JSON.stringify([{ clase: "ingreso", titulo: "Sueldo", valor: 500000, unidad: "CLP", fecha: hoy + "T12:00:00-03:00" },
+      { clase: "gasto", titulo: "Feria", valor: 12000, unidad: "CLP", fecha: hoy + "T12:00:00-03:00" }, { clase: "gasto", titulo: "Viejo", valor: 7000, unidad: "CLP", fecha: antes + "T12:00:00-03:00" }]) });
+    await abrir(gal); const v = ventana(gal, "entra-sale"); await gal.locator("#finanzas .tarjeta-bloque", { hasText: "Gasto" }).first().click(); await v.scrollIntoViewIfNeeded();
+    const norm = (t) => t.replace(/\s+/g, "");
+    const fija = () => gal.evaluate(async () => { const f = await import("/js/finanzas.js"); const x = document.querySelector("#finanzas .w-entra-sale"), c = x.cloneNode(false), h = x.querySelector("h3").cloneNode(true); c.append(h); c.sub = h.querySelector("small"); x.after(c); const tipo = document.querySelector("#finanzas .periodo-finanzas [aria-pressed=true]")?.textContent; f.entraSale(c, {})(); const t = c.sub.textContent + [...c.querySelectorAll(".entra-sale, .frase-finanzas")].map((e) => e.textContent).join(""); c.remove(); return t.replace(/\s+/g, ""); });
+    const delBloque = async () => norm(await (await enBloque(v)).locator(".todo").innerText());
+    await espera(async () => (await delBloque()) === await fija(), "«Lo que entró y salió» dice lo mismo que la de antes: " + await delBloque().catch(() => "-"));
+    await v.screenshot({ path: "/fotos/bloque-entra-PC.png" });
+    await gal.evaluate(async () => { const f = await import("/js/finanzas.js"); const x = document.querySelector("#finanzas .w-entra-sale"), c = x.cloneNode(false), h = x.querySelector("h3").cloneNode(true); c.id = "fija-e"; c.append(h); c.sub = h.querySelector("small"); x.after(c); f.entraSale(c, {})(); });
+    await gal.locator("#fija-e").screenshot({ path: "/fotos/fija-entra-PC.png" }); await gal.evaluate(() => document.getElementById("fija-e").remove());
+    await gal.locator("#finanzas .periodo-finanzas").getByRole("button", { name: "Año" }).click();
+    await espera(async () => (await delBloque()).startsWith("Esteaño"), "al elegir «Año», el bloque lo sigue");
+    await gal.locator("#finanzas .periodo-finanzas").getByRole("button", { name: "Semana" }).click();
+    await espera(async () => (await delBloque()).startsWith("Estasemana"), "y al volver a «Semana»");
+    await abrir(gal); await anual.scrollIntoViewIfNeeded();
+  }
   const apagar = async (p_apagado) => { await rest(ANA, "rpc/apagar_bloques", { method: "POST", body: JSON.stringify({ p_cual: "todos", p_apagado }) }); await releer(gal); };
   await apagar(true);
   await espera(async () => (await anual.locator("iframe").count()) === 0 && (await anual.locator(".leyenda-partes").count()) === 1 && (await paus.locator("h3").count()) === 1 && !(await paus.innerText()).includes("null"), "apagados: vuelven las de antes, con su título");

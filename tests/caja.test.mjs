@@ -46,8 +46,8 @@ test("los mensajes raros se botan y lo demás llega recortado", () => {
   for (const nombre of [undefined, 1, "", "a", "../x", "https://x", "A", "x".repeat(41)]) assert.equal(leerMensaje({ t: "archivo", nombre }), null);
   for (const m of [{ x: 2, y: 0 }, { x: -1, y: 0 }, { x: NaN, y: 0 }, { x: "0", y: 0 }, { x: 0 }]) assert.equal(leerMensaje({ t: "menu", ...m }), null); // paso 329
   assert.deepEqual(leerMensaje({ t: "menu", x: 0.5, y: 1, otra: 1 }), { t: "menu", x: 0.5, y: 1 });
-  for (const cual of ["c3", "nuevo:suscripcion"]) assert.deepEqual(leerMensaje({ t: "formulario", cual, valores: { x: 1 } }), { t: "formulario", cual });
-  for (const cual of ["c0", "nuevo:", "nuevo:A b", "a0000000-0000-0000-0000-000000000002", 3]) assert.equal(leerMensaje({ t: "formulario", cual }), null);
+  for (const cual of ["c3", "nuevo:suscripcion", "anotar:gasto", "anotar:ingreso"]) assert.deepEqual(leerMensaje({ t: "formulario", cual, valores: { x: 1 } }), { t: "formulario", cual });
+  for (const cual of ["c0", "nuevo:", "anotar:transferencia", "nuevo:A b", "a0000000-0000-0000-0000-000000000002", 3]) assert.equal(leerMensaje({ t: "formulario", cual }), null);
   assert.equal(leerMensaje({ t: "menu", x: 0, y: 0, cosa: "c12" }).cosa, "c12");
   for (const cosa of ["12", "c0", "a0000000-0000-0000-0000-000000000002", "c1 ", 7, null]) assert.deepEqual(leerMensaje({ t: "menu", x: 0, y: 0, cosa }), { t: "menu", x: 0, y: 0 });
   assert.deepEqual(leerMensaje({ t: "archivo", nombre: "foto", bloque: "otro" }), { t: "archivo", nombre: "foto" });
@@ -66,4 +66,9 @@ test("las murallas siguen puestas", () => {
   assert.match(pagina, /<meta charset="utf-8">\s*(<!--[\s\S]*?-->\s*)?<meta http-equiv="Content-Security-Policy" content="frame-src 'none'">/); // antes de cualquier otra cosa
   assert.match(caja, /setAttribute\("sandbox", "allow-scripts"\)/);
   assert.match(caja, /default-src 'none'; script-src 'nonce-\$\{nonce\}'; worker-src blob:; img-src blob:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'/);
+});
+
+test("el período no gasta el cupo de pedidos del minuto", async () => {
+  const p = crearPortero({ permisos: ["leer:periodo"], servicios: { "leer:periodo": async () => 1 } });
+  for (let i = 0; i < 40; i++) assert.equal((await p({ id: i, op: "leer", que: "periodo" })).ok, true);
 });

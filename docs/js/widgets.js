@@ -32,7 +32,7 @@ import { tarjetasDeRamos, paginaDeRamo, loQueViene } from "./universidad.js";
 import { loImportante, diasDeLaSemana } from "./semana.js";
 import { semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito, porDiaDeSemana, despensa,
   caloriasDia, equilibrio, comidasDia, semanaComida, dietaHoy, entrenoHoy, habitosRapidos, medidorPeso, anillosSalud, macrosHoy } from "./salud.js";
-import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas } from "./finanzas.js";
+import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas, periodoElegido } from "./finanzas.js";
 import { plantasConSed } from "./plantas.js";
 import { arbolDeCarpetas, carpetaAbierta, propiedadesCarpeta } from "./archivos.js";
 import { resumenFlujo, diasFlujo, alertasFlujo, metasFlujo, tendenciaFlujo, sesionesFlujo, numerosFlujo, herramientasFlujo } from "./flujo.js";
@@ -63,7 +63,7 @@ function programado(bloque, deAntes) {
   return (v, ctx) => {
     const b = GALERIA.find((x) => x.id === bloque);
     ctx.puestos = (ctx.puestos ?? 0) + 1;
-    const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx) });
+    const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx), periodo: () => periodoElegido(ctx) });
     (ctx.alDesarmar ??= []).push(f.cerrar);
     return f.dibujar;
   };
@@ -107,7 +107,7 @@ export const WIDGETS = {
   "movimientos":   { titulo: "Movimientos", crece: true, crear: movimientos },
   "por-categoria": { titulo: "Presupuesto por categoría", crear: porCategoria },
   "semanas-gasto": { titulo: "Últimas 8 semanas", crear: semanasGasto },
-  "entra-sale":    { titulo: "Lo que entró y salió", crear: entraSale },
+  "entra-sale":    { titulo: "Lo que entró y salió", crear: programado("lo-que-entro-y-salio", entraSale) },
   "cuentas":       { titulo: "Tus cuentas", crear: cuentas },
   "apartar":       { titulo: "Apartar plata", crear: apartar },
   "objetivo-ahorro": { titulo: "Tu objetivo", crear: objetivoAhorro },
