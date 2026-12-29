@@ -79,8 +79,9 @@ export function crearPortero({ permisos, servicios, ahora = Date.now }) {
     const no = (error) => ({ t: "respuesta", id, ok: false, error });
     const cual = `${op}:${que}`, t = ahora();
     while (hechos.length && t - hechos[0] > 60_000) hechos.shift();
-    if (hechos.length >= TOPES.pedidos || abiertos >= TOPES.aLaVez) return no("El bloque pide datos demasiado seguido.");
-    hechos.push(t);
+    const gratis = cual === "leer:periodo"; // no toca la base: no gasta el cupo del minuto
+    if ((!gratis && hechos.length >= TOPES.pedidos) || abiertos >= TOPES.aLaVez) return no("El bloque pide datos demasiado seguido.");
+    if (!gratis) hechos.push(t);
     if (!puede.has(cual) || !Object.hasOwn(servicios, cual)) return no("Este bloque no tiene permiso para eso.");
     if (!["leer", "internet"].includes(op)) {
       while (escritos.length && t - escritos[0] > 60_000) escritos.shift();

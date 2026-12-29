@@ -67,3 +67,8 @@ test("las murallas siguen puestas", () => {
   assert.match(caja, /setAttribute\("sandbox", "allow-scripts"\)/);
   assert.match(caja, /default-src 'none'; script-src 'nonce-\$\{nonce\}'; worker-src blob:; img-src blob:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'/);
 });
+
+test("el período no gasta el cupo de pedidos del minuto", async () => {
+  const p = crearPortero({ permisos: ["leer:periodo"], servicios: { "leer:periodo": async () => 1 } });
+  for (let i = 0; i < 40; i++) assert.equal((await p({ id: i, op: "leer", que: "periodo" })).ok, true);
+});

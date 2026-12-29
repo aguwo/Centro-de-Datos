@@ -4,6 +4,7 @@
 import { el, db, datos, dia, ocupado, avisar } from "./base.js";
 import { cargando } from "./carga.js";
 import { motor, firmaDe, internet } from "./programados.js";
+import { periodoElegido } from "./finanzas.js";
 import { serviciosDe } from "./bloques-servicios.js";
 import { ErrorDelBloque } from "./caja-reglas.js";
 import { escrituras, esLectura } from "./manifiesto.js";
@@ -20,7 +21,7 @@ const EN_BOCETO = "Es un boceto: al aprobarlo, esto ya funciona.";
  * es una función que solo contesta que no.
  */
 export function serviciosDelBoceto(manifiesto, { carpeta, conInternet, alIntentar = () => {}, alEscribir = EN_BOCETO }) {
-  const s = serviciosDe({ manifiesto: { permisos: manifiesto.permisos.filter(esLectura), sitios: conInternet ? manifiesto.sitios : [] }, db, datos, dia, carpeta, puedeEscribir: async () => false, internet: internet.ultimo });
+  const s = serviciosDe({ manifiesto: { permisos: manifiesto.permisos.filter(esLectura), sitios: conInternet ? manifiesto.sitios : [] }, db, datos, dia, carpeta, puedeEscribir: async () => false, internet: internet.ultimo, periodo: periodoElegido });
   const no = (texto, avisa) => async () => { avisa?.(); throw new ErrorDelBloque(texto); };
   for (const p of escrituras(manifiesto)) s.servicios[p] = no(alEscribir, alIntentar);
   if (!conInternet) for (const x of manifiesto.sitios) s.servicios["internet:" + x] = no("Falta que permitas recibir datos de internet.");

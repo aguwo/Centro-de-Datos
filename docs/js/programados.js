@@ -327,7 +327,7 @@ export function tarjetaProgramada(id, lugar) {
     const visto = JSON.stringify([editando, b(), p, bloques.hay, [...bloques.apagados ?? ["?"]]]);
     if (visto !== mirando) { mirando = visto; pintar(); }
     // Al bloque se le avisa solo si cambió algo de lo que puede leer.
-    const firma = propio ? firmaDeHabitos() : version ? firmaDe(version.manifiesto.permisos) : "";
+    const firma = propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) : "";
     if (firma !== vieja) { if (vieja) m.cambio(); vieja = firma; }
   }
   const alCambiar = () => actualizar();

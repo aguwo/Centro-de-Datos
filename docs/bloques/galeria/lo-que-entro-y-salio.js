@@ -34,9 +34,10 @@ const CSS = `
 .frase.mal{background:var(--alerta-suave,color-mix(in srgb,var(--alerta) 14%,transparent))}`;
 
 async function pintar() {
-  const p = await centro.periodo().catch(semanaDeHoy), entre = { desde: p.desde, hasta: p.hasta };
-  const [ingresos, gastos, pasadas] = await Promise.all([centro.leer("registros:ingreso", entre), centro.leer("registros:gasto", entre), centro.leer("registros:transferencia", entre)]);
-  const entro = sumar(ingresos), salio = sumar(gastos), aparte = sumar(pasadas.filter((r) => /ahorro|inversi/i.test(r.otra ?? "")));
+  const p = centro.periodo ? await centro.periodo().catch((e) => { if (/permiso/.test(e.message)) return semanaDeHoy(); throw e; }) : semanaDeHoy(), entre = { desde: p.desde, hasta: p.hasta };
+  const [ingresos, gastos, pasadas, cuentas] = await Promise.all([centro.leer("registros:ingreso", entre), centro.leer("registros:gasto", entre), centro.leer("registros:transferencia", entre), centro.leer("nodos:cuenta")]);
+  const ahorro = new Set(cuentas.filter((x) => /ahorro|inversi/i.test(x.titulo)).map((x) => x.titulo)); // las archivadas no cuentan
+  const entro = sumar(ingresos), salio = sumar(gastos), aparte = sumar(pasadas.filter((r) => ahorro.has(r.otra)));
   const mayor = Math.max(entro, salio, aparte, 1), queda = entro - salio;
   const fila = (que, x) => `<div class="fila"><span>${que}</span><span class="barra"><i style="width:${Math.min(100, x / mayor * 100)}%"></i></span><b>${plata(x)}</b></div>`;
   const frase = !entro && !salio ? `Nada anotado ${enEl(p)}.`
@@ -45,5 +46,22 @@ async function pintar() {
   centro.dibujar(`<div class="todo"><p class="cual">${limpio(nombre(p) + (p.actual ? " hasta hoy" : ""))}</p>
     ${fila("Entró", entro)}${fila("Salió", salio)}${aparte ? fila("Apartaste", aparte) : ""}<p class="frase${queda < 0 ? " mal" : ""}">${frase}</p></div>`, CSS);
 }
-centro.alCambiar(() => pintar().catch(() => {}));
-await pintar();
+// Un repintado a la vez; lo que cambie mientras tanto se pinta después. Si la web frena los pedidos, se reintenta: nunca
+// queda a la vista un período que ya no es el elegido.
+let pintando = false, falta = false;
+async function repintar() {
+  falta = true;
+  if (pintando) return;
+  pintando = true;
+  while (falta) {
+    falta = false;
+    try { await pintar(); } catch {
+      centro.dibujar(`<p class="cual">Cargando…</p>`, CSS);
+      await new Promise((ok) => setTimeout(ok, 8000));
+      falta = true;
+    }
+  }
+  pintando = false;
+}
+centro.alCambiar(repintar);
+await repintar();
