@@ -9,8 +9,8 @@ import { datosDelGestor, abrirPlanDelGestor, unirDesdeGestor, reintentarDesdeGes
   comenzarDesdeGestor, enviarDesdeGestor, decidirPlanDelGestor, marcar as marcarPaso } from "./plan.js";
 import { crearPlanAMano, proyectos } from "./plan-guardar.js";
 import { datosDeTarjeta, propuestasSinContestar } from "./encargos.js";
-import { pendientesDe, puedeRetomar } from "./pendientes-datos.js"; // paso 352
-import { serviciosDe } from "./cosas.js";
+import { pendientesDe, puedeRetomar, teTocaDe } from "./pendientes-datos.js"; // paso 352
+import { serviciosDe, comandosDe, reiniciadoEn, pedidoEn } from "./cosas.js";
 import { listaDePendientes } from "./pendientes.js";
 import { dibujarTarjeta } from "./tarjetas.js";
 import { dibujo } from "./avance.js";
@@ -337,12 +337,21 @@ function panelLado(j) {
 // rastro no se sabría si se hizo o si falló. Una semana.
 function loYaHecho(j, resueltos) {
   const prs = prsGuardados(), faltan = [], van = [...resueltos];
-  const dicho = new Set(van.map((x) => x.que));
+  const dicho = new Set(van.map((x) => x.que.toLowerCase()));
   for (const s of j.sesiones) {
-    if (s.suelta || lugarDeSesion(s, j.lugares) || Date.now() - Date.parse(s.hasta) >= SEMANA) continue;
+    if (s.suelta || Date.now() - Date.parse(s.hasta) >= SEMANA) continue;
+    // En un plan, el cerebro saca de la línea lo ya hecho: el rastro sale del encargo, que no cambia.
+    if (lugarDeSesion(s, j.lugares)) {
+      for (const cosa of teTocaDe(s.ultimo.resultado)) {
+        const servicios = serviciosDe(comandosDe([cosa]));
+        const cuando = reiniciadoEn(servicios, pedidoEn(servicios, Date.parse(s.hasta), (s.ultimo.prs ?? []).map((n) => prs.get(n))), arranquesDe());
+        const ya = servicios.some((x) => [...dicho].some((d) => d.startsWith(`reiniciar ${x}`)));
+        if (cuando && !ya) { van.push({ sesion: s.clave, que: cosa, cuando }); dicho.add(cosa.toLowerCase()); }
+      }
+    }
     for (const n of s.ultimo.prs ?? []) {
       const p = prs.get(n);
-      if (p?.estado === "unido" && p.unidoEn) { if (!dicho.has(`PR #${n} unido`)) van.push({ sesion: s.clave, que: `PR #${n} unido`, cuando: p.unidoEn }); }
+      if (p?.estado === "unido" && p.unidoEn) { if (!dicho.has(`pr #${n} unido`)) van.push({ sesion: s.clave, que: `PR #${n} unido`, cuando: p.unidoEn }); }
       else if (p?.estado !== "cerrado" && comoEsta(n, Date.parse(s.hasta)) === "no") faltan.push(n);
     }
   }

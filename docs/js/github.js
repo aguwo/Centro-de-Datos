@@ -102,7 +102,7 @@ export async function horaDeUnion(numeros, pide = pedir, ahora = Date.now()) {
     intentos.set(n, ahora);
     try {
       const pr = await pide(`${API}/pulls/${n}`), g = leer(), estado = pr.merged_at ? "unido" : pr.state === "open" ? "abierto" : "cerrado";
-      localStorage.setItem(GUARDADOS, JSON.stringify({ ...g, [n]: { sql: null, ia: null, ...g[n], estado, ...(pr.merged_at && { unidoEn: Date.parse(pr.merged_at), publicado: g[n]?.publicado ?? null }), visto: 0, final: false } }));
+      localStorage.setItem(GUARDADOS, JSON.stringify({ ...g, [n]: { sql: null, ia: null, ...g[n], estado, ...(pr.merged_at && { unidoEn: Date.parse(pr.merged_at), publicado: g[n]?.publicado ?? null }), visto: 0, final: !!g[n]?.final } }));
       hubo = true;
     } catch { /* sin respuesta o sin almacenamiento */ }
   }
