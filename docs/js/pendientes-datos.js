@@ -2,6 +2,7 @@
 // Ningún botón salta una confirmación: los que encargan, unen o publican mandan lo de siempre a Martita, que pide tu «sí».
 import { nombreDePlan, lugarDeSesion, prPorUnir } from "./gestor-datos.js";
 import { comandoDe, comandosDe, serviciosDe, reiniciadoEn, pedidoEn } from "./cosas.js";
+import { suyaDicha } from "./avance-datos.js";
 import { comoEsta } from "./abiertos.js";
 import { arranquesDe } from "./senal.js";
 import { prsGuardados } from "./github.js";
@@ -53,7 +54,7 @@ const fecha = (e) => e.hasta ?? e.desde ?? "";
 
 // planes, va (estadoDePlan de cada uno), sesiones y lugares como los junta gestor.js. hechas: marcas de lo que ya
 // descartaste o diste por hecho. Cada cosa: { k, tipo, que, detalle, donde, comandos, plan?, paso?, sesion?, … }.
-export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now(), arranques = arranquesDe(), resueltos = [], prs = prsGuardados() }) {
+export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now(), arranques = arranquesDe(), programados = new Map(), resueltos = [], prs = prsGuardados() }) {
   const lista = [], pasos = new Set(), dichos = new Set();
   planes.forEach((p, i) => resueltos.push(...(va[i]?.resueltos ?? []).map((r) => ({ ...r, plan: p.id }))));
   const sumar = (x) => { if (!hechas.has(x.k)) lista.push({ comandos: [], detalle: "", ...x }); };
@@ -66,11 +67,17 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
     for (const t of v?.teToca ?? []) {
       pasos.add(`${p.id}:${t.paso}`);
       if (t.id) dichos.add(t.id);
+      // Lo suyo, una fila por cosa: cada una con su «Ya lo hice». Un paso puede tener además su reinicio o su trabajo.
+      for (const cosa of t.suyas ?? []) {
+        const { que, boton } = suyaDicha(cosa);
+        sumar({ k: `p:${p.id}:${t.paso}:suya:${cosa}`, tipo: "mano", que, donde: donde(t.paso), plan: p.id, paso: t.paso, nombre: nombreDePlan(p.titulo), toca: t, cosa, boton, comandos: comandosDe([cosa]) });
+      }
+      if (t.suyas?.length && ["hacer", "pedir"].includes(t.tipo) && !t.pedido?.startsWith("proponme")  && !/^(aplica|publica)/.test(t.pedido ?? "")) continue;
       const mano = ["reiniciar", "hacer"].includes(t.tipo) || (t.tipo === "pedir" && !!t.quedan?.length);
       sumar({ k: `p:${p.id}:${t.paso}:${t.tipo}:${t.que}`, tipo: mano ? "mano" : t.tipo, que: t.que, detalle: t.por, donde: donde(t.paso), plan: p.id, paso: t.paso,
         nombre: nombreDePlan(p.titulo), toca: t, comandos: comandosDe(t.quedan) });
     }
-    if (v?.comenzar && !(v.teToca ?? []).length) {
+    if (v?.comenzar && !programados.has(`${p.id}:${v.comenzar.numero}`)) {
       const { numero, seguir } = v.comenzar;
       sumar({ k: `p:${p.id}:${numero}:comenzar`, tipo: "comenzar", que: `${seguir ? "Seguir" : "Comenzar"} el paso ${numero}`, donde: titular(p.titulo), plan: p.id, paso: numero, nombre: nombreDePlan(p.titulo) });
     }

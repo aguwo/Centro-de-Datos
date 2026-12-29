@@ -2,6 +2,7 @@
 // (tests/plan-editar.test.mjs). Se trabaja sobre la nota como está escrita, nunca sobre la compuesta: los pasos de un plan
 // aprobado son tareas («1. tarea <id>») y en ellas se cambia el texto. Lo que apunta a un número de paso (hitos, avance e
 // ideas) lo sigue. Los encargos de un paso quedan nombrados en sus líneas de avance, para que no cambien de paso al moverlo.
+import { partirCosas } from "./cosas.js";
 import { itemsDe, leerTarea, seccion } from "./plan-tareas.js";
 import { clave } from "./plan-datos.js";
 import { leerAvance, pasoDe, repartir } from "./avance-datos.js";
@@ -191,5 +192,28 @@ function sumarAvance(contenido, ids) {
 }
 
 // Marcar un paso escrito (todavía sin tarea) como hecho: una línea en «## Avance», como la que deja Martita.
+// «Ya lo hice» en una cosa: sale de lo que falta en la línea del paso y queda anotada en «ya hizo». Si era lo último, el paso
+// queda terminado. suya(línea): ¿es de ese paso? Devuelve { contenido, quedan } o null si esa cosa ya no está pendiente.
+const campoDe = (c) => clave(/^([^:]{1,30}):/.exec(c)?.[1] ?? ""), valorDe = (c) => c.replace(/^[^:]*:\s*/, "");
+export function quitarCosa(contenido, cosa, suya = () => true, resta = false) {
+  const renglones = String(contenido ?? "").split("\n"), k = clave(cosa);
+  let en = false, i = -1;
+  renglones.forEach((l, n) => {
+    const t = TITULO.exec(l);
+    if (t) en = /^avance\b/.test(clave(t[1]));
+    else if (en && VINETA.test(l) && suya(l) && l.replace(VINETA, "").split("|").some((c) => campoDe(c.trim()) === "estado")) i = n;
+  });
+  if (i < 0) return null;
+  const marca = VINETA.exec(renglones[i])[0], campos = renglones[i].slice(marca.length).split("|").map((c) => c.trim());
+  const e = campos.findIndex((c) => campoDe(c) === "estado"), h = campos.findIndex((c) => campoDe(c) === "ya hizo");
+  const antes = partirCosas(valorDe(campos[e]).replace(/^(falta|pendiente)( de)?\b[:,\s]*/i, "")), quedan = antes.filter((c) => clave(c) !== k);
+  if (quedan.length === antes.length) return null;
+  const ya = `ya hizo: ${[...(h < 0 ? [] : partirCosas(valorDe(campos[h]))), antes.find((c) => clave(c) === k)].join(", ")}`;
+  campos[e] = quedan.length ? `estado: falta ${quedan.join(", ")}` : "estado: terminado";
+  if (h < 0) campos.push(ya); else campos[h] = ya;
+  if (!quedan.length && !resta && !campos.some((c) => campoDe(c) === "confirmado")) campos.push("confirmado: Agustín");
+  renglones[i] = marca + campos.join(" | ");
+  return { contenido: renglones.join("\n"), quedan };
+}
 export const marcarEnNota = (nota, numero, texto) =>
   sumarLinea(String(nota ?? "").trimEnd().split("\n"), /^avance\b/, "Avance", `- Paso ${numero}: ${limpiarPaso(texto)} | estado: terminado | confirmado: Agustín`).join("\n");

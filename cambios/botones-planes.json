@@ -1,0 +1,12 @@
+{
+  "titulo": "Botones de los planes: solo los que funcionan, y al instante",
+  "cambios": [
+    "La regla de qué botón se ofrece en un paso es un solo archivo (docs/js/cosas.js), idéntico al del cerebro de Martita, con una huella y una tabla de casos que corren en los dos lados: lo que la web ofrece, Martita lo acepta.",
+    "Cada cosa que te toca tiene su «Ya lo hice», en el paso y en «Te toca», aunque quede además trabajo para Claude Code. Se guarda directo en la base, se puede deshacer y no vuelve a pedirse (campo «ya hizo» en el avance).",
+    "Los botones cambian al tocarlos y el trabajo pesado va después de pintar (toques.js): un segundo toque no hace nada y, si falla, el mismo botón dice «Reintentar».",
+    "«Comenzar» manda la tarea del paso y no solo su número; un mensaje que no salió se reenvía con el mismo id, sin repetirse.",
+    "El gestor ya no recalcula todos los planes en cada redibujo ni se redibuja en cadena al preguntar por los PR unidos."
+  ],
+  "novedad": "En los planes, cada cosa que te toca tiene su propio botón «Ya lo hice», los botones responden al tocarlos y ya no aparece ninguno que termine en «no se puede».",
+  "importancia": "normal"
+}

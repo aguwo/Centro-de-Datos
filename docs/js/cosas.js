@@ -1,6 +1,8 @@
-// De quién es cada cosa que falta en un paso (paso 362, pedido de Agustín, 25-dic: «marcar como hecha» solo cuando lo tengo
-// que hacer yo). Funciones puras, con pruebas (tests/cosas.test.mjs). El cerebro (avance.mjs) separa y clasifica igual.
-import { clave } from "./plan-datos.js";
+// De quién es cada cosa que falta en un paso y qué se puede hacer con él. Funciones puras, con pruebas (tests/cosas.test.mjs).
+// LA MISMA REGLA EN LOS DOS LADOS: este archivo va idéntico en la web (docs/js/cosas.js) y en Martita (cosas.mjs). Si la web
+// ofrece un botón, Martita lo acepta. Las pruebas de los dos repos comparan su huella: si cambias uno, copia el otro.
+// Por eso no importa nada.
+export const clave = (t) => String(t ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 // ---------- Lo que se hace a mano: el comando para copiar ----------
 // Lista cerrada: el comando sale de esta tabla, nunca del texto de una nota o de un informe. Lo que no calza entero queda
@@ -70,3 +72,12 @@ export function claseDeCosa(cosa, hito = false) {
 // ¿Es trabajo que puede hacer un encargo nuevo? No lo que se espera (un PR, la base de datos, que se publique).
 const SE_ESPERA = /^(unir|aplicar|publicar|comprobar|esperar)\b/;
 export const esSeguible = (cosa, hito = false) => claseDeCosa(cosa, hito) === "trabajo" && !SE_ESPERA.test(clave(cosa));
+// Lo suyo: cada una lleva su «Ya lo hice».
+export const esDeEl = (cosa, hito = false) => claseDeCosa(cosa, hito) === "el";
+
+// ¿Lo que falta deja seguir el paso con un encargo? Nada que se espere ni un reinicio que se pueda pedir y, si hay algo suyo,
+// también trabajo. Sin nada anotado, sí.
+export const sePuedeSeguir = (cosas, hito = false) => cosas.every((c) => esSeguible(c, hito) || esDeEl(c, hito)) && (!cosas.length || cosas.some((c) => esSeguible(c, hito)));
+
+// Lo que él dijo que ya hizo («ya hizo: a, b» en la línea del paso) no vuelve a faltar, lo anote quien lo anote.
+export const sinLoHecho = (cosas, hechas) => { const ya = new Set(hechas.map(clave)); return cosas.filter((c) => !ya.has(clave(c))); };

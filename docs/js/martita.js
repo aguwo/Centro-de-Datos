@@ -224,16 +224,21 @@ function marcarVisto(siempre) {
 // ---------- Escribir ----------
 // propuesta: el id del mensaje que contesta un botón (paso 290): con varios encargos a la vez, el aviso de otro puede haber
 // quedado en medio, y así el «sí» llega a la que tocaste.
-async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, extra) {
+async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, extra, suId) {
   texto = texto.trim();
   if (!texto) return;
-  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir || extra) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }), ...extra } }) };
+  const fila = { id: suId ?? crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir || extra) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }), ...extra } }) };
   recibir([{ datos: {}, ...fila, estado: "pendiente", error: null, responde_a: null, creado: new Date().toISOString(), local: true }]);
   bajar(true);
   if (fila.datos) botonPedido(fila.id); // paso 366: un botón que le pide algo (no lo que escribes)
-  const { error } = await db.from("martita_mensajes").insert(fila);
+  // Lo que no se alcanzó a mandar y se toca de nuevo va con el mismo id: si en verdad había llegado, no se repite.
+  const fallido = fila.datos && !suId && [...C.filas.values()].find((f) => f !== C.filas.get(fila.id) && f.local && f.estado === "error" && f.texto === texto && JSON.stringify(f.datos) === JSON.stringify(fila.datos));
+  if (fallido) { C.filas.delete(fila.id); fila.id = fallido.id; recibir([{ ...fallido, estado: "pendiente", error: null, creado: new Date().toISOString(), local: true }]); }
+  let { error } = await db.from("martita_mensajes").insert(fila);
+  if (error?.code === "23505") error = null;
   if (error && fila.datos) botonFallo();
   if (error) recibir([{ id: fila.id, estado: "error", error: `No se envió: ${error.message}`, local: true }]);
+  return !error;
 }
 // Paso 308: «Reintentar» en un encargo que no se pudo. Va solo cuál; lo que se manda es lo que ya aprobaste.
 const comenzarPlan = (pide, texto) => enviar(texto, null, null, pide); // paso 319: { plan, paso }
@@ -242,8 +247,7 @@ const unirPr = async (n) => {
   await pedirAbiertos({ ya: true });
   const esta = comoEsta(n);
   if (esta !== "abierto") { avisar(esta === "no" ? `El PR #${n} ya no está abierto.` : `PR #${n} sin comprobar: GitHub no contesta. Inténtalo en un rato.`); return false; }
-  enviar(`Unir el PR #${n}`, null, null, null, n);
-  return true;
+  return await enviar(`Unir el PR #${n}`, null, null, null, n) || null;
 }; // paso 320: no une; pide su tarjeta, que espera tu «sí»
 // Paso 361: con el cupo por renovarse, el mismo botón lo deja programado; ya programado, lo cancela.
 const reintentarEncargo = (id, { renueva, programado } = {}) => (programado ? desprogramar(id)
@@ -258,7 +262,7 @@ async function reintentar(f) {
     if (error) { avisar(`No pude reintentar: ${error.message}`); return traer(); }
   }
   enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar, f.datos?.unir_pedir,
-    Object.fromEntries(["reproponer", "retomar", "programar_reintento", "a_las", "desprogramar", "decidir"].filter((k) => f.datos?.[k]).map((k) => [k, f.datos[k]])));
+    Object.fromEntries(["reproponer", "retomar", "programar_reintento", "a_las", "desprogramar", "decidir"].filter((k) => f.datos?.[k]).map((k) => [k, f.datos[k]])), f.local ? f.id : undefined);
 }
 
 // Paso 7 del gestor: tocar un aviso del celular abre la sesión en el gestor. Con la web abierta llega por sw.js; cerrada,
@@ -357,7 +361,7 @@ function pintarPlan() {
   if (!C.conectado || sesion.dueno === false || !C.cargado) return;
   const filas = ordenados(), ultimo = ultimoDeLaCharla(filas), pide = botonesDe(ultimo);
   actualizarPlan({ filas, enviar, comenzar: comenzarPlan, unir: unirPr, reintentar: reintentarEncargo, pidiendo: encargosPidiendo(), programados: programadosVistos(), desprogramar, ultimo, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
-    ocupado: !!(pide || venceA(ultimo) || esperando().length) });
+    ocupado: !!(pide || venceA(ultimo) || esperando().length), respondiendo: esperando().length > 0, porQue: pide || venceA(ultimo) ? "Martita espera tu respuesta: contéstale primero en el chat." : "Martita está respondiendo: estos botones vuelven cuando termine." });
 }
 function alCambiar() {
   vigilarEspera();

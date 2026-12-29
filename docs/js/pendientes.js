@@ -1,6 +1,7 @@
 // Paso 352: la lista «Te toca» del gestor (pendientes-datos.js arma qué va). Aquí solo se dibuja; lo que hace cada botón
 // lo pone gestor.js. Todo el texto de afuera va con textContent.
 import { el, avisar } from "./base.js";
+import { conToque } from "./toques.js";
 
 // El comando que se corre a mano, con su botón para copiarlo. La web no corre nada.
 export function filaDeComando(comando) {
@@ -14,7 +15,7 @@ export function filaDeComando(comando) {
 // o: { abrir(x), botones(x) → [{ texto, hacer, principal?, apagado?, k }], ocupado }
 export function listaDePendientes(lista, o) {
   return el("div", { className: "pendientes" },
-    o.ocupado && lista.some((x) => !["mano", "vencida"].includes(x.tipo)) ? el("p", { className: "pendientes-nota", textContent: "Martita espera una respuesta: contesta primero en el chat." }) : "",
+    o.ocupado && lista.some((x) => !["mano", "vencida"].includes(x.tipo)) ? el("p", { className: "pendientes-nota", textContent: o.porQue || "Martita espera tu respuesta: contéstale primero en el chat." }) : "",
     el("ul", {}, ...lista.map((x) => {
       const abrir = el("button", { type: "button", className: "pendiente-que", onclick: () => o.abrir(x) }, el("b", { textContent: x.que }), el("small", { textContent: x.donde }));
       abrir.dataset.k = `toca:${x.k}`;
@@ -24,7 +25,7 @@ export function listaDePendientes(lista, o) {
         el("div", { className: "pendiente-botones" }, ...o.botones(x).map((b) => {
           const boton = el("button", { type: "button", className: b.principal ? "pildora principal" : "pildora", textContent: b.texto, disabled: !!b.apagado });
           boton.dataset.k = `${b.k}:${x.k}`;
-          boton.onclick = () => { if (b.unaVez) boton.disabled = true; b.hacer(); };
+          if (b.toque) conToque(boton, `${b.k}:${x.k}`, b.toque); else boton.onclick = () => b.hacer();
           return boton;
         })));
     })));
