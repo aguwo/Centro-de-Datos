@@ -15,8 +15,7 @@
 ## Cómo lo probé
 
 - [ ] Pruebas relacionadas con el cambio: <!-- cuáles (la batería completa la corre GitHub) -->
-- [ ] `npm run test:caja` / `test:bloques` (solo si toca la caja o los bloques: GitHub no las corre)
-- [ ] Cambio delicado: `npm test`, `tests/probar_bd.sh` y revisión independiente
+- [ ] Cambio delicado: revisión independiente (y `tests/probar_bd.sh` si cambia el SQL)
 - [ ] Cambio visual: miré las pantallas afectadas: <!-- cuáles -->
 - [ ] GitHub en verde en el último commit
 

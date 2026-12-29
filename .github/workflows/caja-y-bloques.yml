@@ -1,0 +1,53 @@
+# Las pruebas pesadas (navegadores de verdad), solo si el PR toca la caja o los bloques programados.
+# Corren aquí para no repetirlas en cada sesión de trabajo: demoran minutos.
+name: Caja y bloques
+
+on:
+  pull_request:
+    paths:
+      - "docs/js/caja*"
+      - "docs/js/bloque*"
+      - "docs/js/boceto*"
+      - "docs/bloques/**"
+      - "docs/index.html" # la CSP es parte de la caja
+      - "supabase/functions/mcp/**"
+      - "supabase/migrations/**"
+      - "tests/caja/**"
+      - "tests/bloques/**"
+      - "tests/stub_supabase.sql"
+      - ".github/workflows/caja-y-bloques.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+# Un push nuevo al mismo PR corta la corrida anterior.
+concurrency:
+  group: caja-y-bloques-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  probar:
+    name: ${{ matrix.prueba }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 14 # los encargos esperan 15 a que GitHub termine
+    strategy:
+      fail-fast: false
+      matrix:
+        prueba:
+          - caja chromium
+          - caja firefox
+          - caja webkit
+          - bloques web
+          - bloques editar
+          - bloques bocetos-pc
+          - bloques bocetos-iphone
+          - bloques bocetos-resto
+    env:
+      PLAYWRIGHT_MODULOS: /tmp/pw/node_modules
+      PRUEBA: ${{ matrix.prueba }}
+    steps:
+      - uses: actions/checkout@v4
+      # La misma versión que la imagen de Docker de los correr.sh, que ya trae los navegadores.
+      - run: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm i --prefix /tmp/pw --no-audit --no-fund playwright@1.65.2
+      - run: bash "tests/${PRUEBA% *}/correr.sh" "${PRUEBA#* }"

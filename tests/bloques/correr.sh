@@ -1,13 +1,17 @@
 #!/bin/bash
 # Paso 306 (D2): los bloques programados de punta a punta y sin tocar la base de verdad. Postgres y PostgREST temporales con
 # las migraciones del repo, el servidor MCP de verdad (una IA crea el bloque) y la web en Chromium, en PC y celular.
-#   tests/bloques/correr.sh [carpeta para las fotos] [web|editar|bocetos-pc|bocetos-iphone|bocetos-resto]     sin lo segundo, todas a la vez (cada una con su base)
+#   tests/bloques/correr.sh [carpeta para las fotos] web|editar|bocetos-pc|bocetos-iphone|bocetos-resto     una parte: la que toca el cambio
+#   tests/bloques/correr.sh [carpeta para las fotos] todo     las cinco a la vez, cada una con su base (GitHub las corre: caja-y-bloques.yml)
 # PLAYWRIGHT_MODULOS: una carpeta node_modules con playwright de la misma versión que la imagen. Necesita internet (npm y la CDN).
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$RAIZ"
 MODULOS="${PLAYWRIGHT_MODULOS:-/srv/servidor/herramientas/capturas-web/node_modules}"
+case "${1:-}" in web|editar|bocetos-pc|bocetos-iphone|bocetos-resto|todo) set -- "$(mktemp -d)" "$1" ;; esac
+case "${2:-}" in web|editar|bocetos-pc|bocetos-iphone|bocetos-resto|todo) ;; *)
+  echo "Di qué parte: web, editar, bocetos-pc, bocetos-iphone o bocetos-resto (todas: «todo»; GitHub ya las corre en el PR)." >&2; exit 2 ;; esac
 FOTOS="${1:-$(mktemp -d)}"
-if [ $# -lt 2 ]; then
+if [ "$2" = todo ]; then
   mal=0; ps=(); for q in web editar bocetos-pc bocetos-iphone bocetos-resto; do mkdir -p "$FOTOS/$q"; bash "$0" "$FOTOS/$q" $q >"$FOTOS/$q.txt" 2>&1 & ps+=($!); done
   for p in "${ps[@]}"; do wait "$p" || mal=1; done; for q in web editar bocetos-pc bocetos-iphone bocetos-resto; do echo "== $q"; cat "$FOTOS/$q.txt"; done; exit $mal
 fi
