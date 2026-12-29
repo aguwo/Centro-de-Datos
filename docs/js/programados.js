@@ -159,10 +159,10 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
 // Lo que la ventana de antes dejaba puesto al crear una cosa nueva.
 const NUEVAS = { suscripcion: () => ({ valores: { activa: true, periodo: "Mensual" }, dentro: categoriaDeSuscripciones() }) };
 // Solo cosas que el bloque leyó, y nuevas solo de un tipo que declaró leer. La persona ve el formulario y lo guarda ella.
-const conFormulario = (cosaDe, permisos) => (cual) => {
+const conFormulario = (cosaDe, permisos, carpeta) => (cual) => {
   if (!cual.startsWith("nuevo:")) { const n = datos.nodo.get(cosaDe(cual)); if (n) formulario(n); return; }
   const tipo = cual.slice(6);
-  if (permisos.includes(`leer:nodos:${tipo}`) && datos.tipo.has(tipo)) formulario(null, { tipo, ...NUEVAS[tipo]?.() });
+  if (permisos.includes(`leer:nodos:${tipo}`) && datos.tipo.has(tipo)) formulario(null, { tipo, dentro: carpeta ?? undefined, ...NUEVAS[tipo]?.() }); // como centro.crear: en la página del bloque
 };
 const deLaWeb = (cual) => async () => {
   const b = PROGRAMADOS[cual], r = await fetch(new URL(b.archivo, import.meta.url));
@@ -270,7 +270,7 @@ export function tarjetaProgramada(id, lugar) {
       m.revisar(); // ya se sabe de qué sitios baja
       const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
-      return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos) : undefined };
+      return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta) : undefined };
     },
   });
   dibujo.append(pie);

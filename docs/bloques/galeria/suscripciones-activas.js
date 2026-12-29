@@ -46,7 +46,7 @@ const POR = { Semanal: "a la semana", Mensual: "al mes", Anual: "al año" };
 // El último gasto que la nombra.
 function ultimoCobro(s) {
   const palabra = sinTildes(s.titulo).split(/\s+/)[0];
-  return gastos.filter((g) => sinTildes(g.titulo).includes(palabra)).reduce((m, g) => (!m || g.dia > m.dia ? g : m), null);
+  return gastos.filter((g) => sinTildes(g.titulo).includes(palabra)).reduce((m, g) => (!m || g.dia >= m.dia ? g : m), null);
 }
 function cuandoCobra(s) {
   const a = anclaDe(s), per = periodoDe(s);
