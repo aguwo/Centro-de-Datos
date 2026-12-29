@@ -30,6 +30,7 @@ export function ponerAlDia(alCambiar, ya = false) {
       if (C.leyendo !== pedido) return; // se cerró mientras tanto
       C.leyendo = null;
       if (C.otraVez) { C.otraVez = false; queueMicrotask(() => ponerAlDia(alCambiar, true)); }
+      if (error) C.rancia = true;
       if (error || JSON.stringify(data) === JSON.stringify(C.lista)) return;
       C.lista = data;
       // Una sesión abierta que estrenó conversación: se lee apenas se sabe su id.
@@ -124,6 +125,7 @@ async function leer(v) {
       }
     }
     v.falla = !!error;
+    if (error) v.rancia = true; // no se pudo: se reintenta al ritmo de antes
     // Paso 366: cuánto demoró en verse un mensaje nuevo. Solo con la conversación a la vista desde antes de que se escribiera.
     const aLaVista = !document.hidden && v.nodo.isConnected && v.nodo.getClientRects().length > 0, ahora = Date.now();
     if (!aLaVista) v.desde = 0;
@@ -176,6 +178,7 @@ export function ultimoMovimiento(clave, desde, alCambiar) {
     m.rancia = false;
     db.from("conversacion_mensajes").select("quien, texto, hizo, hora").in("conversacion", ids).order("hora", { ascending: false }).limit(1)
       .then(({ data, error }) => {
+        if (error) m.rancia = true;
         const x = !error && data?.[0];
         if (!x) return;
         const nuevo = { hora: x.hora, dice: diceDe(x) };
@@ -192,7 +195,7 @@ export function ultimoMovimiento(clave, desde, alCambiar) {
 export function refrescarConversaciones(claves) {
   for (const k of claves) {
     const v = C.vistas.get(k);
-    if (v?.nodo.isConnected && (!escuchando() || tocaLeer({ escuchando: true, leida: v.leidaEn ?? 0 }))) leer(v);
+    if (v?.nodo.isConnected && (!escuchando() || v.rancia || tocaLeer({ escuchando: true, leida: v.leidaEn ?? 0 }))) leer(v);
   }
 }
 // Con un aviso se lee solo lo abierto; la lista y lo de las otras quedan anotadas para la próxima pasada.

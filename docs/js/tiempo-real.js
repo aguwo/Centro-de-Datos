@@ -4,7 +4,7 @@
 import { db } from "./base.js";
 import { ESCONDIDA, esperaDe } from "./tiempo-real-datos.js";
 
-const T = { quiero: false, canal: null, desde: 0, vez: 0, fallas: 0, otra: 0, corte: 0, oyentes: [] };
+const T = { quiero: false, canal: null, desde: 0, vez: 0, fallas: 0, otra: 0, corte: 0, escondida: 0, oyentes: [] };
 export const escuchando = () => T.desde > 0;
 export const vivoDesde = () => T.desde;
 export const alAviso = (f) => T.oyentes.push(f);
@@ -47,6 +47,9 @@ async function conectar() {
 }
 document.addEventListener("visibilitychange", () => {
   clearTimeout(T.corte);
-  if (document.hidden) T.corte = setTimeout(soltar, ESCONDIDA);
-  else if (T.quiero && !T.canal) { T.fallas = 0; conectar(); }
+  if (document.hidden) { T.escondida = Date.now(); T.corte = setTimeout(soltar, ESCONDIDA); return; }
+  if (!T.quiero) return;
+  // Un teléfono o un computador dormido congela los relojes: se mira cuánto pasó, no si alcanzó a cortar.
+  if (!T.canal || Date.now() - T.escondida >= ESCONDIDA) { T.fallas = 0; conectar(); }
+  else contar({ t: "unido" }); // fue un rato corto: igual se pone al día, por si algo se perdió
 });

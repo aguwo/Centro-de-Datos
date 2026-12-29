@@ -105,7 +105,7 @@ function revisarLinea() {
   const ahora = S.estado ? enLinea() : null;
   if (ahora !== S.enLinea) { S.enLinea = ahora; document.dispatchEvent(new CustomEvent("insignias")); }
 }
-setInterval(() => { if (S.conectado) { vigilar(); revisarLinea(); for (const f of oyentes) f("tic"); } }, 1000);
+setInterval(() => { if (S.conectado) { vigilar(); if (!document.hidden) revisarLinea(); for (const f of oyentes) f("tic"); } }, 1000);
 // El vigilante: si pasan 12 s sin nada, se pregunta directo a la base (cada 10 s). Si allá hay algo más nuevo, el
 // servidor estaba bien y lo que se cayó fue el aviso en tiempo real: se rehace. Así «Sin señal» solo sale si la
 // base confirma que el servidor dejó de mandar.
@@ -116,7 +116,23 @@ async function vigilar() {
   const { data } = await db.from("servidor_estado").select("equipo, fecha, datos").eq("equipo", EQUIPO).maybeSingle();
   if (data && S.estado && Date.parse(data.fecha) > Date.parse(S.estado.fecha)) { anotarSenal(data, false); recibir(data); abrirCanal(); }
 }
-document.addEventListener("visibilitychange", () => { if (S.conectado && !document.hidden) traer(); });
+// Escondida más de un minuto se corta el canal (paso 4 del gestor cómodo): su señal cada 5 s era lo que más gastaba. Al
+// volver se rehace y se lee lo último; se mira cuánto pasó, porque un aparato dormido congela los relojes.
+const ESCONDIDA = 60_000;
+let escondida = 0, corte = 0;
+function cortarCanal() {
+  clearTimeout(rehaciendo);
+  const viejo = canal;
+  canal = null;
+  if (viejo) db.removeChannel(viejo);
+}
+document.addEventListener("visibilitychange", () => {
+  clearTimeout(corte);
+  if (document.hidden) { escondida = Date.now(); corte = setTimeout(cortarCanal, ESCONDIDA); return; }
+  if (!S.conectado) return;
+  if (!canal || Date.now() - escondida >= ESCONDIDA) abrirCanal();
+  traer();
+});
 db.auth.onAuthStateChange((evento) => {
   if (evento !== "SIGNED_OUT") return;
   clearTimeout(rehaciendo);
