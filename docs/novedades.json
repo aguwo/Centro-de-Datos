@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.139",
+    "fecha": "2026-12-29",
+    "titulo": "Confirmar en la misma fila de «Te toca»",
+    "texto": "Ahora confirmas desde la misma fila de «Te toca»: se abre ahí lo que va a pasar, con su «sí» y su «no».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.138",
     "fecha": "2026-12-29",
     "titulo": "Finanzas: «Lo que entró y salió» ya es un bloque",

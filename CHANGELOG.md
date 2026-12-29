@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 379, desde el 8 de diciembre de 2026.
+Pasos 242 a 380, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.139 · 29 de diciembre de 2026 · Confirmar en la misma fila de «Te toca»
+
+- Gestor: al tocar un botón de «Te toca» o «Listo para partir» ya no se salta al chat; la tarjeta con lo que va a pasar, con su «sí» y su «no», se abre en la misma fila.
+- Las filas que ya esperaban tu «sí» tienen «Ver qué va a pasar». El «sí» manda lo mismo que desde el chat.
 
 ### v0.13.138 · 29 de diciembre de 2026 · Finanzas: «Lo que entró y salió» ya es un bloque
 

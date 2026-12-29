@@ -1,9 +1,0 @@
-{
-  "titulo": "Confirmar en la misma fila de «Te toca»",
-  "cambios": [
-    "Gestor: al tocar un botón de «Te toca» o «Listo para partir» ya no se salta al chat; la tarjeta con lo que va a pasar, con su «sí» y su «no», se abre en la misma fila.",
-    "Las filas que ya esperaban tu «sí» tienen «Ver qué va a pasar». El «sí» manda lo mismo que desde el chat."
-  ],
-  "novedad": "Ahora confirmas desde la misma fila de «Te toca»: se abre ahí lo que va a pasar, con su «sí» y su «no».",
-  "importancia": "normal"
-}
