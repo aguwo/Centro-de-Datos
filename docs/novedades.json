@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.129",
+    "fecha": "2026-12-28",
+    "titulo": "«Te toca» espera a que le llegue el turno al paso",
+    "texto": "«Te toca» ya no muestra lo de un paso al que todavía no le llega el turno.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.128",
     "fecha": "2026-12-28",
     "titulo": "Finanzas: «En un año» y «Pausadas» ya son bloques",
