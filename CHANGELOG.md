@@ -10,9 +10,18 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 383, desde el 8 de diciembre de 2026.
+Pasos 242 a 384, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.143 · 29 de diciembre de 2026 · Galería de páginas: por categorías, viéndola por dentro
+
+- «Agregar página» en la barra abre «Páginas listas»; sigue en el clic derecho y en el buscador.
+- Categorías, buscador y cada página vista por dentro, con tus datos y sobre tu foto.
+- Al abrir una se ve grande y eliges qué bloques traer.
+- «Mi plata» suma tus suscripciones activas, y la página que agregas llega con su ícono.
+- En el celular, un bloque programado de ancho 2 o más va a todo el ancho (antes, dos por fila y se cortaban); el de ancho 1 sigue a la mitad.
+- Su prueba de navegador es un grupo aparte (`tests/bloques/correr.sh <fotos> paginas`).
 
 ### v0.13.142 · 29 de diciembre de 2026 · Un bloque se cambia pidiéndoselo a la IA
 

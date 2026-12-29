@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.143",
+    "fecha": "2026-12-29",
+    "titulo": "Galería de páginas: por categorías, viéndola por dentro",
+    "texto": "Las páginas listas se abren desde la barra, con «Agregar página»: las ves por dentro con tus datos, eliges qué bloques traer y listo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.142",
     "fecha": "2026-12-29",
     "titulo": "Un bloque se cambia pidiéndoselo a la IA",
