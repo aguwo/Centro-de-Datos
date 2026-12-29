@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 377, desde el 8 de diciembre de 2026.
+Pasos 242 a 378, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.137 · 29 de diciembre de 2026 · El gestor de planes, ordenado: cinco estados y «Listo para partir»
+
+- A primera vista solo hay cinco estados: Te toca, Trabajando, Falló, Por hacer y Terminado; el nombre fino se lee al abrir.
+- «Te toca» queda para lo que espera tu respuesta; comenzar o seguir un paso va aparte, en «Listo para partir», con otro color. El número del aviso cuenta solo lo primero.
+- Letra más grande en todo el gestor y la lista de la izquierda se ensancha arrastrando o con las flechas; el ancho se recuerda.
 
 ### v0.13.136 · 29 de diciembre de 2026 · Botones de los planes: solo los que funcionan, y al instante
 

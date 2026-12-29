@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.137",
+    "fecha": "2026-12-29",
+    "titulo": "El gestor de planes, ordenado: cinco estados y «Listo para partir»",
+    "texto": "El gestor de planes se entiende de un vistazo: cinco estados, lo que puedes partir va aparte y en otro color, la letra es más grande y puedes ensanchar la lista.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.136",
     "fecha": "2026-12-29",
     "titulo": "Botones de los planes: solo los que funcionan, y al instante",
