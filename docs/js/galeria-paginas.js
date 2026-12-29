@@ -5,7 +5,7 @@ import { el, db, datos, avisar, flotante, ocupado, recargar } from "./base.js";
 import { motor, firmaDe } from "./programados.js";
 import { serviciosDelBoceto } from "./boceto.js";
 import { dibujoDe } from "./galeria-formas.js";
-import { bloques, archivarBloque, recargarBloques, yaPuesto } from "./bloques-datos.js";
+import { bloques, misBloques, archivarBloque, recargarBloques, yaPuesto } from "./bloques-datos.js";
 import { copiar, codigoDe } from "./galeria-bloques.js";
 import { manifiestoDe } from "./galeria-datos.js";
 import { guardarPagina, abrirPagina } from "./pagina.js";
@@ -14,6 +14,8 @@ import { PAGINAS, bloquesDe, vistaDePagina, nombreLibre } from "./galeria-pagina
 // Primero todo lo que puede fallar sin escribir (los códigos); la fila de la página va al final, así una a medias nunca sale
 // en la barra. Si algo falla, lo creado se archiva (se puede recuperar).
 async function agregar(p) {
+  // El tope de la base cuenta también los archivados: mejor decirlo antes que quedarse a medias.
+  if (misBloques().length + p.bloques.length > 200) throw new Error("No caben: llegarías a más de 200 bloques programados.");
   const suyos = bloquesDe(p), codigos = await Promise.all(suyos.map(codigoDe));
   const tipo = datos.tipo.get("area");
   if (!tipo) throw new Error("No se pudo: falta el tipo de carpeta.");
@@ -30,26 +32,34 @@ async function agregar(p) {
     if (!(await guardarPagina(carpeta))) throw new Error("No se pudo dejar en la barra.");
     await Promise.all(ids.map((id) => yaPuesto(id, carpeta)));
   } catch (x) {
-    await Promise.all(copias.map((c) => archivarBloque(c.id, true)));
-    await db.from("disposiciones").delete().eq("apartado", "carpeta:" + carpeta);
-    await db.from("nodos").update({ archivado: true }).eq("id", carpeta);
+    const hechos = await Promise.all(copias.map((c) => archivarBloque(c.id, true)));
+    const filas = await db.from("disposiciones").delete().in("apartado", ["pagina:" + carpeta, "carpeta:" + carpeta]);
+    const suya = await db.from("nodos").update({ archivado: true }).eq("id", carpeta);
     await recargar();
+    if (hechos.includes(false) || filas.error || suya.error) throw new Error(`${x.message} · Quedó a medias: revisa la carpeta «${titulo}» en Archivos.`);
     throw x;
   }
   await recargarBloques();
   return { carpeta, titulo, sinAceptar: copias.some((c) => !c.aceptada) };
 }
 
+let creando = false; // una a la vez, aunque cierres la ventana mientras trabaja
+
 export function abrirGaleriaDePaginas() {
+  if (!bloques.hay) return avisar("Aquí todavía no se pueden usar bloques.");
+  if (creando) return avisar("Todavía se está creando la página anterior.");
   let elegida = null, motores = [];
   const lista = el("div", { className: "opciones-forma lista-galeria", role: "group", ariaLabel: "Páginas listas" });
   const vista = el("div", { className: "previa-forma previa-pagina", role: "region", ariaLabel: "Así se vería", tabIndex: 0 });
   const uso = el("p", { className: "pista", role: "status" });
   const boton = el("button", { type: "button", className: "principal", textContent: "Agregar a mi barra", onclick: (e) => ocupado(e.currentTarget, async () => {
+    if (creando) return;
+    if (bloques.apagados?.has("todos")) return avisar("Tus bloques programados están apagados: enciéndelos antes de agregar una página.");
     let hecha;
-    try { hecha = await agregar(elegida); } catch (x) { return avisar(x.message); }
-    d.close();
-    abrirPagina(hecha.carpeta);
+    creando = true;
+    try { hecha = await agregar(elegida); } catch (x) { return avisar(x.message); } finally { creando = false; }
+    // Si cerraste la ventana mientras tanto, no te saca de donde estás.
+    if (d.open) { d.close(); abrirPagina(hecha.carpeta); }
     avisar(hecha.sinAceptar ? `«${hecha.titulo}» está en la barra, pero falta aceptar un bloque: mira su aviso.` : `«${hecha.titulo}» está en la barra`);
   }) });
   const soltar = () => { for (const m of motores) m.motor.desmontar(); motores = []; };
