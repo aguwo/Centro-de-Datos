@@ -67,6 +67,8 @@ function ponerPagina(n) {
   return escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: [] }, { onConflict: "owner_id,apartado" }),
     () => datos.disposiciones.set(llave, []));
 }
+// Para la galería de páginas: hay que saber si quedó antes de abrirla.
+export const guardarPagina = (id) => ponerPagina({ id });
 function quitarPagina(n) {
   const llave = llaveDePagina(n.id);
   return escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave));
