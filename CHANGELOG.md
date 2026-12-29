@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 372, desde el 8 de diciembre de 2026.
+Pasos 242 a 373, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.132 · 29 de diciembre de 2026 · Las sesiones llegan casi al instante
+
+- Gestor: la base avisa por tiempo real que algo cambió en una sesión y la web lee solo lo nuevo de lo abierto; escondida más de un minuto deja de escuchar y al volver se pone al día
+- estado-servidor: sube cada mensaje apenas se escribe (juntando un segundo) y escucha órdenes y pedidos de archivos en vez de preguntar cada 2 y 3 segundos; sin el SQL 0059 sigue como antes
+- Con la pestaña escondida más de un minuto también se corta la señal del servidor cada 5 s, que era lo que más datos gastaba
 
 ### v0.13.131 · 28 de diciembre de 2026 · «Te toca» ya no pide lo que ya hiciste
 
