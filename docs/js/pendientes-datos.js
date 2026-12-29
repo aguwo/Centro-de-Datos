@@ -96,6 +96,8 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
     if (e.estado === "listo" && !l && ahora - Date.parse(fecha(e)) < PASADA)
       teTocaDe(e.resultado).forEach((cosa, i) => sumar({ ...base, k: `t:${e.id}:${i}`, tipo: "mano", que: cosa, detalle: nombre, comandos: comandosDe([cosa]) }));
   }
-  for (const p of vencidas) if (estadoDelPaso(p.plan?.id && { plan: p.plan.id, paso: p.plan.paso }) !== "listo" && !lista.some((x) => x.plan && x.plan === p.plan?.id && x.paso === p.plan.paso)) sumar({ k: `v:${p.id}`, tipo: "vencida", que: p.titulo || "Una propuesta", detalle: "Venció sin tu «sí».", donde: p.sesion || "Propuesta", propuesta: p });
+  // La propuesta vencida de un paso que todavía espera a los de antes tampoco te toca.
+  const porLlegar = (l) => !!l?.paso && !!va[planes.findIndex((p) => p.id === l.id)]?.pasos?.slice(0, l.paso - 1).some((e) => e !== "listo");
+  for (const p of vencidas) if (!porLlegar(p.plan) && estadoDelPaso(p.plan?.id && { plan: p.plan.id, paso: p.plan.paso }) !== "listo" && !lista.some((x) => x.plan && x.plan === p.plan?.id && x.paso === p.plan.paso)) sumar({ k: `v:${p.id}`, tipo: "vencida", que: p.titulo || "Una propuesta", detalle: "Venció sin tu «sí».", donde: p.sesion || "Propuesta", propuesta: p });
   return lista.sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo));
 }
