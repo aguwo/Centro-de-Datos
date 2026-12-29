@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.140",
+    "fecha": "2026-12-29",
+    "titulo": "Galería de páginas listas",
+    "texto": "Ahora hay páginas listas: elige Mi semana, Mi plata o Suscripciones, mírala con tus datos y queda en tu barra con sus bloques ya puestos.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.139",
     "fecha": "2026-12-29",
     "titulo": "Confirmar en la misma fila de «Te toca»",
