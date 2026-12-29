@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.142",
+    "fecha": "2026-12-29",
+    "titulo": "Un bloque se cambia pidiéndoselo a la IA",
+    "texto": "Para cambiar un bloque programado: clic derecho, «Pedir un cambio» y le dices a la IA cómo lo quieres.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.141",
     "fecha": "2026-12-29",
     "titulo": "Editar un bloque con clic derecho",

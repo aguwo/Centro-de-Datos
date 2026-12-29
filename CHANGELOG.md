@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 382, desde el 8 de diciembre de 2026.
+Pasos 242 a 383, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.142 · 29 de diciembre de 2026 · Un bloque se cambia pidiéndoselo a la IA
+
+- Se quita el panel «Editar bloque» (nombre, ancho y ajustes) y los `ajustes` del manifiesto: un bloque programado se cambia con clic derecho, «Pedir un cambio», y nada más. Nadie había alcanzado a guardar ajustes.
+- «Pedir un cambio» sale también al hacer clic derecho sobre una cosa dentro del bloque.
+- Se mantiene el arreglo del paso anterior: el primer cambio después de abrir un bloque ya se le avisa.
 
 ### v0.13.141 · 29 de diciembre de 2026 · Editar un bloque con clic derecho
 
