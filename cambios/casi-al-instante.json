@@ -1,0 +1,11 @@
+{
+  "titulo": "Las sesiones llegan casi al instante",
+  "cambios": [
+    "Gestor: la base avisa por tiempo real que algo cambió en una sesión y la web lee solo lo nuevo de lo abierto; escondida más de un minuto deja de escuchar y al volver se pone al día",
+    "estado-servidor: sube cada mensaje apenas se escribe (juntando un segundo) y escucha órdenes y pedidos de archivos en vez de preguntar cada 2 y 3 segundos; sin el SQL 0059 sigue como antes",
+    "Con la pestaña escondida más de un minuto también se corta la señal del servidor cada 5 s, que era lo que más datos gastaba"
+  ],
+  "novedad": "Lo que hace una sesión de Claude Code aparece casi al instante en el gestor, y lo que le escribes le llega antes.",
+  "importancia": "normal",
+  "sql": "0059"
+}

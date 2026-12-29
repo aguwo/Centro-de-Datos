@@ -5,10 +5,12 @@ import { db, el } from "./base.js";
 import { mensajesVistos, ocultaDesde } from "./medir.js"; // paso 366
 import { claveDeConversacion, juntarMensajes, resumenDeHizo, diceDe } from "./conversacion-datos.js";
 import { cuando } from "./encargos-datos.js";
+import { alAviso, escuchando, vivoDesde } from "./tiempo-real.js";
+import { tocaLeer } from "./tiempo-real-datos.js";
 
 const COLUMNAS = "id, conversacion, orden, quien, texto, hizo, hora";
-const TANDA = 60, CADA_LISTA = 20_000;
-const C = { lista: [], leida: 0, leyendo: null, vistas: new Map() };
+const TANDA = 60, CADA_LISTA = 20_000, PAGINA = 200;
+const C = { lista: [], leida: 0, leyendo: null, vistas: new Map(), rancia: false, otraVez: false, alCambiar: null };
 export const conversaciones = () => C.lista;
 // La lista trae las últimas; una más vieja, abierta desde el buscador, va con su id.
 const idsDe = (clave) => {
@@ -18,14 +20,21 @@ const idsDe = (clave) => {
 
 // La lista de conversaciones, al día. Avisa solo si cambió algo de lo que se ve.
 export function ponerAlDia(alCambiar, ya = false) {
-  if (C.leyendo || (!ya && Date.now() - C.leida < CADA_LISTA)) return C.leyendo;
+  C.alCambiar = alCambiar;
+  if (C.leyendo) { C.otraVez ||= ya; return C.leyendo; }
+  if (!ya && !tocaLeer({ escuchando: escuchando(), rancia: C.rancia, leida: C.leida, cada: CADA_LISTA })) return null;
   C.leida = Date.now();
+  C.rancia = false;
   const pedido = db.from("conversaciones").select("id, sesion, titulo, modelo, hasta").order("hasta", { ascending: false }).limit(400)
     .then(({ data, error }) => {
       if (C.leyendo !== pedido) return; // se cerró mientras tanto
       C.leyendo = null;
+      if (C.otraVez) { C.otraVez = false; queueMicrotask(() => ponerAlDia(alCambiar, true)); }
+      if (error) C.rancia = true;
       if (error || JSON.stringify(data) === JSON.stringify(C.lista)) return;
       C.lista = data;
+      // Una sesión abierta que estrenó conversación: se lee apenas se sabe su id.
+      for (const v of C.vistas.values()) if (v.ids && idsDe(v.clave).join() !== v.ids.join()) { if (v.nodo?.isConnected) leer(v); else v.rancia = true; }
       alCambiar();
     });
   return (C.leyendo = pedido);
@@ -34,6 +43,8 @@ export function olvidarConversaciones() {
   C.lista = [];
   C.leida = 0;
   C.leyendo = null;
+  C.rancia = C.otraVez = false;
+  C.alCambiar = null;
   C.vistas.clear();
   movimientos.clear();
 }
@@ -86,10 +97,11 @@ function irAlFinal(v) {
 const de = (v) => db.from("conversacion_mensajes").select(COLUMNAS).in("conversacion", v.ids);
 // Lo último (o, desde un resultado de la búsqueda, un poco antes de él y todo lo que sigue); después, solo lo nuevo.
 async function leer(v) {
-  if (v.pidiendo) return;
+  if (v.pidiendo) { v.otraVez = true; return; } // un aviso que llega a media lectura no se pierde
   v.ids = idsDe(v.clave);
   if (!v.ids.length) return;
   v.pidiendo = true;
+  v.rancia = false;
   try {
     let filas = [], error = null;
     if (!v.mensajes.length && v.hora) {
@@ -103,20 +115,30 @@ async function leer(v) {
       if (!error) { filas = r.data; v.anteriores = r.data.length === TANDA; }
     } else {
       // Desde el penúltimo: el último puede estar a medias y reemplazarse.
-      const r = await de(v).gte("hora", v.mensajes.at(-2)?.hora ?? v.mensajes[0].hora).order("hora").order("orden").limit(200);
-      error = r.error;
-      if (!error) filas = r.data;
+      // Si hay más de una página (al volver después de un rato), se sigue hasta ponerse al día.
+      for (let desde = v.mensajes.at(-2)?.hora ?? v.mensajes[0].hora; ;) {
+        const r = await de(v).gte("hora", desde).order("hora").order("orden").limit(PAGINA);
+        if ((error = r.error)) break;
+        filas.push(...r.data);
+        if (r.data.length < PAGINA || r.data.at(-1).hora === desde) break;
+        desde = r.data.at(-1).hora;
+      }
     }
     v.falla = !!error;
+    if (error) v.rancia = true; // no se pudo: se reintenta al ritmo de antes
     // Paso 366: cuánto demoró en verse un mensaje nuevo. Solo con la conversación a la vista desde antes de que se escribiera.
     const aLaVista = !document.hidden && v.nodo.isConnected && v.nodo.getClientRects().length > 0, ahora = Date.now();
     if (!aLaVista) v.desde = 0;
-    else if (!v.desde || ahora - v.leidaEn > 30_000 || ocultaDesde() > v.desde) v.desde = ahora;
+    // Escuchando desde la lectura anterior, un rato sin leer no corta la cuenta: lo nuevo habría avisado.
+    else if (!v.desde || (ahora - v.leidaEn > 30_000 && !(vivoDesde() && vivoDesde() <= v.leidaEn)) || ocultaDesde() > v.desde) v.desde = ahora;
     else if (!error && v.mensajes.length) mensajesVistos(v.mensajes, filas, v.desde);
     v.leidaEn = ahora;
     if (!error) v.mensajes = juntarMensajes(v.mensajes, filas);
     pintarVista(v);
-  } finally { v.pidiendo = false; }
+  } finally {
+    v.pidiendo = false;
+    if (v.otraVez) { v.otraVez = false; leer(v); }
+  }
 }
 async function anteriores(v) {
   const { data, error } = await de(v).lte("hora", v.mensajes[0].hora).order("hora", { ascending: false }).order("orden", { ascending: false }).limit(TANDA);
@@ -136,7 +158,11 @@ export function vistaDeConversacion(clave, bloques) {
     C.vistas.set(clave, v);
     pintarVista(v);
     leer(v);
-  } else if (!v.nodo.isConnected) { v.bajar = true; irAlFinal(v); }
+  } else if (!v.nodo.isConnected) {
+    v.bajar = true;
+    irAlFinal(v);
+    if (v.rancia) queueMicrotask(() => leer(v)); // avisó mientras mirabas otra: al volver, ya
+  }
   return v.nodo;
 }
 // Lo último que se sabe que hizo una sesión después de «desde»: { hora, dice } o null. Se mira como mucho cada 20 s y avisa
@@ -147,10 +173,12 @@ export function ultimoMovimiento(clave, desde, alCambiar) {
   if (!ids.length) return null;
   let m = movimientos.get(clave);
   if (!m) movimientos.set(clave, (m = { leido: 0, dato: null }));
-  if (Date.now() - m.leido > CADA_LISTA) {
+  if (tocaLeer({ escuchando: escuchando(), rancia: m.rancia, leida: m.leido, cada: CADA_LISTA })) {
     m.leido = Date.now();
+    m.rancia = false;
     db.from("conversacion_mensajes").select("quien, texto, hizo, hora").in("conversacion", ids).order("hora", { ascending: false }).limit(1)
       .then(({ data, error }) => {
+        if (error) m.rancia = true;
         const x = !error && data?.[0];
         if (!x) return;
         const nuevo = { hora: x.hora, dice: diceDe(x) };
@@ -163,10 +191,26 @@ export function ultimoMovimiento(clave, desde, alCambiar) {
   return m.dato && !(Date.parse(m.dato.hora) < Date.parse(desde)) ? m.dato : null;
 }
 
-// Vuelve a mirar las que están a la vista.
+// Vuelve a mirar las que están a la vista. Escuchando, solo de respaldo: lo nuevo lo trae el aviso.
 export function refrescarConversaciones(claves) {
-  for (const k of claves) { const v = C.vistas.get(k); if (v?.nodo.isConnected) leer(v); }
+  for (const k of claves) {
+    const v = C.vistas.get(k);
+    if (v?.nodo.isConnected && (!escuchando() || v.rancia || tocaLeer({ escuchando: true, leida: v.leidaEn ?? 0 }))) leer(v);
+  }
 }
+// Con un aviso se lee solo lo abierto; la lista y lo de las otras quedan anotadas para la próxima pasada.
+alAviso(({ t, clave, id }) => {
+  if (t !== "mensajes" && t !== "unido") return;
+  const todo = t === "unido";
+  for (const [k, m] of movimientos) if (todo || k === clave) m.rancia = true;
+  C.rancia = true;
+  for (const v of C.vistas.values()) {
+    if (!(todo || v.clave === clave || v.ids?.includes(id))) continue;
+    if (v.nodo?.isConnected) leer(v); else v.rancia = true;
+  }
+  // Una conversación que recién aparece: ahora, que puede ser la que estás esperando.
+  if (C.alCambiar && (todo || (id && !C.lista.some((c) => c.id === id)))) ponerAlDia(C.alCambiar, true);
+});
 // Abrir una conversación en el mensaje que encontró la búsqueda.
 export function irAlMensaje(clave, hallado) {
   C.vistas.delete(clave);

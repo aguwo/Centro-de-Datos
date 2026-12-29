@@ -11,6 +11,8 @@ import { sumarAlBorrador } from "./cambios-datos.js";
 import { adjuntosDeMensaje, conMenciones, hayArchivos, mirarSiHay, borrarAdjunto } from "./adjuntos.js";
 import { archivosHallados } from "./archivos-carpeta.js";
 import { sesionViva, alCambiarSenal } from "./senal.js";
+import { alAviso, escuchando } from "./tiempo-real.js";
+import { tocaLeer } from "./tiempo-real-datos.js";
 
 const CADA = 3000;
 const C = new Map(); // sesión → su cuadro, que no se rehace: así no se pierde lo que estás escribiendo
@@ -26,7 +28,7 @@ export function olvidarEscribir() {
 export function cuadroDeEscribir(sesion) {
   let v = C.get(sesion);
   if (!v) C.set(sesion, (v = armar(sesion)));
-  if (!reloj) reloj = setInterval(() => { if (!document.hidden) for (const x of C.values()) if (x.nodo.isConnected) leer(x); }, CADA);
+  if (!reloj) reloj = setInterval(() => { if (!document.hidden) for (const x of C.values()) if (x.nodo.isConnected && (!escuchando() || x.rancia || tocaLeer({ escuchando: true, leida: x.leidaEn }))) leer(x); }, CADA);
   if (!v.pidiendo && (!v.leida || !v.nodo.isConnected)) v.lectura = leer(v);
   return v.nodo;
 }
@@ -91,22 +93,32 @@ function ajustar(v, crecer = true) {
 
 async function leer(v) {
   mirarSiHay().then(() => { v.adj.boton.hidden = !hayArchivos(); });
-  if (v.pidiendo) return;
+  if (v.pidiendo) { v.otraVez = true; return; } // un aviso que llega a media lectura no se pierde
   v.pidiendo = true;
+  v.leidaEn = Date.now();
+  v.rancia = false;
   try {
     const [s, o] = await Promise.all([
       db.from("conversacion_sesiones").select("sesion, trabajando, pregunta, visto").eq("sesion", v.sesion).maybeSingle(),
       db.from("conversacion_ordenes").select("id, tipo, cuando, texto, datos, estado, respuesta, creado").eq("sesion", v.sesion)
         .in("estado", ["pendiente", "entregada", "fallo", "hecha"]).gt("creado", new Date(Date.now() - 24 * 3600_000).toISOString()).order("creado").limit(40),
     ]);
-    if (s.error || o.error) return; // sin internet o sin el SQL: queda como estaba
+    if (s.error || o.error) { v.rancia = true; return; } // sin internet o sin el SQL: queda como estaba y se reintenta
     v.leida = true;
     v.guardada = s.data;
     v.fila = deVerdad(s.data);
     v.ordenes = o.data;
     pintar(v);
-  } finally { v.pidiendo = false; }
+  } finally {
+    v.pidiendo = false;
+    if (v.otraVez) { v.otraVez = false; leer(v); }
+  }
 }
+// Cómo va una orden, o si la sesión trabaja o pregunta: se relee su cuadro (también al ponerse a escuchar).
+alAviso(({ t, clave }) => {
+  if (t !== "sesion" && t !== "orden" && t !== "unido") return;
+  for (const v of C.values()) if (v.nodo.isConnected && (t === "unido" || v.sesion === clave)) leer(v);
+});
 
 alCambiarSenal(() => {
   for (const v of C.values()) if (v.guardada) { v.fila = deVerdad(v.guardada); pintar(v); }
