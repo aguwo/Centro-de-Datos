@@ -82,14 +82,25 @@ export function limpiarQuitados(x) {
 }
 export const conQuitados = (antes, nuevos, cuando) => [...nuevos.map((s) => ({ cuando, s })), ...antes].slice(0, 30);
 
+// Lo elegido en «Editar bloque», revisado solo por su forma: cuáles valen lo dice el manifiesto (valoresDe). Lo que ya no
+// existe no estorba, y vuelve a servir si el bloque lo trae de nuevo.
+const LARGO_DE_NOMBRE = 80;
+function ajustesLimpios(a) {
+  if (!esObjeto(a)) return undefined;
+  const van = Object.entries(a).filter(([k, v]) => /^[a-z][a-z0-9_]{0,39}$/.test(k) && typeof v === "string" && v.length > 0 && v.length <= 40).slice(0, 20);
+  return van.length ? Object.fromEntries(van) : undefined;
+}
+const nombreLimpio = (t) => (typeof t === "string" && t.trim() ? t.trim().slice(0, LARGO_DE_NOMBRE) : undefined);
+
 // Lo guardado se revisa: solo secciones con qué mostrar y una manera de verse que existe. De lo elegido, lo que no
 // se entiende se salta solo eso (la sección se sigue viendo).
 export function limpiarSecciones(x) {
   if (!Array.isArray(x)) return [];
   return x.flatMap((s) => {
-    // Paso 306: un bloque programado (el id del bloque, o el nombre de uno de la web). No tiene receta: solo su lugar y tamaño.
+    // Paso 306: un bloque programado (el id del bloque, o el nombre de uno de la web). No tiene receta: solo su lugar, su tamaño,
+    // el nombre que le pusiste en esta página y sus ajustes.
     if (esProgramado(s)) return [sinHuecos({ programado: s.programado, ancho: [1, 2, 3, 4].includes(s.ancho) ? s.ancho : undefined,
-      alto: [1, 2, 3].includes(s.alto) ? s.alto : undefined, fabrica: s.fabrica === true ? true : undefined })];
+      alto: [1, 2, 3].includes(s.alto) ? s.alto : undefined, titulo: nombreLimpio(s.titulo), ajustes: ajustesLimpios(s.ajustes), fabrica: s.fabrica === true ? true : undefined })];
     // Paso 251: la fila que se desliza ya no es una forma aparte: es tarjetas de alto 1.
     const fila = s?.como === "fila";
     const base = { muestra: s?.muestra, como: fila ? "tarjetas" : s?.como };

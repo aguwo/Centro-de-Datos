@@ -12,7 +12,7 @@ import { usoDe, listaDeSitios } from "./bloques-panel.js";
 import { bloques, versionDe, archivosDe, leerArchivo } from "./bloques-datos.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { TOPES } from "./receta.js";
-import { pedir, cancelar, descartar, aprobar, versionDeBoceto } from "./bocetos.js";
+import { pedir, cancelar, descartar, aprobar, versionDeBoceto, conSusAjustes } from "./bocetos.js";
 import { trabajando, sinTomar, demora, arreglarSolo, CANCELADO } from "./bocetos-datos.js";
 
 const EN_BOCETO = "Es un boceto: al aprobarlo, esto ya funciona.";
@@ -21,7 +21,7 @@ const EN_BOCETO = "Es un boceto: al aprobarlo, esto ya funciona.";
  * es una función que solo contesta que no.
  */
 export function serviciosDelBoceto(manifiesto, { carpeta, conInternet, alIntentar = () => {}, alEscribir = EN_BOCETO }) {
-  const s = serviciosDe({ manifiesto: { permisos: manifiesto.permisos.filter(esLectura), sitios: conInternet ? manifiesto.sitios : [] }, db, datos, dia, carpeta, puedeEscribir: async () => false, internet: internet.ultimo, periodo: periodoElegido });
+  const s = serviciosDe({ manifiesto: { permisos: manifiesto.permisos.filter(esLectura), sitios: conInternet ? manifiesto.sitios : [], ajustes: manifiesto.ajustes }, db, datos, dia, carpeta, puedeEscribir: async () => false, internet: internet.ultimo, periodo: periodoElegido });
   const no = (texto, avisa) => async () => { avisa?.(); throw new ErrorDelBloque(texto); };
   for (const p of escrituras(manifiesto)) s.servicios[p] = no(alEscribir, alIntentar);
   if (!conInternet) for (const x of manifiesto.sitios) s.servicios["internet:" + x] = no("Falta que permitas recibir datos de internet.");
@@ -75,7 +75,7 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
     const m = motor(dibujo, {
       cual: "boceto:" + b.conversacion, tarjeta, puede: () => !!aLaVista && !quieto && !!bloques.apagados && !bloques.apagados.has("todos"),
       fuente: async () => {
-        const de = aLaVista, v = await versionDeBoceto(de);
+        const de = aLaVista, v = await conSusAjustes(await versionDeBoceto(de), b.bloque);
         await deAntes;
         return { de, nombre: v.nombre, codigo: v.codigo, ...(suyo && { archivos: { lista: archivosDe(suyo), leer: (nombre) => leerArchivo(suyo, nombre) } }), ...serviciosDelBoceto(v.manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: conInternet(v.manifiesto), alIntentar: () => decir(EN_BOCETO) }) };
       },

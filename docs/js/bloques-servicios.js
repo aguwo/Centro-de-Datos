@@ -2,7 +2,7 @@
 // Del bloque llega solo un pedido, y se revisa todo aquí. Se lee y se escribe con la sesión de quien lo tiene abierto, así
 // que además manda el RLS. No importa base.js: recibe lo que necesita (tests/bloques-servicios.test.mjs).
 import { ErrorDelBloque, TOPES } from "./caja-reglas.js";
-import { algunaDireccion, esLectura } from "./manifiesto.js";
+import { algunaDireccion, esLectura, valoresDe } from "./manifiesto.js";
 
 const no = (texto) => { throw new ErrorDelBloque(texto); };
 const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -20,10 +20,11 @@ const soloEstas = (o, claves) => { const otra = Object.keys(o).find((k) => !clav
  *   carpeta: string | null,                     // la carpeta de la página donde está: ahí crea si no dice otra
  *   puedeEscribir: () => Promise<boolean>,      // pregunta la primera vez (fuera de la caja) y revisa que no lo hayan apagado
  *   internet: (sitio: string) => unknown,       // lo último que se bajó de ese sitio (ver crearInternet)
+ *   ajustes?: () => Record<string, string> | undefined, // lo elegido en «Editar bloque», como está ahora
  *   alEscribir?: () => void }} o
  * @returns {{ permisos: string[], servicios: Record<string, (d?: unknown) => Promise<unknown>> }}
  */
-export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet, alEscribir = () => {}, periodo }) {
+export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet, alEscribir = () => {}, periodo, ajustes }) {
   // El bloque no recibe ids: recibe un nombre corto por cosa, y solo puede nombrar lo que ya recibió.
   const refs = new Map(), ids = new Map();
   let escritos = 0;
@@ -153,6 +154,8 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir
   }
   // Qué semana, mes o año se está mirando: no es un dato de nadie, va sin permiso.
   if (periodo) servicios["leer:periodo"] = async () => periodo();
+  // Ni lo que eligió en sus ajustes: son las opciones que el mismo bloque escribió.
+  servicios["leer:ajustes"] = async () => valoresDe(manifiesto.ajustes, ajustes?.());
   for (const s of manifiesto.sitios) servicios["internet:" + s] = async () => internet(s);
   return { cosaDe: (ref) => (datos.nodo.has(ids.get(ref)) ? ids.get(ref) : null), permisos: Object.keys(servicios), servicios };
 }

@@ -1,5 +1,7 @@
 // Paso 306: lo que una IA necesita saber para programar un bloque. Lo entrega la herramienta guia_de_bloques.
 // Si cambia `centro` (docs/js/caja-marco.js), los topes (caja-reglas.js) o los permisos (manifiesto.js), cambia aquí.
+import { LIMITES } from "./manifiesto.js";
+
 export const GUIA_DE_BLOQUES = `# Cómo programar un bloque
 Un bloque es JavaScript solo (sin framework, sin import, sin HTML aparte) que corre aislado mientras la persona lo ve. No hay document, window, fetch ni almacenamiento: solo existe \`centro\`. Se puede usar await arriba de todo.
 
@@ -9,6 +11,7 @@ Un bloque es JavaScript solo (sin framework, sin import, sin HTML aparte) que co
 - Menú de una cosa: pon data-cosa="REF" (el ref que te dio centro.leer) al elemento que la muestra, y el clic derecho o mantener el dedo abren el menú de la web para esa cosa (abrir, cambiar nombre, mover, archivar). Solo en los bloques propios; en los compartidos sale el menú del bloque.
 - Formulario de la web: <button data-formulario="REF">Editar</button> abre el de esa cosa, y data-formulario="nuevo:tarea" el de una nueva de un tipo que el bloque lee. La persona lo completa y lo guarda. Solo en los bloques propios; en los compartidos no hace nada.
 - Anotar: data-formulario="anotar:gasto" (o anotar:ingreso) abre «Anotar» de la web, si el bloque lee esa clase de registro. Período: await centro.periodo() da { tipo: "semana"|"mes"|"ano", desde, hasta, actual }, el elegido en Finanzas (sin permiso); cuando cambia se avisa con centro.alCambiar.
+- Ajustes: si algo se puede ver de varias maneras (orden, cuántos, qué mostrar), decláralo en ajustes al crear el bloque: [{ clave: "orden", nombre: "Ordenar por", opciones: ["Fecha", "Nombre"] }], hasta ${LIMITES.ajustes} con 2 a ${LIMITES.opciones} opciones. La persona lo cambia con clic derecho, «Editar bloque». await centro.ajustes() da { orden: "Fecha" }: el texto de la opción elegida, o la primera si no ha elegido. Al cambiar uno avisa centro.alCambiar: vuelve a leerlos ahí. No gasta pedidos.
 - Campos: <input data-campo="x"> (text, number, date, time, datetime-local, month, week, search, email, tel, url, checkbox, radio, range, color), <textarea> y <select>, con <label>. No hay password, file ni <form>. Un <input data-accion="x"> envía con Enter. centro.alEscribir((campo, valor, campos) => …) avisa mientras escribe (para filtrar). No devuelvas en value lo que la persona va escribiendo. Al redibujar se queda lo que la persona escribió, salvo que tú dibujes un value distinto al anterior; para vaciar un campo después de enviar, cámbiale el data-clave (ej. data-clave="nota-2").
 - Enlaces: <a href="https://…">. Solo https; lo abre la web afuera cuando la persona lo toca. No pongas sus datos en la dirección.
 - centro.alCambiar(() => …): cambiaron los datos que lee. Vuelve a leer y dibujar.

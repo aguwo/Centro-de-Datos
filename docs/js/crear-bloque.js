@@ -173,9 +173,11 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
   return {
     caja, opciones: () => (seVe ? [...(suyo() ? [] : [{ texto: "Crear bloque", hacer: () => abrir() }, { texto: "Elegir de la galería", hacer: galeria }]),
       { texto: "Galería de páginas", hacer: abrirGaleriaDePaginas }] : []),
-    cambiar(bloque) {
+    // texto: lo que ya escribió en «Editar bloque».
+    cambiar(bloque, texto = "") {
       if (!seVe) return;
       if (suyo()) { avisar("Aquí ya hay un boceto: apruébalo o descártalo primero."); return aLaVista(); }
+      if (texto) escrito.set(`${clave()}:${bloque}`, texto);
       abrir(bloque);
     },
     /** nueva: { nombre, fija } o { nombre, carpeta }. ver: false mientras se edita la página. */

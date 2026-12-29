@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { GALERIA, manifiestoDe, nombreLibre } from "../docs/js/galeria-datos.js";
-import { revisarManifiesto, LIMITES } from "../docs/js/manifiesto.js";
+import { revisarManifiesto, valoresDe, LIMITES } from "../docs/js/manifiesto.js";
 import { PAGINAS, bloquesDe, vistaDePagina } from "../docs/js/galeria-paginas-datos.js";
 import { limpiarSecciones, topeDeVista } from "../docs/js/vista-carpeta.js";
 
@@ -28,7 +28,7 @@ test("la copia no repite nombre", () => {
 process.env.TZ = "America/Santiago";
 async function correr(id, datos) {
   const x = { dibujo: "", escrito: [] };
-  const centro = { leer: async (p) => datos[p] ?? [], dibujar: (h) => { x.dibujo = h; }, alCambiar() {}, alTocar: (f) => { x.tocar = f; },
+  const centro = { leer: async (p) => datos[p] ?? [], dibujar: (h) => { x.dibujo = h; }, alCambiar: (f) => { x.cambio = f; }, alTocar: (f) => { x.tocar = f; }, ajustes: async () => valoresDe(GALERIA.find((b) => b.id === id).ajustes, x.elegidos),
     cambiar: async (...a) => { x.escrito.push(a); }, anotar: async (...a) => { x.escrito.push(a); } };
   await new (Object.getPrototypeOf(async () => {}).constructor)("centro", readFileSync(new URL(id + ".js", carpeta), "utf8"))(centro);
   return x;
@@ -70,4 +70,12 @@ test("cada página lista usa bloques que existen, sin repetir, y su vista se gua
     assert.deepEqual(limpiarSecciones(vista), vista, p.id);
     assert.equal(topeDeVista(vista), null, p.id);
   }
+});
+test("un ajuste cambia lo que se ve, y el de fábrica es lo de siempre", async () => {
+  const b = await correr("gastos-del-mes", { "registros:gasto": [["Comida", 4], ["Casa", 3], ["Salud", 2], ["Otros", 1]].map(([otra, valor]) => ({ dia: hoy(), otra, valor })) });
+  assert.match(b.dibujo, /Otros/);
+  b.elegidos = { categorias: "Las 3 mayores" }; b.cambio(); await new Promise((ok) => setTimeout(ok, 5));
+  assert.match(b.dibujo, /Salud/);
+  assert.doesNotMatch(b.dibujo, /Otros/);
+  assert.match(b.dibujo, /class="total">\$10</, "el total sigue siendo el de todas");
 });

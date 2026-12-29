@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { revisarManifiesto, malaDireccion, llevaDireccion, enPalabras } from "../docs/js/manifiesto.js";
+import { revisarManifiesto, valoresDe, malaDireccion, llevaDireccion, enPalabras } from "../docs/js/manifiesto.js";
 import { serviciosDe, crearInternet, CADA } from "../docs/js/bloques-servicios.js";
 import { crearPortero, leerMensaje, TOPES } from "../docs/js/caja-reglas.js";
 import { limpiarSecciones, conPendientes, conQuitados, limpiarQuitados } from "../docs/js/vista-carpeta.js";
@@ -142,4 +142,17 @@ test("un bloque programado en la vista de una página", () => {
   assert.equal(conPendientes(Array(30).fill(fabrica[0]), ["b1"]).length, 30, "no pasa el tope: si no, la página no se podría guardar");
   const q = conQuitados(Array(30).fill({ cuando: "a", s: fabrica[0] }), [{ programado: "b1" }], "hoy");
   assert.equal(q.length, 30); assert.deepEqual(limpiarQuitados([q[0], { s: {} }, null]), [{ cuando: "hoy", s: { programado: "b1" } }]);
+});
+test("los ajustes: solo opciones escritas en el manifiesto, y lo que no calza vuelve a la de fábrica", async () => {
+  const orden = { clave: "orden", nombre: "Ordenar por", opciones: ["Fecha", "Nombre"] }, con = (ajustes) => revisarManifiesto({ permisos: [], sitios: [], ajustes });
+  assert.deepEqual(con([orden]).manifiesto.ajustes, [orden]);
+  assert.ok(!("ajustes" in con([]).manifiesto) && !("ajustes" in con(undefined).manifiesto), "sin ajustes, el manifiesto queda como siempre");
+  for (const mal of ["x", {}, [null], [{ ...orden, otra: 1 }], [{ ...orden, clave: "__proto__" }], [{ ...orden, nombre: "" }], [{ ...orden, opciones: ["Una"] }], [{ ...orden, opciones: ["A", "A"] }], [{ ...orden, opciones: ["A", 2] }],
+    [{ ...orden, opciones: ["A", "x".repeat(41)] }], [orden, orden], Array.from({ length: 9 }, (_, i) => ({ ...orden, clave: "a" + i }))]) assert.equal(con(mal).ok, false, JSON.stringify(mal));
+  for (const [suyo, sale] of [[undefined, "Fecha"], [{ orden: "Nombre" }, "Nombre"], [{ orden: "Otra" }, "Fecha"], [Object.create({ orden: "Nombre" }), "Fecha"]]) assert.deepEqual(valoresDe([orden], suyo), { orden: sale });
+  let elegido; // se lee cada vez: cambiar un ajuste no vuelve a abrir el bloque
+  const s = serviciosDe({ manifiesto: con([orden]).manifiesto, datos: {}, ajustes: () => elegido });
+  assert.deepEqual(await s.servicios["leer:ajustes"](), { orden: "Fecha" });
+  elegido = { orden: "Nombre" };
+  assert.deepEqual(await s.servicios["leer:ajustes"](), { orden: "Nombre" });
 });

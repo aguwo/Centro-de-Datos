@@ -189,7 +189,7 @@ export type Bloque = {
   id: string; nombre: string; para_que?: string; version: number; mio: boolean; archivado: boolean; pagina_id?: string | null;
   permisos?: { version: number; encendido: boolean; internet: boolean; escribir: boolean } | null;
 };
-export type Manifiesto = { permisos: string[]; sitios: string[] };
+export type Manifiesto = { permisos: string[]; sitios: string[]; ajustes?: { clave: string; nombre: string; opciones: string[] }[] };
 export type GuardarBloque = { bloque?: string; nombre?: string; para_que?: string; codigo?: string; manifiesto?: Manifiesto; pagina?: string };
 
 /** Paso 354 (SQL 0056): lo que Supabase sabe de un archivo del centro. Lo que dice adentro, solo en el servidor. */
@@ -697,25 +697,27 @@ const CAMPOS_BLOQUE = {
   codigo: { ...texto, description: "JavaScript sin framework que usa solo `centro` (ver guia_de_bloques)" },
   permisos: { type: "array", items: texto, description: "Qué usa: leer:nodos:<tipo>, leer:contenido:<tipo>, leer:registros:<clase>, crear:nodos:<tipo>, cambiar:nodos:<tipo>, archivar:nodos:<tipo>, anotar:registros:<clase>. Solo lo que necesita" },
   sitios: { type: "array", items: texto, description: `Direcciones https completas y fijas de donde recibe datos (hasta ${LIMITES.sitios}). Solo si hace falta internet` },
+  ajustes: { type: "array", description: "Lo que la persona puede cambiar después en «Editar bloque» sin pedirte nada: cada uno con sus opciones, y la primera es la de fábrica. El código los lee con centro.ajustes(). [] los quita",
+    items: { type: "object", properties: { clave: { ...texto, description: "En minúsculas, ej. orden" }, nombre: { ...texto, description: "Lo que ve la persona, ej. Ordenar por" }, opciones: { type: "array", items: texto } }, required: ["clave", "nombre", "opciones"] } },
   dentro: { ...dentro, description: "La página donde aparece, si es una carpeta tuya que está como página en la web (id o ruta). Si es una de las fijas, usa pagina" },
   pagina: { type: "string", enum: Object.keys(PAGINAS_FIJAS), description: "La página donde aparece, si es una de las fijas de la web: " +
     Object.entries(PAGINAS_FIJAS).map(([k, n]) => `${k} = ${n}`).join(", ") + ". Si la persona dice «Hoy» o «Finanzas», es esta. servidor solo la ve la cuenta dueña" },
 };
 /** Revisa y guarda. No toca permisos: en los propios la web no pregunta; en los compartidos los acepta cada persona. */
 async function guardarBloque(repo: Repositorio, a: any) {
-  sinClaves({ nombre: a.nombre, para_que: a.para_que, codigo: a.codigo, permisos: a.permisos, sitios: a.sitios });
+  sinClaves({ nombre: a.nombre, para_que: a.para_que, codigo: a.codigo, permisos: a.permisos, sitios: a.sitios, ajustes: a.ajustes });
   if (a.nombre !== undefined && (typeof a.nombre !== "string" || !a.nombre.trim() || a.nombre.length > 80)) throw new ErrorHerramienta("nombre va de 1 a 80 letras.");
   if (a.para_que !== undefined && (typeof a.para_que !== "string" || a.para_que.length > 500)) throw new ErrorHerramienta("para_que es un texto de hasta 500 letras.");
   if (a.codigo !== undefined && (typeof a.codigo !== "string" || !a.codigo.trim() || new TextEncoder().encode(a.codigo).length > LIMITES.codigo)) throw new ErrorHerramienta(`codigo es un texto de hasta ${LIMITES.codigo} bytes.`);
   if (a.pagina !== undefined && !(typeof a.pagina === "string" && Object.hasOwn(PAGINAS_FIJAS, a.pagina))) throw new ErrorHerramienta(`pagina es una de: ${Object.keys(PAGINAS_FIJAS).join(", ")}. Para una carpeta tuya usa dentro.`);
   if (a.pagina && a.dentro) throw new ErrorHerramienta("Va en una sola página: pagina (una fija) o dentro (una carpeta).");
   let manifiesto: Manifiesto | undefined;
-  if (!a.bloque || a.permisos !== undefined || a.sitios !== undefined) {
+  if (!a.bloque || a.permisos !== undefined || a.sitios !== undefined || a.ajustes !== undefined) {
     // Al cambiar, lo que no se manda queda como estaba.
     const b = a.bloque ? (await repo.bloques()).find((x) => x.id === a.bloque && x.mio) : undefined;
     if (a.bloque && !b) throw new ErrorHerramienta("Ese bloque no existe o no es tuyo.");
     const antes = b ? (await repo.versionDeBloque(b.id, b.version))?.manifiesto : undefined;
-    const r = revisarManifiesto({ permisos: a.permisos ?? antes?.permisos ?? [], sitios: a.sitios ?? antes?.sitios ?? [] });
+    const r = revisarManifiesto({ permisos: a.permisos ?? antes?.permisos ?? [], sitios: a.sitios ?? antes?.sitios ?? [], ajustes: a.ajustes ?? antes?.ajustes ?? [] });
     if (!r.ok) throw new ErrorHerramienta(r.error);
     manifiesto = r.manifiesto;
     const tipos = new Set((await repo.listarTipos()).map((t) => t.clave));
