@@ -26,6 +26,7 @@ import { olvidarArchivos } from "./adjuntos.js";
 import { abrirHallado, archivosHallados } from "./archivos-carpeta.js";
 import { claveDeConversacion, sumarConversaciones, sueltaDe, nombreDeModelo } from "./conversacion-datos.js";
 import { claudeDe, senalDe, arranquesDe } from "./senal.js";
+import { quererAvisos } from "./tiempo-real.js";
 import { comoEsta, pedirAbiertos, versionDeAbiertos } from "./abiertos.js";
 import { horaDeUnion, prsGuardados } from "./github.js";
 import { botonDeAvisos, firmaDeAvisos } from "./avisos-celular.js"; // paso 7 del gestor
@@ -443,11 +444,13 @@ function dibujar() {
     $("gestor-sesion").hidden = $("gestor-dos").hidden = true;
     m.classList.remove("dos");
     G.dos = G.antes = G.pedida = null;
+    quererAvisos(false);
     olvidarConversaciones();
     olvidarEscribir();
     olvidarArchivos();
     return;
   }
+  quererAvisos(true);
   ponerAlDia(pintar);
   let j = junta();
   // Un encargo pedido desde fuera (una tarjeta): en cuanto se sabe cuál es, se abre en su paso.

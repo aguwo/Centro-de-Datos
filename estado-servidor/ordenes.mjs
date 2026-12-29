@@ -7,11 +7,12 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { leerSecretos, tapar } from "./conversaciones.mjs";
 import { archivosDeOrden } from "./adjuntos.mjs";
+import { despertador } from "./tiempo-real.mjs";
 
 const SESIONES = process.env.SESIONES ?? "/var/lib/martita-claude/sesiones.json";
 export const CARPETA = process.env.WEB_ORDENES ?? join(homedir(), ".config/centro-de-datos/web");
 const SOCKET = process.env.SOCKET_ORDENES ?? "/run/encargos-web.sock";
-const CADA = 2000, VIGENTE = 30_000, VIEJA = 24 * 3600_000, ARRANCANDO = 30_000;
+const CADA = 2000, RESPALDO = 30_000, VIGENTE = 30_000, VIEJA = 24 * 3600_000, ARRANCANDO = 30_000;
 const NOMBRE = /^(?=.{3,40}$)[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+(-[a-z0-9]+)*$/, ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const json = async (ruta, sino = null) => { try { return JSON.parse(await readFile(ruta, "utf8")); } catch { return sino; } };
@@ -60,12 +61,17 @@ async function dejar(carpeta, orden, extra = {}) {
 }
 
 // Una vuelta. `estado` se guarda entre vueltas.
-export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones = SESIONES, secretos = [], lanzar = avisar, aMano = abiertaAMano, vivo = corriendo, ahora = Date.now(), bajar, usuario }) {
+export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones = SESIONES, secretos = [], lanzar = avisar, aMano = abiertaAMano, vivo = corriendo, ahora = Date.now(), bajar, usuario, mirar = true }) {
   const sesiones = Object.fromEntries(Object.entries(await json(rutaSesiones, {})).filter(([n]) => NOMBRE.test(n)));
-  const ordenes = await pedir("conversacion_ordenes?select=id,sesion,tipo,cuando,texto,datos,estado,creado&estado=in.(pendiente,entregada)&order=creado&limit=100");
-  // La tabla está: recién ahí las sesiones pueden preguntar (encargo.py mira la fecha de este archivo).
+  // `mirar`: false solo cuando se está escuchando, no hay nada abierto y se miró hace poco: entonces no se pregunta.
+  const ordenes = mirar ? await pedir("conversacion_ordenes?select=id,sesion,tipo,cuando,texto,datos,estado,creado&estado=in.(pendiente,entregada)&order=creado&limit=100") : [];
   await mkdir(carpeta, { recursive: true, mode: 0o700 });
-  await utimes(join(carpeta, ".web"), new Date(), new Date()).catch(() => writeFile(join(carpeta, ".web"), "", { mode: 0o600 }));
+  if (mirar) {
+    estado.abiertas = ordenes.length;
+    estado.miradas = ahora;
+    // La tabla está: recién ahí las sesiones pueden preguntar (encargo.py mira la fecha de este archivo, hasta 60 s).
+    await utimes(join(carpeta, ".web"), new Date(), new Date()).catch(() => writeFile(join(carpeta, ".web"), "", { mode: 0o600 }));
+  }
 
   const cambiar = (id, cuerpo, si = "") => pedir(`conversacion_ordenes?id=eq.${id}${si}`, { method: "PATCH", body: cuerpo, ...(si && { prefer: "return=representation" }) });
   const fallo = (o, por) => cambiar(o.id, { estado: "fallo", respuesta: por });
@@ -175,23 +181,29 @@ export async function unaVuelta({ pedir, estado, carpeta = CARPETA, rutaSesiones
     await pedir(`conversacion_ordenes?creado=lt.${new Date(ahora - 30 * VIEJA).toISOString()}`, { method: "DELETE" });
   }
 }
-export const estadoNuevo = () => ({ lanzadas: new Map(), firmas: new Map(), completa: 0 });
+export const estadoNuevo = () => ({ lanzadas: new Map(), firmas: new Map(), completa: 0, abiertas: 0, miradas: 0 });
+// Con algo abierto se pregunta como siempre (las descargas y los relanzamientos dependen de eso).
+export const tocaMirar = (estado, { escuchando, aviso }, ahora = Date.now()) => !escuchando || aviso || estado.abiertas > 0 || ahora - estado.miradas >= RESPALDO;
 
-export async function atenderOrdenes(pedir, archivos = {}) {
+export async function atenderOrdenes(pedir, archivos = {}, { escuchando = () => false, despierta = despertador() } = {}) {
   const estado = estadoNuevo();
-  let secretos = [], cuando = 0, ultima = "";
+  let secretos = [], cuando = 0, ultima = "", aviso = true;
   for (;;) {
     let espera = CADA;
     try {
       if (Date.now() - cuando > 10 * 60_000) { secretos = await leerSecretos(); cuando = Date.now(); }
-      await unaVuelta({ pedir, estado, secretos, ...archivos });
+      await unaVuelta({ pedir, estado, secretos, mirar: tocaMirar(estado, { escuchando: escuchando(), aviso }), ...archivos });
       ultima = "";
     } catch (e) {
       const texto = e.status === 404 ? "faltan las tablas (pega supabase/migrations/0054_escribir_sesiones.sql)" : e.message;
       if (texto !== ultima) console.error(`Escribirles desde la web: ${texto}`);
       ultima = texto;
       espera = e.status === 404 ? 5 * 60_000 : 30_000;
+      await new Promise((ok) => setTimeout(ok, espera));
+      estado.miradas = 0; // al volver, mirar
+      espera = 0;
     }
-    await new Promise((ok) => setTimeout(ok, espera));
+    // La vuelta local sigue cada 2 s (no cuesta nada: son archivos); un aviso de la base la adelanta.
+    aviso = await despierta.esperar(espera);
   }
 }
