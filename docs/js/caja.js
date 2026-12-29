@@ -42,10 +42,10 @@ const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscur
  * @param {{ nombre: string, codigo: string, permisos: string[], servicios: Record<string, (datos?: unknown) => Promise<unknown>>,
  *   estilo: { variables: Record<string, string>, oscuro: boolean },
  *   archivos?: { lista: { nombre: string, tipo: string }[], leer: (nombre: string) => Promise<ArrayBuffer> }, alDibujar?: () => void, alFallar?: (texto: string, elAnterior: boolean) => void,
- *   alSenalar?: (parte: { texto: string, camino: string, html: string }) => void, alEnlace?: (url: string) => void }} o
+ *   alSenalar?: (parte: { texto: string, camino: string, html: string }) => void, alEnlace?: (url: string) => void, alMudar?: () => void }} o
  * @returns {{ escrito(): boolean, codigo(o: { codigo: string, permisos: string[], servicios: object }): void, senalar(si: boolean): void, estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
  */
-export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {}, alEnlace = () => {}, cosaDe, alFormulario }) {
+export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {}, alEnlace = () => {}, alMudar = () => {}, cosaDe, alFormulario }) {
   if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { escrito: () => false, codigo() {}, senalar() {}, estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
   let atender = crearPortero({ permisos, servicios });
   const { port1: puerto, port2: suyo } = new MessageChannel();
@@ -56,7 +56,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
   f.title = nombre;
   f.srcdoc = paginaDeLaCaja(crypto.randomUUID(), estilo.oscuro);
 
-  let abierta = true, cargo = false, dibujo = false, cambiando = 0, espera = false, faltas = 0, latidos = 0, n = 0, van = 0, sinEnviar = false;
+  let abierta = true, cargo = false, dibujo = false, cambiando = 0, espera = false, faltas = 0, latidos = 0, n = 0, van = 0, sinEnviar = false, seVe = true; // sin verse, el que dibuja con requestAnimationFrame espera
   const cerrar = () => {
     if (!abierta) return;
     abierta = false;
@@ -85,7 +85,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
   const reloj = setInterval(() => {
     van = 0;
     if (!cargo) return;
-    if (++latidos >= TOPES.primero && !dibujo) return fallar("El bloque no alcanzó a dibujar nada.");
+    if (seVe && ++latidos >= TOPES.primero && !dibujo) return fallar("El bloque no alcanzó a dibujar nada.");
     if (espera && ++faltas >= TOPES.faltas) return fallar("El bloque se quedó pegado y se cerró.");
     if (!espera) { espera = true; mandar({ t: "ping", n: ++n }); }
   }, TOPES.latido);
@@ -95,7 +95,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     if (++van > TOPES.mensajes * TOPES.latido / 1000 * 2) return fallar("El bloque manda demasiados mensajes.");
     const m = leerMensaje(data);
     if (!m) return;
-    if (m.t === "alto") f.style.height = m.px + "px";
+    if (m.t === "alto") { if (f.getClientRects().length) f.style.height = m.px + "px"; } // en un apartado escondido todo mide cero: vale lo de antes
     else if (m.t === "cambiado") cambiando--;
     else if (m.t === "dibujado") { if (!dibujo && !cambiando) { dibujo = true; alDibujar(); } }
     else if (m.t === "pong") { if (m.n === n) { espera = false; faltas = 0; } }
@@ -115,9 +115,12 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     }
     else mandar(await atender(m));
   };
+  let ventana = null;
   f.onload = () => {
+    // La web cambió la tarjeta de lugar y el navegador recargó el iframe: es otra ventana. Si navegó él mismo, es la de siempre.
+    if (cargo && f.contentWindow !== ventana) { cerrar(); return alMudar(); }
     if (cargo) return fallar("El bloque intentó salir de su caja y se cerró."); // una segunda carga: cambió de dirección
-    cargo = true;
+    cargo = true; ventana = f.contentWindow;
     f.contentWindow.postMessage({ hilo: String(hilo), codigo, estilo, letras: archivos.lista.filter((a) => a.tipo.startsWith("font/")).map((a) => a.nombre) }, "*", [suyo]); // "*": su origen es nulo, no hay otro que poner
   };
   donde.append(f);
@@ -131,5 +134,5 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     cambiando++; // un «dibujado» que venía en camino es del código anterior
     mandar({ t: "codigo", codigo: o.codigo });
   };
-  return { escrito: () => sinEnviar, codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => mandar({ t: "ve", ve: si }), cerrar };
+  return { escrito: () => sinEnviar, codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => { seVe = si; mandar({ t: "ve", ve: si }); }, cerrar };
 }

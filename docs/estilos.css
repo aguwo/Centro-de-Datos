@@ -3000,6 +3000,8 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .editando-pagina > .grupo-carpeta .dibujo-bloque { opacity: .8; }
 .editando-pagina > .grupo-carpeta.bloque-hueco { border: 2px dashed var(--acento); background: color-mix(in srgb, var(--acento) 8%, transparent); }
 .bloque-hueco > * { visibility: hidden; }
+.programado.bloque-hueco > .dibujo-bloque { visibility: visible; }
+.editando-pagina .caja-bloque { pointer-events: none; }
 .grupo-carpeta.bloque-alzado { cursor: grabbing; }
 .bloque-alzado .esquina-bloque { display: none; }
 .grupo-carpeta.estirando { border-style: solid; border-color: var(--acento); }
@@ -4375,6 +4377,7 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .usa-bloque { display: block; margin-top: var(--espacio-3); font-size: var(--letra-xs); color: var(--suave); }
 /* Paso 306: los bloques programados en una página, sus permisos y su lista en Ajustes. Lo que pregunta la web va fuera del iframe. */
 .aviso-bloque { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: color-mix(in srgb, var(--acento) 8%, transparent); font-size: var(--letra-s); }
+/* El alto lo pone programados.js según el contenido; se desliza por dentro solo una lista más larga que el tope. */
 /* Con un aviso se desliza el bloque entero: así sus botones nunca quedan escondidos, tampoco en el celular. */
 .cuerpo-pagina > .programado:has(> .aviso-bloque:not([hidden])) { overflow: auto; }
 .cuerpo-pagina > .programado:has(> .aviso-bloque:not([hidden])) > .dibujo-bloque { flex: none; overflow: visible; }

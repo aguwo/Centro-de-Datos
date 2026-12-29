@@ -1,0 +1,80 @@
+// Los bloques programados cargan desde el inicio, se ven mientras cambian de tamaño y miden lo que su contenido. Ver correr.sh.
+import { vale, espera, ANA, CASA, ia, nav, entrar, tarjeta, adentro, releer, resultado } from "./comun.mjs";
+
+const filas = (n) => `let v = 0; const pinta = () => { v++; centro.dibujar('<div class="todo">' + Array.from({ length: ${n} }, (_, i) => '<p style="margin:0;height:30px">fila ' + (i + 1) + '</p>').join("") + '<b id="fin">fin</b></div>'); }; pinta(); centro.alCambiar(pinta);`;
+const ANCHO = `centro.dibujar('<div style="display:flex;flex-wrap:wrap;gap:8px">' + Array.from({ length: 12 }, (_, i) => '<p style="margin:0;width:180px;height:60px;background:#8884">caja ' + (i + 1) + '</p>').join("") + '</div>');`;
+const SITIO = `const pinta = async () => { try { centro.dibujar("dolar " + JSON.parse((await centro.internet("https://a.example.com/dolar")).texto).valor); } catch (e) { centro.dibujar("sin dolar " + e.message); } }; await pinta(); centro.alCambiar(pinta);`;
+for (const [nombre, codigo, sitios] of [["Corto", filas(2)], ["Mediano", filas(14)], ["Largo", filas(100)], ["Cajas", ANCHO], ["Dolar", SITIO, ["https://a.example.com/dolar"]], ["Cuadro", `requestAnimationFrame(() => centro.dibujar("en su cuadro"));`]]) {
+  const r = await ia(ANA, "crear_bloque", { nombre, codigo, permisos: [], sitios: sitios ?? [], dentro: "Casa" });
+  vale(r.encendido, "creado " + nombre + " " + JSON.stringify(r.error ?? r.aviso ?? ""));
+}
+const enHoy = await ia(ANA, "crear_bloque", { nombre: "EnHoy", codigo: filas(3), permisos: [], pagina: "hoy" });
+vale(enHoy.encendido, "creado EnHoy");
+const mide = (p, n) => tarjeta(p, n).evaluate((x) => { const d = x.querySelector(".dibujo-bloque"); return { filas: x.filas, alto: x.offsetHeight, ancho: x.offsetWidth, barra: d.scrollHeight > d.clientHeight + 1 || x.scrollHeight > x.clientHeight + 1 }; });
+
+for (const [que, celular] of [["pc", false], ["celular", true]]) {
+  console.log(que);
+  const p = await entrar(ANA, CASA, { celular });
+  if (celular) await p.setViewportSize({ width: 360, height: 780 });
+  await releer(p);
+  // Sin deslizar nada.
+  await espera(async () => (await p.locator(".cuerpo-pagina > .programado iframe").count()) === 6, "los seis se abren sin bajar hasta ellos");
+  await espera(async () => (await adentro(p, "Dolar").innerText()).includes("dolar 950"), "el que usa internet también trae lo suyo");
+  await p.waitForTimeout(4500); // antes se cerraban a los 3 s de no verse
+  vale(await p.locator(".cuerpo-pagina > .programado iframe").count() === 6, "y siguen abiertos");
+  vale(await p.evaluate(() => Object.keys(sessionStorage).filter((k) => k.startsWith("caja-abierta:")).length) < 5, "los que no se ven no quedan marcados como posible caída");
+  const m = Object.fromEntries(await Promise.all(["Corto", "Mediano", "Largo", "Cajas"].map(async (n) => [n, await mide(p, n)])));
+  console.log("       " + JSON.stringify(m));
+  vale(!m.Corto.barra && !m.Mediano.barra && !m.Cajas.barra, "lo que cabe se ve entero, sin barra");
+  vale(m.Corto.filas <= 2 && m.Mediano.filas > 3, "cada uno mide lo que su contenido");
+  vale(m.Largo.barra && m.Largo.filas === 6, "una lista larga se desliza por dentro");
+  await espera(() => tarjeta(p, "Largo").evaluate((x) => { const d = x.querySelector(".dibujo-bloque"), f = x.querySelector("iframe"); d.scrollTop = 1e6; return f.getBoundingClientRect().bottom <= d.getBoundingClientRect().bottom + 1 && f.offsetHeight > 3000; }), "y se llega hasta el final");
+  await p.screenshot({ path: `/fotos/${que}.png`, fullPage: true });
+
+  // Recorrer la página no deja marcados los que ya no se ven; uno que dibuja en su cuadro no se da por caído sin haberse visto.
+  await tarjeta(p, "Largo").scrollIntoViewIfNeeded(); await p.waitForTimeout(17_000);
+  await p.evaluate(() => document.querySelector(".cuerpo-pagina").firstElementChild.scrollIntoView()); await p.waitForTimeout(800);
+  const marcas = await p.evaluate(() => { const alto = innerHeight, vistos = [...document.querySelectorAll(".programado iframe")].filter((x) => { const r = x.closest(".programado").getBoundingClientRect(); return r.width && r.bottom >= 0 && r.top <= alto && r.right >= 0 && r.left <= innerWidth; }).length; return { marcas: Object.keys(sessionStorage).filter((k) => k.startsWith("caja-abierta:")).length, vistos }; });
+  vale(marcas.marcas <= marcas.vistos + 1, "al recorrerla, la marca queda solo en los que se ven " + JSON.stringify(marcas));
+  await tarjeta(p, "Cuadro").scrollIntoViewIfNeeded(); await espera(async () => (await adentro(p, "Cuadro").innerText()).includes("en su cuadro"), "el que dibuja en su cuadro aparece al verlo");
+
+  // Estirarlo: la misma caja, a la vista, y el alto sigue al contenido.
+  await p.getByRole("button", { name: "Editar página" }).click(); await p.waitForTimeout(400);
+  vale(await p.locator(".cuerpo-pagina > .programado iframe").count() === 6, "editando se siguen viendo");
+  const t = tarjeta(p, "Cajas"), i = await t.locator("iframe").elementHandle(), marco = await i.contentFrame();
+  await marco.evaluate(() => { window.soyElMismo = true; });
+  await t.scrollIntoViewIfNeeded(); await t.locator(".esquina-bloque").scrollIntoViewIfNeeded();
+  const e = await t.locator(".esquina-bloque").boundingBox(), paso = m.Cajas.ancho / (celular ? 2 : 4);
+  await p.mouse.move(e.x + 30, e.y + 30); await p.mouse.down(); await p.mouse.move(e.x + 30 - paso * (celular ? 1 : 3), e.y + 30, { steps: 8 }); await p.waitForTimeout(500);
+  const durante = await mide(p, "Cajas");
+  await p.screenshot({ path: `/fotos/${que}-estirando.png` });
+  vale(durante.ancho < m.Cajas.ancho && durante.filas > m.Cajas.filas && !durante.barra, "al angostarlo crece solo, y se ve mientras tanto " + JSON.stringify(durante));
+  await p.mouse.up(); await p.waitForTimeout(400);
+  vale(await marco.evaluate(() => window.soyElMismo === true).catch(() => false), "y no se recargó");
+  // Moverlo tampoco lo recarga (moveBefore).
+  await tarjeta(p, "Cajas").focus(); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(500);
+  vale(await marco.evaluate(() => window.soyElMismo === true).catch(() => false), "moverlo tampoco lo recarga");
+  await p.getByRole("button", { name: "Volver a como estaba" }).click(); await p.waitForTimeout(600);
+  vale(!(await mide(p, "Cajas")).barra && (await mide(p, "Cajas")).filas === m.Cajas.filas && (await mide(p, "Cajas")).ancho === m.Cajas.ancho, "al descartar vuelve a su tamaño");
+  // Donde no hay moveBefore se recarga: se abre de nuevo y no se da por caído.
+  await p.evaluate(() => { const c = document.querySelector(".cuerpo-pagina"); c.append(c.querySelector(".programado")); });
+  await p.waitForTimeout(2500);
+  vale(await p.locator(".cuerpo-pagina > .programado iframe").count() === 6 && !(await p.locator(".cuerpo-pagina").innerText()).includes("se detuvo"), "si el navegador lo recarga al moverlo, vuelve solo");
+
+  // Las páginas fijas: sin esperar al llegar.
+  await p.evaluate(() => import("/js/base.js").then((x) => x.irA("hoy"))); await p.waitForTimeout(celular ? 2500 : 900);
+  const hoy = p.locator("#hoy > .franja-bloques .programado", { hasText: "EnHoy" });
+  vale((await hoy.locator("iframe").contentFrame().locator("body").innerText({ timeout: 3000 }).catch(() => "")).includes("fila 3"), "en Hoy ya está dibujado, sin bajar");
+  await p.evaluate(() => import("/js/base.js").then((x) => x.irA("finanzas"))); await p.waitForTimeout(3500);
+  console.log("       ventanas de Finanzas: " + JSON.stringify(await p.locator("#finanzas .ventana:has(iframe)").evaluateAll((xs) => xs.map((x) => { const d = x.querySelector(".dibujo-bloque"); return [x.className, x.clientHeight, x.scrollHeight, d.clientHeight, d.scrollHeight, x.querySelector("iframe").offsetHeight]; }))));
+  vale(await p.locator("#finanzas .ventana:has(iframe)").evaluateAll((xs) => xs.length > 0 && xs.every((x) => { const d = x.querySelector(".dibujo-bloque"); return d.scrollHeight <= d.clientHeight + 1; })), "las ventanas de Finanzas no llevan barra por dentro");
+  await p.screenshot({ path: `/fotos/${que}-finanzas.png` });
+  await p.evaluate(() => document.dispatchEvent(new CustomEvent("cuenta", { detail: false }))); await p.waitForTimeout(500);
+  vale(await p.locator("iframe.caja-bloque").count() === 0, "al cerrar la sesión no queda ninguno abierto");
+  vale(!p.errores.length, "sin errores en la página " + p.errores.join(" | "));
+  await p.context().close();
+}
+await nav.close();
+const [bien, mal] = resultado();
+console.log(`${bien} bien, ${mal} mal`);
+process.exit(mal ? 1 : 0);

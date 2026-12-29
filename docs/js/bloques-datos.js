@@ -65,6 +65,8 @@ async function leer() {
   if (f.data) bloques.archivos = new Map(Object.entries(Object.groupBy(f.data, (x) => x.bloque_id)));
   bloques.apagados = new Set(a.data.map((x) => x.cual));
   if (!canal) escuchar();
+  // El código de los encendidos se baja altiro: al abrir una página ya está.
+  for (const [id, x] of bloques.permisos) if (x.encendido && bloques.todos.has(id) && !bloques.todos.get(id).archivado) versionDe(id, x.version).catch(() => {});
   if (!igual) avisar();
 }
 // De a una lectura: si piden otra mientras tanto, se hace al terminar.
@@ -93,16 +95,21 @@ document.addEventListener("visibilitychange", () => { if (!bloques.falta && de &
 // El código y el manifiesto de una versión (no cambian nunca: se guardan). El manifiesto se revisa también aquí: lo que
 // no se entiende no se abre.
 const codigos = new Map();
-export async function versionDe(id, version) {
+export function versionDe(id, version) {
   const k = id + ":" + version;
   if (!codigos.has(k)) {
-    const { data, error } = await db.from("bloque_versiones").select("codigo, manifiesto").eq("bloque_id", id).eq("version", version).maybeSingle();
-    if (error || !data) throw new Error("No se pudo leer el bloque.");
-    const r = revisarManifiesto(data.manifiesto);
-    if (!r.ok) throw new Error("Lo que pide este bloque no se entiende.");
-    codigos.set(k, { codigo: data.codigo, manifiesto: r.manifiesto });
+    const va = leerVersion(id, version);
+    codigos.set(k, va);
+    va.catch(() => { if (codigos.get(k) === va) codigos.delete(k); }); // si falló, la próxima vez se pide de nuevo
   }
   return codigos.get(k);
+}
+async function leerVersion(id, version) {
+  const { data, error } = await db.from("bloque_versiones").select("codigo, manifiesto").eq("bloque_id", id).eq("version", version).maybeSingle();
+  if (error || !data) throw new Error("No se pudo leer el bloque.");
+  const r = revisarManifiesto(data.manifiesto);
+  if (!r.ok) throw new Error("Lo que pide este bloque no se entiende.");
+  return { codigo: data.codigo, manifiesto: r.manifiesto };
 }
 
 // Las imágenes y letras de un bloque (paso 318). Un archivo no cambia nunca con el mismo nombre, salvo que se quite y se suba otro.

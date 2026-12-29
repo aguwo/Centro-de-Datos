@@ -78,10 +78,22 @@ export function cambioDeTamano(s, { w, h }, cols) {
   return cambio;
 }
 
+// El alto de un bloque programado sale de su contenido y el guardado es solo un mínimo: si cambió nada más que el ancho, no se guarda.
+export function sinAltoIgual(s, { alto, ...resto }, igual) { return s.programado && igual ? resto : { alto, ...resto }; }
+
+// Cuántas filas ocupa un bloque programado para que su contenido (px, con título y bordes) se vea entero. Lo que no cabe en
+// ENTERO filas es una lista larga (muchas transacciones): esa ocupa LARGA y se desliza por dentro.
+export const ENTERO = 10, LARGA = 6;
+export function filasPara(px, { fila, gap, minimo = 1 }) {
+  const n = Math.ceil((px + gap) / (fila + gap));
+  return Math.max(minimo, n > ENTERO ? LARGA : n);
+}
+
 // Con el teclado: Mayús + flechas cambian el tamaño de a una celda.
 export function tamanoConTecla(s, tecla, cols) {
   const { w, h } = medidaEn(cols, s);
   const dx = { ArrowRight: 1, ArrowLeft: -1 }[tecla] ?? 0, dy = { ArrowDown: 1, ArrowUp: -1 }[tecla] ?? 0;
   const nuevo = estirar({ w, h }, dx, dy, cols, s.como);
-  return nuevo.w === w && nuevo.h === h ? null : cambioDeTamano(s, nuevo, cols);
+  if (nuevo.w === w && nuevo.h === h) return null;
+  return sinAltoIgual(s, cambioDeTamano(s, nuevo, cols), nuevo.h === h);
 }
