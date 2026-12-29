@@ -3,7 +3,7 @@
   "cambios": [
     "SQL 0059: dos tablas para unir personas, lugares y temas de la galería con los nodos (sin un nodo por foto) y guardar lo que falta preguntar sobre las fotos."
   ],
-  "novedad": "Martita ya puede recordar quién y qué aparece en tus fotos. No cambia nada en la pantalla.",
+  "novedad": "Se prepara la base para que Martita recuerde quién y qué aparece en tus fotos. No cambia nada en la pantalla.",
   "importancia": "normal",
   "sql": "0059"
 }
