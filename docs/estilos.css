@@ -4465,6 +4465,8 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 @container plan (min-width: 760px) {
 }
 @container plan (max-width: 520px) {
+  .avance-lista > li > .avance-va-asi { grid-column: 2; justify-items: start; }
+  .avance-va-asi .avance-pr { flex-wrap: wrap; }
 }
 @container plan (max-width: 18rem) {
 }
