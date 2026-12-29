@@ -8,7 +8,7 @@
 // Pointer Events, no el arrastrar y soltar de HTML5 (que no anda con el dedo).
 import { el, enLaWeb } from "./base.js";
 import { conViaje } from "./editar.js";
-import { medidaEn, mejorLugar, estirar, cambioDeTamano } from "./grilla.js";
+import { medidaEn, mejorLugar, estirar, cambioDeTamano, sinAltoIgual, ALTO_MAXIMO } from "./grilla.js";
 import { MINIMO } from "./resumenes.js";
 import { FORMAS } from "./galeria-formas.js";
 
@@ -23,6 +23,10 @@ export function rejilla(cuerpo) {
   const escala = r.width / (cuerpo.offsetWidth || r.width || 1);
   const gap = (parseFloat(cs.columnGap) || 0) * escala, fila = (parseFloat(cs.gridAutoRows) || 120) * escala;
   return { r, cols, paso: { x: (r.width + gap) / cols, y: fila + (parseFloat(cs.rowGap) || 0) * escala } };
+}
+// Pone x antes de aqui (null: al final). Con moveBefore un iframe sigue andando; donde no existe se recarga y su bloque se abre de nuevo (caja.js).
+export function ponerAntes(caja, x, aqui) {
+  if (caja.moveBefore && caja.isConnected && x.isConnected) caja.moveBefore(x, aqui); else caja.insertBefore(x, aqui);
 }
 // Lo que se desliza (para avanzar solo cerca de un borde mientras arrastras).
 function deslizable(x) {
@@ -69,6 +73,7 @@ export function hacerMovibles(cuerpo, { activo, seccionDe, mover, tamano, redibu
       fantasma = bloque.cloneNode(true);
       fantasma.classList.add("fantasma", "bloque-alzado");
       fantasma.removeAttribute("data-clave");
+      for (const f of fantasma.querySelectorAll("iframe")) f.remove(); // copiado sale vacío: el de verdad se ve en el hueco
       fantasma.inert = true;
       Object.assign(fantasma.style, { left: enLaWeb(r.left) + "px", top: enLaWeb(r.top) + "px", width: enLaWeb(r.width) + "px", height: enLaWeb(r.height) + "px" });
       document.body.append(fantasma);
@@ -85,13 +90,12 @@ export function hacerMovibles(cuerpo, { activo, seccionDe, mover, tamano, redibu
       else if (puntero.y > alto - borde) caja.scrollTop += (puntero.y - alto + borde) / 4;
       const g = rejilla(cuerpo), f = fantasma.getBoundingClientRect();
       const punto = { x: (f.left - g.r.left) / g.paso.x, y: (f.top - g.r.top) / g.paso.y };
-      const medidas = orden.map((b) => medidaEn(g.cols, seccionDe(Number(b.dataset.i))));
+      const medidas = orden.map((b) => { const m = medidaEn(g.cols, seccionDe(Number(b.dataset.i))); return { w: m.w, h: b.filas ?? m.h }; });
       const j = mejorLugar(medidas, aqui, punto, g.cols);
       if (j !== aqui) {
         conViaje(cuerpo, () => {
           orden.splice(j, 0, ...orden.splice(aqui, 1));
-          const despues = orden[j + 1];
-          if (despues) despues.before(bloque); else orden[j - 1].after(bloque);
+          ponerAntes(cuerpo, bloque, orden[j + 1] ?? orden[j - 1].nextSibling);
         });
         aqui = j;
       }
@@ -141,22 +145,24 @@ export function hacerMovibles(cuerpo, { activo, seccionDe, mover, tamano, redibu
   function estirarDesde(e, bloque) {
     e.preventDefault();
     e.stopPropagation();
-    const i = Number(bloque.dataset.i), s = seccionDe(i), g = rejilla(cuerpo), antes = medidaEn(g.cols, s);
+    const i = Number(bloque.dataset.i), s = seccionDe(i), g = rejilla(cuerpo), suya = medidaEn(g.cols, s);
+    const antes = { w: suya.w, h: Math.min(ALTO_MAXIMO, bloque.filas ?? suya.h) };
     const medida = el("span", { className: "medida", role: "status" });
     let ahora = antes;
     ocupado = true; alzado = true;
     bloque.classList.add("estirando");
     bloque.append(medida);
-    const decir = (m) => (medida.textContent = m.corto ? `${FORMAS[s.como]?.nombre ?? "Este"}: mínimo ${MINIMO[s.como]} de ancho` : `${m.w} × ${m.h}`);
+    const decir = (m) => (medida.textContent = m.corto ? `${FORMAS[s.como]?.nombre ?? "Este"}: mínimo ${MINIMO[s.como]} de ancho` : `${m.w} × ${bloque.filas ?? m.h}`);
+    bloque.alEstirar = antes.h;
     decir(antes);
     const moverse = (m) => {
       if (m.pointerId !== e.pointerId) return;
       const nuevo = estirar(antes, (m.clientX - e.clientX) / g.paso.x, (m.clientY - e.clientY) / g.paso.y, g.cols, s.como);
-      decir(nuevo);
-      if (nuevo.w === ahora.w && nuevo.h === ahora.h) return;
+      if (nuevo.w === ahora.w && nuevo.h === ahora.h) return decir(nuevo);
       ahora = nuevo;
       bloque.style.gridColumn = `span ${nuevo.w}`;
-      bloque.style.gridRow = `span ${nuevo.h}`;
+      if (bloque.acomodar) bloque.acomodar((bloque.alEstirar = nuevo.h)); else bloque.style.gridRow = `span ${nuevo.h}`; // uno programado nunca baja de su contenido
+      decir(nuevo);
     };
     const soltar = (fin) => {
       if (fin.pointerId !== e.pointerId) return;
@@ -166,7 +172,7 @@ export function hacerMovibles(cuerpo, { activo, seccionDe, mover, tamano, redibu
       medida.remove();
       bloque.classList.remove("estirando");
       ocupado = false; alzado = false;
-      if (fin.type === "pointerup" && (ahora.w !== antes.w || ahora.h !== antes.h)) return tamano(i, cambioDeTamano(s, ahora, g.cols));
+      if (fin.type === "pointerup" && (ahora.w !== antes.w || ahora.h !== antes.h)) return tamano(i, sinAltoIgual(s, cambioDeTamano(s, ahora, g.cols), ahora.h === antes.h));
       bloque.style.gridColumn = bloque.style.gridRow = "";
       redibujar();
     };

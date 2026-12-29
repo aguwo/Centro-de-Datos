@@ -23,7 +23,7 @@ export const TOPES = {
   escribe: 20,        // cosas que puede escribir por minuto
   aLaVez: 4,          // pedidos sin respuesta al mismo tiempo
   filas: 20_000,      // filas que se le entregan en una respuesta
-  alto: [60, 1600],   // lo que puede medir, en px
+  alto: [60, 8000],   // lo que puede medir, en px (lo que pase de aquí no se alcanza a ver)
   latido: 2_000,      // cada cuánto se le pregunta si sigue vivo
   faltas: 3,          // latidos sin respuesta para darlo por pegado
   primero: 8,         // latidos que tiene para dibujar algo

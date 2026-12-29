@@ -15,7 +15,7 @@ import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta, 
 import { abrirAjustar } from "./ajustar.js";
 import { columnasDeRelacion } from "./vista-tabla.js";
 import { FORMAS, galeriaNueva } from "./galeria-formas.js";
-import { hacerMovibles, rejilla } from "./mover-bloques.js";
+import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
   esProgramado, conPendientes, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden, conPagina, ordenNuevo, caminoDePagina } from "./vista-carpeta.js";
@@ -390,7 +390,7 @@ export function paginaCarpeta(v, ctx) {
       return bloque;
     }
 
-    // Paso 306: un bloque programado. Editando se detiene (al moverlo, su caja se recargaría) y muestra solo su nombre.
+    // Paso 306: un bloque programado. Editando sigue andando, para verlo mientras cambia de tamaño, pero no se toca.
     function programadoDe(s, i) {
       const t = tarjetas.get(s.programado) ?? tarjetas.set(s.programado, tarjetaProgramada(s.programado, n.id)).get(s.programado);
       t.actualizar({ carpeta: n.id, editando: enEdicion, editar: { texto: "Editar página", hacer: empezar }, cambiar: () => crear.cambiar(s.programado) });
@@ -424,7 +424,7 @@ export function ponerSinMover(caja, hijos) {
   let aqui = caja.firstChild;
   for (const x of hijos) {
     if (x === aqui) aqui = aqui.nextSibling;
-    else caja.insertBefore(x, aqui);
+    else ponerAntes(caja, x, aqui);
   }
 }
 
