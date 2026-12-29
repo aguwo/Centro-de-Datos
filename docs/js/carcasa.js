@@ -61,7 +61,7 @@ export function ir(destino) {
   // La dirección no se toca si trae la respuesta del inicio de sesión (#access_token=...): la lee Supabase.
   const direccion = actual.id === "pagina" ? "pagina:" + pagina.carpeta : actual.id;
   if (location.hash.slice(1) !== direccion && !location.hash.includes("=")) history.replaceState(null, "", "#" + direccion);
-  for (const a of APARTADOS) if (atrasados.has(a.id) && !$(a.id).classList.contains("oculto")) dibujarApartado(a);
+  ponerAtrasados();
   if (juntos) mirar(actual.id);
   actual.alMostrar?.();
   abrirLoDelEnlace();
@@ -146,13 +146,22 @@ function deslizar() {
 // Cuando llegan datos se dibuja lo que se ve; los cajones cerrados no hacen nada. Paso 89: lo escondido (el mapa,
 // otro apartado) queda "atrasado" y se dibuja al ir a él, así marcar una tarea no rearma el mapa entero por detrás.
 const atrasados = new Set();
-function dibujarApartado(a) {
-  atrasados.delete(a.id);
-  (redibujar.get(a.id) ?? a.dibujar)();
+function dibujarApartado(a, cambios) {
+  if (atrasados.delete(a.id)) cambios = undefined; // se perdió cambios anteriores: entero
+  (redibujar.get(a.id) ?? a.dibujar)(cambios);
 }
-export function dibujarTodo() {
+// El gestor de planes ocupa la pantalla entera: lo que tapa queda atrasado y se dibuja al cerrarlo.
+export const tapada = () => { const m = $("martita"); return m.classList.contains("gestor") && m.classList.contains("abierto"); };
+export function alDestapar(hacer) {
+  let antes = tapada();
+  new MutationObserver(() => { const ahora = tapada(); if (antes && !ahora) hacer(); antes = ahora; }).observe($("martita"), { attributes: true, attributeFilter: ["class"] });
+}
+const ponerAtrasados = () => { for (const a of APARTADOS) if (atrasados.has(a.id) && !$(a.id).classList.contains("oculto")) dibujarApartado(a); };
+// cambios: qué cambió (evento «datos»); sin decirlo, se dibuja todo.
+export function dibujarTodo(cambios) {
   abrirLoDelEnlace();
-  for (const a of APARTADOS) $(a.id).classList.contains("oculto") ? atrasados.add(a.id) : dibujarApartado(a);
+  if (tapada()) { for (const a of APARTADOS) atrasados.add(a.id); for (const c of CAJONES) c.dibujar(); return; }
+  for (const a of APARTADOS) $(a.id).classList.contains("oculto") ? atrasados.add(a.id) : dibujarApartado(a, cambios);
   for (const c of CAJONES) c.dibujar();
 }
 
@@ -424,6 +433,7 @@ export function iniciarCarcasa() {
   document.body.append(el("button", { className: "sacar-barra", textContent: "›", title: "Mostrar la barra", ariaLabel: "Mostrar la barra", onclick: () => cambiar({ retraida: false }) }));
   for (const a of APARTADOS) a.iniciar?.();
   cajones();
+  alDestapar(ponerAtrasados);
   dockEscondido();
   barraViva();
   iniciarEscritorio(ir, apartadoActual);

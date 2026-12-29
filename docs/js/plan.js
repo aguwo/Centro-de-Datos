@@ -255,7 +255,9 @@ export function iniciarPlan() {
     refrescarArchivos();
   }, 10_000);
   document.addEventListener("lado", () => { if (ladoAbierto() === "chat-plan") mirarSiHay(); });
-  document.addEventListener("datos", () => {
+  document.addEventListener("datos", ({ detail }) => {
+    const c = detail?.cambios; // un hábito o un gasto no cambian ningún plan; una nota, solo si es un plan
+    if (c && ![...c.ids].some((id) => id === P.plan?.nota?.id || P.lista?.some((p) => p.id === id) || [undefined, "tarea"].includes(datos.nodo.get(id)?.tipos.clave) || /^plan\b/i.test(datos.nodo.get(id)?.titulo ?? ""))) return;
     if (P.plan?.nota) leerNota();
     // Paso 328: en el gestor la lista y la bandeja se ven siempre; se ponen al día, sin una lectura por cada cambio.
     if (P.lista && ladoAbierto() === "chat-plan") { clearTimeout(espera); espera = setTimeout(traerLista, 1500); }
@@ -584,7 +586,7 @@ function pintar() {
   pie.append(el("button", { type: "button", className: "pildora plan-al-chat", textContent: P.encargo ? "Ver la tarjeta" : "Al chat", onclick: alChat }));
   pie.classList.toggle("solo-celular", !P.encargo);
   caja.replaceChildren(cabeza, pestanas, cuerpo, pie);
-  cuerpo.scrollTop = P.alturas.get(v) ?? 0;
+  if (P.alturas.get(v)) cuerpo.scrollTop = P.alturas.get(v); // recién dibujado ya parte arriba: ponerlo obliga a acomodar todo
   const antesEnfocado = foco && cuerpo.querySelector(`#${CSS.escape(foco)}`);
   if (antesEnfocado) antesEnfocado.focus({ preventScroll: true });
   else if (enfocado) cuerpo.focus({ preventScroll: true });
@@ -600,12 +602,20 @@ function pintar() {
 
 // Sin plan en curso: todos los planes. Paso 316: el estado de cada uno, con su palabra y su color, y su lugar en la lista (paso 323).
 const CLASE_DE = { fallo: "duda", toca: "duda", sigue: "duda", curso: "propuesta", duda: "despues", quieto: "despues", prep: "despues", listo: "decidida" };
+// Un clic en el gestor lo pregunta varias veces seguidas con los mismos datos: se calcula una y vale hasta terminar ese turno.
+let deEsteTurno = null;
+function encargosAhora() {
+  const con = [P.encargosLista, P.chat, P.ultimo, P.pidiendo, P.lista, P.prsLista];
+  if (deEsteTurno && con.every((x, i) => x === deEsteTurno.con[i])) return deEsteTurno;
+  if (!deEsteTurno) setTimeout(() => (deEsteTurno = null));
+  const filas = new Map([...(P.encargosLista ?? []), ...P.chat].map((f) => [f.id, f]));
+  return (deEsteTurno = { con, encargos: encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo), va: null });
+}
 // null: todavía no se sabe (no llegaron los encargos).
 function comoVa() {
   if (!P.encargosLista) return (P.lista ?? []).map(() => null);
-  const filas = new Map([...P.encargosLista, ...P.chat].map((f) => [f.id, f]));
-  const encargos = encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo);
-  return (P.lista ?? []).map((p) => estadoDePlan({ planId: p.id, pasos: p.pasos, contenido: p.contenido, aprobado: p.aprobado, encargos, prs: P.prsLista }));
+  const ahora = encargosAhora(), { encargos } = ahora;
+  return ahora.va ??= (P.lista ?? []).map((p) => estadoDePlan({ planId: p.id, pasos: p.pasos, contenido: p.contenido, aprobado: p.aprobado, encargos, prs: P.prsLista }));
 }
 // Paso 323: un tramo por paso, con el estado de cada uno (no siempre se terminan en orden).
 const tramos = (va) => el("span", { className: "plan-tramos", ariaHidden: "true" }, ...va.pasos.map((e) => el("i", { className: `tramo-${e}` })));
@@ -695,8 +705,7 @@ function irAlPaso() {
   li.scrollIntoView({ block: "nearest" });
 }
 export function datosDelGestor() {
-  const filas = new Map([...(P.encargosLista ?? []), ...P.chat].map((f) => [f.id, f]));
-  return { planes: P.lista ?? [], va: comoVa(), encargos: encargosDe(filas.values(), P.ultimo, Date.now(), P.pidiendo), prs: P.prsLista,
+  return { planes: P.lista ?? [], va: comoVa(), encargos: encargosAhora().encargos, prs: P.prsLista,
     actual: P.plan?.nota?.id ?? null, hayPlan: !!P.plan, pidiendo: P.pidiendo, unidos: prsUnidos(P.todo), ocupado: P.ocupado, leyendo: !P.lista && !P.fallaLista, falla: P.fallaLista };
 }
 // Paso 339: las sesiones de un plan, para saber de cuáles son los archivos que dejaron.

@@ -63,6 +63,7 @@ export function refrescarFicha() {
 const cerrar = () => dialogo?.close();
 export const cerrarFicha = cerrar;
 export const fichaAbierta = () => !!dialogo?.open;
+export const cualFicha = () => (dialogo?.open ? actual : null);
 
 function crear() {
   const d = el("dialog", { className: "ficha vidrio", tabIndex: -1, onclose: () => { actual = null; antes = []; dibujada = null; },

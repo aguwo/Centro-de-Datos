@@ -100,10 +100,12 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     if (llave() === de) { campo.value = ""; estado.replaceChildren(); abierto = false; cambiando = null; pintar(); alCambiar(); }
   }
   // Llegó algo de un boceto. Al cancelar el primer pedido, lo escrito vuelve al cuadro.
-  let habia = null;
+  let habia = null, avisada = false;
   const alBoceto = () => {
     if (!pagina) return;
     const b = suyo();
+    if (!b && !habia && avisada) return; // lo que llegó es de otra página: esta no cambia
+    avisada = true;
     if (!b && habia?.clave === clave() && !habia.versiones.length && (habia.bloque || !campo.value)) { cambiando = habia.bloque?.id ?? null; campo.value = habia.pedidos[0].texto; escrito.set(llave(), campo.value); abierto = true; pintarPedido(); }
     habia = b;
     pintar(); alCambiar();
@@ -121,7 +123,9 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     aLaVista();
   }
   // Se desliza solo la página: scrollIntoView movería también lo que la rodea (el escritorio).
-  function aLaVista() {
+  // En el cuadro siguiente: la franja recién mide ahí el alto de la página (franja.js), y antes no habría dónde deslizar.
+  const aLaVista = () => void requestAnimationFrame(deslizar);
+  function deslizar() {
     let p = caja.parentElement;
     while (p && !(p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
     if (!p) return;

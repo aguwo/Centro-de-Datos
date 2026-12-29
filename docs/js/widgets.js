@@ -45,6 +45,7 @@ import { novedades } from "./novedades.js";
 import { reportes } from "./reportes.js";
 import { tuAsistente } from "./asistente.js";
 import { APARTADOS } from "./apartados.js";
+import { leToca } from "./datos-vivos.js";
 import { franja } from "./franja.js"; // paso 307
 import { PAGINAS_FIJAS } from "./paginas-fijas.js";
 import { paginaCarpeta } from "./pagina.js";
@@ -335,7 +336,7 @@ export function montar(a, extra) {
       // Paso 238: antes de que lleguen los datos la primera vez no se ve ninguna ventana (el saludo de carga.js las
       // tapa y después aparecen todas juntas): ya no hace falta un esqueleto en vez de su vacío.
       // Paso 117: una pieza puesta fuera de su apartado puede no tener lo que necesita; si falla, avisa y no tumba el resto.
-      try { redibujar.push(seguro(w.crear(v, ctx))); }
+      try { redibujar.push(Object.assign(seguro(w.crear(v, ctx)), { ventana: id })); }
       catch (e) { console.error(e); v.append(el("p", { className: "nada-seccion", textContent: "Esta pieza no funciona en este apartado." })); }
       return v;
     };
@@ -415,13 +416,14 @@ export function montar(a, extra) {
     return b;
   }
 
-  function dibujar() {
-    const columnas = ctx.editando ?? disposicionDe(a);
+  // cambios (datos-vivos.js): qué cambió; se saltan las ventanas que no lo usan. Sin decirlo, o recién armada, todas.
+  function dibujar(cambios) {
+    const columnas = ctx.editando ?? disposicionDe(a), antes = armada;
     if (JSON.stringify([columnas, !!ctx.editando]) !== armada.clave) armar(columnas);
     vistas?.marcar(columnas);
     // Paso 99: en el escritorio, de cuándo habla la sección («Esta semana») va chico arriba del nombre.
     titulo.replaceChildren(a.momento ? el("small", { className: "sobre-titulo", textContent: a.momento }) : "", a.titulo?.() ?? a.nombre);
-    for (const r of armada.redibujar) r();
+    for (const r of armada.redibujar) if (armada !== antes || !r.ventana || leToca(r.ventana, cambios)) r();
     // Después de la grilla y fuera de ella: si se moviera con cada cambio, sus cajas se recargarían.
     if (bloques && !bloques.seccion.isConnected) armada.grilla.after(bloques.seccion);
     if (bloques) seguro(bloques.dibujar)();
