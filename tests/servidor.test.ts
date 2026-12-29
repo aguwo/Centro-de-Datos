@@ -860,3 +860,15 @@ test("crearPedirArchivos: manda la sesión, y distingue «no contesta» de «no 
     await assert.rejects(pedir("leer", {}), SinServidor);
   }
 });
+test("cambiar_bloque: sin mandar ajustes quedan los de antes; con [] se van", async () => {
+  const repo = repoFalso(), ajustes = [{ clave: "orden", nombre: "Ordenar por", opciones: ["Fecha", "Nombre"] }], id = "11111111-1111-4111-8111-111111111111";
+  repo.listarTipos = async () => [{ clave: "tarea" }];
+  repo.bloques = async () => [{ id, mio: true, version: 1 }];
+  repo.versionDeBloque = async () => ({ codigo: "x", manifiesto: { permisos: [], sitios: [], ajustes } });
+  const cambiar = async (mas: Record<string, unknown>) => (await llamar(repo, { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "cambiar_bloque", arguments: { bloque: id, ...mas } } })).json.result;
+  await cambiar({ permisos: ["leer:nodos:tarea"] });
+  assert.deepEqual(guardados.at(-1).manifiesto, { permisos: ["leer:nodos:tarea"], sitios: [], ajustes });
+  await cambiar({ ajustes: [] });
+  assert.deepEqual(guardados.at(-1).manifiesto, { permisos: [], sitios: [] });
+  assert.equal((await cambiar({ ajustes: [{ clave: "Mala" }] })).isError, true);
+});

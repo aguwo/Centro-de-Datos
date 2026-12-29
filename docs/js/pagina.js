@@ -148,6 +148,8 @@ export function paginaCarpeta(v, ctx) {
   let mover = () => {}, tamano = () => {}; // los pone cada dibujo (dependen de la carpeta)
   let ajustarColumnas = () => {}; // paso 263: el panel «Ajustar» queda abierto entre dibujos; guarda con lo del último
   let guardar = () => {}; // el guardarCambio del último dibujo
+  let quitarUno = () => {}; // lo de «Editar bloque», del último dibujo
+  const lugarDe = (id) => secciones.findIndex((s) => s.programado === id);
   let abrirPanel = () => {}; // paso 265: (i, parte, foco), con las secciones del último dibujo
   // Lo que ofrece un bloque entero: su «⋯» y el clic derecho fuera de las cosas.
   const delBloque = (i) => esProgramado(secciones[i]) ? tarjetas.get(secciones[i].programado)?.opciones() ?? [] : [{ texto: "Ajustar la vista…", hacer: () => abrirPanel(i, "diseno") },
@@ -271,7 +273,7 @@ export function paginaCarpeta(v, ctx) {
     // Los programados que se pueden poner aquí: los de la web, los tuyos y los que te comparten. Uno por página.
     const puesto = (id) => secciones.some((s) => s.programado === id);
     const programados = () => programadosQueHay(puesto);
-    const nombreDelBloque = (s) => (esProgramado(s) ? programados().find((b) => b.id === s.programado)?.nombre ?? "Bloque programado" : s.titulo ?? tituloDe(s.muestra) ?? "Bloque");
+    const nombreDelBloque = (s) => (esProgramado(s) ? s.titulo ?? programados().find((b) => b.id === s.programado)?.nombre ?? "Bloque programado" : s.titulo ?? tituloDe(s.muestra) ?? "Bloque");
     const verQuitados = () => {
       const lista = [...quitados.map((s) => ({ s })).reverse(), ...limpiarQuitados(datos.disposiciones.get(llaveDeQuitados(n.id)))].filter(({ s }) => !esProgramado(s) || !puesto(s.programado));
       const d = flotante("Bloques quitados", lista.length ? el("ul", { className: "lista-quitados" }, ...lista.map(({ s, cuando }) => el("li", {},
@@ -347,6 +349,26 @@ export function paginaCarpeta(v, ctx) {
       const d = abrirAjustar({ s, info, parte, foco, cambiar: (cambio) => (ctx.carpeta === carpeta ? guardar(i, cambio) : d.close()) });
     };
     guardar = guardarCambio;
+    // Quitar un bloque sin pasar por «Editar página». Como «Listo», queda solo para esta carpeta. Va también a «Bloques quitados».
+    quitarUno = (id) => {
+      const i = lugarDe(id), s = secciones[i], nombre = tarjetas.get(id)?.seccion.ariaLabel;
+      if (!s || editando()) return;
+      const conMarca = (xs) => (suya ? xs : xs.map((x) => ({ ...x, fabrica: true }))); // desde la de fábrica sigue sumando lo nuevo
+      const quedan = conMarca(secciones.filter((x) => x !== s));
+      if (!quedan.length && suya?.de === "tipo") return avisar(`Es el único bloque de la vista de todas las «${n.tipos.nombre}». Cámbiala en «Editar página».`);
+      // Sin ninguno la vista se borra; si nunca se guardó no hay qué borrar, y basta con que el bloque deje de esperar aquí.
+      if (!quedan.length && !suya) yaPuesto(id, n.id);
+      else if (guardarlaEn("carpeta", quedan, secciones) === false) return;
+      quitados = [s];
+      guardarQuitados();
+      const carpeta = n.id;
+      avisar(`«${nombre}» ya no está en «${n.titulo}»`, { texto: "Deshacer", hacer: () => {
+        const ahora = datos.nodo.get(carpeta);
+        if (!ahora || (ctx.carpeta === carpeta && editando())) return;
+        const hay = quedan.length ? vistaDe(ahora)?.secciones ?? quedan : [];
+        if (!hay.some((x) => x.programado === id)) guardarVista(ahora, "carpeta", [...hay.slice(0, i), suya ? s : { ...s, fabrica: true }, ...hay.slice(i)]);
+      } });
+    };
     // Moverlo y estirarlo (con el puntero o el teclado) solo pasa editando: va al borrador.
     mover = (orden, i, conTeclado) => {
       const nuevas = orden.map((k) => secciones[k]);
@@ -393,7 +415,8 @@ export function paginaCarpeta(v, ctx) {
     // Paso 306: un bloque programado. Editando se detiene (al moverlo, su caja se recargaría) y muestra solo su nombre.
     function programadoDe(s, i) {
       const t = tarjetas.get(s.programado) ?? tarjetas.set(s.programado, tarjetaProgramada(s.programado, n.id)).get(s.programado);
-      t.actualizar({ carpeta: n.id, editando: enEdicion, editar: { texto: "Editar página", hacer: empezar }, cambiar: () => crear.cambiar(s.programado) });
+      t.actualizar({ carpeta: n.id, editando: enEdicion, editar: { texto: "Editar página", hacer: empezar }, cambiar: (texto) => crear.cambiar(s.programado, texto),
+        seccion: s, panel: { cambiar: (cambio) => { const i = lugarDe(s.programado); if (i >= 0 && ctx.carpeta === n.id) guardar(i, cambio); }, quitar: () => { if (ctx.carpeta === n.id) quitarUno(s.programado); } } });
       return ponerTarjeta(t, s, i, { clave: clave(s), editando: enEdicion, quitar: () => quitar(i) });
     }
 

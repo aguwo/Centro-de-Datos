@@ -63,7 +63,7 @@ function programado(bloque, deAntes) {
   return (v, ctx) => {
     const b = GALERIA.find((x) => x.id === bloque);
     ctx.puestos = (ctx.puestos ?? 0) + 1;
-    const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx), periodo: () => periodoElegido(ctx) });
+    const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, ajustes: b.ajustes, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx), periodo: () => periodoElegido(ctx) });
     (ctx.alDesarmar ??= []).push(f.cerrar);
     return f.dibujar;
   };

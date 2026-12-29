@@ -67,7 +67,7 @@ export async function pedirSobreBloque(pagina, id, texto) {
   const { data: p, error } = await db.from("bloque_permisos").select("version, encendido, internet, escribir").eq("bloque_id", id).maybeSingle();
   if (error) { avisarError(error.message); return false; }
   const bloque = { id, version, encendido: p?.encendido ?? true, internet: !!p?.internet && p.version === version, escribir: !!p?.escribir && p.version === version };
-  const boceto = { base: true, bloque, nombre: x.nombre, para_que: x.para_que ?? "", codigo: v.codigo, permisos: v.manifiesto.permisos, sitios: v.manifiesto.sitios };
+  const boceto = { base: true, bloque, nombre: x.nombre, para_que: x.para_que ?? "", codigo: v.codigo, permisos: v.manifiesto.permisos, sitios: v.manifiesto.sitios, ajustes: v.manifiesto.ajustes };
   if (!await poner({ id: base, conversacion, autor: "martita", texto: "Así está ahora.", estado: "listo", datos: { boceto } })) return false;
   return pedir(pagina, texto, { boceto: { conversacion, bloque, base }, sobre: base });
 }
@@ -130,11 +130,17 @@ async function comoEsta(b) {
   return { cerrado: data.some((f) => f.fin), guardado: data.findLast((f) => f.guardado)?.guardado };
 }
 
+// Un cambio que no dice nada de los ajustes deja los que el bloque ya tenía, mientras el código nuevo los siga leyendo.
+export async function conSusAjustes(v, bloque) {
+  if (!bloque || v.manifiesto.ajustes || !v.codigo.includes("centro.ajustes")) return v;
+  const { ajustes } = (await versionDe(bloque.id, bloque.version)).manifiesto;
+  return ajustes ? { ...v, manifiesto: { ...v.manifiesto, ajustes } } : v;
+}
 export async function versionDeBoceto(id) {
   if (!codigos.has(id)) {
     const { data, error } = await db.from("martita_mensajes").select("boceto:datos->boceto").eq("id", id).maybeSingle();
     if (error || !data?.boceto) throw new Error("No se pudo leer el boceto.");
-    const { nombre, para_que, codigo, permisos, sitios } = data.boceto, r = revisarManifiesto({ permisos, sitios });
+    const { nombre, para_que, codigo, permisos, sitios, ajustes } = data.boceto, r = revisarManifiesto({ permisos, sitios, ajustes: ajustes ?? undefined });
     if (!r.ok || typeof codigo !== "string") throw new Error("Lo que pide este boceto no se entiende.");
     codigos.set(id, { nombre, para_que: para_que ?? "", codigo, manifiesto: r.manifiesto });
   }
@@ -146,7 +152,8 @@ export async function versionDeBoceto(id) {
 // algo falla a medias, al apretar de nuevo sigue desde ahí; y si entretanto cambió el boceto, el mismo bloque recibe el
 // código nuevo antes de encenderse. Un cambio deja el bloque donde estaba, y apagado si lo estaba.
 export async function aprobar(b, version, pagina, { internet = false } = {}) {
-  const v = await versionDeBoceto(version);
+  let v;
+  try { v = await conSusAjustes(await versionDeBoceto(version), b.bloque); } catch (e) { avisarError(e.message); return false; }
   const hay = await comoEsta(b);
   if (!hay) return false;
   let g = hay.guardado;
