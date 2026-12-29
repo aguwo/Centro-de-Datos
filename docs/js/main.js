@@ -22,7 +22,7 @@ import { traerDeLaBase } from "./apariencia.js";
 import "./menu.js"; // paso 106: el clic derecho de toda la web (el zoom) // primero: así la web se pinta con tu estilo desde el comienzo
 import "./clic-derecho.js"; // paso 127: y sobre tus cosas (tareas, eventos...), lo que se les puede hacer
 import { pedidoAMedias } from "./crear-bloque.js"; // paso 311
-import { db, $, avisar, recargar, escucharCambios, dejarDeEscuchar, escribiendoEn, irA } from "./base.js";
+import { db, $, datos, avisar, recargar, escucharCambios, dejarDeEscuchar, escribiendoEn, irA } from "./base.js";
 import { iniciarCarcasa, apartadoActual, dibujarTodo, tapada, alDestapar } from "./carcasa.js";
 import { enfocar } from "./mapa.js";
 import { mostrarPanel, refrescarPanel } from "./panel.js";
@@ -91,8 +91,12 @@ const errorDeEntrada = () => {
   const e = new URLSearchParams(location.hash.slice(1)).get("error_description") ?? new URLSearchParams(location.search).get("error_description");
   return e ? `No pude entrar: ${e}. Prueba otra vez.` : "";
 };
+let deQuien = null; // la cuenta cuyos datos ya se pidieron
 db.auth.onAuthStateChange((_evento, sesion) => {
   mostrarApp(!!sesion);
-  if (sesion) { empezarSaludo(sesion.user); recargar(); escucharCambios(); traerDeLaBase(); quizasBienvenida(); quizasNovedades(); quizasArreglados(); leerVencimientos(); }
+  // Supabase repite el aviso cada vez que vuelves a la pestaña: los datos se leen enteros solo al entrar (o si no llegaron).
+  const entro = sesion && (deQuien !== sesion.user.id || (datos.intentado && !datos.cargado));
+  deQuien = sesion?.user.id ?? null;
+  if (sesion) { empezarSaludo(sesion.user); if (entro) recargar(); escucharCambios(); traerDeLaBase(); quizasBienvenida(); quizasNovedades(); quizasArreglados(); leerVencimientos(); }
   else { quitarSaludo(); dejarDeEscuchar(); olvidarAsistente(); olvidarNovedades(); olvidarArreglados(); olvidarHistorial(); olvidarBoveda(); avisar(errorDeEntrada()); }
 });

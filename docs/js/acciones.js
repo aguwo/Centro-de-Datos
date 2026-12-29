@@ -25,7 +25,7 @@ export async function conectar(origen_id, conexion) {
   if (!conexion?.destino_id) return false;
   const { error } = await db.from("conexiones").upsert({ origen_id, ...conexion, valido_hasta: null }, { onConflict: "origen_id,relacion,destino_id" });
   if (error) { avisar("La conexión falló: " + error.message); return false; }
-  pedirRecarga();
+  pedirRecarga("escritura", ["conexiones"]);
   return true;
 }
 // ¿Algo de tipo «clave» puede ir dentro de la carpeta «destino_id»? Lo dice la carpeta: su tipo.contiene (paso 130).
@@ -60,6 +60,10 @@ export const cambiar = (n, cambios) => !soloLectura(n) && escribir(nodos().updat
   datos.nodos = datos.nodos.filter((x) => x.id !== n.id); // archivado: deja de verse
   datos.todos = datos.todos.filter((x) => x.id !== n.id);
   datos.nodo.delete(n.id);
+  // Lo que tenía adentro queda en la raíz y sus conexiones no se ven, igual que al leer de la base.
+  datos.padre.delete(n.id);
+  for (const [hijo, p] of datos.padre) if (p === n.id) datos.padre.delete(hijo);
+  datos.conexiones = datos.conexiones.filter((c) => c.origen_id !== n.id && c.destino_id !== n.id);
 });
 // Paso 156: en un proyecto compartido donde eres lector, la base no deja cambiar nada (no da error: no cambia nada).
 // Se avisa antes, para que no parezca que se guardó.

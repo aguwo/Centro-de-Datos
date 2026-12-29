@@ -262,14 +262,14 @@ export function colorDeProyecto(id) {
 // dice qué fue en detail.cambios ({ tablas, tipos, ids, soloTexto }, datos-vivos.js); sin cambios, no se sabe: todo.
 // No hace falta filtrar por dueño: RLS ya lo hace.
 // recargar(id): pide lo último ya mismo; con id, además abre ese nodo después de dibujar (útil tras crear o editar).
+// Todo pasa por la misma cola (ponerAlDia): así una lectura que partió antes nunca pisa a otra más nueva.
 export async function recargar(enfocarId, motivo = "otra") {
   // Paso 238: la primera vez, mientras tanto se ve el saludo (carga.js); después se actualiza sin parpadear.
-  try {
-    if (!datos.cargado || !enfocarId) return await leerTodo(enfocarId, datos.cargado ? motivo : "inicio");
-    falta.nodos.add(enfocarId);
-    falta.revisar.add("conexiones");
-    return await ponerAlDia(enfocarId);
-  } catch (e) { yaLlegaron(); avisarError(e?.message ?? String(e)); } // la red cayó a medio leer: nada se queda esperando
+  if (datos.cargado && enfocarId) { falta.nodos.add(enfocarId); falta.revisar.add("conexiones"); }
+  else falta.todo = falta.forzar = true;
+  porQue ??= motivo;
+  try { return await ponerAlDia(enfocarId); }
+  catch (e) { yaLlegaron(); avisarError(e?.message ?? String(e)); } // la red cayó a medio leer: nada se queda esperando
 }
 
 // Paso 366: cuánto demora redibujar, hasta que la pantalla queda pintada. Con la pestaña escondida no se pinta: no cuenta.
@@ -290,35 +290,23 @@ const consultaRegistros = (desde) => db.from("registros").select("id, fecha, cla
 const leerRegistros = (desde) => paginado(() => consultaRegistros(desde), ["fecha", "id"]);
 const porFecha = (a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
 
-let leyendoTodo = 0; // cuál es la última lectura completa que partió: si se cruzan, vale la más nueva
-async function leerTodo(enfocarId, motivo) {
-  sonda("recarga", { motivo });
-  const empieza = performance.now(), turno = ++leyendoTodo, desde = desdeRegistros(), vuelta = escrituras;
-  const tenia = vaciarFalta(); // esta lectura los trae a todos
-  const { data: { session } } = await db.auth.getSession();
-  const [nodos, conexiones, tipos, registros, disposiciones, perfiles, miembros, invitaciones, nombres] = await Promise.all([
-    leerNodos(),
-    leerConexiones(),
-    db.from("tipos").select("*").order("orden"), // todas sus columnas: así una nueva (ej. apariencia, paso 102) llega sola
-    leerRegistros(desde),
-    db.from("disposiciones").select("apartado, columnas"),
-    db.from("perfiles").select("id, usuario, nombre, foto"), // si falta el SQL 0039, vienen con error y se usan vacíos
-    db.from("miembros").select("proyecto_id, usuario_id, rol, aceptado"),
-    db.rpc("mis_invitaciones"),
-    db.from("historial_nombres").select("quien, nombre"), // paso 283; sin el SQL 0049 viene con error y queda vacío
-  ]);
-  if (!document.hidden) sonda("tiempo", { motivo: "lectura", ms: performance.now() - empieza });
-  if (turno !== leyendoTodo) return; // partió otra después: esa trae lo mismo o más nuevo
-  const error = nodos.error || conexiones.error || tipos.error || registros.error;
-  if (error) { devolverFalta(tenia); falta.todo = datos.cargado; yaLlegaron(); return avisarError(error.message); }
-  // Si mientras se leía escribiste algo (otro clic), esto ya viene viejo: se bota, y la lectura que sigue a esa escritura trae
-  // todo de nuevo. Así un hábito recién marcado no se desmarca un instante.
-  // (Paso 238: aquí no se avisa «intentado»; lo avisa esa lectura que viene, y el saludo tiene su tope de 15 s.)
-  if (enCamino || vuelta !== escrituras) { falta.todo = true; if (!enCamino) pedirRecarga(motivo); return; }
-
-  const primera = !datos.cargado || datos.yo !== (session?.user.id ?? null);
-  const alrededor = JSON.stringify([tipos.data, perfiles.data, miembros.data, invitaciones.data, nombres.data, disposiciones.data]);
+// Lo de alrededor: tipos, personas, invitaciones y cómo tienes puesto cada apartado. Es poco: se lee entero y se compara.
+const leerAlrededor = () => Promise.all([
+  db.from("tipos").select("*").order("orden"), // todas sus columnas: así una nueva (ej. apariencia, paso 102) llega sola
+  db.from("disposiciones").select("apartado, columnas").order("apartado"),
+  db.from("perfiles").select("id, usuario, nombre, foto").order("id"), // si falta el SQL 0039, vienen con error y se usan vacíos
+  db.from("miembros").select("proyecto_id, usuario_id, rol, aceptado").order("proyecto_id").order("usuario_id"),
+  db.rpc("mis_invitaciones"),
+  db.from("historial_nombres").select("quien, nombre").order("quien"), // paso 283; sin el SQL 0049 viene con error y queda vacío
+]);
+let alrededor = "";
+// Devuelve si algo cambió (entonces se redibuja todo).
+function ponerAlrededor([tipos, disposiciones, perfiles, miembros, invitaciones, nombres], session) {
   datos.yo = session?.user.id ?? null;
+  datos.miSesion = session ? sesionDelToken(session.access_token) : null;
+  const ahora = JSON.stringify([datos.yo, tipos.data, disposiciones.data, perfiles.data, miembros.data, invitaciones.data, nombres.data]);
+  if (ahora === alrededor) return false;
+  alrededor = ahora;
   datos.tipo = new Map();
   for (const t of tipos.data) {
     if (t.owner_id && t.owner_id !== datos.yo) continue; // del dueño de un proyecto compartido contigo: no son los tuyos
@@ -329,25 +317,34 @@ async function leerTodo(enfocarId, motivo) {
   datos.miembros = Map.groupBy(miembros.data ?? [], (m) => m.proyecto_id);
   datos.invitaciones = invitaciones.data ?? [];
   datos.nombresQuien = new Map((nombres.data ?? []).map((f) => [f.quien, f.nombre]));
-  datos.miSesion = session ? sesionDelToken(session.access_token) : null;
-  if (primera) Object.assign(datos, { todos: [], conexiones: [], registros: [] }); // de otra cuenta no queda nada
-  nodos.data.sort((a, b) => (a.creado_en < b.creado_en ? -1 : a.creado_en > b.creado_en ? 1 : 0)); // vienen por id: del más viejo al más nuevo
-  const cambios = acomodar({ nodos: { filas: nodos.data, completa: true }, conexiones: { filas: conexiones.data, completa: true }, registros: { filas: registros.data, completa: true } });
-  completosDesde(desde);
-  datos.cargado = true;
-  revisado = Date.now();
-  sano = canalVivo;
   // Si la tabla todavía no existe (falta pegar el SQL 8), no pasa nada: se usa la disposición de siempre.
   datos.disposiciones = new Map((disposiciones.data ?? []).map((d) => [d.apartado, d.columnas]));
+  return true;
+}
 
-  // Paso 246: un aviso con botón («Deshacer», «Reportar») no se borra al recargar: antes duraba menos de un segundo.
-  if (!nodos.data.length) avisar("Todavía no tienes nodos. Crea el primero con «+ Nuevo».");
-  else if (!$("mensaje").querySelector("button")) avisar("");
-  // Lo pide alguien que cambió algo por su cuenta («otra»), o cambió lo de alrededor (tipos, personas): se redibuja todo.
-  const todo = primera || tenia.forzar || motivo === "otra" || alrededor !== leerTodo.alrededor;
-  leerTodo.alrededor = alrededor;
-  avisarDatos(enfocarId, todo ? undefined : cambios);
-  yaLlegaron();
+// Lee todo y devuelve cómo ponerlo (traerLoQueFalta decide si todavía vale).
+async function leerTodo(motivo) {
+  sonda("recarga", { motivo });
+  const desde = desdeRegistros();
+  const { data: { session } } = await db.auth.getSession();
+  const [nodos, conexiones, registros, resto] = await Promise.all([leerNodos(), leerConexiones(), leerRegistros(desde), leerAlrededor()]);
+  const error = nodos.error || conexiones.error || resto[0].error || registros.error;
+  if (error) throw error;
+  return () => {
+    const otraCuenta = datos.yo !== (session?.user.id ?? null);
+    const primera = !datos.cargado || otraCuenta, cambioAlgo = ponerAlrededor(resto, session);
+    if (otraCuenta) Object.assign(datos, { todos: [], nodos: [], nodo: new Map(), padre: new Map(), conexiones: [], registros: [] }); // de otra cuenta no queda nada
+    nodos.data.sort((a, b) => (a.creado_en < b.creado_en ? -1 : a.creado_en > b.creado_en ? 1 : 0)); // vienen por id: del más viejo al más nuevo
+    const cambios = acomodar({ nodos: { filas: nodos.data, completa: true }, conexiones: { filas: conexiones.data, completa: true }, registros: { filas: registros.data, completa: true } });
+    completosDesde(desde);
+    datos.cargado = true;
+    revisado = Date.now();
+    sano = canalVivo;
+    // Paso 246: un aviso con botón («Deshacer», «Reportar») no se borra al recargar: antes duraba menos de un segundo.
+    if (!nodos.data.length) avisar("Todavía no tienes nodos. Crea el primero con «+ Nuevo».");
+    else if (!$("mensaje").querySelector("button")) avisar("");
+    return primera || cambioAlgo ? undefined : cambios;
+  };
 }
 // Se pidieron desde una hora de ese día (en UTC): ese día puede venir a medias, así que completos desde el siguiente.
 // Vale para la última lectura: si la pestaña queda abierta días sin leerlos, el corte es el de esa.
@@ -360,6 +357,7 @@ function completosDesde(desde) {
 function acomodar(que) {
   const cambios = {};
   const juntar = (tabla, antes) => { const r = juntarFilas(antes, que[tabla]); cambios[tabla] = r.cambios; return r.cambios.length ? [...r.filas] : antes; };
+  const seVen = (xs) => xs.filter((c) => datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id)); // por si alguna apunta a un archivado (o a algo que ya no ves)
   if (que.nodos) {
     datos.todos = juntar("nodos", datos.todos);
     if (cambios.nodos.length) {
@@ -367,11 +365,13 @@ function acomodar(que) {
       datos.nodo = new Map(datos.todos.map((n) => [n.id, n]));
       // Paso 130: cada nodo guarda su carpeta. Si la carpeta está archivada, queda en la raíz (igual que la vista arbol).
       datos.padre = new Map(datos.todos.filter((n) => datos.nodo.has(n.padre_id)).map((n) => [n.id, n.padre_id]));
+      if (cambios.nodos.some((c) => !c.campos)) datos.conexiones = seVen(datos.conexiones);
     }
   }
-  if (que.conexiones) datos.conexiones = juntar("conexiones", datos.conexiones);
-  // Por si alguna apunta a un archivado (o a algo que ya no ves).
-  if (cambios.conexiones?.length || cambios.nodos?.some((c) => !c.campos)) datos.conexiones = datos.conexiones.filter((c) => datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id));
+  if (que.conexiones) {
+    que.conexiones.filas = seVen(que.conexiones.filas);
+    datos.conexiones = juntar("conexiones", datos.conexiones);
+  }
   if (que.registros) { datos.registros = juntar("registros", datos.registros); if (cambios.registros.length) datos.registros.sort(porFecha); }
   return resumirCambios(cambios);
 }
@@ -414,6 +414,7 @@ function devolverFalta(x) {
   falta.todo ||= x.todo;
   falta.forzar ||= x.forzar;
 }
+const REVISABLES = ["nodos", "conexiones", "registros", "alrededor"];
 const hayFalta = () => falta.todo || falta.forzar || ["nodos", "conexiones", "registros", "revisar"].some((k) => falta[k].size);
 let revisado = 0;         // cuándo se comparó todo por última vez
 let canalVivo = false, sano = false; // sano: el tiempo real no se ha cortado desde entonces, así que no se perdió ningún aviso
@@ -448,13 +449,15 @@ async function leerLoQueFalta(x) {
   if (ids.size > MUCHOS || x.conexiones.size > MUCHOS || x.registros.size > MUCHOS) return null;
   const desde = desdeRegistros();
   const nada = { data: [], error: null };
-  const [nodos, conexiones, registros, disposiciones] = await Promise.all([
+  const [nodos, conexiones, registros, disposiciones, resto, { data: { session } }] = await Promise.all([
     ids.size ? porIds(() => db.from("nodos").select(NODO_ENTERO).eq("archivado", false), [...ids]) : nada,
     x.revisar.has("conexiones") ? leerConexiones() : x.conexiones.size ? porIds(consultaConexiones, [...x.conexiones]) : nada,
     x.revisar.has("registros") ? leerRegistros(desde) : x.registros.size ? porIds(() => consultaRegistros(desde), [...x.registros]) : nada,
-    x.revisar.has("disposiciones") ? db.from("disposiciones").select("apartado, columnas") : null,
+    x.revisar.has("disposiciones") && !x.revisar.has("alrededor") ? db.from("disposiciones").select("apartado, columnas") : null,
+    x.revisar.has("alrededor") ? leerAlrededor() : null,
+    db.auth.getSession(),
   ]);
-  const error = nodos.error || conexiones.error || registros.error;
+  const error = nodos.error || conexiones.error || registros.error || resto?.[0].error;
   if (error) throw error;
   // Lo que se pidió y no volvió, ya no está (se archivó, se borró o dejaste de verlo).
   if (ids.size || fuera.size) que.nodos = { filas: nodos.data, quitar: [...ids, ...fuera] };
@@ -471,43 +474,54 @@ async function leerLoQueFalta(x) {
     const suyas = van.flatMap((r) => r.data);
     if (suyas.length) que.conexiones = { filas: [...(que.conexiones?.filas ?? []), ...suyas], quitar: que.conexiones?.quitar ?? [] };
   }
-  if (disposiciones?.data) que.disposiciones = new Map(disposiciones.data.map((d) => [d.apartado, d.columnas]));
-  return que;
+  return () => {
+    const cambioAlgo = resto && ponerAlrededor(resto, session);
+    let cambios = acomodar(que);
+    if (que.desde) completosDesde(que.desde);
+    if (disposiciones?.data) {
+      const van = (m) => JSON.stringify([...m].sort(([a], [b]) => (a < b ? -1 : 1))), nuevas = new Map(disposiciones.data.map((d) => [d.apartado, d.columnas]));
+      if (van(nuevas) !== van(datos.disposiciones)) { datos.disposiciones = nuevas; cambios = undefined; }
+    }
+    if (REVISABLES.every((t) => x.revisar.has(t))) { revisado = Date.now(); sano = canalVivo; }
+    return cambioAlgo ? undefined : cambios;
+  };
 }
-// De a una: lo que llegue mientras tanto se lee al terminar.
-let poniendo = null;
+// La cola: una lectura a la vez; lo que llegue mientras tanto se lee al terminar. Quien espera (await) la recibe ya puesta.
+let cola = Promise.resolve();
 function ponerAlDia(enfocarId) {
-  if (poniendo) return poniendo.then(() => (enfocarId || hayFalta() ? ponerAlDia(enfocarId) : undefined));
-  return (poniendo = traerLoQueFalta(enfocarId).finally(() => { poniendo = null; }));
+  const esta = cola.then(() => traerLoQueFalta(enfocarId));
+  cola = esta.catch(() => {}); // si una falla, la siguiente corre igual
+  return esta;
 }
+let cuenta = 0; // sube al salir: lo que se estaba leyendo para la cuenta anterior no se pone
 async function traerLoQueFalta(enfocarId) {
-  const motivo = porQue ?? "otra";
-  porQue = null;
-  if (falta.todo || sinPropias || !datos.cargado) return leerTodo(enfocarId, motivo);
-  const x = vaciarFalta(), vuelta = escrituras, completas = leyendoTodo, empieza = performance.now();
-  let que;
-  try { que = await leerLoQueFalta(x); }
-  catch (e) { devolverFalta(x); throw e; } // sigue faltando: se intenta con el próximo cambio o al volver a la pestaña
-  if (completas !== leyendoTodo) return devolverFalta(x); // se cruzó con una lectura completa: se mira de nuevo encima de ella
-  if (!que) { devolverFalta(x); return leerTodo(enfocarId, motivo); }
-  // Escribiste algo mientras se leía: esto puede venir viejo. Queda pendiente, y se lee después de esa escritura.
-  if (enCamino || vuelta !== escrituras) { devolverFalta(x); if (!enCamino) pedirRecarga(motivo); return; }
-  if (!document.hidden) sonda("tiempo", { motivo: "lectura", ms: performance.now() - empieza });
-  let cambios = acomodar(que);
-  if (que.desde) completosDesde(que.desde);
-  if (que.disposiciones) {
-    const van = (m) => JSON.stringify([...m].sort(([a], [b]) => (a < b ? -1 : 1)));
-    if (van(que.disposiciones) !== van(datos.disposiciones)) { datos.disposiciones = que.disposiciones; cambios = undefined; }
+  while (hayFalta() || enfocarId) {
+    const motivo = porQue ?? "otra", vuelta = escrituras, deQuien = cuenta, empieza = performance.now();
+    porQue = null;
+    const x = vaciarFalta();
+    let poner;
+    try { poner = (!x.todo && !sinPropias && datos.cargado && (await leerLoQueFalta(x))) || (await leerTodo(datos.cargado ? motivo : "inicio")); }
+    catch (e) { if (deQuien === cuenta) devolverFalta(x); throw e; } // sigue faltando: se intenta con el próximo cambio o al volver a la pestaña
+    if (deQuien !== cuenta) return;
+    // Si mientras se leía escribiste algo (otro clic), esto puede venir viejo: se bota y se lee de nuevo cuando la base
+    // conteste. Así un hábito recién marcado no se desmarca un instante.
+    if (enCamino || vuelta !== escrituras) { devolverFalta(x); porQue ??= motivo; await sinEscrituras(); continue; }
+    if (!document.hidden) sonda("tiempo", { motivo: "lectura", ms: performance.now() - empieza });
+    const cambios = poner();
+    avisarDatos(enfocarId, x.forzar ? undefined : cambios);
+    yaLlegaron();
+    return;
   }
-  if (x.revisar.has("nodos") && x.revisar.has("conexiones") && x.revisar.has("registros")) { revisado = Date.now(); sano = canalVivo; }
-  avisarDatos(enfocarId, x.forzar ? undefined : cambios);
 }
 
 // Pide ponerse al día, pero espera un momento por si llegan más cambios juntos
 // (ej. el agente crea un nodo y lo conecta: son 2 avisos, y se lee 1 sola vez).
 // Con la pestaña escondida no se lee nada: queda anotado y se trae al volver.
 let espera, porQue = null;
-export function pedirRecarga(motivo) {
+// que: las tablas donde se escribió por fuera de escribir(), para mirar solo esas; sin motivo ni tablas, se lee todo.
+export function pedirRecarga(motivo, que) {
+  if (que) for (const t of que) falta.revisar.add(t === "nodos" ? "editados" : t);
+  else if (!motivo) falta.todo = true;
   if (document.hidden && motivo === "real") return;
   porQue ??= ["real", "vuelta", "escritura"].includes(motivo) ? motivo : "otra"; // si llegan varios, vale el primero
   clearTimeout(espera);
@@ -519,13 +533,15 @@ export function pedirRecarga(motivo) {
 // alTiro (paso 89, opcional): cambia los datos cargados como van a quedar, y se redibuja YA, sin esperar a la base
 // ("actualización optimista"). Si la base dice que no, se avisa y se lee todo: vuelve a como estaba.
 let enCamino = 0, escrituras = 0; // escrituras sin respuesta todavía, y cuántas van en total
+let esperanBase = [];
+const sinEscrituras = () => (enCamino ? new Promise((ok) => esperanBase.push(ok)) : null);
 export async function escribir(consulta, alTiro) {
   const a = destinoDe(consulta);
   if (alTiro) { const antes = a?.ids.map((id) => datos.nodo.get(id)?.tipos.clave) ?? []; alTiro(); redibujarYa(a, antes); }
   enCamino++; escrituras++;
   let error;
   try { ({ error } = await consulta); }
-  finally { enCamino--; }
+  finally { enCamino--; if (!enCamino) for (const ok of esperanBase.splice(0)) ok(); }
   if (error) { avisarError(error.message); if (alTiro) recargar(); else if (hayFalta()) pedirRecarga("escritura"); }
   else { faltaPor(a, !alTiro); pedirRecarga("escritura"); }
   return !error;
@@ -575,7 +591,7 @@ export function escucharCambios() {
     pedirRecarga("real");
   });
 }
-const revisarTodo = () => { for (const t of ["nodos", "conexiones", "registros", "disposiciones"]) falta.revisar.add(t); };
+const revisarTodo = () => { for (const t of REVISABLES) falta.revisar.add(t); };
 // Si la pestaña estuvo dormida (el celular bloqueado, otra pestaña), al volver se trae lo que cambió. Si fue un rato corto
 // y el tiempo real no se cortó, basta con lo anotado y lo recién editado; si no, se compara todo con un índice liviano.
 const RATO = 2 * 60e3;
@@ -591,6 +607,7 @@ document.addEventListener("visibilitychange", () => {
 export function dejarDeEscuchar() {
   if (canal) db.removeChannel(canal);
   canal = null;
-  canalVivo = sano = false;
+  canalVivo = sano = huboCanal = false;
+  cuenta++;
   vaciarFalta();
 }

@@ -11,6 +11,8 @@ import { menuEn } from "./menu.js";
 import { anchoEn } from "./grilla.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 
+// Lo que escribe un bloque puede ser una cosa, un registro o una conexión.
+const loEscrito = () => pedirRecarga("escritura", ["nodos", "registros", "conexiones"]);
 // Los que vienen con la web. Su código está en docs/bloques/.
 export const PROGRAMADOS = {
   habitos: { nombre: "Constancia de hábitos", archivo: "../bloques/habitos.js", permisos: ["leer:registros:habito"], usa: "Solo lee tus hábitos. No escribe ni usa internet." },
@@ -189,7 +191,7 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes }) {
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
-    return { nombre, codigo: await r.text(), ...serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: pedirRecarga }) };
+    return { nombre, codigo: await r.text(), ...serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito }) };
   } });
   let antes = null, vieja = "";
   // El título de la ventana queda; lo que la de antes escribe a su lado se borra al volver al bloque.
@@ -255,7 +257,7 @@ export function tarjetaProgramada(id, lugar) {
       const p = mio(), v = version = await versionDe(id, p.version);
       const manifiesto = { ...v.manifiesto, sitios: conInternet() ? v.manifiesto.sitios : [] };
       m.revisar(); // ya se sabe de qué sitios baja
-      const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: pedirRecarga });
+      const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined };
     },

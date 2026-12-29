@@ -189,9 +189,10 @@ function guardarEnLaBase(clave, valor) {
 export async function traerDeLaBase() {
   const { data, error } = await db.from("preferencias").select("clave, valor").in("clave", [VISUAL.base, ...Object.values(FOTOS).map((f) => f.base)]);
   if (error || !data.length) return;
-  const de = Object.fromEntries(data.map((f) => [f.clave, f.valor]));
+  const de = Object.fromEntries(data.map((f) => [f.clave, f.valor])), antes = JSON.stringify([fotos, elegido]);
   for (const [cual, f] of Object.entries(FOTOS)) if (typeof de[f.base] === "string") { fotos[cual] = de[f.base]; anotar(f.local, fotos[cual]); }
   if (de[VISUAL.base]) { elegido = limpiar(de[VISUAL.base]); anotar(VISUAL.local, JSON.stringify(elegido)); }
+  if (JSON.stringify([fotos, elegido]) === antes) return; // al volver a la pestaña se pregunta de nuevo: igual, no se redibuja
   aplicar();
   document.dispatchEvent(new Event("apariencia"));
 }
