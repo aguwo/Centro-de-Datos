@@ -8,7 +8,7 @@
 //     Sirve también para los encargos de antes, que no traen plan ni paso.
 //   - si el PR está unido, publicado y qué toca: la API pública de GitHub (github.js)
 import { clave, leerPlan, ABIERTAS } from "./plan-datos.js";
-import { claseDeCosa, esSeguible, esDeEl, partirCosas, cosasQueFaltan, reiniciosDe, reiniciadoEn, pedidoEn, sinLoHecho, sePuedeSeguir as sePuede } from "./cosas.js";
+import { claseDeCosa, esSeguible, esDeEl, partirCosas, cosasQueFaltan, yaHechoAntes, reiniciosDe, reiniciadoEn, pedidoEn, sinLoHecho, sePuedeSeguir as sePuede } from "./cosas.js";
 import { comoEsta } from "./abiertos.js";
 import { arranquesDe } from "./senal.js";
 import { talVezCorre } from "./encargos-datos.js";
@@ -43,7 +43,7 @@ function otros(faltan, { prs, sql, ia }, reqs) {
 }
 
 export function leerAvance(contenido) {
-  const filas = [];
+  const filas = [], hechas = new Map(); // por paso
   let dentro = false;
   for (const linea of String(contenido ?? "").split(/\r?\n/)) {
     const titulo = /^\s{0,3}#{1,6}\s+(.*)$/.exec(linea);
@@ -65,8 +65,10 @@ export function leerAvance(contenido) {
       else if (k === "ya hizo") fila.yaHizo.push(...partirCosas(resto)); // «Ya lo hice»: no vuelve a faltar
       else if (k === "estado") Object.assign(fila, leerEstado(resto));
     }
-    if (fila.estado === "falta" && fila.yaHizo.length) {
-      fila.faltan = sinLoHecho(fila.faltan, fila.yaHizo);
+    const de = clave(fila.texto) || String(fila.numero), antes = hechas.get(de) ?? [], ya = [...antes, ...fila.yaHizo];
+    hechas.set(de, [...antes, ...yaHechoAntes(fila.yaHizo)]);
+    if (fila.estado === "falta" && ya.length) {
+      fila.faltan = sinLoHecho(fila.faltan, ya);
       if (!fila.faltan.length) fila.estado = "terminado";
     }
     filas.push(fila);

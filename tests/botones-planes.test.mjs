@@ -59,6 +59,15 @@ test("lo que ya hizo no vuelve a faltar aunque el cerebro lo haya anotado de nue
   assert.deepEqual([f.estado, f.faltan], ["falta", ["probar"]]);
 });
 
+test("lo que ya hizo vale para la línea del encargo siguiente; un reinicio se pide de nuevo", () => {
+  const f = leerAvance("## Avance\n- Paso 1: A | estado: falta el resto | ya hizo: que Agustín conecte el disco, reiniciar album.service\n- Paso 1: A | estado: falta que Agustín conecte el disco, reiniciar album.service\n- Paso 2: B | estado: falta que Agustín conecte el disco");
+  assert.deepEqual(f.map((x) => x.faltan.length), [1, 1, 1]);
+  assert.deepEqual(f[1].faltan, ["reiniciar album.service"]);
+});
+test("Immich, como quedó el 28-dic, sale terminado", () => {
+  const contenido = "## Hito del plan\n- servicio album reiniciado | va: cumplido\n\n## Avance del plan\n- base de datos: no | IA: no | estado: terminado | confirmado: Agustín\n- base de datos: no | IA: no | estado: terminado | confirmado: Agustín | hecha: sí";
+  assert.equal(ver({ tareas: [{ id: 1, titulo: "Instalar el álbum", estado: "Hecho", contenido }] }).a.pasos[0].estado, "listo");
+});
 test("una tarea archivada o un paso de texto no corren las tareas de lugar", () => {
   const nota = `## Pasos\n1. Uno a mano\n2. tarea ${idDe(1)}\n3. tarea ${idDe(2)}`;
   assert.deepEqual(idsDePasos(nota, new Map([[idDe(2), {}]])), [null, idDe(2)]);

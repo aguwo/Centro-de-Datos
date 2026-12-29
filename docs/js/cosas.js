@@ -83,5 +83,8 @@ export const esDeEl = (cosa, hito = false) => claseDeCosa(cosa, hito) === "el";
 // también trabajo. Sin nada anotado, sí.
 export const sePuedeSeguir = (cosas, hito = false) => cosas.every((c) => esSeguible(c, hito) || esDeEl(c, hito)) && (!cosas.length || cosas.some((c) => esSeguible(c, hito)));
 
+// Lo que ya hizo vale para las líneas siguientes del mismo paso (cada encargo abre la suya). Un reinicio o confirmar, no: con un
+// encargo nuevo pueden hacer falta otra vez.
+export const yaHechoAntes = (cosas) => cosas.filter((c) => !/^(reiniciar|reinicia|que confirmes)\b/.test(clave(c)));
 // Lo que él dijo que ya hizo («ya hizo: a, b» en la línea del paso) no vuelve a faltar, lo anote quien lo anote.
 export const sinLoHecho = (cosas, hechas) => { const ya = new Set(hechas.map(clave)); return cosas.filter((c) => !ya.has(clave(c))); };
