@@ -582,7 +582,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .plan-fila-ahora span { margin-right: var(--espacio-1); font-weight: 600; color: var(--texto); }
 .plan-fila-toca strong { font-weight: 600; color: var(--aviso); }
 .plan-lista .plan-comenzar { position: relative; justify-self: start; min-height: 44px; padding-inline: var(--espacio-4); font-weight: 600; color: var(--texto); background: color-mix(in srgb, var(--acento) 16%, transparent); }
-.plan-lista .plan-comenzar.partir, .plan-lista .plan-comenzar.partir:hover { background: var(--partir); border-color: var(--partir); color: var(--sobre-partir); }
+.plan-lista .plan-comenzar.partir { background: var(--partir); border-color: var(--partir); color: var(--sobre-partir); }
 .plan-fila-va { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--espacio-2) var(--espacio-3); font-size: var(--letra-s); line-height: 1.6; }
 .plan-fila-estado { display: flex; align-items: center; gap: var(--espacio-2); font-weight: 600; }
 .plan-fila-estado::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
@@ -596,7 +596,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .plan-fila.e-decidida .plan-fila-abrir { line-height: 1.5; font-size: var(--letra-m); font-weight: 500; color: var(--suave); }
 .plan-fila.e-decidida .tramo-listo { background: color-mix(in srgb, var(--bien) 55%, transparent); }
 @container plan (min-width: 720px) { .plan-fila { grid-template-columns: minmax(0, 1fr) 260px; column-gap: var(--espacio-8); } .plan-lista .plan-comenzar { grid-column: 1; min-height: var(--alto-control); } }
-@media (hover: hover) { .plan-lista .plan-comenzar:hover { background: color-mix(in srgb, var(--acento) 30%, transparent); } .plan-fila:hover { background: color-mix(in srgb, var(--texto) 5%, transparent); } .plan-fila:hover .plan-fila-abrir { color: var(--texto); } }
+@media (hover: hover) { .plan-lista .plan-comenzar:not(.partir):hover { background: color-mix(in srgb, var(--acento) 30%, transparent); } .plan-fila:hover { background: color-mix(in srgb, var(--texto) 5%, transparent); } .plan-fila:hover .plan-fila-abrir { color: var(--texto); } }
 /* Documento */
 .plan-falta { margin-bottom: var(--espacio-4); padding: var(--espacio-3); border: 1px solid color-mix(in srgb, var(--aviso) 55%, transparent); border-radius: var(--radio-m); }
 .plan-falta.nada { border-color: var(--linea); }
