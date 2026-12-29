@@ -204,6 +204,8 @@ const punto = (tono, texto) => el("p", { className: `avance-chk b-${tono}` }, di
 // Lo que hay al abrir un paso: el detalle y lo que consta de él. destacado: sus botones ya van a la vista.
 function dentro(o, p, detalle, destacado, id = `av-d-${p.numero}`) {
   const termina = p.hitos.length ? p.hitos.map((h) => h.texto).join("; ") : o.aMano ? "lo confirmas tú" : "PR unido y publicado";
+  // Lo que ya se ve abajo con su botón, o en «Le queda a Claude Code», no se repite aquí.
+  const reqs = p.requisitos.filter((r) => r.estado !== "falta" || !(p.suyas?.includes(r.nombre) || p.pendientes?.includes(r.nombre)));
   const hacer = [];
   if (!destacado) {
     if (p.marcar && o.marcar) hacer.push(botonMarcar(o, p.numero, `${id}-hecho`, ""));
@@ -219,7 +221,7 @@ function dentro(o, p, detalle, destacado, id = `av-d-${p.numero}`) {
     o.aMano || !p.encargos.length ? "" : seccionDe("Sesiones de este paso", el("ul", { className: "avance-lineas" }, ...p.encargos.map((e) => lineaDeSesion(o, e, p.numero)))),
     intentos(p),
     el("div", {}, punto(p.estado === "listo" ? "listo" : "hacer", `Se da por terminado cuando: ${termina}.`),
-      p.requisitos.length ? el("ul", { className: "avance-lista" }, ...p.requisitos.map((r) => requisito(o, p.numero, r))) : ""),
+      reqs.length ? el("ul", { className: "avance-lista" }, ...reqs.map((r) => requisito(o, p.numero, r))) : ""),
     botones(...hacer));
 }
 

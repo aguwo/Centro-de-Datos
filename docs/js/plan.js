@@ -11,7 +11,7 @@ import { borradorDe } from "./plan-editar.js";
 import { leerParaEditar, guardarBorrador, marcarHecho } from "./plan-guardar.js";
 import { pestana, abrirLado, ladoAbierto } from "./lados.js";
 import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, leerPlan, clave, partirPaso, ESTADOS, ABIERTAS } from "./plan-datos.js";
-import { tareasDe, componer } from "./plan-tareas.js";
+import { tareasDe, componer, idsDePasos } from "./plan-tareas.js";
 import { encargosDe, CLAVES, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { avanceDe, preparacionDe, quePasos, leerAvance, estadoDePlan, prsPendientes } from "./avance-datos.js";
 import { mirarPrs, prsGuardados } from "./github.js";
@@ -23,7 +23,7 @@ import { prsUnidos } from "./tarjetas-datos.js";
 import { dibujarAvance, dibujo } from "./avance.js";
 import { abrirCambios } from "./cambios.js";
 import { anotarEnCuadro, irAlCuadro } from "./escribir.js";
-import { versionDeToques, alCambiarToques, soltarDelChat, dejarPintar } from "./toques.js";
+import { versionDeToques, alCambiarToques, estadoDelChat, dejarPintar } from "./toques.js";
 import { sumarAlBorrador } from "./cambios-datos.js";
 import { ESTADO, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
 
@@ -81,7 +81,7 @@ export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenza
   Object.assign(P, { chat: filas.filter((f) => CLAVES.some((k) => f.datos?.[k])), ultimo, reintentar, pidiendo });
   const ultima = filas.findLast((f) => f.autor === "martita");
   P.turno = filas.findLast((f) => f.autor !== "martita")?.id ?? null;
-  if (!respondiendo) soltarDelChat();
+  estadoDelChat(respondiendo);
   Object.assign(P, { ocupado, porQue, encargo, enviar, bajar, comenzar, unir, programados, desprogramar });
   const antes = P.plan, curso = planDe(filas);
   // Paso 328: en el gestor puedes mirar otro plan mientras conversan; solo te lleva al de ahora cuando empieza o cambia.
@@ -198,7 +198,7 @@ async function traerLista() {
   if (P.fallaLista) return pintar();
   const contenidos = new Map(notas.data.map((x) => [x.id, componer(x.contenido, tareas)]));
   const padres = new Map(notas.data.map((x) => [x.id, x.padre_id]));
-  P.lista = listaDePlanes(notas.data, filas.data).map((p) => ({ ...p, caja: datos.nodo?.get(padres.get(p.id))?.titulo ?? "", contenido: contenidos.get(p.id), tareas: tareasDe(notas.data.find((x) => x.id === p.id).contenido), pasos: leerPlan(contenidos.get(p.id)).pasos }));
+  P.lista = listaDePlanes(notas.data, filas.data).map((p) => ({ ...p, caja: datos.nodo?.get(padres.get(p.id))?.titulo ?? "", contenido: contenidos.get(p.id), tareas: idsDePasos(notas.data.find((x) => x.id === p.id).contenido, tareas), pasos: leerPlan(contenidos.get(p.id)).pasos }));
   P.fallaLista = !!encargos.error;
   if (!encargos.error) P.encargosLista = encargos.data;
   pintar();
@@ -472,14 +472,14 @@ function editor(id) {
       boton("Cancelar", () => cambiar(() => P.borradores.delete(id)), { className: "avance-boton" })));
 }
 // El paso entero o, con «cosa», una de las que te tocan. Va directo a la base, sin pasar por el chat.
-export async function marcar(id, n, texto, cosa = null, resta = false) {
+export async function marcar(id, n, texto, cosa = null, resta = []) {
   let mal = null;
   try {
     const { terminado, deshacer } = await marcarHecho(id, n, texto, cosa, resta);
     if (deshacer) avisar(terminado ? `Paso ${n} terminado.` : "Anotado: eso ya no falta.", { texto: "Deshacer", hacer: async () => {
       try { await deshacer(); } catch (e) { avisarError(`No pude deshacerlo. ${e.message}`); }
       refrescarGestor();
-    } });
+    } }); else avisar("Eso ya estaba anotado.");
   } catch (e) { mal = e; avisarError(`No pude marcarlo. ${e.message}`); }
   await refrescarGestor().catch(() => {});
   redibujar();

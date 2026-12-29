@@ -55,6 +55,10 @@ export function partirCosas(texto) {
   return van.map((x) => x.replace(/\.$/, "").trim()).filter(Boolean);
 }
 
+// Un «falta» sin decir qué: solo queda que lo confirme.
+export const CONFIRMAR = "que confirmes si quedó listo";
+export const cosasQueFaltan = (estado) => { const l = partirCosas(estado.replace(/^\s*(falta|pendiente)( de)?\b[:,\s]*/i, "")); return l.length ? l : [CONFIRMAR]; };
+
 // "el": solo la puede hacer Agustín (ahí va «Marcar como hecho»). "reinicio": se le pide a Martita con un botón.
 // "trabajo": todo lo demás; lo que no se entiende nunca se le pide que lo marque.
 const DE_EL = /\bagustin\b|^que tu\b|^(que confirmes|confirmar|que (actives|pruebes|decidas|elijas|revises|apruebes|confirmes|hagas|crees|unas)|probar|probarlo|activar|decidir|elegir|aprobar|comprar|pagar)\b/;

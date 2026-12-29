@@ -8,7 +8,7 @@
 //     Sirve también para los encargos de antes, que no traen plan ni paso.
 //   - si el PR está unido, publicado y qué toca: la API pública de GitHub (github.js)
 import { clave, leerPlan, ABIERTAS } from "./plan-datos.js";
-import { claseDeCosa, esSeguible, esDeEl, partirCosas, reiniciosDe, reiniciadoEn, pedidoEn, sinLoHecho, sePuedeSeguir as sePuede } from "./cosas.js";
+import { claseDeCosa, esSeguible, esDeEl, partirCosas, cosasQueFaltan, reiniciosDe, reiniciadoEn, pedidoEn, sinLoHecho, sePuedeSeguir as sePuede } from "./cosas.js";
 import { comoEsta } from "./abiertos.js";
 import { arranquesDe } from "./senal.js";
 import { talVezCorre } from "./encargos-datos.js";
@@ -29,7 +29,7 @@ function leerEstado(t) {
   if (/^(terminad[oa]|list[oa]|hech[oa]|complet[oa])[.!]?$/.test(k)) return { estado: "terminado" };
   if (/^(en curso|trabajando|empezado)\b/.test(k)) return { estado: "curso" };
   if (/^(no pudo|fallo)\b/.test(k)) return { estado: "fallo", motivo: t.replace(/^\s*(no pudo|fall[oó])[\s,:.—-]*/i, "").trim() };
-  return { estado: "falta", faltan: partirCosas(t.replace(/^(falta|pendiente)( de)?\b[:,\s]*/i, "")) };
+  return { estado: "falta", faltan: cosasQueFaltan(t) };
 }
 // Lo anotado como falta que ya se ve en otro requisito (el PR, la base de datos o la IA) no se repite. Lo demás, siempre se muestra.
 const DE_PR = /^(unir|que unas|comprobar|rehacer) (el |tu )?pr\b(?: (\d+))?(?: que se cerro sin unir)?$/; // como en el cerebro (avance.mjs); clave() quita el «#»
@@ -263,6 +263,9 @@ export const preparacionDe = (pasos, contenido = "") => {
 };
 
 // Todo lo que dibuja la vista de un plan aprobado. prs: Map número → lo que dice GitHub.
+// Lo que además se comprueba solo (PR, base de datos, IA), con las palabras del cerebro: mientras quede algo, lo suyo no termina el paso.
+const loQueResta = (reqs) => reqs.filter((r) => r.id !== "otro" && !["hecho", "nohace"].includes(r.estado)).flatMap((r) => (r.id === "sql" ? ["aplicar la base de datos"] : r.id === "ia" ? ["publicar para tu IA"]
+  : (r.prs ?? []).filter((p) => !["unido", "cerrado"].includes(p.estado)).map((p) => `${p.estado === "abierto" ? "unir" : "comprobar"} el PR #${p.n}`)));
 // Lo que se le dice de una cosa suya, y el nombre de su botón.
 export const suyaDicha = (x) => (/^que confirmes/i.test(x) ? { que: "Confirma si quedó listo", boton: "Ya está listo" } : { que: `Falta ${x[0].toLowerCase()}${x.slice(1)}`, boton: "Ya lo hice" });
 export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), ahora = Date.now(), arranques = arranquesDe() }) {
@@ -302,7 +305,7 @@ export function avanceDe({ planId, pasos, contenido, encargos, prs = new Map(), 
     const motivo = dicho?.estado === "fallo" ? dicho.motivo : "";
     // Lo que queda por hacer y no es de él: se muestra en el paso.
     const pendientes = ["listo", "curso", "duda"].includes(estado) ? [] : reqs.filter((r) => r.id === "otro" && esSeguible(r.nombre, fila.hito)).map((r) => r.nombre);
-    return { numero: i + 1, texto, estado, porLlegar, motivo, pendientes, suyas: estado === "listo" ? [] : suyas, resta: reqs.some((r) => r.id !== "otro" && !["hecho", "nohace"].includes(r.estado)), conHito: fila.hito, dicho: dicho?.estado ?? null, hitos: hitos.get(i + 1)?.hitos ?? [], faltan: fila.faltan, requisitos: reqs, encargos: suyos, toca: ["listo", "curso", "duda"].includes(estado) ? null : pendiente };
+    return { numero: i + 1, texto, estado, porLlegar, motivo, pendientes, suyas: estado === "listo" ? [] : suyas, resta: loQueResta(reqs), conHito: fila.hito, dicho: dicho?.estado ?? null, hitos: hitos.get(i + 1)?.hitos ?? [], faltan: fila.faltan, requisitos: reqs, encargos: suyos, toca: ["listo", "curso", "duda"].includes(estado) ? null : pendiente };
   });
   // Un paso que solo confirma Agustín le toca cuando los de antes ya terminaron.
   const sigue = lista.find((p) => p.estado !== "listo");

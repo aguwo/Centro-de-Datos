@@ -54,9 +54,9 @@ export async function guardarBorrador(planId, borrador, encargos) {
 }
 
 // Marca hecho el paso n, si sigue siendo el que viste; con «cosa», solo esa de las que faltan (y el paso, si era la última).
-// resta: además queda algo que se comprueba (un PR sin unir): el paso no se da por hecho.
+// resta: lo que además se comprueba solo (un PR sin unir): mientras quede algo, el paso no se da por hecho.
 // Devuelve { terminado: ¿quedó el paso?, deshacer } (sin «deshacer» si no había nada que guardar).
-export async function marcarHecho(planId, n, visto, cosa = null, resta = false) {
+export async function marcarHecho(planId, n, visto, cosa = null, resta = []) {
   const { nota, tareas } = await leerParaEditar(planId), paso = borradorDe(nota.contenido, tareas).base[n - 1];
   if (!paso || clave(paso.texto) !== clave(limpiarPaso(visto))) throw new Error("El plan cambió: míralo de nuevo antes de marcarlo.");
   const antes = paso.id ? tareas.get(paso.id) : nota;
@@ -64,13 +64,17 @@ export async function marcarHecho(planId, n, visto, cosa = null, resta = false) 
   if (cosa) {
     const pasos = paso.id ? [] : leerPlan(nota.contenido).pasos;
     sin = quitarCosa(antes.contenido, cosa, paso.id ? undefined : (l) => { const f = leerAvance(`## Avance\n${l}`)[0]; return !!f && pasoDe(pasos, f) === n - 1; }, resta);
-    if (!sin) return { terminado: false, deshacer: null }; // se marcó desde otra pantalla
+    // Una tarea reabierta dice «que confirmes» solo en la nota armada, no en ella: confirmarla es marcarla.
+    if (!sin && !(paso.id && antes.estado !== "Hecho" && /^que confirmes/i.test(cosa))) return { terminado: false, deshacer: null }; // se marcó desde otra pantalla
+    if (!sin && resta.length) throw new Error(`Todavía falta ${resta.join(", ")}.`);
   }
-  const cambio = sin ? { contenido: sin.contenido, ...(paso.id && !sin.quedan.length && !resta && { estado: "Hecho" }) } : paso.id ? { estado: "Hecho" } : { contenido: marcarEnNota(nota.contenido, n, paso.texto) };
+  const cambio = sin ? { contenido: sin.contenido, ...(paso.id && !sin.quedan.length && { estado: "Hecho" }) } : paso.id ? { estado: "Hecho" } : { contenido: marcarEnNota(nota.contenido, n, paso.texto) };
   const quedo = await cambiar(antes, cambio, "El paso");
-  return { terminado: !sin?.quedan.length && !resta, deshacer: async () => {
+  return { terminado: !sin?.quedan.length, deshacer: async () => {
     // El cerebro pudo anotar encima: se deja la tarea como estaba. La nota, solo si nadie más la tocó.
     if (!paso.id) return cambiar({ ...antes, ...quedo }, { contenido: antes.contenido }, "El plan");
+    // Con varios «Ya lo hice» seguidos, deshacer el primero borraría los otros: solo si nadie la tocó después.
+    if (sin) return cambiar({ ...antes, ...quedo }, { estado: antes.estado, contenido: antes.contenido }, "El paso");
     const { error } = await db.from("nodos").update({ estado: antes.estado, contenido: antes.contenido }).eq("id", antes.id);
     fallo(error);
   } };

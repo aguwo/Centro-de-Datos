@@ -14,5 +14,7 @@
   {"nombre":"en curso","sigue":null,"boton":null,"tareas":[{"id":1,"titulo":"Preparar el servidor","estado":"En curso","contenido":"## Avance del plan\n- estado: en curso"}]},
   {"nombre":"lo confirma él","sigue":null,"boton":null,"marca":true,"tareas":[{"id":1,"titulo":"Comprar el disco","estado":"Por hacer","contenido":"## Hito del plan\n- lo confirma Agustín"}]},
   {"nombre":"falta aplicar la base de datos","sigue":null,"boton":null,"tareas":[{"id":1,"titulo":"Preparar el servidor","estado":"Esperando","contenido":"## Avance del plan\n- estado: falta aplicar la base de datos"}]},
-  {"nombre":"todo terminado","sigue":null,"boton":null,"tareas":[{"id":1,"titulo":"Preparar el servidor","estado":"Hecho"}]}
+  {"nombre":"todo terminado","sigue":null,"boton":null,"tareas":[{"id":1,"titulo":"Preparar el servidor","estado":"Hecho"}]},
+  {"nombre":"dice que falta y no dice qué","sigue":null,"boton":null,"suyas":["que confirmes si quedó listo"],"tareas":[{"id":1,"titulo":"Preparar el servidor","estado":"Esperando","contenido":"## Avance del plan\n- estado: falta"}]},
+  {"nombre":"lo suyo hecho y un PR sin unir","sigue":null,"boton":null,"tareas":[{"id":1,"titulo":"Preparar el servidor","estado":"Esperando","contenido":"## Avance del plan\n- PR: #7 | estado: falta unir el PR #7 | ya hizo: probar la subida"},{"id":2,"titulo":"Mostrar la lista","estado":"Por hacer"}]}
 ]
