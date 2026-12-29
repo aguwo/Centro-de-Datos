@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.131",
+    "fecha": "2026-12-28",
+    "titulo": "«Te toca» ya no pide lo que ya hiciste",
+    "texto": "Si ya uniste un PR o reiniciaste un servicio por otro lado, «Te toca» deja de pedírtelo y queda anotado en «Terminados» con la hora.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.130",
     "fecha": "2026-12-28",
     "titulo": "La web deja de sentirse pegada",
