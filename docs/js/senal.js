@@ -13,7 +13,8 @@ export const claudeDe = () => S?.claude ?? {};
 const oyentes = new Set();
 
 // Cuándo partió cada servicio del servidor (ms): con eso un «reiniciar» ya hecho deja de pedirse.
-export const arranquesDe = () => S?.arranques ?? {};
+const NINGUNO = {}; // siempre el mismo: quien guarda lo calculado compara por identidad
+export const arranquesDe = () => S?.arranques ?? NINGUNO;
 export const alCambiarSenal = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 export function mirarSenal() { S ??= { recibida: 0, medida: 0, ids: [], sesiones: [] }; }
 export function olvidarSenal() { S = null; firma = ""; clearTimeout(reloj); }

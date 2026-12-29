@@ -3,8 +3,8 @@
 // entremedio (actualizado_en). Nada se borra: un paso quitado se archiva.
 import { db, datos } from "./base.js";
 import { tareasDe, componer } from "./plan-tareas.js";
-import { borradorDe, guardarPasos, marcarEnNota, limpiarPaso } from "./plan-editar.js";
-import { sinSesiones } from "./avance-datos.js";
+import { borradorDe, guardarPasos, marcarEnNota, quitarCosa, limpiarPaso } from "./plan-editar.js";
+import { sinSesiones, leerAvance, pasoDe } from "./avance-datos.js";
 import { leerPlan, clave } from "./plan-datos.js";
 
 const CAMBIO = "cambió mientras tanto; inténtalo de nuevo";
@@ -53,19 +53,31 @@ export async function guardarBorrador(planId, borrador, encargos) {
   } catch { return "La tarea del paso quitado no se pudo archivar: archívala en su proyecto."; }
 }
 
-// Marca hecho el paso n, si sigue siendo el que viste. Devuelve cómo deshacerlo.
-export async function marcarHecho(planId, n, visto) {
+// Marca hecho el paso n, si sigue siendo el que viste; con «cosa», solo esa de las que faltan (y el paso, si era la última).
+// resta: lo que además se comprueba solo (un PR sin unir): mientras quede algo, el paso no se da por hecho.
+// Devuelve { terminado: ¿quedó el paso?, deshacer } (sin «deshacer» si no había nada que guardar).
+export async function marcarHecho(planId, n, visto, cosa = null, resta = []) {
   const { nota, tareas } = await leerParaEditar(planId), paso = borradorDe(nota.contenido, tareas).base[n - 1];
   if (!paso || clave(paso.texto) !== clave(limpiarPaso(visto))) throw new Error("El plan cambió: míralo de nuevo antes de marcarlo.");
   const antes = paso.id ? tareas.get(paso.id) : nota;
-  const cambio = paso.id ? { estado: "Hecho" } : { contenido: marcarEnNota(nota.contenido, n, paso.texto) };
+  let sin = null;
+  if (cosa) {
+    const pasos = paso.id ? [] : leerPlan(nota.contenido).pasos;
+    sin = quitarCosa(antes.contenido, cosa, paso.id ? undefined : (l) => { const f = leerAvance(`## Avance\n${l}`)[0]; return !!f && pasoDe(pasos, f) === n - 1; }, resta);
+    // Una tarea reabierta dice «que confirmes» solo en la nota armada, no en ella: confirmarla es marcarla.
+    if (!sin && !(paso.id && antes.estado !== "Hecho" && /^que confirmes/i.test(cosa))) return { terminado: false, deshacer: null }; // se marcó desde otra pantalla
+    if (!sin && resta.length) throw new Error(`Todavía falta ${resta.join(", ")}.`);
+  }
+  const cambio = sin ? { contenido: sin.contenido, ...(paso.id && !sin.quedan.length && { estado: "Hecho" }) } : paso.id ? { estado: "Hecho" } : { contenido: marcarEnNota(nota.contenido, n, paso.texto) };
   const quedo = await cambiar(antes, cambio, "El paso");
-  return async () => {
+  return { terminado: !sin?.quedan.length, deshacer: async () => {
     // El cerebro pudo anotar encima: se deja la tarea como estaba. La nota, solo si nadie más la tocó.
     if (!paso.id) return cambiar({ ...antes, ...quedo }, { contenido: antes.contenido }, "El plan");
+    // Con varios «Ya lo hice» seguidos, deshacer el primero borraría los otros: solo si nadie la tocó después.
+    if (sin) return cambiar({ ...antes, ...quedo }, { estado: antes.estado, contenido: antes.contenido }, "El paso");
     const { error } = await db.from("nodos").update({ estado: antes.estado, contenido: antes.contenido }).eq("id", antes.id);
     fallo(error);
-  };
+  } };
 }
 
 export const proyectos = () => [...(datos.nodo?.values() ?? [])].filter((n) => n.tipos?.clave === "proyecto" && n.owner_id === datos.yo && !n.compartido_en && !n.archivado)

@@ -38,10 +38,15 @@ function lineasSegun(tarea) {
     const cierra = ["estado: terminado", "confirmado: Agustín"];
     return ultima ? lineas.map((c) => (c === ultima ? [...sin(c, "estado", "confirmado", "reabierta"), ...cierra] : c)) : [cierra];
   }
-  if (!hecho && ultima && valor(ultima, "hecha")) return lineas.map((c) => (c === ultima ? [...sin(c, "estado", "confirmado", "hecha", "reabierta"), "estado: falta que confirmes si quedó listo", "reabierta: sí"] : c));
+  if (!hecho && ultima && valor(ultima, "hecha")) return lineas.map((c) => (c === ultima ? [...sin(c, "estado", "confirmado", "hecha", "reabierta", "ya hizo"), "estado: falta que confirmes si quedó listo", "reabierta: sí"] : c));
   return lineas;
 }
 
+// La tarea de cada paso como queda en la lista (null: el paso es texto): una archivada no cuenta.
+export function idsDePasos(contenido, tareas) {
+  const vistos = new Set();
+  return itemsDe(contenido).filter((x) => !x.id || (tareas.has(x.id) && !vistos.has(x.id) && vistos.add(x.id))).map((x) => x.id);
+}
 // tareas: Map id → { titulo, estado, contenido }. Una que ya no está (archivada o borrada) deja de ser un paso.
 export function componer(contenido, tareas) {
   const nota = String(contenido ?? ""), items = itemsDe(nota);
