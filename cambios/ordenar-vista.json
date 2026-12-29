@@ -8,6 +8,6 @@
   ],
   "novedad": "El gestor de planes se entiende de un vistazo: cinco estados, lo que puedes partir va aparte y en otro color, la letra es más grande y puedes ensanchar la lista.",
   "importancia": "normal",
-  "historial": "Paso 5 del plan del gestor. Parte sobre el PR #377 (botones de los planes): se une después de ese.",
+  "historial": "Paso 5 del plan del gestor, sobre los PR #377 y #347.",
   "archivos": "`docs/js/{gestor,avance,estados,pendientes,pendientes-datos,plan,encargos-datos}.js`, `docs/estilos.css`, `tests/vista-gestor.test.mjs`"
 }
