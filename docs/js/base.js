@@ -288,7 +288,9 @@ const paginado = (consulta, orden = ["id"], juntas = 1) => porPaginas((a, b) => 
 const desdeRegistros = () => new Date(Date.now() - DIAS_REGISTROS * 864e5).toISOString();
 const consultaRegistros = (desde) => db.from("registros").select("id, fecha, clase, titulo, valor, unidad, nodo_id, otro_id, props").or(`fecha.gte.${desde},clase.in.(${DE_SIEMPRE})`);
 const leerRegistros = (desde) => paginado(() => consultaRegistros(desde), ["fecha", "id"]);
-const porFecha = (a, b) => (a.fecha < b.fecha ? -1 : a.fecha > b.fecha ? 1 : 0);
+// El orden es siempre el mismo, lleguen las filas de a una o todas juntas.
+const por = (k) => (a, b) => (a[k] < b[k] ? -1 : a[k] > b[k] ? 1 : a.id < b.id ? -1 : 1);
+const ORDEN = { nodos: por("creado_en"), conexiones: por("id"), registros: por("fecha") };
 
 // Lo de alrededor: tipos, personas, invitaciones y cómo tienes puesto cada apartado. Es poco: se lee entero y se compara.
 const leerAlrededor = () => Promise.all([
@@ -334,7 +336,6 @@ async function leerTodo(motivo) {
     const otraCuenta = datos.yo !== (session?.user.id ?? null);
     const primera = !datos.cargado || otraCuenta, cambioAlgo = ponerAlrededor(resto, session);
     if (otraCuenta) Object.assign(datos, { todos: [], nodos: [], nodo: new Map(), padre: new Map(), conexiones: [], registros: [] }); // de otra cuenta no queda nada
-    nodos.data.sort((a, b) => (a.creado_en < b.creado_en ? -1 : a.creado_en > b.creado_en ? 1 : 0)); // vienen por id: del más viejo al más nuevo
     const cambios = acomodar({ nodos: { filas: nodos.data, completa: true }, conexiones: { filas: conexiones.data, completa: true }, registros: { filas: registros.data, completa: true } });
     completosDesde(desde);
     datos.cargado = true;
@@ -356,7 +357,7 @@ function completosDesde(desde) {
 // lo pide juntarFilas. Los arreglos son nuevos solo si algo cambió: varias partes calculan una vez por cada arreglo.
 function acomodar(que) {
   const cambios = {};
-  const juntar = (tabla, antes) => { const r = juntarFilas(antes, que[tabla]); cambios[tabla] = r.cambios; return r.cambios.length ? [...r.filas] : antes; };
+  const juntar = (tabla, antes) => { const r = juntarFilas(antes, que[tabla]); cambios[tabla] = r.cambios; return r.cambios.length ? [...r.filas].sort(ORDEN[tabla]) : antes; };
   const seVen = (xs) => xs.filter((c) => datos.nodo.has(c.origen_id) && datos.nodo.has(c.destino_id)); // por si alguna apunta a un archivado (o a algo que ya no ves)
   if (que.nodos) {
     datos.todos = juntar("nodos", datos.todos);
@@ -372,7 +373,7 @@ function acomodar(que) {
     que.conexiones.filas = seVen(que.conexiones.filas);
     datos.conexiones = juntar("conexiones", datos.conexiones);
   }
-  if (que.registros) { datos.registros = juntar("registros", datos.registros); if (cambios.registros.length) datos.registros.sort(porFecha); }
+  if (que.registros) datos.registros = juntar("registros", datos.registros);
   return resumirCambios(cambios);
 }
 // Avisa solo si hay algo que redibujar: cambió algo que se ve, hay que abrir un nodo o ya es otro día.
@@ -444,6 +445,7 @@ async function leerLoQueFalta(x) {
     if (!desde) return null;
     const { data, error } = await db.from("nodos").select("id, actualizado_en").gte("actualizado_en", desde).limit(MUCHOS + 1);
     if (error) throw error;
+    if (data.length > MUCHOS) return null; // hay más de las que vinieron
     for (const f of data) if (datos.nodo.get(f.id)?.actualizado_en !== f.actualizado_en) ids.add(f.id);
   }
   if (ids.size > MUCHOS || x.conexiones.size > MUCHOS || x.registros.size > MUCHOS) return null;
