@@ -13,17 +13,18 @@ export function filaDeComando(comando) {
     } }));
 }
 
-// o: { abrir(x), botones(x) → [{ texto, hacer, principal?, apagado?, k }], ocupado }
+// o: { abrir(x), botones(x) → [{ texto, hacer, principal?, apagado?, k }], abajo(x) → lo que va en vez de los botones, ocupado }
 export function listaDePendientes(lista, o) {
   return el("div", { className: "pendientes" },
     o.ocupado && lista.some((x) => !["mano", "vencida"].includes(x.tipo)) ? el("p", { className: "pendientes-nota", textContent: o.porQue || "Martita espera tu respuesta: contéstale primero en el chat." }) : "",
     el("ul", {}, ...lista.map((x) => {
       const abrir = el("button", { type: "button", className: "pendiente-que", onclick: () => o.abrir(x) }, el("b", { textContent: x.que }), el("small", { textContent: x.donde }));
       abrir.dataset.k = `toca:${x.k}`;
+      const abajo = o.abajo?.(x);
       return el("li", { className: `pendiente t-${x.tipo}${esParaPartir(x) ? " para-partir" : ""}` }, abrir,
         x.detalle ? el("p", { textContent: x.detalle, title: x.detalle }) : "",
         ...x.comandos.map(filaDeComando),
-        el("div", { className: "pendiente-botones" }, ...o.botones(x).map((b) => {
+        abajo || el("div", { className: "pendiente-botones" }, ...o.botones(x).map((b) => {
           const boton = el("button", { type: "button", className: !b.principal ? "pildora" : b.partir ? "pildora principal partir" : "pildora principal", textContent: b.texto, disabled: !!b.apagado });
           boton.dataset.k = `${b.k}:${x.k}`;
           if (b.toque) conToque(boton, `${b.k}:${x.k}`, b.toque); else boton.onclick = () => b.hacer();

@@ -395,24 +395,25 @@ export function decidirPlanDelGestor(id) {
 }
 // Paso 319: «Comenzar». Lleva al chat, donde Martita contesta con la tarjeta del encargo y espera tu «sí».
 // Devuelve false si no había nada que hacer y lanza si no se pudo mandar: el botón pasa a «Reintentar» (toques.js).
-async function comenzarPaso({ id, titulo }, n, despues = false) {
+// quieto: desde «Te toca» no se salta al chat, la tarjeta sale en la misma fila (confirmar-fila.js).
+async function comenzarPaso({ id, titulo }, n, despues = false, quieto = false) {
   if (P.ocupado || !P.comenzar) return false;
   P.ocupado = true;
   const tarea = P.lista?.find((p) => p.id === id)?.tareas?.[n - 1]; // el paso, por su tarea: el número cambia al reordenar
   const va = P.comenzar({ plan: id, paso: n, ...(tarea && { tarea }), ...(despues && { despues: true }) }, despues ? `Dejar que el paso ${n} del plan «${nombreDe(titulo)}» parta solo al terminar el ${n - 1}`
     : `Comenzar el paso ${n} del plan «${nombreDe(titulo)}»`);
   await dejarPintar();
-  alChat();
+  if (!quieto) alChat();
   return llego(await va);
 }
 const llego = (ok) => { if (ok === false || ok === null) { P.ocupado = false; throw new Error("no se envió"); } return true; };
 // Paso 320: «Unir». Lleva al chat, donde sale la tarjeta de ese PR y espera tu «sí».
-async function unirPr(n) {
+async function unirPr(n, quieto = false) {
   if (P.ocupado || !P.unir) return false;
   P.ocupado = true;
   const va = await P.unir(n);
   if (va === false) { P.ocupado = false; redibujar(); return false; } // ya no está abierto, o no se pudo comprobar
-  alChat();
+  if (!quieto) alChat();
   return llego(va);
 }
 // ---------- Paso 330: editar los pasos y marcar hecho ----------
@@ -736,7 +737,7 @@ function irAlPaso() {
 }
 export function datosDelGestor() {
   return { planes: P.lista ?? [], va: comoVa(), encargos: encargosAhora().encargos, prs: P.prsLista,
-    actual: P.plan?.nota?.id ?? null, hayPlan: !!P.plan, pidiendo: P.pidiendo, unidos: prsUnidos(P.todo), ocupado: P.ocupado, porQue: P.porQue, programados: P.programados?.pasos, leyendo: !P.lista && !P.fallaLista, falla: P.fallaLista };
+    actual: P.plan?.nota?.id ?? null, hayPlan: !!P.plan, pidiendo: P.pidiendo, filas: P.todo, unidos: prsUnidos(P.todo), ocupado: P.ocupado, porQue: P.porQue, programados: P.programados?.pasos, leyendo: !P.lista && !P.fallaLista, falla: P.fallaLista };
 }
 // Paso 339: las sesiones de un plan, para saber de cuáles son los archivos que dejaron.
 function sesionesDelPlan(id) {
