@@ -234,6 +234,7 @@ async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, extra,
   // Lo que no se alcanzó a mandar y se toca de nuevo va con el mismo id: si en verdad había llegado, no se repite.
   const fallido = fila.datos && !suId && [...C.filas.values()].find((f) => f !== C.filas.get(fila.id) && f.local && f.estado === "error" && f.texto === texto && JSON.stringify(f.datos) === JSON.stringify(fila.datos));
   if (fallido) { C.filas.delete(fila.id); fila.id = fallido.id; recibir([{ ...fallido, estado: "pendiente", error: null, creado: new Date().toISOString(), local: true }]); }
+  document.dispatchEvent(new CustomEvent("mensaje-sale", { detail: fila })); // paso 6 del gestor: la fila sabe cuál es el suyo
   let { error } = await db.from("martita_mensajes").insert(fila);
   if (error?.code === "23505") error = null;
   if (error && fila.datos) botonFallo();

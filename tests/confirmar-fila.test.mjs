@@ -1,7 +1,7 @@
 // Paso 6 del gestor: la tarjeta en la misma fila de «Te toca».
 import test from "node:test";
 import assert from "node:assert/strict";
-import { confirmacion, conFijada, yaEstaban } from "../docs/js/confirmar-fila.js";
+import { confirmacion, conFijada } from "../docs/js/confirmar-fila.js";
 
 const AHORA = Date.parse("2026-12-29T12:00:00Z");
 const hace = (min) => new Date(AHORA - min * 60e3).toISOString();
@@ -11,13 +11,13 @@ const plan = { id: "p1", paso: 2 };
 const encargo = { id: "e1", titulo: "Web - algo", resumen: "Hará algo.", encargo: "haz", sesion: "web.algo", plan };
 const fila = { k: "p:p1:2:comenzar", tipo: "comenzar", plan: "p1", paso: 2 };
 const ver = (c, filas) => confirmacion({ c, filas, ahora: AHORA });
-const tocado = (antes = []) => ({ x: fila, antes: yaEstaban(antes), desde: AHORA - 5e3 });
+const tocado = () => ({ x: fila, mio: "u1", desde: AHORA - 5e3 });
 
 test("espera hasta que contesta, y ahí va la misma tarjeta del chat con su «sí» y su «no»", () => {
   const viejo = mio("u0", "hola");
-  assert.equal(ver(tocado([viejo]), [viejo]).fase, "espera");
-  assert.equal(ver(tocado([viejo]), [viejo, mio("u1", "Comenzar", { estado: "pendiente" })]).fase, "espera");
-  const v = ver(tocado([viejo]), [viejo, mio("u1", "Comenzar"), suyo("m1", "u1", { encargo })]);
+  assert.equal(ver(tocado(), [viejo]).fase, "espera");
+  assert.equal(ver(tocado(), [viejo, mio("u1", "Comenzar", { estado: "pendiente" })]).fase, "espera");
+  const v = ver(tocado(), [viejo, mio("u1", "Comenzar"), suyo("m1", "u1", { encargo })]);
   assert.equal(v.fase, "tarjeta");
   assert.equal(v.t.estado, "espera");
   assert.deepEqual(v.t.botones.map((b) => b.manda), ["Sí", "No"]);
@@ -58,8 +58,11 @@ test("si no sale o nunca contesta, se suelta", () => {
   assert.equal(ver({ ...tocado(), desde: AHORA - 11 * 60e3 }, [mio("u1", "Comenzar", { estado: "pendiente" })]).fase, "nada");
 });
 
-test("lo que se reintenta con el mismo id cuenta como mandado por este toque", () => {
-  assert.equal(yaEstaban([mio("u1", "x", { estado: "error" }), mio("u2", "y"), suyo("m", "u2")]).has("u1"), false);
+test("solo cuenta el mensaje que mandó ese toque: ni un error viejo ni otro que escribiste entremedio", () => {
+  const otros = [mio("e", "hola", { estado: "error", error: "No pude responder" }), mio("u9", "reinicia martita"), suyo("m9", "u9", { comando: { comando: "systemctl restart martita" } })];
+  assert.equal(ver(tocado(), otros).fase, "espera");
+  assert.equal(ver({ ...tocado(), mio: undefined }, otros).fase, "espera");
+  assert.equal(ver(tocado(), [...otros, mio("u1", "Comenzar"), suyo("m1", "u1", { encargo })]).t.propuesta, "m1");
 });
 
 test("la fila se queda donde estaba y la de «espera tu sí» no la repite", () => {

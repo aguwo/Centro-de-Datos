@@ -13,7 +13,7 @@ import { pendientesDe, puedeRetomar, teTocaDe, esParaPartir } from "./pendientes
 import { dejarPintar, versionDeToques } from "./toques.js";
 import { serviciosDe, comandosDe, reiniciadoEn, pedidoEn } from "./cosas.js";
 import { listaDePendientes } from "./pendientes.js";
-import { confirmacion, conFijada, yaEstaban } from "./confirmar-fila.js";
+import { confirmacion, conFijada } from "./confirmar-fila.js";
 import { dibujarTarjeta } from "./tarjetas.js";
 import { dibujo } from "./avance.js";
 import { iconoClaude } from "./dibujos.js";
@@ -267,7 +267,7 @@ const COMPROBANDO = "Comprobando…";
 // G.confirma: la fila y desde cuándo (confirmar-fila.js). No cambia lo que se aprueba: la tarjeta es la del chat.
 function fijar(j, x, propuesta = false) {
   const partir = esParaPartir(x), pos = pendientes(j).filter((r) => esParaPartir(r) === partir).findIndex((r) => r.k === x.k);
-  G.confirma = { x, partir, pos: Math.max(0, pos), ...(propuesta ? { propuesta: true } : { antes: yaEstaban(j.filas), desde: Date.now() }) };
+  G.confirma = { x, partir, pos: Math.max(0, pos), ...(propuesta ? { propuesta: true } : { desde: Date.now() }) };
   G.llevar = true;
 }
 function soltar() { G.confirma = null; clearTimeout(G.vence); pintar(); }
@@ -306,14 +306,21 @@ function botonesDeToca(j, x) {
   const manda = (texto, hacer, { dice = "Pidiendo…", ...extra } = {}) => ({ texto, k: "hacer", principal: true, partir: esParaPartir(x), apagado: j.ocupado || !hacer, ...extra,
     toque: { dice, chat: true, trabajo: async () => {
       fijar(junta(), x);
+      // El mensaje de este toque, y no otro que salga mientras tanto: sale dentro de hacer(), salvo «Unir», que antes mira
+      // GitHub y se reconoce por su PR.
+      const c = G.confirma, pr = x.tipo === "unir" ? x.pr ?? x.toca?.pr : null;
+      const sale = ({ detail: f }) => { if (!c.mio && (!pr || f.datos?.unir_pedir === pr)) c.mio = f.id; };
+      document.addEventListener("mensaje-sale", sale);
       const va = hacer();
+      if (!pr) document.removeEventListener("mensaje-sale", sale);
       va?.catch?.(() => {});
       await dejarPintar();
       try {
         const ok = await va;
+        document.removeEventListener("mensaje-sale", sale);
         if (ok === false || ok === null) soltar(); // no salió ningún mensaje
         return ok;
-      } catch (e) { soltar(); throw e; }
+      } catch (e) { document.removeEventListener("mensaje-sale", sale); soltar(); throw e; }
     } } });
   const quitar = (texto = "Descartar") => ({ texto, k: "fuera", hacer: () => {
     marcarDescartado(x.k, true);

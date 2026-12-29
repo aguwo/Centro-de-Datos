@@ -6,13 +6,9 @@ import { tarjetaDe, propuestaDe, resumenDeResultado } from "./tarjetas-datos.js"
 const SIN_SALIR = 60e3, SIN_RESPUESTA = 10 * 60e3;
 const SIGUE = ["espera", "contestando", "fallo", "dudoso"]; // lo que salió mal se queda hasta que lo cierres
 
-// Lo tuyo que ya estaba al tocar: lo que no está aquí es lo que mandó ese toque. Lo que no alcanzó a salir no cuenta,
-// porque al reintentarlo se manda con el mismo id.
-export const yaEstaban = (filas) => new Set(filas.filter((f) => f.autor !== "martita" && f.estado !== "error").map((f) => f.id));
-
 const delPaso = (p, plan, paso) => !!plan && p?.plan?.id === plan && p.plan.paso === paso;
 
-// c: { x (la fila), antes (yaEstaban) y desde } si tocaste un botón que le escribe a Martita; { x, propuesta: true } si la
+// c: { x (la fila), mio (el id del mensaje que mandó ese toque, no otro) y desde } si tocaste un botón que le escribe a Martita; { x, propuesta: true } si la
 // fila ya tenía una propuesta esperando. Devuelve { fase, t?, texto?, propuesta?, mensaje? }:
 //   espera (todavía no contesta) · tarjeta · texto (contestó sin tarjeta, o no salió) · hecho (ya está: soltar la fila) · nada
 export function confirmacion({ c, filas, encargos = [], ahora = Date.now() }) {
@@ -24,7 +20,7 @@ export function confirmacion({ c, filas, encargos = [], ahora = Date.now() }) {
     f = id ? filas.find((y) => propuestaDe(y)?.id === id) : dicho; // si la repitió, la tarjeta es la de la primera vez
     if (!f) return { fase: "nada" };
   } else {
-    const mio = filas.find((y) => y.autor !== "martita" && !c.antes.has(y.id));
+    const mio = c.mio && filas.find((y) => y.id === c.mio);
     if (!mio) return { fase: ahora - c.desde > SIN_SALIR ? "nada" : "espera" };
     if (mio.estado === "error") return { fase: "texto", texto: mio.error || "No se envió." };
     f = filas.find((y) => y.autor === "martita" && y.responde_a === mio.id);
