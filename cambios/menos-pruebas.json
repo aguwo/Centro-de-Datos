@@ -1,0 +1,9 @@
+{
+  "titulo": "Menos pruebas repetidas",
+  "cambios": [
+    "GitHub corre las pruebas de la caja y de los bloques programados cuando un PR los toca; en la sesión de trabajo, solo la parte del cambio.",
+    "Las pruebas relacionadas se corren una vez, al terminar, y se repite solo lo que falló."
+  ],
+  "novedad": "Los cambios de la web se prueban con menos repeticiones: las pruebas largas las hace GitHub. En la web no cambia nada a la vista.",
+  "importancia": "normal"
+}

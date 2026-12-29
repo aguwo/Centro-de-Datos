@@ -40,13 +40,13 @@ Quien cambie cómo funciona algo actualiza su página de la Wiki en el mismo tra
 
 ## Pruebas y entrega
 
-GitHub corre en cada PR `npm test` completo, la nota del PR y la prueba de la base (`pruebas.yml`). Por eso, en la sesión se prueba poco y lo justo:
+GitHub corre en cada PR `npm test` completo, la nota del PR y la prueba de la base (`pruebas.yml`) y, si el PR toca la caja o los bloques programados, también esas (`caja-y-bloques.yml`). Por eso, en la sesión se prueba poco y lo justo:
 
-- **Solo las pruebas relacionadas** con lo que se tocó (un archivo: [README.md](README.md#cómo-probar)). La batería completa la corre GitHub en el PR.
-- **GitHub no corre** `npm run test:caja` ni `npm run test:bloques`: si tocas la caja o los bloques programados (`docs/js/caja*`, `bloques*`, `boceto*`, `docs/bloques/`, sus herramientas en `mcp`), córrelas en la sesión.
+- **Solo las pruebas relacionadas** con lo que se tocó (un archivo: [README.md](README.md#cómo-probar)), **una vez, al terminar**. Si algo falla, se repite solo eso. La batería completa no se corre en la sesión: la corre GitHub en el PR.
+- **La caja y los bloques** (`test:caja`, `test:bloques`) demoran minutos: las corre GitHub. En la sesión, como mucho **la parte que toca el cambio**, para escribirla o arreglar una falla: `tests/bloques/correr.sh web`, `tests/caja/correr.sh chromium`.
 - **Pruebas nuevas**, solo para comportamiento nuevo o fallas corregidas, y las mínimas. `npm test` corre solo todo `tests/*.test.mjs` y `tests/*.test.ts`.
 - **Pantallas** (capturas, navegador, teléfonos simulados): solo si el cambio se ve, y solo las pantallas afectadas. El teléfono de referencia es un Samsung Galaxy S21 (360 px de ancho); no se prueba iPhone, salvo en un arreglo propio de Safari. La captura va con **datos de ejemplo**: el repo es público.
-- **Cambios delicados** (seguridad, permisos, claves, datos, base de datos): revisión completa como siempre, con `npm test`, `tests/probar_bd.sh` y una revisión independiente antes del PR.
+- **Cambios delicados** (seguridad, permisos, claves, datos, base de datos): además, una revisión independiente antes del PR. Si cambia el SQL, `tests/probar_bd.sh` una vez en la sesión.
 - **El trabajo termina con GitHub en verde** en el último commit del PR; si falla, se arregla. Recién ahí va en el texto del PR `Pruebas según Claude Code: pasaron (N)`, con el N de `npm test` en GitHub.
 - **Nada «de paso»**: lo que no se pidió se menciona, no se hace.
 
