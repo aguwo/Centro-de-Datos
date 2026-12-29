@@ -305,7 +305,7 @@ function botonesDeToca(j, x) {
   // Cambia al instante y sale el mensaje (toques.js). Te quedas aquí: la respuesta se abre en esta fila.
   const manda = (texto, hacer, { dice = "Pidiendo…", ...extra } = {}) => ({ texto, k: "hacer", principal: true, partir: esParaPartir(x), apagado: j.ocupado || !hacer, ...extra,
     toque: { dice, chat: true, trabajo: async () => {
-      fijar(j, x);
+      fijar(junta(), x);
       const va = hacer();
       va?.catch?.(() => {});
       await dejarPintar();
@@ -321,8 +321,9 @@ function botonesDeToca(j, x) {
   } });
   const tarjeta = { texto: "Ver qué va a pasar", k: "ver", principal: true, hacer: () => {
     // Si su mensaje no está a mano (la conversación solo trae los últimos), se ve en el chat como antes.
-    if (confirmacion({ c: { x, propuesta: true }, filas: j.filas, encargos: j.encargos }).fase !== "tarjeta") return alChatDeMartita();
-    fijar(j, x, true);
+    const ahora = junta(); // la de al dibujar la fila puede no traer todavía el mensaje de la propuesta
+    if (confirmacion({ c: { x, propuesta: true }, filas: ahora.filas, encargos: ahora.encargos }).fase !== "tarjeta") return alChatDeMartita();
+    fijar(ahora, x, true);
     pintar();
   } };
   const marcar = { texto: "Ya está listo", k: "hecho", principal: true, toque: { dice: "Guardando…", trabajo: () => marcarPaso(x.plan, x.paso, j.planes.find((p) => p.id === x.plan).pasos[x.paso - 1], x.cosa, t.resta) } };
@@ -381,7 +382,7 @@ function panelLado(j, v) {
   const mirando = finSesiones.some((s) => s.clave === G.ses) || finPlanes.some((x) => x.p.id === j.actual);
   const abierto = G.terminados ?? mirando;
   const resueltos = [], lista = pendientes(j, resueltos);
-  const { tocan, parten } = conFijada(lista.filter((x) => !esParaPartir(x)), lista.filter(esParaPartir), G.confirma, v?.propuesta);
+  const { tocan, parten } = conFijada(lista.filter((x) => !esParaPartir(x)), lista.filter(esParaPartir), G.confirma, v);
   const abierta = !!v && v.fase !== "espera";
   const hechos = loYaHecho(j, resueltos);
   const terminados = finPlanes.length + finSesiones.length + hechos.length;
@@ -504,7 +505,7 @@ export function pintar() {
   // La fila que está confirmando cuenta como pendiente hasta que se suelta, aunque sus datos ya hayan cambiado de fila.
   if (midiendoPendiente()) {
     const v = G.confirma && confirmacion({ c: G.confirma, filas: j.filas, encargos: j.encargos });
-    pendientesAlDia(conFijada(pendientes(j), [], G.confirma && { ...G.confirma, partir: false }, v?.propuesta).tocan.map((x) => x.k), pantallaAhora.dice(), j.ocupado);
+    pendientesAlDia(conFijada(pendientes(j), [], G.confirma && { ...G.confirma, partir: false }, v).tocan.map((x) => x.k), pantallaAhora.dice(), j.ocupado);
   }
 }
 function dibujar() {

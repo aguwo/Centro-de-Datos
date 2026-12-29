@@ -26,9 +26,14 @@ test("espera hasta que contesta, y ahí va la misma tarjeta del chat con su «s�
 });
 
 test("una fila que ya esperaba tu «sí» abre la tarjeta de su propuesta", () => {
-  const c = { x: { k: "e:e1:si", tipo: "si", encargo: { id: "e1" } }, propuesta: true };
+  const c = { x: { k: "e:m1:si", tipo: "si", encargo: { id: "m1" } }, propuesta: true }; // el id de uno que espera es el de su mensaje
   assert.equal(ver(c, [suyo("m1", "u1", { encargo })]).t.estado, "espera");
   assert.equal(ver(c, []).fase, "nada");
+  // La repitió: la fila apunta al segundo mensaje y la tarjeta es la del primero, con el «sí» al último.
+  const repetida = ver({ ...c, x: { ...c.x, encargo: { id: "m2" } } }, [suyo("m1", "u1", { encargo }), suyo("m2", "u2", { encargo })]);
+  assert.equal(repetida.t.propuesta, "m2");
+  // Una fila de un paso sin encargo a mano la busca por plan y paso.
+  assert.equal(ver({ x: { ...fila, tipo: "si" }, propuesta: true }, [suyo("m1", "u1", { encargo })]).fase, "tarjeta");
 });
 
 test("contestada, la fila se suelta; lo que falló se queda", () => {
@@ -59,7 +64,8 @@ test("lo que se reintenta con el mismo id cuenta como mandado por este toque", (
 
 test("la fila se queda donde estaba y la de «espera tu sí» no la repite", () => {
   const otra = { k: "otra", tipo: "comenzar", plan: "p9", paso: 1 }, si = { k: "p:p1:2:si:x", tipo: "si", plan: "p1", paso: 2 }, unir = { k: "pr:3", tipo: "unir" };
-  const r = conFijada([si, unir], [otra], { x: fila, partir: true, pos: 0 }, { id: "e1", plan });
+  const suelta = { k: "e:m1:si", tipo: "si", encargo: { id: "m1" } };
+  const r = conFijada([si, suelta, unir], [otra], { x: fila, partir: true, pos: 0 }, { propuesta: { id: "e1", plan }, mensaje: "m1" });
   assert.deepEqual([r.tocan.map((x) => x.k), r.parten.map((x) => x.k)], [["pr:3"], [fila.k, "otra"]]);
   const sin = conFijada([unir], [otra], null);
   assert.deepEqual([sin.tocan, sin.parten], [[unir], [otra]]);
