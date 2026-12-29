@@ -40,6 +40,7 @@ export function escucharAvisos({ url, llave, sesion, alAviso, Socket = globalThi
     if (cerrado) return;
     let s;
     try { s = await sesion(); } catch (e) { return reintentar(`sin sesión (${String(e.message).slice(0, 100)})`); }
+    if (cerrado) return; // lo cerraron mientras pedía la sesión
     const tema = `realtime:servidor:${s.usuario}`;
     let token = s.token, union = null, este;
     try { este = ws = new Socket(`${url.replace(/^http/, "ws")}/realtime/v1/websocket?apikey=${llave}&vsn=1.0.0`); }

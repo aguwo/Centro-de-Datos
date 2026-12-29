@@ -76,6 +76,16 @@ test("sin respuesta al latido se rehace y avisa que se cortó", async () => {
   m.oido.cerrar();
 });
 
+test("cerrar a medio conectar no deja nada andando", async () => {
+  const f = falso();
+  let soltar;
+  const oido = escucharAvisos({ url: "https://base.falsa", llave: "p", sesion: () => new Promise((ok) => (soltar = ok)), alAviso: () => {}, Socket: f.Socket });
+  oido.cerrar();
+  soltar({ token: "uno", usuario: "u1" });
+  await dormir(20);
+  assert.equal(f.hechos.length, 0);
+});
+
 test("órdenes: escuchando y sin nada abierto no se pregunta, salvo aviso o respaldo", () => {
   const estado = { ...estadoNuevo(), miradas: 1000 };
   assert.equal(tocaMirar(estado, { escuchando: false, aviso: false }, 1500), true);
