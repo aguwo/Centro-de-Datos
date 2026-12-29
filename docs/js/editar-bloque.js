@@ -9,20 +9,24 @@ const ANCHOS = [[1, "Chico"], [2, "Medio"], [3, "Grande"], [4, "Completo"]];
 const angosto = () => matchMedia("(max-width: 700px)").matches;
 
 // En el celular el panel tapa la mitad de abajo: el bloque sube para que se vea cambiar. Se desliza solo la página
-// (scrollIntoView movería también el escritorio que la rodea).
+// (scrollIntoView movería también el escritorio que la rodea). Devuelve cómo dejarla como estaba.
 function subir(tarjeta) {
   let p = tarjeta.parentElement;
   while (p && !(p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(p).overflowY))) p = p.parentElement;
-  if (!p) return;
+  p ??= document.scrollingElement; // en el celular se desliza la página entera
+  // El último bloque no tendría hacia dónde subir: mientras el panel está abierto, la página tiene ese espacio de más.
+  const largo = p === document.scrollingElement ? document.body : p, antes = largo.style.paddingBottom;
+  largo.style.paddingBottom = "60dvh";
   const r = p.getBoundingClientRect(), escala = r.height / p.offsetHeight || 1;
   p.scrollBy({ top: (tarjeta.getBoundingClientRect().top - Math.max(0, r.top)) / escala - 16, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  return () => { largo.style.paddingBottom = antes; };
 }
 
 /**
  * nombre: el que trae el bloque. tarjeta: su elemento en la página. seccion(): lo guardado ahora ({ titulo, ajustes, ancho }), o null si ya no está.
  * ajustes: una promesa con los que declara. cambiar(cambio) lo guarda (null quita la clave). quitar() y pedirCambio(texto): si se puede.
  */
-export function abrirEditarBloque({ nombre, tarjeta, seccion, ajustes, cambiar, conAncho = true, quitar, pedirCambio }) {
+export function abrirEditarBloque({ nombre, tarjeta, seccion, ajustes, cambiar, conNombre = true, conAncho = true, quitar, pedirCambio }) {
   let declara = [];
   const partes = el("div", { className: "partes-bloque" });
   const poner = (cambio) => {
@@ -68,7 +72,7 @@ export function abrirEditarBloque({ nombre, tarjeta, seccion, ajustes, cambiar, 
   const pedido = pedirCambio && el("textarea", { rows: 2, placeholder: "Ej. que avise si paso los $50.000 en comida" });
   const pie = el("footer", { className: "pie-bloque" }, original, quitar ? el("button", { type: "button", className: "peligro", textContent: "Quitar", ariaLabel: "Quitar el bloque de esta página", onclick: () => { d.close(); quitar(); } }) : "");
   const d = flotante("Editar bloque", el("div", { className: "cuerpo-editar" },
-    el("label", { className: "parte-bloque" }, el("span", { textContent: "Nombre" }), campo),
+    conNombre ? el("label", { className: "parte-bloque" }, el("span", { textContent: "Nombre" }), campo) : "",
     partes,
     conAncho ? segmento("Ancho", ANCHOS, () => anchoDe(seccion() ?? {}), (ancho) => poner({ ancho })) : "",
     pedido ? el("div", { className: "parte-bloque" }, el("label", {}, el("span", { textContent: "¿Quieres otra cosa?" }), pedido),
@@ -76,11 +80,11 @@ export function abrirEditarBloque({ nombre, tarjeta, seccion, ajustes, cambiar, 
   d.classList.add("panel-bloque");
   const r = tarjeta.getBoundingClientRect();
   d.classList.toggle("a-la-izquierda", r.left > innerWidth / 3); // al otro lado del bloque, para verlo cambiar
-  if (angosto()) subir(tarjeta);
+  const bajar = angosto() ? subir(tarjeta) : null;
   // Atrás del navegador con el panel abierto: ya es otra página.
   const irse = () => d.close();
   addEventListener("hashchange", irse);
-  d.addEventListener("close", () => removeEventListener("hashchange", irse), { once: true });
+  d.addEventListener("close", () => { removeEventListener("hashchange", irse); bajar?.(); }, { once: true });
   pintar();
   ajustes.then((xs) => { declara = xs ?? []; partes.replaceChildren(...declara.map(deAjuste)); pintar(); },
     () => partes.replaceChildren(el("p", { className: "pista", textContent: "No se pudieron leer sus ajustes. Cierra y prueba de nuevo." })));

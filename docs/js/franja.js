@@ -64,7 +64,7 @@ export function franja(a) {
   }
   // Lo de «Editar bloque»: se guarda al tiro, sin pasar por la edición de la página.
   const lugarDe = (id) => secciones.findIndex((s) => s.programado === id);
-  const cambiarUno = (id, cambio) => { const i = lugarDe(id); if (i >= 0 && !borrador) guardar(conCambio(secciones, i, cambio), secciones); };
+  const cambiarUno = (id, cambio) => { if (borrador) return avisar("Termina de editar los bloques primero."); const i = lugarDe(id); if (i >= 0 && !borrador) guardar(conCambio(secciones, i, cambio), secciones); };
   async function quitarUno(id, nombre) {
     const i = lugarDe(id), s = secciones[i], cuenta = datos.yo;
     if (!s || borrador || !await guardar(secciones.filter((x) => x !== s), secciones)) return;

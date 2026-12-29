@@ -150,6 +150,16 @@ export function paginaCarpeta(v, ctx) {
   let guardar = () => {}; // el guardarCambio del último dibujo
   let quitarUno = () => {}; // lo de «Editar bloque», del último dibujo
   const lugarDe = (id) => secciones.findIndex((s) => s.programado === id);
+  // Lo de «Editar bloque» queda siempre en esta carpeta, aunque su vista venga de la categoría. También con otra página a la
+  // vista: el «Deshacer» del aviso sigue ahí después de irte.
+  const cambiarUno = (carpeta, id, cambio) => {
+    const n = datos.nodo.get(carpeta), aqui = ctx.carpeta === carpeta, suya = n && vistaDe(n);
+    if (!n) return;
+    if (aqui && editando()) return avisar("Termina de editar la página primero.");
+    const todas = aqui ? secciones : suya?.secciones ?? [], i = todas.findIndex((s) => s.programado === id);
+    if (i < 0) return avisar("Ese bloque ya no está en su página.");
+    guardarVista(n, "carpeta", conCambio(suya ? todas : todas.map((s) => ({ ...s, fabrica: true })), i, cambio));
+  };
   let abrirPanel = () => {}; // paso 265: (i, parte, foco), con las secciones del último dibujo
   // Lo que ofrece un bloque entero: su «⋯» y el clic derecho fuera de las cosas.
   const delBloque = (i) => esProgramado(secciones[i]) ? tarjetas.get(secciones[i].programado)?.opciones() ?? [] : [{ texto: "Ajustar la vista…", hacer: () => abrirPanel(i, "diseno") },
@@ -355,16 +365,21 @@ export function paginaCarpeta(v, ctx) {
       if (!s || editando()) return;
       const conMarca = (xs) => (suya ? xs : xs.map((x) => ({ ...x, fabrica: true }))); // desde la de fábrica sigue sumando lo nuevo
       const quedan = conMarca(secciones.filter((x) => x !== s));
-      if (!quedan.length && suya?.de === "tipo") return avisar(`Es el único bloque de la vista de todas las «${n.tipos.nombre}». Cámbiala en «Editar página».`);
+      // Sin ninguno la vista de la carpeta se borra y manda la de su categoría, donde el bloque puede seguir puesto.
+      if (!quedan.length && datos.disposiciones.has("tipo:" + n.tipos.clave)) return avisar(`Es el único bloque, y sin él volvería la vista de todas las «${n.tipos.nombre}». Cámbiala en «Editar página».`);
       // Sin ninguno la vista se borra; si nunca se guardó no hay qué borrar, y basta con que el bloque deje de esperar aquí.
       if (!quedan.length && !suya) yaPuesto(id, n.id);
       else if (guardarlaEn("carpeta", quedan, secciones) === false) return;
+      // Si venía de la vista de la categoría, deshacer borra la que se acaba de crear: la carpeta la sigue de nuevo.
+      const alaDeLaCategoria = suya?.de === "tipo" && suya.secciones.some((x) => x.programado === id) && deshacerVistaDeCarpeta(n);
       quitados = [s];
       guardarQuitados();
       const carpeta = n.id;
       avisar(`«${nombre}» ya no está en «${n.titulo}»`, { texto: "Deshacer", hacer: () => {
         const ahora = datos.nodo.get(carpeta);
-        if (!ahora || (ctx.carpeta === carpeta && editando())) return;
+        if (!ahora) return;
+        if (ctx.carpeta === carpeta && editando()) return avisar("Termina de editar la página primero: el bloque está en «Bloques quitados».");
+        if (alaDeLaCategoria) return alaDeLaCategoria();
         const hay = quedan.length ? vistaDe(ahora)?.secciones ?? quedan : [];
         if (!hay.some((x) => x.programado === id)) guardarVista(ahora, "carpeta", [...hay.slice(0, i), suya ? s : { ...s, fabrica: true }, ...hay.slice(i)]);
       } });
@@ -416,7 +431,7 @@ export function paginaCarpeta(v, ctx) {
     function programadoDe(s, i) {
       const t = tarjetas.get(s.programado) ?? tarjetas.set(s.programado, tarjetaProgramada(s.programado, n.id)).get(s.programado);
       t.actualizar({ carpeta: n.id, editando: enEdicion, editar: { texto: "Editar página", hacer: empezar }, cambiar: (texto) => crear.cambiar(s.programado, texto),
-        seccion: s, panel: { cambiar: (cambio) => { const i = lugarDe(s.programado); if (i >= 0 && ctx.carpeta === n.id) guardar(i, cambio); }, quitar: () => { if (ctx.carpeta === n.id) quitarUno(s.programado); } } });
+        seccion: s, panel: { cambiar: (cambio) => cambiarUno(n.id, s.programado, cambio), quitar: () => { if (ctx.carpeta === n.id) quitarUno(s.programado); } } });
       return ponerTarjeta(t, s, i, { clave: clave(s), editando: enEdicion, quitar: () => quitar(i) });
     }
 

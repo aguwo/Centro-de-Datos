@@ -45,7 +45,7 @@ async function pintar() {
 function dibujar() {
   const { que, cuantos } = ajustes;
   const hoy = new Date().toLocaleDateString("sv-SE");
-  const proximas = [...(que === "Solo tareas" ? [] : eventos), ...(que === "Solo eventos" ? [] : tareas)].filter((x) => x.estado !== "Hecho").map((x) => ({ ...x, dia: proxima(x, hoy) })).filter((x) => x.dia).sort((a, b) => a.dia.localeCompare(b.dia)).slice(0, Number(cuantos));
+  const proximas = [...(que === "Solo tareas" ? [] : eventos), ...(que === "Solo eventos" ? [] : tareas)].filter((x) => x.estado !== "Hecho").map((x) => ({ ...x, dia: proxima(x, hoy) })).filter((x) => x.dia).sort((a, b) => a.dia.localeCompare(b.dia)).slice(0, Number(cuantos) || 6);
   centro.dibujar(proximas.map((x) => {
     const n = Math.round((Date.parse(x.dia) - Date.parse(hoy)) / 864e5);
     return `<div class="c"><b>${n || "Hoy"}${n ? `<small>${n === 1 ? "día" : "días"}</small>` : ""}</b><div><span>${limpio(x.titulo)}</span><em>${decir(x.dia)}</em></div></div>`;

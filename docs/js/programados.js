@@ -223,12 +223,13 @@ export function fijoProgramado(v, { id, nombre, permisos, ajustes, lugar, deAnte
   const cabeza = v.querySelector(":scope > h3");
   const letrero = [...cabeza?.childNodes ?? []].find((x) => x.nodeType === 3), original = letrero?.data ?? nombre;
   const titular = (t) => { if (letrero && letrero.data !== t) letrero.data = t; };
-  const editar = { texto: "Editar bloque…", hacer: () => abrirEditarBloque({ nombre: original, tarjeta: v, seccion: () => deVentana(id), ajustes: Promise.resolve(ajustes), cambiar: (cambio) => guardarVentana(id, cambio), conAncho: false }) };
-  v.dataset.menuBloque = ""; // el dedo apretado (menu.js)
-  v.opcionesDeBloque = () => (antes ? [] : [editar]); // con la de antes puesta no hay bloque que editar
+  const editar = { texto: "Editar bloque…", hacer: () => abrirEditarBloque({ nombre: original, tarjeta: v, seccion: () => deVentana(id), ajustes: Promise.resolve(ajustes), cambiar: (cambio) => guardarVentana(id, cambio), conNombre: !!letrero, conAncho: false }) };
+  const nada = !letrero && !ajustes?.length; // sin título a la vista ni ajustes («Suscripciones este mes») no hay qué editar
+  if (!nada) v.dataset.menuBloque = ""; // el dedo apretado (menu.js)
+  v.opcionesDeBloque = () => (antes || nada ? [] : [editar]); // con la de antes puesta no hay bloque que editar
   v.addEventListener("contextmenu", (e) => {
     // Sobre una cosa del bloque sale el menú de esa cosa, con esto adentro (clic-derecho.js).
-    if (e.defaultPrevented || antes || e.target.matches("iframe[data-nodo]") || e.target.closest("input, textarea, select, .editando")) return;
+    if (e.defaultPrevented || antes || nada || e.target.matches("iframe[data-nodo]") || e.target.closest("input, textarea, select, .editando")) return;
     menuEn(e, [editar]);
   });
   const poner = (...x) => { if (v.sub) v.sub.textContent = ""; v.replaceChildren(...(cabeza ? [cabeza] : []), ...x); };
@@ -295,6 +296,7 @@ export function tarjetaProgramada(id, lugar) {
       const p = mio(), v = version = await versionDe(id, p.version);
       const manifiesto = { ...v.manifiesto, sitios: conInternet() ? v.manifiesto.sitios : [] };
       m.revisar(); // ya se sabe de qué sitios baja
+      vieja = firmaDeAhora(); // parte con lo de ahora: si no, el primer cambio después de abrirse no se le avisaría
       const { cosaDe, ...suyo } = serviciosDe({ manifiesto, ajustes: () => suya.ajustes, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, periodo: periodoElegido });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta) : undefined };
@@ -350,6 +352,7 @@ export function tarjetaProgramada(id, lugar) {
   const opciones = () => [...editarlo(), ...(pedible() ? [{ texto: "Pedir un cambio", hacer: () => cambiar() }] : []), ...(propio || !b() ? [] : [{ texto: "Permisos y código…", hacer: () => abrirBloque(id) },
     mio()?.encendido && { texto: "Apagar este bloque", hacer: () => permitir(id, mio().version, { ...mio(), encendido: false }) }]), "-", editar];
 
+  const firmaDeAhora = () => (propio ? firmaDeHabitos() : version ? JSON.stringify([periodoElegido(), suya.ajustes]) + firmaDe(version.manifiesto.permisos) : "");
   function actualizar(con = {}) {
     if (con.carpeta !== undefined) carpeta = con.carpeta;
     if (con.editando !== undefined) editando = con.editando;
@@ -363,7 +366,7 @@ export function tarjetaProgramada(id, lugar) {
     const visto = JSON.stringify([editando, suya.titulo, b(), p, bloques.hay, [...bloques.apagados ?? ["?"]]]);
     if (visto !== mirando) { mirando = visto; pintar(); }
     // Al bloque se le avisa solo si cambió algo de lo que puede leer.
-    const firma = propio ? firmaDeHabitos() : version ? JSON.stringify([periodoElegido(), suya.ajustes]) + firmaDe(version.manifiesto.permisos) : "";
+    const firma = firmaDeAhora();
     if (firma !== vieja) { if (vieja) m.cambio(); vieja = firma; }
   }
   const alCambiar = () => actualizar();
