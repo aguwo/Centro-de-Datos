@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 381, desde el 8 de diciembre de 2026.
+Pasos 242 a 382, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.141 · 29 de diciembre de 2026 · Editar un bloque con clic derecho
+
+- Clic derecho (o el dedo apretado, o «⋯») en un bloque programado → «Editar bloque…»: nombre, ajustes, ancho, pedir un cambio, volver al original y quitarlo, sin entrar a «Editar página».
+- Un bloque puede traer sus propios ajustes (ej. cómo ordenar o cuántos mostrar). Se ven al tiro y quedan en esa página.
+- También en las ventanas de Finanzas que ya son bloques: nombre y ajustes.
+- Los bloques listos «Gastos del mes», «Lo que viene» y «Suscripciones activas» ya traen ajustes. Las copias que agregaste antes siguen como estaban.
+- Un bloque recién abierto se entera también del primer cambio de tus datos.
 
 ### v0.13.140 · 29 de diciembre de 2026 · Galería de páginas listas
 

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.141",
+    "fecha": "2026-12-29",
+    "titulo": "Editar un bloque con clic derecho",
+    "texto": "Haz clic derecho en un bloque (en el celular, deja el dedo apretado) y elige «Editar bloque…»: le cambias el nombre, el ancho y sus ajustes ahí mismo, y lo ves cambiar mientras eliges. Si te arrepientes, «Volver al original».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.140",
     "fecha": "2026-12-29",
     "titulo": "Galería de páginas listas",
