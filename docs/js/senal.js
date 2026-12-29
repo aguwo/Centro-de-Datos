@@ -12,6 +12,8 @@ let reloj = null, firma = "";
 export const claudeDe = () => S?.claude ?? {};
 const oyentes = new Set();
 
+// Cuándo partió cada servicio del servidor (ms): con eso un «reiniciar» ya hecho deja de pedirse.
+export const arranquesDe = () => S?.arranques ?? {};
 export const alCambiarSenal = (f) => { oyentes.add(f); return () => oyentes.delete(f); };
 export function mirarSenal() { S ??= { recibida: 0, medida: 0, ids: [], sesiones: [] }; }
 export function olvidarSenal() { S = null; firma = ""; clearTimeout(reloj); }
@@ -22,7 +24,7 @@ export function anotarSenal(fila, enVivo, ahora = Date.now()) {
   const medida = Date.parse(fila?.fecha), e = fila?.datos?.encargos;
   if (!S || !e || isNaN(medida) || medida < S.medida) return; // sin el dato (un servidor sin actualizar) no hay prueba
   const recibida = enVivo ? (ahora - medida < ATRASADO ? ahora : 0) : Math.abs(ahora - medida) < VENCE ? Math.min(ahora, medida) : 0;
-  S = { recibida: Math.max(recibida, S.recibida), medida, ids: e.ids ?? [], sesiones: e.sesiones ?? [], claude: fila.datos.claude ?? {} };
+  S = { recibida: Math.max(recibida, S.recibida), medida, ids: e.ids ?? [], sesiones: e.sesiones ?? [], claude: fila.datos.claude ?? {}, arranques: fila.datos.arranques ?? {} };
   avisar(ahora);
 }
 
@@ -38,7 +40,7 @@ function avisar(ahora = Date.now()) {
   if (!s) return;
   if (s.fresca && typeof document !== "undefined") reloj = setTimeout(avisar, S.recibida + VENCE - ahora + 50);
   // Sin la hora de la medición: cambia con cada respuesta aunque no se vea nada distinto, y redibujar cada 5 s se come toques.
-  const va = JSON.stringify([s.fresca, [...s.ids], [...s.sesiones], S.claude], (k, v) => (k === "visto" ? undefined : v));
+  const va = JSON.stringify([s.fresca, [...s.ids], [...s.sesiones], S.claude, S.arranques], (k, v) => (k === "visto" ? undefined : v));
   if (va === firma) return;
   firma = va;
   for (const f of oyentes) f();

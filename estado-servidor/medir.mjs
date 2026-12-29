@@ -281,7 +281,7 @@ function disco(punto) {
 }
 
 async function lento(lista) {
-  const [servicios, contenedores, tailscale, actualizaciones, timers, fallidas, sesiones, interfaces, stats] = await Promise.all([
+  const [servicios, contenedores, tailscale, actualizaciones, timers, fallidas, sesiones, interfaces, stats, arranques] = await Promise.all([
     intentar(async () => leerServicios(lista, (await correr("systemctl", ["is-active", ...lista.flatMap(([, u]) => u.split("|"))])) ?? "")),
     intentar(async () => { const s = await correr("docker", ["ps", "-a", "--format", "{{json .}}"]); return s === null ? null : leerContenedores(s); }),
     intentar(async () => leerTailscale(await correr("tailscale", ["status", "--json"]))),
@@ -294,10 +294,24 @@ async function lento(lista) {
     }),
     intentar(async () => leerInterfaces(await correr("ip", ["-j", "addr"]), leer("/proc/net/wireless") ?? "")),
     intentar(async () => leerDockerStats((await correr("docker", ["stats", "--no-stream", "--format", "{{json .}}"])) ?? "")),
+    intentar(async () => leerArranques(await correr("systemctl", ["show", ...REINICIABLES.map((s) => `${s}.service`), "-p", "Id,ActiveState,ActiveEnterTimestamp", "--timestamp=unix"]))),
   ]);
   if (contenedores && stats) for (const c of contenedores) Object.assign(c, stats[c.nombre] ?? {});
   const discos = ["/", ...(process.env.DISCOS ?? "").split(",").map((d) => d.trim()).filter(Boolean)].map((p) => intentar(() => disco(p)));
-  return { servicios, contenedores, tailscale, actualizaciones, timers, fallidas, sesiones, interfaces, discos: (await Promise.all(discos)).filter(Boolean) };
+  return { arranques, servicios, contenedores, tailscale, actualizaciones, timers, fallidas, sesiones, interfaces, discos: (await Promise.all(discos)).filter(Boolean) };
+}
+
+// Cuándo partió cada servicio que la web puede pedir reiniciar (los de docs/js/cosas.js), en ms: con eso, el botón se quita
+// aunque se haya reiniciado desde otro lado. Solo los que corren.
+export const REINICIABLES = ["martita", "martita-voz", "martita-oido", "estado-servidor", "archivos"];
+export function leerArranques(salida) {
+  const van = {};
+  for (const bloque of String(salida ?? "").split(/\n\s*\n/)) {
+    const de = (k) => new RegExp(`^${k}=(.*)$`, "m").exec(bloque)?.[1] ?? "";
+    const nombre = de("Id").replace(/\.service$/, ""), t = /^@(\d+)/.exec(de("ActiveEnterTimestamp"));
+    if (nombre && t && de("ActiveState") === "active") van[nombre] = Number(t[1]) * 1000;
+  }
+  return van;
 }
 
 // Una medición. antes = la marca de la vuelta anterior (o nada, la primera vez).
@@ -322,7 +336,7 @@ export async function medir(antes = {}) {
     disco_io: velocidad(antes.io, io, ahora - (antes.en ?? ahora)),
     procesos: procs?.lista ?? null, n_procesos: await intentar(() => readdirSync("/proc").filter((x) => /^\d+$/.test(x)).length),
     discos: l.discos, servicios: l.servicios, contenedores: l.contenedores, tailscale: l.tailscale, actualizaciones: l.actualizaciones,
-    timers: l.timers, fallidas: l.fallidas, sesiones: l.sesiones, interfaces: l.interfaces,
+    timers: l.timers, fallidas: l.fallidas, sesiones: l.sesiones, interfaces: l.interfaces, arranques: l.arranques,
   };
   return { datos, marca: { stat, red: red_total, io, en: ahora, lento: l, ticks: procs?.ticks } };
 }

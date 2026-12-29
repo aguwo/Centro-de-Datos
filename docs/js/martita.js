@@ -38,6 +38,7 @@ import { iniciarLados, pestana, cerrarLado, ladoAbierto } from "./lados.js"; // 
 import { iniciarGestor, verEnGestor, verPendientes, cuantosPendientes } from "./gestor.js"; // paso 328
 import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan, volverAMirarPrs } from "./plan.js"; // paso 298
 import { anotarUnido } from "./github.js"; // paso 320
+import { activarAbiertos, pedirAbiertos, comoEsta, darPorUnido, alCambiarAbiertos } from "./abiertos.js";
 import { archivosDe } from "./archivos-usados.js";
 import { archivosHallados } from "./archivos-carpeta.js";
 import { notasUsadas } from "./notas-usadas.js"; // paso 292
@@ -122,7 +123,9 @@ function recibir(filas) {
     if (f.conversacion && f.conversacion !== CONVERSACION) continue;
     C.filas.set(f.id, { ...C.filas.get(f.id), ...f, local: f.local ?? false });
   }
-  if (filas.map((f) => f.datos?.unido).filter((n) => Number.isInteger(n) && anotarUnido(n)).length) volverAMirarPrs(); // paso 320
+  const unidos = filas.map((f) => f.datos?.unido).filter((n) => Number.isInteger(n));
+  unidos.forEach(darPorUnido);
+  if (unidos.filter((n) => anotarUnido(n)).length) { pedirAbiertos({ ya: true }); volverAMirarPrs(); } // paso 320
   recibirEncargos(filas.map((f) => C.filas.get(f.id)).filter(Boolean)); // enteras: un error de envío llega solo con su estado
   alCambiar();
 }
@@ -234,7 +237,14 @@ async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, extra)
 }
 // Paso 308: «Reintentar» en un encargo que no se pudo. Va solo cuál; lo que se manda es lo que ya aprobaste.
 const comenzarPlan = (pide, texto) => enviar(texto, null, null, pide); // paso 319: { plan, paso }
-const unirPr = (n) => enviar(`Unir el PR #${n}`, null, null, null, n); // paso 320: no une; pide su tarjeta, que espera tu «sí»
+// Antes de pedir la tarjeta se mira GitHub de nuevo: pudo unirse o cerrarse desde otro lado.
+const unirPr = async (n) => {
+  await pedirAbiertos({ ya: true });
+  const esta = comoEsta(n);
+  if (esta !== "abierto") { avisar(esta === "no" ? `El PR #${n} ya no está abierto.` : `PR #${n} sin comprobar: GitHub no contesta. Inténtalo en un rato.`); return false; }
+  enviar(`Unir el PR #${n}`, null, null, null, n);
+  return true;
+}; // paso 320: no une; pide su tarjeta, que espera tu «sí»
 // Paso 361: con el cupo por renovarse, el mismo botón lo deja programado; ya programado, lo cancela.
 const reintentarEncargo = (id, { renueva, programado } = {}) => (programado ? desprogramar(id)
   : renueva > Date.now() ? enviar("Reintentar cuando se renueve mi cupo", null, null, null, null, { programar_reintento: id, a_las: renueva }) : enviar("Reintentar", null, id));
@@ -275,6 +285,9 @@ function abrirDesdeAviso() {
 // ---------- El cajón ----------
 // Lo llama carcasa.js (CAJONES en apartados.js): iniciar una vez, dibujar al llegar datos, alAbrir al abrirlo.
 export function iniciarMartita() {
+  activarAbiertos();
+  // Con cada respuesta de GitHub cambian los «Unir»; si un PR salió de la lista, además se mira cómo quedó.
+  alCambiarAbiertos((salieron) => { if (!C.conectado) return; if (abierto()) { pintarEncargos(); dibujarMensajes(); } alCambiar(); if (salieron) volverAMirarPrs(); });
   pintarCabeza();
   iniciarLados();
   iniciarPlan(); // paso 298

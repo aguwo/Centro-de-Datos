@@ -14,6 +14,7 @@ export const ESTADO = {
   espera: { nombre: "Espera tu «sí»", tono: "aviso", dibujo: "toca" },
   perdido: { nombre: "Sin noticias", tono: "alerta", dibujo: "nose" },
   unir: { nombre: "Unir PR", tono: "aviso", dibujo: "toca" },
+  sincomprobar: { nombre: "Sin comprobar", tono: "suave", dibujo: "toca" },
 };
 // Cómo va un plan (estadoDePlan, avance-datos.js) → su estado de arriba. «No pudo» gana sobre «Te toca».
 export function estadoVisibleDePlan(va) {

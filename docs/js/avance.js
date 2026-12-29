@@ -133,7 +133,7 @@ function requisito(o, paso, r) {
         el("small", { textContent: p.estado === "unido" ? "Unido" : p.estado === "abierto" ? "Abierto" : p.estado === "cerrado" ? "Cerrado sin unir" : "Sin comprobar" }),
         o.cambios && p.estado !== "cerrado" ? botonCambios(o, paso, p.n, `av-ver-${paso}-${p.n}`) : "")))));
   }
-  return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: PALABRA[r.estado] })));
+  return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: r.cuando ? `${PALABRA[r.estado]} · ${cuando(r.cuando)}` : PALABRA[r.estado] })));
 }
 
 // Lo que dice un paso: su estado con el nombre de siempre. «Listo para seguir» es el que se puede comenzar de un toque.
@@ -156,6 +156,7 @@ function accion(o, t, id, principal) {
   const clase = principal ? "principal" : "";
   if (t.tipo === "si") return boton("Ver la tarjeta", o.alChat, { id, className: clase });
   // Paso 320: el toque pide la tarjeta de ese PR en el chat; se une recién con tu «sí» ahí.
+  if (t.sinComprobar) return unaVez("Sin comprobar", () => {}, { id, className: clase, disabled: true });
   if (t.tipo === "unir") return unaVez("Unir", () => o.unir(t.pr), { id, className: clase, ariaLabel: `Unir el PR #${t.pr}`, disabled: o.ocupado || !o.unir });
   if (t.marcar && o.marcar) return botonMarcar(o, t.paso, id, clase);
   if (t.tipo === "reintentar") return botonReintentar(o, t, id, clase);
@@ -175,7 +176,7 @@ function motivo(o, p, id, principal) {
   }
   if (!t || t.marcar) return ""; // lo que marcas tú va con su botón, abajo
   if (t.tipo === "unir") {
-    return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: `PR #${t.pr}, listo para unir` }), el("p", { textContent: t.por }),
+    return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.sinComprobar ? t.que : `PR #${t.pr}, listo para unir` }), el("p", { textContent: t.por }),
       botones(accion(o, t, `${id}-unir`, principal), o.cambios ? botonCambios(o, p.numero, t.pr, `${id}-cambios`) : "", afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
   }
   const hacer = t.tipo === "reiniciar" ? botonesReiniciar(o, t, `${id}-toca`, principal) : t.tipo === "hacer" ? [] : [accion(o, t, `${id}-toca`, principal)];
