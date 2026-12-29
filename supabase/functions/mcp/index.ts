@@ -2,10 +2,13 @@
 // URL pública: https://<proyecto>.supabase.co/functions/v1/mcp
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { atenderPost } from "./servidor.ts";
+import { crearPedirArchivos } from "./archivos.ts";
 import { crearRepositorio } from "./repositorio.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+// Paso 354: la entrada del servidor de los archivos (Tailscale Funnel): solo busca y lee, con la sesión de quien pregunta.
+const ARCHIVOS_IA_URL = Deno.env.get("ARCHIVOS_IA_URL") ?? "https://servidor.tail2aa47a.ts.net:8443";
 
 function urlPublica(req: Request): string {
   const u = new URL(req.url);
@@ -57,5 +60,5 @@ Deno.serve(async (req) => {
   if (req.method === "DELETE") return new Response(null, { status: 204 });
   if (req.method !== "POST") return new Response(null, { status: 405, headers: { Allow: "POST, DELETE" } });
 
-  return atenderPost(req, crearRepositorio(db, data.user.id, (c) => cliente({ "x-centro-conversacion": c })));
+  return atenderPost(req, crearRepositorio(db, data.user.id, (c) => cliente({ "x-centro-conversacion": c }), crearPedirArchivos(ARCHIVOS_IA_URL, token)));
 });

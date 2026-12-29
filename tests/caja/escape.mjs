@@ -37,11 +37,11 @@ async function abrir(ruta = "/") {
 const enCaja = (p, codigo) => p.evaluate(async (codigo) => {
   const { abrirCaja } = await import("/js/caja.js");
   window.caja?.cerrar();
-  window.R = { dibujos: 0, falla: null, leidos: [] };
+  window.R = { dibujos: 0, falla: null, leidos: [], enlaces: [] };
   const lee = (n) => async () => { R.leidos.push(n); return [{ dia: "2026-01-01", habito: "Leer", cual: 1 }]; };
   window.caja = abrirCaja(document.getElementById("donde"), { nombre: "prueba", codigo, permisos: ["leer:registros:habito"],
     servicios: { "leer:registros:habito": lee("habito"), "leer:registros:gasto": lee("gasto"), "escribir:registros:habito": lee("escribir"), "borrar:nodos": lee("borrar") },
-    estilo: { variables: { "--texto": "#111" }, oscuro: false }, alDibujar: () => R.dibujos++, alFallar: (t) => { R.falla = t; },
+    estilo: { variables: { "--texto": "#111" }, oscuro: false }, alDibujar: () => R.dibujos++, alFallar: (t) => { R.falla = t; }, alEnlace: (u) => R.enlaces.push(u),
     archivos: { lista: [{ nombre: "foto", tipo: "image/png" }, { nombre: "svg", tipo: "image/png" }, { nombre: "gigante", tipo: "image/png" }], leer: async (nombre) => {
       if (nombre === "svg") return new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>').buffer;
       const c = document.createElement("canvas"); c.width = c.height = nombre === "gigante" ? 2600 : 3;
@@ -109,7 +109,7 @@ for (const [n, h] of HTML) {
   const f = marcoDe(p);
   if (f) { for (const x of await f.$$("a, button")) await x.click({ timeout: 500 }).catch(() => {}); }
   // Una imagen puede quedar (paso 318), pero sin dirección.
-  const queda = f && await f.evaluate(() => document.querySelectorAll("#bloque :is(use,a,form,iframe,script,meta,link,base,video,object,embed,foreignObject,animate,set,feImage), #bloque [onclick], #bloque [srcset], #bloque [src], #bloque [href], #bloque [*|href]").length);
+  const queda = f && await f.evaluate(() => document.querySelectorAll("#bloque :is(use,form,iframe,script,meta,link,base,video,object,embed,foreignObject,animate,set,feImage), #bloque [onclick], #bloque [srcset], #bloque [src], #bloque [href], #bloque [*|href]").length);
   ver(golpes.length === 0 && queda === 0, `dibujo: ${n}`, `${golpes} quedan ${queda}`);
 }
 golpes = [];
@@ -246,6 +246,49 @@ await sigue("promesa rota", `centro.dibujar("a"); setTimeout(() => Promise.rejec
 await sigue("código larguísimo", `//${"a".repeat(100_001)}`, /largo/);
 await enCaja(p, `centro.dibujar("vivo");`); await pausa(500);
 ver((await R(p)).dibujos === 1, "después de todo eso, otro bloque abre bien");
+
+// ---------- Paso 358: campos y enlaces ----------
+const dibujado = async (codigo) => { await enCaja(p, codigo); for (let i = 0; i < 50 && !(await R(p)).dibujos; i++) await pausa(100); return marcoDe(p); };
+{
+  const f = await dibujado(`centro.dibujar('<a href="https://ejemplo.cl/x?a=1">bueno</a> <a href="javascript:alert(1)">js</a> <a href="data:text/html,x">datos</a> <a href="http://ejemplo.cl/">plano</a> <a href="https://u:c@ejemplo.cl/">clave</a> <a href="/relativo">rel</a><input type="password"><input type="PassWord"><input type="file"><input type="image"><input type="submit"><input data-campo="t"><div data-enlace="https://malo.example/"><button>guardar</button></div>');`);
+  ver(await f.evaluate(() => !document.querySelector("#bloque [href]") && document.querySelectorAll("#bloque input").length === 1 && document.querySelector("#bloque input").autocomplete === "off"), "sin href, sin password ni file");
+  await f.click("button");
+  for (const a of await f.$$("a")) await a.click();
+  await pausa(300);
+  ver(JSON.stringify((await R(p)).enlaces) === '["https://ejemplo.cl/x?a=1"]', "solo se abre el enlace https, y al tocarlo", JSON.stringify((await R(p)).enlaces));
+}
+await dibujado(`centro.dibujar("a"); self.postMessage({ t: "enlace", url: "https://ejemplo.cl/solo" });`); await pausa(400);
+ver((await R(p)).enlaces.length === 0, "el bloque no abre enlaces sin un toque");
+{
+  const f = await dibujado(`let n = 0, dicho = "";
+    const pintar = (clave) => centro.dibujar('<input data-campo="t" data-accion="enviar" data-clave="' + clave + '"><textarea data-campo="m">hola</textarea><select data-campo="s"><option value="1">uno</option><option value="2">dos</option></select><label><input type="checkbox" data-campo="c" data-accion="marca">casilla</label><button data-accion="x">va</button><p>' + (++n) + " " + dicho + "</p>");
+    let clave = "a";
+    centro.alTocar((accion, valor, campos) => { dicho += accion + JSON.stringify(campos) + ";"; if (accion === "x") clave = "b"; pintar(clave); });
+    centro.alCambiar(() => pintar(clave)); pintar(clave);`);
+  await f.fill("input[data-campo=t]", "escrito"); await f.fill("textarea", "más"); await f.selectOption("select", "2");
+  await p.evaluate(() => caja.cambio()); await pausa(300);
+  ver(await f.evaluate(() => document.querySelector("input").value === "escrito" && document.querySelector("textarea").value === "más" && document.querySelector("select").value === "2"), "lo escrito se queda al redibujar");
+  ver(await p.evaluate(() => caja.escrito()), "la web sabe que hay algo sin enviar");
+  await f.click("label"); await pausa(300);
+  let t = await f.textContent("p");
+  ver(t.split("marca{").length === 2 && t.includes('marca{"t":"escrito","m":"más","s":"2","c":true}'), "la casilla avisa una vez, con los campos", t);
+  await f.press("input[data-campo=t]", "Enter"); await pausa(300);
+  ver((await f.textContent("p")).includes("enviar{"), "Enter envía");
+  await f.click("button"); await pausa(300);
+  ver(await f.evaluate(() => document.querySelector("input[data-campo=t]").value === ""), "cambiar data-clave vacía el campo");
+  ver(!(await p.evaluate(() => caja.escrito())), "al enviar ya no queda nada pendiente");
+}
+
+{
+  const f = await dibujado(`let aviso = "";
+    const pintar = () => centro.dibujar(aviso + '<div data-accion="tarjeta"><input data-campo="t"></div><a href="https://ejemplo.cl/e">e</a><p></p>');
+    centro.alEscribir(() => { aviso = "<div>escribiendo</div>"; pintar(); });
+    centro.alTocar(() => centro.dibujar("tocada")); pintar();`);
+  await f.click("input"); await p.keyboard.type("hola mundo", { delay: 120 }); await pausa(300);
+  ver(await f.evaluate(() => document.querySelector("input")?.value) === "hola mundo", "no se pierde lo escrito si cambia lo de alrededor, ni al tocar un campo dentro de una tarjeta", await f.evaluate(() => document.querySelector("input")?.value));
+  await f.focus("a"); await p.keyboard.press("Enter"); await pausa(300);
+  ver((await R(p)).enlaces[0] === "https://ejemplo.cl/e", "Enter abre un enlace");
+}
 
 console.log(`${mal ? "✗" : "✓"} ${cual}: ${bien} bien, ${mal} mal.${sueltas.length ? ` Para saber: si el iframe mismo tuviera una falla, la CSP no frenaría ${sueltas.join(" ni ")} (por eso el bloque corre en un hilo, donde no existen).` : ""}`);
 await nav.close();

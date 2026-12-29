@@ -2,14 +2,18 @@
 // Lo corre enviar.mjs, con tu sesión. Guarda solo lo que se dijo y, resumido, lo que se hizo: nunca pensamientos,
 // comandos ni resultados de herramientas. Todo pasa por tapar() ANTES de salir del servidor.
 //   En seco (solo cuenta, no sube ni muestra texto): node estado-servidor/conversaciones.mjs
+import { watch } from "node:fs";
 import { open, readdir, readFile, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { quitarClaves, TAPADO } from "../docs/js/claves.js";
+import { despertador } from "./tiempo-real.mjs";
 
 export const CARPETA = process.env.CONVERSACIONES ?? join(homedir(), ".claude/projects/-srv-servidor");
 const SESIONES = process.env.SESIONES ?? "/var/lib/martita-claude/sesiones.json";
 const TROZO = 2 * 1024 * 1024, TOPE_TEXTO = 24000, TOPE_HIZO = 60, CADA = 15_000;
+const JUNTAR = 1000; // lo que se escribe dentro de un segundo sube junto
+export const TOPE_HORA = 2400; // pasadas con subidas por aviso del disco en una hora; pasado eso, solo cada 15 s
 
 // ---------- Tapar ----------
 // Sobre la regla de la web (claves.js, hecha para no molestar) van dos más brutas y los valores reales del servidor.
@@ -169,10 +173,11 @@ async function nombres() {
   } catch { return new Map(); }
 }
 
-// Una vuelta. `subir(conversacion, mensajes, leido)` guarda; si falla, `vistas` no avanza y se reintenta.
-export async function unaVuelta({ vistas, subir, secretos, carpeta = CARPETA, pausa = 200 }) {
+// Una vuelta (de todos los archivos, o `solo` de esos). `subir(conversacion, mensajes, leido, nueva)` guarda; si falla,
+// `vistas` no avanza y se reintenta.
+export async function unaVuelta({ vistas, subir, secretos, carpeta = CARPETA, pausa = 200, solo = null }) {
   const quien = await nombres(), fallas = [];
-  for (const archivo of await readdir(carpeta)) {
+  for (const archivo of solo ?? await readdir(carpeta)) {
     const id = archivo.match(/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/)?.[1];
     if (!id) continue;
     try {
@@ -185,7 +190,7 @@ export async function unaVuelta({ vistas, subir, secretos, carpeta = CARPETA, pa
         if (mensajes.length || (v.guardada && leido !== v.leido)) {
           const horas = mensajes.map((m) => m.hora).filter(Boolean).sort();
           await subir({ id, ...(s && { sesion: s.sesion }), ...(titulo && { titulo: listo(titulo, secretos, 200) }), ...(meta.modelo && { modelo: meta.modelo.slice(0, 40) }),
-            ...(!v.guardada && horas[0] && { desde: horas[0] }), ...(horas.length && { hasta: horas.at(-1) }) }, mensajes.map((m) => paraSubir(m, secretos)), leido);
+            ...(!v.guardada && horas[0] && { desde: horas[0] }), ...(horas.length && { hasta: horas.at(-1) }) }, mensajes.map((m) => paraSubir(m, secretos)), leido, !v.guardada);
           v.guardada = true;
         }
         v.titulo = titulo;
@@ -202,21 +207,43 @@ export async function unaVuelta({ vistas, subir, secretos, carpeta = CARPETA, pa
   return fallas;
 }
 
+// Los mensajes primero y «leido» al final, con lo demás de la conversación: recién ahí la base avisa (SQL 0059).
+export async function guardarEn(pedir, conversacion, mensajes, leido, nueva) {
+  const juntar = "resolution=merge-duplicates";
+  if (nueva) await pedir("conversaciones?on_conflict=id", { method: "POST", prefer: juntar, body: conversacion });
+  for (let i = 0; i < mensajes.length; i += 100) {
+    await pedir("conversacion_mensajes?on_conflict=conversacion,id", { method: "POST", prefer: juntar,
+      body: mensajes.slice(i, i + 100).map((m) => ({ ...m, conversacion: conversacion.id })) });
+  }
+  const { id, ...cambio } = conversacion;
+  await pedir(`conversaciones?id=eq.${id}`, { method: "PATCH", body: { ...(!nueva && cambio), leido } }); // solo cuando ya entró todo
+}
+
+// El freno: si el disco avisa demasiado (algo que se disparó), se deja de correr detrás y queda la vuelta de cada 15 s.
+export function freno(tope = TOPE_HORA, ventana = 3600_000) {
+  const van = [];
+  return { anotar: (ahora = Date.now()) => van.push(ahora), puesto(ahora = Date.now()) { while (van.length && van[0] <= ahora - ventana) van.shift(); return van.length >= tope; } };
+}
+
 // Con la sesión de enviar.mjs. Si la tabla no existe (falta el SQL 0053), espera sin llenar el registro.
-export async function subirConversaciones(pedir) {
-  const subir = async (conversacion, mensajes, leido) => {
-    const juntar = "resolution=merge-duplicates";
-    await pedir("conversaciones?on_conflict=id", { method: "POST", prefer: juntar, body: conversacion });
-    for (let i = 0; i < mensajes.length; i += 100) {
-      await pedir("conversacion_mensajes?on_conflict=conversacion,id", { method: "POST", prefer: juntar,
-        body: mensajes.slice(i, i + 100).map((m) => ({ ...m, conversacion: conversacion.id })) });
-    }
-    await pedir(`conversaciones?id=eq.${conversacion.id}`, { method: "PATCH", body: { leido } }); // solo cuando ya entró todo
-  };
-  let vistas = null, secretos = [], cuando = 0, ultima = "";
-  for (;;) {
-    let espera = CADA;
+// Apenas se escribe en un archivo se sube (juntando lo de un segundo); la vuelta completa sigue cada 15 s, de respaldo.
+export async function subirConversaciones(pedir, { carpeta = CARPETA, cada = CADA, juntar = JUNTAR, secretos: leer = leerSecretos, parar = null } = {}) {
+  const sucias = new Set(), cambio = despertador(), frenado = freno();
+  let vigia = null;
+  const vigilar = () => {
     try {
+      vigia = watch(carpeta, (_, archivo) => { if (archivo?.endsWith(".jsonl")) { sucias.add(archivo); cambio.tocar(); } });
+      vigia.on("error", () => { vigia?.close(); vigia = null; });
+    } catch { vigia = null; } // la carpeta aún no está: queda la vuelta de cada 15 s
+  };
+  let vistas = null, secretos = [], cuando = 0, ultima = "", completa = 0, quieto = 0, porAviso = false;
+  let subio = false, frenando = false;
+  const subir = async (...x) => { await guardarEn(pedir, ...x); subio = true; };
+  parar?.addEventListener("abort", () => cambio.tocar(), { once: true }); // solo las pruebas lo detienen
+  while (!parar?.aborted) {
+    let espera = cada;
+    try {
+      if (!vigia) vigilar();
       if (!vistas) {
         const filas = [];
         for (let van = 0; ; van += 1000) {
@@ -226,19 +253,33 @@ export async function subirConversaciones(pedir) {
         }
         vistas = new Map(filas.map((f) => [f.id, { leido: Number(f.leido), tamano: -1, titulo: f.titulo, guardada: true }]));
       }
-      if (Date.now() - cuando > 10 * 60_000) { secretos = await leerSecretos(); cuando = Date.now(); }
-      const fallas = await unaVuelta({ vistas, subir, secretos });
+      if (Date.now() - cuando > 10 * 60_000) { secretos = await leer(); cuando = Date.now(); }
+      const entera = Date.now() - completa >= cada;
+      porAviso = !entera;
+      const solo = entera ? null : [...sucias];
+      sucias.clear();
+      if (entera) completa = Date.now();
+      subio = false;
+      const fallas = await unaVuelta({ vistas, subir, secretos, carpeta, solo });
+      if (porAviso && subio) frenado.anotar();
+      if (frenado.puesto() !== frenando) { frenando = !frenando; console.error(`Conversaciones: ${frenando ? "demasiadas subidas seguidas; por un rato, cada 15 s" : "vuelve a subir apenas se escribe"}.`); }
       const texto = fallas.join("; ");
       if (texto && texto !== ultima) console.error(`Conversaciones que no subieron: ${texto}`);
       ultima = texto;
+      if (texto) quieto = Date.now() + cada; // lo que falla no se reintenta a cada letra
     } catch (e) {
       const texto = e.status === 404 ? "falta la tabla conversaciones (pega supabase/migrations/0053_conversaciones.sql)" : e.message;
       if (texto !== ultima) console.error(`Conversaciones: ${texto}`);
       ultima = texto;
       espera = e.status === 404 ? 5 * 60_000 : 60_000;
+      await new Promise((ok) => setTimeout(ok, espera));
+      continue;
     }
-    await new Promise((ok) => setTimeout(ok, espera));
+    const queda = Math.max(0, completa + cada - Date.now());
+    if (Date.now() < quieto || frenado.puesto() || !vigia) await new Promise((ok) => setTimeout(ok, queda));
+    else if (await cambio.esperar(queda)) await new Promise((ok) => setTimeout(ok, juntar));
   }
+  vigia?.close();
 }
 
 // A mano: recorre todo sin subir nada y dice solo cuánto hay.

@@ -3,8 +3,10 @@
 // ideas y sus motivos no van aquí: están en «Documento».
 // Lo que abre algo se toca entero (el título es el enlace y su ::after cubre la tarjeta); lo que hace algo tiene su botón,
 // y hay un solo botón principal. Todo el texto de afuera va con textContent.
+import { comandosDe, reiniciosDe } from "./cosas.js";
+import { filaDeComando } from "./pendientes.js"; // paso 352
 import { el } from "./base.js";
-import { porLanzar } from "./avance-datos.js";
+import { porLanzar, porPartirSolo } from "./avance-datos.js";
 import { ESTADO } from "./estados.js";
 import { partirPaso } from "./plan-datos.js";
 import { iconoClaude } from "./dibujos.js";
@@ -87,16 +89,16 @@ function tarjeta(o, e, n) {
   }
   // En la cadena de reintentos el botón va solo en el último: aquí están todos juntos.
   if (["fallo", "perdido"].includes(e.estado) && ["si", "pidiendo"].includes(e.reintento) && (e.reintentarId ?? e.id) === e.id) {
-    x.append(botonReintentar(o, { id: e.id, pidiendo: e.reintento === "pidiendo", renueva: e.renueva > Date.now() ? e.renueva : null }, `av-re-${n}-${e.id}`, "avance-encima"));
+    x.append(botonReintentar(o, { id: e.id, pidiendo: e.reintento === "pidiendo", renueva: e.renueva > Date.now() ? e.renueva : null, programado: e.programado }, `av-re-${n}-${e.id}`, "avance-encima"));
   }
   return x;
 }
 
 function botonReintentar(o, t, id, clase) {
-  const boton = el("button", { type: "button", id, className: `avance-boton ${clase}`, disabled: t.pidiendo || !!t.renueva || !o.reintentar,
-    textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva) });
-  boton.onclick = () => { boton.disabled = true; o.reintentar(t.id); };
-  if (!t.pidiendo && o.reintentar) alRenovarse(boton, t.renueva);
+  const boton = el("button", { type: "button", id, className: `avance-boton ${clase}`, disabled: t.pidiendo || !o.reintentar,
+    textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva, undefined, t.programado) });
+  boton.onclick = () => { boton.disabled = true; o.reintentar(t.id, t); };
+  if (!t.pidiendo && o.reintentar) alRenovarse(boton, t.renueva, t.programado);
   return boton;
 }
 
@@ -129,6 +131,7 @@ function requisito(o, p, r, enCaja) {
   // Con PR, su estado ya lo dice todo: la palabra de la línea queda solo para el lector de pantalla.
   return el("li", { className: `b-${tono}` }, dibujo(tono), el("span", { textContent: r.estado === "falta" ? POR_HACER[r.id] ?? mayuscula(r.nombre) : mayuscula(r.nombre) }),
     el("span", { className: "avance-va-asi" }, prs.length && typeof dice === "string" ? oculto(dice) : dice,
+      r.cuando ? cuando(r.cuando) : "", // un reinicio hecho se ve con su hora
       ...prs.map((x) => el("span", { className: "avance-pr" }, afuera(enlacePr(x.n), { id: `av-pr-${p.numero}-${x.n}`, textContent: `PR #${x.n}` }),
         r.estado === "hecho" ? "" : el("small", { textContent: DE_PR[x.estado] ?? "Sin comprobar" }),
         o.cambios && x.estado !== "cerrado" && !(enCaja && x.n === p.toca?.pr) ? botonCambios(o, p.numero, x.n, `av-ver-${p.numero}-${x.n}`) : ""))));
@@ -146,11 +149,15 @@ const boton = (textContent, onclick, extra = {}) => el("button", { type: "button
 const unaVez = (texto, hacer, extra) => { const b = boton(texto, () => { b.disabled = true; hacer(); }, extra); return b; };
 const botones = (...x) => (x.some(Boolean) ? el("div", { className: "avance-botones" }, ...x.filter(Boolean)) : "");
 
+// Paso 362: un reinicio se le pide a Martita, que pide tu «sí» si hace falta. El servicio sale de la tabla cerrada.
+const botonesReiniciar = (o, t, id, principal) => (o.enviar ? reiniciosDe(t.quedan).map((s, i) =>
+  unaVez(`Reiniciar ${s}`, () => o.enviar(`Corre en el servidor: systemctl restart ${s}.service`), { id: `${id}-${s}`, className: principal && !i ? "principal" : "", disabled: o.ocupado })) : []);
 // El botón de algo que te toca (el mismo en la lista de arriba, en el paso y en el detalle). id: para no repetirlos.
 function accion(o, t, id, principal) {
   const clase = principal ? "principal" : "";
   if (t.tipo === "si") return boton("Ver la tarjeta", o.alChat, { id, className: clase });
   // Paso 320: el toque pide la tarjeta de ese PR en el chat; se une recién con tu «sí» ahí.
+  if (t.sinComprobar) return unaVez("Sin comprobar", () => {}, { id, className: clase, disabled: true });
   if (t.tipo === "unir") return unaVez("Unir", () => o.unir(t.pr), { id, className: clase, ariaLabel: `Unir el PR #${t.pr}`, disabled: o.ocupado || !o.unir });
   if (t.marcar && o.marcar) return botonMarcar(o, t.paso, id, clase);
   if (t.tipo === "reintentar") return botonReintentar(o, t, id, clase);
@@ -171,10 +178,11 @@ function motivo(o, p, id, principal) {
   }
   if (!t || t.marcar) return ""; // lo que marcas tú va con su botón, abajo
   if (t.tipo === "unir") {
-    return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: `PR #${t.pr}, listo para unir` }), el("p", { textContent: t.por }),
+    return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.sinComprobar ? t.que : `PR #${t.pr}, listo para unir` }), el("p", { textContent: t.por }),
       botones(accion(o, t, `${id}-unir`, principal), o.cambios ? botonCambios(o, p.numero, t.pr, `${id}-cambios`) : "", afuera(enlacePr(t.pr), { textContent: "Ver en GitHub" })));
   }
-  return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), botones(accion(o, t, `${id}-toca`, principal)));
+  const hacer = t.tipo === "reiniciar" ? botonesReiniciar(o, t, `${id}-toca`, principal) : t.tipo === "hacer" ? [] : [accion(o, t, `${id}-toca`, principal)];
+  return el("div", { className: "avance-motivo b-toca" }, el("b", { textContent: t.que }), el("p", { textContent: t.por }), ...comandosDe(t.quedan).map(filaDeComando), botones(...hacer));
 }
 const seccionDe = (titulo, ...x) => el("section", {}, el("h5", { textContent: titulo }), ...x);
 // razon: por qué no pudo, si no está dicho ya en «Qué pasó».
@@ -218,6 +226,9 @@ function dentro(o, p, detalle, destacado, id = `av-d-${p.numero}`) {
   if (!destacado) {
     if (p.marcar && o.marcar) hacer.push(botonMarcar(o, p.numero, `${id}-hecho`, ""));
     if (o.lanzar && o.puedeLanzar?.(p.numero)) hacer.push(unaVez("Lanzar una sesión", () => o.lanzar(p.numero), { id: `${id}-lanzar`, disabled: o.ocupado }));
+    const solo = o.programado?.(p.numero);
+    if (solo) hacer.push(unaVez(`Cancelar: parte solo al terminar el paso ${solo.tras}`, () => o.desprogramar(solo.id), { id: `${id}-solo`, disabled: o.ocupado }));
+    else { const tras = o.partirSolo && o.puedePartirSolo?.(p.numero); if (tras) hacer.push(unaVez(`Partir solo al terminar el paso ${tras}`, () => o.partirSolo(p.numero), { id: `${id}-solo`, disabled: o.ocupado })); }
     if (!o.aMano && o.cambiar && p.estado === "listo") hacer.push(boton("Pedir un cambio", () => o.cambiar(p.numero, "terminado"), { id: `${id}-pedir` }));
   }
   if (o.aMano && p.estado !== "listo" && o.ayuda) hacer.push(boton("Pedir ayuda a una sesión", () => o.ayuda(p.numero), { id: `${id}-ayuda`, disabled: o.ocupado }));
@@ -239,6 +250,7 @@ function enMarcha(e) {
   return [dato ? el("small", { textContent: dato }) : "", mov];
 }
 // Los botones del paso destacado, a la vista aunque esté cerrado. principal: si es el único botón lleno de la lista.
+const queFalta = (p) => (p.pendientes?.length ? el("p", { className: "avance-pendiente" }, el("b", { textContent: "Falta: " }), p.pendientes.join("; ")) : "");
 function acciones(o, p, k, principal) {
   const id = `av-a-${p.numero}`, clase = principal ? "principal" : "";
   if (k === "curso") {
@@ -250,14 +262,17 @@ function acciones(o, p, k, principal) {
   }
   if (k === "sigue") {
     const c = o.comenzarDe;
-    return el("div", { className: "avance-acciones" }, botones(
+    // Con algo tuyo además del trabajo, las dos cosas: lo que te toca y «Seguir».
+    return el("div", { className: "avance-acciones" }, p.toca ? motivo(o, p, id, false) : "", queFalta(p), botones(
       unaVez(c.seguir ? "Seguir" : "Comenzar", () => o.comenzar(c.numero), { id: "av-comenzar", className: "principal", disabled: o.ocupado || !o.comenzar }),
       o.cambiar ? boton("Pedir un cambio", () => o.cambiar(p.numero, "empezar"), { id: `${id}-cambiar` }) : ""),
       el("small", { className: "avance-nota", textContent: "No parte hasta que digas «sí» en el chat." }));
   }
   const caja = motivo(o, p, id, principal);
   const marcar = p.marcar && o.marcar ? botonMarcar(o, p.numero, `${id}-hecho`, caja && !p.toca?.marcar ? "" : clase) : "";
-  return caja || marcar ? el("div", { className: "avance-acciones" }, caja, botones(marcar)) : "";
+  // Con trabajo pendiente y sin «Comenzar» a la vista (hay algo tuyo antes, u otro paso en marcha), igual se dice qué falta.
+  const falta = queFalta(p);
+  return caja || marcar || falta ? el("div", { className: "avance-acciones" }, caja, falta, botones(marcar)) : "";
 }
 
 function paso(o, p) {
@@ -281,7 +296,7 @@ function paso(o, p) {
   } else {
     const d = pliegue(o, `avance/paso ${p.texto}`, "", resumen, false, dentro(o, p, detalle, destacado));
     d.name = `avance ${o.nombre}`; // uno abierto a la vez
-    li.append(d, destacado ? acciones(o, p, k, p.numero === o.principal) : "");
+    li.append(d, destacado || p.pendientes?.length ? acciones(o, p, k, p.numero === o.principal) : "");
   }
   return o.nuevo(li, p.texto);
 }
@@ -313,7 +328,7 @@ export function dibujarAvance(a, o) {
   // El único botón lleno: comenzar o, si algo te toca, lo primero que se puede hacer.
   const primero = (a.teToca ?? []).find((t) => (t.tipo === "reintentar" ? !t.renueva && !t.pidiendo : t.tipo === "unir" ? !o.ocupado && !!o.unir : true));
   const principal = a.comenzar?.numero ?? primero?.paso ?? a.pasos.find((p) => p.estado === "curso")?.numero;
-  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado, puedeLanzar: (n) => porLanzar(a, n), comenzarDe: a.comenzar ?? null, principal };
+  o = { ...o, aMano: a.aMano, aprobado: !!a.aprobado, puedeLanzar: (n) => porLanzar(a, n), puedePartirSolo: (n) => porPartirSolo(a, n), comenzarDe: a.comenzar ?? null, principal };
   const avisar = (texto) => (texto ? el("p", { className: "avance-aviso", role: "status", textContent: texto }) : "");
   if (!a.aprobado) return el("div", { className: "plan-avance" }, avisar(a.falla && "No pude leer los encargos de este plan: puede que algún paso ya haya partido."), ...pasos(o, a));
   const aviso = [a.falla && "No pude leer los encargos de este plan.", a.sinGitHub && "No pude consultar GitHub: algunos datos quedan sin comprobar o pueden estar atrasados."].filter(Boolean).join(" ");

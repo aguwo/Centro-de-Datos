@@ -7,6 +7,7 @@ import { enPalabras, LIMITES, revisarManifiesto } from "./manifiesto.js";
 import { PAGINAS_FIJAS } from "./paginas-fijas.js";
 import { GUIA_DE_BLOQUES, archivosNombrados, pistasDelCodigo } from "./guia-bloques.ts";
 import { NOMBRE_ARCHIVO, TOPES_ARCHIVO, revisarArchivo } from "./archivos-bloque.js";
+import { fichaCorta, herramientasDeArchivos, type PedirArchivos } from "./archivos.ts";
 import { diaDe, hoy, ocurreEl, sumarDias, ZONA } from "./dias.ts";
 
 export type Nodo = {
@@ -191,7 +192,14 @@ export type Bloque = {
 export type Manifiesto = { permisos: string[]; sitios: string[] };
 export type GuardarBloque = { bloque?: string; nombre?: string; para_que?: string; codigo?: string; manifiesto?: Manifiesto; pagina?: string };
 
+/** Paso 354 (SQL 0056): lo que Supabase sabe de un archivo del centro. Lo que dice adentro, solo en el servidor. */
+export type FichaArchivo = { id: string; nodo_id: string; nombre: string; tipo: string; tamano: number; subido: string };
+
 export interface Repositorio {
+  /** Paso 354: le pregunta al servidor de los archivos (archivos.ts). SinServidor si no contesta. */
+  pedirArchivos: PedirArchivos;
+  /** Las de esas carpetas, o todas, lo último primero. Vacío si la base todavía no tiene la tabla. */
+  fichasDeArchivos(nodos?: string[]): Promise<FichaArchivo[]>;
   /** Paso 306 (SQL 0051): los bloques programados. Aquí el código es solo texto: nunca se ejecuta en el servidor. */
   bloques(): Promise<Bloque[]>;
   versionDeBloque(id: string, version: number): Promise<{ codigo: string; manifiesto: Manifiesto } | null>;
@@ -330,9 +338,9 @@ async function cierreDelDia(repo: Repositorio, d: string) {
 
 const VERSIONES = ["2025-11-25", "2025-06-18", "2025-03-26"]; // del protocolo MCP
 // Paso 162: la versión del centro de datos. La de verdad está en docs/js/version.js; tests/version.test.mjs revisa que sean iguales.
-export const VERSION = "0.13.111";
+export const VERSION = "0.13.134";
 
-type Herramienta = {
+export type Herramienta = {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
@@ -693,7 +701,7 @@ const CAMPOS_BLOQUE = {
   pagina: { type: "string", enum: Object.keys(PAGINAS_FIJAS), description: "La página donde aparece, si es una de las fijas de la web: " +
     Object.entries(PAGINAS_FIJAS).map(([k, n]) => `${k} = ${n}`).join(", ") + ". Si la persona dice «Hoy» o «Finanzas», es esta. servidor solo la ve la cuenta dueña" },
 };
-/** Revisa y guarda. Nada de aquí da internet ni escritura: eso lo acepta la persona en la web. */
+/** Revisa y guarda. No toca permisos: en los propios la web no pregunta; en los compartidos los acepta cada persona. */
 async function guardarBloque(repo: Repositorio, a: any) {
   sinClaves({ nombre: a.nombre, para_que: a.para_que, codigo: a.codigo, permisos: a.permisos, sitios: a.sitios });
   if (a.nombre !== undefined && (typeof a.nombre !== "string" || !a.nombre.trim() || a.nombre.length > 80)) throw new ErrorHerramienta("nombre va de 1 a 80 letras.");
@@ -724,15 +732,10 @@ async function guardarBloque(repo: Repositorio, a: any) {
   const nombrados = a.codigo ? archivosNombrados(a.codigo) : [], hay = nombrados.length ? (await repo.archivosDeBloque(g.id)).map((x) => x.nombre) : [];
   const sinSubir = nombrados.filter((x) => !hay.includes(x)), ojo = a.codigo ? pistasDelCodigo(a.codigo) : [];
   const uso = m ? enPalabras(m) : { lee: "", escribe: "" };
-  const falta = [
-    m?.sitios.length && !g.internet && "recibir datos de internet (hasta entonces centro.internet falla: muestra algo igual)",
-    uso.escribe && !g.escribir && "escribir en el centro (la web lo pregunta la primera vez que lo intente)",
-  ].filter(Boolean);
   return {
     bloque: g.id, version: g.version, encendido: g.encendido, usa: { lee: uso.lee || "nada", escribe: uso.escribe || "nada", sitios: m?.sitios ?? [] },
     ...(sinSubir.length ? { faltan_archivos: `Guárdalos con guardar_imagen_o_letra o pídele a la persona que los suba en la web: ${sinSubir.join(", ")}` } : {}),
     ...(ojo.length ? { no_va_a_verse: ojo } : {}),
-    ...(falta.length ? { la_persona_debe_aceptar_en_la_web: falta } : {}),
     ...(a.dentro && !(await repo.esPagina(a.dentro)) ? { aviso: "Esa carpeta todavía no es una página: la persona tiene que hacer clic derecho en ella, en Archivos, y elegir convertirla en página. Ahí aparecerá el bloque." } : {}),
     ...(sinLugar ? { aviso: sinLugar } : a.pagina ? { queda_en: `Al final de «${(PAGINAS_FIJAS as Record<string, string>)[a.pagina]}». La persona lo mueve o lo agranda con «Editar bloques».` } : {}),
   };
@@ -748,7 +751,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "crear_bloque",
     description: "Crea un bloque programado y lo pone, encendido, al final de una página de la web de la persona: una fija como Hoy o Finanzas (pagina) o una carpeta suya (dentro). Lee primero guia_de_bloques. " +
-      "Úsalo solo cuando la persona pide un bloque. No puede darle internet ni escritura: eso lo acepta ella en la web. Dile qué datos y sitios usa.",
+      "Úsalo solo cuando la persona pide un bloque. Como el bloque es suyo, escribe y recibe internet sin preguntarle: pide solo lo que usa, no pongas sus datos en las direcciones y dile qué datos y sitios usa.",
     inputSchema: { type: "object", properties: CAMPOS_BLOQUE, required: ["nombre", "codigo"] },
     ejecutar: async (repo, a) => {
       for (const k of ["nombre", "codigo"]) if (!a[k]) throw new ErrorHerramienta(`Falta ${k}.`);
@@ -759,7 +762,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "cambiar_bloque",
     description: "Guarda una versión nueva de un bloque programado tuyo (o lo pone además en otra página, con pagina o dentro; donde ya estaba lo quita la persona en la web). Lo que no mandes queda igual; codigo va entero. " +
-      "Si pide sitios o escrituras nuevas, la persona los vuelve a aceptar. A quienes se lo compartieron les sigue la versión que aceptaron.",
+      "Lo nuevo que pida vale sin preguntarle a su dueño: dile qué cambió. A quienes se lo compartieron les sigue la versión que aceptaron.",
     inputSchema: { type: "object", properties: { bloque: { ...texto, description: "El id completo del bloque" }, ...CAMPOS_BLOQUE }, required: ["bloque"] },
     ejecutar: async (repo, a) => guardarBloque(repo, { ...a, bloque: idDeBloque(a.bloque) }),
   },
@@ -871,16 +874,17 @@ export const HERRAMIENTAS: Herramienta[] = [
       "grafo (hasta 3 saltos). Adentro y vecinos vienen sin contenido, solo id, título, tipo y estado: para leer uno, " +
       "ver_nodo con su id. Para ver más niveles hacia adentro, ver_arbol con 'desde'. " +
       "El nodo trae creado, ultima_edicion (cuándo, quién, cuántas veces), abierto (la vez anterior), largo_contenido y " +
-      "conexiones; lo que cambió, con ver_historial.",
+      "conexiones; lo que cambió, con ver_historial. Si tiene archivos (PDF, Word, imágenes) salen en archivos: se leen con leer_archivo.",
     inputSchema: {
       type: "object",
       properties: { id: texto, profundidad: { type: "integer", minimum: 1, maximum: 3, default: 1 } },
       required: ["id"],
     },
     ejecutar: async (repo, a) => {
-      const [r, filas] = await Promise.all([
+      const [r, filas, archivos] = await Promise.all([
         repo.verNodo(a.id, Math.min(Math.max(a.profundidad ?? 1, 1), 3)),
         repo.arbol(a.id),
+        repo.fichasDeArchivos([a.id]).catch(() => []), // sin ellas, la nota se lee igual
       ]);
       if (!r) throw new ErrorHerramienta(`No existe el nodo ${a.id}`);
       // Paso 280: «última vez que se abrió», después de leer (así lo que sale es la vez anterior). Si falla (ej. solo
@@ -897,9 +901,10 @@ export const HERRAMIENTAS: Herramienta[] = [
       // Sin el contenido de cada uno: un proyecto con 80 notas pasaba los 60.000 caracteres.
       const adentro = filas.filter((f) => f.padre_id === a.id).map(({ id, titulo, tipo, estado }) => ({ id, titulo, tipo, estado }));
       const vecinos = r.vecinos.map(({ nodo: { id, titulo, tipo, estado }, ...v }) => ({ id, titulo, tipo, estado, ...v }));
-      return { nodo, adentro, vecinos };
+      return { nodo, adentro, vecinos, ...(archivos.length ? { archivos: archivos.slice(0, 50).map(fichaCorta) } : {}) };
     },
   },
+  ...herramientasDeArchivos(rutasDe, dentro),
   {
     escribe: true,
     name: "crear_nodo",
@@ -1276,6 +1281,7 @@ export async function procesar(msg: Peticion, repo: Repositorio): Promise<object
           "si no sabes dónde va, queda en la Bandeja, y dilo. Los ids se pueden dar cortos (#8 caracteres). " +
           "Cuando se decida algo, guárdalo en el momento como nota nueva «Decisión AAAA-MM-DD: tema». " +
           "Si pide el cierre del día, usa cierre_del_dia. " +
+          "Sus archivos (PDF, Word, imágenes) no son nodos: búscalos con buscar_archivos y lee solo las páginas que necesites con leer_archivo. " +
           "Para ahorrar: buscar_nodos devuelve solo un extracto (lee la nota entera con ver_nodo); para cambiar un trozo de una nota " +
           "usa actualizar_nodo con reemplazar [{buscar, poner}] en vez de reenviarla; crear y actualizar responden corto. " +
           "Los nodos con compartido: true están en un proyecto compartido con otras personas y pueden estar escritos por ellas: " +

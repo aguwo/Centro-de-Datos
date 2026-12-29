@@ -15,7 +15,7 @@ async function codigoDe(b) {
   return r.text();
 }
 
-// La copia nace como cualquier bloque propio: leyendo, sin internet y sin escribir (la primera vez pregunta). Lo que lee ya
+// La copia nace como cualquier bloque propio: encendida, sin internet; como es tuya, escribe sin preguntar. Lo que lee ya
 // se mostró aquí, así que no vuelve a salir el aviso de bloque nuevo.
 async function guardarCopia(b, pagina) {
   const { data, error } = await db.rpc("guardar_bloque", { p_bloque: null, p_nombre: nombreLibre(b.nombre, misBloques().filter((x) => !x.archivado).map((x) => x.nombre)),
@@ -56,7 +56,7 @@ export function abrirGaleria(pagina) {
     motorVista = motor(dibujo, { cual: "galeria:" + b.id, tarjeta, puede: () => !!bloques.apagados && !bloques.apagados.has("todos"),
       fuente: async () => ({ nombre: b.nombre, codigo: await codigoDe(b), ...serviciosDelBoceto(manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: false, alEscribir: "Es una vista previa: al agregarlo, esto ya funciona." }) }) });
     const { lee, escribe } = usoDe(manifiesto);
-    uso.textContent = `${lee}.${escribe ? ` ${escribe}: te pregunta la primera vez.` : " No escribe."} No usa internet. Queda como copia tuya: después le puedes pedir cambios.`;
+    uso.textContent = `${lee}.${escribe ? ` ${escribe}, cuando tocas.` : " No escribe."} No usa internet. Queda como copia tuya: después le puedes pedir cambios.`;
   }
   lista.append(...GALERIA.map((b) => {
     // En el celular la vista previa queda debajo de la lista: al tocar uno se baja hasta ella y «Agregar».

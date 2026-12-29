@@ -767,7 +767,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 @media (hover: hover) { .chat-hola .pildora:hover { background: color-mix(in srgb, var(--acento) 16%, transparent); } }
 
 .chat-bajar { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); z-index: 1; padding: 5px 12px; border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 600;
-  background: var(--vidrio-fuerte); box-shadow: var(--borde-luz), var(--sombra); }
+  background: linear-gradient(var(--vidrio-fuerte), var(--vidrio-fuerte)), var(--fondo); box-shadow: var(--borde-luz), var(--sombra); } /* paso 355: sólido, tapa lo de atrás */
 .chat-escribir { flex: none; display: flex; align-items: flex-end; gap: 8px; margin: 0 12px 12px; padding: 6px 6px 6px 14px; border-radius: var(--radio-l);
   border: 1px solid var(--linea); background: color-mix(in srgb, var(--texto) 5%, transparent); transition: border-color var(--rapido), box-shadow var(--rapido); }
 .chat-escribir:focus-within { border-color: color-mix(in srgb, var(--acento) 55%, transparent); box-shadow: var(--anillo); }
@@ -3826,6 +3826,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .archivos-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); color: var(--arch-suave); font-size: var(--letra-s); }
 .archivos-aviso:empty, .archivos-subidas:empty, .bloque-archivos > .archivos-lista:empty { display: none; }
 .archivos-aviso p { margin: 0; }
+.arch-sin-respaldo { margin: 0; color: var(--arch-suave); font-size: var(--letra-s); }
 .archivos-subidas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
 .archivos-subidas li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); font-size: var(--letra-s); }
 .archivos-subidas li > span { overflow-wrap: anywhere; }
@@ -3855,7 +3856,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .archivos-lista tbody tr.elegida { background: var(--arch-elegida); }
 .archivo-fila { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; padding: 0; justify-content: flex-start; text-align: left; border: 0; background: none; box-shadow: none; font: 600 var(--letra-m) var(--arch-sans); color: var(--arch-texto); }
 .archivo-fila > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.archivo-fila .arch-tipo { width: 34px; height: 24px; border-radius: var(--arch-radio-6); font-size: var(--letra-3xs); }
+.archivo-fila .arch-tipo, .buscador .arch-tipo, .gestor-resultados .arch-tipo, .mencion .arch-tipo { width: 34px; height: 24px; border-radius: var(--arch-radio-6); font-size: var(--letra-3xs); }
 .arch-soltar { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 var(--espacio-3); text-align: center; font-size: var(--letra-s); color: var(--arch-suave); border-top: 1px dashed var(--arch-raya); background: var(--arch-pie); }
 /* Las propiedades: en la columna de la derecha si la hay; si no (página, celular), flotando. */
 .ficha-archivo { display: flex; flex-direction: column; gap: var(--espacio-1); padding: var(--espacio-5); background: var(--arch-tarjeta); }
@@ -3888,6 +3889,20 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .hoja-pdf canvas { display: block; width: 100%; height: 100%; }
 .nombre-archivo { display: flex; align-items: center; gap: var(--espacio-2); }
 .nombre-archivo input { flex: 1; min-width: 0; }
+/* Paso 365: buscar, filtrar por tipo, lo usado y la papelera. */
+.arch-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
+.arch-filtros[hidden], .arch-espacio[hidden] { display: none; }
+.arch-filtros input { flex: 1 1 180px; min-width: 0; height: var(--alto-control); padding: 0 12px; border: 1px solid var(--arch-borde-fuerte); border-radius: var(--arch-radio-10); background: var(--arch-tarjeta); color: var(--arch-texto); font: var(--letra-m) var(--arch-sans); }
+.arch-tipos { display: flex; flex-wrap: wrap; gap: 6px; }
+.arch-tipos:empty { display: none; }
+.arch-tipos button, .arch-papelera { height: var(--alto-control); padding: 0 12px; border: 1px solid var(--arch-borde-fuerte); border-radius: var(--arch-radio-10); background: var(--arch-tarjeta); color: var(--arch-texto-2); font: var(--letra-m) var(--arch-sans); box-shadow: none; }
+.arch-tipos button[aria-pressed="true"] { border-color: var(--arch-verde); background: var(--arch-elegida); color: var(--arch-verde-hondo); font-weight: 600; }
+.arch-espacio { margin: 0; color: var(--arch-suave); font-size: var(--letra-xs); }
+.papelera-archivos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); max-height: 55dvh; overflow-y: auto; }
+.papelera-archivos li { display: flex; align-items: center; gap: var(--espacio-3); }
+.papelera-archivos li > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-size: var(--letra-s); }
+.papelera-archivos small { color: var(--suave); }
+.papelera-archivos button { flex: none; }
 /* En el celular la lista deja nombre y tamaño; lo demás está en las propiedades. */
 @media (width <= 520px) {
   .bloque-archivos { padding: var(--espacio-3); }
@@ -4670,6 +4685,7 @@ dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); padding: v
 .avance-acciones .avance-motivo { background: none; padding: 0; }
 .avance-acciones .avance-motivo .avance-botones { margin-top: var(--espacio-2); }
 .avance-nota { color: var(--suave); font-size: var(--letra-s); }
+.avance-pendiente { margin: 0; font-size: var(--letra-s); overflow-wrap: anywhere; }
 .avance-detalle { max-width: 62ch; margin: 0; color: var(--suave); }
 .plan-item small { display: block; color: var(--suave); }
 a.avance-claude { display: inline-grid; place-items: center; width: var(--alto-control); min-height: var(--alto-control); margin-left: auto; border-radius: var(--radio-s); }
@@ -4714,6 +4730,19 @@ button.gestor-toca { scale: none; display: flex; flex: none; align-items: center
 .gestor-toca span { flex: 1; }
 .gestor-toca small { font-weight: 400; font-size: var(--letra-s); }
 .gestor-toca .avance-dibujo { width: 18px; height: 18px; }
+/* Paso 352: la lista «Te toca», cada cosa con su botón */
+.pendientes { display: grid; gap: var(--espacio-1); margin-top: var(--espacio-1); }
+.pendientes ul { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
+.pendiente { display: grid; gap: var(--espacio-1); padding: var(--espacio-2); border-radius: var(--radio-s); background: var(--aviso-suave); min-width: 0; }
+#martita.gestor button.pendiente-que { scale: none; display: grid; gap: 1px; min-height: 0; padding: 0; border: 0; background: none; text-align: left; line-height: 1.4; }
+.pendiente-que small, .pendiente > p, .pendientes-nota { color: var(--suave); font-size: var(--letra-s); }
+.pendiente > p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; }
+.pendientes-nota { margin: 0; }
+.pendiente-botones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
+.pendiente-botones button { font-size: var(--letra-s); }
+.comando-mano { display: flex; align-items: center; gap: var(--espacio-2); min-width: 0; }
+.comando-mano code { flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: all; font-size: var(--letra-s); }
+@media (max-width: 700px) { .pendiente-botones button, .comando-mano button { min-height: var(--alto-control); } }
 button.gestor-grupo { display: flex; flex: none; align-items: center; gap: var(--espacio-2); min-height: var(--alto-control); margin-top: var(--espacio-3); padding: 0 var(--espacio-2); border: 0; background: none; color: var(--suave); font-size: var(--letra-s); font-weight: 500; text-align: left; }
 .gestor-grupo[aria-expanded="true"] .avance-dibujo { rotate: 180deg; }
 .gestor-mal > p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; padding-inline: var(--espacio-2); color: var(--suave); font-size: var(--letra-s); }
@@ -4743,6 +4772,9 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 #martita.gestor .chat-msg.mio .burbuja { background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--texto); }
 #martita.gestor .chat-pie .escuchar span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 #martita.gestor .chat-pie .repite-hora { display: none; }
+/* Paso 355: la tarjeta no crece con un título largo (se salía del chat); se corta el título, nunca el modelo ni el estado. */
+#martita.gestor .tarjeta:has(> .tarjeta-linea) { grid-template-columns: minmax(0, 1fr); }
+#martita.gestor .tarjeta-linea > :not(b) { flex: none; white-space: nowrap; }
 #martita.gestor .tarjeta-linea { display: flex; align-items: center; gap: var(--espacio-2); width: 100%; min-height: var(--alto-control); padding: 0; border: 0; background: none; color: var(--suave); font-size: var(--letra-s); text-align: left; }
 #martita.gestor .tarjeta-linea b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; color: var(--texto); }
 #martita.gestor .tarjeta-linea .tarjeta-estado { margin-left: auto; white-space: nowrap; }
@@ -4809,14 +4841,15 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 .adj-fichas svg { flex: none; width: 15px; height: 15px; }
 .adj-fichas button { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--suave); font-size: var(--letra-l); line-height: 1; }
 .soltando { outline: 2px dashed var(--acento); outline-offset: -6px; }
-.mencion { margin: 0; padding: 4px; list-style: none; flex: none; max-height: 240px; overflow-y: auto; border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--fondo); }
+.mencion { margin: 0; padding: 4px; list-style: none; flex: none; max-height: min(360px, 45vh); overflow-y: auto; border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--fondo); }
 .mencion[hidden] { display: none; }
 .mencion li { display: flex; align-items: center; gap: var(--espacio-2); min-height: var(--alto-control); padding: 4px 8px; border-radius: var(--radio-s); font-size: var(--letra-s); cursor: pointer; }
 .mencion li[aria-selected="true"] { background: color-mix(in srgb, var(--acento) 16%, transparent); }
 @media (hover: hover) { .mencion li:hover { background: color-mix(in srgb, var(--acento) 16%, transparent); } }
 .mencion svg { flex: none; width: 15px; height: 15px; }
-.mencion span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mencion span:not(.arch-tipo) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mencion small { color: var(--suave); }
+.mencion li.archivo small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: normal; font-size: var(--letra-xs); } /* paso 364: carpeta y página */
 .chat-escribir .mencion { position: absolute; bottom: calc(100% + 4px); left: 0; right: 0; z-index: 4; }
 .adj-vista { display: flex; flex-direction: column; gap: var(--espacio-3); min-height: 100%; }
 .adj-vista > div { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-3); }
@@ -4851,3 +4884,31 @@ dialog.cambios p { margin: 0 0 var(--espacio-2); }
 .cambios-lineas button.menos { box-shadow: inset 3px 0 var(--alerta); color: var(--suave); }
 .cambios-lineas button:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
 @media (hover: hover) { .cambios-lineas button:hover { outline: 2px solid var(--acento); outline-offset: -2px; } }
+
+/* Paso 7 del gestor: el cupo al pie de la lista y cuán llena va la conversación, sobre el cuadro de escribir. */
+.gestor-pie, .gestor-llenado { display: grid; flex: none; gap: var(--espacio-1); padding: var(--espacio-3) var(--espacio-5); border-top: 1px solid var(--linea); font-size: var(--letra-s); }
+.gestor-pie small { color: var(--suave); font-size: var(--letra-s); line-height: 1.5; }
+.gestor-medida { display: flex; justify-content: space-between; gap: var(--espacio-2); }
+.gestor-medida b { font-variant-numeric: tabular-nums; }
+.gestor-barra { height: 4px; border-radius: var(--radio-xs); background: var(--linea); overflow: hidden; }
+.gestor-barra i { display: block; height: 100%; border-radius: inherit; background: var(--acento); }
+.gestor-barra.alta i { background: var(--aviso); }
+.gestor-pie .gestor-avisos { justify-self: start; min-height: 32px; margin-top: var(--espacio-1); padding: 0; border: 0; background: none; color: var(--acento); font: inherit; cursor: pointer; }
+.gestor-pie .gestor-nota { margin: 0; color: var(--suave); }
+
+/* Paso 366: las mediciones (Ajustes → Tu cuenta) y la prueba del vidrio. */
+dialog.flotante.ancha { width: min(680px, calc(100vw - 2 * var(--espacio-3))); }
+.mediciones { display: grid; gap: var(--espacio-2); justify-items: start; }
+.mediciones p, .mediciones h4 { margin: 0; }
+.mediciones ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: var(--espacio-2); width: 100%; margin: 0; padding: 0; list-style: none; }
+.medida-caja { display: grid; align-content: start; gap: var(--espacio-1); padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--linea); border-inline-start: 4px solid var(--linea); border-radius: var(--radio-s); }
+.medida-caja div { display: flex; justify-content: space-between; gap: var(--espacio-2); }
+.medida-caja span, .medida-caja small, .medir-aviso { color: var(--suave); }
+.medida-caja span { font-size: var(--letra-s); white-space: nowrap; }
+.medida-caja.m-mal { border-inline-start-color: var(--alerta); }
+.medida-caja.m-mal span { color: var(--alerta); }
+.medida-caja.m-bien { border-inline-start-color: var(--bien); }
+.medir-aparatos { display: flex; gap: var(--espacio-1); }
+.medir-aparatos [aria-pressed="true"] { background: var(--acento-fondo); color: var(--sobre-acento); }
+.medir-fondo { position: fixed; inset: -30%; z-index: var(--capa-fondo); pointer-events: none; background: repeating-linear-gradient(45deg, var(--acento) 0 60px, var(--aviso) 60px 120px, var(--bien) 120px 180px); opacity: .5; }
+html.sin-vidrio :is(*, #nada#nada) { backdrop-filter: none; -webkit-backdrop-filter: none; }

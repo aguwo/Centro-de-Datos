@@ -12,6 +12,7 @@ import { crear } from "./acciones.js";
 import { mostrarPanel } from "./panel.js";
 import { anotar, plata } from "./finanzas.js";
 import { entradasDeLaBarra } from "./carcasa.js";
+import { abrirHallado, archivosHallados } from "./archivos-carpeta.js";
 
 // Cada comando: su palabra, su ícono, un ejemplo (se ve con la caja vacía) y leer(resto), que dice qué hará con lo
 // que escribiste después de la palabra: { titulo, detalle, hacer } o nada si todavía falta algo.
@@ -84,9 +85,27 @@ export function abrirBuscador() {
     li.style.setProperty("--i", i); // entran uno tras otro (estilos.css)
     return li;
   };
+  // Paso 354: los archivos los busca el servidor, así que llegan un poco después: se agregan al final, sin mover lo elegido.
+  let espera, turno = 0;
+  function buscarEnArchivos() {
+    clearTimeout(espera);
+    const mio = ++turno; // una respuesta de lo que habías escrito antes no se agrega
+    const texto = campo.value.trim();
+    if (texto.length < 3) return;
+    espera = setTimeout(async () => {
+      const hay = await archivosHallados(texto);
+      if (!hay.length || abierto !== d || mio !== turno) return;
+      const antes = filas.length;
+      filas = [...filas, ...hay.slice(0, 4).map((h) => ({ ...h, hacer: () => abrirHallado(h.archivo) }))];
+      if (!antes) lista.replaceChildren();
+      lista.append(...filas.slice(antes).map((f, i) => fila(f, antes + i)));
+      if (!antes) marcar();
+    }, 250);
+  }
   function pintar() {
     filas = resultados(campo.value);
     elegida = 0;
+    buscarEnArchivos();
     lista.replaceChildren(...(filas.length ? filas.map(fila) : [el("li", { className: "nada", textContent: `Nada con «${campo.value.trim()}»` })]));
     marcar();
   }

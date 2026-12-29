@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { llaveDeEspera } from "./paginas-fijas.js";
 import { aplicarReemplazos } from "./reemplazos.ts";
+import { type PedirArchivos, SinServidor } from "./archivos.ts";
 import type { Bloque, EntradaHistorial, FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
 
 // Paso 280: actualizado_en, editado_quien y ediciones (0049) salen como `ultima_edicion` en ver_nodo y buscar_nodos.
@@ -31,6 +32,7 @@ export function crearRepositorio(
   db: SupabaseClient,
   usuario: string,
   clienteConConversacion?: (conversacion: string) => SupabaseClient,
+  pedirArchivos: PedirArchivos = () => Promise.reject(new SinServidor()),
 ): Repositorio {
   async function idDeTipo(clave: string): Promise<string> {
     // Si el usuario tiene su propia versión del tipo, gana sobre la plantilla global.
@@ -142,6 +144,24 @@ export function crearRepositorio(
     },
 
     arbol,
+
+    pedirArchivos,
+    async fichasDeArchivos(nodos) {
+      const filas: any[] = [];
+      for (let desde = 0; desde < 20_000; desde += 1000) { // de a 1000, el máximo por respuesta
+        let q = db.from("archivos_fichas").select("id, nodo_id, nombre, tipo, tamano, subido");
+        if (nodos?.length === 1) q = q.eq("nodo_id", nodos[0]);
+        const { data, error } = await q.order("subido", { ascending: false }).order("id").range(desde, desde + 999);
+        if (error) { // sin el SQL 0056 no hay fichas, y lo demás sigue
+          if (["PGRST205", "42P01"].includes(error.code)) return [];
+          throw new Error(error.message);
+        }
+        filas.push(...(data ?? []));
+        if ((data?.length ?? 0) < 1000) break;
+      }
+      const dentro = nodos && new Set(nodos); // muchos ids en un `in` alargan demasiado la URL
+      return filas.filter((f) => !dentro || dentro.has(f.nodo_id));
+    },
 
     async buscarNodos({ texto, tipo, estado, archivados = false, dentro, limite }) {
       let q = db.from("nodos").select(COLUMNAS).eq("archivado", archivados);

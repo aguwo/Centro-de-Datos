@@ -171,7 +171,8 @@ test("el estado que escribe el cerebro: falta qué, no pudo y terminado", () => 
   const uno = (campos, e = listo, prs) => de(`- Paso 1: ${PASOS[0]} | ${campos} | encargo: ${E1}`, e ? [e] : [], prs);
   const r = uno("estado: falta reiniciar martita.service, probar por voz");
   assert.equal(r.pasos[0].estado, "toca");
-  assert.equal(r.teToca[0].que, "Falta reiniciar martita.service y probar por voz");
+  // Paso 362: el reinicio tiene su botón; probar es de él y se marca después.
+  assert.deepEqual([r.teToca[0].que, r.teToca[0].por, r.pasos[0].marcar], ["Reinicia martita", "Falta probar por voz.", false]);
   assert.deepEqual(r.pasos[0].requisitos.map((x) => x.nombre), ["Reiniciar martita.service", "Probar por voz"]);
   assert.equal(uno("estado: falta que confirmes si quedó listo").teToca[0].que, "Confirma si quedó listo");
   assert.equal(uno("estado: en curso").pasos[0].estado, "toca");
@@ -204,7 +205,9 @@ test("lo anotado como falta no se esconde si ningún requisito lo dice; un PR ce
   const listo = { id: E1, estado: "listo" }, prs = new Map([[7, unido]]);
   for (const x of ["publicar el conector", "aplicar el SQL", "comprobar que el PR ande en el iPhone", "unir el PR #70"]) {
     const a = de(`- Paso 1: x | PR #7 | estado: falta ${x} | encargo: ${E1}`, [listo], prs);
-    assert.equal(a.pasos[0].estado, "toca", x);
+    // Paso 362: lo que no es de él ya no «le toca», pero el paso no se da por terminado.
+    assert.notEqual(a.pasos[0].estado, "listo", x);
+    assert.ok(a.pasos[0].requisitos.some((r) => r.estado === "falta"), x);
   }
   assert.equal(de("- Paso 1: x | PR #7 | estado: falta unir el PR #7", [listo], prs).pasos[0].estado, "listo");
   assert.equal(de("- Paso 1: x | PR #7 | estado: terminado", [], new Map([[7, { estado: "cerrado" }]])).pasos[0].estado, "listo");
@@ -286,9 +289,10 @@ test("lo primero que falta: fallo, «sí», unir, instalar y probar; el resto se
   assert.deepEqual([uno.falta.que, uno.mas], ["Reiniciar martita.service", 1]);
 });
 
-test("si GitHub no contesta, unir el PR se sigue pidiendo; lo que dice GitHub ahora manda", () => {
+test("si GitHub no contesta, se dice «sin comprobar» en vez de pedir unir; lo que dice GitHub ahora manda", () => {
   const avance = "- Paso 1: x | PR #7 | estado: falta unir el PR #7";
-  assert.equal(va(avance).falta.que, "Unir el PR #7");
+  assert.equal(va(avance).falta.que, "PR #7 sin comprobar");
+  assert.equal(va(avance, { prs: new Map([[7, { estado: "abierto" }]]) }).falta.que, "Unir el PR #7");
   assert.notEqual(va(avance, { prs: new Map([[7, unido]]) }).falta?.que, "Unir el PR #7");
   const viejo = new Map([[7, { estado: "abierto", viejo: true }]]);
   assert.equal(va("- Paso 1: x | PR #7 | estado: falta reiniciar martita", { prs: viejo }).mas, 0); // el cerebro ya lo vio unido
@@ -362,4 +366,46 @@ test("«Lanzar una sesión» no sale sobre trabajo en marcha, hecho o sin compro
   assert.equal(de({ encargos: [{ estado: "espera" }] }), false);
   assert.equal(de({}, { sueltos: [{ estado: "curso" }] }), false);
   assert.equal(de({}, { aprobado: false }), false);
+});
+
+// El turno de un paso: lo suyo de uno que todavía no llega no es «Te toca».
+const DOS = ["Instalar la galería", "Abrirlo por el dominio"];
+const notaTurno = (primero) => `## Avance\n${primero}- Paso 2: ${DOS[1]} | estado: falta comprar el dominio, abrir el túnel | encargo: 320b72bb-8eb4-4b2e-8fd8-bae8fda4a706`;
+const vaTurno = (contenido) => estadoDePlan({ planId: "p", pasos: DOS, contenido, aprobado: true });
+
+const conPr = (contenido) => estadoDePlan({ planId: "p", pasos: DOS, contenido: contenido.replace("Paso 2: " + DOS[1] + " |", "Paso 2: " + DOS[1] + " | PR #7 |"), aprobado: true,
+  prs: new Map([[7, { n: 7, estado: "unido", publicado: true, sql: false, ia: false }]]) });
+
+test("con el PR ya unido, tampoco: ni botón ni paso en amarillo", () => {
+  const v = conPr(notaTurno(""));
+  assert.deepEqual(v.teToca, []);
+  assert.deepEqual(v.faltan, []);
+  assert.equal(v.pasos[1], "hacer");
+  assert.deepEqual(conPr(notaTurno(`- Paso 1: ${DOS[0]} | estado: terminado\n`)).teToca.map((t) => t.que), ["Falta comprar el dominio"]);
+});
+
+test("lo tuyo de un paso cuyo turno no llegó no sale como «Te toca»", () => {
+  const v = vaTurno(notaTurno(""));
+  assert.deepEqual(v.teToca, []);
+  assert.deepEqual(v.faltan, []);
+  assert.notEqual(v.pasos[1], "toca");
+  assert.notEqual(v.estado, "toca");
+});
+
+test("y sale en cuanto terminan los de antes", () => {
+  const v = vaTurno(notaTurno(`- Paso 1: ${DOS[0]} | estado: terminado\n`));
+  assert.deepEqual(v.faltan.map((x) => x.que), ["Comprar el dominio"]);
+  assert.equal(v.estado, "toca");
+});
+
+test("probar o confirmar algo de un paso posterior ya hecho sigue saliendo", () => {
+  const v = vaTurno(`## Avance\n- Paso 2: ${DOS[1]} | estado: falta que confirmes si quedó listo`);
+  assert.equal(v.faltan.length, 1);
+});
+
+test("por llegar: lo que sigue a algo ya hecho sale igual, y la compra no se cuela al lado", () => {
+  const de = (falta) => conPr(`## Avance\n- Paso 2: ${DOS[1]} | estado: falta ${falta}`).teToca.map((t) => [t.que, t.por]);
+  assert.equal(de("correr sistema/encargos/instalar.sh").length, 1);
+  assert.deepEqual(de("comprar el dominio, probarlo").map((x) => x[0]), ["Falta probarlo"]);
+  assert.doesNotMatch(String(de("comprar el dominio, reiniciar martita")), /dominio/);
 });

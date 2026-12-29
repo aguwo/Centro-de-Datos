@@ -45,15 +45,29 @@ import { novedades } from "./novedades.js";
 import { reportes } from "./reportes.js";
 import { tuAsistente } from "./asistente.js";
 import { APARTADOS } from "./apartados.js";
+import { leToca } from "./datos-vivos.js";
 import { franja } from "./franja.js"; // paso 307
 import { PAGINAS_FIJAS } from "./paginas-fijas.js";
 import { paginaCarpeta } from "./pagina.js";
 import { wiki } from "./wiki.js";
 import { historial } from "./historial.js";
 import { boveda } from "./boveda.js"; // paso 285
-import { habitosProgramado } from "./programados.js"; // paso 305
+import { habitosProgramado, fijoProgramado } from "./programados.js"; // paso 305
+import { GALERIA } from "./galeria-datos.js";
 import { bloquesEnAjustes } from "./bloques-panel.js"; // paso 306
 import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeColumna, barraDeEdicion, panelDePiezas, arrastrar, conViaje, guardarEditada } from "./editar.js";
+
+// Paso 360: una ventana que ahora corre como bloque programado. La función fija queda de respaldo (fijoProgramado).
+// ctx.alDesarmar: al rearmar el apartado hay que cerrar la caja anterior antes de abrir la nueva.
+function programado(bloque, deAntes) {
+  return (v, ctx) => {
+    const b = GALERIA.find((x) => x.id === bloque);
+    ctx.puestos = (ctx.puestos ?? 0) + 1;
+    const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx) });
+    (ctx.alDesarmar ??= []).push(f.cerrar);
+    return f.dibujar;
+  };
+}
 
 export const WIDGETS = {
   "tareas-de-hoy": { titulo: "Tareas de hoy", crece: true, crear: tareasDeHoy },
@@ -98,11 +112,11 @@ export const WIDGETS = {
   "apartar":       { titulo: "Apartar plata", crear: apartar },
   "objetivo-ahorro": { titulo: "Tu objetivo", crear: objetivoAhorro },
   "historial-ahorro": { titulo: "Lo que entró y salió del ahorro", crece: true, crear: historialAhorro },
-  "este-mes":      { nombre: "Suscripciones este mes", crear: esteMes },
-  "suscripciones": { titulo: "Activas", crece: true, crear: suscripciones },
+  "este-mes":      { nombre: "Suscripciones este mes", crear: programado("suscripciones-del-mes", esteMes) }, // paso 360
+  "suscripciones": { titulo: "Activas", crece: true, crear: programado("suscripciones-activas", suscripciones) },
   "detectadas":    { titulo: "¿Son suscripciones?", crear: suscripcionesDetectadas },
-  "en-un-ano":     { titulo: "En un año", crear: enUnAno },
-  "pausadas":      { titulo: "Pausadas", crear: suscripcionesPausadas },
+  "en-un-ano":     { titulo: "En un año", crear: programado("suscripciones-en-un-ano", enUnAno) },
+  "pausadas":      { titulo: "Pausadas", crear: programado("suscripciones-pausadas", suscripcionesPausadas) },
   "finanzas-semana": { titulo: "Gastos", crear: finanzasSemana },
   "en-que-gastas": { titulo: "¿En qué gastas?", crear: enQueGastas },
   "plantas":       { titulo: "Plantas con sed", crear: plantasConSed },
@@ -272,7 +286,7 @@ export function montar(a, extra) {
   const vistas = a.vistas?.length > 1 && !a.lugar ? selectorDeVistas(a, () => dibujar()) : null;
   const cabeza = vistas || extra ? el("div", { className: "cabeza-apartado" }, titulo, vistas ?? "", extra ?? "") : titulo;
   const seccion = el("section", { id: a.id, className: "apartado con-widgets oculto" }, cabeza, barra);
-  const ctx = { barra, cambiar(campos) { Object.assign(ctx, campos); dibujar(); } };
+  const ctx = { barra, apartado: a.id, cambiar(campos) { Object.assign(ctx, campos); dibujar(); } };
   let armada = { clave: null, grilla: null, redibujar: [] };
   const bloques = Object.hasOwn(PAGINAS_FIJAS, a.id) ? franja(a) : null; // paso 307: tus bloques programados, al final
   if (bloques) { seccion.dataset.menuPagina = ""; seccion.opcionesDePagina = () => (ctx.editando ? [] : bloques.opcionesDePagina()); } // paso 329: menu.js
@@ -311,6 +325,8 @@ export function montar(a, extra) {
     ver: (celular) => conViaje(seccion, () => seccion.classList.toggle("vista-celular", celular)) });
 
   function armar(columnas) {
+    for (const cerrar of ctx.alDesarmar?.splice(0) ?? []) cerrar();
+    ctx.puestos = 0;
     const redibujar = [];
     const ventana = (id) => {
       const w = WIDGETS[id], sub = el("small");
@@ -320,7 +336,7 @@ export function montar(a, extra) {
       // Paso 238: antes de que lleguen los datos la primera vez no se ve ninguna ventana (el saludo de carga.js las
       // tapa y después aparecen todas juntas): ya no hace falta un esqueleto en vez de su vacío.
       // Paso 117: una pieza puesta fuera de su apartado puede no tener lo que necesita; si falla, avisa y no tumba el resto.
-      try { redibujar.push(seguro(w.crear(v, ctx))); }
+      try { redibujar.push(Object.assign(seguro(w.crear(v, ctx)), { ventana: id })); }
       catch (e) { console.error(e); v.append(el("p", { className: "nada-seccion", textContent: "Esta pieza no funciona en este apartado." })); }
       return v;
     };
@@ -400,13 +416,14 @@ export function montar(a, extra) {
     return b;
   }
 
-  function dibujar() {
-    const columnas = ctx.editando ?? disposicionDe(a);
+  // cambios (datos-vivos.js): qué cambió; se saltan las ventanas que no lo usan. Sin decirlo, o recién armada, todas.
+  function dibujar(cambios) {
+    const columnas = ctx.editando ?? disposicionDe(a), antes = armada;
     if (JSON.stringify([columnas, !!ctx.editando]) !== armada.clave) armar(columnas);
     vistas?.marcar(columnas);
     // Paso 99: en el escritorio, de cuándo habla la sección («Esta semana») va chico arriba del nombre.
     titulo.replaceChildren(a.momento ? el("small", { className: "sobre-titulo", textContent: a.momento }) : "", a.titulo?.() ?? a.nombre);
-    for (const r of armada.redibujar) r();
+    for (const r of armada.redibujar) if (armada !== antes || !r.ventana || leToca(r.ventana, cambios)) r();
     // Después de la grilla y fuera de ella: si se moviera con cada cambio, sus cajas se recargarían.
     if (bloques && !bloques.seccion.isConnected) armada.grilla.after(bloques.seccion);
     if (bloques) seguro(bloques.dibujar)();

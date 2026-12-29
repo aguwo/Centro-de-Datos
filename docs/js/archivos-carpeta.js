@@ -2,31 +2,56 @@
 // carpeta abierta de Archivos y en las páginas: subir (botón, arrastrar, pegar), ver, renombrar y borrar.
 // El bloque dura entre redibujos, y lo que se está subiendo vive aquí: cambiar de carpeta no lo corta.
 import { db, el, datos, avisar, avisarError, escribir, flotante } from "./base.js";
-import { ARCHIVOS_URL } from "../config.js";
+import { ARCHIVOS_URL, ARCHIVOS_ABIERTOS_URL } from "../config.js";
 import { elegirArchivos, recibeArchivos } from "./adjuntos.js";
 import { mostrarPanel } from "./panel.js";
-import { TROZO, claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, extensionDe, tipoDe, fechaCorta } from "./archivos-carpeta-datos.js";
+import { verPapelera, elegirCarpeta } from "./archivos-ordenar.js";
+import { tiposDe, filtrarArchivos, moverArchivo, espacioDicho } from "./archivos-carpeta-datos.js";
+import { TROZO, claseDe, tamanoDicho, partesDelNombre, avisoSinServidor, SIN_RESPALDO, extensionDe, tipoDe, fechaCorta, detalleHallado } from "./archivos-carpeta-datos.js";
 
 const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
 const carpetas = new Map(); // id de la carpeta -> { archivos, error, sinServidor, oculta, leida, leyendo }
 const subidas = [];         // { n, nodo, archivo, id, recibido, error, cortar }
 let cuantasSubidas = 0;
 const bloques = new Set();
+let espacio = null; // lo usado en la cuenta (GET /v1/espacio)
 const pintarTodos = () => { for (const b of bloques) b.pintar(); };
 
-// ¿Esta cuenta tiene un servidor? Solo la de su dueño (SQL 0055). Se mira que exista la fila, no que sea reciente:
-// con el servidor apagado hay que avisarlo, no esconder el bloque.
-let deQuien = null, tiene = null;
+// Por dónde entra esta cuenta. La del dueño del servidor (tiene fila en adjuntos_estado, SQL 0055), por Tailscale: basta que
+// la fila exista, porque con el servidor apagado hay que avisarlo, no esconder el bloque. Las demás, por la entrada abierta.
+let deQuien = null, tiene = null, base = ARCHIVOS_URL, preguntando = null, noAntesDe = 0;
+let sinRespaldo = false; // esta cuenta sube, pero sus archivos no se copian a ninguna parte
+const abierta = () => base !== ARCHIVOS_URL;
 async function hayServidor() {
   const yo = (await db.auth.getSession()).data.session?.user.id;
   if (!yo) return false;
-  if (yo !== deQuien) { deQuien = yo; tiene = null; carpetas.clear(); }
-  if (tiene === null) {
-    const { data, error } = await db.from("adjuntos_estado").select("visto").maybeSingle();
-    if (error) return false; // se pregunta de nuevo la próxima vez
-    tiene = !!data;
+  if (yo !== deQuien) { deQuien = yo; tiene = null; preguntando = null; noAntesDe = 0; sinRespaldo = false; base = ARCHIVOS_URL; carpetas.clear(); espacio = null; }
+  if (tiene !== null) return tiene;
+  if (Date.now() < noAntesDe) return false;
+  const esta = preguntando ??= averiguar(yo).finally(() => { if (preguntando === esta) preguntando = null; });
+  return esta;
+}
+async function averiguar(yo) {
+  const { data, error } = await db.from("adjuntos_estado").select("visto").maybeSingle();
+  if (error || yo !== deQuien) return false; // se pregunta de nuevo la próxima vez
+  if (data) return (tiene = true);
+  if (!ARCHIVOS_ABIERTOS_URL) return (tiene = false);
+  base = ARCHIVOS_ABIERTOS_URL;
+  try {
+    const r = await pedir("/v1/espacio", { espera: 8_000 });
+    if (yo !== deQuien) return false;
+    sinRespaldo = r.respaldo !== true;
+    return (tiene = true);
+  } catch (e) {
+    if (yo !== deQuien) return false;
+    if (e.codigo === "cuenta") return (tiene = false);
+    // No contesta: solo se le avisa a quien ya tiene archivos ahí (sus fichas están en Supabase). A los demás, nada.
+    noAntesDe = Date.now() + 60_000;
+    const { data: fichas } = await db.from("archivos_fichas").select("id").limit(1);
+    if (yo !== deQuien || !fichas?.length) return false;
+    sinRespaldo = true;
+    return (tiene = true);
   }
-  return tiene;
 }
 
 // ---------- Hablar con el servidor ----------
@@ -35,14 +60,16 @@ const sesion = async () => (await db.auth.getSession()).data.session?.access_tok
 async function pedir(ruta, { metodo = "GET", cuerpo, espera = 20_000 } = {}) {
   let r;
   try {
-    r = await fetch(ARCHIVOS_URL + ruta, { method: metodo, signal: AbortSignal.timeout(espera),
+    r = await fetch(base + ruta, { method: metodo, signal: AbortSignal.timeout(espera),
       headers: { Authorization: `Bearer ${await sesion()}`, ...(cuerpo && { "Content-Type": "application/json" }) }, body: cuerpo && JSON.stringify(cuerpo) });
   } catch (e) { throw new SinServidor("No llego al servidor", e.name === "TimeoutError"); }
   const j = r.status === 204 ? {} : await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.error ?? "El servidor no pudo hacerlo"), { estado: r.status, ...j });
   return j;
 }
-const permisoDeRed = () => navigator.permissions?.query({ name: "local-network-access" }).then((p) => p.state, () => null) ?? Promise.resolve(null);
+// Solo hacia Tailscale: la entrada abierta es una dirección de internet como cualquiera.
+const permisoDeRed = () => (abierta() ? null : navigator.permissions?.query({ name: "local-network-access" }).then((p) => p.state, () => null)) ?? Promise.resolve(null);
+const sinLlegar = async (intentado) => avisoSinServidor(await permisoDeRed(), intentado, abierta());
 
 async function leer(nodo, { pedido = false } = {}) {
   const c = carpetas.get(nodo) ?? carpetas.set(nodo, {}).get(nodo);
@@ -60,10 +87,13 @@ async function leer(nodo, { pedido = false } = {}) {
       const r = await pedir(`/v1/nodos/${nodo}/archivos`, { espera: permiso === "prompt" ? 120_000 : 12_000 });
       if (turno !== c.turno) return;
       Object.assign(c, { archivos: r.archivos, error: null, sinServidor: null, oculta: false });
+      // Sin esperarlo ni fallar por él: la lista no depende de cuánto hay usado.
+      const yo = deQuien;
+      pedir("/v1/espacio").then((e) => { if (yo === deQuien) { espacio = e; pintarTodos(); } }, () => {});
     }
   } catch (e) {
     if (turno !== c.turno) return;
-    if (e instanceof SinServidor) c.sinServidor = avisoSinServidor(await permisoDeRed(), true);
+    if (e instanceof SinServidor) c.sinServidor = await sinLlegar(true);
     // Una cuenta sin archivos todavía, o una carpeta que no es tuya (compartida): aquí no va el bloque.
     else if (e.codigo === "cuenta" || e.codigo === "no_existe") c.oculta = true;
     else c.error = e.message;
@@ -79,7 +109,7 @@ function mandarTrozo(s, desde, token, alAvanzar) {
     let reloj;
     const vivo = () => { clearTimeout(reloj); reloj = setTimeout(() => x.abort(), 45_000); }; // 45 s sin avanzar: cortado
     const fin = (f, v) => { clearTimeout(reloj); s.cortar = null; f(v); };
-    x.open("PATCH", `${ARCHIVOS_URL}/v1/subidas/${s.id}`);
+    x.open("PATCH", `${base}/v1/subidas/${s.id}`);
     x.setRequestHeader("Authorization", `Bearer ${token}`);
     x.setRequestHeader("Subida-Desde", String(desde));
     x.upload.onprogress = (e) => { vivo(); alAvanzar(desde + e.loaded); };
@@ -87,7 +117,7 @@ function mandarTrozo(s, desde, token, alAvanzar) {
       let j = {};
       try { j = JSON.parse(x.responseText); } catch { /* sin cuerpo */ }
       if (x.status === 200 || x.status === 409) fin(ok, j);
-      else fin(mal, Object.assign(new Error(j.error ?? "El servidor no pudo recibirlo"), { estado: x.status }));
+      else fin(mal, Object.assign(new Error(j.error ?? "El servidor no pudo recibirlo"), { estado: x.status, codigo: j.codigo }));
     };
     x.onerror = x.onabort = () => fin(mal, new SinServidor("Se cortó la subida"));
     s.cortar = () => x.abort();
@@ -118,7 +148,8 @@ async function subirUno(s) {
       break;
     } catch (e) {
       if (s.cancelada) break;
-      if (e instanceof SinServidor && ++cortes <= 3) { await new Promise((ok) => setTimeout(ok, 1500 * cortes)); continue; }
+      // Ocupado un momento: no es culpa del archivo.
+      if ((e instanceof SinServidor || ["ocupado", "muchos"].includes(e.codigo)) && ++cortes <= 3) { await new Promise((ok) => setTimeout(ok, e.codigo === "muchos" ? 61_000 : 1500 * cortes)); continue; }
       s.error = e instanceof SinServidor ? "Se cortó: no llego al servidor" : e.message;
       avisarError(`No se subió «${s.archivo.name}»: ${s.error}.`); // puede que ya estés en otra carpeta
       return pintarTodos();
@@ -143,7 +174,17 @@ async function cancelar(s) {
   if (s.id) await pedir(`/v1/subidas/${s.id}`, { metodo: "DELETE" }).catch(() => {});
 }
 let fila = Promise.resolve(); // de a una: en el celular varias a la vez se estorban
+// La primera vez en este equipo, a quien no tiene respaldo se le dice antes de que suba nada.
+const llaveSinRespaldo = () => "archivos-sin-respaldo:" + deQuien;
 function subir(nodo, archivos) {
+  if (!sinRespaldo || recordado(llaveSinRespaldo())) return encolar(nodo, archivos);
+  const d = flotante("Tus archivos no tienen respaldo", el("p", { textContent: SIN_RESPALDO }),
+    el("div", { className: "acciones" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }),
+      el("button", { type: "button", className: "principal", textContent: "Entiendo, subir", onclick: () => { recordar(llaveSinRespaldo()); d.close(); encolar(nodo, archivos); } })));
+}
+const recordado = (k) => { try { return !!localStorage.getItem(k); } catch { return false; } };
+const recordar = (k) => { try { localStorage.setItem(k, "1"); } catch { /* se pregunta de nuevo */ } };
+function encolar(nodo, archivos) {
   for (const archivo of archivos) {
     const s = { n: ++cuantasSubidas, nodo, archivo, recibido: 0 };
     subidas.push(s);
@@ -151,15 +192,16 @@ function subir(nodo, archivos) {
   }
   pintarTodos();
 }
-addEventListener("beforeunload", (e) => { if (subidas.length) e.preventDefault(); });
+let moviendo = 0; // cerrar a medias dejaría el archivo en la papelera
+addEventListener("beforeunload", (e) => { if (subidas.length || moviendo) e.preventDefault(); });
 const releer = (nodo) => { const c = carpetas.get(nodo); if (c) c.leyendo = false; return leer(nodo, { pedido: true }); };
 
 // ---------- Ver, bajar, renombrar y borrar ----------
-const enlaceDe = (a, copia) => pedir(`/v1/nodos/${a.nodo}/archivos/${a.id}/enlace${copia ? "?copia=1" : ""}`, { metodo: "POST", espera: copia ? 120_000 : 20_000 });
+const enlaceDe = (a, copia) => pedir(`/v1/nodos/${a.nodo}/archivos/${a.id}/enlace${copia ? "?copia=1" : ""}`, { metodo: "POST", espera: !copia ? 20_000 : abierta() ? 110_000 : 120_000 });
 async function descargar(a) {
   try {
     const { ruta } = await enlaceDe(a);
-    el("a", { href: ARCHIVOS_URL + ruta, target: "_blank", rel: "noopener noreferrer" }).click(); // el servidor lo manda para bajar
+    el("a", { href: base + ruta, target: "_blank", rel: "noopener noreferrer" }).click(); // el servidor lo manda para bajar
   } catch (e) { avisarError(`No se pudo descargar: ${e.message}.`); }
 }
 
@@ -191,7 +233,22 @@ async function dibujarPdf(url, caja, abierto) {
   hojas.forEach((h) => abierto.mira.observe(h));
 }
 
-async function ver(a) {
+// ---------- El buscador (paso 354) ----------
+// Los archivos que calzan por nombre o por lo que dicen adentro. Nunca pide el permiso de red local ni avisa si no se
+// llega: eso lo hace la carpeta. Sin respuesta, se deja en paz un minuto para no esperar en cada letra.
+let sinSenal = 0;
+export async function buscarArchivos(texto) {
+  if (Date.now() < sinSenal || !(await hayServidor()) || ["prompt", "denied"].includes(await permisoDeRed())) return [];
+  try { return (await pedir(`/v1/buscar?q=${encodeURIComponent(texto)}`, { espera: 5_000 })).archivos ?? []; }
+  catch { sinSenal = Date.now() + 60_000; return []; }
+}
+// Paso 364: lo mismo, ya listo para una fila: con su dibujo, su carpeta y la página (Ctrl K y el @ del chat).
+export const archivosHallados = async (texto) => (await buscarArchivos(texto)).map((a) =>
+  ({ archivo: a, dibujo: cuadro(a), titulo: a.nombre, detalle: detalleHallado(a, datos.nodo.get(a.nodo)?.titulo) }));
+// Lo que se puede ver se abre (en su página); lo demás, su carpeta.
+export const abrirHallado = (a) => (claseDe(a) === "otro" ? mostrarPanel(a.nodo) : ver(a, a.partes?.[0]?.pagina));
+
+async function ver(a, pagina = 1) {
   const clase = claseDe(a), abierto = {};
   if (clase === "otro") return descargar(a);
   const caja = el("div", { className: "visor-cuerpo" }, el("p", { className: "visor-aviso", textContent: clase === "word" ? "Haciendo la copia en PDF…" : "Abriendo…" }));
@@ -203,12 +260,16 @@ async function ver(a) {
   const direccion = async () => {
     const r = await enlaceDe(a, clase === "word");
     if (clase === "word" && !r.copia) throw new Error("El servidor todavía no convierte documentos de Word; puedes descargarlo");
-    return ARCHIVOS_URL + r.ruta + "?ver=1";
+    return base + r.ruta + "?ver=1";
   };
   try {
     const url = await direccion();
     if (!d.isConnected) return;
-    if (clase === "pdf" || clase === "word") return await dibujarPdf(url, caja, abierto);
+    if (clase === "pdf" || clase === "word") {
+      await dibujarPdf(url, caja, abierto);
+      if (pagina > 1) caja.children[pagina - 1]?.scrollIntoView();
+      return;
+    }
     const x = el(clase === "imagen" ? "img" : clase, { src: url, ...(clase === "imagen" ? { alt: a.nombre } : { controls: true, autoplay: true }) });
     let reintentado = 0;
     x.onerror = async () => {
@@ -223,7 +284,7 @@ async function ver(a) {
     caja.replaceChildren(x);
   } catch (e) {
     if (e.tardo && clase === "word") return fallo("La copia en PDF está tardando. Prueba de nuevo en un momento.");
-    fallo(e instanceof SinServidor ? avisoSinServidor(await permisoDeRed(), true).texto : e.message);
+    fallo(e instanceof SinServidor ? (await sinLlegar(true)).texto : e.message);
   }
 }
 
@@ -259,27 +320,54 @@ function borrar(a, listo) {
     el("div", { className: "acciones" }, el("button", { type: "button", textContent: "Cancelar", onclick: () => d.close() }), si));
 }
 
+// ---------- Ordenar (paso 365) ----------
+// Lo que cambió en una carpeta que no está a la vista se vuelve a leer al entrar.
+const alCambiar = (...nodos) => { for (const n of new Set(nodos)) if (carpetas.has(n)) releer(n); };
+async function mover(a, destino, { vuelta = false } = {}) {
+  const de = a.nodo;
+  moviendo++;
+  try {
+    const n = await moverArchivo(pedir, a, destino);
+    avisar(`«${a.nombre}» ${vuelta ? "volvió a" : "movido a"} «${datos.nodo.get(destino)?.titulo}»`, vuelta ? undefined : { texto: "Deshacer", hacer: () => mover({ ...a, ...n, nodo: destino }, de, { vuelta: true }) });
+  } catch (e) { avisarError(`No se pudo mover: ${e.message}.`); }
+  finally { moviendo--; }
+  alCambiar(de, destino);
+}
+
 // ---------- El bloque ----------
 const llaveDeVista = (nodo) => "archivos-vista:" + nodo;
-const cuadro = (a) => el("span", { className: "arch-tipo " + tipoDe(a).color, textContent: extensionDe(a.nombre).slice(0, 4).toUpperCase() || "—", ariaHidden: "true" });
+export const cuadro = (a) => el("span", { className: "arch-tipo " + tipoDe(a).color, textContent: extensionDe(a.nombre).slice(0, 4).toUpperCase() || "—", ariaHidden: "true" });
 const rotulo = (texto) => el("span", { className: "arch-sec", textContent: texto });
 
 // zona: donde también se puede soltar (la carpeta entera). mostrar(nodo) lo llena; mostrar(null) lo esconde.
 export function bloqueArchivos(zona) {
   const lista = el("div", { className: "archivos-lista" }), colas = el("ul", { className: "archivos-subidas", ariaLive: "polite" });
   const aviso = el("div", { className: "archivos-aviso", role: "status" });
+  const respaldo = el("p", { className: "arch-sin-respaldo", hidden: true, textContent: "Sin respaldo: guarda también tu copia." });
   const titulo = rotulo("Archivos");
   const vistas = [["iconos", "Cuadrícula"], ["lista", "Lista"]].map(([v, texto]) => el("button", { type: "button", textContent: texto, onclick: () => cambiarVista(v) }));
   const cambiar = el("div", { className: "arch-cambiar", role: "group", ariaLabel: "Cómo ver los archivos" }, ...vistas);
   const boton = el("button", { type: "button", className: "arch-verde", textContent: "+ Subir archivo", onclick: () => elegirArchivos((a) => agregar(a)) });
   const ficha = el("aside", { className: "ficha-archivo", hidden: true, ariaLabel: "Propiedades del archivo" });
+  let tipo = "";
+  const buscar = el("input", { type: "search", placeholder: "Buscar en esta carpeta…", ariaLabel: "Buscar en esta carpeta por nombre", oninput: () => pintar() });
+  const tipos = el("div", { className: "arch-tipos", role: "group", ariaLabel: "Filtrar por tipo" });
+  const filtros = el("div", { className: "arch-filtros", hidden: true }, buscar, tipos);
+  const usado = el("p", { className: "arch-espacio", hidden: true });
+  const basura = el("button", { type: "button", className: "arch-papelera", textContent: "Papelera", onclick: () => verPapelera(carpeta, { pedir, cuadro, recuperado: (n) => alCambiar(n) }) });
+  const limpiarFiltros = () => { buscar.value = ""; tipo = ""; };
   const nodo = el("section", { className: "bloque-archivos", tabIndex: -1, hidden: true },
-    el("header", {}, el("h4", {}, titulo), el("span", { className: "arch-raya" }), el("span", { className: "arch-pista", textContent: "Arrastra aquí para subir" }), cambiar, boton), aviso, colas, lista);
+    el("header", {}, el("h4", {}, titulo), el("span", { className: "arch-raya" }), el("span", { className: "arch-pista", textContent: "Arrastra aquí para subir" }), cambiar, basura, boton), respaldo, aviso, colas, filtros, lista, usado);
   let carpeta = null, elegido = null, firma = "";
   const agregar = (archivos) => { if (carpeta && !nodo.hidden && archivos.length) subir(carpeta, archivos); };
   recibeArchivos(zona, agregar, () => !nodo.hidden);
   // Las teclas de aquí no son de la carpeta (Supr archivaría el nodo elegido, Ctrl+V pegaría nodos).
-  nodo.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Escape") elegir(null); };
+  nodo.onkeydown = (e) => {
+    e.stopPropagation();
+    if (e.key !== "Escape") return;
+    if (e.target === buscar && buscar.value) { e.preventDefault(); buscar.value = ""; return pintar(); }
+    elegir(null);
+  };
   // Pegar, con la carpeta activa (no en un campo, que es para escribir).
   zona.addEventListener("paste", (e) => { const a = [...(e.clipboardData?.files ?? [])]; if (a.length && !nodo.hidden && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); agregar(a); } });
   ficha.onkeydown = nodo.onkeydown;
@@ -346,6 +434,7 @@ export function bloqueArchivos(zona) {
         el("button", { type: "button", textContent: "Descargar", onclick: () => descargar(a) })),
       el("div", { className: "acciones otras" },
         el("button", { type: "button", textContent: "Renombrar", onclick: () => renombrar(a, elegir) }),
+        el("button", { type: "button", textContent: "Mover", onclick: () => elegirCarpeta(a, (destino) => { elegir(null); mover(a, destino); }) }),
         el("button", { type: "button", className: "peligro", textContent: "Borrar", onclick: () => borrar(a, () => elegir(null)) })));
     ubicarFicha();
   }
@@ -362,29 +451,45 @@ export function bloqueArchivos(zona) {
     nodo.hidden = !carpeta || !c || !!c.oculta;
     if (nodo.hidden) return void pintarFicha(null);
     const van = subidas.filter((s) => s.nodo === carpeta);
-    const nueva = JSON.stringify([carpeta, datos.nodo.get(carpeta)?.titulo, c.archivos, c.error, c.sinServidor, !!c.leyendo, elegido, comoLista(), van.map((s) => [s.archivo.name, s.id, s.error])]);
+    const todos = c.archivos ?? [], hay = tiposDe(todos);
+    if (!hay.includes(tipo)) tipo = "";
+    if (todos.length < 2) buscar.value = "";
+    const archivos = filtrarArchivos(todos, buscar.value, tipo);
+    const nueva = JSON.stringify([carpeta, datos.nodo.get(carpeta)?.titulo, c.archivos, c.error, c.sinServidor, !!c.leyendo, elegido, comoLista(), van.map((s) => [s.archivo.name, s.id, s.error]), buscar.value, tipo, espacio]);
     if (nueva === firma) return void (ficha.hidden || ubicarFicha()); // cambió el ancho: la columna pudo aparecer o irse
     firma = nueva;
-    const archivos = c.archivos ?? [], comoTabla = comoLista();
-    titulo.textContent = archivos.length && !c.sinServidor ? `Archivos · ${archivos.length}` : "Archivos";
+    const comoTabla = comoLista(), filtrando = archivos.length < todos.length;
+    titulo.textContent = todos.length && !c.sinServidor ? `Archivos · ${filtrando ? `${archivos.length} de ` : ""}${todos.length}` : "Archivos";
+    filtros.hidden = !!c.sinServidor || todos.length < 2;
+    tipos.replaceChildren(...(hay.length < 2 ? [] : ["", ...hay].map((t) => el("button", { type: "button", textContent: t || "Todos", ariaPressed: String(t === tipo), onclick: () => {
+      tipo = t; pintar();
+      [...tipos.children].find((b) => b.ariaPressed === "true")?.focus(); // se redibujan: el foco no se pierde
+    } }))));
+    basura.hidden = !!c.sinServidor || !c.archivos;
+    usado.hidden = !!c.sinServidor || !c.archivos || !espacio;
+    if (!usado.hidden) usado.textContent = espacioDicho(espacio, todos.reduce((n, a) => n + a.tamano, 0));
     vistas.forEach((b, i) => { b.ariaPressed = String(!!i === comoTabla); });
-    cambiar.hidden = !archivos.length;
+    cambiar.hidden = !todos.length;
     boton.disabled = !!c.sinServidor;
+    respaldo.hidden = !sinRespaldo || !!c.sinServidor;
     aviso.replaceChildren(...(c.sinServidor ? [el("p", { textContent: c.sinServidor.texto }), el("button", { type: "button", className: "pildora", textContent: c.leyendo ? "Probando…" : c.sinServidor.boton, disabled: !!c.leyendo, onclick: () => leer(carpeta, { pedido: true }) })]
       : c.error ? [el("p", { textContent: c.error }), el("button", { type: "button", className: "pildora", textContent: "Reintentar", onclick: () => releer(carpeta) })]
       : !c.archivos ? [el("p", { textContent: "Buscando tus archivos…" })]
-      : !archivos.length && !van.length ? [el("p", { textContent: "Arrastra aquí un PDF, un Word, fotos o videos." })] : []));
+      : !todos.length && !van.length ? [el("p", { textContent: "Arrastra aquí un PDF, un Word, fotos o videos." })]
+      : todos.length && !archivos.length ? [el("p", { textContent: "Ningún archivo calza." }), el("button", { type: "button", className: "pildora", textContent: "Ver todos", onclick: () => { limpiarFiltros(); pintar(); } })] : []));
     colas.replaceChildren(...van.map(fila1));
     lista.className = "archivos-lista" + (comoTabla ? " en-tabla" : "");
     lista.replaceChildren(...(c.sinServidor || !archivos.length ? [] : comoTabla ? [tabla(archivos), pie()] : archivos.map(tarjeta)));
-    pintarFicha(c.sinServidor ? null : archivos.find((a) => a.id === elegido));
+    const visto = c.sinServidor ? null : archivos.find((a) => a.id === elegido);
+    if (!visto && c.archivos) elegido = null;
+    pintarFicha(visto);
   }
   const yo = { pintar, nodo, soltar: () => { fuera.abort(); mira.disconnect(); mide.disconnect(); ficha.remove(); } };
   return { nodo, soltarElegido: () => { if (elegido) elegir(null); }, mostrar: async (id) => {
     // Los que ya no están en la página se sueltan.
     for (const b of bloques) if (b !== yo && !b.nodo.isConnected) { b.soltar(); bloques.delete(b); }
     bloques.add(yo);
-    if (id !== carpeta) { carpeta = id; elegido = null; firma = ""; }
+    if (id !== carpeta) { carpeta = id; elegido = null; firma = ""; limpiarFiltros(); }
     if (!id || !(await hayServidor())) { nodo.hidden = true; pintarFicha(null); return; }
     if (id !== carpeta) return;
     const c = carpetas.get(id);

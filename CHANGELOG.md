@@ -10,15 +10,113 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 352, desde el 8 de diciembre de 2026.
+Pasos 242 a 375, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
 
-### v0.13.111 · 24 de diciembre de 2026 · El detalle de cada paso, de un vistazo
+### v0.13.134 · 29 de diciembre de 2026 · La base para unir la galería de fotos con el centro
 
-- Al abrir un paso de un plan se ve **Para terminar**: una línea por cosa (programar, unir, base de datos, publicar), con lo que pasa ahora o te toca resaltado. Lo que no hace falta ya no sale, y el PR va en su misma línea.
-- «Sesiones» e «Intentos» decían lo mismo: ahora es una sola lista, con la última sesión a la vista, las anteriores plegadas y el motivo si alguna no pudo.
-- «Se da por terminado cuando…» sale solo si el plan pide algo que la lista no dice.
+- SQL 0060: dos tablas para unir personas, lugares y temas de la galería con los nodos (sin un nodo por foto) y guardar lo que falta preguntar sobre las fotos.
+
+### v0.13.133 · 29 de diciembre de 2026 · Finanzas: «Activas» ya es un bloque
+
+- En Finanzas, «Activas» corre como bloque programado y está en la galería. «+ Suscripción» queda dentro de la ventana y no junto al título; las de un proyecto compartido no traen «Pausar».
+- Tus bloques pueden abrir el formulario de la web, para editar una cosa o crear una nueva.
+
+### v0.13.132 · 29 de diciembre de 2026 · Las sesiones llegan casi al instante
+
+- Gestor: la base avisa por tiempo real que algo cambió en una sesión y la web lee solo lo nuevo de lo abierto; escondida más de un minuto deja de escuchar y al volver se pone al día
+- estado-servidor: sube cada mensaje apenas se escribe (juntando un segundo) y escucha órdenes y pedidos de archivos en vez de preguntar cada 2 y 3 segundos; sin el SQL 0059 sigue como antes
+- Con la pestaña escondida más de un minuto también se corta la señal del servidor cada 5 s, que era lo que más datos gastaba
+
+### v0.13.131 · 28 de diciembre de 2026 · «Te toca» ya no pide lo que ya hiciste
+
+- «Reiniciar» un servicio se quita solo si ya partió de nuevo, sin importar desde dónde lo reiniciaste.
+- «Unir» solo se ofrece para los PR que GitHub dice que siguen abiertos; si no contesta, dice «sin comprobar».
+- Lo que se hizo solo queda en «Terminados», con su hora.
+
+### v0.13.130 · 28 de diciembre de 2026 · La web deja de sentirse pegada
+
+- Cada cambio trae solo lo que cambió (cerca de 1 KB en vez de releer todas las notas) y redibuja solo las ventanas que lo usan; con la pestaña escondida no vuelve a leer tus cosas y se pone al día al volver.
+- El gestor de planes ya no se congela cada pocos segundos: un aviso de bocetos hacía medir de nuevo todas las páginas, también las que tapaba. Lo que queda detrás del gestor se dibuja al cerrarlo, y cada clic calcula una sola vez cómo va cada plan.
+- Se leen todas tus cosas aunque sean más de mil: antes la base entregaba solo las primeras mil y el resto no aparecía.
+
+### v0.13.129 · 28 de diciembre de 2026 · «Te toca» espera a que le llegue el turno al paso
+
+- Lo tuyo de un paso al que todavía no le llega el turno (comprar, decidir, una propuesta vencida) ya no sale como «Te toca» ni pinta el paso de amarillo; aparece cuando terminan los de antes
+
+### v0.13.128 · 28 de diciembre de 2026 · Finanzas: «En un año» y «Pausadas» ya son bloques
+
+- En Finanzas, «En un año» y «Pausadas» corren como bloques programados; se ven como antes (salvo que las pausadas de un proyecto compartido ya no traen «Activar»: se abren con su menú) y están en la galería.
+- En tus bloques, el clic derecho o mantener el dedo sobre una cosa abre el menú de esa cosa.
+
+### v0.13.127 · 28 de diciembre de 2026 · Ordenar los archivos de cada carpeta
+
+- En el bloque «Archivos» de cada carpeta puedes **buscar por nombre**, **filtrar por tipo**, **mover** un archivo a otra carpeta (con «Deshacer»), abrir la **papelera** y recuperar lo borrado, y ver **cuánto espacio** llevas usado.
+
+### v0.13.126 · 28 de diciembre de 2026 · Unir un PR ya no hace chocar a los demás
+
+- Cada PR deja una nota en `cambios/`, sin número. Al unirlo, GitHub pone el paso, la versión, el CHANGELOG, el HISTORIAL y la novedad, y crea la etiqueta y el Release.
+- La web muestra la versión nueva uno o dos minutos después de unir; puede avisar dos veces que hay una versión nueva.
+
+### v0.13.125 · 28 de diciembre de 2026 · Mediciones de la web
+
+- En Ajustes → Tu cuenta, «Ver las mediciones de la web» (solo el dueño del servidor): respuesta al clic, congelones, tiempo en abrir, demora en ver un mensaje de una sesión, toques y cambios de pantalla por pendiente, botones que fallan, errores, redibujos, encargos que salen bien a la primera y consultas y datos por hora.
+- Cada meta dice si se cumple; lo que no, va primero. Compara con la versión anterior y dice «Faltan datos» si hay pocas muestras.
+- «Probar el vidrio» compara unos segundos con y sin desenfoque.
+- Se guardan solo números resumidos por día, versión y aparato, y se suben juntos cada 15 minutos como mucho. Necesita el SQL 0058; sin él, se ve lo de ese equipo.
+
+### v0.13.123 · 28 de diciembre de 2026 · Buscar archivos desde el gestor de planes
+
+- En el gestor de planes, **Ctrl K** (o «Buscar») también encuentra tus **archivos**, por su nombre y por lo que dicen, con su carpeta y la página. Al escribir **@** en el chat (de Martita o de una sesión) salen junto a las notas y tareas, y queda escrito cuál es y en qué página.
+
+### v0.13.121 · 25 de diciembre de 2026 · Decisiones a un toque, reiniciar con un botón y «Marcar como hecho» solo en lo tuyo
+
+- Lo que queda **por decidir** en un plan sale en «Te toca» con «Decidir», que entra al modo plan de ese plan. Cuando un paso espera un reinicio sale **«Reiniciar …»** (Martita pide tu «sí» si hace falta). «Marcar como hecho» aparece solo en lo que tienes que hacer tú; si falta trabajo, el paso dice qué falta y se puede seguir. Falta reiniciar martita.service en el servidor.
+
+### v0.13.120 · 25 de diciembre de 2026 · Partir solo el paso siguiente y reintentar cuando se renueve el cupo
+
+- Un plan puede dejar **el paso siguiente programado**: «Partir solo al terminar el paso N» muestra el encargo entero, espera tu «sí» y parte solo cuando el anterior queda terminado. Y el botón «Reintentar a las HH:MM» ya no está apagado: tocarlo lo reintenta solo cuando se renueve el cupo. Los dos se pueden cancelar. Falta reiniciar martita.service en el servidor.
+
+### v0.13.119 · 25 de diciembre de 2026 · Finanzas empieza a pasar a bloques
+
+- «Suscripciones este mes» corre como bloque programado, en el mismo lugar y viéndose igual. Solo lee tus suscripciones y tus gastos.
+- Está en la galería como «Suscripciones este mes»: la copia se puede cambiar con «Pedir un cambio».
+- Las demás ventanas de Finanzas siguen fijas: a la caja le falta poder abrir el menú de una cosa, los formularios de la web y el período elegido.
+
+### v0.13.118 · 25 de diciembre de 2026 · Cupo de Claude y avisos al celular
+
+- En Planes y sesiones, al pie de la lista: cuánto llevas del cupo de 5 horas, cuándo se renueva y cuántas sesiones trabajan. Si la semana va en 80 % o más, también se dice.
+- En cada sesión, sobre el cuadro para escribir: qué tan llena está la conversación.
+- «Avisarme en este aparato»: aviso cuando una sesión te pregunta, termina o falla. Necesita el SQL `0057_avisos_celular.sql` y reiniciar `estado-servidor`.
+- Los números salen de los encargos: se actualizan mientras trabaja alguno.
+
+### v0.13.117 · 25 de diciembre de 2026 · Campos y enlaces en tus bloques
+
+- Los bloques que programe tu IA ya pueden tener casillas para escribir y enlaces. Y los tuyos ya no te piden permisos: solo los enciendes o los apagas.
+- En un bloque que te compartieron, antes de abrir un enlace se ve adónde lleva, y sigue pidiendo permiso como antes. Sin SQL.
+
+### v0.13.116 · 25 de diciembre de 2026 · Archivos para las demás cuentas
+
+- La web queda lista para que las demás cuentas guarden archivos en sus carpetas, cada una solo lo suyo (5 GB). Por ahora no ven nada distinto: aparece cuando el servidor tenga su dirección de internet.
+- Antes de la primera subida, a esas cuentas se les avisa que sus archivos no tienen respaldo.
+
+### v0.13.114 · 25 de diciembre de 2026 · Las tarjetas ya no se salen del chat
+
+- En Planes y sesiones, un encargo con título largo se salía del chat y aparecía una barra para moverse de lado. Ahora el título se corta con «…», y el modelo, el estado y la flecha quedan siempre a la vista.
+- «Mensajes nuevos» es sólido: ya no se mezcla con el texto de atrás. Sin SQL.
+
+### v0.13.113 · 25 de diciembre de 2026 · Buscar dentro de los archivos
+
+- El buscador (barra espaciadora) también encuentra tus archivos, por su nombre y por lo que dicen adentro: PDF, Word, textos, fotos con texto y PDF escaneados. Dice en qué carpeta y página está, y al elegirlo se abre ahí. Solo en equipos que llegan al servidor (Tailscale).
+- Dos herramientas nuevas para Martita y las IA conectadas: `buscar_archivos` y `leer_archivo`, que trae solo las páginas que se piden. `ver_nodo` dice qué archivos tiene una carpeta.
+- Lo que dicen los archivos se queda en el servidor de la casa; en Supabase va solo la ficha (nombre, carpeta, tipo, tamaño y fecha). Con el servidor apagado, las IA buscan solo por nombre, y lo dicen.
+- SQL 0056, antes o después de unir. Para que las IA lean por dentro falta abrir la entrada del servidor (Tailscale Funnel).
+
+### v0.13.112 · 25 de diciembre de 2026 · Lo que te toca, cada cosa con su botón
+
+- «Te toca», en Planes y sesiones: unir, reintentar, comenzar, marcar hecho o copiar el comando de lo que se hace a mano. Ningún botón salta tu «sí».
+- Las sesiones «Sin señal» se pueden comprobar y retomar (el servidor no duplica una que sigue viva), y las propuestas que vencieron, pedir de nuevo. Sin SQL.
 
 ### v0.13.110 · 25 de diciembre de 2026 · Los archivos, como en el boceto
 

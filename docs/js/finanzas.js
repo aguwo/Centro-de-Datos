@@ -650,7 +650,7 @@ export function suscripciones(v) {
     })) : el("p", { className: "vacio entero", textContent: "No tienes suscripciones activas." }));
   };
 }
-const categoriaDeSuscripciones = () => categorias().find((x) => /suscrip/i.test(x.titulo))?.id;
+export const categoriaDeSuscripciones = () => categorias().find((x) => /suscrip/i.test(x.titulo))?.id;
 
 // Cobros de tus gastos que parecen suscripción y no están en tu lista: los que dicen SUB (suscripción, en el aviso del banco)
 // o los que se repiten con el mismo nombre en dos meses distintos. «Agregar» la crea; «No es» la olvida (en este navegador).

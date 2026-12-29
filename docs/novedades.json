@@ -1,9 +1,142 @@
 [
   {
-    "version": "0.13.111",
-    "fecha": "2026-12-24",
-    "titulo": "El detalle de cada paso, de un vistazo",
-    "texto": "Al abrir un paso de un plan ves qué falta para terminarlo, una línea por cosa y con lo de ahora resaltado, y su última sesión; las anteriores quedan plegadas. Ya no se repite lo mismo dos veces.",
+    "version": "0.13.134",
+    "fecha": "2026-12-29",
+    "titulo": "La base para unir la galería de fotos con el centro",
+    "texto": "Se prepara la base para que Martita recuerde quién y qué aparece en tus fotos. No cambia nada en la pantalla.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.133",
+    "fecha": "2026-12-29",
+    "titulo": "Finanzas: «Activas» ya es un bloque",
+    "texto": "En Finanzas, «Activas» ya es un bloque que puedes copiar y cambiar. Y tus bloques pueden abrir el formulario de la web para editar o crear.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.132",
+    "fecha": "2026-12-29",
+    "titulo": "Las sesiones llegan casi al instante",
+    "texto": "Lo que hace una sesión de Claude Code aparece casi al instante en el gestor, y lo que le escribes le llega antes.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.131",
+    "fecha": "2026-12-28",
+    "titulo": "«Te toca» ya no pide lo que ya hiciste",
+    "texto": "Si ya uniste un PR o reiniciaste un servicio por otro lado, «Te toca» deja de pedírtelo y queda anotado en «Terminados» con la hora.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.130",
+    "fecha": "2026-12-28",
+    "titulo": "La web deja de sentirse pegada",
+    "texto": "La web responde más rápido, sobre todo el gestor de planes: cada cambio trae y redibuja solo lo que cambió, y volver a la pestaña ya no la deja pegada. Además, con más de mil cosas guardadas ya aparecen todas.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.129",
+    "fecha": "2026-12-28",
+    "titulo": "«Te toca» espera a que le llegue el turno al paso",
+    "texto": "«Te toca» ya no muestra lo de un paso al que todavía no le llega el turno.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.128",
+    "fecha": "2026-12-28",
+    "titulo": "Finanzas: «En un año» y «Pausadas» ya son bloques",
+    "texto": "En Finanzas, «En un año» y «Pausadas» ya son bloques que puedes copiar y cambiar. Y en tus bloques puedes abrir el menú de una cosa con clic derecho o manteniendo el dedo.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.127",
+    "fecha": "2026-12-28",
+    "titulo": "Ordenar los archivos de cada carpeta",
+    "texto": "En el bloque «Archivos» puedes buscar por nombre, filtrar por tipo, mover a otra carpeta, recuperar de la papelera y ver cuánto espacio llevas usado.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.126",
+    "fecha": "2026-12-28",
+    "titulo": "Unir un PR ya no hace chocar a los demás",
+    "texto": "Cambió la forma de numerar las versiones de la web, para que unir un cambio no trabe los demás. Para quien la usa, todo sigue igual.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.125",
+    "fecha": "2026-12-28",
+    "titulo": "Mediciones de la web",
+    "texto": "En Ajustes → Tu cuenta puedes ver qué tan rápido responde la web y cuánto gasta, con lo que está fuera de meta primero.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.123",
+    "fecha": "2026-12-28",
+    "titulo": "Buscar archivos desde el gestor de planes",
+    "texto": "En el gestor de planes, Ctrl K y la @ del chat ahora encuentran también tus archivos, por su nombre y por lo que dicen, con su carpeta y la página.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.121",
+    "fecha": "2026-12-25",
+    "titulo": "Decidir y reiniciar desde los planes",
+    "texto": "Lo que queda por decidir sale en «Te toca» con un botón al modo plan, los reinicios tienen su botón y «Marcar como hecho» aparece solo en lo que haces tú.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.120",
+    "fecha": "2026-12-25",
+    "titulo": "Partir solo el paso siguiente y reintentar cuando se renueve el cupo",
+    "texto": "Martita puede dejar programado el paso siguiente de un plan, o reintentar uno cuando se renueve tu cupo. Siempre con tu «sí» antes.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.119",
+    "fecha": "2026-12-25",
+    "titulo": "Suscripciones este mes, ahora como bloque",
+    "texto": "La ventana «Suscripciones este mes» de Finanzas ahora es un bloque programado: se ve igual, y en la galería puedes agregar una copia y pedirle cambios.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.118",
+    "fecha": "2026-12-25",
+    "titulo": "Cupo de Claude y avisos al celular",
+    "texto": "En Planes y sesiones se ve cuánto llevas del cupo de 5 horas de Claude y cuán llena va cada conversación. Con «Avisarme en este aparato» te llega un aviso cuando una sesión te pregunta, termina o falla.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.117",
+    "fecha": "2026-12-25",
+    "titulo": "Campos y enlaces en tus bloques",
+    "texto": "Los bloques que programe tu IA ya pueden tener casillas para escribir y enlaces. Y los tuyos ya no te piden permisos: solo los enciendes o los apagas.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.116",
+    "fecha": "2026-12-25",
+    "titulo": "Archivos para las demás cuentas",
+    "texto": "La web ya sabe guardar archivos de las demás cuentas, cada una lo suyo. Todavía no está abierto: aparecerá en cada carpeta cuando el servidor tenga su dirección de internet, y antes de la primera subida avisará que esos archivos no tienen respaldo.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.114",
+    "fecha": "2026-12-25",
+    "titulo": "Las tarjetas ya no se salen del chat",
+    "texto": "En Planes y sesiones, los encargos con título largo caben en el chat: el título se corta y el estado queda siempre a la vista. «Mensajes nuevos» ya no se mezcla con el texto de atrás.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.113",
+    "fecha": "2026-12-25",
+    "titulo": "Buscar dentro de los archivos",
+    "texto": "El buscador (barra espaciadora) también encuentra tus archivos por su nombre y por lo que dicen adentro: PDF, Word, fotos con texto y escaneos. Al elegir uno, se abre en su página. Martita y las IA que conectes también pueden buscarlos y leerlos.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.112",
+    "fecha": "2026-12-25",
+    "titulo": "Lo que te toca, cada cosa con su botón",
+    "texto": "En Planes y sesiones, todo lo que te espera sale en una lista con botones: unir, reintentar, retomar una sesión sin señal, proponer de nuevo lo que venció y copiar el comando de lo que se hace a mano.",
     "importancia": "normal"
   },
   {

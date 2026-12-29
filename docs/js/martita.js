@@ -19,6 +19,7 @@
 //
 // Avisos: una función más en AVISOS. Devuelve una lista de { icono, tono, texto, boton, hacer }.
 // tono: "alerta" (rojo), "aviso" (amarillo) o "acento"; los más urgentes van primero.
+import { botonPedido, botonFallo, respuestas } from "./medir.js"; // paso 366
 import { db, el, $, avisar, sesion, ocupado, datos } from "./base.js";
 import { cargando, faltaPara } from "./carga.js";
 import { icono } from "./dibujos.js";
@@ -32,12 +33,14 @@ import { leerTexto } from "./texto.js";
 import { asistente, logoDe } from "./asistente.js";
 import { botonesDe } from "./aprobar.js";
 import { conMenciones } from "./adjuntos.js"; // paso 339
-import { recibirEncargos, quitarEncargo, encargosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
-import { iniciarLados, pestana, cerrarLado } from "./lados.js"; // paso 289
-import { iniciarGestor, verEnGestor } from "./gestor.js"; // paso 328
+import { recibirEncargos, quitarEncargo, encargosVistos, programadosVistos, encargosPidiendo, traerEncargos, olvidarEncargos, dibujarEncargos } from "./encargos.js"; // paso 287
+import { iniciarLados, pestana, cerrarLado, ladoAbierto } from "./lados.js"; // paso 289
+import { iniciarGestor, verEnGestor, verPendientes, cuantosPendientes } from "./gestor.js"; // paso 328
 import { iniciarPlan, actualizarPlan, olvidarPlan, entrarPlan, volverAMirarPrs } from "./plan.js"; // paso 298
 import { anotarUnido } from "./github.js"; // paso 320
+import { activarAbiertos, pedirAbiertos, comoEsta, darPorUnido, alCambiarAbiertos } from "./abiertos.js";
 import { archivosDe } from "./archivos-usados.js";
+import { archivosHallados } from "./archivos-carpeta.js";
 import { notasUsadas } from "./notas-usadas.js"; // paso 292
 import { iniciarVoz, dichoEnVivo } from "./voz-panel.js"; // paso 286
 import { tarjetaDe, prsUnidos, ultimoDeLaCharla, venceA, enModoPlan } from "./tarjetas-datos.js"; // paso 290
@@ -48,6 +51,8 @@ import { hoyTexto } from "./fechas.js";
 
 // ---------- Avisos ----------
 const AVISOS = [
+  // Paso 352: lo que te toca en tus planes y sesiones, con sus botones en la lista del gestor.
+  () => { const n = cuantosPendientes(); return n ? [{ icono: "reloj", tono: "aviso", boton: "Ver", hacer: () => { cajon("martita", true); verPendientes(); }, texto: n === 1 ? "1 cosa te espera" : `${n} cosas te esperan` }] : []; },
   // Lo que pide cada apartado: lo mismo que dicen sus insignias en la barra (paso 120).
   () => {
     const de = pendientesDeApartados();
@@ -118,7 +123,9 @@ function recibir(filas) {
     if (f.conversacion && f.conversacion !== CONVERSACION) continue;
     C.filas.set(f.id, { ...C.filas.get(f.id), ...f, local: f.local ?? false });
   }
-  if (filas.map((f) => f.datos?.unido).filter((n) => Number.isInteger(n) && anotarUnido(n)).length) volverAMirarPrs(); // paso 320
+  const unidos = filas.map((f) => f.datos?.unido).filter((n) => Number.isInteger(n));
+  unidos.forEach(darPorUnido);
+  if (unidos.filter((n) => anotarUnido(n)).length) { pedirAbiertos({ ya: true }); volverAMirarPrs(); } // paso 320
   recibirEncargos(filas.map((f) => C.filas.get(f.id)).filter(Boolean)); // enteras: un error de envío llega solo con su estado
   alCambiar();
 }
@@ -146,6 +153,7 @@ function abrirCanal() {
   if (viejo) db.removeChannel(viejo);
   const este = db.channel(`martita-chat-${++vez}`) // nombre nuevo cada vez: supabase-js reutiliza un canal con el mismo nombre
     .on("postgres_changes", { event: "*", schema: "public", table: "martita_mensajes" }, ({ eventType, new: fila, old }) => {
+      if (fila?.datos) respuestas([fila]); // paso 366
       if (eventType === "DELETE") { quitarEncargo(old?.id); if (C.filas.delete(old?.id)) alCambiar(); return; }
       if (fila?.conversacion === CONVERSACION) recibir([fila]);
     })
@@ -216,19 +224,31 @@ function marcarVisto(siempre) {
 // ---------- Escribir ----------
 // propuesta: el id del mensaje que contesta un botón (paso 290): con varios encargos a la vez, el aviso de otro puede haber
 // quedado en medio, y así el «sí» llega a la que tocaste.
-async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir) {
+async function enviar(texto, propuesta, reintentar, comenzar, unir_pedir, extra) {
   texto = texto.trim();
   if (!texto) return;
-  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }) } }) };
+  const fila = { id: crypto.randomUUID(), conversacion: CONVERSACION, canal: "web", autor: "agustin", texto, ...((propuesta || reintentar || comenzar || unir_pedir || extra) && { datos: { ...(propuesta && { propuesta }), ...(reintentar && { reintentar }), ...(comenzar && { comenzar }), ...(unir_pedir && { unir_pedir }), ...extra } }) };
   recibir([{ datos: {}, ...fila, estado: "pendiente", error: null, responde_a: null, creado: new Date().toISOString(), local: true }]);
   bajar(true);
+  if (fila.datos) botonPedido(fila.id); // paso 366: un botón que le pide algo (no lo que escribes)
   const { error } = await db.from("martita_mensajes").insert(fila);
+  if (error && fila.datos) botonFallo();
   if (error) recibir([{ id: fila.id, estado: "error", error: `No se envió: ${error.message}`, local: true }]);
 }
 // Paso 308: «Reintentar» en un encargo que no se pudo. Va solo cuál; lo que se manda es lo que ya aprobaste.
 const comenzarPlan = (pide, texto) => enviar(texto, null, null, pide); // paso 319: { plan, paso }
-const unirPr = (n) => enviar(`Unir el PR #${n}`, null, null, null, n); // paso 320: no une; pide su tarjeta, que espera tu «sí»
-const reintentarEncargo = (id) => enviar("Reintentar", null, id);
+// Antes de pedir la tarjeta se mira GitHub de nuevo: pudo unirse o cerrarse desde otro lado.
+const unirPr = async (n) => {
+  await pedirAbiertos({ ya: true });
+  const esta = comoEsta(n);
+  if (esta !== "abierto") { avisar(esta === "no" ? `El PR #${n} ya no está abierto.` : `PR #${n} sin comprobar: GitHub no contesta. Inténtalo en un rato.`); return false; }
+  enviar(`Unir el PR #${n}`, null, null, null, n);
+  return true;
+}; // paso 320: no une; pide su tarjeta, que espera tu «sí»
+// Paso 361: con el cupo por renovarse, el mismo botón lo deja programado; ya programado, lo cancela.
+const reintentarEncargo = (id, { renueva, programado } = {}) => (programado ? desprogramar(id)
+  : renueva > Date.now() ? enviar("Reintentar cuando se renueve mi cupo", null, null, null, null, { programar_reintento: id, a_las: renueva }) : enviar("Reintentar", null, id));
+const desprogramar = (id) => enviar("Cancelar lo programado", null, null, null, null, { desprogramar: id });
 // Reintentar: el que falló se borra (era tuyo) y se manda de nuevo, así la conversación queda limpia.
 async function reintentar(f) {
   C.filas.delete(f.id);
@@ -237,16 +257,42 @@ async function reintentar(f) {
     const { error } = await db.from("martita_mensajes").delete().eq("id", f.id);
     if (error) { avisar(`No pude reintentar: ${error.message}`); return traer(); }
   }
-  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar, f.datos?.unir_pedir);
+  enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar, f.datos?.unir_pedir,
+    Object.fromEntries(["reproponer", "retomar", "programar_reintento", "a_las", "desprogramar", "decidir"].filter((k) => f.datos?.[k]).map((k) => [k, f.datos[k]])));
+}
+
+// Paso 7 del gestor: tocar un aviso del celular abre la sesión en el gestor. Con la web abierta llega por sw.js; cerrada,
+// en la dirección (?sesion=). La pestaña del plan puede tardar en aparecer: se insiste un rato.
+function abrirDesdeAviso() {
+  const abrir = (nombre) => {
+    if (!/^[a-z0-9.-]{3,40}$/.test(nombre ?? "")) return;
+    cajon("martita", true);
+    let van = 0;
+    const reloj = setInterval(() => {
+      verEnGestor(nombre);
+      if (ladoAbierto() === "chat-plan" || ++van > 40) clearInterval(reloj);
+    }, 500);
+  };
+  navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.tipo === "abrir-sesion") abrir(e.data.sesion); });
+  navigator.serviceWorker?.startMessages?.();
+  const url = new URL(location.href), pedida = url.searchParams.get("sesion");
+  if (!pedida) return;
+  url.searchParams.delete("sesion");
+  history.replaceState(null, "", url);
+  document.addEventListener("datos", () => abrir(pedida), { once: true });
 }
 
 // ---------- El cajón ----------
 // Lo llama carcasa.js (CAJONES en apartados.js): iniciar una vez, dibujar al llegar datos, alAbrir al abrirlo.
 export function iniciarMartita() {
+  activarAbiertos();
+  // Con cada respuesta de GitHub cambian los «Unir»; si un PR salió de la lista, además se mira cómo quedó.
+  alCambiarAbiertos((salieron) => { if (!C.conectado) return; if (abierto()) { pintarEncargos(); dibujarMensajes(); } alCambiar(); if (salieron) volverAMirarPrs(); });
   pintarCabeza();
   iniciarLados();
   iniciarPlan(); // paso 298
   iniciarGestor({ bloques, bajar }); // paso 328
+  abrirDesdeAviso(); // paso 7 del gestor
   iniciarVoz(); // paso 286: el micrófono y su panel
   document.addEventListener("voz-dice", () => { if (abierto()) dibujarMensajes(); }); // paso 290: lo hablado se ve aquí, no en el panel
   document.addEventListener("asistente", pintarCabeza); // paso 145: su nombre y su logo
@@ -258,7 +304,7 @@ export function iniciarMartita() {
     boton.disabled = !campo.value.trim();
   };
   campo.addEventListener("input", ajustar);
-  conMenciones(campo); // paso 339: antes que el Enter de enviar
+  conMenciones(campo, archivosHallados); // paso 339: antes que el Enter de enviar
   // Soltar un archivo en el chat no puede sacarte de la web.
   for (const t of ["dragover", "drop"]) $("martita").addEventListener(t, (e) => { if (e.dataTransfer?.types?.includes("Files")) e.preventDefault(); });
   // Enter envía y Mayús + Enter salta de línea. En el teléfono (sin mouse) Enter salta de línea y se envía con el botón.
@@ -310,7 +356,7 @@ export function alAbrirMartita() {
 function pintarPlan() {
   if (!C.conectado || sesion.dueno === false || !C.cargado) return;
   const filas = ordenados(), ultimo = ultimoDeLaCharla(filas), pide = botonesDe(ultimo);
-  actualizarPlan({ filas, enviar, comenzar: comenzarPlan, unir: unirPr, reintentar: reintentarEncargo, pidiendo: encargosPidiendo(), ultimo, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
+  actualizarPlan({ filas, enviar, comenzar: comenzarPlan, unir: unirPr, reintentar: reintentarEncargo, pidiendo: encargosPidiendo(), programados: programadosVistos(), desprogramar, ultimo, bajar: () => bajar(), encargo: !!(ultimo?.datos?.encargo && pide),
     ocupado: !!(pide || venceA(ultimo) || esperando().length) });
 }
 function alCambiar() {

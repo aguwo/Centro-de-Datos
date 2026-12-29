@@ -33,7 +33,7 @@ flowchart LR
 
 - **La web** es HTML, CSS y JavaScript sin compilar: lo que está en `docs/` es lo que se publica.
 - **Supabase** guarda todo: tipos, nodos, conexiones y registros. Cada cuenta ve y toca solo lo suyo; eso lo decide la base, no la web.
-- **El agente MCP** es la puerta para las IA. Corre en Supabase. `publicar-agente.yml` publica las funciones al unir a `main` un cambio en `supabase/functions/` o `tests/`, si pasa `npm test`; como cada paso sube la versión del agente, en la práctica es en cada PR. El SQL no se aplica solo: si un cambio lo necesita, aplícalo apenas unas el PR.
+- **El agente MCP** es la puerta para las IA. Corre en Supabase. `publicar-agente.yml` publica las funciones al unir a `main` un cambio en `supabase/functions/` o `tests/`, si pasa `npm test`; como cada paso sube la versión del agente (`armar-version.yml`, al unir), en la práctica es en cada PR. El SQL no se aplica solo: si un cambio lo necesita, aplícalo apenas unas el PR.
 - **El servidor de la casa** no se abre a internet: deja sus datos en Supabase y la web los lee desde ahí.
 
 ## Carpetas
@@ -44,7 +44,7 @@ supabase/migrations/  la estructura de la base, un SQL por cambio, numerados (se
 supabase/functions/   funciones de Supabase: mcp (el agente) y alimentos (busca en Open Food Facts)
 tests/                pruebas del agente, de la web y de la base
 DESIGN.md             cómo se diseña la web: las variables de letra, esquinas, color, sombras, capas y movimiento
-estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Servidor»); sube las conversaciones de Claude Code sin claves (conversaciones.mjs); pasa a las sesiones lo que escribes en la web (ordenes.mjs, SQL 0054); baja los archivos que subes y sube los que dejan (adjuntos.mjs, SQL 0055)
+estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Servidor»); sube las conversaciones de Claude Code sin claves apenas se escriben (conversaciones.mjs); pasa a las sesiones lo que escribes en la web (ordenes.mjs, SQL 0054) y escucha los avisos de la base en vez de preguntar (tiempo-real.mjs, SQL 0059); baja los archivos que subes y sube los que dejan (adjuntos.mjs, SQL 0055)
 .github/              pruebas en cada PR, publicar el agente al unir a main, plantillas de PR e issues
 ```
 
@@ -54,6 +54,7 @@ estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Ser
 ```
 main.js          punto de partida: la sesión y qué se dibuja al llegar los datos
 base.js          conexión a Supabase, atajos, los datos cargados y el tiempo real
+datos-vivos.js   traer y redibujar solo lo que cambió: juntar filas y qué ventana usa qué (una ventana que no está ahí se redibuja siempre)
 carcasa.js       la barra, el dock escondido y el cambio de apartado
 apartados.js     la lista de apartados: agregar uno = sumarlo ahí y poner su <section>
 escritorio.js    el lienzo movible con los apartados que tienen lugar, y su minimapa
@@ -134,7 +135,7 @@ npm run test:bloques # de punta a punta: una IA crea un bloque por MCP y la web 
 ## Enlaces
 
 - [CHANGELOG.md](CHANGELOG.md): qué cambió en cada versión (también en [Releases](https://github.com/aguwo/Centro-de-Datos/releases)).
-- [CONTRIBUTING.md](CONTRIBUTING.md): cómo se trabaja (un PR por paso, la versión, los SQL).
+- [CONTRIBUTING.md](CONTRIBUTING.md): cómo se trabaja (un PR por paso, su nota en `cambios/`, los SQL).
 - [SECURITY.md](SECURITY.md): cómo avisar una falla de seguridad.
 - [LICENSE](LICENSE): todos los derechos reservados.
 - [HISTORIAL.md](HISTORIAL.md): los 210 pasos con los que se construyó, con su versión, su PR y su SQL.

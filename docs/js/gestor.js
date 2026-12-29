@@ -2,11 +2,16 @@
 // plan sigue siendo el de plan.js y la conversación la de siempre; aquí van lo de los lados, la sesión abierta y el paso.
 // Paso 334: una sola disposición (planes y sesiones, plan y chat), sin barra arriba: cada panel lleva lo suyo en su cabecera.
 // Todo el texto de afuera va con textContent.
-import { db, el, $, avisar } from "./base.js";
+import { db, el, $, avisar, datos, sonda } from "./base.js";
+import { pendientesAlDia, pantallaAhora, midiendoPendiente } from "./medir.js"; // paso 366
 import { abrirLado, cerrarLado, ladoAbierto } from "./lados.js";
-import { datosDelGestor, abrirPlanDelGestor, unirDesdeGestor, reintentarDesdeGestor, refrescarGestor, editar } from "./plan.js";
+import { datosDelGestor, abrirPlanDelGestor, unirDesdeGestor, reintentarDesdeGestor, refrescarGestor, editar,
+  comenzarDesdeGestor, enviarDesdeGestor, decidirPlanDelGestor, marcar as marcarPaso } from "./plan.js";
 import { crearPlanAMano, proyectos } from "./plan-guardar.js";
-import { datosDeTarjeta } from "./encargos.js";
+import { datosDeTarjeta, propuestasSinContestar } from "./encargos.js";
+import { pendientesDe, puedeRetomar, teTocaDe } from "./pendientes-datos.js"; // paso 352
+import { serviciosDe, comandosDe, reiniciadoEn, pedidoEn } from "./cosas.js";
+import { listaDePendientes } from "./pendientes.js";
 import { dibujarTarjeta } from "./tarjetas.js";
 import { dibujo } from "./avance.js";
 import { iconoClaude } from "./dibujos.js";
@@ -16,17 +21,38 @@ import { ESTADO, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
 import { tareasDe } from "./plan-tareas.js";
 import { clave, partirPaso } from "./plan-datos.js";
 import { conversaciones, ponerAlDia, olvidarConversaciones, vistaDeConversacion, refrescarConversaciones, irAlMensaje, buscarEnConversaciones, ultimoMovimiento } from "./conversacion.js";
-import { cuadroDeEscribir, olvidarEscribir } from "./escribir.js";
+import { cuadroDeEscribir, olvidarEscribir, anotarEnCuadro, irAlCuadro } from "./escribir.js";
 import { olvidarArchivos } from "./adjuntos.js";
+import { abrirHallado, archivosHallados } from "./archivos-carpeta.js";
 import { claveDeConversacion, sumarConversaciones, sueltaDe, nombreDeModelo } from "./conversacion-datos.js";
-import { idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUnir, buscarEn, sumarEnSeccion, nombreDePlan, partesDeSesion } from "./gestor-datos.js";
+import { claudeDe, senalDe, arranquesDe } from "./senal.js";
+import { quererAvisos } from "./tiempo-real.js";
+import { comoEsta, pedirAbiertos, versionDeAbiertos } from "./abiertos.js";
+import { horaDeUnion, prsGuardados } from "./github.js";
+import { botonDeAvisos, firmaDeAvisos } from "./avisos-celular.js"; // paso 7 del gestor
+import { cupoParaVer, idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUnir, buscarEn, sumarEnSeccion, nombreDePlan, partesDeSesion } from "./gestor-datos.js";
 
 const PANELES = [["lado", "Planes", "plan"], ["plan", "Plan", "tarea"], ["der", "Martita", "chat"]]; // en el celular, uno a la vez
 const titular = (t) => { const n = nombreDePlan(t); return n.charAt(0).toUpperCase() + n.slice(1); };
+const SEMANA = 7 * 24 * 3600e3;
 const DESCARTADAS = "martita-gestor-descartadas", ANCHO = "martita-gestor-ancho"; // en este navegador
 const leerDescartadas = () => { try { return new Set(JSON.parse(localStorage.getItem(DESCARTADAS)) ?? []); } catch { return new Set(); } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento: dura hasta recargar */ } };
 let descartadas = leerDescartadas();
+// Paso 352: lo descartado se guarda además en tu cuenta, para que no reaparezca en el teléfono.
+const EN_CUENTA = "gestor:descartadas";
+const estaDescartado = (marca) => descartadas.has(marca) || !!datos.disposiciones?.get(EN_CUENTA)?.includes(marca);
+function marcarDescartado(marca, si) {
+  const todas = new Set([...(datos.disposiciones?.get(EN_CUENTA) ?? []), ...descartadas]);
+  if (si) todas.add(marca); else todas.delete(marca);
+  const van = [...todas].slice(-200);
+  descartadas = new Set(van);
+  guardar(DESCARTADAS, JSON.stringify(van));
+  datos.disposiciones?.set(EN_CUENTA, van);
+  db.from("disposiciones").upsert({ apartado: EN_CUENTA, columnas: van }, { onConflict: "owner_id,apartado" })
+    .then(({ error }) => { if (error) avisar("Quedó quitado solo en este equipo."); });
+  pintar();
+}
 const marcaDe = (s) => `${s.clave}|${s.ultimo.id}`; // si la sesión vuelve a hacer algo, reaparece
 
 const G = {
@@ -39,7 +65,7 @@ const G = {
   antes: null,     // la última sesión que miraste antes de esta: la que se pone al lado
   pedida: null,    // una conversación abierta desde el buscador, aunque sea antigua
   ir: null,        // una sesión pedida desde fuera, mientras llegan los datos
-  filtro: false,   // ver solo lo que te espera
+  toca: true,      // paso 352: la lista «Te toca», abierta
   terminados: null, // el grupo de lo terminado: null = cerrado salvo que estés mirando algo de adentro
   otra: {},        // bloques y bajar, de martita.js
   firmas: {},
@@ -66,10 +92,13 @@ export function iniciarGestor(otra) {
   iniciarTira(medio);
   $("martita").append(el("nav", { id: "gestor-abajo", className: "gestor-abajo", ariaLabel: "Paneles", hidden: true }));
   document.addEventListener("plan-pintado", pintar);
-  document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; pintar(); }); // al volver a abrirlo, parte en el plan
+  // En el celular se ve un panel a la vez: cambiarlo también es cambiar de pantalla.
+  pantallaAhora.dice = () => (abierto() ? `${matchMedia("(max-width: 700px)").matches ? G.ver : ""}|${G.ses}|${G.dos}|${G.plan}` : "fuera");
+  document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; else { G.abre ||= performance.now(); pedirAbiertos({ ya: true }); } pintar(); }); // al volver a abrirlo, parte en el plan
   document.addEventListener("al-chat", () => { verMartita(); pintar(); });
   setInterval(() => {
     if (!abierto() || document.hidden) return;
+    pedirAbiertos(); // pregunta solo si ya pasaron 5 minutos
     ponerAlDia(pintar);
     refrescarConversaciones([G.ses, G.dos].filter(Boolean));
     llenarMovimiento();
@@ -114,15 +143,18 @@ function abrirPlan(id, paso = null) {
   abrirPlanDelGestor(id, paso);
   pintar();
 }
+// Paso 362: abre el plan y entra al modo plan para decidir.
+function decidirPlan(id) { abrirPlan(id); decidirPlanDelGestor(id); }
 // ---------- Dibujar ----------
 function poner(id, firma, hijos) {
   const caja = $(id), f = JSON.stringify(firma);
   if (G.firmas[id] === f && caja.firstChild) return;
   G.firmas[id] = f;
+  G.redibujo = true;
   const rueda = () => caja.querySelector(".gestor-rueda");
   const arriba = rueda()?.scrollTop ?? 0, foco = caja.contains(document.activeElement) ? document.activeElement.dataset.k ?? document.activeElement.id : null;
   caja.replaceChildren(...hijos());
-  if (rueda()) rueda().scrollTop = arriba;
+  if (arriba && rueda()) rueda().scrollTop = arriba; // recién dibujada ya parte arriba: ponerlo obliga a acomodar todo
   if (foco) caja.querySelector(`[data-k="${CSS.escape(foco)}"], #${CSS.escape(foco)}`)?.focus({ preventScroll: true });
 }
 const marcar = (b, k) => { b.dataset.k = k; return b; };
@@ -182,7 +214,11 @@ const lugarDicho = (j, s) => {
   return p ? `${titular(p.titulo)}${l.paso ? `, paso ${l.paso}` : ""}` : "Sin plan";
 };
 // El estado de una sesión, con los nombres de siempre. Las que abriste tú (sin encargo) no tienen.
-const claveDeEstado = (j, s) => (s.suelta ? null : prPorUnir(s, j.lugares, j.unidos) ? "unir" : s.estado);
+const claveDeEstado = (j, s) => {
+  if (s.suelta) return null;
+  const pr = prPorUnir(s, j.lugares, j.unidos);
+  return !pr ? s.estado : comoEsta(pr, Date.parse(s.hasta)) === "abierto" ? "unir" : "sincomprobar";
+};
 const estadoDe = (j, s) => { const k = claveDeEstado(j, s); return k ? estado(k) : ""; };
 const fallada = (s) => s.estado === "fallo" || s.estado === "perdido";
 const porQue = (e) => e.motivo || resumenDeResultado(e.resultado).resumen || "No quedó anotado por qué.";
@@ -195,26 +231,78 @@ function filaSesion(j, s) {
   let si = "";
   if (reintentar && ["si", "pidiendo"].includes(e.reintento)) {
     const pidiendo = e.reintento === "pidiendo";
-    si = marcar(boton(pidiendo ? "Reintentando…" : textoReintentar(e.renueva), () => { si.disabled = true; reintentar(e.reintentarId ?? e.id); }, { className: "pildora", disabled: pidiendo }), `re:${s.clave}`);
-    if (!pidiendo) alRenovarse(si, e.renueva);
+    si = marcar(boton(pidiendo ? "Reintentando…" : textoReintentar(e.renueva, undefined, e.programado), () => { si.disabled = true; reintentar(e.reintentarId ?? e.id, e); }, { className: "pildora", disabled: pidiendo }), `re:${s.clave}`);
+    if (!pidiendo) alRenovarse(si, e.renueva, e.programado);
   }
   li.className = "gestor-mal";
   li.append(el("p", { textContent: porQue(e), title: porQue(e) }), e.reintento === "no" ? el("p", { textContent: `${e.porQueNo}: pídeselo de nuevo a Martita.` }) : "",
     el("div", { className: "gestor-mal-botones" }, si, marcar(boton("Descartar", () => descartar(s), { className: "pildora" }), `fuera:${s.clave}`)));
   return li;
 }
-// Solo la saca de la lista de este navegador: no borra nada, el buscador la sigue encontrando.
+// Solo la saca de la lista: no borra nada, el buscador la sigue encontrando.
 function descartar(s) {
   const marca = marcaDe(s);
-  descartadas.add(marca);
-  guardar(DESCARTADAS, JSON.stringify([...descartadas].slice(-200)));
-  pintar();
-  avisar("Sesión quitada de la lista.", { texto: "Deshacer", hacer: () => {
-    descartadas.delete(marca);
-    guardar(DESCARTADAS, JSON.stringify([...descartadas]));
-    pintar();
-  } });
+  marcarDescartado(marca, true);
+  avisar("Sesión quitada de la lista.", { texto: "Deshacer", hacer: () => marcarDescartado(marca, false) });
 }
+// ---------- Paso 352: «Te toca» ----------
+const pendientes = (j, resueltos = []) => pendientesDe({ resueltos, planes: j.planes, va: j.va, sesiones: j.sesiones.filter((s) => !estaDescartado(marcaDe(s))), lugares: j.lugares,
+  encargos: j.encargos, vencidas: propuestasSinContestar(), unidos: j.unidos, hechas: { has: estaDescartado }, titulo: j.titulo });
+export const cuantosPendientes = () => pendientes(junta()).length;
+export function verPendientes() {
+  abrirLado("chat-plan");
+  G.toca = true;
+  G.ver = "lado";
+  pintar();
+  $("gestor-lado")?.querySelector(".gestor-toca")?.focus();
+}
+// Después de un botón que le escribe a Martita, al chat: ahí sale su tarjeta y va tu «sí».
+function alChatDeMartita() { G.dos = null; verMartita(); pintar(); G.otra.bajar(); }
+function botonesDeToca(j, x) {
+  const enviar = enviarDesdeGestor(), unir = unirDesdeGestor(), reintentar = reintentarDesdeGestor(), comenzar = comenzarDesdeGestor();
+  const e = x.encargo, t = x.toca;
+  const manda = (texto, hacer, extra = {}) => ({ texto, k: "hacer", principal: true, unaVez: true, apagado: j.ocupado || !hacer, ...extra, hacer: () => { hacer(); alChatDeMartita(); } });
+  const quitar = (texto = "Descartar") => ({ texto, k: "fuera", hacer: () => {
+    marcarDescartado(x.k, true);
+    avisar("Quitado de la lista.", { texto: "Deshacer", hacer: () => marcarDescartado(x.k, false) });
+  } });
+  const tarjeta = { texto: "Ver la tarjeta", k: "ver", principal: true, hacer: alChatDeMartita };
+  const marcar = { texto: "Ya está listo", k: "hecho", principal: !x.comandos.length, unaVez: true, hacer: () => marcarPaso(x.plan, x.paso, j.planes.find((p) => p.id === x.plan).pasos[x.paso - 1]) };
+  const pedir = (tipo) => manda(t.boton, enviar && (() => enviar(`Para el paso ${x.paso} del plan «${x.nombre}», ${t.pedido}.`)), tipo);
+  const retry = (id, { renueva, programado, pidiendo }) => manda(pidiendo ? "Reintentando…" : textoReintentar(renueva, undefined, programado), reintentar && (() => reintentar(id, { renueva, programado })), { apagado: j.ocupado || pidiendo || !reintentar });
+  // Un reinicio se le pide a Martita: su código decide si pide tu «sí» (comandos.mjs). El servicio sale de la tabla.
+  const reinicios = serviciosDe(x.comandos);
+  const pide = reinicios.map((s, i) => manda(`Reiniciar ${s}`, enviar && (() => enviar(`Corre en el servidor: systemctl restart ${s}.service`)), { k: `pedirlo-${s}`, principal: !i }));
+  switch (x.tipo) {
+    case "si": return e && !e.voz && enviar ? [tarjeta, { texto: "No", k: "no", unaVez: true, hacer: () => { enviar("No", e.id); alChatDeMartita(); } }] : [tarjeta];
+    case "unir": return x.sinComprobar || t?.sinComprobar ? [{ texto: "Sin comprobar", k: "hacer", apagado: true, hacer: () => {} }] : [manda("Unir", unir && (() => unir(x.pr ?? t.pr)))];
+    case "comenzar": return [manda(x.que.startsWith("Seguir") ? "Seguir" : "Comenzar", comenzar && (() => comenzar(j.planes.find((p) => p.id === x.plan), x.paso)))];
+    case "pedir": return [t.marcar ? marcar : pedir()];
+    // Paso 362: «Ya está listo» solo si lo que queda es tuyo (t.marcar).
+    case "mano": return t ? [...pide, ...(t.marcar ? [marcar] : [])] : [...pide, { ...quitar("Ya está listo"), principal: !x.comandos.length }];
+    case "decidir": return [{ texto: "Decidir", k: "decidir", principal: true, apagado: j.ocupado, hacer: () => decidirPlan(x.plan) }];
+    case "vencida": return [manda("Proponer de nuevo", enviar && (() => enviar(`Propón de nuevo el encargo «${x.que}»: venció sin mi «sí».`, null, { reproponer: x.propuesta.id }))), quitar()];
+    case "retomar": return [...(x.puede ? [manda(j.pidiendo.has(e.id) ? "Comprobando…" : "Comprobar y retomar", enviar && (() => retomar(enviar, e.id)), { apagado: j.ocupado || j.pidiendo.has(e.id) || !enviar })] : []), quitar()];
+    default: { // reintentar: en un paso de un plan viene en t; en una sesión suelta, en el encargo
+      if (t) return [retry(t.id, t)];
+      if (["si", "pidiendo"].includes(e.reintento)) return [retry(e.reintentarId ?? e.id, { ...e, pidiendo: e.reintento === "pidiendo" }), quitar()];
+      // Ya no se puede reenviar lo mismo: se le escribe a la sesión, que conserva lo hablado. No parte hasta que tú lo mandes.
+      return [{ texto: "Escribirle", k: "escribir", principal: true, hacer: async () => {
+        verSesion(x.sesion, false);
+        if (await anotarEnCuadro(x.sesion, "Sigue donde quedaste.")) irAlCuadro(x.sesion);
+        else avisar("A esa sesión ya no se le puede escribir: pídeselo de nuevo a Martita.");
+      } }, quitar()];
+    }
+  }
+}
+// «Reintentar» diciendo que es para retomar: Martita deja que el servidor decida si sigue viva.
+const retomar = (enviar, id) => enviar("Reintentar", null, { reintentar: id, retomar: true });
+function abrirPendiente(x) {
+  if (x.sesion) return verSesion(x.sesion);
+  if (x.plan) return abrirPlan(x.plan, x.paso);
+  alChatDeMartita();
+}
+
 function filaPlan(j, p, v) {
   const k = estadoVisibleDePlan(v), sigue = k === "sigue" && v.comenzar;
   return fila(`p:${p.id}`, p.id === j.actual, () => abrirPlan(p.id), titular(p.titulo),
@@ -225,30 +313,74 @@ function filaPlan(j, p, v) {
 function panelLado(j) {
   const planes = j.planes.map((p, i) => ({ p, v: j.va[i], k: estadoVisibleDePlan(j.va[i]) }))
     .sort((a, b) => (a.k && b.k ? ORDEN_DE_PLANES.indexOf(a.k) - ORDEN_DE_PLANES.indexOf(b.k) : 0));
-  const sesiones = j.sesiones.filter((s) => !descartadas.has(marcaDe(s)));
-  // Lo que te espera: planes y, además, las sesiones de fuera de esos planes (para no contar dos veces lo mismo).
-  const esperan = new Set(planes.filter((x) => ["fallo", "toca", "sigue"].includes(x.k)).map((x) => x.p.id));
-  const teEspera = (s) => ["espera", "fallo", "perdido", "unir"].includes(claveDeEstado(j, s)) && !esperan.has(lugarDeSesion(s, j.lugares)?.plan);
-  const cuantos = esperan.size + sesiones.filter(teEspera).length;
-  if (!cuantos) G.filtro = false;
+  const sesiones = j.sesiones.filter((s) => !estaDescartado(marcaDe(s)));
   const hecha = (s) => !s.suelta && claveDeEstado(j, s) === "listo";
-  const vivos = planes.filter((x) => x.k !== "listo" && (!G.filtro || esperan.has(x.p.id)));
-  const vivas = sesiones.filter((s) => !hecha(s) && (!G.filtro || teEspera(s)));
-  const finPlanes = G.filtro ? [] : planes.filter((x) => x.k === "listo"), finSesiones = G.filtro ? [] : sesiones.filter(hecha);
-  const terminados = finPlanes.length + finSesiones.length;
+  const vivos = planes.filter((x) => x.k !== "listo"), vivas = sesiones.filter((s) => !hecha(s));
+  const finPlanes = planes.filter((x) => x.k === "listo"), finSesiones = sesiones.filter(hecha);
   // Lo que estás mirando no se esconde dentro del grupo cerrado.
   const mirando = finSesiones.some((s) => s.clave === G.ses) || finPlanes.some((x) => x.p.id === j.actual);
   const abierto = G.terminados ?? mirando;
-  const toca = cuantos ? marcar(el("button", { type: "button", className: "gestor-toca", ariaPressed: String(G.filtro), onclick: () => { G.filtro = !G.filtro; pintar(); } },
-    dibujo("toca"), el("span", { textContent: cuantos === 1 ? "1 te espera" : `${cuantos} te esperan` }), el("small", { textContent: G.filtro ? "Ver todo" : "Ver solo eso" })), "toca") : "";
+  const resueltos = [], lista = pendientes(j, resueltos), cuantos = lista.length;
+  const hechos = loYaHecho(j, resueltos);
+  const terminados = finPlanes.length + finSesiones.length + hechos.length;
+  const toca = cuantos ? marcar(el("button", { type: "button", className: "gestor-toca", ariaExpanded: String(G.toca), onclick: () => { G.toca = !G.toca; pintar(); } },
+    dibujo("toca"), el("span", { textContent: cuantos === 1 ? "1 te espera" : `${cuantos} te esperan` }), el("small", { textContent: G.toca ? "Esconder" : "Ver" })), "toca") : "";
   const vacio = !planes.length && !sesiones.length ? el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes." }) : "";
   return [punta("Planes y sesiones", marcar(icono("gestor-salir", "Volver a la conversación", "atras", cerrarLado), "salir"), nuevoPlan()), buscarAqui(), el("div", { className: "gestor-rueda" },
-    toca, vacio,
+    toca, cuantos && G.toca ? listaDePendientes(lista, { abrir: abrirPendiente, botones: (x) => botonesDeToca(j, x), ocupado: j.ocupado }) : "", vacio,
     ...grupo("Planes", vivos.map((x) => filaPlan(j, x.p, x.v))),
     ...grupo("Sesiones", vivas.map((s) => filaSesion(j, s))),
     ...(terminados ? [marcar(el("button", { type: "button", className: "gestor-grupo", ariaExpanded: String(abierto), onclick: () => { G.terminados = !abierto; pintar(); } },
       `Terminados · ${terminados}`, dibujo("baja")), "terminados"),
-      abierto ? el("ul", {}, ...finPlanes.map((x) => filaPlan(j, x.p, x.v)), ...finSesiones.map((s) => filaSesion(j, s))) : ""] : []))];
+      abierto ? el("ul", {}, ...finPlanes.map((x) => filaPlan(j, x.p, x.v)), ...finSesiones.map((s) => filaSesion(j, s)), ...hechos.map(filaHecha)) : ""] : [])), pie()];
+}
+// Lo que ya se hizo solo (un PR que se unió, un servicio reiniciado) queda en «Terminados», con su hora: si desapareciera sin
+// rastro no se sabría si se hizo o si falló. Una semana.
+function loYaHecho(j, resueltos) {
+  const prs = prsGuardados(), faltan = [], van = [...resueltos];
+  const dicho = new Set(van.map((x) => x.que.toLowerCase()));
+  for (const s of j.sesiones) {
+    if (s.suelta || Date.now() - Date.parse(s.hasta) >= SEMANA) continue;
+    // En un plan, el cerebro saca de la línea lo ya hecho: el rastro sale del encargo, que no cambia.
+    if (lugarDeSesion(s, j.lugares)) {
+      for (const cosa of teTocaDe(s.ultimo.resultado)) {
+        const servicios = serviciosDe(comandosDe([cosa]));
+        const cuando = reiniciadoEn(servicios, pedidoEn(servicios, Date.parse(s.hasta), (s.ultimo.prs ?? []).map((n) => prs.get(n))), arranquesDe());
+        const ya = servicios.some((x) => [...dicho].some((d) => d.startsWith(`reiniciar ${x}`)));
+        if (cuando && !ya) { van.push({ sesion: s.clave, que: cosa, cuando }); dicho.add(cosa.toLowerCase()); }
+      }
+    }
+    for (const n of s.ultimo.prs ?? []) {
+      const p = prs.get(n);
+      if (p?.estado === "unido" && p.unidoEn) { if (!dicho.has(`pr #${n} unido`)) van.push({ sesion: s.clave, que: `PR #${n} unido`, cuando: p.unidoEn }); }
+      else if (p?.estado !== "cerrado" && comoEsta(n, Date.parse(s.hasta)) === "no") faltan.push(n);
+    }
+  }
+  if (faltan.length) horaDeUnion(faltan).then((hubo) => { if (hubo) { G.firmas = {}; pintar(); } });
+  return van.filter((x) => Date.now() - x.cuando < SEMANA).sort((a, b) => b.cuando - a.cuando).slice(0, 8);
+}
+const filaHecha = (x, i) => fila(`h:${i}`, false, () => (x.sesion ? verSesion(x.sesion) : abrirPlan(x.plan, x.paso)), x.que.charAt(0).toUpperCase() + x.que.slice(1),
+  linea(conEstado("Hecho", "suave"), nota([x.paso ? `Paso ${x.paso}` : "", cuando(x.cuando)].filter(Boolean).join(" · "))));
+// Paso 7: cuántas trabajan ahora (con prueba), el cupo de Claude y el botón de avisos, al pie de la lista.
+function trabajando() { const s = senalDe(); return s?.fresca ? Math.max(s.ids.size, s.sesiones.size) : 0; }
+const barra = (pct, texto) => {
+  const i = el("i");
+  i.style.width = `${pct}%`;
+  const b = el("div", { className: "gestor-barra", role: "meter", ariaLabel: texto, ariaValueNow: String(pct), ariaValueMin: "0", ariaValueMax: "100" }, i);
+  if (pct >= 80) b.classList.add("alta");
+  return b;
+};
+const medida = (nombre, pct) => el("div", { className: "gestor-medida" }, el("span", { textContent: nombre }), el("b", { textContent: `${pct} %` }));
+function pie() {
+  const c = cupoParaVer(claudeDe().cupo, trabajando()), avisos = botonDeAvisos(claudeDe().avisos, pintar);
+  if (!c && !avisos) return "";
+  return el("div", { className: "gestor-pie" },
+    ...(c ? [medida(c.nombre, c.usado), barra(c.usado, c.nombre), el("small", { textContent: c.dice }), c.semana ? el("small", { textContent: c.semana }) : ""] : []), avisos);
+}
+function llenado(clave) {
+  const pct = claudeDe().contexto?.[clave];
+  if (typeof pct !== "number") return "";
+  return el("div", { className: "gestor-llenado" }, medida("Qué tan llena está la conversación", pct), barra(pct, "Qué tan llena está la conversación"));
 }
 function panelSesion(j, nombre = G.ses, segunda = false) {
   const s = j.sesiones.find((x) => x.clave === nombre);
@@ -282,10 +414,24 @@ function panelSesion(j, nombre = G.ses, segunda = false) {
     ...(G.tab === "subs" && !segunda ? [el("ul", { className: "gestor-subs" }, ...subs.map((x) => el("li", {}, el("div", {}, el("b", { textContent: x.nombre }), nota([x.tipo, x.hora].filter(Boolean).join(" · "))), conEstado(x.nombreEstado, x.tono))))]
       // Con la conversación guardada, abajo queda solo la tarjeta de ahora (el «sí», reintentar, unir); sin ella, todas.
       : [...(charla ? [charla, ...(s.encargos.length ? [tarjeta(s.ultimo)] : [])] : s.encargos.map(tarjeta)),
+      enviarDesdeGestor() && !segunda && puedeRetomar(s.ultimo, j.encargos) ? boton(j.pidiendo.has(s.ultimo.id) ? "Comprobando…" : "Comprobar y retomar", () => { retomar(enviarDesdeGestor(), s.ultimo.id); alChatDeMartita(); }, { className: "pildora", disabled: j.ocupado || j.pidiendo.has(s.ultimo.id) }) : "",
       s.ultimo.estado === "espera" ? boton("Ver la tarjeta", () => { G.dos = null; verMartita(); pintar(); G.otra.bajar(); }, { className: "principal" }) : ""])),
-  cuadroDeEscribir(s.clave)];
+  llenado(s.clave), cuadroDeEscribir(s.clave)];
 }
+// Paso 366: cuánto demora redibujar (solo cuando algo cambió), cuánto en abrir, y qué sigue en «Te toca».
 export function pintar() {
+  const desde = performance.now();
+  G.redibujo = false;
+  dibujar();
+  if (!abierto()) { G.abre = 0; return; }
+  if (G.redibujo && !document.hidden) sonda("tiempo", { motivo: "redibujo_gestor", ms: performance.now() - desde });
+  if (!G.abre && !midiendoPendiente()) return; // juntar los datos otra vez solo si hay algo que mirar
+  const j = junta();
+  if (j.leyendo || !j.va.every(Boolean)) return;
+  if (G.abre) { if (!document.hidden) sonda("tiempo", { motivo: "abrir_gestor", ms: performance.now() - G.abre }); G.abre = 0; }
+  if (midiendoPendiente()) pendientesAlDia(pendientes(j).map((x) => x.k), pantallaAhora.dice(), j.ocupado);
+}
+function dibujar() {
   const m = $("martita");
   if (!m || !$("gestor-lado")) return;
   const si = abierto();
@@ -298,11 +444,13 @@ export function pintar() {
     $("gestor-sesion").hidden = $("gestor-dos").hidden = true;
     m.classList.remove("dos");
     G.dos = G.antes = G.pedida = null;
+    quererAvisos(false);
     olvidarConversaciones();
     olvidarEscribir();
     olvidarArchivos();
     return;
   }
+  quererAvisos(true);
   ponerAlDia(pintar);
   let j = junta();
   // Un encargo pedido desde fuera (una tarjeta): en cuanto se sabe cuál es, se abre en su paso.
@@ -328,12 +476,14 @@ export function pintar() {
   llenarMovimiento();
   ponerTira();
 
-  const minuto = Math.floor(Date.now() / 60e3), comun = [j.actual, G.ses, G.tab, j.leyendo, j.falla];
+  const minuto = Math.floor(Date.now() / 60e3), comun = [j.actual, G.ses, G.tab, j.leyendo, j.falla, versionDeAbiertos(), arranquesDe()];
+  const { visto, ...cupo } = claudeDe().cupo ?? {}; // la hora de la medición no redibuja: «Medido a las» va con el minuto
+  const deClaude = [cupo, claudeDe().avisos, firmaDeAvisos(), trabajando()];
   const guardadas = (k) => conversaciones().some((c) => claveDeConversacion(c) === k); // apenas llega la primera, se dibuja
-  const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos), s.ultimo.reintento, s.ultimo.renueva, s.ultimo.motivo, descartadas.has(marcaDe(s))]);
+  const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos), s.ultimo.reintento, s.ultimo.renueva, s.ultimo.programado, s.ultimo.motivo, estaDescartado(marcaDe(s))]);
   const planes = j.planes.map((p, i) => [p.id, p.titulo, p.caja, j.va[i]]);
-  poner("gestor-lado", [comun, sesiones, planes, minuto, G.filtro, G.terminados], () => panelLado(j));
-  const firmaDe = (k) => { const s = j.sesiones.find((x) => x.clave === k); return [comun, k, G.dos, G.antes, guardadas(k), s?.encargos.map((e) => [e, j.unidos.size]), s && [j.titulo(s), lugarDicho(j, s)], minuto]; };
+  poner("gestor-lado", [comun, sesiones, planes, minuto, G.toca, G.terminados, j.ocupado, pendientes(j).map((x) => [x.k, x.que, x.detalle, x.puede, x.encargo?.reintento, j.pidiendo.has(x.encargo?.id), x.toca?.pidiendo, x.toca?.marcar]), deClaude], () => panelLado(j));
+  const firmaDe = (k) => { const s = j.sesiones.find((x) => x.clave === k); return [comun, k, G.dos, G.antes, guardadas(k), s?.encargos.map((e) => [e, j.unidos.size]), s && [j.titulo(s), lugarDicho(j, s)], minuto, claudeDe().contexto?.[k]]; };
   if (deSesion) poner("gestor-sesion", firmaDe(G.ses), () => panelSesion(j));
   if (G.dos) poner("gestor-dos", firmaDe(G.dos), () => panelSesion(j, G.dos, true));
   poner("gestor-abajo", [G.ver, deSesion], () => [...PANELES.map(([k, t, d]) => {
@@ -440,21 +590,26 @@ function buscador() {
       el("b", { textContent: x.tipo === "plan" ? titular(x.que) : x.tipo === "paso" ? partirPaso(x.que).titulo : x.que }), nota(x.tipo === "paso" ? `Paso ${x.paso}` : x.dice))))
       : [el("li", { className: "gestor-vacio", textContent: "Nada con ese nombre. Prueba con otra palabra." })]));
     // Paso 335: y lo dicho dentro de las conversaciones, un momento después de dejar de escribir.
+    // Paso 364: y los archivos del centro. Cada cosa se agrega al final cuando llega: nada se corre justo al ir a tocarlo.
     clearTimeout(espera);
-    const esta = ++vuelta;
-    if (t.trim().length < 3) return;
-    espera = setTimeout(async () => {
-      const hallados = await buscarEnConversaciones(t.trim());
-      if (esta !== vuelta || !lista.isConnected || !hallados.length) return;
-      if (!van.length) lista.replaceChildren();
-      lista.append(el("li", { className: "gestor-en", textContent: "En las conversaciones" }), ...hallados.map((x) => el("li", {}, el("button", { type: "button", onclick: () => ir({ ...x, tipo: "mensaje" }) }, dibujo("chat"),
-        el("b", {}, x.titulo || "Conversación sin título", nota(x.extracto)), nota(cuando(x.hasta))))));
+    const esta = ++vuelta, texto = t.trim();
+    if (texto.length < 3) return;
+    const sumar = (titulo, filas) => {
+      if (esta !== vuelta || !lista.isConnected || !filas.length) return;
+      lista.querySelector(".gestor-vacio")?.remove();
+      lista.append(el("li", { className: "gestor-en", textContent: titulo }), ...filas);
+    };
+    espera = setTimeout(() => {
+      archivosHallados(texto).then((hay) => sumar("En los archivos", hay.map((h) => el("li", {}, el("button", { type: "button", onclick: () => { d.close(); abrirHallado(h.archivo); } }, h.dibujo,
+        el("b", {}, h.titulo, nota(h.detalle)))))));
+      buscarEnConversaciones(texto).then((hallados) => sumar("En las conversaciones", hallados.map((x) => el("li", {}, el("button", { type: "button", onclick: () => ir({ ...x, tipo: "mensaje" }) }, dibujo("chat"),
+        el("b", {}, x.titulo || "Conversación sin título", nota(x.extracto)), nota(cuando(x.hasta)))))));
     }, 300);
   };
-  const campo = el("input", { type: "search", placeholder: "Escribe para buscar", ariaLabel: "Buscar planes, pasos y sesiones", autocomplete: "off",
+  const campo = el("input", { type: "search", placeholder: "Escribe para buscar", ariaLabel: "Buscar planes, pasos, sesiones y archivos", autocomplete: "off",
     oninput: () => filtrar(campo.value), onkeydown: (e) => { if (e.key === "Enter") { e.preventDefault(); lista.querySelector("button")?.click(); } } });
   filtrar("");
-  d = ventana("Buscar planes, pasos y sesiones", campo, lista);
+  d = ventana("Buscar planes, pasos, sesiones y archivos", campo, lista);
   campo.focus();
 }
 

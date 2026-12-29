@@ -32,6 +32,7 @@ export function dibujarTarjeta(t, { clave, bloques, enviar, reintentar, unir, ve
     t.reintentar && reintentar && botonReintentar(t, reintentar),
     t.enlace && el("a", { className: "tarjeta-claude", href: t.enlace, target: "_blank", rel: "noopener noreferrer", ariaLabel: "Abrir en Claude", title: "Abrir en Claude" }, iconoClaude(), el("span", { textContent: "Abrir en Claude" })),
     ...(unir ? t.porUnir ?? [] : []).map((n) => el("button", { type: "button", className: "principal", textContent: `Unir el PR #${n}`, onclick: (ev) => { const x = ev.currentTarget; x.disabled = true; setTimeout(() => { x.disabled = false; }, 5000); unir(n); } })), // si cancelas, se puede pedir de nuevo
+    ...(t.sinComprobar ?? []).map((n) => el("button", { type: "button", disabled: true, textContent: `PR #${n}: sin comprobar` })),
     ver && t.tipo === "encargo" && t.sesion && el("button", { type: "button", className: "tarjeta-ver", onclick: () => ver(t.sesion) }, el("span", { className: "fuera-del-gestor", textContent: "Ver en el gestor" }), el("span", { className: "en-el-gestor", textContent: "Ver la sesión" })), // paso 328
     t.pr && el("a", { href: enlacePr(t.pr), target: "_blank", rel: "noopener noreferrer", textContent: "Ver en GitHub" }),
   ].filter(Boolean);
@@ -51,9 +52,9 @@ function linea(t, tarjeta, clave, estado) { // con un PR por unir, la línea lo 
   return b;
 }
 function botonReintentar(t, reintentar) {
-  const x = el("button", { type: "button", className: "principal", disabled: t.pidiendo, textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva),
-    onclick: () => { x.disabled = true; reintentar(t.reintentar); } });
-  if (!t.pidiendo) alRenovarse(x, t.renueva);
+  const x = el("button", { type: "button", className: "principal", disabled: t.pidiendo, textContent: t.pidiendo ? "Reintentando…" : textoReintentar(t.renueva, undefined, t.programado),
+    onclick: () => { x.disabled = true; reintentar(t.reintentar, t); } });
+  if (!t.pidiendo) alRenovarse(x, t.renueva, t.programado);
   return x;
 }
 function detalle(d, clave, bloques) {
