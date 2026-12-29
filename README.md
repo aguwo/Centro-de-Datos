@@ -123,13 +123,13 @@ version.js       el número de versión de la web (se ve en Ajustes)
 ```
 npm test                                                   # agente MCP, web y panel del servidor, con datos falsos
 DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuenta ve y toca solo lo suyo
-npm run test:caja   # (sin decir más, solo Chromium; «-- todo», los tres) los bloques programados no se escapan de su caja y lo visual funciona (tres navegadores, con Docker)
+npm run test:caja   # los bloques programados no se escapan de su caja y lo visual funciona (Docker; Chromium, o los tres navegadores con «-- todo»)
 bash tests/caja/correr.sh medir # cuánto cuesta cada tope de la caja, en milisegundos (no es una prueba)
 npm run test:bloques -- web # o editar, bocetos-pc, bocetos-iphone, bocetos-resto, todo; de punta a punta: una IA crea un bloque por MCP y la web lo muestra (Docker, base temporal)
 ```
 
 - **En la sesión** se corren solo las pruebas relacionadas, por ejemplo `node --test tests/version.test.mjs`; GitHub corre `npm test` y la de la base en cada PR, y `test:caja` y `test:bloques` si el PR los toca. Reglas: [CONTRIBUTING.md](CONTRIBUTING.md#pruebas-y-entrega).
-- **`npm test`** necesita Node 22.18 o más nuevo, que entienda TypeScript. En el servidor se corre con la imagen oficial: `docker run --rm -v "$PWD":/app:ro -w /app node:22.22-alpine npm test`.
+- **`npm test`** necesita Node 22.18 o más nuevo, que entienda TypeScript. En el servidor, las relacionadas se corren con la imagen oficial: `docker run --rm -v "$PWD":/app:ro -w /app node:22.22-alpine node --test tests/ARCHIVO.test.mjs`.
 - **La prueba de la base** arma en un Postgres vacío algo que imita a Supabase, pega todos los SQL en orden y prueba la seguridad con varias cuentas. Sirve un Postgres de Docker: `docker run -d --rm --name cdtest -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=cdtest -p 127.0.0.1:54329:5432 postgres:18.7-alpine` y `DB=postgres://postgres@127.0.0.1:54329/cdtest`.
 - **La web** no se compila: se sirve `docs/` con cualquier servidor de archivos. Usa el Supabase de verdad, así que hay que entrar con Google.
 

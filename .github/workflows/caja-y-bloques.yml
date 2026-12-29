@@ -6,7 +6,12 @@ on:
   pull_request:
     paths:
       - "docs/js/caja*"
-      - "docs/js/bloque*"
+      - "docs/js/*bloque*"
+      - "docs/js/programados.js"
+      - "docs/js/galeria-*"
+      - "docs/js/menu-cosa.js"
+      - "docs/js/finanzas.js" # bloques web compara sus ventanas
+      - "docs/estilos.css" # caja visual
       - "docs/js/boceto*"
       - "docs/bloques/**"
       - "docs/index.html" # la CSP es parte de la caja
