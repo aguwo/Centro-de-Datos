@@ -2,7 +2,7 @@
 // estirar con mínimos, y que alto y la fila vieja se guarden y se lean bien (limpiarSecciones).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { anchoEn, medidaEn, acomodar, filasDe, mejorLugar, mover, estirar, cambioDeTamano, tamanoConTecla } from "../docs/js/grilla.js";
+import { anchoEn, medidaEn, acomodar, filasDe, mejorLugar, mover, estirar, cambioDeTamano, tamanoConTecla, filasPara, sinAltoIgual } from "../docs/js/grilla.js";
 import { anchoDe, altoDe } from "../docs/js/resumenes.js";
 import { limpiarSecciones } from "../docs/js/vista-carpeta.js";
 
@@ -72,4 +72,12 @@ test("en el celular, un bloque programado va entero desde ancho 2 y a la mitad c
   const s = { programado: "x", ancho: 4, alto: 2 }, chico = { ...s, ...cambioDeTamano(s, { w: 1, h: 2 }, 2) };
   assert.equal(anchoEn(2, chico), 1); // achicarlo en el celular se nota
   assert.equal(anchoEn(2, { ...chico, ...cambioDeTamano(chico, { w: 2, h: 2 }, 2) }), 2);
+});
+
+test("un bloque programado ocupa lo que su contenido, y una lista larga se desliza", () => {
+  const g = { fila: 120, gap: 12 };
+  assert.deepEqual([100, 120, 121, 252, 1308, 1309, 8000].map((px) => filasPara(px, g)), [1, 1, 2, 2, 10, 6, 6]);
+  assert.equal(filasPara(100, { ...g, minimo: 3 }), 3); // el tamaño que le dio la persona es el mínimo
+  assert.deepEqual(sinAltoIgual({ programado: "x" }, { ancho: 2, alto: 2 }, true), { ancho: 2 }); // solo cambió el ancho
+  assert.deepEqual(tamanoConTecla({ programado: "x", ancho: 2 }, "ArrowRight", 4), { ancho: 3 });
 });

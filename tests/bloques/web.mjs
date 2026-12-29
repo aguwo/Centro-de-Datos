@@ -74,7 +74,7 @@ await espera(async () => (await tarjeta(ana, "Malo").count()) === 0 || !(await t
 // ---------- 6. Moverlo, quitarlo y recuperarlo ----------
 console.log("Editar la página");
 await ana.getByRole("button", { name: "Editar página" }).click();
-vale(await ana.locator("iframe").count() === 0, "mientras se edita no corre");
+vale(await ana.locator(".cuerpo-pagina iframe").count() === 1 && await ana.locator(".cuerpo-pagina .programado .dibujo-bloque").evaluate((x) => x.inert), "mientras se edita se sigue viendo, sin poder tocarse");
 const suyo = ana.locator(".cuerpo-pagina > .programado", { hasText: "Pendientes" });
 await suyo.focus(); await ana.keyboard.press("ArrowUp"); await ana.waitForTimeout(200); await suyo.focus(); await ana.keyboard.press("Shift+ArrowLeft"); await ana.waitForTimeout(200);
 await ana.getByRole("button", { name: "Listo" }).click();

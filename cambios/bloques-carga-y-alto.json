@@ -1,0 +1,10 @@
+{
+  "titulo": "Bloques programados: cargados de entrada y con el alto de su contenido",
+  "cambios": [
+    "Los bloques programados se abren al cargar la web, de a uno y desde el más cercano, y quedan abiertos en pausa fuera de la vista (hasta 30 en el PC y 12 en el celular).",
+    "Al editar la página siguen a la vista mientras se estiran y se mueven, sin recargarse.",
+    "El alto de cada uno sale de su contenido; el tamaño elegido es el mínimo. Solo una lista más larga que diez filas de la grilla se desliza por dentro."
+  ],
+  "novedad": "Los bloques que hace tu IA ya están listos al llegar a ellos, los ves mientras les cambias el tamaño y se muestran enteros, sin barras (salvo las listas muy largas).",
+  "importancia": "normal"
+}
