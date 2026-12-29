@@ -9,7 +9,7 @@ import { datosDelGestor, abrirPlanDelGestor, unirDesdeGestor, reintentarDesdeGes
   comenzarDesdeGestor, enviarDesdeGestor, decidirPlanDelGestor, marcar as marcarPaso } from "./plan.js";
 import { crearPlanAMano, proyectos } from "./plan-guardar.js";
 import { datosDeTarjeta, propuestasSinContestar } from "./encargos.js";
-import { pendientesDe, puedeRetomar, teTocaDe } from "./pendientes-datos.js"; // paso 352
+import { pendientesDe, puedeRetomar, teTocaDe, esParaPartir } from "./pendientes-datos.js"; // paso 352
 import { dejarPintar, versionDeToques } from "./toques.js";
 import { serviciosDe, comandosDe, reiniciadoEn, pedidoEn } from "./cosas.js";
 import { listaDePendientes } from "./pendientes.js";
@@ -18,7 +18,7 @@ import { dibujo } from "./avance.js";
 import { iconoClaude } from "./dibujos.js";
 import { cuando, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { tituloDeEncargo, resumenDeResultado } from "./tarjetas-datos.js";
-import { ESTADO, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
+import { ESTADO, aCinco, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
 import { tareasDe } from "./plan-tareas.js";
 import { clave, partirPaso } from "./plan-datos.js";
 import { conversaciones, ponerAlDia, olvidarConversaciones, vistaDeConversacion, refrescarConversaciones, irAlMensaje, buscarEnConversaciones, ultimoMovimiento } from "./conversacion.js";
@@ -36,7 +36,7 @@ import { cupoParaVer, idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUni
 const PANELES = [["lado", "Planes", "plan"], ["plan", "Plan", "tarea"], ["der", "Martita", "chat"]]; // en el celular, uno a la vez
 const titular = (t) => { const n = nombreDePlan(t); return n.charAt(0).toUpperCase() + n.slice(1); };
 const SEMANA = 7 * 24 * 3600e3;
-const DESCARTADAS = "martita-gestor-descartadas", ANCHO = "martita-gestor-ancho"; // en este navegador
+const DESCARTADAS = "martita-gestor-descartadas", ANCHO = "martita-gestor-ancho", ANCHO_LADO = "martita-gestor-ancho-lado"; // en este navegador
 const leerDescartadas = () => { try { return new Set(JSON.parse(localStorage.getItem(DESCARTADAS)) ?? []); } catch { return new Set(); } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento: dura hasta recargar */ } };
 let descartadas = leerDescartadas();
@@ -67,6 +67,7 @@ const G = {
   pedida: null,    // una conversación abierta desde el buscador, aunque sea antigua
   ir: null,        // una sesión pedida desde fuera, mientras llegan los datos
   toca: true,      // paso 352: la lista «Te toca», abierta
+  partir: true,    // y la de «Listo para partir»
   terminados: null, // el grupo de lo terminado: null = cerrado salvo que estés mirando algo de adentro
   otra: {},        // bloques y bajar, de martita.js
   firmas: {},
@@ -221,18 +222,20 @@ const claveDeEstado = (j, s) => {
   return !pr ? s.estado : comoEsta(pr, Date.parse(s.hasta)) === "abierto" ? "unir" : "sincomprobar";
 };
 const estadoDe = (j, s) => { const k = claveDeEstado(j, s); return k ? estado(k) : ""; };
+// En las listas, uno de los cinco (aCinco); el nombre fino queda para la sesión abierta.
+const aLaVista = (j, s) => { const k = claveDeEstado(j, s); return k ? estado(aCinco(k, s.ultimo.duda?.nombre === "Partiendo")) : ""; };
 const fallada = (s) => s.estado === "fallo" || s.estado === "perdido";
 const porQue = (e) => e.motivo || resumenDeResultado(e.resultado).resumen || "No quedó anotado por qué.";
 function filaSesion(j, s) {
   const e = s.ultimo, { area, tema } = partesDeSesion(s.clave, j.titulo(s)), paso = lugarDeSesion(s, j.lugares)?.paso;
   const li = fila(`s:${s.clave}`, G.ses === s.clave, () => verSesion(s.clave), tema,
-    linea(estadoDe(j, s), el("small", { textContent: [area || (paso ? `Paso ${paso}` : ""), cuando(s.hasta)].filter(Boolean).join(" · ") })));
+    linea(aLaVista(j, s), el("small", { textContent: [area || (paso ? `Paso ${paso}` : ""), cuando(s.hasta)].filter(Boolean).join(" · ") })));
   if (!fallada(s)) return li;
   const reintentar = reintentarDesdeGestor();
   let si = "";
   if (reintentar && ["si", "pidiendo"].includes(e.reintento)) {
     const pidiendo = e.reintento === "pidiendo";
-    si = marcar(boton(pidiendo ? "Reintentando…" : textoReintentar(e.renueva, undefined, e.programado), () => { si.disabled = true; reintentar(e.reintentarId ?? e.id, e); }, { className: "pildora", disabled: pidiendo }), `re:${s.clave}`);
+    si = marcar(boton(pidiendo ? "Reintentando…" : textoReintentar(e.renueva, undefined, e.programado), () => { si.disabled = true; reintentar(e.reintentarId ?? e.id, e); }, { className: "pildora principal", disabled: pidiendo }), `re:${s.clave}`);
     if (!pidiendo) alRenovarse(si, e.renueva, e.programado);
   }
   li.className = "gestor-mal";
@@ -249,13 +252,13 @@ function descartar(s) {
 // ---------- Paso 352: «Te toca» ----------
 const pendientes = (j, resueltos = []) => pendientesDe({ resueltos, planes: j.planes, va: j.va, sesiones: j.sesiones.filter((s) => !estaDescartado(marcaDe(s))), lugares: j.lugares,
   encargos: j.encargos, vencidas: propuestasSinContestar(), programados: j.programados, unidos: j.unidos, hechas: { has: estaDescartado }, titulo: j.titulo });
-export const cuantosPendientes = () => pendientes(junta()).length;
+export const cuantosPendientes = () => pendientes(junta()).filter((x) => !esParaPartir(x)).length;
 export function verPendientes() {
   abrirLado("chat-plan");
   G.toca = true;
   G.ver = "lado";
   pintar();
-  $("gestor-lado")?.querySelector(".gestor-toca")?.focus();
+  $("gestor-lado")?.querySelector(".gestor-toca, .gestor-partir")?.focus();
 }
 // Después de un botón que le escribe a Martita, al chat: ahí sale su tarjeta y va tu «sí».
 const COMPROBANDO = "Comprobando…";
@@ -264,14 +267,14 @@ function botonesDeToca(j, x) {
   const enviar = enviarDesdeGestor(), unir = unirDesdeGestor(), reintentar = reintentarDesdeGestor(), comenzar = comenzarDesdeGestor();
   const e = x.encargo, t = x.toca;
   // Cambia al instante, sale el mensaje y recién después se pasa al chat (toques.js).
-  const manda = (texto, hacer, { dice = "Pidiendo…", ...extra } = {}) => ({ texto, k: "hacer", principal: true, apagado: j.ocupado || !hacer, ...extra,
+  const manda = (texto, hacer, { dice = "Pidiendo…", ...extra } = {}) => ({ texto, k: "hacer", principal: true, partir: esParaPartir(x), apagado: j.ocupado || !hacer, ...extra,
     toque: { dice, chat: true, trabajo: async () => { const va = hacer(); va?.catch?.(() => {}); await dejarPintar(); if (dice !== COMPROBANDO) alChatDeMartita(); const ok = await va; if (dice === COMPROBANDO && ok !== false) alChatDeMartita(); return ok; } } });
   const quitar = (texto = "Descartar") => ({ texto, k: "fuera", hacer: () => {
     marcarDescartado(x.k, true);
     avisar("Quitado de la lista.", { texto: "Deshacer", hacer: () => marcarDescartado(x.k, false) });
   } });
   const tarjeta = { texto: "Ver la tarjeta", k: "ver", principal: true, hacer: alChatDeMartita };
-  const marcar = { texto: "Ya está listo", k: "hecho", principal: !x.comandos.length, toque: { dice: "Guardando…", trabajo: () => marcarPaso(x.plan, x.paso, j.planes.find((p) => p.id === x.plan).pasos[x.paso - 1], x.cosa, t.resta) } };
+  const marcar = { texto: "Ya está listo", k: "hecho", principal: true, toque: { dice: "Guardando…", trabajo: () => marcarPaso(x.plan, x.paso, j.planes.find((p) => p.id === x.plan).pasos[x.paso - 1], x.cosa, t.resta) } };
   if (x.cosa) return [{ ...marcar, texto: x.boton }];
   const pedir = (tipo) => manda(t.boton, enviar && (() => enviar(`Para el paso ${x.paso} del plan «${x.nombre}», ${t.pedido}.`)), tipo);
   const retry = (id, { renueva, programado, pidiendo }) => manda(pidiendo ? "Reintentando…" : textoReintentar(renueva, undefined, programado), reintentar && (() => reintentar(id, { renueva, programado })), { apagado: j.ocupado || pidiendo || !reintentar });
@@ -284,7 +287,7 @@ function botonesDeToca(j, x) {
     case "comenzar": return [manda(x.que.startsWith("Seguir") ? "Seguir" : "Comenzar", comenzar && (() => comenzar(j.planes.find((p) => p.id === x.plan), x.paso)))];
     case "pedir": return [t.marcar ? marcar : t.comenzar ? manda(t.boton, comenzar && (() => comenzar(j.planes.find((p) => p.id === x.plan), x.paso))) : pedir()];
     // Paso 362: «Ya está listo» solo si lo que queda es tuyo (t.marcar).
-    case "mano": return t ? [...pide, ...(t.marcar ? [marcar] : [])] : [...pide, { ...quitar("Ya está listo"), principal: !x.comandos.length }];
+    case "mano": return t ? [...pide, ...(t.marcar ? [{ ...marcar, principal: !pide.length }] : [])] : [...pide, { ...quitar("Ya está listo"), principal: !pide.length }];
     case "decidir": return [{ texto: "Decidir", k: "decidir", principal: true, apagado: j.ocupado, hacer: () => decidirPlan(x.plan) }];
     case "vencida": return [manda("Proponer de nuevo", enviar && (() => enviar(`Propón de nuevo el encargo «${x.que}»: venció sin mi «sí».`, null, { reproponer: x.propuesta.id }))), quitar()];
     case "retomar": return [...(x.puede ? [manda(j.pidiendo.has(e.id) ? "Comprobando…" : "Comprobar y retomar", enviar && (() => retomar(enviar, e.id)), { apagado: j.ocupado || j.pidiendo.has(e.id) || !enviar })] : []), quitar()];
@@ -311,7 +314,7 @@ function abrirPendiente(x) {
 function filaPlan(j, p, v) {
   const k = estadoVisibleDePlan(v), sigue = k === "sigue" && v.comenzar;
   return fila(`p:${p.id}`, p.id === j.actual, () => abrirPlan(p.id), titular(p.titulo),
-    linea(k ? estado(k) : conEstado("Revisando…", "suave"), el("small", { textContent: v?.total ? `${v.hechos} de ${v.total}` : "Sin pasos" })),
+    linea(k ? estado(aCinco(k)) : conEstado("Revisando…", "suave"), el("small", { textContent: v?.total ? `${v.hechos} de ${v.total}` : "Sin pasos" })),
     sigue ? nota(`${sigue.seguir ? "Sigue a medias" : "Sigue"}: ${partirPaso(sigue.texto).titulo}`) : "",
     v?.total ? el("span", { className: "plan-tramos", ariaHidden: "true" }, ...v.pasos.map((x) => el("i", { className: `tramo-${x}` }))) : "");
 }
@@ -325,14 +328,20 @@ function panelLado(j) {
   // Lo que estás mirando no se esconde dentro del grupo cerrado.
   const mirando = finSesiones.some((s) => s.clave === G.ses) || finPlanes.some((x) => x.p.id === j.actual);
   const abierto = G.terminados ?? mirando;
-  const resueltos = [], lista = pendientes(j, resueltos), cuantos = lista.length;
+  const resueltos = [], lista = pendientes(j, resueltos), tocan = lista.filter((x) => !esParaPartir(x)), parten = lista.filter(esParaPartir);
   const hechos = loYaHecho(j, resueltos);
   const terminados = finPlanes.length + finSesiones.length + hechos.length;
-  const toca = cuantos ? marcar(el("button", { type: "button", className: "gestor-toca", ariaExpanded: String(G.toca), onclick: () => { G.toca = !G.toca; pintar(); } },
-    dibujo("toca"), el("span", { textContent: cuantos === 1 ? "1 te espera" : `${cuantos} te esperan` }), el("small", { textContent: G.toca ? "Esconder" : "Ver" })), "toca") : "";
+  // Arriba lo que espera tu respuesta; abajo, con otro color, lo que puedes partir cuando quieras.
+  const lasDe = (k, clase, trazo, van, texto) => {
+    if (!van.length) return [];
+    const b = marcar(el("button", { type: "button", className: `gestor-toca ${clase}`, ariaExpanded: String(G[k]), onclick: () => { G[k] = !G[k]; pintar(); } },
+      dibujo(trazo), el("span", { textContent: texto }), dibujo("baja")), k);
+    return [b, G[k] ? listaDePendientes(van, { abrir: abrirPendiente, botones: (x) => botonesDeToca(j, x), ocupado: j.ocupado, porQue: j.porQue }) : ""];
+  };
   const vacio = !planes.length && !sesiones.length ? el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes." }) : "";
   return [punta("Planes y sesiones", marcar(icono("gestor-salir", "Volver a la conversación", "atras", cerrarLado), "salir"), nuevoPlan()), buscarAqui(), el("div", { className: "gestor-rueda" },
-    toca, cuantos && G.toca ? listaDePendientes(lista, { abrir: abrirPendiente, botones: (x) => botonesDeToca(j, x), ocupado: j.ocupado, porQue: j.porQue }) : "", vacio,
+    ...lasDe("toca", "", "toca", tocan, tocan.length === 1 ? "1 te espera" : `${tocan.length} te esperan`),
+    ...lasDe("partir", "gestor-partir", "sigue", parten, `Listo para partir · ${parten.length}`), vacio,
     ...grupo("Planes", vivos.map((x) => filaPlan(j, x.p, x.v))),
     ...grupo("Sesiones", vivas.map((s) => filaSesion(j, s))),
     ...(terminados ? [marcar(el("button", { type: "button", className: "gestor-grupo", ariaExpanded: String(abierto), onclick: () => { G.terminados = !abierto; pintar(); } },
@@ -443,7 +452,7 @@ function dibujar() {
   const si = abierto();
   m.classList.toggle("gestor", si);
   for (const id of ["gestor-abajo", "gestor-lado", "gestor-martita"]) $(id).hidden = !si;
-  if (!si) $("gestor-tira").hidden = true;
+  if (!si) $("gestor-tira").hidden = $("gestor-tira-lado").hidden = true;
   cabezaDeMartita(si);
   if (!si) { // nada de tus planes queda en la página al cerrarlo (o al salir de tu cuenta)
     for (const id of ["gestor-lado", "gestor-sesion", "gestor-dos"]) $(id).replaceChildren();
@@ -488,7 +497,7 @@ function dibujar() {
   const guardadas = (k) => conversaciones().some((c) => claveDeConversacion(c) === k); // apenas llega la primera, se dibuja
   const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos), s.ultimo.reintento, s.ultimo.renueva, s.ultimo.programado, s.ultimo.motivo, estaDescartado(marcaDe(s))]);
   const planes = j.planes.map((p, i) => [p.id, p.titulo, p.caja, j.va[i]]);
-  poner("gestor-lado", [comun, sesiones, planes, minuto, G.toca, G.terminados, j.ocupado, j.porQue, versionDeToques(), pendientes(j).map((x) => [x.k, x.que, x.detalle, x.puede, x.encargo?.reintento, j.pidiendo.has(x.encargo?.id), x.toca?.pidiendo, x.toca?.marcar]), deClaude], () => panelLado(j));
+  poner("gestor-lado", [comun, sesiones, planes, minuto, G.toca, G.partir, G.terminados, j.ocupado, j.porQue, versionDeToques(), pendientes(j).map((x) => [x.k, x.que, x.detalle, x.puede, x.encargo?.reintento, j.pidiendo.has(x.encargo?.id), x.toca?.pidiendo, x.toca?.marcar]), deClaude], () => panelLado(j));
   const firmaDe = (k) => { const s = j.sesiones.find((x) => x.clave === k); return [comun, k, G.dos, G.antes, guardadas(k), s?.encargos.map((e) => [e, j.unidos.size]), s && [j.titulo(s), lugarDicho(j, s)], minuto, claudeDe().contexto?.[k]]; };
   if (deSesion) poner("gestor-sesion", firmaDe(G.ses), () => panelSesion(j));
   if (G.dos) poner("gestor-dos", firmaDe(G.dos), () => panelSesion(j, G.dos, true));
@@ -518,39 +527,52 @@ function verElChat() {
   else if (cabeza && !hay) cabeza.append(el("button", { type: "button", className: "gestor-ver-chat", onclick: () => { G.sinChat = false; pintar(); [...document.querySelectorAll("#martita .gestor-esconder")].find((b) => b.offsetParent)?.focus(); } }, dibujo("chat"), "Ver el chat"));
 }
 
-// ---------- Paso 336: el ancho del panel derecho se arrastra (o con las flechas) y se recuerda ----------
-const conTope = (w) => Math.round(Math.max(300, Math.min(innerWidth * 0.45, w)));
-function ancho(w, recordar = true) {
-  const x = conTope(w);
-  $("martita").style.setProperty("--ancho-chat", `${x}px`);
-  $("gestor-tira").setAttribute("aria-valuenow", String(x));
-  if (recordar) guardar(ANCHO, String(x));
+// ---------- Paso 336: el ancho de los lados se arrastra (o con las flechas) y se recuerda ----------
+// El del chat y, desde el paso 5, el de la lista. El centro nunca queda con menos de CENTRO.
+const CENTRO = 360;
+const medio = () => $("martita").querySelector(".chat-medio");
+const anchoDe = (selector) => medio().querySelector(selector)?.offsetWidth ?? 0;
+const LADOS = {
+  chat: { id: "gestor-tira", nombre: "Ancho del chat", variable: "--ancho-chat", guardado: ANCHO, min: 300, max: () => innerWidth * 0.45,
+    otro: () => anchoDe(":scope > .gestor-lado"), actual: () => anchoDe(":scope > :is(.gestor-sesion, .chat-cuerpo):not([hidden])") || 380, sentido: -1 },
+  lista: { id: "gestor-tira-lado", nombre: "Ancho de la lista", variable: "--ancho-lado", guardado: ANCHO_LADO, min: 250, max: () => innerWidth * 0.4,
+    // Con dos sesiones a la vez, el centro y el chat se reparten solos; sin chat no ocupa nada.
+    otro: () => (G.sinChat || G.dos ? 0 : anchoDe(":scope > :is(.gestor-sesion, .chat-cuerpo):not([hidden])")), actual: () => anchoDe(":scope > .gestor-lado") || 300, sentido: 1 },
+};
+function ancho(l, w, recordar = true) {
+  const x = Math.round(Math.max(l.min, Math.min(l.max(), innerWidth - l.otro() - CENTRO, w)));
+  $("martita").style.setProperty(l.variable, `${x}px`);
+  $(l.id).setAttribute("aria-valuenow", String(x));
+  if (recordar) guardar(l.guardado, String(x));
 }
-const anchoActual = () => $("martita").querySelector(".chat-medio > :is(.gestor-sesion, .chat-cuerpo):not([hidden])")?.offsetWidth || 380;
-function iniciarTira(medio) {
-  const t = el("div", { id: "gestor-tira", className: "gestor-tira", tabIndex: 0, role: "separator", ariaLabel: "Ancho del chat", hidden: true });
-  t.setAttribute("aria-orientation", "vertical");
-  t.setAttribute("aria-valuemin", "300");
-  t.onkeydown = (e) => {
-    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
-    e.preventDefault();
-    ancho(anchoActual() + (e.key === "ArrowLeft" ? 20 : -20));
-  };
-  t.onpointerdown = (e) => {
-    e.preventDefault();
-    t.setPointerCapture(e.pointerId);
-    const borde = medio.getBoundingClientRect().right;
-    t.onpointermove = (v) => ancho(borde - v.clientX, false);
-    t.onpointerup = t.onpointercancel = () => { t.onpointermove = null; ancho(anchoActual()); };
-  };
-  medio.append(t);
+function iniciarTira(donde) {
+  for (const l of Object.values(LADOS)) {
+    const t = el("div", { id: l.id, className: "gestor-tira", tabIndex: 0, role: "separator", ariaLabel: l.nombre, hidden: true });
+    t.setAttribute("aria-orientation", "vertical");
+    t.setAttribute("aria-valuemin", String(l.min));
+    t.onkeydown = (e) => {
+      if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+      e.preventDefault();
+      ancho(l, l.actual() + (e.key === "ArrowRight" ? 20 : -20) * l.sentido);
+    };
+    t.onpointerdown = (e) => {
+      e.preventDefault();
+      t.setPointerCapture(e.pointerId);
+      const r = donde.getBoundingClientRect(), a = (v) => (l.sentido > 0 ? v.clientX - r.left : r.right - v.clientX);
+      t.onpointermove = (v) => ancho(l, a(v), false);
+      t.onpointerup = t.onpointercancel = () => { t.onpointermove = null; ancho(l, l.actual()); };
+    };
+    donde.append(t);
+  }
 }
 function ponerTira() {
-  const t = $("gestor-tira");
-  let guardado = 0;
-  try { guardado = Number(localStorage.getItem(ANCHO)); } catch { /* sin almacenamiento: queda el ancho de siempre */ }
-  t.hidden = !abierto() || G.sinChat || !!G.dos;
-  if (guardado) ancho(guardado, false); // con el tope de esta pantalla
+  for (const l of [LADOS.lista, LADOS.chat]) {
+    const t = $(l.id);
+    let guardado = 0;
+    try { guardado = Number(localStorage.getItem(l.guardado)); } catch { /* sin almacenamiento: queda el ancho de siempre */ }
+    t.hidden = !abierto() || (l === LADOS.chat && (G.sinChat || !!G.dos));
+    if (guardado) ancho(l, guardado, false); // con el tope de esta pantalla
+  }
 }
 addEventListener("resize", () => { if ($("gestor-tira") && abierto()) ponerTira(); });
 

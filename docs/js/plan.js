@@ -25,7 +25,7 @@ import { abrirCambios } from "./cambios.js";
 import { anotarEnCuadro, irAlCuadro } from "./escribir.js";
 import { versionDeToques, alCambiarToques, estadoDelChat, dejarPintar } from "./toques.js";
 import { sumarAlBorrador } from "./cambios-datos.js";
-import { ESTADO, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
+import { ESTADO, aCinco, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
 
 const VISTAS = { pasos: "Pasos", documento: "Documento", foco: "Por decidir", archivos: "Archivos" }; // la clave «foco» ya está guardada en los navegadores
 const SIGNOS = { propuesta: "○", duda: "!", pregunta: "?", decidida: "✓", descartada: "✕", despues: "◷" };
@@ -619,7 +619,7 @@ function pintar() {
 }
 
 // Sin plan en curso: todos los planes. Paso 316: el estado de cada uno, con su palabra y su color, y su lugar en la lista (paso 323).
-const CLASE_DE = { fallo: "duda", toca: "duda", sigue: "duda", curso: "propuesta", duda: "despues", quieto: "despues", prep: "despues", listo: "decidida" };
+const CLASE_DE = { fallo: "duda", toca: "duda", sigue: "despues", curso: "propuesta", duda: "duda", quieto: "despues", prep: "despues", listo: "decidida" };
 // Un clic en el gestor lo pregunta varias veces seguidas con los mismos datos: se calcula una y vale hasta terminar ese turno.
 let deEsteTurno = null;
 function encargosAhora() {
@@ -660,7 +660,7 @@ function ahoraDe(va) {
     corriendo(va) && va.actual ? paso(`Paso ${va.actual.numero} en marcha`, partirPaso(va.actual.texto).titulo) : ""];
 }
 function filaDePlan(p, va) {
-  const visto = estadoVisibleDePlan(va), [estado, tono] = va ? [ESTADO[visto].nombre, CLASE_DE[visto]] : [P.fallaLista ? "Sin revisar" : "Revisando…", "despues"];
+  const visto = estadoVisibleDePlan(va), [estado, tono] = va ? [ESTADO[aCinco(visto)].nombre, CLASE_DE[visto]] : [P.fallaLista ? "Sin revisar" : "Revisando…", "despues"];
   const nombre = nombreDe(p.titulo), titulo = nombre.charAt(0).toUpperCase() + nombre.slice(1), c = va?.comenzar, verbo = c?.seguir ? "Seguir" : "Comenzar";
   // El título abre el plan y su ::after cubre la fila entera; «Comenzar» queda encima.
   const abrir = el("button", { type: "button", className: "plan-fila-abrir", textContent: titulo, onclick: () => abrirPlan(p) });
@@ -672,7 +672,7 @@ function filaDePlan(p, va) {
     el("div", { id: `plan-va-${p.id}`, className: "plan-fila-va" }, el("span", { className: "plan-fila-estado", textContent: estado }),
       cuenta ? el("span", { className: "plan-fila-cuenta" }, cuenta, va.total && !va.sinAnotar ? el("span", { className: "plan-oculto", textContent: " pasos hechos" }) : "") : "",
       va?.total ? tramos(va) : ""),
-    c && P.comenzar ? el("button", { type: "button", className: "pildora plan-comenzar", disabled: P.ocupado, textContent: `${verbo} el paso ${c.numero}`,
+    c && P.comenzar ? el("button", { type: "button", className: "pildora plan-comenzar partir", disabled: P.ocupado, textContent: `${verbo} el paso ${c.numero}`,
       ariaLabel: `${verbo} el paso ${c.numero} de ${nombre}`, onclick: () => comenzarPaso(p, c.numero) }) : "",
     botonReenviar(va?.falta, nombre));
 }

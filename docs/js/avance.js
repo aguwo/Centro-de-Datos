@@ -8,7 +8,7 @@ import { conToque } from "./toques.js";
 import { filaDeComando } from "./pendientes.js"; // paso 352
 import { el } from "./base.js";
 import { porLanzar, porPartirSolo, suyaDicha } from "./avance-datos.js";
-import { ESTADO } from "./estados.js";
+import { ESTADO, aCinco } from "./estados.js";
 import { partirPaso } from "./plan-datos.js";
 import { iconoClaude } from "./dibujos.js";
 import { claveDeSesion } from "./gestor-datos.js";
@@ -167,7 +167,7 @@ function accion(o, t, id, principal) {
   if (t.tipo === "unir") return unaVez(o, "Unir", () => o.unir(t.pr), { id, className: clase, ariaLabel: `Unir el PR #${t.pr}`, disabled: o.ocupado || !o.unir }, "Comprobando…");
   if (t.marcar && o.marcar) return botonMarcar(o, t.paso, id, clase);
   if (t.tipo === "reintentar") return botonReintentar(o, t, id, clase);
-  if (t.comenzar && o.comenzar) return unaVez(o, t.boton, () => o.comenzar(t.paso), { id, className: clase, disabled: o.ocupado });
+  if (t.comenzar && o.comenzar) return unaVez(o, t.boton, () => o.comenzar(t.paso), { id, className: `${clase} partir`, disabled: o.ocupado });
   return unaVez(o, t.boton, () => o.enviar(`Para el paso ${t.paso} del plan «${o.nombre}», ${t.pedido}.`), { id, className: clase, disabled: o.ocupado });
 }
 // Por qué no pudo: lo anotado en el plan o lo que dijo la sesión.
@@ -274,7 +274,7 @@ function acciones(o, p, k, principal) {
     const c = o.comenzarDe, solo = o.programado?.(p.numero);
     // Con algo tuyo además del trabajo, las dos cosas: lo que te toca y «Seguir».
     return el("div", { className: "avance-acciones" }, p.toca ? motivo(o, p, id, false) : "", tusCosas(o, p, id), queFalta(p), botones(
-      solo ? unaVez(o, "Cancelar: está por partir solo", () => o.desprogramar(solo.id), { id: `${id}-solo`, disabled: o.ocupado }) : unaVez(o, c.seguir ? "Seguir" : "Comenzar", () => o.comenzar(c.numero), { id: "av-comenzar", className: "principal", disabled: o.ocupado || !o.comenzar }),
+      solo ? unaVez(o, "Cancelar: está por partir solo", () => o.desprogramar(solo.id), { id: `${id}-solo`, disabled: o.ocupado }) : unaVez(o, c.seguir ? "Seguir" : "Comenzar", () => o.comenzar(c.numero), { id: "av-comenzar", className: "principal partir", disabled: o.ocupado || !o.comenzar }),
       o.cambiar ? boton("Pedir un cambio", () => o.cambiar(p.numero, "empezar"), { id: `${id}-cambiar` }) : ""),
       el("small", { className: "avance-nota", textContent: (o.ocupado && o.porQue) || "No parte hasta que digas «sí» en el chat." }));
   }
@@ -287,7 +287,9 @@ function acciones(o, p, k, principal) {
 
 function paso(o, p) {
   const cerrado = !o.aprobado; // mientras se planea no hay nada que abrir
-  const k = estadoDelPaso(p, o.comenzarDe?.numero), e = ESTADO[k], destacado = ["curso", "sigue", "toca", "fallo"].includes(k);
+  const k = estadoDelPaso(p, o.comenzarDe?.numero), destacado = ["curso", "sigue", "toca", "fallo"].includes(k);
+  // A la vista, uno de los cinco (estados.js): lo fino se lee al abrir.
+  const cinco = aCinco(k, p.encargos.some((x) => x.duda?.nombre === "Partiendo")), e = ESTADO[cinco];
   const { titulo, detalle } = partirPaso(p.texto), enCurso = k === "curso" && p.encargos.find((x) => x.estado === "curso");
   // Ir en orden no se avisa: solo cuando espera a uno que no es el de justo antes.
   const espera = p.espera && p.espera !== p.numero - 1 ? `Espera al paso ${p.espera}` : "";
@@ -296,7 +298,7 @@ function paso(o, p) {
       espera ? el("small", { className: "avance-espera", textContent: espera }) : "",
       cerrado && detalle ? el("small", { textContent: detalle }) : "",
       cerrado && p.hitos.length ? el("small", { className: "avance-hito", textContent: `Termina con: ${p.hitos.map((h) => h.texto).join("; ")}.` }) : ""),
-    cerrado || k === "hacer" || k === "listo" ? el("span") : el("span", { className: `avance-estado t-${k}` }, dibujo(e.dibujo), e.nombre),
+    cerrado || cinco === "hacer" || cinco === "listo" ? el("span") : el("span", { className: `avance-estado t-${cinco}` }, dibujo(e.dibujo), e.nombre),
     cerrado ? el("span") : dibujo("baja"));
   const li = el("li", { className: `avance-paso b-${k}${destacado && !cerrado ? " destacado" : ""}` });
   li.dataset.paso = p.numero;

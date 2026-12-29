@@ -52,6 +52,9 @@ const ORDEN = ["si", "decidir", "unir", "reintentar", "retomar", "mano", "pedir"
 const PASADA = 7 * 24 * 3600e3;
 const fecha = (e) => e.hasta ?? e.desde ?? "";
 
+// Paso 5 del gestor: partir un paso no es contestar nada: va en su propio grupo, «Listo para partir».
+export const esParaPartir = (x) => x.tipo === "comenzar" || (x.tipo === "pedir" && !!x.toca?.comenzar && !x.toca?.marcar);
+
 // planes, va (estadoDePlan de cada uno), sesiones y lugares como los junta gestor.js. hechas: marcas de lo que ya
 // descartaste o diste por hecho. Cada cosa: { k, tipo, que, detalle, donde, comandos, plan?, paso?, sesion?, … }.
 export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now(), arranques = arranquesDe(), programados = new Map(), resueltos = [], prs = prsGuardados() }) {

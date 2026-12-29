@@ -14,6 +14,7 @@
   --tono: #2f7a4c; /* el color de acento que elegiste; los botones lo usan tal cual y el texto en una versión que se lea */
   --acento: color-mix(in oklch, var(--tono) 80%, #000); --acento-fondo: var(--tono); --sobre-acento: #fff;
   --bien: #24603b; --alerta: #9c2a1a; --alerta-suave: rgba(156,42,26,.12); --aviso: #734b00; --aviso-suave: rgba(115,75,0,.12);
+  --partir: #1f5c99; --partir-suave: rgba(31,92,153,.12); --sobre-partir: #fff; /* comenzar o seguir un paso: nunca el color de aprobar */
   --cielo: #1b2430; --foto: url(fondo.jpg); /* foto de Agustin, 2560 × 1440 */
   --oscurecer: 0; /* cuánto se oscurece la foto (en modo oscuro, para que el vidrio se lea) */
   --desenfoque: 28px; /* cuánto se difumina lo que está detrás del vidrio (Ajustes lo cambia) */
@@ -85,6 +86,7 @@
   --tinte: 12 22 18; --opaco: .6; --opaco-fuerte: .82; --luz: rgb(255 255 255 / .08);
   --sombra: 0 1px 2px rgb(0 0 0 / .3), 0 12px 36px rgb(0 0 0 / .45);
   --acento: color-mix(in oklch, var(--tono) 50%, #fff); --bien: #79c995; --alerta: #f08a76; --alerta-suave: rgba(240,138,118,.14); --aviso: #e8c46a; --aviso-suave: rgba(232,196,106,.14);
+  --partir: #9ec5f4; --partir-suave: rgba(158,197,244,.14); --sobre-partir: #0b1a2c;
   --cielo: #0b0f14; --fondo: #0f1a15; --oscurecer: .45; color-scheme: dark;
 }
 /* Paso 233: el acento oscuro nunca es más oscuro que el del Verde (oklch l .76), así el Grafito también se lee sobre el vidrio */
@@ -138,6 +140,7 @@ time, td, input[type="number"], input[type="time"], input[type="date"], input[in
 button, a.boton { min-height: var(--alto-control); padding: 6px 12px; border-radius: var(--radio-s); font: 500 var(--letra-m) var(--sans); cursor: pointer; border: 1px solid var(--borde); background: transparent; color: inherit; }
 a.boton { display: inline-flex; align-items: center; text-decoration: none; }
 button.principal { background: var(--acento-fondo); border-color: var(--acento-fondo); color: var(--sobre-acento); font-weight: 600; }
+button.partir, button.principal.partir, #martita.gestor .plan-avance button.partir { background: var(--partir); border-color: var(--partir); color: var(--sobre-partir); font-weight: 600; }
 input, select, textarea { font: inherit; color: inherit; }
 /* Paso 230: los campos de una línea miden lo mismo que los botones (las casillas y los deslizadores no). */
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="image"]), select) { min-height: var(--alto-control); }
@@ -579,6 +582,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .plan-fila-ahora span { margin-right: var(--espacio-1); font-weight: 600; color: var(--texto); }
 .plan-fila-toca strong { font-weight: 600; color: var(--aviso); }
 .plan-lista .plan-comenzar { position: relative; justify-self: start; min-height: 44px; padding-inline: var(--espacio-4); font-weight: 600; color: var(--texto); background: color-mix(in srgb, var(--acento) 16%, transparent); }
+.plan-lista .plan-comenzar.partir { background: var(--partir); border-color: var(--partir); color: var(--sobre-partir); }
 .plan-fila-va { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; gap: var(--espacio-2) var(--espacio-3); font-size: var(--letra-s); line-height: 1.6; }
 .plan-fila-estado { display: flex; align-items: center; gap: var(--espacio-2); font-weight: 600; }
 .plan-fila-estado::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
@@ -592,7 +596,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .plan-fila.e-decidida .plan-fila-abrir { line-height: 1.5; font-size: var(--letra-m); font-weight: 500; color: var(--suave); }
 .plan-fila.e-decidida .tramo-listo { background: color-mix(in srgb, var(--bien) 55%, transparent); }
 @container plan (min-width: 720px) { .plan-fila { grid-template-columns: minmax(0, 1fr) 260px; column-gap: var(--espacio-8); } .plan-lista .plan-comenzar { grid-column: 1; min-height: var(--alto-control); } }
-@media (hover: hover) { .plan-lista .plan-comenzar:hover { background: color-mix(in srgb, var(--acento) 30%, transparent); } .plan-fila:hover { background: color-mix(in srgb, var(--texto) 5%, transparent); } .plan-fila:hover .plan-fila-abrir { color: var(--texto); } }
+@media (hover: hover) { .plan-lista .plan-comenzar:not(.partir):hover { background: color-mix(in srgb, var(--acento) 30%, transparent); } .plan-fila:hover { background: color-mix(in srgb, var(--texto) 5%, transparent); } .plan-fila:hover .plan-fila-abrir { color: var(--texto); } }
 /* Documento */
 .plan-falta { margin-bottom: var(--espacio-4); padding: var(--espacio-3); border: 1px solid color-mix(in srgb, var(--aviso) 55%, transparent); border-radius: var(--radio-m); }
 .plan-falta.nada { border-color: var(--linea); }
@@ -4462,6 +4466,8 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 @container plan (min-width: 760px) {
 }
 @container plan (max-width: 520px) {
+  .avance-lista > li > .avance-va-asi { grid-column: 2; justify-items: start; }
+  .avance-va-asi .avance-pr { flex-wrap: wrap; }
 }
 @container plan (max-width: 18rem) {
 }
@@ -4520,7 +4526,7 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
    de siempre no se mueven en el documento. */
 #martita.gestor.con-plan { inset: 0; z-index: var(--capa-menu); width: 100%; border: 0; border-radius: 0; background: linear-gradient(var(--vidrio-fuerte), var(--vidrio-fuerte)), var(--fondo); }
 #martita.gestor :is(.chat-cabeza, .chat-lados, .plan-volver, .plan-pie.solo-celular) { display: none; }
-#martita.gestor .chat-medio { display: grid; min-height: 0; grid-template: minmax(0, 1fr) / clamp(220px, 19%, 270px) minmax(0, 1fr) clamp(300px, 31%, 540px); }
+#martita.gestor .chat-medio { display: grid; min-height: 0; grid-template: minmax(0, 1fr) / var(--ancho-lado, clamp(250px, 21%, 320px)) minmax(0, 1fr) clamp(300px, 31%, 540px); }
 #martita.gestor .chat-medio > :is(section, .chat-cuerpo) { grid-row: 1; min-width: 0; min-height: 0; }
 #martita.gestor .chat-medio > .gestor-lado { grid-column: 1; background: color-mix(in srgb, var(--acento) 8%, transparent); }
 #martita.gestor .chat-medio > .chat-plan { grid-column: 2; position: static; border: 0; border-left: 1px solid var(--linea); background: none; }
@@ -4607,11 +4613,11 @@ dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); padding: v
   :is(button.gestor-icono, button.gestor-ver-chat, button.plan-editar-abrir):hover { color: var(--texto); background: color-mix(in srgb, var(--texto) 5%, transparent); }
 }
 @media (pointer: fine) { #martita.gestor .plan-avance { --alto-control: 36px; } } /* con mouse, botones menos altos */
-#martita.gestor.sin-chat .chat-medio { grid-template-columns: clamp(220px, 19%, 270px) minmax(0, 1fr); }
+#martita.gestor.sin-chat .chat-medio { grid-template-columns: var(--ancho-lado, clamp(250px, 21%, 320px)) minmax(0, 1fr); }
 #martita.gestor.sin-chat .chat-medio > :is(.chat-cuerpo, .gestor-sesion) { display: none; }
 /* Paso 335: leer las conversaciones, y dos a la vez (la segunda en el lugar del plan). */
 #martita.gestor .chat-medio > #gestor-dos { grid-column: 2; border-left: 1px solid var(--linea); }
-#martita.gestor.dos .chat-medio { grid-template-columns: clamp(220px, 19%, 270px) minmax(0, 1fr) minmax(0, 1fr); }
+#martita.gestor.dos .chat-medio { grid-template-columns: var(--ancho-lado, clamp(250px, 21%, 320px)) minmax(0, 1fr) minmax(0, 1fr); }
 #martita.gestor.dos .chat-medio > .chat-plan { display: none; }
 #gestor-dos { display: flex; flex-direction: column; container-type: inline-size; }
 #gestor-dos[hidden] { display: none; }
@@ -4658,7 +4664,8 @@ dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); padding: v
 .tarjeta-linea, .tarjeta-claude svg, .tarjeta-ver .en-el-gestor { display: none; }
 .tarjeta-codigo { display: block; margin-top: var(--espacio-2); color: var(--suave); font-size: var(--letra-xs); overflow-wrap: anywhere; }
 
-.plan-avance :is(.b-sigue, .t-sigue, .t-espera, .t-unir, .b-duda, .t-duda) { --c: var(--aviso); }
+.plan-avance :is(.t-espera, .t-unir, .b-duda, .t-duda) { --c: var(--aviso); }
+.plan-avance :is(.b-sigue, .t-sigue) { --c: var(--partir); }
 .plan-avance .d-prep { stroke-dasharray: 2.5 3.5; }
 .avance-pasos { overflow: hidden; }
 .avance-paso[hidden] { display: none; }
@@ -4667,13 +4674,14 @@ dialog.dialogo.gestor-dialogo { width: min(620px, calc(100% - 24px)); padding: v
 .avance-paso h4 > small[hidden] { display: none; }
 .plan-cuerpo .plan-avance .avance-paso.b-listo h4 { color: var(--suave); }
 .plan-cuerpo .plan-avance .avance-paso.destacado h4 { font-size: var(--letra-l); font-weight: 600; }
-.avance-paso.destacado.b-curso, .avance-paso.destacado.b-sigue { background: color-mix(in srgb, var(--acento) 16%, transparent); }
+.avance-paso.destacado.b-curso { background: color-mix(in srgb, var(--acento) 16%, transparent); }
+.avance-paso.destacado.b-sigue { background: var(--partir-suave); }
 .avance-paso.destacado.b-toca { background: var(--aviso-suave); }
 .avance-paso.destacado.b-fallo { background: var(--alerta-suave); }
 .avance-paso.destacado .avance-cabeza { padding-top: var(--espacio-4); }
 .avance-paso .avance-bola { border-color: var(--tenue); color: var(--suave); background: none; font-weight: 500; }
 .avance-paso.b-curso .avance-bola { border-color: var(--acento); background: var(--acento); color: var(--fondo); font-weight: 600; }
-.avance-paso.b-sigue .avance-bola { border-color: var(--acento); color: var(--acento); }
+.avance-paso.b-sigue .avance-bola { border-color: var(--partir); color: var(--partir); }
 .avance-paso:is(.b-toca, .b-fallo) .avance-bola { border-color: var(--c); color: var(--c); }
 .avance-paso.b-listo .avance-bola { border-color: transparent; }
 .avance-hechos > button.avance-cabeza { grid-template-columns: auto minmax(0, 1fr) 1.15em; border: 0; border-radius: 0; background: none; color: var(--suave); font-weight: 500; text-align: left; }
@@ -4731,8 +4739,13 @@ button.gestor-fila { grid-template-columns: minmax(0, 1fr); }
 .gestor-lado .plan-tramos .tramo-fallo { background: var(--alerta); }
 button.gestor-toca { scale: none; display: flex; flex: none; align-items: center; gap: var(--espacio-2); min-height: var(--alto-control); margin-top: var(--espacio-1); padding: 0 var(--espacio-3); border: 0; border-radius: var(--radio-s); background: var(--aviso-suave); color: var(--aviso); font-weight: 500; text-align: left; }
 .gestor-toca span { flex: 1; }
-.gestor-toca small { font-weight: 400; font-size: var(--letra-s); }
+.gestor-toca[aria-expanded="true"] .avance-dibujo:last-child { rotate: 180deg; }
 .gestor-toca .avance-dibujo { width: 18px; height: 18px; }
+/* Paso 5 del gestor: «Listo para partir», con su color. */
+button.gestor-toca.gestor-partir { margin-top: var(--espacio-3); background: var(--partir-suave); color: var(--partir); }
+.pendiente.para-partir { background: var(--partir-suave); }
+/* Letra más grande en todo el gestor (los tamaños de siempre quedan en el resto de la web). */
+#martita.gestor { --letra-3xs: 11px; --letra-2xs: 12px; --letra-xs: 13px; --letra-s: 14.5px; --letra-m: 15.5px; --letra-l: 17.5px; --letra-xl: 20px; }
 /* Paso 352: la lista «Te toca», cada cosa con su botón */
 .pendientes { display: grid; gap: var(--espacio-1); margin-top: var(--espacio-1); }
 .pendientes ul { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; list-style: none; }
@@ -4758,11 +4771,12 @@ button.gestor-grupo { display: flex; flex: none; align-items: center; gap: var(-
 @media (hover: hover) { #martita.gestor :is(.gestor-rueda, .plan-cuerpo, .chat-mensajes):hover { scrollbar-color: var(--tenue) transparent; } }
 
 /* Derecha */
-#martita.gestor .chat-medio { position: relative; grid-template-columns: clamp(220px, 19%, 280px) minmax(0, 1fr) var(--ancho-chat, clamp(300px, 27%, 440px)); }
-#martita.gestor.sin-chat .chat-medio { grid-template-columns: clamp(220px, 19%, 280px) minmax(0, 1fr); }
-#martita.gestor.dos .chat-medio { grid-template-columns: clamp(220px, 19%, 280px) minmax(0, 1fr) minmax(0, 1fr); }
+#martita.gestor .chat-medio { position: relative; grid-template-columns: var(--ancho-lado, clamp(250px, 21%, 320px)) minmax(0, 1fr) var(--ancho-chat, clamp(300px, 27%, 440px)); }
+#martita.gestor.sin-chat .chat-medio { grid-template-columns: var(--ancho-lado, clamp(250px, 21%, 320px)) minmax(0, 1fr); }
+#martita.gestor.dos .chat-medio { grid-template-columns: var(--ancho-lado, clamp(250px, 21%, 320px)) minmax(0, 1fr) minmax(0, 1fr); }
 #martita.gestor .gestor-tira { grid-column: 3; grid-row: 1; justify-self: start; z-index: 3; width: 10px; margin-left: -5px; cursor: col-resize; touch-action: none; }
 #martita.gestor .gestor-tira[hidden] { display: none; }
+#martita.gestor #gestor-tira-lado { grid-column: 1; justify-self: end; margin: 0 -5px 0 0; }
 .gestor-tira:focus-visible { background: color-mix(in srgb, var(--acento) 55%, transparent); }
 .gestor-punta.gestor-de-sesion { grid-template-columns: auto minmax(0, 1fr) auto; }
 .gestor-de-sesion:not(:has(.gestor-volver)) { grid-template-columns: minmax(0, 1fr) auto; }
