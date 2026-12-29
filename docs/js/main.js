@@ -94,6 +94,7 @@ const errorDeEntrada = () => {
 let deQuien = null; // la cuenta cuyos datos ya se pidieron
 db.auth.onAuthStateChange((_evento, sesion) => {
   mostrarApp(!!sesion);
+  document.dispatchEvent(new CustomEvent("cuenta", { detail: !!sesion })); // sin sesión, los bloques programados se cierran
   // Supabase repite el aviso cada vez que vuelves a la pestaña: los datos se leen enteros solo al entrar (o si no llegaron).
   const entro = sesion && (deQuien !== sesion.user.id || (datos.intentado && !datos.cargado));
   deQuien = sesion?.user.id ?? null;

@@ -83,6 +83,9 @@ async function atenderCola() {
   }
   atendiendo = false;
 }
+// Sin sesión no queda abierto nada de esa cuenta (main.js avisa).
+let hayCuenta = true;
+document.addEventListener("cuenta", (e) => { hayCuenta = e.detail; });
 // Lo que midió la última vez, para guardarle su lugar mientras carga y que la página no salte.
 const enEsteEquipo = (f) => { try { return f(localStorage); } catch { return null; } };
 // alMostrar(b): se dibujó b, lo que entregó fuente(). alCaer(texto, b): el bloque b falló andando. alSenalar(parte): la persona señaló una parte (los dos, para el boceto del paso 324).
@@ -100,11 +103,11 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     salida.scrollIntoView({ block: "nearest" });
   };
   donde.append(lugar, estado);
-  let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true, senalando = false, puesto = null, cambios = 0, alListo = () => {};
+  let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true, senalando = false, puesto = null, cambios = 0, alListo = () => {}, yaDibujo = false;
 
   const marcar = () => conSesion((s) => s.setItem(marca(cual), "1"));
   const desmarcar = () => conSesion((s) => s.removeItem(marca(cual)));
-  const alAbrirse = (dibujado) => { if (dibujado) { if (!seVe) desmarcar(); alListo(); } };
+  const alAbrirse = (dibujado) => { if (dibujado) { yaDibujo = true; if (!seVe) desmarcar(); alListo(); } };
   const medidas = desdeElInicio && new ResizeObserver(() => { if (caja && !lugar.style.minHeight && lugar.offsetHeight) enEsteEquipo((s) => s.setItem("alto-bloque:" + cual, lugar.offsetHeight)); });
   if (medidas) { lugar.style.minHeight = (Number(enEsteEquipo((s) => s.getItem("alto-bloque:" + cual))) || 0) + "px"; medidas.observe(lugar); }
   const cerrar = () => { turno++; abriendo = false; sinSalida(); abiertos.delete(yo); alListo(); if (caja) { caja.cerrar(); caja = null; desmarcar(); } };
@@ -119,7 +122,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     lugar.style.minHeight = "";
     estado.replaceChildren("Este bloque se detuvo. " + texto + " ", el("button", { type: "button", textContent: "Volver a abrirlo", onclick: () => { fallo = false; abrir(); } }));
   };
-  const sePuede = () => vivo && (seVe || desdeElInicio) && !document.hidden && datos.cargado && puede();
+  const sePuede = () => vivo && hayCuenta && (seVe || desdeElInicio) && !document.hidden && datos.cargado && puede();
   async function abrir() {
     if (caja || abriendo || fallo || !sePuede()) return;
     abriendo = true;
@@ -130,7 +133,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
       if (mio !== turno) return; // se cerró o cambió mientras se leía
       if (!sePuede()) { estado.textContent = ""; return; }
       letra = "";
-      marcar(); puesto = b;
+      marcar(); puesto = b; yaDibujo = false;
       caja = abrirCaja(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: (t, elAnterior) => {
         fallar(t);
         if (elAnterior) yo.reabrir(); else alCaer(t, puesto); // se cayó el que ya se iba: el nuevo no tiene la culpa
@@ -142,15 +145,14 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
   async function abrirAntes() {
     if (caja || abriendo || fallo || !sePuede() || !cabenAntes()) return;
     const listo = new Promise((ok) => { alListo = ok; setTimeout(ok, 5000); });
-    await abrir();
-    if (caja) await listo;
+    await Promise.race([abrir().then(() => caja && listo), listo]); // con tope también si el código no llega
   }
   // Al salir de la vista (otro apartado, otra pestaña, cerrar sesión) se cierra a los pocos segundos. Guarda su alto para no saltar al volver.
   const revisar = () => {
     clearTimeout(apagar);
     if (!vivo) return;
     // Escondida, el celular puede botar la página sin avisar, y eso no es una caída: la marca va solo con la pestaña a la vista.
-    if (document.hidden) desmarcar(); else if (caja && seVe) marcar();
+    if (document.hidden || (!seVe && yaDibujo)) desmarcar(); else if (caja) marcar();
     alVerse(seVe && !document.hidden);
     caja?.ve(seVe && !document.hidden); // paso 318: fuera de la vista, las animaciones se detienen al momento
     if (!puede()) { cerrar(); estado.textContent = ""; lugar.style.minHeight = ""; } // apagado: al momento
@@ -162,6 +164,8 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     else apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, caja?.escrito() || (desdeElInicio && document.hidden) ? 600_000 : 3000);
   };
   addEventListener("pagehide", desmarcar);
+  const alCuenta = () => { if (hayCuenta) return revisar(); cola.delete(yo); cerrar(); estado.textContent = ""; };
+  document.addEventListener("cuenta", alCuenta);
   if (conSesion((s) => s.getItem(marca(cual)))) fallar("La última vez la página se cerró mal con él abierto.");
   const mira = new IntersectionObserver((xs) => { seVe = xs.at(-1).isIntersecting; revisar(); });
   mira.observe(tarjeta); // la tarjeta entera: un aviso largo puede dejar el dibujo más abajo
@@ -183,7 +187,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     reabrir() { cerrar(); fallo = false; estado.textContent = ""; revisar(); },
     desmontar() {
       vivo = false; cola.delete(yo); cerrar(); clearTimeout(apagar); medidas?.disconnect?.(); mira.disconnect(); alEstilo.disconnect();
-      removeEventListener("pagehide", desmarcar); document.removeEventListener("visibilitychange", revisar);
+      removeEventListener("pagehide", desmarcar); document.removeEventListener("visibilitychange", revisar); document.removeEventListener("cuenta", alCuenta);
     },
   });
 }
@@ -210,10 +214,11 @@ const deLaWebPuede = () => bloques.falta || (!!bloques.apagados && !bloques.apag
 const firmaDeHabitos = () => datos.registros.filter((r) => r.clase === "habito").map((r) => r.id + r.fecha + (datos.nodo.get(r.nodo_id)?.titulo ?? "")).join();
 
 // ---------- Como widget de un apartado (widgets.js) ----------
-export function habitosProgramado(v) {
+export function habitosProgramado(v, ctx) {
   const m = motor(v, { cual: "habitos", fuente: deLaWeb("habitos"), puede: deLaWebPuede, desdeElInicio: true });
   v.append(el("small", { className: "usa-bloque", textContent: PROGRAMADOS.habitos.usa }));
   document.addEventListener("bloques", m.revisar);
+  (ctx.alDesarmar ??= []).push(() => { document.removeEventListener("bloques", m.revisar); m.desmontar(); });
   let vieja = "";
   return () => {
     // Llega con cada cambio del centro: al bloque se le avisa solo si cambiaron los hábitos.
@@ -282,7 +287,7 @@ export function tarjetaProgramada(id, lugar) {
     if (dijoNo || editando) return false; // editando la página no se pregunta
     if (pregunta) return false; // ya hay una pregunta puesta: las demás esperan a otra vez
     const si = await new Promise((ok) => { pregunta = ok; pintarAviso(); });
-    if (!si) { dijoNo = true; pintarAviso(); return false; }
+    if (!si) { if (si === false) dijoNo = true; pintarAviso(); return false; } // null: se cortó la pregunta, no dijo que no
     const p = mio();
     return !!p && await permitir(id, p.version, { ...p, escribir: true }) && corre();
   }
@@ -359,7 +364,7 @@ export function tarjetaProgramada(id, lugar) {
     if (con.editar) editar = con.editar;
     if (con.cambiar) cambiar = con.cambiar;
     const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta, ...(propio ? [] : archivosDe(id).map((a) => a.nombre + a.peso))]);
-    if (!corre() || editando) responder(false);
+    if (!corre() || editando) responder(null);
     if (nueva !== clave) { clave = nueva; clearInterval(reloj); reloj = null; version = null; dijoNo = false; responder(false); m.reabrir(); }
     const visto = JSON.stringify([editando, b(), p, bloques.hay, [...bloques.apagados ?? ["?"]]]);
     if (visto !== mirando) { mirando = visto; pintar(); }

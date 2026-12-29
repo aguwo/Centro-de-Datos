@@ -56,7 +56,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
   f.title = nombre;
   f.srcdoc = paginaDeLaCaja(crypto.randomUUID(), estilo.oscuro);
 
-  let abierta = true, cargo = false, dibujo = false, cambiando = 0, espera = false, faltas = 0, latidos = 0, n = 0, van = 0, sinEnviar = false;
+  let abierta = true, cargo = false, dibujo = false, cambiando = 0, espera = false, faltas = 0, latidos = 0, n = 0, van = 0, sinEnviar = false, seVe = true; // sin verse, el que dibuja con requestAnimationFrame espera
   const cerrar = () => {
     if (!abierta) return;
     abierta = false;
@@ -85,7 +85,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
   const reloj = setInterval(() => {
     van = 0;
     if (!cargo) return;
-    if (++latidos >= TOPES.primero && !dibujo) return fallar("El bloque no alcanzó a dibujar nada.");
+    if (seVe && ++latidos >= TOPES.primero && !dibujo) return fallar("El bloque no alcanzó a dibujar nada.");
     if (espera && ++faltas >= TOPES.faltas) return fallar("El bloque se quedó pegado y se cerró.");
     if (!espera) { espera = true; mandar({ t: "ping", n: ++n }); }
   }, TOPES.latido);
@@ -134,5 +134,5 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     cambiando++; // un «dibujado» que venía en camino es del código anterior
     mandar({ t: "codigo", codigo: o.codigo });
   };
-  return { escrito: () => sinEnviar, codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => mandar({ t: "ve", ve: si }), cerrar };
+  return { escrito: () => sinEnviar, codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => { seVe = si; mandar({ t: "ve", ve: si }); }, cerrar };
 }
