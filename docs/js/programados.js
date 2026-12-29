@@ -3,6 +3,8 @@
 // que viene con la web (el gráfico de hábitos, de solo lectura).
 import { el, db, datos, dia, nombreDe, pedirRecarga, sesion } from "./base.js";
 import { abrirCaja } from "./caja.js";
+import { formulario } from "./panel.js";
+import { categoriaDeSuscripciones } from "./finanzas.js";
 import { habitosParaElBloque, TOPES } from "./caja-reglas.js";
 import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivosDe, leerArchivo } from "./bloques-datos.js";
 import { serviciosDe, crearInternet, CADA } from "./bloques-servicios.js";
@@ -154,6 +156,14 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
   };
   return yo;
 }
+// Lo que la ventana de antes dejaba puesto al crear una cosa nueva.
+const NUEVAS = { suscripcion: () => ({ valores: { activa: true, periodo: "Mensual" }, dentro: categoriaDeSuscripciones() }) };
+// Solo cosas que el bloque leyó, y nuevas solo de un tipo que declaró leer. La persona ve el formulario y lo guarda ella.
+const conFormulario = (cosaDe, permisos, carpeta) => (cual) => {
+  if (!cual.startsWith("nuevo:")) { const n = datos.nodo.get(cosaDe(cual)); if (n) formulario(n); return; }
+  const tipo = cual.slice(6);
+  if (permisos.includes(`leer:nodos:${tipo}`) && datos.tipo.has(tipo)) formulario(null, { tipo, dentro: carpeta ?? undefined, ...NUEVAS[tipo]?.() }); // como centro.crear: en la página del bloque
+};
 const deLaWeb = (cual) => async () => {
   const b = PROGRAMADOS[cual], r = await fetch(new URL(b.archivo, import.meta.url));
   if (!r.ok) throw new Error("No se encontró su código.");
@@ -191,7 +201,8 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes }) {
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
-    return { nombre, codigo: await r.text(), ...serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito }) };
+    const suyo = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito });
+    return { nombre, codigo: await r.text(), ...suyo, alFormulario: conFormulario(suyo.cosaDe, permisos) };
   } });
   let antes = null, vieja = "";
   // El título de la ventana queda; lo que la de antes escribe a su lado se borra al volver al bloque.
@@ -259,7 +270,7 @@ export function tarjetaProgramada(id, lugar) {
       m.revisar(); // ya se sabe de qué sitios baja
       const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
-      return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined };
+      return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta) : undefined };
     },
   });
   dibujo.append(pie);

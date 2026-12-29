@@ -1,5 +1,33 @@
 [
   {
+    "version": "0.13.135",
+    "fecha": "2026-12-29",
+    "titulo": "El detalle de cada paso, de un vistazo",
+    "texto": "Al abrir un paso de un plan ves qué falta para terminarlo, una línea por cosa y con lo de ahora resaltado, y su última sesión; las anteriores quedan plegadas. Ya no se repite lo mismo dos veces.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.134",
+    "fecha": "2026-12-29",
+    "titulo": "La base para unir la galería de fotos con el centro",
+    "texto": "Se prepara la base para que Martita recuerde quién y qué aparece en tus fotos. No cambia nada en la pantalla.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.133",
+    "fecha": "2026-12-29",
+    "titulo": "Finanzas: «Activas» ya es un bloque",
+    "texto": "En Finanzas, «Activas» ya es un bloque que puedes copiar y cambiar. Y tus bloques pueden abrir el formulario de la web para editar o crear.",
+    "importancia": "normal"
+  },
+  {
+    "version": "0.13.132",
+    "fecha": "2026-12-29",
+    "titulo": "Las sesiones llegan casi al instante",
+    "texto": "Lo que hace una sesión de Claude Code aparece casi al instante en el gestor, y lo que le escribes le llega antes.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.131",
     "fecha": "2026-12-28",
     "titulo": "«Te toca» ya no pide lo que ya hiciste",

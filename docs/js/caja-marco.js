@@ -662,6 +662,9 @@ export function marco(T) {
     const enlace = e.target.closest("[data-enlace]");
     // isTrusted: un toque de verdad. El código del bloque corre en el hilo y no puede fabricar uno.
     if (enlace) { e.preventDefault(); if (e.isTrusted && !cerrado) puerto.postMessage({ t: "enlace", url: enlace.dataset.enlace }); return; }
+    // Pide el formulario de la web (nueva cosa o editar una). Solo con un toque de verdad; lo abre y lo guarda la web.
+    const form = e.target.closest("[data-formulario]");
+    if (form) { e.preventDefault(); if (e.isTrusted && !cerrado && !form.disabled) puerto.postMessage({ t: "formulario", cual: form.dataset.formulario }); return; }
     const x = e.target.closest("[data-accion]"), campo = e.target.closest(ES_CAMPO);
     // Un campo de texto se toca para escribir (envía con Enter); y el toque de un <label> llega otra vez desde su casilla.
     if (!x || (campo && deTexto(campo)) || (e.target.closest("label")?.control && !e.target.matches(ES_CAMPO))) return;

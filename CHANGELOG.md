@@ -10,9 +10,30 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 372, desde el 8 de diciembre de 2026.
+Pasos 242 a 376, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.135 · 29 de diciembre de 2026 · El detalle de cada paso, de un vistazo
+
+- Al abrir un paso de un plan se ve **Para terminar**: una línea por cosa (programar, unir, base de datos, publicar), con lo que pasa ahora o te toca resaltado. Lo que no hace falta ya no sale, y el PR va en su misma línea.
+- «Sesiones» e «Intentos» decían lo mismo: ahora es una sola lista, con la última sesión a la vista, las anteriores plegadas y el motivo si alguna no pudo.
+- «Se da por terminado cuando…» sale solo si el plan pide algo que la lista no dice.
+
+### v0.13.134 · 29 de diciembre de 2026 · La base para unir la galería de fotos con el centro
+
+- SQL 0060: dos tablas para unir personas, lugares y temas de la galería con los nodos (sin un nodo por foto) y guardar lo que falta preguntar sobre las fotos.
+
+### v0.13.133 · 29 de diciembre de 2026 · Finanzas: «Activas» ya es un bloque
+
+- En Finanzas, «Activas» corre como bloque programado y está en la galería. «+ Suscripción» queda dentro de la ventana y no junto al título; las de un proyecto compartido no traen «Pausar».
+- Tus bloques pueden abrir el formulario de la web, para editar una cosa o crear una nueva.
+
+### v0.13.132 · 29 de diciembre de 2026 · Las sesiones llegan casi al instante
+
+- Gestor: la base avisa por tiempo real que algo cambió en una sesión y la web lee solo lo nuevo de lo abierto; escondida más de un minuto deja de escuchar y al volver se pone al día
+- estado-servidor: sube cada mensaje apenas se escribe (juntando un segundo) y escucha órdenes y pedidos de archivos en vez de preguntar cada 2 y 3 segundos; sin el SQL 0059 sigue como antes
+- Con la pestaña escondida más de un minuto también se corta la señal del servidor cada 5 s, que era lo que más datos gastaba
 
 ### v0.13.131 · 28 de diciembre de 2026 · «Te toca» ya no pide lo que ya hiciste
 
