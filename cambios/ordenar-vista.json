@@ -1,0 +1,13 @@
+{
+  "titulo": "El gestor de planes, ordenado: cinco estados y «Listo para partir»",
+  "cambios": [
+    "A primera vista solo hay cinco estados: Te toca, Trabajando, Falló, Por hacer y Terminado; el nombre fino se lee al abrir.",
+    "«Te toca» queda para lo que espera tu respuesta; comenzar o seguir un paso va aparte, en «Listo para partir», con otro color. El número del aviso cuenta solo lo primero.",
+    "Letra más grande en todo el gestor y la lista de la izquierda se ensancha arrastrando o con las flechas; el ancho se recuerda.",
+    "Al abrir un paso: «Para terminar» en una lista y una sola lista de sesiones, con las anteriores plegadas (rescatado del PR #347)."
+  ],
+  "novedad": "El gestor de planes se entiende de un vistazo: cinco estados, lo que puedes partir va aparte y en otro color, la letra es más grande y puedes ensanchar la lista.",
+  "importancia": "normal",
+  "historial": "Paso 5 del plan del gestor. Parte sobre el PR #377 (botones de los planes): se une después de ese.",
+  "archivos": "`docs/js/{gestor,avance,estados,pendientes,pendientes-datos,plan,encargos-datos}.js`, `docs/estilos.css`, `tests/vista-gestor.test.mjs`"
+}

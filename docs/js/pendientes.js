@@ -2,6 +2,7 @@
 // lo pone gestor.js. Todo el texto de afuera va con textContent.
 import { el, avisar } from "./base.js";
 import { conToque } from "./toques.js";
+import { esParaPartir } from "./pendientes-datos.js";
 
 // El comando que se corre a mano, con su botón para copiarlo. La web no corre nada.
 export function filaDeComando(comando) {
@@ -19,11 +20,11 @@ export function listaDePendientes(lista, o) {
     el("ul", {}, ...lista.map((x) => {
       const abrir = el("button", { type: "button", className: "pendiente-que", onclick: () => o.abrir(x) }, el("b", { textContent: x.que }), el("small", { textContent: x.donde }));
       abrir.dataset.k = `toca:${x.k}`;
-      return el("li", { className: `pendiente t-${x.tipo}` }, abrir,
+      return el("li", { className: `pendiente t-${x.tipo}${esParaPartir(x) ? " para-partir" : ""}` }, abrir,
         x.detalle ? el("p", { textContent: x.detalle, title: x.detalle }) : "",
         ...x.comandos.map(filaDeComando),
         el("div", { className: "pendiente-botones" }, ...o.botones(x).map((b) => {
-          const boton = el("button", { type: "button", className: b.principal ? "pildora principal" : "pildora", textContent: b.texto, disabled: !!b.apagado });
+          const boton = el("button", { type: "button", className: !b.principal ? "pildora" : b.partir ? "pildora principal partir" : "pildora principal", textContent: b.texto, disabled: !!b.apagado });
           boton.dataset.k = `${b.k}:${x.k}`;
           if (b.toque) conToque(boton, `${b.k}:${x.k}`, b.toque); else boton.onclick = () => b.hacer();
           return boton;

@@ -25,7 +25,7 @@ export const ESTADOS = {
   curso: { nombre: "Trabajando", tono: "acento" },
   listo: { nombre: "Terminado", tono: "bien" },
   duda: { nombre: "Sin señal", tono: "aviso" }, // mandado y sin resultado, pero sin prueba de que corra (senal.js)
-  fallo: { nombre: "No pudo", tono: "alerta" },
+  fallo: { nombre: "Falló", tono: "alerta" },
   perdido: { nombre: "Sin noticias", tono: "alerta" },
 };
 export const activo = (e) => e.estado === "espera" || e.estado === "curso" || e.estado === "duda";
