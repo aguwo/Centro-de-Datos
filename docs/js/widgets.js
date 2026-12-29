@@ -113,7 +113,7 @@ export const WIDGETS = {
   "objetivo-ahorro": { titulo: "Tu objetivo", crear: objetivoAhorro },
   "historial-ahorro": { titulo: "Lo que entró y salió del ahorro", crece: true, crear: historialAhorro },
   "este-mes":      { nombre: "Suscripciones este mes", crear: programado("suscripciones-del-mes", esteMes) }, // paso 360
-  "suscripciones": { titulo: "Activas", crece: true, crear: suscripciones },
+  "suscripciones": { titulo: "Activas", crece: true, crear: programado("suscripciones-activas", suscripciones) },
   "detectadas":    { titulo: "¿Son suscripciones?", crear: suscripcionesDetectadas },
   "en-un-ano":     { titulo: "En un año", crear: programado("suscripciones-en-un-ano", enUnAno) },
   "pausadas":      { titulo: "Pausadas", crear: programado("suscripciones-pausadas", suscripcionesPausadas) },

@@ -45,7 +45,7 @@ const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscur
  *   alSenalar?: (parte: { texto: string, camino: string, html: string }) => void, alEnlace?: (url: string) => void }} o
  * @returns {{ escrito(): boolean, codigo(o: { codigo: string, permisos: string[], servicios: object }): void, senalar(si: boolean): void, estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
  */
-export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {}, alEnlace = () => {}, cosaDe }) {
+export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {}, alEnlace = () => {}, cosaDe, alFormulario }) {
   if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { escrito: () => false, codigo() {}, senalar() {}, estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
   let atender = crearPortero({ permisos, servicios });
   const { port1: puerto, port2: suyo } = new MessageChannel();
@@ -105,6 +105,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     else if (m.t === "escrito") sinEnviar = m.hay;
     // El toque dentro de la caja también activa esta página: sin uno reciente no se abre nada.
     else if (m.t === "enlace") { if (navigator.userActivation?.isActive !== false) alEnlace(m.url); }
+    else if (m.t === "formulario") { if (navigator.userActivation?.isActive !== false) alFormulario?.(m.cual); }
     else if (m.t === "menu") { // paso 329: el clic derecho no sale solo del iframe; se repite sobre él y sigue como en cualquier parte
       const r = f.getBoundingClientRect(), id = m.cosa && cosaDe?.(m.cosa);
       // Sobre una cosa suya sale el menú de esa cosa. El iframe la lleva solo mientras dura el evento.
@@ -125,6 +126,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     if (o.codigo.length > TOPES.codigo) return fallar("El código del bloque es demasiado largo.");
     atender = crearPortero(o);
     cosaDe = o.cosaDe;
+    alFormulario = o.alFormulario;
     espera = dibujo = sinEnviar = false; faltas = latidos = 0;
     cambiando++; // un «dibujado» que venía en camino es del código anterior
     mandar({ t: "codigo", codigo: o.codigo });

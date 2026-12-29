@@ -373,7 +373,7 @@ test("vacío: una ventana que crece se encoge a su vacío entero si hay algo deb
   const NUNCA_VACIAS = new Set(["tu-dia", "dias", "servidor-archivos"]); // una agenda con sus horas, los 7 días, el árbol del servidor
   const js = (f) => readFileSync(new URL("../docs/js/" + f, import.meta.url), "utf8");
   const widgets = js("widgets.js");
-  const crecen = [...widgets.matchAll(/"([\w-]+)":\s*\{[^}]*crece: true[^}]*crear: (\w+)/g)].filter(([, id]) => !NUNCA_VACIAS.has(id));
+  const crecen = [...widgets.matchAll(/"([\w-]+)":\s*\{[^}]*crece: true[^}]*crear: (?:programado\("[\w-]+", )?(\w+)/g)].filter(([, id]) => !NUNCA_VACIAS.has(id));
   assert.ok(crecen.length >= 6, "no encontró las ventanas que crecen en widgets.js");
   const fuentes = readdirSync(new URL("../docs/js/", import.meta.url)).filter((f) => f.endsWith(".js")).map(js);
   const cuerpoDe = (fn) => { for (const t of fuentes) { const i = t.search(new RegExp(`export function ${fn}\\(`)); if (i >= 0) return t.slice(i, t.indexOf("\n}\n", i)); } return ""; };
