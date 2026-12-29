@@ -81,7 +81,7 @@ test("órdenes: escuchando y sin nada abierto no se pregunta, salvo aviso o resp
   assert.equal(tocaMirar(estado, { escuchando: false, aviso: false }, 1500), true);
   assert.equal(tocaMirar(estado, { escuchando: true, aviso: false }, 1500), false);
   assert.equal(tocaMirar(estado, { escuchando: true, aviso: true }, 1500), true);
-  assert.equal(tocaMirar(estado, { escuchando: true, aviso: false }, 31_000), true);
+  assert.equal(tocaMirar(estado, { escuchando: true, aviso: false }, 21_000), true);
   assert.equal(tocaMirar({ ...estado, abiertas: 1 }, { escuchando: true, aviso: false }, 1500), true);
 });
 

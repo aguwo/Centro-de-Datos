@@ -13,7 +13,7 @@ export const CARPETA = process.env.CONVERSACIONES ?? join(homedir(), ".claude/pr
 const SESIONES = process.env.SESIONES ?? "/var/lib/martita-claude/sesiones.json";
 const TROZO = 2 * 1024 * 1024, TOPE_TEXTO = 24000, TOPE_HIZO = 60, CADA = 15_000;
 const JUNTAR = 1000; // lo que se escribe dentro de un segundo sube junto
-export const TOPE_HORA = 1200; // subidas por aviso del disco en una hora; pasado eso, solo la vuelta de cada 15 s
+export const TOPE_HORA = 2400; // pasadas con subidas por aviso del disco en una hora; pasado eso, solo cada 15 s
 
 // ---------- Tapar ----------
 // Sobre la regla de la web (claves.js, hecha para no molestar) van dos más brutas y los valores reales del servidor.
@@ -237,7 +237,8 @@ export async function subirConversaciones(pedir, { carpeta = CARPETA, cada = CAD
     } catch { vigia = null; } // la carpeta aún no está: queda la vuelta de cada 15 s
   };
   let vistas = null, secretos = [], cuando = 0, ultima = "", completa = 0, quieto = 0, porAviso = false;
-  const subir = async (...x) => { await guardarEn(pedir, ...x); if (porAviso) frenado.anotar(); };
+  let subio = false, frenando = false;
+  const subir = async (...x) => { await guardarEn(pedir, ...x); subio = true; };
   parar?.addEventListener("abort", () => cambio.tocar(), { once: true }); // solo las pruebas lo detienen
   while (!parar?.aborted) {
     let espera = cada;
@@ -258,7 +259,10 @@ export async function subirConversaciones(pedir, { carpeta = CARPETA, cada = CAD
       const solo = entera ? null : [...sucias];
       sucias.clear();
       if (entera) completa = Date.now();
+      subio = false;
       const fallas = await unaVuelta({ vistas, subir, secretos, carpeta, solo });
+      if (porAviso && subio) frenado.anotar();
+      if (frenado.puesto() !== frenando) { frenando = !frenando; console.error(`Conversaciones: ${frenando ? "demasiadas subidas seguidas; por un rato, cada 15 s" : "vuelve a subir apenas se escribe"}.`); }
       const texto = fallas.join("; ");
       if (texto && texto !== ultima) console.error(`Conversaciones que no subieron: ${texto}`);
       ultima = texto;

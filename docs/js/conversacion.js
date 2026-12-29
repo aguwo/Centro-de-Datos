@@ -32,6 +32,8 @@ export function ponerAlDia(alCambiar, ya = false) {
       if (C.otraVez) { C.otraVez = false; queueMicrotask(() => ponerAlDia(alCambiar, true)); }
       if (error || JSON.stringify(data) === JSON.stringify(C.lista)) return;
       C.lista = data;
+      // Una sesión abierta que estrenó conversación: se lee apenas se sabe su id.
+      for (const v of C.vistas.values()) if (v.ids && idsDe(v.clave).join() !== v.ids.join()) { if (v.nodo?.isConnected) leer(v); else v.rancia = true; }
       alCambiar();
     });
   return (C.leyendo = pedido);
@@ -98,6 +100,7 @@ async function leer(v) {
   v.ids = idsDe(v.clave);
   if (!v.ids.length) return;
   v.pidiendo = true;
+  v.rancia = false;
   try {
     let filas = [], error = null;
     if (!v.mensajes.length && v.hora) {
@@ -153,7 +156,11 @@ export function vistaDeConversacion(clave, bloques) {
     C.vistas.set(clave, v);
     pintarVista(v);
     leer(v);
-  } else if (!v.nodo.isConnected) { v.bajar = true; irAlFinal(v); }
+  } else if (!v.nodo.isConnected) {
+    v.bajar = true;
+    irAlFinal(v);
+    if (v.rancia) queueMicrotask(() => leer(v)); // avisó mientras mirabas otra: al volver, ya
+  }
   return v.nodo;
 }
 // Lo último que se sabe que hizo una sesión después de «desde»: { hora, dice } o null. Se mira como mucho cada 20 s y avisa
@@ -194,7 +201,10 @@ alAviso(({ t, clave, id }) => {
   const todo = t === "unido";
   for (const [k, m] of movimientos) if (todo || k === clave) m.rancia = true;
   C.rancia = true;
-  for (const v of C.vistas.values()) if (v.nodo?.isConnected && (todo || v.clave === clave || v.ids?.includes(id))) leer(v);
+  for (const v of C.vistas.values()) {
+    if (!(todo || v.clave === clave || v.ids?.includes(id))) continue;
+    if (v.nodo?.isConnected) leer(v); else v.rancia = true;
+  }
   // Una conversación que recién aparece: ahora, que puede ser la que estás esperando.
   if (C.alCambiar && (todo || (id && !C.lista.some((c) => c.id === id)))) ponerAlDia(C.alCambiar, true);
 });

@@ -12,7 +12,7 @@ import { despertador } from "./tiempo-real.mjs";
 const SESIONES = process.env.SESIONES ?? "/var/lib/martita-claude/sesiones.json";
 export const CARPETA = process.env.WEB_ORDENES ?? join(homedir(), ".config/centro-de-datos/web");
 const SOCKET = process.env.SOCKET_ORDENES ?? "/run/encargos-web.sock";
-const CADA = 2000, RESPALDO = 30_000, VIGENTE = 30_000, VIEJA = 24 * 3600_000, ARRANCANDO = 30_000;
+const CADA = 2000, RESPALDO = 20_000, VIGENTE = 30_000, VIEJA = 24 * 3600_000, ARRANCANDO = 30_000;
 const NOMBRE = /^(?=.{3,40}$)[a-z0-9]+(-[a-z0-9]+)*\.[a-z0-9]+(-[a-z0-9]+)*$/, ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const json = async (ruta, sino = null) => { try { return JSON.parse(await readFile(ruta, "utf8")); } catch { return sino; } };
@@ -198,7 +198,7 @@ export async function atenderOrdenes(pedir, archivos = {}, { escuchando = () => 
       const texto = e.status === 404 ? "faltan las tablas (pega supabase/migrations/0054_escribir_sesiones.sql)" : e.message;
       if (texto !== ultima) console.error(`Escribirles desde la web: ${texto}`);
       ultima = texto;
-      espera = e.status === 404 ? 5 * 60_000 : 30_000;
+      espera = e.status === 404 ? 5 * 60_000 : 10_000;
       await new Promise((ok) => setTimeout(ok, espera));
       estado.miradas = 0; // al volver, mirar
       espera = 0;
