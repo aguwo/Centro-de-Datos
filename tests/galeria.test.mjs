@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { GALERIA, manifiestoDe, nombreLibre } from "../docs/js/galeria-datos.js";
 import { revisarManifiesto, LIMITES } from "../docs/js/manifiesto.js";
-import { PAGINAS, bloquesDe, vistaDePagina } from "../docs/js/galeria-paginas-datos.js";
+import { PAGINAS, bloquesDe, conSolo, vistaDePagina } from "../docs/js/galeria-paginas-datos.js";
 import { limpiarSecciones, topeDeVista } from "../docs/js/vista-carpeta.js";
 
 const carpeta = new URL("../docs/bloques/galeria/", import.meta.url);
@@ -70,4 +70,12 @@ test("cada página lista usa bloques que existen, sin repetir, y su vista se gua
     assert.deepEqual(limpiarSecciones(vista), vista, p.id);
     assert.equal(topeDeVista(vista), null, p.id);
   }
+});
+
+test("elegir qué bloques traer: en su orden, sin huecos y sin tocar la página original", () => {
+  const p = PAGINAS[0], ids = p.bloques.map(([id]) => id);
+  assert.deepEqual(conSolo(p, ids).bloques, p.bloques);
+  assert.deepEqual(conSolo(p, [ids[2], ids[0], ids[1]]).bloques, [[ids[0], 2, 2], [ids[1], 2, 2], [ids[2], 4, 2]]);
+  assert.deepEqual(conSolo(p, []).bloques, []);
+  assert.equal(p.bloques[2][1], 2);
 });

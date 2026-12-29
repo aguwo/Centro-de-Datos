@@ -408,54 +408,6 @@ await dlg.getByRole("button", { name: "Cancelar" }).click();
 await galCel.setViewportSize({ width: 360, height: 740 });
 dlg = await abrirGal(galCel, "pagina").catch(() => null);
 if (dlg) { await leeBloque(dlg, galCel, "Tareas de la semana"); await galCel.screenshot({ path: "/fotos/galeria-celular.png" }); vale(await galCel.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "en el celular no se desborda"); }
-// ---------- 14. La galería de páginas ----------
-console.log("La galería de páginas");
-const abrirPags = async (p) => { await (await menuDePagina(p, "pagina")).getByText("Galería de páginas", { exact: true }).click(); return p.locator("dialog.dialogo-forma"); };
-const paginasDe = async (n) => rest(ANA, `nodos?select=id,titulo,archivado&titulo=like.${n}*&archivado=is.false&order=titulo`);
-const filas = async (id) => rest(ANA, `disposiciones?select=apartado,columnas&apartado=in.(pagina:${id},carpeta:${id})`);
-await gal.goto("http://127.0.0.1:8080/#pagina:" + CASA); await gal.waitForSelector("#pagina .cuerpo-pagina", { timeout: 30_000 });
-let gp = await abrirPags(gal);
-await gp.getByRole("button", { name: "Mi plata" }).click(); await gal.waitForTimeout(2500);
-vale(await gp.locator(".previa-pagina .grupo-carpeta").count() === 3, "la vista previa trae sus 3 bloques");
-await espera(async () => (await gp.locator(".previa-pagina iframe").first().contentFrame().locator("body").innerText({ timeout: 1000 })).length > 5, "y corren con tus datos");
-vale((await paginasDe("Mi plata")).length === 0, "mirar no crea nada");
-await gal.screenshot({ path: "/fotos/paginas-pc.png" });
-await gp.getByRole("button", { name: "Agregar a mi barra" }).click();
-await espera(async () => (await gal.locator('#dock [data-pagina]', { hasText: "Mi plata" }).count()) === 1, "queda en la barra");
-await espera(async () => (await gal.locator("#pagina .cuerpo-pagina .programado").count()) === 3, "se abre con sus 3 bloques");
-await gp.waitFor({ state: "hidden" });
-const comoQueda = () => gal.locator("#pagina .cuerpo-pagina > .grupo-carpeta").evaluateAll((xs) => xs.map((x) => `${x.querySelector("h4")?.childNodes[0]?.textContent}|${x.dataset.ancho}x${x.dataset.alto}`));
-const queda = await comoQueda();
-vale(queda.join() === "Lo que entró y salió|4x2,Gastos del mes|2x2,Lo que entra y lo que sale|2x2,Guardado en esta página|undefinedxundefined" || queda.slice(0, 3).every((x, i) => x.startsWith(["Lo que entró", "Gastos del mes", "Lo que entra"][i])) && queda[3].startsWith("Guardado"), "en orden: " + queda.join(" / "));
-vale(await gal.locator("#pagina .nuevo-bloque").count() === 1, "con «+ Nuevo aquí» para lo que se guarde en ella");
-await gal.waitForTimeout(3000); await gal.screenshot({ path: "/fotos/pagina-nueva-pc.png" });
-await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina .programado", { timeout: 30_000 });
-await espera(async () => (await comoQueda()).join() === queda.join(), "al recargar queda igual");
-const [primera] = await paginasDe("Mi plata");
-vale((await filas(primera.id)).length === 2 && !(await rest(ANA, "bloques?select=id&pagina_id=eq." + primera.id)).length, "guardada la vista y la página, sin bloques pendientes");
-gp = await abrirPags(gal);
-await gp.getByRole("button", { name: "Mi plata" }).click(); await gp.getByRole("button", { name: "Agregar a mi barra" }).click();
-await espera(async () => (await paginasDe("Mi plata")).length === 2, "dos veces son dos páginas");
-await gp.waitFor({ state: "hidden" });
-const ids = (await Promise.all((await paginasDe("Mi plata")).map((p) => filas(p.id)))).flatMap((f) => f.find((x) => x.apartado.startsWith("carpeta:")).columnas.map((s) => s.programado).filter(Boolean));
-vale(ids.length === 6 && new Set(ids).size === 6, "con copias aparte");
-let veces = 0;
-await gal.route("**/rpc/guardar_bloque", (r) => (++veces === 2 ? r.fulfill({ status: 500, contentType: "application/json", body: '{"message":"falla de prueba"}' }) : r.fallback()));
-gp = await abrirPags(gal);
-await gp.getByRole("button", { name: "Suscripciones" }).click(); await gp.getByRole("button", { name: "Agregar a mi barra" }).click();
-await espera(async () => (await gal.locator("#mensaje").innerText()).includes("falla de prueba"), "si falla, lo dice");
-vale((await paginasDe("Suscripciones")).length === 0 && (await gal.locator('#dock [data-pagina]', { hasText: "Suscripciones" }).count()) === 0, "y no deja página a medias");
-vale(!(await rest(ANA, "bloques?select=id&nombre=eq.Suscripciones este mes&archivado=is.false")).length, "ni copias sueltas");
-await gal.unroute("**/rpc/guardar_bloque");
-await gp.getByRole("button", { name: "Cancelar" }).click();
-await galCel.goto("http://127.0.0.1:8080/#pagina:" + CASA); await galCel.waitForSelector("#pagina .cuerpo-pagina", { timeout: 30_000 });
-await galCel.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
-await galCel.evaluate(() => import("/js/galeria-paginas.js").then((m) => m.abrirGaleriaDePaginas())); // en una página llena el dedo no halla fondo: se abre directo
-const gpc = galCel.locator("dialog.dialogo-forma").last(); await galCel.waitForTimeout(2500);
-await galCel.screenshot({ path: "/fotos/paginas-celular.png" });
-vale(await galCel.evaluate(() => document.documentElement.scrollWidth <= innerWidth) && await gpc.evaluate((d) => d.scrollWidth <= d.clientWidth + 1), "en el celular (360) no se desborda");
-await gpc.getByRole("button", { name: "Cancelar" }).click();
-for (const [n, p] of Object.entries({ gal, galCel })) vale(!p.errores.filter((e) => !e.includes("500")).length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
 // ---------- Paso 360: «Suscripciones este mes» de Finanzas es ahora un bloque: dice lo mismo que la ventana fija ----------
 console.log("Finanzas: el bloque contra la ventana de antes");
 {

@@ -10,10 +10,12 @@ import { anchoDe, altoDe, MINIMO } from "./resumenes.js";
 export const ALTO_MAXIMO = 3;
 
 // Cuántas columnas ocupa un bloque en una grilla de `cols` columnas. En la de 2 (celular), ancho 1–2 es la mitad y
-// 3–4 todo; tabla, tablero y calendario van siempre a todo el ancho (a la mitad no se leen).
+// 3–4 todo; tabla, tablero y calendario van siempre a todo el ancho (a la mitad no se leen). Un bloque programado, desde 2:
+// a la mitad de un teléfono quedan unos 110 px y se corta; el de ancho 1 (un número) sí va a la mitad.
 export function anchoEn(cols, s) {
   const w = anchoDe(s);
   if (cols >= 4) return Math.min(w, cols);
+  if (s.programado && w >= 2) return cols;
   return Math.min(cols, Math.max(Math.ceil(w / 2), MINIMO[s.como] ?? 1));
 }
 export const medidaEn = (cols, s) => ({ w: anchoEn(cols, s), h: altoDe(s) });
@@ -72,7 +74,7 @@ export function estirar({ w, h }, dx, dy, cols, como) {
 export function cambioDeTamano(s, { w, h }, cols) {
   const cambio = { alto: h };
   if (cols >= 4) cambio.ancho = w;
-  else if (w !== anchoEn(cols, s)) cambio.ancho = w === cols ? 4 : 2;
+  else if (w !== anchoEn(cols, s)) cambio.ancho = w === cols ? 4 : s.programado ? 1 : 2; // uno programado va a la mitad solo con ancho 1
   return cambio;
 }
 
