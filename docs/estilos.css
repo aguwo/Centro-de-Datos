@@ -4754,6 +4754,10 @@ button.gestor-toca.gestor-partir { margin-top: var(--espacio-3); background: var
 .pendiente-que small, .pendiente > p, .pendientes-nota { color: var(--suave); font-size: var(--letra-s); }
 .pendiente > p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; }
 .pendientes-nota { margin: 0; }
+/* Paso 6 del gestor: la tarjeta abierta en su fila. El panel es angosto: la lista de un PR va en una columna. */
+.pendiente-confirma { display: grid; gap: var(--espacio-2); min-width: 0; }
+.pendiente-confirma > p { margin: 0; }
+.pendiente-confirma .tarjeta-lista { grid-template-columns: minmax(0, 1fr); }
 .pendiente-botones { display: flex; flex-wrap: wrap; gap: var(--espacio-2); }
 .pendiente-botones button { font-size: var(--letra-s); }
 .comando-mano { display: flex; align-items: center; gap: var(--espacio-2); min-width: 0; }

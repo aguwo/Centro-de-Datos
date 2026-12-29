@@ -1,0 +1,66 @@
+// Paso 6 del gestor: la tarjeta en la misma fila de «Te toca».
+import test from "node:test";
+import assert from "node:assert/strict";
+import { confirmacion, conFijada, yaEstaban } from "../docs/js/confirmar-fila.js";
+
+const AHORA = Date.parse("2026-12-29T12:00:00Z");
+const hace = (min) => new Date(AHORA - min * 60e3).toISOString();
+const mio = (id, texto, extra = {}) => ({ id, autor: "agustin", texto, creado: hace(1), estado: "listo", ...extra });
+const suyo = (id, responde_a, datos = {}, texto = "Te propongo esto.") => ({ id, autor: "martita", responde_a, datos, texto, creado: hace(1) });
+const plan = { id: "p1", paso: 2 };
+const encargo = { id: "e1", titulo: "Web - algo", resumen: "Hará algo.", encargo: "haz", sesion: "web.algo", plan };
+const fila = { k: "p:p1:2:comenzar", tipo: "comenzar", plan: "p1", paso: 2 };
+const ver = (c, filas) => confirmacion({ c, filas, ahora: AHORA });
+const tocado = (antes = []) => ({ x: fila, antes: yaEstaban(antes), desde: AHORA - 5e3 });
+
+test("espera hasta que contesta, y ahí va la misma tarjeta del chat con su «sí» y su «no»", () => {
+  const viejo = mio("u0", "hola");
+  assert.equal(ver(tocado([viejo]), [viejo]).fase, "espera");
+  assert.equal(ver(tocado([viejo]), [viejo, mio("u1", "Comenzar", { estado: "pendiente" })]).fase, "espera");
+  const v = ver(tocado([viejo]), [viejo, mio("u1", "Comenzar"), suyo("m1", "u1", { encargo })]);
+  assert.equal(v.fase, "tarjeta");
+  assert.equal(v.t.estado, "espera");
+  assert.deepEqual(v.t.botones.map((b) => b.manda), ["Sí", "No"]);
+  assert.equal(v.t.propuesta, "m1");
+  assert.equal(v.propuesta.id, "e1");
+});
+
+test("una fila que ya esperaba tu «sí» abre la tarjeta de su propuesta", () => {
+  const c = { x: { k: "e:e1:si", tipo: "si", encargo: { id: "e1" } }, propuesta: true };
+  assert.equal(ver(c, [suyo("m1", "u1", { encargo })]).t.estado, "espera");
+  assert.equal(ver(c, []).fase, "nada");
+});
+
+test("contestada, la fila se suelta; lo que falló se queda", () => {
+  const no = [mio("u1", "Comenzar"), suyo("m1", "u1", { encargo }), mio("u2", "No"), suyo("m2", "u2", { encargo_cancelado: "e1" })];
+  assert.equal(ver(tocado(), no).fase, "hecho");
+  const comando = { comando: "systemctl restart x" };
+  const fallo = [mio("u1", "Corre"), suyo("m1", "u1", { comando }), mio("u2", "Sí"), suyo("m2", "u2", { ejecutado: comando.comando }, "Falló.\n```\nmal\n```")];
+  const v = ver(tocado(), fallo);
+  assert.deepEqual([v.fase, v.t.estado], ["tarjeta", "fallo"]);
+});
+
+test("lo que no trae tarjeta se dice en la fila", () => {
+  assert.deepEqual(ver(tocado(), [mio("u1", "Unir"), suyo("m1", "u1", {}, "Ese PR ya no está abierto.")]).fase, "texto");
+  assert.equal(ver(tocado(), [mio("u1", "Reintentar"), suyo("m1", "u1", { encargado: "e2" })]).fase, "hecho");
+  assert.equal(ver(tocado(), [mio("u1", "Comenzar", { estado: "error", error: "No se envió: red" })]).texto, "No se envió: red");
+  const sinSi = [mio("u1", "Comenzar"), suyo("m1", "u1", { encargo }), mio("u2", "Sí", { estado: "error" })];
+  assert.equal(ver(tocado(), sinSi).fase, "texto");
+});
+
+test("si no sale o nunca contesta, se suelta", () => {
+  assert.equal(ver({ ...tocado(), desde: AHORA - 2 * 60e3 }, []).fase, "nada");
+  assert.equal(ver({ ...tocado(), desde: AHORA - 11 * 60e3 }, [mio("u1", "Comenzar", { estado: "pendiente" })]).fase, "nada");
+});
+
+test("lo que se reintenta con el mismo id cuenta como mandado por este toque", () => {
+  assert.equal(yaEstaban([mio("u1", "x", { estado: "error" }), mio("u2", "y"), suyo("m", "u2")]).has("u1"), false);
+});
+
+test("la fila se queda donde estaba y la de «espera tu sí» no la repite", () => {
+  const otra = { k: "otra", tipo: "comenzar", plan: "p9", paso: 1 }, si = { k: "p:p1:2:si:x", tipo: "si", plan: "p1", paso: 2 }, unir = { k: "pr:3", tipo: "unir" };
+  const r = conFijada([si, unir], [otra], { x: fila, partir: true, pos: 0 }, { id: "e1", plan });
+  assert.deepEqual([r.tocan.map((x) => x.k), r.parten.map((x) => x.k)], [["pr:3"], [fila.k, "otra"]]);
+  const sin = conFijada([unir], [otra], null);
+  assert.deepEqual([sin.tocan, sin.parten], [[unir], [otra]]);
+});
