@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 369, desde el 8 de diciembre de 2026.
+Pasos 242 a 370, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.129 · 28 de diciembre de 2026 · «Te toca» espera a que le llegue el turno al paso
+
+- Lo tuyo de un paso al que todavía no le llega el turno (comprar, decidir, una propuesta vencida) ya no sale como «Te toca» ni pinta el paso de amarillo; aparece cuando terminan los de antes
 
 ### v0.13.128 · 28 de diciembre de 2026 · Finanzas: «En un año» y «Pausadas» ya son bloques
 
