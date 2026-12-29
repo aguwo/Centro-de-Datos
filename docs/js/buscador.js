@@ -12,6 +12,7 @@ import { crear } from "./acciones.js";
 import { mostrarPanel } from "./panel.js";
 import { anotar, plata } from "./finanzas.js";
 import { entradasDeLaBarra } from "./carcasa.js";
+import { abrirGaleriaDePaginas } from "./galeria-paginas.js";
 import { abrirHallado, archivosHallados } from "./archivos-carpeta.js";
 
 // Cada comando: su palabra, su ícono, un ejemplo (se ve con la caja vacía) y leer(resto), que dice qué hará con lo
@@ -36,6 +37,8 @@ function anotacion(tipo, resto) {
 }
 
 // Los apartados (y cajones, como Calendario) cuyo nombre tiene lo que escribiste. Con la caja vacía, los de la barra.
+const PAGINAS_LISTAS = { icono: "carpeta", titulo: "Galería de páginas", detalle: "Agrega una página con sus bloques", hacer: () => abrirGaleriaDePaginas() };
+const galeriaSi = (q) => (!q || sinTildes(PAGINAS_LISTAS.titulo).includes(q) ? [PAGINAS_LISTAS] : []);
 const lugares = (q) => entradasDeLaBarra().filter(({ x }) => (q ? sinTildes(x.nombre).includes(q) : !x.lugar))
   .map(({ x, accion }) => ({ icono: x.icono, titulo: x.nombre, detalle: x.lugar ? "Sección del escritorio" : "Apartado", hacer: accion }));
 // Los nodos que tienen todas las palabras: primero los que empiezan así, después los que no están hechos, después los cortos.
@@ -48,10 +51,10 @@ function nodos(q) {
 }
 function resultados(texto) {
   const t = texto.trim();
-  if (!t) return [...lugares(""), ...COMANDOS.map((c) => ({ icono: c.icono, titulo: c.ejemplo, detalle: "Comando: empieza con «" + c.palabra + "»", completar: c.palabra + " " }))];
+  if (!t) return [...lugares(""), ...galeriaSi(""), ...COMANDOS.map((c) => ({ icono: c.icono, titulo: c.ejemplo, detalle: "Comando: empieza con «" + c.palabra + "»", completar: c.palabra + " " }))];
   const [palabra, ...resto] = t.split(/\s+/), q = sinTildes(t);
   const c = COMANDOS.find((c) => c.palabra === sinTildes(palabra)), orden = c?.leer(resto.join(" "));
-  return [...(orden ? [{ icono: c.icono, ...orden }] : []), ...lugares(q), ...nodos(q)].slice(0, 9);
+  return [...(orden ? [{ icono: c.icono, ...orden }] : []), ...lugares(q), ...galeriaSi(q), ...nodos(q)].slice(0, 9);
 }
 
 let abierto = null;

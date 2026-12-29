@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { GALERIA, manifiestoDe, nombreLibre } from "../docs/js/galeria-datos.js";
 import { revisarManifiesto, LIMITES } from "../docs/js/manifiesto.js";
+import { PAGINAS, bloquesDe, vistaDePagina } from "../docs/js/galeria-paginas-datos.js";
+import { limpiarSecciones, topeDeVista } from "../docs/js/vista-carpeta.js";
 
 const carpeta = new URL("../docs/bloques/galeria/", import.meta.url);
 test("cada bloque de la galería se puede guardar y pide justo lo que usa", () => {
@@ -56,4 +58,16 @@ test("la racha respeta las veces al día y los días que tocan", async () => {
   });
   assert.match(b.dibujo, /Agua<\/span><b>1<small>día<\/small><\/b><button[^>]*>Marcar 1\/2</);
   assert.match(b.dibujo, /Gimnasio<\/span><b>2<small>días/);
+});
+
+test("cada página lista usa bloques que existen, sin repetir, y su vista se guarda entera", () => {
+  assert.equal(new Set(PAGINAS.map((p) => p.id)).size, PAGINAS.length);
+  for (const p of PAGINAS) {
+    const ids = p.bloques.map(([id]) => id);
+    assert.equal(new Set(ids).size, ids.length, p.id);
+    assert.ok(bloquesDe(p).every(Boolean), p.id);
+    const vista = vistaDePagina(p, ids.map((_, i) => "b" + i));
+    assert.deepEqual(limpiarSecciones(vista), vista, p.id);
+    assert.equal(topeDeVista(vista), null, p.id);
+  }
 });

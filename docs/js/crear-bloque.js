@@ -12,6 +12,7 @@ import { armarPedido, armarCambio, enlaceIA, IAS_PEDIDO, LARGO } from "./pedido-
 import { TOPES } from "./receta.js";
 import { vistaBoceto } from "./boceto.js";
 import { abrirGaleria } from "./galeria-bloques.js";
+import { abrirGaleriaDePaginas } from "./galeria-paginas.js";
 import { bocetos, pedir, pedirSobreBloque } from "./bocetos.js";
 
 // Cosas que un bloque puede hacer hoy: mostrar datos y tocar botones (sin campos, enlaces ni fotos).
@@ -170,7 +171,8 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     onclick: () => { irA("ajustes"); document.dispatchEvent(new CustomEvent("bloque", { detail: { apartado: "ajustes", bloque: "Tu IA" } })); } });
 
   return {
-    caja, opciones: () => (seVe && !suyo() ? [{ texto: "Crear bloque", hacer: () => abrir() }, { texto: "Elegir de la galería", hacer: galeria }] : []),
+    caja, opciones: () => (seVe ? [...(suyo() ? [] : [{ texto: "Crear bloque", hacer: () => abrir() }, { texto: "Elegir de la galería", hacer: galeria }]),
+      { texto: "Galería de páginas", hacer: abrirGaleriaDePaginas }] : []),
     cambiar(bloque) {
       if (!seVe) return;
       if (suyo()) { avisar("Aquí ya hay un boceto: apruébalo o descártalo primero."); return aLaVista(); }

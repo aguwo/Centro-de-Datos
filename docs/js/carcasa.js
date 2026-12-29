@@ -16,6 +16,7 @@ import { preferencia, cambiar } from "./apariencia.js";
 import { curvaDeResorte } from "./dibujos.js";
 import { iman, marcaQueViaja } from "./movimiento.js";
 import { iniciarBuscador } from "./buscador.js";
+import { abrirGaleriaDePaginas } from "./galeria-paginas.js";
 import { botonDeMartita } from "./martita.js";
 import { asistente, logoDe } from "./asistente.js";
 import { paginas, abrirPagina, ponerEnLugar, caminoDe } from "./pagina.js";
@@ -261,6 +262,7 @@ function menuDePagina(id, e) {
   menuEn(punto, opcionesDe(n, { vista: [
     i > 0 && { texto: "Subir en la barra", hacer: () => llevarPagina(id, i - 1) },
     i < todas.length - 1 && { texto: "Bajar en la barra", hacer: () => llevarPagina(id, i + 1) },
+    { texto: "Galería de páginas", hacer: abrirGaleriaDePaginas },
   ] }));
 }
 function ordenarPaginas() {
