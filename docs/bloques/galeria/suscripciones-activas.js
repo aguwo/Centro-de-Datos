@@ -19,7 +19,7 @@ const periodoDe = (s) => (s.props.periodo in DIAS ? s.props.periodo : "Mensual")
 const precio = (s) => Number(s.props.precio) || 0;
 const alMes = (s) => precio(s) * DIAS.Mensual / DIAS[periodoDe(s)];
 
-let subs = null, gastos = [], ajustes = {};
+let subs = [], gastos = [];
 // El día desde el que se cuentan sus cobros: su «Fecha de cobro» o, si no la tiene, su último gasto que la nombra.
 function anclaDe(s) {
   if (s.props.fecha_cobro) return dia(s.props.fecha_cobro);
@@ -74,7 +74,7 @@ button{border:0;background:none;padding:0;color:var(--acento);font-size:var(--le
 
 let aviso = "";
 function dibujar() {
-  const lista = subs.filter((s) => s.props.activa !== false).sort((a, b) => (ajustes.orden === "Nombre" && a.titulo.localeCompare(b.titulo, "es")) || alMes(b) - alMes(a));
+  const lista = subs.filter((s) => s.props.activa !== false).sort((a, b) => alMes(b) - alMes(a));
   const fila = (s) => {
     const u = ultimoCobro(s), detalle = [cuandoCobra(s), u && Math.round(u.valor ?? 0) !== precio(s) ? `el último cobro fue ${plata(u.valor ?? 0)}` : ""].filter(Boolean).join(" · ");
     return `<li data-cosa="${s.ref}" data-clave="${s.ref}"><span class="letra">${limpio(s.titulo.trim()[0]?.toUpperCase() ?? "?")}</span>
@@ -87,8 +87,6 @@ function dibujar() {
     ${aviso ? `<p class="aviso">${limpio(aviso)}</p>` : ""}</div>`, CSS);
 }
 async function leer() {
-  ajustes = await centro.ajustes();
-  if (subs) dibujar(); // lo ya leído, con lo recién elegido
   [subs, gastos] = await Promise.all([centro.leer("nodos:suscripcion"), centro.leer("registros:gasto")]);
   dibujar();
 }

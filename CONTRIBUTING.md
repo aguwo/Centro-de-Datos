@@ -43,7 +43,7 @@ Quien cambie cómo funciona algo actualiza su página de la Wiki en el mismo tra
 GitHub corre en cada PR `npm test` completo, la nota del PR y la prueba de la base (`pruebas.yml`) y, si el PR toca la caja o los bloques programados, también esas (`caja-y-bloques.yml`). Por eso, en la sesión se prueba poco y lo justo:
 
 - **Solo las pruebas relacionadas** con lo que se tocó (un archivo: [README.md](README.md#cómo-probar)), **una vez, al terminar**. Si algo falla, se repite solo eso. La batería completa no se corre en la sesión: la corre GitHub en el PR.
-- **La caja y los bloques** (`test:caja`, `test:bloques`) demoran minutos: las corre GitHub. En la sesión, como mucho **la parte que toca el cambio**, para escribirla o arreglar una falla: `tests/bloques/correr.sh editar`, `tests/caja/correr.sh chromium`.
+- **La caja y los bloques** (`test:caja`, `test:bloques`) demoran minutos: las corre GitHub. En la sesión, como mucho **la parte que toca el cambio**, para escribirla o arreglar una falla: `tests/bloques/correr.sh web`, `tests/caja/correr.sh chromium`.
 - **Pruebas nuevas**, solo para comportamiento nuevo o fallas corregidas, y las mínimas. `npm test` corre solo todo `tests/*.test.mjs` y `tests/*.test.ts`.
 - **Pantallas** (capturas, navegador, teléfonos simulados): solo si el cambio se ve, y solo las pantallas afectadas. El teléfono de referencia es un Samsung Galaxy S21 (360 px de ancho); no se prueba iPhone, salvo en un arreglo propio de Safari. La captura va con **datos de ejemplo**: el repo es público.
 - **Cambios delicados** (seguridad, permisos, claves, datos, base de datos): además, una revisión independiente antes del PR. Si cambia el SQL, `tests/probar_bd.sh` una vez en la sesión.

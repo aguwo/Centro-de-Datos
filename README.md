@@ -125,7 +125,7 @@ npm test                                                   # agente MCP, web y p
 DB=postgres:///mi_base_de_prueba bash tests/probar_bd.sh   # la base: cada cuenta ve y toca solo lo suyo
 npm run test:caja   # los bloques programados no se escapan de su caja y lo visual funciona (Docker; Chromium, o los tres navegadores con «-- todo»)
 bash tests/caja/correr.sh medir # cuánto cuesta cada tope de la caja, en milisegundos (no es una prueba)
-npm run test:bloques -- web # o editar, bocetos-pc, bocetos-iphone, bocetos-resto, todo; de punta a punta: una IA crea un bloque por MCP y la web lo muestra (Docker, base temporal)
+npm run test:bloques -- web # o bocetos-pc, bocetos-iphone, bocetos-resto, todo; de punta a punta: una IA crea un bloque por MCP y la web lo muestra (Docker, base temporal)
 ```
 
 - **En la sesión** se corren solo las pruebas relacionadas, por ejemplo `node --test tests/version.test.mjs`; GitHub corre `npm test` y la de la base en cada PR, y `test:caja` y `test:bloques` si el PR los toca. Reglas: [CONTRIBUTING.md](CONTRIBUTING.md#pruebas-y-entrega).

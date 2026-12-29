@@ -44,7 +44,6 @@ jobs:
           - caja firefox
           - caja webkit
           - bloques web
-          - bloques editar
           - bloques bocetos-pc
           - bloques bocetos-iphone
           - bloques bocetos-resto

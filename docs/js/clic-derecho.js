@@ -92,9 +92,6 @@ document.addEventListener("contextmenu", (e) => {
   // Paso 166: un registro (un gasto, una comida...) gana si está dentro de la cosa (o si no hay cosa).
   const y = e.target.closest?.("[data-registro]"), r = y && datos.registros.find((z) => z.id === y.dataset.registro);
   if (r && (!x || x.contains(y))) menuEn(e, opcionesDeRegistro(r));
-  else if (n) {
-    // Una cosa dentro de un bloque programado: además, editar el bloque.
-    const bloque = x.matches("iframe") ? x.closest(".programado, [data-menu-bloque]")?.opcionesDeBloque?.() : undefined;
-    menuEn(e, opcionesDe(n, { d: x.dataset.dia, vista: bloque }));
-  }
+  // Una cosa dentro de un bloque programado: además, pedirle un cambio al bloque.
+  else if (n) menuEn(e, opcionesDe(n, { d: x.dataset.dia, vista: x.matches("iframe") ? x.closest(".programado")?.pedirCambio?.() : undefined }));
 });
