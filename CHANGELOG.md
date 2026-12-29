@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 384, desde el 8 de diciembre de 2026.
+Pasos 242 a 385, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.144 · 29 de diciembre de 2026 · Bloques programados: cargados de entrada y con el alto de su contenido
+
+- Los bloques programados se abren al cargar la web, de a uno y desde el más cercano, y quedan abiertos en pausa fuera de la vista (hasta 30 en el PC y 12 en el celular).
+- Al editar la página siguen a la vista mientras se estiran y se mueven, sin recargarse.
+- El alto de cada uno sale de su contenido; el tamaño elegido es el mínimo. Solo una lista más larga que diez filas de la grilla se desliza por dentro.
 
 ### v0.13.143 · 29 de diciembre de 2026 · Galería de páginas: por categorías, viéndola por dentro
 

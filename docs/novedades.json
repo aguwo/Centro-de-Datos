@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.144",
+    "fecha": "2026-12-29",
+    "titulo": "Bloques programados: cargados de entrada y con el alto de su contenido",
+    "texto": "Los bloques que hace tu IA ya están listos al llegar a ellos, los ves mientras les cambias el tamaño y se muestran enteros, sin barras (salvo las listas muy largas).",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.143",
     "fecha": "2026-12-29",
     "titulo": "Galería de páginas: por categorías, viéndola por dentro",
