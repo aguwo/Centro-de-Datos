@@ -3051,56 +3051,63 @@ dialog.flotante.dialogo-forma { width: min(880px, calc(100vw - 24px)); }
 .lado-galeria { display: grid; align-content: start; gap: var(--espacio-2); min-width: 0; }
 .ir-galeria { justify-self: start; }
 .lado-galeria .previa-forma > .grupo-carpeta { pointer-events: auto; }
-/* La galería de páginas: elegir (tarjetas con la maqueta de cada una) y verla entera, en la misma grilla que tendrá. */
-dialog.flotante.galeria-paginas { width: min(1080px, calc(100vw - 24px)); max-height: min(820px, calc(100dvh - 32px)); overflow: hidden; background: var(--fondo); }
-dialog.galeria-paginas > .cuerpo { display: flex; flex-direction: column; gap: var(--espacio-4); max-height: inherit; padding: var(--espacio-6); }
-dialog.galeria-paginas > .cuerpo > * { flex: none; }
-dialog.galeria-paginas [hidden], .cara-pagina:empty { display: none; }
-dialog.galeria-paginas header { align-items: flex-start; gap: var(--espacio-3); }
-dialog.galeria-paginas header > div { flex: 1; min-width: 0; }
-dialog.galeria-paginas header h3 { font-size: var(--letra-2xl); }
-dialog.galeria-paginas header p { margin: var(--espacio-1) 0 0; color: var(--suave); }
-.volver-galeria { align-self: flex-start; margin: calc(var(--espacio-2) * -1) 0 calc(var(--espacio-2) * -1) calc(var(--espacio-2) * -1); padding: 0 var(--espacio-2); min-height: var(--alto-control); border: 0; background: none; color: var(--acento); font-weight: 600; }
-dialog.galeria-paginas > .cuerpo > .lista-paginas { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); grid-auto-rows: max-content; gap: var(--espacio-4); overflow: auto; margin: calc(var(--espacio-1) * -1); padding: var(--espacio-1); }
-.tarjeta-pagina { display: flex; flex-direction: column; gap: var(--espacio-3); height: auto; padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio); background: var(--vidrio-fuerte); color: var(--texto); text-align: left; font-weight: 400; }
-.maqueta-pagina { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: var(--espacio-2); height: 168px; padding: var(--espacio-3); border-radius: var(--radio-m); background: color-mix(in srgb, var(--c) 16%, transparent); }
-.maqueta-pagina > span { display: grid; place-items: center; min-width: 0; min-height: 0; border-radius: var(--radio-xs); background: var(--vidrio-fuerte); }
-.maqueta-pagina .dibujo-forma { width: 100%; height: 100%; max-height: 44px; color: color-mix(in srgb, var(--c) 78%, var(--texto)); }
-:is(.maqueta-pagina, .previa-pagina) > [data-ancho="1"] { grid-column: span 1; }
-:is(.maqueta-pagina, .previa-pagina) > [data-ancho="2"] { grid-column: span 2; }
-:is(.maqueta-pagina, .previa-pagina) > [data-ancho="3"] { grid-column: span 3; }
-:is(.maqueta-pagina, .previa-pagina) > [data-ancho="4"] { grid-column: span 4; }
-.nombre-pagina { display: flex; align-items: center; gap: var(--espacio-3); }
-.nombre-pagina > span:last-child { display: grid; }
-.nombre-pagina b { font-size: var(--letra-l); font-weight: 600; letter-spacing: var(--interletra-titulo); }
-.nombre-pagina small { color: var(--suave); font-size: var(--letra-xs); }
-:is(.nombre-pagina, .cara-pagina) .insignia { flex: none; width: 40px; height: 40px; border-radius: var(--radio-s); }
-.para-que { color: var(--suave); font-size: var(--letra-m); line-height: 1.45; }
-@media (hover: hover) { .tarjeta-pagina:hover { border-color: var(--acento); box-shadow: var(--sombra-m); } }
-dialog.galeria-paginas > .cuerpo > .previa-pagina { flex: 0 1 auto; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: var(--fila-bloque); grid-auto-flow: row dense; gap: var(--espacio-3); overflow: auto; padding: var(--espacio-3); border-radius: var(--radio); background: color-mix(in srgb, var(--texto) 5%, transparent); }
+/* La galería de páginas, como la maqueta aprobada: categorías, buscador y cada página por dentro sobre tu foto; al abrirla, grande y con sus bloques al lado. */
+dialog.flotante.galeria-paginas { width: min(1200px, calc(100vw - 40px)); height: min(760px, calc(100dvh - 40px)); max-height: none; overflow: hidden; background: var(--fondo); --alto-control: 36px; }
+dialog.galeria-paginas > .cuerpo { display: flex; flex-direction: column; gap: 0; height: 100%; padding: 0; }
+dialog.galeria-paginas [hidden] { display: none; }
+dialog.galeria-paginas header { flex: none; min-height: 68px; padding: var(--espacio-3) var(--espacio-3) var(--espacio-3) var(--espacio-5); border-bottom: 1px solid var(--linea); }
+dialog.galeria-paginas header h3 { font-size: var(--letra-l); font-weight: 600; }
+dialog.galeria-paginas header input { width: 240px; padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio-fuerte); color: var(--texto); font-size: var(--letra-l); }
+dialog.galeria-paginas .cerrar { border: 0; background: none; box-shadow: none; color: var(--suave); }
+.volver-galeria { padding: var(--espacio-2) var(--espacio-4); border: 0; border-radius: var(--radio-s); background: color-mix(in srgb, var(--texto) 8%, transparent); font-weight: 400; }
+.elegir-pagina { flex: 1; min-height: 0; display: grid; grid-template-columns: 172px minmax(0, 1fr); }
+.categorias-paginas { display: grid; align-content: start; gap: 2px; padding: var(--espacio-4) var(--espacio-2); border-right: 1px solid var(--linea); }
+.categorias-paginas button { min-height: var(--alto-control); padding: 0 var(--espacio-3); border: 0; border-radius: var(--radio-s); background: none; color: var(--texto); text-align: left; font-weight: 400; }
+.categorias-paginas button[aria-pressed="true"] { background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--acento); font-weight: 600; }
+.fichas-paginas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); grid-auto-rows: max-content; align-content: start; gap: var(--espacio-5); padding: var(--espacio-5); overflow: auto; }
+.fichas-paginas > p { margin: 0; color: var(--suave); }
+.fichas-paginas > button { display: grid; align-content: start; gap: 2px; height: auto; padding: 0; border: 0; border-radius: var(--radio); background: none; color: var(--texto); text-align: left; font-weight: 400; }
+.fichas-paginas b { margin-top: var(--espacio-2); font-size: var(--letra-l); font-weight: 600; }
+.fichas-paginas small { color: var(--suave); font-size: var(--letra-s); }
+.mini-pagina { display: block; height: 170px; padding: 10px; overflow: hidden; border-radius: var(--radio); transition: transform var(--normal) var(--curva); }
+.mini-pagina > .previa-pagina { zoom: .38; }
+:is(.mini-pagina, .pagina-grande) { background: var(--cielo) var(--foto) center / cover; }
+:root[data-estilo="libreta"] :is(.mini-pagina, .pagina-grande) { background: color-mix(in srgb, var(--texto) 8%, var(--cielo)); }
+@media (hover: hover) { .fichas-paginas > button:hover { background: none; } .fichas-paginas > button:hover .mini-pagina { transform: translateY(-3px); } }
+.previa-pagina { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: var(--fila-bloque); grid-auto-flow: row dense; gap: var(--espacio-3); }
+.previa-pagina > .grupo-carpeta { background: var(--vidrio); backdrop-filter: blur(var(--desenfoque)) saturate(170%); -webkit-backdrop-filter: blur(var(--desenfoque)) saturate(170%); box-shadow: var(--borde-luz); }
+.previa-pagina > [data-ancho="2"] { grid-column: span 2; }
+.previa-pagina > [data-ancho="4"] { grid-column: span 4; }
 .previa-pagina > [data-alto="2"] { grid-row: span 2; }
 .previa-pagina > [data-alto="3"] { grid-row: span 3; }
-.pie-pagina { display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-5); }
-.pie-pagina p { margin: 0; max-width: 62ch; color: var(--suave); font-size: var(--letra-s); line-height: 1.45; text-wrap: pretty; }
-.pie-pagina .principal { flex: none; height: 40px; padding: 0 var(--espacio-5); }
+.ver-pagina { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 290px; }
+.pagina-grande { min-width: 0; padding: var(--espacio-4); overflow: auto; }
+.pagina-grande > .previa-pagina { zoom: .72; }
+.lado-pagina { display: grid; align-content: start; gap: var(--espacio-3); padding: var(--espacio-5); overflow: auto; }
+.lado-pagina p { margin: 0; line-height: 1.45; }
+.lado-pagina b { font-weight: 600; }
+.lado-pagina label { display: flex; align-items: center; gap: var(--espacio-3); min-height: 34px; }
+.lado-pagina input[type="checkbox"] { flex: none; width: 18px; height: 18px; accent-color: var(--acento-fondo); }
+.lado-pagina .principal { height: auto; min-height: var(--alto-control); padding-block: 10px; }
+.lado-pagina small { color: var(--suave); font-size: var(--letra-s); line-height: 1.45; }
 @media (max-width: 700px) {
   .galeria-nueva { grid-template-columns: minmax(0, 1fr); }
   .opciones-forma { grid-template-columns: minmax(0, 1fr); }
-  dialog.galeria-paginas > .cuerpo { gap: var(--espacio-3); padding: var(--espacio-4); }
-  /* La maqueta al lado del texto: las tres se ven sin deslizar. */
-  .tarjeta-pagina { display: grid; grid-template-columns: 112px minmax(0, 1fr); align-content: center; gap: var(--espacio-1) var(--espacio-3); }
-  .maqueta-pagina { grid-row: 1 / 3; height: 92px; gap: var(--espacio-1); padding: var(--espacio-2); }
-  .maqueta-pagina .dibujo-forma { max-height: 26px; }
-  .nombre-pagina { align-self: end; }
-  .nombre-pagina .insignia { display: none; }
-  .para-que { font-size: var(--letra-s); }
-  dialog.galeria-paginas > .cuerpo > .previa-pagina { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: var(--espacio-2); }
+  dialog.flotante.galeria-paginas { width: 100vw; max-width: none; height: 100dvh; margin: 0; border: 0; border-radius: 0; --alto-control: 44px; }
+  dialog.galeria-paginas header { flex-wrap: wrap; }
+  dialog.galeria-paginas header input { order: 3; flex: 1 0 100%; width: auto; }
+  .elegir-pagina { display: flex; flex-direction: column; }
+  .categorias-paginas { flex: none; display: flex; padding: var(--espacio-3) var(--espacio-3) 0; overflow-x: auto; border: 0; }
+  .categorias-paginas button { flex: none; }
+  .fichas-paginas { flex: 1; min-height: 0; padding: var(--espacio-4); }
+  .previa-pagina { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .previa-pagina > [data-ancho-celular="1"] { grid-column: span 1; }
   .previa-pagina > [data-ancho-celular="2"] { grid-column: span 2; }
-  .pie-pagina { flex-direction: column; align-items: stretch; gap: var(--espacio-3); }
-  .pie-pagina .principal { height: 44px; }
+  .ver-pagina { display: block; overflow: auto; }
+  .pagina-grande { max-height: 330px; }
+  .lado-pagina { overflow: visible; }
 }
-@media (prefers-reduced-motion: reduce) { .galeria-chica.hoja { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .galeria-chica.hoja { animation: none; } .mini-pagina { transition: none; } }
 /* Paso 109: las barras de desplazamiento de toda la web, mínimas: una rayita fina y redonda, sin flechas ni carril,
    que casi no se ve hasta que pasas el mouse por lo que se desplaza. Donde se escondieron a propósito (none) siguen así. */
 :root { --barrita: color-mix(in srgb, var(--texto) 16%, transparent); --barrita-fuerte: color-mix(in srgb, var(--texto) 30%, transparent); }
@@ -4105,7 +4112,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 #pagina .acciones-carpeta > button:not(.principal) { background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--borde-luz), var(--sombra); }
 /* Cada bloque ya es una ventana (la regla de los bloques, más arriba); en Libreta, con el aire de sus ventanas. */
 .grupo-carpeta.fantasma { box-shadow: var(--borde-luz), var(--sombra-l); } /* la copia que se arrastra sigue levantada */
-:root[data-estilo="libreta"] :is(.cuerpo-pagina > .grupo-carpeta, .grupo-carpeta.bloque-alzado, .previa-forma > .grupo-carpeta) { padding: var(--espacio-5); }
+:root[data-estilo="libreta"] :is(.cuerpo-pagina > .grupo-carpeta, .grupo-carpeta.bloque-alzado, :is(.previa-forma, .previa-pagina) > .grupo-carpeta) { padding: var(--espacio-5); }
 /* El título del bloque como el de una ventana: normal, no un rótulo gris en mayúsculas. */
 :is(.cuerpo-pagina, .previa-forma, .previa-pagina, .bloque-alzado) .grupo-carpeta h4, .grupo-carpeta.bloque-alzado h4 {
   justify-content: space-between; font-size: var(--letra-m); font-weight: 600; letter-spacing: normal; text-transform: none; color: var(--texto); }

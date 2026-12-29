@@ -74,7 +74,7 @@ export function estirar({ w, h }, dx, dy, cols, como) {
 export function cambioDeTamano(s, { w, h }, cols) {
   const cambio = { alto: h };
   if (cols >= 4) cambio.ancho = w;
-  else if (w !== anchoEn(cols, s)) cambio.ancho = w === cols ? 4 : 2;
+  else if (w !== anchoEn(cols, s)) cambio.ancho = w === cols ? 4 : s.programado ? 1 : 2; // uno programado va a la mitad solo con ancho 1
   return cambio;
 }
 

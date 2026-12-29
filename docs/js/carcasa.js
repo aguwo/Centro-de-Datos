@@ -227,6 +227,7 @@ function armarDock() {
   });
   const masPagina = boton("Agregar página", "mas", () => abrirGaleriaDePaginas());
   masPagina.classList.add("mas-pagina");
+  masPagina.style.setProperty("--i", botones.length);
   // Escritorio sube junto a Martita; la rayita va después de él (o de Martita, si no hay escritorio).
   const escritorio = botones.filter((b) => b.dataset.escritorio), medio = botones.filter((b) => !b.abajo && !b.dataset.escritorio);
   $("dock").replaceChildren(el("div", { className: "marca", ariaHidden: "true" }), martita, ...escritorio, separador(),
