@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 370, desde el 8 de diciembre de 2026.
+Pasos 242 a 371, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.130 · 28 de diciembre de 2026 · La web deja de sentirse pegada
+
+- Cada cambio trae solo lo que cambió (cerca de 1 KB en vez de releer todas las notas) y redibuja solo las ventanas que lo usan; con la pestaña escondida no vuelve a leer tus cosas y se pone al día al volver.
+- El gestor de planes ya no se congela cada pocos segundos: un aviso de bocetos hacía medir de nuevo todas las páginas, también las que tapaba. Lo que queda detrás del gestor se dibuja al cerrarlo, y cada clic calcula una sola vez cómo va cada plan.
+- Se leen todas tus cosas aunque sean más de mil: antes la base entregaba solo las primeras mil y el resto no aparecía.
 
 ### v0.13.129 · 28 de diciembre de 2026 · «Te toca» espera a que le llegue el turno al paso
 

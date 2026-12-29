@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.130",
+    "fecha": "2026-12-28",
+    "titulo": "La web deja de sentirse pegada",
+    "texto": "La web responde más rápido, sobre todo el gestor de planes: cada cambio trae y redibuja solo lo que cambió, y volver a la pestaña ya no la deja pegada. Además, con más de mil cosas guardadas ya aparecen todas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.129",
     "fecha": "2026-12-28",
     "titulo": "«Te toca» espera a que le llegue el turno al paso",
