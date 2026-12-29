@@ -20,7 +20,7 @@ test("la sección «## Avance» no la lee el plan como ideas ni pasos", () => {
 
 test("lee una línea de avance", () => {
   const [f] = leerAvance(nota(`- Paso 2: ${PASOS[1]} | PR #7 y #9 | base de datos: no hace falta | IA: falta | sesión: recetas.lista | encargo: ${E1}`));
-  assert.deepEqual(f, { numero: 2, texto: PASOS[1], prs: [7, 9], sql: "no", ia: "falta", sesiones: ["recetas.lista"], encargos: [E1], estado: null, faltan: [] });
+  assert.deepEqual(f, { numero: 2, texto: PASOS[1], prs: [7, 9], sql: "no", ia: "falta", sesiones: ["recetas.lista"], encargos: [E1], estado: null, faltan: [], yaHizo: [] });
 });
 
 test("un paso se reconoce por su texto aunque el plan se haya reordenado; el número solo sirve si el texto no calza", () => {

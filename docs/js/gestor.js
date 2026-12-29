@@ -10,6 +10,7 @@ import { datosDelGestor, abrirPlanDelGestor, unirDesdeGestor, reintentarDesdeGes
 import { crearPlanAMano, proyectos } from "./plan-guardar.js";
 import { datosDeTarjeta, propuestasSinContestar } from "./encargos.js";
 import { pendientesDe, puedeRetomar, teTocaDe } from "./pendientes-datos.js"; // paso 352
+import { dejarPintar, versionDeToques } from "./toques.js";
 import { serviciosDe, comandosDe, reiniciadoEn, pedidoEn } from "./cosas.js";
 import { listaDePendientes } from "./pendientes.js";
 import { dibujarTarjeta } from "./tarjetas.js";
@@ -247,7 +248,7 @@ function descartar(s) {
 }
 // ---------- Paso 352: «Te toca» ----------
 const pendientes = (j, resueltos = []) => pendientesDe({ resueltos, planes: j.planes, va: j.va, sesiones: j.sesiones.filter((s) => !estaDescartado(marcaDe(s))), lugares: j.lugares,
-  encargos: j.encargos, vencidas: propuestasSinContestar(), unidos: j.unidos, hechas: { has: estaDescartado }, titulo: j.titulo });
+  encargos: j.encargos, vencidas: propuestasSinContestar(), programados: j.programados, unidos: j.unidos, hechas: { has: estaDescartado }, titulo: j.titulo });
 export const cuantosPendientes = () => pendientes(junta()).length;
 export function verPendientes() {
   abrirLado("chat-plan");
@@ -257,27 +258,31 @@ export function verPendientes() {
   $("gestor-lado")?.querySelector(".gestor-toca")?.focus();
 }
 // Después de un botón que le escribe a Martita, al chat: ahí sale su tarjeta y va tu «sí».
+const COMPROBANDO = "Comprobando…";
 function alChatDeMartita() { G.dos = null; verMartita(); pintar(); G.otra.bajar(); }
 function botonesDeToca(j, x) {
   const enviar = enviarDesdeGestor(), unir = unirDesdeGestor(), reintentar = reintentarDesdeGestor(), comenzar = comenzarDesdeGestor();
   const e = x.encargo, t = x.toca;
-  const manda = (texto, hacer, extra = {}) => ({ texto, k: "hacer", principal: true, unaVez: true, apagado: j.ocupado || !hacer, ...extra, hacer: () => { hacer(); alChatDeMartita(); } });
+  // Cambia al instante, sale el mensaje y recién después se pasa al chat (toques.js).
+  const manda = (texto, hacer, { dice = "Pidiendo…", ...extra } = {}) => ({ texto, k: "hacer", principal: true, apagado: j.ocupado || !hacer, ...extra,
+    toque: { dice, chat: true, trabajo: async () => { const va = hacer(); va?.catch?.(() => {}); await dejarPintar(); if (dice !== COMPROBANDO) alChatDeMartita(); const ok = await va; if (dice === COMPROBANDO && ok !== false) alChatDeMartita(); return ok; } } });
   const quitar = (texto = "Descartar") => ({ texto, k: "fuera", hacer: () => {
     marcarDescartado(x.k, true);
     avisar("Quitado de la lista.", { texto: "Deshacer", hacer: () => marcarDescartado(x.k, false) });
   } });
   const tarjeta = { texto: "Ver la tarjeta", k: "ver", principal: true, hacer: alChatDeMartita };
-  const marcar = { texto: "Ya está listo", k: "hecho", principal: !x.comandos.length, unaVez: true, hacer: () => marcarPaso(x.plan, x.paso, j.planes.find((p) => p.id === x.plan).pasos[x.paso - 1]) };
+  const marcar = { texto: "Ya está listo", k: "hecho", principal: !x.comandos.length, toque: { dice: "Guardando…", trabajo: () => marcarPaso(x.plan, x.paso, j.planes.find((p) => p.id === x.plan).pasos[x.paso - 1], x.cosa, t.resta) } };
+  if (x.cosa) return [{ ...marcar, texto: x.boton }];
   const pedir = (tipo) => manda(t.boton, enviar && (() => enviar(`Para el paso ${x.paso} del plan «${x.nombre}», ${t.pedido}.`)), tipo);
   const retry = (id, { renueva, programado, pidiendo }) => manda(pidiendo ? "Reintentando…" : textoReintentar(renueva, undefined, programado), reintentar && (() => reintentar(id, { renueva, programado })), { apagado: j.ocupado || pidiendo || !reintentar });
   // Un reinicio se le pide a Martita: su código decide si pide tu «sí» (comandos.mjs). El servicio sale de la tabla.
   const reinicios = serviciosDe(x.comandos);
   const pide = reinicios.map((s, i) => manda(`Reiniciar ${s}`, enviar && (() => enviar(`Corre en el servidor: systemctl restart ${s}.service`)), { k: `pedirlo-${s}`, principal: !i }));
   switch (x.tipo) {
-    case "si": return e && !e.voz && enviar ? [tarjeta, { texto: "No", k: "no", unaVez: true, hacer: () => { enviar("No", e.id); alChatDeMartita(); } }] : [tarjeta];
-    case "unir": return x.sinComprobar || t?.sinComprobar ? [{ texto: "Sin comprobar", k: "hacer", apagado: true, hacer: () => {} }] : [manda("Unir", unir && (() => unir(x.pr ?? t.pr)))];
+    case "si": return e && !e.voz && enviar ? [tarjeta, { texto: "No", k: "no", toque: { dice: "Cancelando…", chat: true, trabajo: async () => { const va = enviar("No", e.id); await dejarPintar(); alChatDeMartita(); return va; } } }] : [tarjeta];
+    case "unir": return x.sinComprobar || t?.sinComprobar ? [{ texto: "Sin comprobar", k: "hacer", apagado: true, hacer: () => {} }] : [manda("Unir", unir && (() => unir(x.pr ?? t.pr)), { dice: COMPROBANDO })];
     case "comenzar": return [manda(x.que.startsWith("Seguir") ? "Seguir" : "Comenzar", comenzar && (() => comenzar(j.planes.find((p) => p.id === x.plan), x.paso)))];
-    case "pedir": return [t.marcar ? marcar : pedir()];
+    case "pedir": return [t.marcar ? marcar : t.comenzar ? manda(t.boton, comenzar && (() => comenzar(j.planes.find((p) => p.id === x.plan), x.paso))) : pedir()];
     // Paso 362: «Ya está listo» solo si lo que queda es tuyo (t.marcar).
     case "mano": return t ? [...pide, ...(t.marcar ? [marcar] : [])] : [...pide, { ...quitar("Ya está listo"), principal: !x.comandos.length }];
     case "decidir": return [{ texto: "Decidir", k: "decidir", principal: true, apagado: j.ocupado, hacer: () => decidirPlan(x.plan) }];
@@ -327,7 +332,7 @@ function panelLado(j) {
     dibujo("toca"), el("span", { textContent: cuantos === 1 ? "1 te espera" : `${cuantos} te esperan` }), el("small", { textContent: G.toca ? "Esconder" : "Ver" })), "toca") : "";
   const vacio = !planes.length && !sesiones.length ? el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes." }) : "";
   return [punta("Planes y sesiones", marcar(icono("gestor-salir", "Volver a la conversación", "atras", cerrarLado), "salir"), nuevoPlan()), buscarAqui(), el("div", { className: "gestor-rueda" },
-    toca, cuantos && G.toca ? listaDePendientes(lista, { abrir: abrirPendiente, botones: (x) => botonesDeToca(j, x), ocupado: j.ocupado }) : "", vacio,
+    toca, cuantos && G.toca ? listaDePendientes(lista, { abrir: abrirPendiente, botones: (x) => botonesDeToca(j, x), ocupado: j.ocupado, porQue: j.porQue }) : "", vacio,
     ...grupo("Planes", vivos.map((x) => filaPlan(j, x.p, x.v))),
     ...grupo("Sesiones", vivas.map((s) => filaSesion(j, s))),
     ...(terminados ? [marcar(el("button", { type: "button", className: "gestor-grupo", ariaExpanded: String(abierto), onclick: () => { G.terminados = !abierto; pintar(); } },
@@ -356,7 +361,8 @@ function loYaHecho(j, resueltos) {
       else if (p?.estado !== "cerrado" && comoEsta(n, Date.parse(s.hasta)) === "no") faltan.push(n);
     }
   }
-  if (faltan.length) horaDeUnion(faltan).then((hubo) => { if (hubo) { G.firmas = {}; pintar(); } });
+  // Una tanda por minuto: redibujar al llegar cada una pedía la siguiente, y con muchos PR el gestor se pegaba varios segundos.
+  if (faltan.length && Date.now() - (G.preguntoUnion ?? 0) > 60e3 && (G.preguntoUnion = Date.now())) horaDeUnion(faltan).then((hubo) => { if (hubo) { G.firmas = {}; pintar(); } });
   return van.filter((x) => Date.now() - x.cuando < SEMANA).sort((a, b) => b.cuando - a.cuando).slice(0, 8);
 }
 const filaHecha = (x, i) => fila(`h:${i}`, false, () => (x.sesion ? verSesion(x.sesion) : abrirPlan(x.plan, x.paso)), x.que.charAt(0).toUpperCase() + x.que.slice(1),
@@ -482,7 +488,7 @@ function dibujar() {
   const guardadas = (k) => conversaciones().some((c) => claveDeConversacion(c) === k); // apenas llega la primera, se dibuja
   const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos), s.ultimo.reintento, s.ultimo.renueva, s.ultimo.programado, s.ultimo.motivo, estaDescartado(marcaDe(s))]);
   const planes = j.planes.map((p, i) => [p.id, p.titulo, p.caja, j.va[i]]);
-  poner("gestor-lado", [comun, sesiones, planes, minuto, G.toca, G.terminados, j.ocupado, pendientes(j).map((x) => [x.k, x.que, x.detalle, x.puede, x.encargo?.reintento, j.pidiendo.has(x.encargo?.id), x.toca?.pidiendo, x.toca?.marcar]), deClaude], () => panelLado(j));
+  poner("gestor-lado", [comun, sesiones, planes, minuto, G.toca, G.terminados, j.ocupado, j.porQue, versionDeToques(), pendientes(j).map((x) => [x.k, x.que, x.detalle, x.puede, x.encargo?.reintento, j.pidiendo.has(x.encargo?.id), x.toca?.pidiendo, x.toca?.marcar]), deClaude], () => panelLado(j));
   const firmaDe = (k) => { const s = j.sesiones.find((x) => x.clave === k); return [comun, k, G.dos, G.antes, guardadas(k), s?.encargos.map((e) => [e, j.unidos.size]), s && [j.titulo(s), lugarDicho(j, s)], minuto, claudeDe().contexto?.[k]]; };
   if (deSesion) poner("gestor-sesion", firmaDe(G.ses), () => panelSesion(j));
   if (G.dos) poner("gestor-dos", firmaDe(G.dos), () => panelSesion(j, G.dos, true));

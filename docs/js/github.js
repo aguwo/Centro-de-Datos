@@ -94,7 +94,7 @@ export async function mirarPrs(numeros) {
   try { localStorage.setItem(GUARDADOS, JSON.stringify({ ...Object.fromEntries(Object.entries(prs).slice(-60)), ...(pausa && { pausa }) })); } catch { /* sin almacenamiento */ }
   return van;
 }
-// Solo cuándo se unió (una consulta por PR, no las cuatro de mirarPr). Si falla, se reintenta a los 10 minutos. true: supo algo.
+// Solo cuándo se unió (una consulta por PR, no las cuatro de mirarPr). Si falla, se reintenta a los 10 minutos. true: supo de alguno unido.
 const intentos = new Map();
 export async function horaDeUnion(numeros, pide = pedir, ahora = Date.now()) {
   let hubo = false;
@@ -103,7 +103,7 @@ export async function horaDeUnion(numeros, pide = pedir, ahora = Date.now()) {
     try {
       const pr = await pide(`${API}/pulls/${n}`), g = leer(), estado = pr.merged_at ? "unido" : pr.state === "open" ? "abierto" : "cerrado";
       localStorage.setItem(GUARDADOS, JSON.stringify({ ...g, [n]: { sql: null, ia: null, ...g[n], estado, ...(pr.merged_at && { unidoEn: Date.parse(pr.merged_at), publicado: g[n]?.publicado ?? null }), visto: 0, final: !!g[n]?.final } }));
-      hubo = true;
+      if (pr.merged_at) hubo = true; // solo eso cambia lo que se ve
     } catch { /* sin respuesta o sin almacenamiento */ }
   }
   return hubo;

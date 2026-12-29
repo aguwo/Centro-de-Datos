@@ -11,7 +11,7 @@ import { borradorDe } from "./plan-editar.js";
 import { leerParaEditar, guardarBorrador, marcarHecho } from "./plan-guardar.js";
 import { pestana, abrirLado, ladoAbierto } from "./lados.js";
 import { planDe, listaDePlanes, seguir, SIN_NOTA, respuestaSobre, recordarVista, leerPlan, clave, partirPaso, ESTADOS, ABIERTAS } from "./plan-datos.js";
-import { tareasDe, componer } from "./plan-tareas.js";
+import { tareasDe, componer, idsDePasos } from "./plan-tareas.js";
 import { encargosDe, CLAVES, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { avanceDe, preparacionDe, quePasos, leerAvance, estadoDePlan, prsPendientes } from "./avance-datos.js";
 import { mirarPrs, prsGuardados } from "./github.js";
@@ -23,6 +23,7 @@ import { prsUnidos } from "./tarjetas-datos.js";
 import { dibujarAvance, dibujo } from "./avance.js";
 import { abrirCambios } from "./cambios.js";
 import { anotarEnCuadro, irAlCuadro } from "./escribir.js";
+import { versionDeToques, alCambiarToques, estadoDelChat, dejarPintar } from "./toques.js";
 import { sumarAlBorrador } from "./cambios-datos.js";
 import { ESTADO, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
 
@@ -75,12 +76,13 @@ function guardarVista(v) {
 }
 
 // ---------- Lo que llega de la conversación ----------
-export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenzar = null, unir = null, ultimo = null, reintentar = null, pidiendo = new Set(), programados = null, desprogramar = null }) {
+export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenzar = null, unir = null, ultimo = null, reintentar = null, pidiendo = new Set(), programados = null, desprogramar = null, porQue = "", respondiendo = ocupado }) {
   P.todo = filas;
   Object.assign(P, { chat: filas.filter((f) => CLAVES.some((k) => f.datos?.[k])), ultimo, reintentar, pidiendo });
   const ultima = filas.findLast((f) => f.autor === "martita");
   P.turno = filas.findLast((f) => f.autor !== "martita")?.id ?? null;
-  Object.assign(P, { ocupado, encargo, enviar, bajar, comenzar, unir, programados, desprogramar });
+  estadoDelChat(respondiendo);
+  Object.assign(P, { ocupado, porQue, encargo, enviar, bajar, comenzar, unir, programados, desprogramar });
   const antes = P.plan, curso = planDe(filas);
   // Paso 328: en el gestor puedes mirar otro plan mientras conversan; solo te lleva al de ahora cuando empieza o cambia.
   if (curso && (!P.curso || P.curso.nota?.id !== curso.nota?.id)) P.mirando = null;
@@ -90,6 +92,8 @@ export function actualizarPlan({ filas, ocupado, encargo, enviar, bajar, comenza
     if (ladoAbierto() === "chat-plan") P.mirando = antes.nota; // se cerró mientras lo mirabas: no se te va de la vista
     traerLista();
   }
+  // Martita vio que el paso cambió: se traen de nuevo los planes y los PR, y el botón queda como corresponde.
+  if (ultima?.datos?.paso_al_dia && ultima.id !== P.respuesta) { traerLista(); leerNota(); }
   if (!P.lista) traerLista(); // también con un plan en curso: dice si ya estaba aprobado (paso 313)
   const ahora = P.mirando ? { activo: curso?.nota?.id === P.mirando.id, nota: P.mirando } : curso;
   P.plan = ahora;
@@ -194,7 +198,7 @@ async function traerLista() {
   if (P.fallaLista) return pintar();
   const contenidos = new Map(notas.data.map((x) => [x.id, componer(x.contenido, tareas)]));
   const padres = new Map(notas.data.map((x) => [x.id, x.padre_id]));
-  P.lista = listaDePlanes(notas.data, filas.data).map((p) => ({ ...p, caja: datos.nodo?.get(padres.get(p.id))?.titulo ?? "", contenido: contenidos.get(p.id), pasos: leerPlan(contenidos.get(p.id)).pasos }));
+  P.lista = listaDePlanes(notas.data, filas.data).map((p) => ({ ...p, caja: datos.nodo?.get(padres.get(p.id))?.titulo ?? "", contenido: contenidos.get(p.id), tareas: idsDePasos(notas.data.find((x) => x.id === p.id).contenido, tareas), pasos: leerPlan(contenidos.get(p.id)).pasos }));
   P.fallaLista = !!encargos.error;
   if (!encargos.error) P.encargosLista = encargos.data;
   pintar();
@@ -330,13 +334,13 @@ const VER = {
     const id = P.plan.nota?.id;
     if (!plan.pasos.length) return el("div", {}, vacio("Todavía no hay pasos."), id ? el("button", { type: "button", className: "avance-boton principal", textContent: "Escribir los pasos", onclick: () => editar(id) }) : "");
     if (!avance) return vacio("Abriendo…");
-    return dibujarAvance(avance, { verSesion, nombre, ocupado: P.ocupado, abiertos: P.abiertos, alChat, enviar: (t) => { P.ocupado = true; P.enviar(t); }, reintentar: P.reintentar,
+    return dibujarAvance(avance, { verSesion, nombre, ocupado: P.ocupado, porQue: P.porQue, plan: id, abiertos: P.abiertos, alChat, enviar: async (t) => { P.ocupado = true; return llego(await P.enviar(t)); }, reintentar: P.reintentar && (async (...x) => llego(await P.reintentar(...x))),
       unir: P.unir && unirPr,
       cambios: (n, pr) => verCambios(avance, n, pr),
       comenzar: P.comenzar && ((n) => comenzarPaso(P.plan.nota, n)),
       partirSolo: P.comenzar && ((n) => comenzarPaso(P.plan.nota, n, true)),
-      programado: (n) => P.programados?.pasos.get(`${id}:${n}`), desprogramar: (x) => { P.ocupado = true; P.desprogramar(x); },
-      marcar: (n) => marcar(P.plan.nota.id, n, plan.pasos[n - 1]), ayuda: P.enviar && ((n) => pedirAyuda(n, nombre)),
+      programado: (n) => P.programados?.pasos.get(`${id}:${n}`), desprogramar: async (x) => { P.ocupado = true; return llego(await P.desprogramar(x)); },
+      marcar: (n, cosa, resta) => marcar(id, n, plan.pasos[n - 1], cosa, resta), ayuda: P.enviar && ((n) => pedirAyuda(n, nombre)),
       lanzar: P.enviar && ((n) => lanzarPaso(P.plan.nota, n, avance)), cambiar: P.enviar && ((n, como) => pedirCambio(n, nombre, como)),
       nuevo: (li, texto) => conNuevo(li, `paso ${clave(texto)}`) });
   },
@@ -390,22 +394,30 @@ export function decidirPlanDelGestor(id) {
   elegir("foco");
 }
 // Paso 319: «Comenzar». Lleva al chat, donde Martita contesta con la tarjeta del encargo y espera tu «sí».
-function comenzarPaso({ id, titulo }, n, despues = false) {
-  if (P.ocupado || !P.comenzar) return;
+// Devuelve false si no había nada que hacer y lanza si no se pudo mandar: el botón pasa a «Reintentar» (toques.js).
+async function comenzarPaso({ id, titulo }, n, despues = false) {
+  if (P.ocupado || !P.comenzar) return false;
   P.ocupado = true;
-  P.comenzar({ plan: id, paso: n, ...(despues && { despues: true }) }, despues ? `Dejar que el paso ${n} del plan «${nombreDe(titulo)}» parta solo al terminar el ${n - 1}`
+  const tarea = P.lista?.find((p) => p.id === id)?.tareas?.[n - 1]; // el paso, por su tarea: el número cambia al reordenar
+  const va = P.comenzar({ plan: id, paso: n, ...(tarea && { tarea }), ...(despues && { despues: true }) }, despues ? `Dejar que el paso ${n} del plan «${nombreDe(titulo)}» parta solo al terminar el ${n - 1}`
     : `Comenzar el paso ${n} del plan «${nombreDe(titulo)}»`);
+  await dejarPintar();
   alChat();
+  return llego(await va);
 }
+const llego = (ok) => { if (ok === false || ok === null) { P.ocupado = false; throw new Error("no se envió"); } return true; };
 // Paso 320: «Unir». Lleva al chat, donde sale la tarjeta de ese PR y espera tu «sí».
 async function unirPr(n) {
-  if (P.ocupado || !P.unir) return;
+  if (P.ocupado || !P.unir) return false;
   P.ocupado = true;
-  if (await P.unir(n) === false) { P.ocupado = false; return redibujar(); } // ya no está abierto, o no se pudo comprobar
+  const va = await P.unir(n);
+  if (va === false) { P.ocupado = false; redibujar(); return false; } // ya no está abierto, o no se pudo comprobar
   alChat();
+  return llego(va);
 }
 // ---------- Paso 330: editar los pasos y marcar hecho ----------
 const redibujar = () => { P.firma = ""; pintar(); };
+alCambiarToques(redibujar);
 const enfocar = (id) => $("chat-plan").querySelector(`#${id}`)?.focus();
 export async function editar(id) {
   try {
@@ -459,16 +471,19 @@ function editor(id) {
       boton(b.guardando ? "Guardando…" : "Listo", () => guardar(id), { className: "avance-boton principal" }),
       boton("Cancelar", () => cambiar(() => P.borradores.delete(id)), { className: "avance-boton" })));
 }
-export async function marcar(id, n, texto) {
+// El paso entero o, con «cosa», una de las que te tocan. Va directo a la base, sin pasar por el chat.
+export async function marcar(id, n, texto, cosa = null, resta = []) {
+  let mal = null;
   try {
-    const deshacer = await marcarHecho(id, n, texto);
-    avisar(`Paso ${n} terminado.`, { texto: "Deshacer", hacer: async () => {
+    const { terminado, deshacer } = await marcarHecho(id, n, texto, cosa, resta);
+    if (deshacer) avisar(terminado ? `Paso ${n} terminado.` : "Anotado: eso ya no falta.", { texto: "Deshacer", hacer: async () => {
       try { await deshacer(); } catch (e) { avisarError(`No pude deshacerlo. ${e.message}`); }
       refrescarGestor();
-    } });
-  } catch (e) { avisarError(`No pude marcarlo. ${e.message}`); }
+    } }); else avisar("Eso ya estaba anotado.");
+  } catch (e) { mal = e; avisarError(`No pude marcarlo. ${e.message}`); }
+  await refrescarGestor().catch(() => {});
   redibujar();
-  refrescarGestor();
+  if (mal) throw mal;
 }
 // Pedir ayuda en un paso a mano: se le escribe a Martita, y lo que proponga espera tu «sí» como siempre.
 function pedirAyuda(n, nombre) {
@@ -554,7 +569,7 @@ function pintar() {
   // Con avance, el plan está aprobado aunque la lista de planes todavía no lo sepa.
   const dice = avance?.aprobado ? "Aprobado" : estado;
   // Editando, solo se redibuja por lo que haces tú: que la nota cambie por detrás no te mueve el cursor.
-  const firma = borrador ? JSON.stringify(["editar", id, borrador.v, nombre]) : JSON.stringify([v, id, hayArchivos(), nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.encargo, P.falla, dice, cargando,
+  const firma = borrador ? JSON.stringify(["editar", id, borrador.v, nombre]) : JSON.stringify([v, id, hayArchivos(), nombre, leido().contenido, [...nuevas()], activo, P.ocupado, P.porQue, versionDeToques(), P.encargo, P.falla, dice, cargando,
     avance && [avance.aprobado, avance.falla, avance.sinGitHub, avance.titulo, avance.resumen, avance.teToca, avance.comenzar, avance.pasos, avance.sueltos], P.programados && [...P.programados.pasos], P.lista?.find((p) => p.id === id)?.caja]);
   if (firma === P.firma && caja.firstChild) return;
   const viejo = caja.querySelector(".plan-cuerpo");
@@ -618,8 +633,20 @@ function encargosAhora() {
 function comoVa() {
   if (!P.encargosLista) return (P.lista ?? []).map(() => null);
   const ahora = encargosAhora(), { encargos } = ahora;
-  return ahora.va ??= (P.lista ?? []).map((p) => estadoDePlan({ planId: p.id, pasos: p.pasos, contenido: p.contenido, aprobado: p.aprobado, encargos, prs: segunLista(P.prsLista ?? new Map()) }));
+  if (ahora.va) return ahora.va;
+  // Con muchos planes, calcularlos todos en cada redibujo pegaba la página. Solo se rehace el que cambió, o todos si cambió algo común.
+  const t = Date.now(), comun = JSON.stringify([Math.floor(t / 60e3), versionDeAbiertos(), arranquesDe(), encargos.map((e) => [e.id, e.estado, e.desde, e.hasta, e.motivo, e.duda?.nombre, e.reintento, e.reintentarId, e.porQueNo, e.renueva, e.renueva > t, e.programado, e.plan, e.sesion, e.prs, e.resultado?.length])]);
+  if (comun !== sabidos.comun || P.prsLista !== sabidos.prs) sabidos = { comun, prs: P.prsLista, planes: new Map() };
+  const prs = segunLista(P.prsLista ?? new Map());
+  return ahora.va = (P.lista ?? []).map((p) => {
+    const s = sabidos.planes.get(p.id);
+    if (s && s.contenido === p.contenido && s.aprobado === p.aprobado) return s.va;
+    const va = estadoDePlan({ planId: p.id, pasos: p.pasos, contenido: p.contenido, aprobado: p.aprobado, encargos, prs });
+    sabidos.planes.set(p.id, { contenido: p.contenido, aprobado: p.aprobado, va });
+    return va;
+  });
 }
+let sabidos = { comun: "", prs: null, planes: new Map() };
 // Paso 323: un tramo por paso, con el estado de cada uno (no siempre se terminan en orden).
 const tramos = (va) => el("span", { className: "plan-tramos", ariaHidden: "true" }, ...va.pasos.map((e) => el("i", { className: `tramo-${e}` })));
 // Lo único que importa ahora de un plan: lo que te espera (y de qué paso) y el paso en que va. Con algo tuyo, el paso solo si corre.
@@ -709,7 +736,7 @@ function irAlPaso() {
 }
 export function datosDelGestor() {
   return { planes: P.lista ?? [], va: comoVa(), encargos: encargosAhora().encargos, prs: P.prsLista,
-    actual: P.plan?.nota?.id ?? null, hayPlan: !!P.plan, pidiendo: P.pidiendo, unidos: prsUnidos(P.todo), ocupado: P.ocupado, leyendo: !P.lista && !P.fallaLista, falla: P.fallaLista };
+    actual: P.plan?.nota?.id ?? null, hayPlan: !!P.plan, pidiendo: P.pidiendo, unidos: prsUnidos(P.todo), ocupado: P.ocupado, porQue: P.porQue, programados: P.programados?.pasos, leyendo: !P.lista && !P.fallaLista, falla: P.fallaLista };
 }
 // Paso 339: las sesiones de un plan, para saber de cuáles son los archivos que dejaron.
 function sesionesDelPlan(id) {
@@ -734,8 +761,8 @@ export function abrirPlanDelGestor(id, paso = null) {
   return true;
 }
 export const unirDesdeGestor = () => P.unir && unirPr;
-export const reintentarDesdeGestor = () => P.reintentar;
+export const reintentarDesdeGestor = () => P.reintentar && (async (...x) => llego(await P.reintentar(...x)));
 // Paso 352: lo que mandan los botones de «Te toca». Ninguno aprueba nada: Martita contesta y espera tu «sí».
 export const comenzarDesdeGestor = () => P.comenzar && comenzarPaso;
-export const enviarDesdeGestor = () => P.enviar && ((texto, propuesta, extra) => { P.ocupado = true; P.enviar(texto, propuesta, extra?.reintentar, null, null, extra); });
+export const enviarDesdeGestor = () => P.enviar && ((texto, propuesta, extra) => { P.ocupado = true; return P.enviar(texto, propuesta, extra?.reintentar, null, null, extra).then(llego); });
 export const refrescarGestor = async () => { await traerLista(); leerNota(); };
