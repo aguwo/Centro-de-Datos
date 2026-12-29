@@ -289,9 +289,10 @@ test("lo primero que falta: fallo, «sí», unir, instalar y probar; el resto se
   assert.deepEqual([uno.falta.que, uno.mas], ["Reiniciar martita.service", 1]);
 });
 
-test("si GitHub no contesta, unir el PR se sigue pidiendo; lo que dice GitHub ahora manda", () => {
+test("si GitHub no contesta, se dice «sin comprobar» en vez de pedir unir; lo que dice GitHub ahora manda", () => {
   const avance = "- Paso 1: x | PR #7 | estado: falta unir el PR #7";
-  assert.equal(va(avance).falta.que, "Unir el PR #7");
+  assert.equal(va(avance).falta.que, "PR #7 sin comprobar");
+  assert.equal(va(avance, { prs: new Map([[7, { estado: "abierto" }]]) }).falta.que, "Unir el PR #7");
   assert.notEqual(va(avance, { prs: new Map([[7, unido]]) }).falta?.que, "Unir el PR #7");
   const viejo = new Map([[7, { estado: "abierto", viejo: true }]]);
   assert.equal(va("- Paso 1: x | PR #7 | estado: falta reiniciar martita", { prs: viejo }).mas, 0); // el cerebro ya lo vio unido

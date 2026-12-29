@@ -5,7 +5,8 @@ import { db, el, $ } from "./base.js";
 import { pestana } from "./lados.js"; // paso 289
 import { sinContestar, GUARDA_PROPUESTA } from "./pendientes-datos.js";
 import { dibujarTarjeta, olvidarTarjetas } from "./tarjetas.js"; // paso 290
-import { tituloDeEncargo, resumenDeEncargo, sesionDeEncargo, modeloDeEncargo, pasoDeTarjeta } from "./tarjetas-datos.js";
+import { tituloDeEncargo, resumenDeEncargo, sesionDeEncargo, modeloDeEncargo, pasoDeTarjeta, prsDeTarjeta } from "./tarjetas-datos.js";
+import { versionDeAbiertos } from "./abiertos.js";
 import { encargosDe, programadosDe, tituloDe, cuando, activo, estadoVisto, CLAVES } from "./encargos-datos.js";
 
 const FILAS = 80; // envío + resultado: unos 40 encargos
@@ -68,7 +69,7 @@ export function dibujarEncargos(ultimo, bloques, reintentar, unidos = new Set(),
   clearTimeout(vence);
   if (lista[0]?.voz) vence = setTimeout(() => dibujarEncargos(ultimo, bloques, reintentar, unidos, unir, ver), lista[0].vence - Date.now() + 50);
   // Se rehace solo si algo cambió (si no, solo los «hace 5 min»): así no se pierde lo que abriste, marcaste o leías.
-  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.duda?.dice, e.texto, e.enlace, e.subs, e.cuantas, e.reintento, e.reintentarId, e.renueva, e.programado, (e.prs ?? []).filter((n) => !unidos.has(n))])]);
+  const ahora = JSON.stringify([falla, lista.map((e) => [e.id, e.estado, e.duda?.dice, e.texto, e.enlace, e.subs, e.cuantas, e.reintento, e.reintentarId, e.renueva, e.programado, (e.prs ?? []).filter((n) => !unidos.has(n))]), versionDeAbiertos()]);
   if (ahora === firma) return caja.querySelectorAll("time").forEach((t) => { t.textContent = cuando(t.dateTime); });
   firma = ahora;
   const arriba = caja.scrollTop;
@@ -83,7 +84,7 @@ export function dibujarEncargos(ultimo, bloques, reintentar, unidos = new Set(),
 // Lo que lleva la tarjeta de un encargo (tarjetas.js): la usan esta pestaña y el gestor (gestor.js).
 export function datosDeTarjeta(e, unidos = new Set()) {
   return {
-    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, ...pasoDeTarjeta(e.plan), modelo: modeloDeEncargo(e), ...estadoVisto(e), estado: e.estado, resumen: e.duda?.dice || e.motivo || resumenDeEncargo(e), ...sesionDeEncargo(e), porUnir: (e.prs ?? []).filter((n) => !unidos.has(n)),
+    tipo: "encargo", titulo: tituloDeEncargo(e), sesion: e.sesion, ...pasoDeTarjeta(e.plan), modelo: modeloDeEncargo(e), ...estadoVisto(e), estado: e.estado, resumen: e.duda?.dice || e.motivo || resumenDeEncargo(e), ...sesionDeEncargo(e), ...prsDeTarjeta(e.prs, unidos, e.hasta),
     detalles: [e.resultado && { nombre: "Resultado", texto: e.resultado, formato: true }, e.texto && { nombre: "Encargo completo", texto: e.texto }].filter(Boolean),
     nota: e.estado !== "espera" ? sesionDeEncargo(e).nota : e.voz ? "Dile «sí» o «no» en voz alta." : "Contéstale en el chat.",
   };

@@ -15,6 +15,8 @@ import { tareasDe, componer } from "./plan-tareas.js";
 import { encargosDe, CLAVES, textoReintentar, alRenovarse } from "./encargos-datos.js";
 import { avanceDe, preparacionDe, quePasos, leerAvance, estadoDePlan, prsPendientes } from "./avance-datos.js";
 import { mirarPrs, prsGuardados } from "./github.js";
+import { segunLista, versionDeAbiertos } from "./abiertos.js";
+import { arranquesDe } from "./senal.js";
 import { claveDeSesion, lugaresDe } from "./gestor-datos.js";
 import { vistaDeArchivos, hayArchivos, mirarSiHay, refrescarArchivos, olvidarArchivos } from "./adjuntos.js";
 import { prsUnidos } from "./tarjetas-datos.js";
@@ -157,8 +159,9 @@ function pasosActuales() {
   const que = quePasos({ planId: id, leyo, contenido, encargos, aprobado: P.lista || P.fallaLista ? P.estado === "Aprobado" : null, pasos: plan.pasos, activo: P.plan.activo });
   if (que === "cargando") return null;
   if (que === "preparacion") return { ...preparacionDe(plan.pasos, contenido), falla: leyo && P.avance.falla };
-  return { ...avanceDe({ planId: id, pasos: plan.pasos, contenido, encargos, prs: P.avance.prs }), aprobado: true,
-    falla: P.avance.falla, sinGitHub: [...P.avance.prs.values()].some((p) => !p.estado || p.viejo) };
+  const prs = segunLista(P.avance.prs);
+  return { ...avanceDe({ planId: id, pasos: plan.pasos, contenido, encargos, prs }), aprobado: true,
+    falla: P.avance.falla, sinGitHub: [...prs.values()].some((p) => !p.estado || p.viejo) };
 }
 
 // La API da hasta mil filas por vez.
@@ -395,10 +398,10 @@ function comenzarPaso({ id, titulo }, n, despues = false) {
   alChat();
 }
 // Paso 320: «Unir». Lleva al chat, donde sale la tarjeta de ese PR y espera tu «sí».
-function unirPr(n) {
+async function unirPr(n) {
   if (P.ocupado || !P.unir) return;
   P.ocupado = true;
-  P.unir(n);
+  if (await P.unir(n) === false) { P.ocupado = false; return redibujar(); } // ya no está abierto, o no se pudo comprobar
   alChat();
 }
 // ---------- Paso 330: editar los pasos y marcar hecho ----------
@@ -605,7 +608,7 @@ const CLASE_DE = { fallo: "duda", toca: "duda", sigue: "duda", curso: "propuesta
 // Un clic en el gestor lo pregunta varias veces seguidas con los mismos datos: se calcula una y vale hasta terminar ese turno.
 let deEsteTurno = null;
 function encargosAhora() {
-  const con = [P.encargosLista, P.chat, P.ultimo, P.pidiendo, P.lista, P.prsLista];
+  const con = [P.encargosLista, P.chat, P.ultimo, P.pidiendo, P.lista, P.prsLista, versionDeAbiertos(), arranquesDe()];
   if (deEsteTurno && con.every((x, i) => x === deEsteTurno.con[i])) return deEsteTurno;
   if (!deEsteTurno) setTimeout(() => (deEsteTurno = null));
   const filas = new Map([...(P.encargosLista ?? []), ...P.chat].map((f) => [f.id, f]));
@@ -615,7 +618,7 @@ function encargosAhora() {
 function comoVa() {
   if (!P.encargosLista) return (P.lista ?? []).map(() => null);
   const ahora = encargosAhora(), { encargos } = ahora;
-  return ahora.va ??= (P.lista ?? []).map((p) => estadoDePlan({ planId: p.id, pasos: p.pasos, contenido: p.contenido, aprobado: p.aprobado, encargos, prs: P.prsLista }));
+  return ahora.va ??= (P.lista ?? []).map((p) => estadoDePlan({ planId: p.id, pasos: p.pasos, contenido: p.contenido, aprobado: p.aprobado, encargos, prs: segunLista(P.prsLista ?? new Map()) }));
 }
 // Paso 323: un tramo por paso, con el estado de cada uno (no siempre se terminan en orden).
 const tramos = (va) => el("span", { className: "plan-tramos", ariaHidden: "true" }, ...va.pasos.map((e) => el("i", { className: `tramo-${e}` })));

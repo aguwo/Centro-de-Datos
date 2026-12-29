@@ -133,7 +133,7 @@ function requisito(o, paso, r) {
         el("small", { textContent: p.estado === "unido" ? "Unido" : p.estado === "abierto" ? "Abierto" : p.estado === "cerrado" ? "Cerrado sin unir" : "Sin comprobar" }),
         o.cambios && p.estado !== "cerrado" ? botonCambios(o, paso, p.n, `av-ver-${paso}-${p.n}`) : "")))));
   }
-  return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: PALABRA[r.estado] })));
+  return el("li", { className: `b-${TONO[r.estado]}` }, dibujo(TONO[r.estado]), linea(el("b", { textContent: r.nombre }), el("small", { textContent: r.cuando ? `${PALABRA[r.estado]} · ${cuando(r.cuando)}` : PALABRA[r.estado] })));
 }
 
 // Lo que dice un paso: su estado con el nombre de siempre. «Listo para seguir» es el que se puede comenzar de un toque.

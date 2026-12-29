@@ -25,12 +25,15 @@ import { cuadroDeEscribir, olvidarEscribir, anotarEnCuadro, irAlCuadro } from ".
 import { olvidarArchivos } from "./adjuntos.js";
 import { abrirHallado, archivosHallados } from "./archivos-carpeta.js";
 import { claveDeConversacion, sumarConversaciones, sueltaDe, nombreDeModelo } from "./conversacion-datos.js";
-import { claudeDe, senalDe } from "./senal.js";
+import { claudeDe, senalDe, arranquesDe } from "./senal.js";
+import { comoEsta, pedirAbiertos, versionDeAbiertos } from "./abiertos.js";
+import { mirarPrs, prsGuardados } from "./github.js";
 import { botonDeAvisos, firmaDeAvisos } from "./avisos-celular.js"; // paso 7 del gestor
 import { cupoParaVer, idsEnOrden, sesionesDe, lugaresDe, lugarDeSesion, prPorUnir, buscarEn, sumarEnSeccion, nombreDePlan, partesDeSesion } from "./gestor-datos.js";
 
 const PANELES = [["lado", "Planes", "plan"], ["plan", "Plan", "tarea"], ["der", "Martita", "chat"]]; // en el celular, uno a la vez
 const titular = (t) => { const n = nombreDePlan(t); return n.charAt(0).toUpperCase() + n.slice(1); };
+const SEMANA = 7 * 24 * 3600e3;
 const DESCARTADAS = "martita-gestor-descartadas", ANCHO = "martita-gestor-ancho"; // en este navegador
 const leerDescartadas = () => { try { return new Set(JSON.parse(localStorage.getItem(DESCARTADAS)) ?? []); } catch { return new Set(); } };
 const guardar = (k, v) => { try { localStorage.setItem(k, v); } catch { /* sin almacenamiento: dura hasta recargar */ } };
@@ -90,10 +93,11 @@ export function iniciarGestor(otra) {
   document.addEventListener("plan-pintado", pintar);
   // En el celular se ve un panel a la vez: cambiarlo también es cambiar de pantalla.
   pantallaAhora.dice = () => (abierto() ? `${matchMedia("(max-width: 700px)").matches ? G.ver : ""}|${G.ses}|${G.dos}|${G.plan}` : "fuera");
-  document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; else G.abre ||= performance.now(); pintar(); }); // al volver a abrirlo, parte en el plan
+  document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; else { G.abre ||= performance.now(); pedirAbiertos({ ya: true }); } pintar(); }); // al volver a abrirlo, parte en el plan
   document.addEventListener("al-chat", () => { verMartita(); pintar(); });
   setInterval(() => {
     if (!abierto() || document.hidden) return;
+    pedirAbiertos(); // pregunta solo si ya pasaron 5 minutos
     ponerAlDia(pintar);
     refrescarConversaciones([G.ses, G.dos].filter(Boolean));
     llenarMovimiento();
@@ -209,7 +213,11 @@ const lugarDicho = (j, s) => {
   return p ? `${titular(p.titulo)}${l.paso ? `, paso ${l.paso}` : ""}` : "Sin plan";
 };
 // El estado de una sesión, con los nombres de siempre. Las que abriste tú (sin encargo) no tienen.
-const claveDeEstado = (j, s) => (s.suelta ? null : prPorUnir(s, j.lugares, j.unidos) ? "unir" : s.estado);
+const claveDeEstado = (j, s) => {
+  if (s.suelta) return null;
+  const pr = prPorUnir(s, j.lugares, j.unidos);
+  return !pr ? s.estado : comoEsta(pr, Date.parse(s.hasta)) === "abierto" ? "unir" : "sincomprobar";
+};
 const estadoDe = (j, s) => { const k = claveDeEstado(j, s); return k ? estado(k) : ""; };
 const fallada = (s) => s.estado === "fallo" || s.estado === "perdido";
 const porQue = (e) => e.motivo || resumenDeResultado(e.resultado).resumen || "No quedó anotado por qué.";
@@ -237,7 +245,7 @@ function descartar(s) {
   avisar("Sesión quitada de la lista.", { texto: "Deshacer", hacer: () => marcarDescartado(marca, false) });
 }
 // ---------- Paso 352: «Te toca» ----------
-const pendientes = (j) => pendientesDe({ planes: j.planes, va: j.va, sesiones: j.sesiones.filter((s) => !estaDescartado(marcaDe(s))), lugares: j.lugares,
+const pendientes = (j, resueltos = []) => pendientesDe({ resueltos, planes: j.planes, va: j.va, sesiones: j.sesiones.filter((s) => !estaDescartado(marcaDe(s))), lugares: j.lugares,
   encargos: j.encargos, vencidas: propuestasSinContestar(), unidos: j.unidos, hechas: { has: estaDescartado }, titulo: j.titulo });
 export const cuantosPendientes = () => pendientes(junta()).length;
 export function verPendientes() {
@@ -266,7 +274,7 @@ function botonesDeToca(j, x) {
   const pide = reinicios.map((s, i) => manda(`Reiniciar ${s}`, enviar && (() => enviar(`Corre en el servidor: systemctl restart ${s}.service`)), { k: `pedirlo-${s}`, principal: !i }));
   switch (x.tipo) {
     case "si": return e && !e.voz && enviar ? [tarjeta, { texto: "No", k: "no", unaVez: true, hacer: () => { enviar("No", e.id); alChatDeMartita(); } }] : [tarjeta];
-    case "unir": return [manda("Unir", unir && (() => unir(x.pr ?? t.pr)))];
+    case "unir": return x.sinComprobar ? [{ texto: "Sin comprobar", k: "hacer", apagado: true, hacer: () => {} }] : [manda("Unir", unir && (() => unir(x.pr ?? t.pr)))];
     case "comenzar": return [manda(x.que.startsWith("Seguir") ? "Seguir" : "Comenzar", comenzar && (() => comenzar(j.planes.find((p) => p.id === x.plan), x.paso)))];
     case "pedir": return [t.marcar ? marcar : pedir()];
     // Paso 362: «Ya está listo» solo si lo que queda es tuyo (t.marcar).
@@ -308,11 +316,13 @@ function panelLado(j) {
   const hecha = (s) => !s.suelta && claveDeEstado(j, s) === "listo";
   const vivos = planes.filter((x) => x.k !== "listo"), vivas = sesiones.filter((s) => !hecha(s));
   const finPlanes = planes.filter((x) => x.k === "listo"), finSesiones = sesiones.filter(hecha);
-  const terminados = finPlanes.length + finSesiones.length;
+  
   // Lo que estás mirando no se esconde dentro del grupo cerrado.
+  const terminados = finPlanes.length + finSesiones.length + hechos.length;
   const mirando = finSesiones.some((s) => s.clave === G.ses) || finPlanes.some((x) => x.p.id === j.actual);
   const abierto = G.terminados ?? mirando;
-  const lista = pendientes(j), cuantos = lista.length;
+  const resueltos = [], lista = pendientes(j, resueltos), cuantos = lista.length;
+  const hechos = loYaHecho(j, resueltos);
   const toca = cuantos ? marcar(el("button", { type: "button", className: "gestor-toca", ariaExpanded: String(G.toca), onclick: () => { G.toca = !G.toca; pintar(); } },
     dibujo("toca"), el("span", { textContent: cuantos === 1 ? "1 te espera" : `${cuantos} te esperan` }), el("small", { textContent: G.toca ? "Esconder" : "Ver" })), "toca") : "";
   const vacio = !planes.length && !sesiones.length ? el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes." }) : "";
@@ -322,8 +332,27 @@ function panelLado(j) {
     ...grupo("Sesiones", vivas.map((s) => filaSesion(j, s))),
     ...(terminados ? [marcar(el("button", { type: "button", className: "gestor-grupo", ariaExpanded: String(abierto), onclick: () => { G.terminados = !abierto; pintar(); } },
       `Terminados · ${terminados}`, dibujo("baja")), "terminados"),
-      abierto ? el("ul", {}, ...finPlanes.map((x) => filaPlan(j, x.p, x.v)), ...finSesiones.map((s) => filaSesion(j, s))) : ""] : [])), pie()];
+      abierto ? el("ul", {}, ...finPlanes.map((x) => filaPlan(j, x.p, x.v)), ...finSesiones.map((s) => filaSesion(j, s)), ...hechos.map(filaHecha)) : ""] : [])), pie()];
 }
+// Lo que ya se hizo solo (un PR que se unió, un servicio reiniciado) queda en «Terminados», con su hora: si desapareciera sin
+// rastro no se sabría si se hizo o si falló. Una semana.
+const horas = new Set();
+function loYaHecho(j, resueltos) {
+  const prs = prsGuardados(), faltan = [], van = [...resueltos];
+  for (const s of j.sesiones) {
+    if (s.suelta || lugarDeSesion(s, j.lugares) || Date.now() - Date.parse(s.hasta) >= SEMANA) continue;
+    for (const n of s.ultimo.prs ?? []) {
+      const p = prs.get(n);
+      if (p?.estado === "unido" && p.unidoEn) van.push({ sesion: s.clave, que: `PR #${n} unido`, cuando: p.unidoEn });
+      else if (comoEsta(n, Date.parse(s.hasta)) === "no" && !horas.has(n)) faltan.push(n);
+    }
+  }
+  // La hora de la unión se le pregunta a GitHub una sola vez por PR.
+  if (faltan.length) { faltan.forEach((n) => horas.add(n)); mirarPrs(faltan).then(() => { G.firmas = {}; pintar(); }); }
+  return van.filter((x) => Date.now() - x.cuando < SEMANA).sort((a, b) => b.cuando - a.cuando).slice(0, 8);
+}
+const filaHecha = (x, i) => fila(`h:${i}`, false, () => (x.sesion ? verSesion(x.sesion) : abrirPlan(x.plan, x.paso)), x.que.charAt(0).toUpperCase() + x.que.slice(1),
+  linea(conEstado("Hecho", "suave"), nota([x.paso ? `Paso ${x.paso}` : "", cuando(x.cuando)].filter(Boolean).join(" · "))));
 // Paso 7: cuántas trabajan ahora (con prueba), el cupo de Claude y el botón de avisos, al pie de la lista.
 function trabajando() { const s = senalDe(); return s?.fresca ? Math.max(s.ids.size, s.sesiones.size) : 0; }
 const barra = (pct, texto) => {
@@ -437,7 +466,7 @@ function dibujar() {
   llenarMovimiento();
   ponerTira();
 
-  const minuto = Math.floor(Date.now() / 60e3), comun = [j.actual, G.ses, G.tab, j.leyendo, j.falla];
+  const minuto = Math.floor(Date.now() / 60e3), comun = [j.actual, G.ses, G.tab, j.leyendo, j.falla, versionDeAbiertos(), arranquesDe()];
   const { visto, ...cupo } = claudeDe().cupo ?? {}; // la hora de la medición no redibuja: «Medido a las» va con el minuto
   const deClaude = [cupo, claudeDe().avisos, firmaDeAvisos(), trabajando()];
   const guardadas = (k) => conversaciones().some((c) => claveDeConversacion(c) === k); // apenas llega la primera, se dibuja

@@ -23,6 +23,12 @@ const REINICIO = /^sudo systemctl restart (.+)\.service$/;
 export const serviciosDe = (comandos) => comandos.flatMap((c) => REINICIO.exec(c)?.[1] ?? []);
 export const reiniciosDe = (cosas) => serviciosDe(comandosDe(cosas));
 
+// ¿Ya partieron de nuevo todos, después de «desde» (cuando se pidió)? La hora, del último; si falta alguno o no se sabe, null.
+export function reiniciadoEn(servicios, desde, arranques) {
+  if (!servicios.length || !(desde > 0) || !servicios.every((s) => arranques?.[s] > desde)) return null;
+  return Math.max(...servicios.map((s) => arranques[s]));
+}
+
 // «falta a, b y unir…» → cosas sueltas. Las comas dentro de paréntesis o de «» son parte de la cosa.
 const SEPARA = /^(?:\s*[;,]\s*(?:y\s+)?|\s+y\s+(?=(?:unir|aplicar|publicar|reiniciar|correr|probar|confirmar|instalar)\b))/;
 export function partirCosas(texto) {

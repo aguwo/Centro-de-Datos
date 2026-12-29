@@ -1,7 +1,9 @@
 // Paso 352: todo lo que te toca, cada cosa con su botón. Funciones puras, con pruebas (tests/pendientes-datos.test.mjs).
 // Ningún botón salta una confirmación: los que encargan, unen o publican mandan lo de siempre a Martita, que pide tu «sí».
 import { nombreDePlan, lugarDeSesion, prPorUnir } from "./gestor-datos.js";
-import { comandoDe, comandosDe } from "./cosas.js";
+import { comandoDe, comandosDe, serviciosDe, reiniciadoEn } from "./cosas.js";
+import { comoEsta } from "./abiertos.js";
+import { arranquesDe } from "./senal.js";
 import { leerPlan, ABIERTAS } from "./plan-datos.js";
 export { comandoDe, comandosDe };
 
@@ -50,8 +52,9 @@ const fecha = (e) => e.hasta ?? e.desde ?? "";
 
 // planes, va (estadoDePlan de cada uno), sesiones y lugares como los junta gestor.js. hechas: marcas de lo que ya
 // descartaste o diste por hecho. Cada cosa: { k, tipo, que, detalle, donde, comandos, plan?, paso?, sesion?, … }.
-export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now() }) {
+export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now(), arranques = arranquesDe(), resueltos = [] }) {
   const lista = [], pasos = new Set(), dichos = new Set();
+  planes.forEach((p, i) => resueltos.push(...(va[i]?.resueltos ?? []).map((r) => ({ ...r, plan: p.id }))));
   const sumar = (x) => { if (!hechas.has(x.k)) lista.push({ comandos: [], detalle: "", ...x }); };
   planes.forEach((p, i) => {
     const v = va[i], donde = (n) => `${titular(p.titulo)}, paso ${n}`;
@@ -91,10 +94,15 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
     if (["fallo", "perdido"].includes(e.estado) && !enPaso && !["listo", "curso", "duda"].includes(estadoDelPaso(l)) && !dichos.has(e.id) && ahora - Date.parse(fecha(e)) < PASADA)
       sumar({ ...base, k: `e:${e.id}:fallo`, tipo: "reintentar", que: nombre, detalle: e.motivo || (e.cortado ? "Se cortó." : "No pudo terminar."), encargo: e });
     const pr = prPorUnir(s, lugares, unidos, ahora);
-    if (pr) sumar({ ...base, k: `pr:${pr}`, tipo: "unir", que: `Unir el PR #${pr}`, detalle: nombre, pr });
+    const sabido = pr && comoEsta(pr, Date.parse(fecha(e))) === "abierto";
+    if (pr) sumar({ ...base, k: `pr:${pr}`, tipo: "unir", que: sabido ? `Unir el PR #${pr}` : `PR #${pr} sin comprobar`, detalle: nombre, pr, ...(!sabido && { sinComprobar: true }) });
     // Lo que el informe deja a mano (las de un plan lo dicen en su paso).
     if (e.estado === "listo" && !l && ahora - Date.parse(fecha(e)) < PASADA)
-      teTocaDe(e.resultado).forEach((cosa, i) => sumar({ ...base, k: `t:${e.id}:${i}`, tipo: "mano", que: cosa, detalle: nombre, comandos: comandosDe([cosa]) }));
+      teTocaDe(e.resultado).forEach((cosa, i) => {
+        const comandos = comandosDe([cosa]), hecho = reiniciadoEn(serviciosDe(comandos), Date.parse(fecha(e)), arranques);
+        if (hecho) resueltos.push({ sesion: s.clave, que: cosa, cuando: hecho });
+        else sumar({ ...base, k: `t:${e.id}:${i}`, tipo: "mano", que: cosa, detalle: nombre, comandos });
+      });
   }
   // La propuesta vencida de un paso que todavía espera a los de antes tampoco te toca.
   const porLlegar = (l) => !!l?.paso && !!va[planes.findIndex((p) => p.id === l.id)]?.pasos?.slice(0, l.paso - 1).some((e) => e !== "listo");

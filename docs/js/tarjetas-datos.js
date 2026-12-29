@@ -2,6 +2,7 @@
 // una: título, sesión, resumen, estado y los detalles que se despliegan. La misma en el chat, por voz y en la pestaña
 // Encargos. Un encargo tiene UNA tarjeta de propuesta que va cambiando de estado, y otra con su resultado al terminar.
 // Funciones puras, con pruebas (tests/tarjetas.test.mjs); las dibuja tarjetas.js.
+import { comoEsta } from "./abiertos.js";
 import { botonesDe } from "./aprobar.js";
 import { ESTADOS, limpio, prsDe, activo as activoEncargo, estadoVisto } from "./encargos-datos.js";
 
@@ -102,7 +103,14 @@ function resultado(f, encargos, unidos) {
   const estado = e.estado === "fallo" || d.ok === false ? "fallo" : "listo";
   return { tipo: "encargo", titulo: tituloDeEncargo({ ...d.encargo_info, ...(e.titulo && { titulo: e.titulo }) }), sesion: d.encargo_info?.sesion ?? "", ...pasoDeTarjeta(d.encargo_info?.plan ?? e.plan), modelo: modeloDeEncargo(d.encargo_info), ...ENCARGOS[estado], estado, resumen: e.motivo || resumen,
     detalles: [...(hayMas || e.motivo ? [{ nombre: "Resultado completo", texto, formato: true }] : []),
-      ...(e.reintento && e.texto ? [{ nombre: "Encargo completo", texto: e.texto }] : [])], ...sesionDeEncargo(e), porUnir: prsDe(d).filter((n) => !unidos.has(n)) };
+      ...(e.reintento && e.texto ? [{ nombre: "Encargo completo", texto: e.texto }] : [])], ...sesionDeEncargo(e), ...prsDeTarjeta(prsDe(d), unidos, f.creado) };
+}
+
+// Los PR de un resultado: «Unir» solo para los que siguen abiertos; si GitHub no contesta, «sin comprobar».
+export function prsDeTarjeta(prs, unidos, hasta) {
+  const van = (prs ?? []).filter((n) => !unidos.has(n)).map((n) => [n, comoEsta(n, Date.parse(hasta) || 0)]);
+  const sinComprobar = van.filter((x) => x[1] === "nosabe").map((x) => x[0]);
+  return { porUnir: van.filter((x) => x[1] === "abierto").map((x) => x[0]), ...(sinComprobar.length && { sinComprobar }) };
 }
 
 // ---------- Unir un PR (paso 320) ----------

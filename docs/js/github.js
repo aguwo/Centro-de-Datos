@@ -1,6 +1,7 @@
 // Paso 309: el estado de un PR del repo de la web, leído de la API pública de GitHub (sin llaves: el repo es público). Sirve
 // para el avance de un plan: unido, publicado (GitHub Pages) y si trae SQL o cambios del conector. Lo que no se pueda saber
 // queda en null. La API anónima da 60 consultas por hora: lo definitivo se guarda para siempre y lo demás unos minutos.
+import { pedirAbiertos, enLista } from "./abiertos.js";
 const API = "https://api.github.com/repos/aguwo/Centro-de-Datos";
 export const enlacePr = (n) => `https://github.com/aguwo/Centro-de-Datos/pull/${Number(n)}`;
 const GUARDADOS = "martita-prs";
@@ -32,7 +33,7 @@ export async function mirarPr(n, guardado, pide, ahora = Date.now()) {
       // Sin despliegue propio que haya salido bien (Pages lo cancela si entra otro merge encima), se mira uno posterior.
       publicado = (dep && await salioBien(dep.id, pide)) || await despuesPublicado(pr.merged_at, pide);
     }
-    return { estado, sql, ia, publicado, visto: ahora, final: estado === "unido" && publicado === true && sql !== null };
+    return { estado, sql, ia, publicado, ...(estado === "unido" && { unidoEn: Date.parse(pr.merged_at) }), visto: ahora, final: estado === "unido" && publicado === true && sql !== null };
   } catch (e) {
     return { ...(guardado ?? { visto: 0 }), viejo: true, ...(e?.cupo && { cupo: true }) };
   }
@@ -76,8 +77,19 @@ export function anotarUnido(n) {
   try { localStorage.setItem(GUARDADOS, JSON.stringify({ ...g, [n]: { sql: p?.sql ?? null, ia: p?.ia ?? null, estado: "unido", publicado: null, visto: 0, final: false } })); } catch { /* sin almacenamiento */ }
   return true;
 }
+// Lo que ya dice la lista de abiertos no se pregunta de a uno; el que salió de ella, se pregunta de nuevo.
+export function conLaLista(numeros, guardados, mira, ahora = Date.now()) {
+  for (const n of numeros) {
+    const g = guardados[n], esta = mira(n);
+    if (g?.final) continue;
+    if (esta === true) guardados[n] = { sql: g?.sql ?? null, ia: g?.ia ?? null, estado: "abierto", publicado: false, visto: ahora, final: false };
+    else if (esta === false && g?.estado === "abierto") guardados[n] = { ...g, visto: 0, viejo: true };
+  }
+  return guardados;
+}
 export async function mirarPrs(numeros) {
-  const guardados = leer(), van = await mirarTodos(numeros, guardados, pedir);
+  await pedirAbiertos();
+  const guardados = conLaLista(numeros, leer(), enLista), van = await mirarTodos(numeros, guardados, pedir);
   const { pausa, ...prs } = guardados;
   try { localStorage.setItem(GUARDADOS, JSON.stringify({ ...Object.fromEntries(Object.entries(prs).slice(-60)), ...(pausa && { pausa }) })); } catch { /* sin almacenamiento */ }
   return van;
