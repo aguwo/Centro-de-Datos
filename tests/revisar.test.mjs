@@ -7,7 +7,7 @@ test("parecido: lo mismo escrito de otra forma", () => {
   assert.equal(parecido("Renovar el pasaporte", "renovar pasaporte."), "palabras");
   assert.equal(parecido("Comprar pan", "COMPRAR PAN"), "igual");
   assert.equal(parecido("Planear vacaciones", "Planear vacasiones"), "letras");
-  assert.equal(parecido("Barra nueva. Detalle: con botones", "Barra nueva. Detalle: otra cosa"), "igual");
+  assert.equal(parecido("Barra nueva. Detalle: con botones", "BARRA NUEVA. DETALLE: otra cosa"), "igual");
 });
 
 test("parecido: lo que se distingue a propósito no cuenta", () => {

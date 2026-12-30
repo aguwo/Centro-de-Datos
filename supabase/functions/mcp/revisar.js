@@ -8,7 +8,7 @@ const PALABRAS_IGUALES = 0.8, LETRAS_IGUALES = 0.9;
 
 export const normalizar = (t) => String(t ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 /** Los pasos de un plan llevan el detalle en el título: se compara lo de antes. */
-const nombreDe = (t) => normalizar(String(t ?? "").replace(/\.\s+Detalle:[^]*$/, ""));
+const nombreDe = (t) => normalizar(String(t ?? "").replace(/\.\s+Detalle:[^]*$/i, ""));
 
 const VACIAS = new Set("a al con de del e el en la las lo los o para por que se un una y".split(" "));
 const FECHAS = new Set(("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre " +
