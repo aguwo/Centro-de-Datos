@@ -33,7 +33,7 @@ td button{min-height:40px;padding:0;border:0;background:none}
 .pie,.nada{margin:var(--espacio-2) 0 0;font-size:var(--letra-s);color:var(--suave)}
 .mas{min-height:44px;padding:0;border:0;background:none;color:var(--acento)}`;
 
-const toca = (x) => `data-formulario="abrir:${x.ref}" data-cosa="${x.ref}" data-clave="${x.ref}"`;
+const toca = (x) => `data-formulario="abrir:${x.ref}" data-cosa="${x.ref}"`;
 const dia = (f) => new Date(f + "T12:00:00Z").toLocaleDateString("es-CL", { day: "numeric", month: "short", timeZone: "UTC" });
 const punto = (x) => (x.check ? `<button class="hecha" data-formulario="hecha:${x.ref}" aria-pressed="${x.estado === "Hecho"}" aria-label="${limpio((x.estado === "Hecho" ? "Desmarcar " : "Marcar hecha ") + x.titulo)}">${x.estado === "Hecho" ? "✓" : ""}</button>` : `<i style="background:${limpio(x.color)}"></i>`);
 const fila = (x, detalle = [x.estado, x.fecha && dia(x.fecha)]) => `<div class="linea" data-clave="${x.ref}">${punto(x)}<button class="cosa" ${toca(x)}><span>${limpio(x.titulo)}</span><small>${limpio(detalle.filter(Boolean).join(" · "))}</small></button></div>`;
@@ -56,10 +56,11 @@ function calendario(xs) {
   const hoy = new Date().toLocaleDateString("sv-SE"), lunes = new Date(hoy + "T12:00:00Z");
   lunes.setUTCDate(lunes.getUTCDate() - ((lunes.getUTCDay() + 6) % 7));
   const dias = Array.from({ length: 28 }, (_, i) => new Date(lunes.getTime() + i * 864e5).toISOString().slice(0, 10));
-  const fuera = xs.filter((x) => x.fecha && (x.fecha < dias[0] || x.fecha > dias[27])).length, sin = xs.filter((x) => !x.fecha).length;
+  const cae = (x, d) => (x.dias ? x.dias.includes(d) : x.fecha === d);
+  const fuera = xs.filter((x) => x.fecha && !dias.some((d) => cae(x, d))).length, sin = xs.filter((x) => !x.fecha).length;
   return `<div class="cal">${["lu", "ma", "mi", "ju", "vi", "sá", "do"].map((d) => `<b>${d}</b>`).join("")}${dias.map((d) => {
-    const suyas = xs.filter((x) => x.fecha === d);
-    return `<div class="${d === hoy ? "hoy" : d < hoy ? "pasado" : ""}"><small>${Number(d.slice(8))}</small>${suyas.slice(0, 4).map((x) => `<button style="border-color:${limpio(x.color)}" ${toca(x)} title="${limpio(x.titulo)}">${limpio(x.titulo)}</button>`).join("")}${suyas.length > 4 ? `<small>+${suyas.length - 4}</small>` : ""}</div>`;
+    const suyas = xs.filter((x) => cae(x, d));
+    return `<div class="${d === hoy ? "hoy" : d < hoy ? "pasado" : ""}"><small>${Number(d.slice(8))}</small>${suyas.slice(0, 4).map((x) => `<button data-clave="${d + x.ref}" style="border-color:${limpio(x.color)}" ${toca(x)} title="${limpio(x.titulo)}">${limpio(x.titulo)}</button>`).join("")}${suyas.length > 4 ? `<small>+${suyas.length - 4}</small>` : ""}</div>`;
   }).join("")}</div>${fuera ? `<p class="pie">${fuera} más con fecha fuera de estas 4 semanas</p>` : ""}${sin ? `<p class="pie">${sin} sin fecha</p>` : ""}`;
 }
 const FORMAS = { tarjetas, tabla, tablero, calendario, lista: (xs) => xs.map((x) => fila(x)).join("") };

@@ -216,12 +216,16 @@ export function formularioNuevo(tipo, carpeta) {
   const { dentro, ...nueva } = NUEVAS[tipo]?.() ?? {}, deGaleria = paginaDeGaleria(datos.disposiciones, carpeta);
   formulario(null, { tipo, ...nueva, dentro: (deGaleria ? dondeVaEn(carpeta)(tipo) : dentro) ?? carpeta ?? undefined });
 }
-const conFormulario = (cosaDe, permisos, carpeta) => (cual) => {
+const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui } = {}) => (cual) => {
   if (cual.startsWith("anotar:")) { const clase = cual.slice(7); if (permisos.includes(`leer:registros:${clase}`)) anotar(clase); return; }
   // Abrir una cosa: su ficha, o su página si es una carpeta.
   if (cual.startsWith("abrir:")) { const id = cosaDe(cual.slice(6)); if (id) document.dispatchEvent(new CustomEvent("abrir-cosa", { detail: id })); return; }
   // Marcarla hecha (o no), como su botón de siempre: con «Deshacer» y también en proyectos compartidos.
-  if (cual.startsWith("hecha:")) { const n = datos.nodo.get(cosaDe(cual.slice(6))); if (n) (n.estado === "Hecho" ? reabrir : completar)(n); return; }
+  if (cual.startsWith("hecha:")) {
+    const n = datos.nodo.get(cosaDe(cual.slice(6))); // Un bloque de una persona necesita su permiso de cambiar ese tipo, y no toca lo compartido: como al escribir con centro.
+    if (n && (deAqui || (permisos.includes("cambiar:nodos:" + n.tipos.clave) && n.owner_id === datos.yo && !n.compartido_en))) (n.estado === "Hecho" ? reabrir : completar)(n);
+    return;
+  }
   if (!cual.startsWith("nuevo:")) { const n = datos.nodo.get(cosaDe(cual)); if (n) formulario(n); return; }
   const tipo = cual.slice(6);
   if (permisos.includes(`leer:nodos:${tipo}`) && datos.tipo.has(tipo)) formularioNuevo(tipo, carpeta);
@@ -241,7 +245,7 @@ const deCarpeta = (cual, carpeta) => async () => {
   if (!r.ok) throw new Error("No se encontró su código.");
   const permisos = permisosDeCarpeta(carpeta), refs = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos, dia, carpeta, puedeEscribir: async () => false,
     internet: () => null, verCarpeta: (ps, refDe) => verCarpeta(carpeta, ps, refDe) });
-  return { directo: true, nombre: b.nombre, codigo: await r.text(), ...refs, alFormulario: conFormulario(refs.cosaDe, permisos, carpeta) };
+  return { directo: true, nombre: b.nombre, codigo: await r.text(), ...refs, alFormulario: conFormulario(refs.cosaDe, permisos, carpeta, { deLaWeb: true }) };
 };
 // Los de la web también obedecen al apagado de todos. Si la base todavía no lo tiene corren igual; si no se pudo leer, esperan.
 const deLaWebPuede = () => bloques.falta || (!!bloques.apagados && !bloques.apagados.has("todos"));
@@ -342,7 +346,8 @@ export function tarjetaProgramada(id, lugar) {
       if (manifiesto.sitios.length) { bajado = Date.now(); internet.bajarTodos(manifiesto.sitios); } // también si se abre antes de verse
       m.revisar(); // ya se sabe de qué sitios baja
       vieja = firmaDeAhora(); // parte con lo de ahora: si no, el primer cambio después de abrirse no se le avisaría
-      const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido });
+      const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido,
+        verCarpeta: propioMio() && carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.
       return { directo: propioMio(), nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta) : undefined };
@@ -392,7 +397,7 @@ export function tarjetaProgramada(id, lugar) {
   const opciones = () => [...pedirlo(), ...(propio || !b() ? [] : [{ texto: "Permisos y código…", hacer: () => abrirBloque(id) },
     mio()?.encendido && { texto: "Apagar este bloque", hacer: () => permitir(id, mio().version, { ...mio(), encendido: false }) }]), "-", editar];
 
-  const firmaDeAhora = () => (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) : "");
+  const firmaDeAhora = () => (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
   function actualizar(con = {}) {
     if (con.carpeta !== undefined) carpeta = con.carpeta;
     if (con.editando !== undefined) editando = con.editando;

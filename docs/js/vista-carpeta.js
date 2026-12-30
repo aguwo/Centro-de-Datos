@@ -123,6 +123,9 @@ export function sumarNuevas(guardadas, fabrica) {
   // Paso 277: «Asistencia» (esta + marcas) es la única «esta» que se suma aparte; para las demás basta con que haya una
   // «esta» (si no, cambiar la forma de Syllabus o de la cabecera haría reaparecer la de fábrica, duplicada).
   const mismo = (a, b) => a.programado === b.programado && a.muestra === b.muestra && (b.como !== "marcas" || a.como === b.como);
+  // Una vista nacida de las formas de receta no suma bloques programados, ni al revés: quedaría todo dos veces.
+  const eraDeBloques = guardadas.some((s) => s.fabrica && s.programado), esDeBloques = fabrica.some((f) => f.programado);
+  if (eraDeBloques !== esDeBloques) return guardadas;
   const nuevas = fabrica.filter((f) => !guardadas.some((s) => mismo(s, f)));
   return [...guardadas, ...nuevas.map((s) => ({ ...s, fabrica: true }))];
 }
