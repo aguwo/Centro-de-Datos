@@ -8,7 +8,8 @@ import { icono } from "./dibujos.js";
 
 // Lo de siempre: cómo se ve si nunca tocaste nada. null = lo decide el modo (ej. cuánto se oscurece la foto).
 export const DE_SIEMPRE = { estilo: "ventana", tema: "auto", tono: null, fondo: "paisaje", oscurecer: null, mover: true, opacidad: 1, desenfoque: 28, radio: 16, letra: "Inter", zoom: 1, minimapa: "miniatura",
-  barra: "iconos", ocultos: [], orden: [], retraida: false, comportamiento: "fija",
+  ocultos: [], orden: [], // la barra: lo que escondiste y el orden de los apartados antes de ordenarlos junto con tus páginas
+  barra: "iconos", retraida: false, comportamiento: "fija", // ya no se usan (la barra es una sola): se conservan como los dejaste
   // Paso 254: cómo se ordenan las tareas y los proyectos de Productividad (orden.js), y tu orden a mano.
   ordenTareas: "fecha", ordenProyectos: "fecha", misTareas: [], misProyectos: [] };
 
@@ -24,20 +25,6 @@ export const TEMAS = { auto: "Automático", claro: "Claro", oscuro: "Oscuro" };
 // Los colores de acento (todos se leen bien con letra blanca encima). También se puede elegir cualquier otro.
 export const TONOS = { "#2f7a4c": "Verde", "#2563a8": "Azul", "#0f7a7a": "Turquesa", "#6d4bb8": "Violeta",
   "#b83a7a": "Rosa", "#b8571d": "Naranja", "#8a6a12": "Mostaza", "#3f4a56": "Grafito" };
-// Los estilos de la barra lateral del computador (estilos.css, :root[data-barra]). En el teléfono el dock no cambia.
-export const BARRAS = {
-  clasica:  { nombre: "Clásica", detalle: "Ícono y nombre debajo" },
-  iconos:   { nombre: "Solo íconos", detalle: "Angosta y limpia; el nombre y su atajo (Alt + número) al pasar el mouse" },
-  ancha:    { nombre: "Ancha", detalle: "Ícono y nombre en una fila" },
-  flotante: { nombre: "Flotante", detalle: "Una tarjeta de vidrio separada del borde" },
-  isla:     { nombre: "Isla", detalle: "Una píldora corta al centro, solo íconos" },
-};
-// Paso 122: cómo se porta la barra en el computador (estilos.css, :root[data-comportamiento]; carcasa.js la mueve).
-export const COMPORTAMIENTOS = {
-  fija:    { nombre: "Fija", detalle: "Siempre a la vista, como hasta ahora" },
-  respira: { nombre: "Respira", detalle: "Lejos del mouse se achica y se aclara; al acercarlo crece de nuevo" },
-  sola:    { nombre: "Se esconde sola", detalle: "Desaparece cuando no la usas y el contenido toma todo el ancho. Lleva el mouse al borde izquierdo y vuelve" },
-};
 // Los fondos: tu foto de siempre, unos degradados y la foto que subas (propia).
 export const FONDOS = {
   paisaje:   { nombre: "Paisaje", css: "url(fondo.jpg)" },
@@ -73,7 +60,6 @@ function limpiar(x) {
   if (!FONDOS[p.fondo]) p.fondo = DE_SIEMPRE.fondo;
   if (!(p.letra in LETRAS)) p.letra = DE_SIEMPRE.letra;
   if (p.tono !== null && !/^#[0-9a-f]{6}$/i.test(p.tono)) p.tono = null;
-  if (!BARRAS[p.barra]) p.barra = DE_SIEMPRE.barra;
   if (!MINIMAPAS[p.minimapa]) p.minimapa = DE_SIEMPRE.minimapa;
   if (!ZOOMS.includes(p.zoom)) p.zoom = DE_SIEMPRE.zoom;
   for (const k of ["ocultos", "orden", "misTareas", "misProyectos"]) p[k] = Array.isArray(p[k]) ? p[k].filter((x) => typeof x === "string") : [];
@@ -112,10 +98,7 @@ function aplicar() {
   poner("zoom", p.zoom, 1); // agranda todo parejo, como el zoom del navegador pero solo en esta web (y te sigue)
   poner("--sans", p.letra === "Inter" ? null : LETRAS[p.letra] ? `"${LETRAS[p.letra]}", system-ui, sans-serif` : "system-ui, sans-serif");
   r.classList.toggle("fondo-quieto", !p.mover);
-  r.dataset.barra = p.barra;
-  r.dataset.comportamiento = p.comportamiento;
   r.dataset.minimapa = p.minimapa;
-  r.classList.toggle("barra-retraida", p.retraida);
   bajarLetra(LETRAS[p.letra]);
   for (const nombre of LETRAS_DEL_ESTILO[p.estilo] ?? []) bajarLetra(nombre);
   // El mapa lee los colores al dibujarse: si cambió el modo o el estilo, que se vuelva a dibujar todo (lo atiende main.js).

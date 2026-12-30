@@ -16,7 +16,7 @@ import { VERSION, CAMBIOS } from "./version.js";
 import { entradasDeLaBarra, dibujarTodo } from "./carcasa.js";
 import { APARTADOS } from "./apartados.js";
 import { selectorDeVistas, disposicionDe } from "./widgets.js";
-import { preferencia, cambiar, ESTILOS, TEMAS, TONOS, FONDOS, BARRAS, COMPORTAMIENTOS, LETRAS, cssDelFondo, ZOOMS, MINIMAPAS, tuFoto, tuCara, ponerFoto, achicar, volverALoDeSiempre } from "./apariencia.js";
+import { preferencia, cambiar, ESTILOS, TEMAS, TONOS, FONDOS, LETRAS, cssDelFondo, ZOOMS, MINIMAPAS, tuFoto, tuCara, ponerFoto, achicar, volverALoDeSiempre } from "./apariencia.js";
 
 // Las ventanas de Ajustes se ponen al día juntas: un cambio en una (ej. el modo) se ve en las otras.
 const ponerAlDia = new Set();
@@ -104,70 +104,20 @@ export function fondo(v) {
   });
 }
 
-// La barra lateral: el estilo (cada opción con un dibujito de cómo queda) y sus botones.
-// Los botones se esconden con su casilla y se ordenan arrastrándolos de su asa (⋮⋮). Lo del escritorio infinito va junto en «Escritorio».
+// La barra: qué apartados se ven. Se ordena arrastrando en la misma barra (o con clic derecho); lo escondido vuelve desde aquí.
 export function barra(v) {
-  const estilos = opciones("barra", Object.fromEntries(Object.entries(BARRAS).map(([k, b]) => [k, b.nombre])), (valor) => [
-    el("i", { className: "muestra-barra " + valor }, el("b"), el("b"), el("b")), el("span", { textContent: BARRAS[valor].nombre })], "barras");
-  // Paso 122: cómo se porta (fija, respira o se esconde sola), con su dibujito.
-  const porta = opciones("comportamiento", Object.fromEntries(Object.entries(COMPORTAMIENTOS).map(([k, c]) => [k, c.nombre])), (valor) => [
-    el("i", { className: "muestra-barra iconos " + valor }, el("b"), el("b"), el("b")), el("span", { textContent: COMPORTAMIENTOS[valor].nombre })], "barras");
-  const detalle = el("p", { className: "pista" }), detallePorta = el("p", { className: "pista" }), lista = el("ol", { className: "botones-barra" });
-  v.append(titulo("Estilo"), estilos, detalle, titulo("Cómo se porta"), porta, detallePorta, titulo("Botones"), lista,
-    el("p", { className: "pista", textContent: "Se ve en el computador. En el teléfono la barra es la de abajo, con el mismo orden." }));
+  const lista = el("ul", { className: "botones-barra" });
+  v.append(titulo("Botones"), lista, el("p", { className: "pista", textContent: "El orden se cambia en la misma barra: arrastra un botón, o ábrele el menú con clic derecho. En el celular, mantenlo apretado." }));
   const dibujo = (x) => el("span", { className: "icono-barra" }, icono(x.icono));
   return conPonerAlDia(() => {
-    const p = preferencia(), todos = entradasDeLaBarra().filter((e) => e.clase !== "cajon").map((e) => e.x); // los cajones no van en la barra
-    estilos.marcar(p.barra);
-    detalle.textContent = BARRAS[p.barra].detalle;
-    porta.marcar(p.comportamiento);
-    detallePorta.textContent = COMPORTAMIENTOS[p.comportamiento]?.detalle ?? "";
-    const movibles = todos.filter((x) => !x.lugar && !x.abajo);
-    lista.replaceChildren(...movibles.map((x) => {
+    const p = preferencia(), todos = entradasDeLaBarra().filter((e) => e.clase !== "cajon").map((e) => e.x).filter((x) => !x.lugar); // los cajones no van en la barra
+    lista.replaceChildren(...todos.map((x) => {
+      if (x.abajo) return el("li", { className: "fija" }, el("span", { className: "casilla" }, dibujo(x), el("span", { textContent: x.nombre })), el("small", { textContent: "siempre abajo" }));
       const ver = el("input", { type: "checkbox", checked: !p.ocultos.includes(x.id),
         onchange: () => elegir({ ocultos: ver.checked ? p.ocultos.filter((id) => id !== x.id) : [...p.ocultos, x.id] }) });
-      const li = el("li", {}, el("span", { className: "asa-mover", textContent: "⋮⋮", title: "Arrastra para ordenar" }),
-        el("label", { className: "casilla" }, ver, dibujo(x), el("span", { textContent: x.nombre })));
-      li.dataset.id = x.id;
-      arrastrable(li, lista, (ids) => {
-        // El orden nuevo de los movibles, puesto en sus mismos puestos de la lista completa (así lo del escritorio no se mueve).
-        const orden = todos.map((t) => t.id), puestos = movibles.map((m) => orden.indexOf(m.id));
-        puestos.forEach((p, i) => { orden[p] = ids[i]; });
-        elegir({ orden });
-      });
-      return li;
-    }), ...todos.filter((x) => x.abajo).map((x) => el("li", { className: "fija" }, el("span", { className: "casilla" }, dibujo(x), el("span", { textContent: x.nombre })),
-      el("small", { textContent: "siempre abajo" }))));
+      return el("li", {}, el("label", { className: "casilla" }, ver, dibujo(x), el("span", { textContent: x.nombre })));
+    }));
   });
-}
-
-// Arrastrar un <li> de una lista por su asa (.asa-mover): mientras lo mueves cambia de lugar entre sus hermanos,
-// y al soltar, listo(ids) recibe el orden nuevo (los data-id de la lista). Sirve con mouse, lápiz o dedo.
-function arrastrable(li, lista, listo) {
-  li.querySelector(".asa-mover").onpointerdown = (e) => {
-    e.preventDefault();
-    li.classList.add("arrastrando");
-    lista.classList.add("moviendo");
-    // Se escucha en la página (no en el asa): al mover el <li> dentro de la lista, el asa perdería el puntero.
-    const mover = (m) => {
-      const otro = [...lista.children].find((o) => {
-        const r = o.getBoundingClientRect();
-        return o !== li && !o.classList.contains("fija") && m.clientY > r.top && m.clientY < r.bottom;
-      });
-      if (otro) otro.getBoundingClientRect().top > li.getBoundingClientRect().top ? otro.after(li) : otro.before(li);
-    };
-    const soltar = () => {
-      removeEventListener("pointermove", mover);
-      removeEventListener("pointerup", soltar);
-      removeEventListener("pointercancel", soltar);
-      li.classList.remove("arrastrando");
-      lista.classList.remove("moviendo");
-      listo([...lista.children].filter((o) => o.dataset.id).map((o) => o.dataset.id));
-    };
-    addEventListener("pointermove", mover);
-    addEventListener("pointerup", soltar);
-    addEventListener("pointercancel", soltar);
-  };
 }
 
 // Las secciones del escritorio infinito con más de una vista: cuál ver se elige aquí y no en la sección,

@@ -1,7 +1,7 @@
 // Paso 252: el orden de las páginas en la barra y los topes de una página (vista-carpeta.js).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { enSuOrden, conPagina, ordenNuevo, topeDeVista, idsDePaginas, LLAVE_DE_ORDEN, llaveDePagina } from "../docs/js/vista-carpeta.js";
+import { enSuOrden, conPagina, ordenNuevo, enLaBarra, ordenDeBarra, deApartado, topeDeVista, idsDePaginas, LLAVE_DE_ORDEN, llaveDePagina } from "../docs/js/vista-carpeta.js";
 import { TOPES } from "../docs/js/receta.js";
 
 const nodos = ["Casa", "árbol", "Bici"].map((titulo) => ({ id: titulo, titulo }));
@@ -26,6 +26,20 @@ test("lo que no se ve (archivada o quitada) guarda su lugar detrás de la misma"
   assert.deepEqual(ordenNuevo(["a", "x", "y", "b"], ["b", "a"]), ["b", "a", "x", "y"]);
   // La primera se queda primera.
   assert.deepEqual(ordenNuevo(["x", "a", "b"], ["b", "a"]), ["x", "b", "a"]);
+});
+
+test("apartados y páginas en una sola lista: como siempre hasta que alguien los ordena juntos", () => {
+  const A = ["escritorio", "salud"].map(deApartado), P = ["casa", "viajes"];
+  assert.deepEqual(enLaBarra(A, P), [...A, ...P]);
+  assert.deepEqual(enLaBarra(A, P, ["viajes", "casa"]), [...A, ...P], "un orden de antes (solo páginas) no los mezcla");
+  assert.deepEqual(enLaBarra(A, P, ["casa", A[1], A[0]]), ["casa", A[1], A[0], "viajes"], "lo nuevo, al final");
+});
+
+test("al ordenar la barra, lo escondido y lo quitado conservan su lugar", () => {
+  const [a, b, c] = ["a", "b", "c"].map(deApartado);
+  // Primera vez: b está escondido y «vieja» se quitó de la barra (seguía en el orden de páginas).
+  assert.deepEqual(ordenDeBarra(["p", "vieja"], [a, b, c, "p"], ["p", a, c]), ["p", "vieja", a, b, c]);
+  assert.deepEqual(ordenDeBarra(["p", a, b, c], [a, b, c, "p"], [c, "p", a]), [c, "p", a, b]);
 });
 
 test("la fila del orden no se confunde con una página", () => {

@@ -1,7 +1,7 @@
-// La galería de páginas («Páginas listas»), igual a la maqueta que aprobó Agustín el 29-dic: se abre con «Agregar página» en
-// la barra, con clic derecho en una página y en el buscador. Primero se elige (categorías, buscador y cada página por dentro);
-// después se ve grande y se elige qué bloques traer. Todo con tus datos y sin poder escribir. «Agregar» crea una carpeta con
-// copias tuyas de sus bloques y la deja en la barra; si ya la tenías, vuelve la misma.
+// La galería de páginas («Agregar página»), igual al boceto que aprobó Agustín el 29-dic: se abre desde la barra, con clic
+// derecho en una página y en el buscador. Hay tres formas de agregar: arrastrar la tarjeta a la barra (la página completa),
+// tocarla para verla grande y elegir qué bloques traer, y «Página en blanco». Todo se ve con tus datos y sin poder escribir.
+// Agregar crea una carpeta con copias tuyas de sus bloques; si ya la tenías, vuelve la misma.
 import { el, db, datos, avisar, flotante, ocupado, recargar, sinTildes } from "./base.js";
 import { motor, firmaDe } from "./programados.js";
 import { serviciosDelBoceto } from "./boceto.js";
@@ -11,12 +11,15 @@ import { copiar, codigoDe } from "./galeria-bloques.js";
 import { GALERIA, manifiestoDe } from "./galeria-datos.js";
 import { origenDe } from "./galeria-mejoras.js";
 import { guardarPagina, abrirPagina, esPagina } from "./pagina.js";
+import { icono } from "./dibujos.js";
+import { hacerLlevable, galeriaConDedo, volverATarjeta } from "./mover-paginas.js";
 import { PAGINAS, PROPIO, bloquesDe, conSolo, vistaDePagina, nombreLibre } from "./galeria-paginas-datos.js";
 import { llaveDeGaleria, carpetaMarcada, sinMarcar, sumarBloques, loQueReconoce } from "./conexion-pagina.js";
 import { esProgramado, limpiarQuitados, llaveDeQuitados } from "./vista-carpeta.js";
 import { TOPES } from "./receta.js";
 
 const guardarFila = async (apartado, columnas) => { const { error } = await db.from("disposiciones").upsert({ apartado, columnas }, { onConflict: "owner_id,apartado" }); if (error) throw new Error(error.message); };
+const APAGADOS = "Tus bloques programados están apagados: enciéndelos antes de agregar una página.";
 const NO_CABEN = "No caben: llegarías a más de 200 bloques programados."; // el tope de la base cuenta también los archivados
 
 // Tu carpeta de esta página, si ya la agregaste alguna vez: { id, titulo, archivado, marcada }, o null. Se lee de la base,
@@ -106,9 +109,10 @@ async function volverAPoner(p, hay) {
 
 // Primero todo lo que puede fallar sin escribir (los códigos); la fila de la página va al final, así una a medias nunca sale
 // en la barra. Si algo falla, lo creado se archiva (se puede recuperar).
-async function agregar(p) {
+// alSaber(id): ya se sabe qué carpeta es. comoEstaba: si la habías quitado, vuelve sin reponer los bloques que le sacaste.
+async function agregar(p, { alSaber, comoEstaba } = {}) {
   const hay = await laQueHay(p);
-  if (hay) return volverAPoner(p, hay);
+  if (hay) { alSaber?.(hay.id); return volverAPoner(comoEstaba ? conSolo(p, []) : p, hay); }
   if (misBloques().length + p.bloques.length > 200) throw new Error(NO_CABEN);
   const suyos = bloquesDe(p), codigos = await Promise.all(suyos.map(codigoDe));
   const tipo = datos.tipo.get("area");
@@ -117,6 +121,7 @@ async function agregar(p) {
   const { data, error } = await db.from("nodos").insert({ tipo_id: tipo.id, titulo, props: { icono: p.icono } }).select("id").single();
   if (error) throw new Error(error.message);
   const carpeta = data.id, copias = [];
+  alSaber?.(carpeta);
   try {
     for (const [i, b] of suyos.entries()) copias.push(await copiar(b, carpeta, { codigo: codigos[i], usados: copias.map((c) => c.nombre) }));
     const ids = copias.map((c) => c.id);
@@ -138,17 +143,71 @@ async function agregar(p) {
   return { carpeta, titulo, sinAceptar: copias.some((c) => !c.aceptada) };
 }
 
-let creando = false; // una a la vez, aunque cierres la ventana mientras trabaja
+// Una página sin bloques: su carpeta, con el nombre y el ícono que elegiste, lista para pedirle el primero a tu IA.
+async function crearEnBlanco(titulo, dibujo) {
+  const tipo = datos.tipo.get("area");
+  if (!tipo) throw new Error("No se pudo: falta el tipo de carpeta.");
+  const { data, error } = await db.from("nodos").insert({ tipo_id: tipo.id, titulo, props: { icono: dibujo } }).select("id").single();
+  if (error) throw new Error(error.message);
+  try {
+    await guardarFila("carpeta:" + data.id, [{ ...PROPIO }]);
+    await recargar();
+    if (!(await guardarPagina(data.id))) throw new Error("No se pudo dejar en la barra.");
+  } catch (x) {
+    await db.from("disposiciones").delete().in("apartado", ["pagina:" + data.id, "carpeta:" + data.id]);
+    await db.from("nodos").update({ archivado: true }).eq("id", data.id);
+    await recargar();
+    throw x;
+  }
+  return data.id;
+}
+const ICONOS = { carpeta: "Carpeta", billetera: "Billetera", corazon: "Corazón", libro: "Libro", calendario: "Calendario", estrella: "Estrella" };
 
-export function abrirGaleriaDePaginas() {
+let creando = false; // una a la vez, aunque cierres la ventana mientras trabaja
+let barra = null; // lo que presta la barra (carcasa.js): nacer(), llego(), noNacio() y yaEsta()
+export const conBarra = (b) => { barra = b; };
+
+// La tarjeta cayó en la barra: su ícono late mientras la página se crea. Devuelve la clave del botón donde cae.
+function traer(p, lugar, volverA) {
+  const mia = barra.yaEsta(p);
+  if (mia) {
+    barra.mudar(mia, lugar);
+    avisar(`Ya tienes «${datos.nodo.get(mia).titulo}»: es la misma, con lo que guardaste en ella`);
+    abrirPagina(mia);
+    return mia;
+  }
+  const estaba = location.hash, sigueAhi = () => location.hash === estaba && !document.querySelector("dialog[open]:not(.se-va), .cajon.abierto");
+  const seFue = new Promise((ok) => setTimeout(ok, 300));
+  creando = true;
+  const clave = barra.nacer({ nombre: nombreLibre(p.nombre, datos.nodos.map((n) => n.titulo)), icono: p.icono, lugar });
+  agregar(p, { alSaber: barra.esEsta, comoEstaba: true }).then((hecha) => {
+    creando = false;
+    barra.llego(hecha.carpeta);
+    if (sigueAhi()) abrirPagina(hecha.carpeta);
+    contar(hecha);
+  }, async (x) => {
+    await seFue; // que la galería anterior haya soltado sus bloques antes de abrir otra
+    creando = false;
+    const desde = barra.noNacio(), texto = `No se pudo agregar «${p.nombre}». ${enSimple(x)}`, otraVez = () => traer(p, lugar, volverA);
+    if (sigueAhi()) abrirGaleriaDePaginas({ ...volverA, fallo: { p, desde, texto, otraVez } });
+    else avisar(texto, { texto: "Reintentar", hacer: otraVez });
+  });
+  return clave;
+}
+const enSimple = (x) => (/fetch|network|load failed/i.test(x.message) ? "Revisa tu conexión." : x.message);
+const contar = (hecha) => avisar(hecha.sinAceptar ? `«${hecha.titulo}» está en la barra, pero falta aceptar un bloque: mira su aviso.`
+  : hecha.volvio ? `«${hecha.titulo}» es la que ya tenías, con lo que guardaste en ella` : `«${hecha.titulo}» está en la barra`);
+
+// categoria, buscado, alto: cómo estaba la lista. fallo: { p, desde, texto, otraVez }, la que no se pudo agregar vuelve a su tarjeta.
+export function abrirGaleriaDePaginas({ categoria = "Todas", buscado = "", alto = 0, fallo = null } = {}) {
   if (!bloques.hay) return avisar("Aquí todavía no se pueden usar bloques.");
   if (creando) return avisar("Todavía se está creando la página anterior.");
-  let motores = [], cual = "Todas";
+  let motores = [], cual = categoria;
   const soltar = () => { for (const m of motores) m.motor.desmontar(); motores = []; };
 
   // La página por dentro, en su misma grilla y con tus datos. Solo se mira: nada de adentro se toca.
   function porDentro(p, lugar) {
-    const secciones = bloquesDe(p).map((b) => {
+    const secciones = bloquesDe(p).slice(0, lugar === "mini" ? 2 : undefined).map((b) => { // en la ficha, dos bastan para reconocerla
       const dibujo = el("div", { className: "dibujo-bloque" });
       const seccion = el("section", { className: "grupo-carpeta programado" }, el("h4", { textContent: b.nombre }), dibujo);
       seccion.dataset.bloque = b.id;
@@ -171,32 +230,44 @@ export function abrirGaleriaDePaginas() {
   }
 
   // ---------- 1. Elegir ----------
-  const busca = el("input", { type: "search", placeholder: "Buscar", ariaLabel: "Buscar páginas", oninput: () => filtrar() });
-  const nada = el("p", { textContent: "Ninguna página calza con eso.", hidden: true });
+  const busca = el("input", { type: "search", placeholder: "Buscar", ariaLabel: "Buscar páginas", value: buscado, oninput: () => filtrar() });
+  const nada = el("p", { textContent: "No hay páginas con eso. Puedes partir en blanco.", hidden: true });
+  const enBlanco = el("button", { type: "button", onclick: () => blanco() }, el("span", { className: "mini-pagina vacia", ariaHidden: "true" }, icono("mas")),
+    el("b", { textContent: "Página en blanco" }), el("small", { textContent: "Le pides los bloques a tu IA" }));
+  enBlanco.dataset.id = "";
   const categorias = el("div", { className: "categorias-paginas", role: "group", ariaLabel: "Categorías" },
     ...["Todas", ...new Set(PAGINAS.map((p) => p.categoria))].map((c) => el("button", { type: "button", textContent: c, onclick: () => { cual = c; filtrar(); } })));
-  const fichas = el("div", { className: "fichas-paginas" });
+  const fichas = el("div", { className: "fichas-paginas" }), elegirPagina = el("div", { className: "elegir-pagina" });
   function filtrar() {
     const q = sinTildes(busca.value.trim());
     for (const b of categorias.children) b.ariaPressed = String(b.textContent === cual);
     for (const [i, p] of PAGINAS.entries()) {
-      fichas.children[i].hidden = !((cual === "Todas" || p.categoria === cual) && sinTildes([p.nombre, p.para_que, ...bloquesDe(p).map((b) => b.nombre)].join(" ")).includes(q));
+      fichas.children[i + 1].hidden = !((cual === "Todas" || p.categoria === cual) && sinTildes([p.nombre, p.para_que, ...bloquesDe(p).map((b) => b.nombre)].join(" ")).includes(q));
     }
-    nada.hidden = [...fichas.children].some((x) => x !== nada && !x.hidden);
+    nada.hidden = [...fichas.children].some((x) => x !== nada && x !== enBlanco && !x.hidden);
   }
   function elegir(volviendo) {
     soltar();
-    fichas.replaceChildren(...PAGINAS.map((p) => {
+    d.classList.remove("chica");
+    aviso.hidden = true;
+    fichas.replaceChildren(enBlanco, ...PAGINAS.map((p) => {
       const x = el("button", { type: "button", onclick: () => ver(p) }, el("span", { className: "mini-pagina", ariaHidden: "true" }, porDentro(p, "mini")),
         el("b", { textContent: p.nombre }), el("small", { textContent: p.para_que }));
       x.dataset.id = p.id;
+      hacerLlevable(x, () => ({ nombre: p.nombre, icono: p.icono, ya: barra.yaEsta(p), galeria: d, soltar: (lugar) => {
+        if (bloques.apagados?.has("todos")) { avisar(APAGADOS); irse(); return null; }
+        const volverA = { categoria: cual, buscado: busca.value, alto: elegirPagina.scrollTop + fichas.scrollTop };
+        irse();
+        return traer(p, lugar, volverA);
+      } }));
       return x;
     }), nada);
     filtrar();
     cabeza.replaceChildren(titulo, busca, cerrar);
-    titulo.textContent = "Páginas listas";
-    cuerpo.replaceChildren(cabeza, el("div", { className: "elegir-pagina" }, categorias, fichas));
-    if (volviendo) fichas.querySelector(`[data-id="${volviendo}"]`)?.focus();
+    titulo.textContent = "Agregar página";
+    elegirPagina.replaceChildren(categorias, fichas);
+    cuerpo.replaceChildren(cabeza, elegirPagina, aviso);
+    if (volviendo !== undefined) fichas.querySelector(`[data-id="${volviendo}"]`)?.focus();
     else if (matchMedia("(hover: hover)").matches) busca.focus(); // en el celular abriría el teclado encima
     else cerrar.focus();
   }
@@ -207,16 +278,15 @@ export function abrirGaleriaDePaginas() {
     soltar();
     const caja = porDentro(p, "grande"), casillas = bloquesDe(p).map((b) => el("input", { type: "checkbox", checked: true, value: b.id, onchange: () => { acomodar(caja, elegida()); rotular(); } }));
     const elegida = () => conSolo(p, casillas.filter((x) => x.checked).map((x) => x.value));
-    const agrega = el("button", { type: "button", className: "principal", textContent: "Agregar a mi barra", disabled: true, onclick: (e) => ocupado(e.currentTarget, async () => {
+    const agrega = el("button", { type: "button", className: "principal", textContent: "Agregar a mi web", disabled: true, onclick: (e) => ocupado(e.currentTarget, async () => {
       if (creando) return;
-      if (bloques.apagados?.has("todos")) return avisar("Tus bloques programados están apagados: enciéndelos antes de agregar una página.");
+      if (bloques.apagados?.has("todos")) return decir(APAGADOS);
       let hecha;
       creando = true;
-      try { hecha = await agregar(elegida()); } catch (x) { return avisar(x.message); } finally { creando = false; }
+      try { hecha = await agregar(elegida()); } catch (x) { return d.open ? decir(enSimple(x)) : avisar(enSimple(x)); } finally { creando = false; }
       // Si cerraste la ventana mientras tanto, no te saca de donde estás.
       if (d.open) { d.close(); abrirPagina(hecha.carpeta); }
-      if (hecha.volvio && !hecha.sinAceptar) return avisar(`«${hecha.titulo}» es la que ya tenías, con lo que guardaste en ella`);
-      avisar(hecha.sinAceptar ? `«${hecha.titulo}» está en la barra, pero falta aceptar un bloque: mira su aviso.` : `«${hecha.titulo}» está en la barra`);
+      contar(hecha);
     }) });
     // Si ya la tienes, sus bloques salen marcados y fijos (se quitan en la página), y los que le falten, sin marcar.
     let tuya = null;
@@ -224,10 +294,10 @@ export function abrirGaleriaDePaginas() {
     const rotular = () => {
       agrega.disabled = !tuya && !elegida().bloques.length;
       const mas = tuya && casillas.some((x) => x.checked && !x.disabled);
-      agrega.textContent = !tuya ? "Agregar a mi barra" : !tuya.archivado && esPagina(tuya.id) ? (mas ? "Agregar lo elegido y abrirla" : "Abrir la mía") : "Volver a ponerla en mi barra";
+      agrega.textContent = !tuya ? "Agregar a mi web" : !tuya.archivado && esPagina(tuya.id) ? (mas ? "Agregar lo elegido y abrirla" : "Abrir la mía") : "Volver a ponerla en mi web";
       const usa = loQueReconoce(p, datos.nodos);
       nota.textContent = (tuya ? "Ya la tienes: es la misma, con lo que guardaste en ella. " : "") + (usa ? `Usa lo que ya tienes, donde está: ${usa}. ` : "")
-        + "Sus bloques son tuyos: los que no cambies reciben solos las mejoras. No usa internet.";
+        + "Queda como tuya: cámbiala o quítala cuando quieras. Los bloques que no cambies reciben solos las mejoras.";
     };
     rotular(); agrega.disabled = true; // hasta saber si ya la tienes
     for (const x of casillas) x.disabled = true;
@@ -239,11 +309,11 @@ export function abrirGaleriaDePaginas() {
         tuya = hay;
       } else for (const x of casillas) x.disabled = false;
       acomodar(caja, elegida()); rotular();
-    })().catch(() => { nota.textContent = "No se pudo revisar si ya la tienes. Vuelve a «Todas» y entra de nuevo."; }); // sin saberlo no se agrega
-    const volver = el("button", { type: "button", className: "volver-galeria", textContent: "← Todas", onclick: () => elegir(p.id) });
+    })().catch(() => { nota.textContent = "No se pudo revisar si ya la tienes. Vuelve atrás y entra de nuevo."; }); // sin saberlo no se agrega
     titulo.textContent = p.nombre;
+    const volver = volverAtras(p.id);
     cabeza.replaceChildren(volver, titulo, cerrar);
-    cuerpo.replaceChildren(cabeza, el("div", { className: "ver-pagina" },
+    cuerpo.replaceChildren(cabeza, aviso, el("div", { className: "ver-pagina" },
       el("div", { className: "pagina-grande", role: "region", ariaLabel: `Así se ve «${p.nombre}» con tus datos`, tabIndex: 0 }, caja),
       el("div", { className: "lado-pagina" }, el("p", { textContent: p.para_que + "." }), el("b", { textContent: "Qué bloques traer" }),
         el("div", { role: "group", ariaLabel: "Qué bloques traer" }, ...casillas.map((x, i) => el("label", {}, x, bloquesDe(p)[i].nombre))), agrega,
@@ -251,8 +321,49 @@ export function abrirGaleriaDePaginas() {
     volver.focus(); // no «Agregar»: con Enter apretado se agregaría sin mirar
   }
 
-  const d = flotante("Páginas listas");
+  const volverAtras = (id) => el("button", { type: "button", className: "volver-galeria", textContent: "‹", ariaLabel: "Volver a todas", title: "Volver a todas", onclick: () => elegir(id) });
+
+  // ---------- 3. En blanco ----------
+  function blanco() {
+    soltar();
+    const nombre = el("input", { maxLength: 40, required: true, placeholder: "Ej.: Mi viaje", ariaLabel: "Nombre" });
+    const forma = el("form", { className: "lado-pagina en-blanco" }, el("label", {}, el("b", { textContent: "Nombre" }), nombre),
+      el("fieldset", { className: "opciones-pagina" }, el("legend", { textContent: "Ícono" }), ...Object.entries(ICONOS).map(([k, n], i) =>
+        el("label", { className: "opcion-pagina", title: n }, el("input", { type: "radio", name: "icono", value: k, checked: !i, ariaLabel: n }), icono(k)))),
+      el("button", { className: "principal", textContent: "Crear página" }));
+    forma.onsubmit = (e) => {
+      e.preventDefault();
+      const t = nombre.value.trim();
+      if (!t) return nombre.focus();
+      if (creando) return decir("Todavía se está creando la página anterior.");
+      ocupado(forma.querySelector(".principal"), async () => {
+        let id;
+        creando = true;
+        try { id = await crearEnBlanco(t, forma.elements.icono.value); } catch (x) { return d.open ? decir(enSimple(x)) : avisar(enSimple(x)); } finally { creando = false; }
+        if (!d.open) return avisar(`«${t}» está en la barra`);
+        d.close();
+        abrirPagina(id);
+        document.querySelector("#pagina [data-menu-pagina]")?.pedirBloque?.(); // el primer bloque se le pide a tu IA
+      });
+    };
+    titulo.textContent = "Página en blanco";
+    d.classList.add("chica");
+    cabeza.replaceChildren(volverAtras(""), titulo, cerrar);
+    cuerpo.replaceChildren(cabeza, forma, aviso);
+    nombre.focus();
+  }
+
+  const d = flotante("Agregar página");
   d.classList.add("galeria-paginas");
+  galeriaConDedo(d);
+  // Los avisos de la web quedan debajo de una ventana como esta: aquí van adentro.
+  const aviso = el("p", { className: "aviso-galeria", role: "alert", hidden: true });
+  function decir(texto, accion) {
+    aviso.replaceChildren(el("span", { textContent: texto }), ...(accion ? [el("button", { type: "button", textContent: accion.texto, onclick: () => { aviso.hidden = true; accion.hacer(); } })] : []));
+    aviso.hidden = false;
+  }
+  // Al soltar la tarjeta en la barra, la galería (que ya se había corrido) termina de irse.
+  function irse() { d.classList.add("se-va"); setTimeout(() => d.close(), 200); }
   const cuerpo = d.querySelector(".cuerpo"), cabeza = d.querySelector("header"), titulo = cabeza.querySelector("h3"), cerrar = cabeza.querySelector(".cerrar");
   // La vista previa sigue los cambios del centro y el apagado, igual que un bloque puesto.
   const alCambiar = () => {
@@ -266,4 +377,11 @@ export function abrirGaleriaDePaginas() {
   document.addEventListener("datos", alCambiar);
   d.addEventListener("close", () => { soltar(); document.removeEventListener("bloques", alCambiar); document.removeEventListener("datos", alCambiar); }, { once: true });
   elegir();
+  elegirPagina.scrollTop = fichas.scrollTop = alto;
+  if (fallo) {
+    const ficha = fichas.querySelector(`[data-id="${fallo.p.id}"]`);
+    if (fallo.desde) volverATarjeta(ficha, fallo.p.icono, fallo.desde);
+    ficha.focus({ preventScroll: true });
+    decir(fallo.texto, { texto: "Reintentar", hacer: () => { irse(); fallo.otraVez(); } });
+  }
 }

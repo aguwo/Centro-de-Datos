@@ -22,7 +22,7 @@ const borradores = []; // lo escrito en cada cuadro de la web, para pedidoAMedia
 // La última IA que abriste en este aparato queda elegida.
 const ultimaIA = () => { try { const id = localStorage.getItem("ia-pedido"); if (IAS_PEDIDO.some((i) => i.id === id)) return id; } catch {} return IAS_PEDIDO[0].id; };
 
-/** alCambiar(): se abrió o se cerró. Devuelve { caja, dibujar(pagina, { ver, cuantosHay }), opciones(), cambiar(idDelBloque) }. opciones: lo que suma al menú de la página. */
+/** alCambiar(): se abrió o se cerró. Devuelve { caja, dibujar(pagina, { ver, cuantosHay }), abrir(), opciones(), cambiar(idDelBloque) }. opciones: lo que suma al menú de la página. */
 export function crearBloque({ alCambiar = () => {} } = {}) {
   const id = "pedido-bloque-" + ++cuantos, escrito = new Map(), cambio = new Map(); // página -> lo que se iba escribiendo (el pedido, y el cambio a un boceto)
   borradores.push(escrito, cambio);
@@ -171,8 +171,8 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     onclick: () => { irA("ajustes"); document.dispatchEvent(new CustomEvent("bloque", { detail: { apartado: "ajustes", bloque: "Tu IA" } })); } });
 
   return {
-    caja, opciones: () => (seVe ? [...(suyo() ? [] : [{ texto: "Crear bloque", hacer: () => abrir() }, { texto: "Elegir de la galería", hacer: galeria }]),
-      { texto: "Galería de páginas", hacer: abrirGaleriaDePaginas }] : []),
+    caja, abrir: () => { if (seVe) abrir(); }, opciones: () => (seVe ? [...(suyo() ? [] : [{ texto: "Crear bloque", hacer: () => abrir() }, { texto: "Elegir de la galería", hacer: galeria }]),
+      { texto: "Agregar página", hacer: () => abrirGaleriaDePaginas() }] : []),
     cambiar(bloque) {
       if (!seVe) return;
       if (suyo()) { avisar("Aquí ya hay un boceto: apruébalo o descártalo primero."); return aLaVista(); }

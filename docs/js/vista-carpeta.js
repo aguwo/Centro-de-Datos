@@ -213,6 +213,16 @@ export function enSuOrden(nodos, orden = []) {
   const lugar = new Map(orden.map((id, i) => [id, i]));
   return [...nodos].sort((a, b) => (lugar.get(a.id) ?? Infinity) - (lugar.get(b.id) ?? Infinity) || a.titulo.localeCompare(b.titulo, "es"));
 }
+// En la barra van juntas las páginas de carpeta y los apartados que todavía no son páginas (su clave es «apartado:<id>»). Mientras
+// nadie los haya ordenado juntos, como siempre: primero los apartados. Lo nuevo va al final.
+export const deApartado = (id) => "apartado:" + id;
+const mezclado = (orden) => orden.some((x) => x.startsWith("apartado:"));
+export function enLaBarra(apartados, paginas, orden = []) {
+  const todas = [...apartados, ...paginas], lugar = new Map(mezclado(orden) ? orden.map((x, i) => [x, i]) : []);
+  return todas.sort((a, b) => (lugar.get(a) ?? Infinity) - (lugar.get(b) ?? Infinity) || 0);
+}
+/** Lo que se guarda al ordenar la barra. todas: también lo escondido, para que vuelva a su lugar. */
+export const ordenDeBarra = (orden, todas, visibles) => ordenNuevo(mezclado(orden) ? orden : [...todas, ...orden.filter((x) => !todas.includes(x))], visibles);
 // visibles con id puesto en ese lugar (contando sin él).
 export function conPagina(visibles, id, lugar) {
   const sin = visibles.filter((x) => x !== id);
