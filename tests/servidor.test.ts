@@ -44,6 +44,13 @@ function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
     async guardarArchivoDeBloque(id, nombre) { guardados.push({ bloque: id, nombre }); },
     async ponerEnPaginaFija(bloque, pagina) { if (pagina === "historial") throw new Error("se cayó"); puestos.push([bloque, pagina]); },
     async esPagina(id) { return id === "pag"; },
+    async resumenes(ids) {
+      return new Map(nodos.filter((n: any) => ids.includes(n.id) && n.resumen).map((n: any) =>
+        [n.id, { resumen: n.resumen, quien: "sesion:mar", en: "2026-12-30T15:00:00Z", viejo: !!n.viejo }]));
+    },
+    async leerNodos(ids) {
+      return nodos.filter((n) => ids.includes(n.id));
+    },
     async nombresQuien() {
       return new Map([["sesion:mar", "Martita"]]);
     },
@@ -859,4 +866,71 @@ test("crearPedirArchivos: manda la sesión, y distingue «no contesta» de «no 
     responde = f as any;
     await assert.rejects(pedir("leer", {}), SinServidor);
   }
+});
+
+// Resumen y lectura por secciones.
+const NOTA = "aaaaaaaa-1111-4000-8000-000000000001", OTRA = "aaaaaaaa-2222-4000-8000-000000000002";
+const LARGA = "## Idea\nUno.\n## Decidido\nDos.\n### Detalle\nTres.\n## Pasos\n" + "x".repeat(11_000);
+function conNotas() {
+  const repo = repoFalso();
+  repo.nodos.push({ id: NOTA, tipo: "nota", titulo: "Larga", contenido: LARGA }, { id: OTRA, tipo: "nota", titulo: "Corta", contenido: "corto" });
+  repo.verNodo = async (id) => { const n = repo.nodos.find((x) => x.id === id); return n ? { nodo: n, vecinos: [] } : null; };
+  repo.arbol = async () => [];
+  repo.listarTipos = async () => [{ clave: "nota", nombre: "Nota", propiedades: [] } as any];
+  return repo;
+}
+const salida = async (repo: Falso, name: string, args: Record<string, unknown>) => {
+  const r = await usar(repo, name, args);
+  assert.equal(r.isError, undefined, r.content[0].text);
+  return r.structuredContent.resultado;
+};
+
+test("ver_nodo: entera sigue igual y suma índice; por sección, solo índice o varias de una vez", async () => {
+  const repo = conNotas();
+  const entera = await salida(repo, "ver_nodo", { id: NOTA });
+  assert.equal(entera.nodo.contenido, LARGA);
+  assert.equal(entera.nodo.indice.length, 4);
+  assert.equal((await salida(repo, "ver_nodo", { id: OTRA })).nodo.indice, undefined);
+  const s = await salida(repo, "ver_nodo", { id: NOTA, seccion: "decidido" });
+  assert.equal(s.seccion.texto, "## Decidido\nDos.\n### Detalle\nTres.");
+  assert.equal(s.contenido, undefined);
+  assert.equal(s.titulo, "Larga");
+  assert.equal((await salida(repo, "ver_nodo", { id: NOTA, seccion: "3" })).seccion.titulo, "Detalle");
+  assert.match((await salida(repo, "ver_nodo", { id: NOTA, seccion: "nada" })).error, /No hay una sección/);
+  const i = await salida(repo, "ver_nodo", { id: NOTA, indice: true });
+  assert.equal(i.contenido, undefined);
+  assert.equal(i.indice.length, 4);
+  const { leidos } = await salida(repo, "ver_nodo", { leer: [{ id: NOTA, seccion: "Idea" }, { id: OTRA }, { id: "no-esta" }] });
+  assert.equal(leidos[0].seccion.texto, "## Idea\nUno.");
+  assert.equal(leidos[1].contenido, "corto");
+  assert.match(leidos[2].error, /No existe/);
+  assert.equal((await usar(repo, "ver_nodo", {})).isError, true);
+  assert.equal((await usar(repo, "ver_nodo", { id: "no-esta", indice: true })).isError, true);
+});
+
+test("resumen: se guarda, sale al buscar y al leer, avisa si falta o quedó atrás", async () => {
+  const repo = conNotas();
+  const corto = await salida(repo, "actualizar_nodo", { id: NOTA, reemplazar: [{ buscar: "Uno.", poner: "Uno nuevo." }] });
+  assert.match(corto.aviso, /sin resumen/);
+  assert.equal((await salida(repo, "actualizar_nodo", { id: NOTA, estado: "Hecho" })).aviso, undefined);
+  assert.equal((await salida(repo, "actualizar_nodo", { id: NOTA, resumen: "  De qué\ttrata  " })).aviso, undefined);
+  assert.equal((repo.nodos[0] as any).resumen, "De qué trata");
+  assert.equal((await usar(repo, "actualizar_nodo", { id: NOTA, resumen: "a\nb\nc" })).isError, true);
+  (repo.nodos[0] as any).viejo = true;
+  assert.deepEqual((await salida(repo, "ver_nodo", { id: NOTA })).nodo.resumen, { resumen: "De qué trata", quien: "Martita", cuando: "2026-12-30 12:00", desactualizado: true });
+  repo.buscarNodos = async () => ({ nodos: repo.nodos.slice(0, 1), calces: new Map(), total: 1 });
+  const lineas = await salida(repo, "buscar_nodos", { texto: "larga" });
+  assert.ok(lineas.some((l: string) => /^ {5}Resumen: De qué trata \(Martita, 2026-12-30; DESACTUALIZADO/.test(l)), lineas.join("\n"));
+  assert.equal((await salida(repo, "buscar_nodos", { texto: "larga", formato: "fichas" }))[0].resumen.quien, "Martita");
+});
+
+test("sin el SQL 0062 todo sigue: se guarda lo demás y se dice que el resumen no quedó", async () => {
+  const repo = conNotas();
+  repo.resumenes = async () => null;
+  const r = await salida(repo, "actualizar_nodo", { id: OTRA, contenido: "nuevo", resumen: "algo" });
+  assert.match(r.aviso, /NO se guardó/);
+  assert.equal(repo.nodos[1].contenido, "nuevo");
+  assert.equal((repo.nodos[1] as any).resumen, undefined);
+  assert.equal((await usar(repo, "actualizar_nodo", { id: OTRA, resumen: "algo" })).isError, true);
+  assert.equal((await salida(repo, "ver_nodo", { id: NOTA })).nodo.resumen, undefined);
 });
