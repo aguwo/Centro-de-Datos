@@ -46,10 +46,10 @@ function tablero(xs) {
     return `<div><h6>${limpio(e)} · ${suyas.length}</h6>${suyas.slice(0, POR_VEZ).map((x) => fila(x, [x.fecha && dia(x.fecha)])).join("")}${suyas.length > POR_VEZ ? `<p class="pie">${suyas.length - POR_VEZ} más en Archivos</p>` : ""}</div>`; }).join("")}</div>`;
 }
 function tabla(xs) {
-  // Solo las columnas que alguna tiene.
-  const columnas = (xs[0]?.datos ?? []).map((d, i) => [d.nombre, i]).filter(([, i]) => xs.some((x) => x.datos[i]?.valor)).slice(0, 4);
+  const columnas = [...(xs.some((x) => x.conEstado) ? [["Estado", (x) => x.estado]] : []), ...(xs.some((x) => x.fecha) ? [["Fecha", (x) => x.fecha && dia(x.fecha)]] : []),
+    ...(xs[0]?.datos ?? []).map((d, i) => [d.nombre, (x) => x.datos[i]?.valor])];
   return `<div class="tabla"><table><thead><tr><th>Nombre</th>${columnas.map(([n]) => `<th>${limpio(n)}</th>`).join("")}</tr></thead><tbody>${
-    xs.map((x) => `<tr data-clave="${x.ref}"><td><button ${toca(x)}>${limpio(x.titulo)}</button></td>${columnas.map(([, i]) => `<td>${limpio(x.datos[i]?.valor)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+    xs.map((x) => `<tr data-clave="${x.ref}"><td><button ${toca(x)}>${limpio(x.titulo)}</button></td>${columnas.map(([, de]) => `<td>${limpio(de(x) || "—")}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 // Cuatro semanas desde el lunes de esta; lo de fuera y lo sin fecha se cuenta abajo.
 function calendario(xs) {

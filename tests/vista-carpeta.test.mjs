@@ -235,5 +235,7 @@ test("los bloques de la carpeta: una convertida parte con ellos, un ramo no, y n
   const puestas = fabrica.map((s) => ({ ...s, fabrica: true })), receta = [{ muestra: "carpetas", como: "tarjetas", fabrica: true }];
   assert.equal(sumarNuevas(puestas, fabrica).length, fabrica.length);
   assert.equal(sumarNuevas(receta, fabrica).length, 1);
+  // Una vista de antes con un bloque propio sigue sumando lo nuevo.
+  assert.equal(sumarNuevas([...receta, { programado: "otro", fabrica: true }], [{ muestra: "carpetas", como: "tarjetas" }, { muestra: "tipo:nota", como: "lista" }]).length, 3);
   assert.equal(sumarNuevas(puestas, [{ muestra: "carpetas", como: "tarjetas" }]).length, fabrica.length);
 });

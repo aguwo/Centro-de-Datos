@@ -18,7 +18,7 @@ async function carpeta(titulo, cuantas, marca) {
   return c.id;
 }
 console.log("Los bloques de la carpeta");
-const pocas = await carpeta("Viaje de ejemplo", 5, true), muchas = await carpeta("Muchas de ejemplo", 400, true), antes = await carpeta("Como antes", 5, false);
+const pocas = await carpeta("Viaje de ejemplo", 5, true), muchas = await carpeta("Muchas de ejemplo", 400, true), antes = await carpeta("Como antes", 5, false), antesMuchas = await carpeta("Muchas como antes", 400, false);
 const NOMBRES = ["Cabecera", "Resumen", "Contenido de la carpeta", "Notas"];
 const ver = async (p, nombre, texto) => espera(async () => { await tarjeta(p, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }); return (await adentro(p, nombre).innerText({ timeout: 1000 })).includes(texto); }, nombre + ": " + texto, 20_000);
 const foto = async (p, nombre) => { for (const n of NOMBRES) await tarjeta(p, n).scrollIntoViewIfNeeded().catch(() => {}); await p.waitForTimeout(1200); await p.screenshot({ path: `/fotos/${nombre}.png`, fullPage: true }); };
@@ -57,6 +57,8 @@ const a = await entrar(ANA, antes);
 await a.setViewportSize({ width: 1440, height: 1800 });
 vale(await a.locator(".cuerpo-pagina > .programado").count() === 0, "una página de antes sigue como estaba");
 await a.screenshot({ path: "/fotos/antes-1440-claro.png", fullPage: true });
+const am = await entrar(ANA, antesMuchas); await am.setViewportSize({ width: 1440, height: 1800 }); await am.waitForTimeout(1500);
+await am.screenshot({ path: "/fotos/antes-muchas-1440-claro.png" });
 // El camino de verdad: «Convertir en página», quitar, deshacer. Vacía también parte con los cuatro, y un evento que se repite sale.
 const [nueva] = await nodo([{ tipo_id: PROYECTO, titulo: "Recién convertida" }]);
 await a.reload(); await a.waitForSelector("#pagina .cuerpo-pagina", { timeout: 30_000 });

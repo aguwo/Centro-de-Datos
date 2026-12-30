@@ -29,7 +29,7 @@ function diasQueCae(n) {
   const d = new Date(); d.setHours(12); d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return Array.from({ length: 28 }, () => { const s = d.toLocaleDateString("sv-SE"); d.setDate(d.getDate() + 1); return s; }).filter((s) => ocurre(n, s));
 }
-const propsDe = (clave) => (datos.tipo.get(clave)?.propiedades ?? []).filter((p) => p.clave !== "estado" && p.clave !== "fecha" && !p.oculta && !["imagen", "enlace"].includes(p.tipo));
+const propsDe = (clave) => (datos.tipo.get(clave)?.propiedades ?? []).filter((p) => p.clave !== "estado" && p.clave !== "fecha" && !p.oculta && p.tipo !== "imagen");
 
 export function verCarpeta(id, permisos, refDe) {
   const n = datos.nodo.get(id), lee = (t) => permisos.includes("leer:nodos:" + t);
