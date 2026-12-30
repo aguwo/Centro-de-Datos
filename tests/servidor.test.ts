@@ -111,7 +111,7 @@ function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
     async pedirArchivos() { throw new SinServidor(); },
     async fichasDeArchivos() { return []; },
     async buscarNodos({ texto, tipo }) {
-      return nodos.filter((n) => (!texto || n.titulo.includes(texto)) && (!tipo || n.tipo === tipo));
+      return { nodos: nodos.filter((n) => (!texto || n.titulo.includes(texto)) && (!tipo || n.tipo === tipo)), calces: new Map(), total: null };
     },
     async verNodo(id) {
       const nodo = nodos.find((n) => n.id === id);
@@ -438,10 +438,10 @@ test("el conector no toca el servidor ni a Martita", async () => {
 const LARGO = "Primera línea de la nota. ".repeat(40) + "AQUÍ está la palabra tesoro escondida. " + "Relleno final. ".repeat(40);
 const llamada = (repo: Repositorio, name: string, args: unknown) => llamar(repo, { jsonrpc: "2.0", id: 219, method: "tools/call", params: { name, arguments: args } });
 
-test("buscar_nodos devuelve extracto y no el contenido; completo: true devuelve todo", async () => {
+test("buscar_nodos en fichas devuelve extracto y no el contenido; completo: true devuelve todo", async () => {
   const repo = repoFalso();
   repo.nodos.push({ id: "n1", tipo: "tarea", titulo: "Larga tesoro", contenido: LARGO, ruta: "A / B", props: { x: 1 } });
-  const corto = (await llamada(repo, "buscar_nodos", { texto: "tesoro" })).json.result.structuredContent.resultado[0];
+  const corto = (await llamada(repo, "buscar_nodos", { texto: "tesoro", formato: "fichas" })).json.result.structuredContent.resultado[0];
   assert.equal(corto.contenido, undefined);
   assert.equal(corto.props, undefined);
   assert.equal(corto.ruta, "A / B");
@@ -641,7 +641,7 @@ test("ver_nodo marca abierto, trae la última edición con nombre y no falla si 
 test("buscar_nodos trae ultima_edicion; sin quién (antes del historial) lo dice", async () => {
   const repo = repoFalso();
   repo.nodos.push({ id: ID1, tipo: "nota", titulo: "Vieja", actualizado_en: "2026-07-15T16:00:00Z", ediciones: 0 });
-  const [r] = await herramienta(repo, "buscar_nodos", { texto: "Vieja" });
+  const [r] = await herramienta(repo, "buscar_nodos", { texto: "Vieja", formato: "fichas" });
   assert.deepEqual(r.ultima_edicion, { cuando: "2026-07-15 12:00", quien: "sin dato (antes del historial)", ediciones: 0 });
   assert.equal(r.editado_quien, undefined);
 });
@@ -725,7 +725,7 @@ test("ver_nodo y buscar_nodos traen las propiedades propias sin dejar las column
   const creado = { cuando: "2026-07-15 12:00", quien: "Martita", por: "mcp" };
   assert.deepEqual([nodo.creado, nodo.abierto, nodo.archivado_en, nodo.largo_contenido, nodo.conexiones],
     [creado, "2026-07-17 12:00", "2026-07-16 12:00", 4, 2]);
-  const [r] = await herramienta(repo, "buscar_nodos", { texto: "Vieja" });
+  const [r] = await herramienta(repo, "buscar_nodos", { texto: "Vieja", formato: "fichas" });
   assert.deepEqual(r.creado, creado);
   for (const x of [nodo, r]) assert.deepEqual(["creado_en", "creado_quien", "creado_canal", "abierto_en"].filter((k) => k in x), []);
 });

@@ -65,6 +65,27 @@ export function crearRepositorio(
     return (revisar(await q) ?? []) as FilaArbol[];
   }
 
+  // Mientras no esté el SQL 0061: lo último que cambió, como antes. Los ids van de a 100, porque los de una carpeta
+  // grande juntos alargan demasiado la dirección y la búsqueda fallaba.
+  async function buscarSinOrden({ texto, tipo, estado, archivados, dentro, limite }: Parameters<Repositorio["buscarNodos"]>[0]) {
+    const pedir = async (ids?: string[]) => {
+      let q = db.from("nodos").select(COLUMNAS).eq("archivado", archivados ?? false);
+      if (ids) q = q.in("id", ids);
+      if (texto) q = q.textSearch("busqueda", texto, { type: "websearch", config: "spanish" });
+      if (tipo) q = q.eq("tipos.clave", tipo);
+      if (estado) q = q.eq("estado", estado);
+      return (revisar(await q.order("actualizado_en", { ascending: false }).limit(limite)) ?? []) as any[];
+    };
+    let filas: any[];
+    if (dentro) {
+      const ids = (await arbol(dentro)).map((f) => f.id).filter((id) => id !== dentro);
+      const tandas = Array.from({ length: Math.ceil(ids.length / 100) }, (_, i) => ids.slice(i * 100, i * 100 + 100));
+      filas = (await Promise.all(tandas.map(pedir))).flat()
+        .sort((a, b) => String(b.actualizado_en).localeCompare(String(a.actualizado_en))).slice(0, limite);
+    } else filas = await pedir();
+    return { nodos: await conRuta(filas.map(aNodo)), calces: new Map(), total: null };
+  }
+
   // Paso 306: sin el SQL 0051 las tablas no existen; se dice claro.
   const deBloques = <T>(r: { data: T; error: { message: string; code?: string } | null }): T => {
     if (["PGRST205", "PGRST202", "42P01"].includes(r.error?.code ?? "")) throw new Error("Los bloques programados todavía no están disponibles (falta el SQL 0051).");
@@ -164,13 +185,17 @@ export function crearRepositorio(
     },
 
     async buscarNodos({ texto, tipo, estado, archivados = false, dentro, limite }) {
-      let q = db.from("nodos").select(COLUMNAS).eq("archivado", archivados);
-      if (dentro) q = q.in("id", (await arbol(dentro)).map((f) => f.id).filter((id) => id !== dentro));
-      if (texto) q = q.textSearch("busqueda", texto, { type: "websearch", config: "spanish" });
-      if (tipo) q = q.eq("tipos.clave", tipo);
-      if (estado) q = q.eq("estado", estado);
-      const filas = revisar(await q.order("actualizado_en", { ascending: false }).limit(limite));
-      return conRuta((filas ?? []).map(aNodo));
+      const r = await db.rpc("buscar_nodos", { p_texto: texto ?? null, p_tipo: tipo ?? null, p_estado: estado ?? null,
+        p_archivados: archivados, p_dentro: dentro ?? null, p_limite: limite });
+      if (["PGRST202", "42883"].includes(r.error?.code ?? "")) return buscarSinOrden({ texto, tipo, estado, archivados, dentro, limite });
+      const calzan = (revisar(r) ?? []) as { id: string; puntaje: number | null; faltan: string[]; total: number }[];
+      if (!calzan.length) return { nodos: [], calces: new Map(), total: 0 };
+      const porId = new Map(((revisar(await db.from("nodos").select(COLUMNAS).in("id", calzan.map((c) => c.id))) ?? []) as any[]).map((f) => [f.id, aNodo(f)]));
+      return {
+        nodos: await conRuta(calzan.map((c) => porId.get(c.id)).filter((n): n is Nodo => !!n)),
+        calces: new Map(calzan.map(({ id, puntaje, faltan }) => [id, { puntaje, faltan }])),
+        total: Number(calzan[0].total),
+      };
     },
 
     async verNodo(id, profundidad) {
