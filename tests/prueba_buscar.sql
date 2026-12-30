@@ -45,7 +45,8 @@ do $$ declare ids text[]; r record; begin
   -- El índice sigue al nodo.
   update nodos set titulo = 'Riego por goteo', contenido = 'nada' where id = 'b0610000-0000-0000-0000-0000000000b2';
   assert (select right(id::text, 2) from buscar_nodos('goteo') limit 1) = 'b2', 'se actualiza al editar';
-  -- Un texto que no cabe en el índice se guarda igual y se encuentra por su título.
+  assert length(buscar_vector('Rareza', (select string_agg(md5(i::text) || md5((i + 50000)::text), '+') from generate_series(1, 16000) i))) > 1000, 'lo que no cabe se indexa por su comienzo';
+  -- Un texto enorme se guarda igual y se encuentra por su título.
   update nodos set titulo = 'Enorme rareza', contenido = (select string_agg(md5(i::text) || md5((i + 50000)::text), '+') from generate_series(1, 14000) i)
     where id = 'b0610000-0000-0000-0000-0000000000b1';
   assert (select right(id::text, 2) from buscar_nodos('rareza') limit 1) = 'b1', 'el texto enorme';
