@@ -11,6 +11,7 @@ import { crearPlanAMano, proyectos } from "./plan-guardar.js";
 import { datosDeTarjeta, propuestasSinContestar } from "./encargos.js";
 import { pendientesDe, puedeRetomar, teTocaDe, esParaPartir } from "./pendientes-datos.js"; // paso 352
 import { reportesPendientes, refrescarReportes } from "./reportes-pendientes.js";
+import { revisionPendiente, refrescarRevision, responderRevision, abrirRevision, anotarHecha } from "./revision-semanal.js"; // paso 9
 import { dejarPintar, versionDeToques } from "./toques.js";
 import { serviciosDe, comandosDe, reiniciadoEn, pedidoEn } from "./cosas.js";
 import { listaDePendientes } from "./pendientes.js";
@@ -100,12 +101,12 @@ export function iniciarGestor(otra) {
   document.addEventListener("reportes-postit", pintar);
   // En el celular se ve un panel a la vez: cambiarlo también es cambiar de pantalla.
   pantallaAhora.dice = () => (abierto() ? `${matchMedia("(max-width: 700px)").matches ? G.ver : ""}|${G.ses}|${G.dos}|${G.plan}` : "fuera");
-  document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; else { G.abre ||= performance.now(); pedirAbiertos({ ya: true }); refrescarReportes(); } pintar(); }); // al volver a abrirlo, parte en el plan
+  document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; else { G.abre ||= performance.now(); pedirAbiertos({ ya: true }); refrescarReportes(); refrescarRevision(); } pintar(); }); // al volver a abrirlo, parte en el plan
   document.addEventListener("al-chat", () => { verMartita(); pintar(); });
   setInterval(() => {
     if (!abierto() || document.hidden) return;
     pedirAbiertos(); // pregunta solo si ya pasaron 5 minutos
-    refrescarReportes();
+    refrescarReportes(); refrescarRevision();
     ponerAlDia(pintar);
     refrescarConversaciones([G.ses, G.dos].filter(Boolean));
     llenarMovimiento();
@@ -256,7 +257,7 @@ function descartar(s) {
 }
 // ---------- Paso 352: «Te toca» ----------
 const pendientes = (j, resueltos = []) => pendientesDe({ resueltos, planes: j.planes, va: j.va, sesiones: j.sesiones.filter((s) => !estaDescartado(marcaDe(s))), lugares: j.lugares,
-  encargos: j.encargos, reportes: reportesPendientes(), vencidas: propuestasSinContestar(), programados: j.programados, unidos: j.unidos, hechas: { has: estaDescartado }, titulo: j.titulo });
+  encargos: j.encargos, reportes: reportesPendientes(), revision: revisionPendiente(), vencidas: propuestasSinContestar(), programados: j.programados, unidos: j.unidos, hechas: { has: estaDescartado }, titulo: j.titulo });
 export const cuantosPendientes = () => pendientes(junta()).filter((x) => !esParaPartir(x)).length;
 export function verPendientes() {
   abrirLado("chat-plan");
@@ -345,6 +346,12 @@ function botonesDeToca(j, x) {
   const reinicios = serviciosDe(x.comandos);
   const pide = reinicios.map((s, i) => manda(`Reiniciar ${s}`, enviar && (() => enviar(`Corre en el servidor: systemctl restart ${s}.service`)), { k: `pedirlo-${s}`, principal: !i }));
   switch (x.tipo) {
+    // Paso 9: «Hacerla» no aprueba nada: Martita arma el encargo y espera tu «sí», en esta misma fila.
+    case "mejora": {
+      const ver = { texto: "Ver todo", k: "todo", hacer: abrirRevision };
+      const no = (texto) => ({ texto, k: "ahora-no", hacer: () => responderRevision("no") });
+      return x.mejora ? [manda("Hacerla", enviar && (() => enviar(`Haz la mejora de la semana: «${x.que}»`, null, { mejora: x.mejora }))), no("Ahora no"), ver] : [no("Entendido"), ver];
+    }
     case "si": return [tarjeta];
     // No aprueba nada: Martita arma el encargo con el reporte y espera tu «sí», en esta misma fila.
     case "reporte": return [manda("Arreglar", enviar && (() => enviar(`Arregla este reporte de la web: «${x.que}»`, null, { arreglar: x.reporte }))), quitar()];
@@ -371,6 +378,7 @@ function botonesDeToca(j, x) {
 // «Reintentar» diciendo que es para retomar: Martita deja que el servidor decida si sigue viva.
 const retomar = (enviar, id) => enviar("Reintentar", null, { reintentar: id, retomar: true });
 function abrirPendiente(x) {
+  if (x.tipo === "mejora") return abrirRevision();
   if (x.reporte) { cerrarLado(); return document.dispatchEvent(new Event("ver-reportes")); }
   if (x.sesion) return verSesion(x.sesion);
   if (x.plan) return abrirPlan(x.plan, x.paso);
@@ -385,6 +393,7 @@ function filaPlan(j, p, v) {
     v?.total ? el("span", { className: "plan-tramos", ariaHidden: "true" }, ...v.pasos.map((x) => el("i", { className: `tramo-${x}` }))) : "");
 }
 function panelLado(j, v) {
+  anotarHecha(j.encargos);
   const planes = j.planes.map((p, i) => ({ p, v: j.va[i], k: estadoVisibleDePlan(j.va[i]) }))
     .sort((a, b) => (a.k && b.k ? ORDEN_DE_PLANES.indexOf(a.k) - ORDEN_DE_PLANES.indexOf(b.k) : 0));
   const sesiones = j.sesiones.filter((s) => !estaDescartado(marcaDe(s)));
