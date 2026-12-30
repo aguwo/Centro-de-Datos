@@ -4945,6 +4945,12 @@ a.gestor-icono.avance-claude { margin-left: 0; }
 dialog.cambios.flotante { width: min(760px, calc(100vw - 24px)); background: var(--fondo); }
 dialog.cambios p { margin: 0 0 var(--espacio-2); }
 .cambios-que { font-size: var(--letra-m); }
+.cambios-que::first-letter { text-transform: uppercase; }
+.cambios h4 { margin: var(--espacio-3) 0 var(--espacio-2); }
+.cambios-probar { display: grid; gap: var(--espacio-1); margin: 0 0 var(--espacio-3); padding-left: 1.2em; }
+.cambios-resto { border-top: 1px solid var(--linea); }
+.cambios-resto > summary { padding: var(--espacio-2) 0; cursor: pointer; font-weight: 600; }
+.cambios-texto { white-space: pre-wrap; overflow-wrap: anywhere; }
 .cambios-nota, .cambios-archivo small { color: var(--suave); font-size: var(--letra-s); }
 .cambios-fotos { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--espacio-2); margin-bottom: var(--espacio-3); }
 .cambios-fotos figure { margin: 0; }

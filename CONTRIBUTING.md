@@ -8,6 +8,7 @@ Vale igual para personas y para agentes (Claude Code u otros).
 - **El número no se elige ni se reserva**: lo pone GitHub al unir, en el orden en que se unen. Así dos PR sin relación se unen en cualquier orden, sin tocarlos.
 - Un PR hace una sola cosa. Si aparece otra, va en otro PR.
 - `main` siempre funciona: lo que se une a la web se publica solo con GitHub Pages. El agente lo publica `publicar-agente.yml`.
+- El texto del PR **parte en simple**, con tres líneas: `Qué cambia:` (lo principal), `Para qué sirve:` y `Qué probar:` (en la web ya publicada, separado con «;»; si nada se ve, dilo). La web las muestra primero y deja plegado el resto.
 
 ## La versión
 
