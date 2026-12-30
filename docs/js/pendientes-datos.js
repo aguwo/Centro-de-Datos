@@ -7,6 +7,7 @@ import { comoEsta } from "./abiertos.js";
 import { arranquesDe } from "./senal.js";
 import { prsGuardados } from "./github.js";
 import { leerPlan, ABIERTAS } from "./plan-datos.js";
+import { resumenDe } from "./reporte-contexto.js";
 export { comandoDe, comandosDe };
 
 // La línea fija con que un encargo suelto dice lo que quedó a mano: «Te toca: una cosa; otra».
@@ -48,16 +49,16 @@ export const puedeRetomar = (e, encargos) => e.estado === "duda" && !!e.sesion &
 
 // ---------- La lista ----------
 const titular = (t) => { const n = nombreDePlan(t); return n.charAt(0).toUpperCase() + n.slice(1); };
-const ORDEN = ["si", "decidir", "unir", "reintentar", "retomar", "mano", "pedir", "vencida", "comenzar"];
+const ORDEN = ["si", "decidir", "unir", "reintentar", "retomar", "mano", "pedir", "vencida", "comenzar", "reporte"];
 const PASADA = 7 * 24 * 3600e3;
 const fecha = (e) => e.hasta ?? e.desde ?? "";
 
 // Paso 5 del gestor: partir un paso no es contestar nada: va en su propio grupo, «Listo para partir».
-export const esParaPartir = (x) => x.tipo === "comenzar" || (x.tipo === "pedir" && !!x.toca?.comenzar && !x.toca?.marcar);
+export const esParaPartir = (x) => x.tipo === "comenzar" || x.tipo === "reporte" || (x.tipo === "pedir" && !!x.toca?.comenzar && !x.toca?.marcar);
 
 // planes, va (estadoDePlan de cada uno), sesiones y lugares como los junta gestor.js. hechas: marcas de lo que ya
 // descartaste o diste por hecho. Cada cosa: { k, tipo, que, detalle, donde, comandos, plan?, paso?, sesion?, … }.
-export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now(), arranques = arranquesDe(), programados = new Map(), resueltos = [], prs = prsGuardados() }) {
+export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now(), arranques = arranquesDe(), programados = new Map(), resueltos = [], prs = prsGuardados(), reportes = [] }) {
   const lista = [], pasos = new Set(), dichos = new Set();
   planes.forEach((p, i) => resueltos.push(...(va[i]?.resueltos ?? []).map((r) => ({ ...r, plan: p.id }))));
   const sumar = (x) => { if (!hechas.has(x.k)) lista.push({ comandos: [], detalle: "", ...x }); };
@@ -119,5 +120,14 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
   // La propuesta vencida de un paso que todavía espera a los de antes tampoco te toca.
   const porLlegar = (l) => !!l?.paso && !!va[planes.findIndex((p) => p.id === l.id)]?.pasos?.slice(0, l.paso - 1).some((e) => e !== "listo");
   for (const p of vencidas) if (!porLlegar(p.plan) && estadoDelPaso(p.plan?.id && { plan: p.plan.id, paso: p.plan.paso }) !== "listo" && !lista.some((x) => x.plan && x.plan === p.plan?.id && x.paso === p.plan.paso)) sumar({ k: `v:${p.id}`, tipo: "vencida", que: p.titulo || "Una propuesta", detalle: "Venció sin tu «sí».", donde: p.sesion || "Propuesta", propuesta: p });
+  // Tus reportes sin arreglar. Solo los tuyos: lo que escribió otra cuenta no puede terminar en un encargo. El que ya se
+  // pidió (su sesión es «reporte.<id>») no se ofrece de nuevo, salvo que ese encargo haya fallado.
+  const pedidos = new Set([...encargos.filter((e) => !["fallo", "perdido"].includes(e.estado)), ...vencidas.filter((v) => !hechas.has(`v:${v.id}`))].map((e) => e.sesion));
+  for (const r of reportes) {
+    if (!r.propio || !["nuevo", "visto"].includes(r.estado) || pedidos.has(`reporte.${r.id.slice(0, 8)}`)) continue;
+    const c = r.contexto ?? {};
+    sumar({ k: `r:${r.id}`, tipo: "reporte", que: resumenDe(r.que_paso, 90), detalle: c.cosa ? `Tocaste: ${c.cosa}` : "",
+      donde: [r.clase === "idea" ? "Recomendación" : "Molestia", c.pagina || c.apartado].filter(Boolean).join(" · "), reporte: r.id });
+  }
   return lista.sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo));
 }

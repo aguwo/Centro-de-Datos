@@ -15,17 +15,26 @@ async function traer() {
   let filas = [], donde = {};
   if (sesion.dueno === true) {
     const [r, p] = await Promise.all([
-      db.from("reportes").select("id, owner_id, clase, que_paso, estado").in("estado", PENDIENTES).order("creado", { ascending: false }).limit(30),
+      db.from("reportes").select("id, owner_id, creado, clase, que_paso, estado, contexto").in("estado", PENDIENTES).order("creado", { ascending: false }).limit(100),
       db.from("preferencias").select("valor").eq("clave", CLAVE).maybeSingle(),
     ]);
     if (r.error || p.error) return; // sin conexión (o sin el SQL 0045): queda lo que había
     // La base ya lo cuida; esto además deja fuera lo resuelto si la respuesta trajera de más.
-    filas = r.data.filter((x) => PENDIENTES.includes(x.estado));
+    const yo = (await db.auth.getSession()).data.session?.user.id;
+    filas = r.data.filter((x) => PENDIENTES.includes(x.estado)).map((x) => ({ ...x, propio: x.owner_id === yo }));
     donde = p.data?.valor ?? {};
   }
   if (esta !== vuelta) return; // llegó una más nueva (por ejemplo, saliste de la cuenta)
   lista = filas; lugares = donde;
   document.dispatchEvent(new Event("reportes-postit"));
+}
+
+// Con el gestor abierto: lo que reportaste desde otro aparato aparece sin recargar (como mucho una consulta por minuto).
+let mirado = 0;
+export function refrescarReportes(ahora = Date.now()) {
+  if (ahora - mirado < 60e3) return;
+  mirado = ahora;
+  traer();
 }
 
 export async function moverReporte(id, lugar) {

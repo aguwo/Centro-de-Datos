@@ -10,6 +10,7 @@ import { datosDelGestor, abrirPlanDelGestor, unirDesdeGestor, reintentarDesdeGes
 import { crearPlanAMano, proyectos } from "./plan-guardar.js";
 import { datosDeTarjeta, propuestasSinContestar } from "./encargos.js";
 import { pendientesDe, puedeRetomar, teTocaDe, esParaPartir } from "./pendientes-datos.js"; // paso 352
+import { reportesPendientes, refrescarReportes } from "./reportes-pendientes.js";
 import { dejarPintar, versionDeToques } from "./toques.js";
 import { serviciosDe, comandosDe, reiniciadoEn, pedidoEn } from "./cosas.js";
 import { listaDePendientes } from "./pendientes.js";
@@ -96,13 +97,15 @@ export function iniciarGestor(otra) {
   iniciarTira(medio);
   $("martita").append(el("nav", { id: "gestor-abajo", className: "gestor-abajo", ariaLabel: "Paneles", hidden: true }));
   document.addEventListener("plan-pintado", pintar);
+  document.addEventListener("reportes-postit", pintar);
   // En el celular se ve un panel a la vez: cambiarlo también es cambiar de pantalla.
   pantallaAhora.dice = () => (abierto() ? `${matchMedia("(max-width: 700px)").matches ? G.ver : ""}|${G.ses}|${G.dos}|${G.plan}` : "fuera");
-  document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; else { G.abre ||= performance.now(); pedirAbiertos({ ya: true }); } pintar(); }); // al volver a abrirlo, parte en el plan
+  document.addEventListener("lado", () => { G.firmas = {}; if (!abierto()) G.ver = "plan"; else { G.abre ||= performance.now(); pedirAbiertos({ ya: true }); refrescarReportes(); } pintar(); }); // al volver a abrirlo, parte en el plan
   document.addEventListener("al-chat", () => { verMartita(); pintar(); });
   setInterval(() => {
     if (!abierto() || document.hidden) return;
     pedirAbiertos(); // pregunta solo si ya pasaron 5 minutos
+    refrescarReportes();
     ponerAlDia(pintar);
     refrescarConversaciones([G.ses, G.dos].filter(Boolean));
     llenarMovimiento();
@@ -253,7 +256,7 @@ function descartar(s) {
 }
 // ---------- Paso 352: «Te toca» ----------
 const pendientes = (j, resueltos = []) => pendientesDe({ resueltos, planes: j.planes, va: j.va, sesiones: j.sesiones.filter((s) => !estaDescartado(marcaDe(s))), lugares: j.lugares,
-  encargos: j.encargos, vencidas: propuestasSinContestar(), programados: j.programados, unidos: j.unidos, hechas: { has: estaDescartado }, titulo: j.titulo });
+  encargos: j.encargos, reportes: reportesPendientes(), vencidas: propuestasSinContestar(), programados: j.programados, unidos: j.unidos, hechas: { has: estaDescartado }, titulo: j.titulo });
 export const cuantosPendientes = () => pendientes(junta()).filter((x) => !esParaPartir(x)).length;
 export function verPendientes() {
   abrirLado("chat-plan");
@@ -343,6 +346,8 @@ function botonesDeToca(j, x) {
   const pide = reinicios.map((s, i) => manda(`Reiniciar ${s}`, enviar && (() => enviar(`Corre en el servidor: systemctl restart ${s}.service`)), { k: `pedirlo-${s}`, principal: !i }));
   switch (x.tipo) {
     case "si": return [tarjeta];
+    // No aprueba nada: Martita arma el encargo con el reporte y espera tu «sí», en esta misma fila.
+    case "reporte": return [manda("Arreglar", enviar && (() => enviar(`Arregla este reporte de la web: «${x.que}»`, null, { arreglar: x.reporte }))), quitar()];
     case "unir": return x.sinComprobar || t?.sinComprobar ? [{ texto: "Sin comprobar", k: "hacer", apagado: true, hacer: () => {} }] : [manda("Unir", unir && (() => unir(x.pr ?? t.pr, true)), { dice: COMPROBANDO })];
     case "comenzar": return [comienza(x.que.startsWith("Seguir") ? "Seguir" : "Comenzar", x.paso)];
     case "pedir": return [t.marcar ? marcar : t.comenzar ? comienza(t.boton, x.paso) : pedir()];
@@ -366,6 +371,7 @@ function botonesDeToca(j, x) {
 // «Reintentar» diciendo que es para retomar: Martita deja que el servidor decida si sigue viva.
 const retomar = (enviar, id) => enviar("Reintentar", null, { reintentar: id, retomar: true });
 function abrirPendiente(x) {
+  if (x.reporte) { cerrarLado(); return document.dispatchEvent(new Event("ver-reportes")); }
   if (x.sesion) return verSesion(x.sesion);
   if (x.plan) return abrirPlan(x.plan, x.paso);
   alChatDeMartita();

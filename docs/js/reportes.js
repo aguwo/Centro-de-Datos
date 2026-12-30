@@ -9,12 +9,13 @@
 //                  «reportes»: { avisados: [ids] }).
 // Sin tope de reportes (decisión de Agustín, 6-dic). La base pone la seguridad: cada cuenta ve solo lo suyo. No van a GitHub (repo público).
 // Todo lo escrito se pone con textContent: nunca como HTML.
-import { db, el, avisar, sesion, nombreDe, irA, erroresRecientes, anotarError, ocupado } from "./base.js";
+import { db, el, avisar, sesion, nombreDe, irA, erroresRecientes, anotarError, ocupado, datos } from "./base.js";
+import { sumarAlMenu } from "./menu.js";
 import { VERSION } from "./version.js";
 import { apartadoActual } from "./carcasa.js";
 import { APARTADOS } from "./apartados.js";
 import { icono } from "./dibujos.js";
-import { navegador, filasDelContexto, resumenDe, arregladosPorAvisar } from "./reporte-contexto.js";
+import { navegador, aparato, queSeToco, filasDelContexto, resumenDe, arregladosPorAvisar } from "./reporte-contexto.js";
 
 const ESTADOS = { nuevo: "Recibido", visto: "Visto", en_arreglo: "En arreglo", arreglado: "Arreglado", no_se_arregla: "No se arregla" };
 const GRAVEDAD = { molesta: "Molesta", no_me_deja: "No me deja seguir" };
@@ -35,9 +36,21 @@ addEventListener("error", (e) => {
 });
 addEventListener("unhandledrejection", (e) => anotarError("Sin atrapar: " + (e.reason?.message ?? e.reason)));
 document.addEventListener("reportar", () => abrirReporte());
+// «Reportar esto», en todo menú de clic derecho. En Claves no: así ninguna contraseña termina en un reporte.
+const enClaves = () => apartadoActual() === "claves";
+sumarAlMenu((e) => {
+  if (enClaves() || e.target.closest?.(".boveda-cuerpo, dialog.reportar")) return null;
+  const cosa = queSeToco(e.target, { nodo: (id) => datos.nodo.get(id), ajenos: (datos.todos ?? []).filter((n) => n.compartido_en).map((n) => n.titulo) }); // ahora: al enviar puede haberse redibujado
+  return { texto: "Reportar esto", hacer: () => abrirReporte({ cosa }) };
+});
 
-function contexto() {
+function contexto(cosa) {
+  const pagina = /^#pagina:(.+)$/.exec(location.hash)?.[1];
   return {
+    ...(cosa && { cosa }),
+    ...(pagina && datos.nodo.get(pagina) && !datos.nodo.get(pagina).compartido_en && { pagina: resumenDe(datos.nodo.get(pagina).titulo, 80) }),
+    aparato: aparato(navigator.userAgent),
+    fecha: new Date().toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" }),
     version: VERSION,
     apartado: apartadoActual(),
     navegador: navegador(navigator.userAgent),
@@ -55,15 +68,16 @@ const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pesoLegible = (b) => b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + " KB" : (b / 1024 / 1024).toFixed(1).replace(".", ",") + " MB";
 const enMac = /Mac|iPhone|iPad/.test(navigator.platform);
 const TIPOS_DE_REPORTE = {
-  error: { icono: "alerta", nombre: "Algo falla", detalle: "Un error, algo que no funciona o se ve mal",
+  error: { icono: "alerta", nombre: "Una molestia", detalle: "Algo falla, estorba o se ve mal",
     pista: "¿Qué pasó? Cuéntalo como se lo dirías a alguien: qué hiciste y qué viste." },
-  idea: { icono: "idea", nombre: "Una idea", detalle: "Algo que te gustaría que la web tuviera",
+  idea: { icono: "idea", nombre: "Una recomendación", detalle: "Algo que te gustaría que la web tuviera",
     pista: "¿Qué te gustaría? Cuéntalo con tus palabras, y para qué te serviría." },
 };
 
-export function abrirReporte() { // el error del aviso ya quedó en erroresRecientes (base.js)
+export function abrirReporte({ cosa } = {}) { // el error del aviso ya quedó en erroresRecientes (base.js)
   if (document.querySelector("dialog.reportar[open]")) return;
-  const c = contexto();
+  if (enClaves()) return avisar("En Claves no se reporta, para no guardar una contraseña. Sal de Claves y repórtalo desde ahí.");
+  const c = contexto(cosa);
   let clase = "error", archivo = null, url = null;
 
   // 1 · Qué es: dos tarjetas grandes.
@@ -129,11 +143,11 @@ export function abrirReporte() { // el error del aviso ya quedó en erroresRecie
   // 5 · Lo que se agrega solo: en una línea, y el detalle a un toque.
   const filas = filasDelContexto({ ...c, apartado: nombreDelApartado(c.apartado) });
   const detalle = el("dl", { className: "rep-detalle" }, ...filas.flatMap(([k, v]) => [el("dt", { textContent: k }), el("dd", { textContent: v })]));
-  const verDetalle = el("button", { type: "button", className: "rep-ver", ariaExpanded: "false", textContent: "Ver qué se envía",
+  const verDetalle = el("button", { type: "button", className: "rep-ver", ariaExpanded: String(!!cosa), textContent: "Ver qué se envía",
     onclick: () => { const abierto = verDetalle.ariaExpanded !== "true"; verDetalle.ariaExpanded = String(abierto); caja.classList.toggle("abierta", abierto); } });
-  const caja = el("div", { className: "rep-contexto" },
+  const caja = el("div", { className: cosa ? "rep-contexto abierta" : "rep-contexto" },
     el("div", { className: "rep-contexto-linea" }, icono("candado"),
-      el("span", { textContent: `Se adjunta la versión, la pantalla y el navegador${c.errores.length ? ` y ${c.errores.length === 1 ? "el último error" : "los últimos errores"}` : ""}. Nunca tus datos.` }),
+      el("span", { textContent: cosa ? "Se envía esto junto a lo que escribas. Revísalo." : `Se adjunta la versión, la pantalla y el navegador${c.errores.length ? ` y ${c.errores.length === 1 ? "el último error" : "los últimos errores"}` : ""}. Nunca tus datos.` }),
       verDetalle),
     el("div", { className: "rep-abre" }, el("div", { className: "rep-abre-dentro" }, detalle)));
 
