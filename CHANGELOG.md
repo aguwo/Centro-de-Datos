@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 400, desde el 8 de diciembre de 2026.
+Pasos 242 a 401, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.160 · 30 de diciembre de 2026 · Las páginas nuevas de carpeta parten con bloques programados
+
+- Cuatro bloques nuevos para páginas de carpeta: Cabecera, Resumen, Contenido de la carpeta y Notas.
+- Una carpeta que se convierte en página parte con ellos. Las páginas que ya tenías no cambian.
 
 ### v0.13.159 · 30 de diciembre de 2026 · La barra nueva, y agregar páginas arrastrando
 

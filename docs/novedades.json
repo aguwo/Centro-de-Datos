@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.160",
+    "fecha": "2026-12-30",
+    "titulo": "Las páginas nuevas de carpeta parten con bloques programados",
+    "texto": "Las carpetas que conviertas en página ahora muestran su cabecera, un resumen, todo su contenido y sus notas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.159",
     "fecha": "2026-12-30",
     "titulo": "La barra nueva, y agregar páginas arrastrando",
