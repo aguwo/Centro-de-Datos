@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.156",
+    "fecha": "2026-12-30",
+    "titulo": "Tus bloques corren directo en la web",
+    "texto": "Tus bloques ahora son parte de la página: usan cerca de la mitad de memoria y se ven igual que antes. Si uno llega a congelar la web, no se abre solo la próxima vez.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.155",
     "fecha": "2026-12-30",
     "titulo": "«Te toca» ya no se llena de PR sin comprobar",

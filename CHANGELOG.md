@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 396, desde el 8 de diciembre de 2026.
+Pasos 242 a 397, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.156 · 30 de diciembre de 2026 · Tus bloques corren directo en la web
+
+- Los bloques propios y los que trae la web corren en la misma página, sin un iframe por bloque (docs/js/directo.js). Usan el mismo centro y se ven igual, sin reescribirlos.
+- Los bloques que comparte otra persona y los bocetos sin aprobar siguen en la caja aislada.
+- Un bloque que congela la página no se abre solo de nuevo, tampoco en otra pestaña: aparece un botón para volver a abrirlo.
+- Los bloques propios ya no tienen el tope de 30 lecturas por minuto.
 
 ### v0.13.155 · 30 de diciembre de 2026 · «Te toca» ya no se llena de PR sin comprobar
 
