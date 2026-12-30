@@ -1,8 +1,0 @@
-{
-  "titulo": "Revisar un PR, en simple",
-  "cambios": [
-    "«Ver qué cambió» muestra primero qué cambia, para qué sirve y qué probar después de unirlo; el resto del texto y los archivos quedan plegados"
-  ],
-  "novedad": "Al revisar un PR ves primero lo principal en simple y qué probar en la web. Los archivos y demás detalles quedan en «Lo demás».",
-  "importancia": "normal"
-}

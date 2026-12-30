@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.145",
+    "fecha": "2026-12-30",
+    "titulo": "Revisar un PR, en simple",
+    "texto": "Al revisar un PR ves primero lo principal en simple y qué probar en la web. Los archivos y demás detalles quedan en «Lo demás».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.144",
     "fecha": "2026-12-29",
     "titulo": "Bloques programados: cargados de entrada y con el alto de su contenido",
