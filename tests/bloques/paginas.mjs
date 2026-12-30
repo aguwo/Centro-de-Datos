@@ -87,6 +87,28 @@ vale((await vistaDe()).slice(0, 3).map((x) => x.programado).join() === JSON.pars
 await espera(async () => (await gal.locator("#pagina .cuerpo-pagina").innerText()).includes("Guardada adentro"), "con lo que habías guardado en ella");
 await espera(async () => (await gal.locator("#pagina .cuerpo-pagina .programado", { hasText: "Gastos del mes" }).locator(".caja-bloque body").innerText()).includes("El mío, cambiado"), "y el bloque que cambiaste, con tu cambio");
 
+// ---------- Un bloque que espera al final, una vista para todas las carpetas y una página de antes de la marca ----------
+{
+  const total = async () => (await copias()).filter((x) => !x.archivado).length, abiertos = async () => gp.getByRole("checkbox", { checked: true, disabled: true }).count();
+  const conBloques = await vistaDe(), activa = conBloques.find((x, i) => i === 3).programado, hay = await total();
+  await rest(ANA, "disposiciones?apartado=eq.carpeta:" + primera.id, { method: "PATCH", body: JSON.stringify({ columnas: conBloques.filter((x) => x.programado !== activa) }) });
+  await rest(ANA, "rpc/guardar_bloque", { method: "POST", body: JSON.stringify({ p_bloque: activa, p_nombre: null, p_para_que: null, p_codigo: null, p_manifiesto: null, p_pagina: primera.id }) });
+  await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina .programado", { timeout: 30_000 });
+  await abrirla(); vale(await abiertos() === 4, "el que espera al final de la página cuenta como puesto"); await gp.getByRole("button", { name: "Cerrar" }).click();
+  await rest(ANA, "rpc/bloque_ya_puesto", { method: "POST", body: JSON.stringify({ p_bloque: activa, p_pagina: primera.id }) });
+  await rest(ANA, "disposiciones?apartado=eq.carpeta:" + primera.id, { method: "DELETE" });
+  await rest(ANA, "disposiciones", { method: "POST", body: JSON.stringify({ apartado: "tipo:area", columnas: conBloques }) });
+  await rest(ANA, "disposiciones?apartado=eq.galeria:mi-plata", { method: "DELETE" });
+  await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina .programado", { timeout: 30_000 });
+  await espera(async () => (await rest(ANA, "disposiciones?select=columnas&apartado=eq.galeria:mi-plata"))[0]?.columnas[0].carpeta === primera.id, "una página de antes de la marca se reconoce sola");
+  await abrirla(); vale(await abiertos() === 4, "con la vista de toda la categoría también se reconocen sus bloques");
+  await boton().click(); await gp.waitFor({ state: "hidden" });
+  vale(await total() === hay && (await paginasDe("Mi plata")).length === 1, "y nada se duplica");
+  await rest(ANA, "disposiciones?apartado=eq.tipo:area", { method: "DELETE" });
+  await rest(ANA, "disposiciones", { method: "POST", body: JSON.stringify({ apartado: "carpeta:" + primera.id, columnas: conBloques }) });
+  await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina .programado", { timeout: 30_000 });
+}
+
 // ---------- Si falta algo, el inicio lo crea en su lugar ----------
 const inicio = gal.locator("#pagina .inicio-pagina"), panel = gal.locator("#panel:not(.oculto)");
 await espera(async () => (await inicio.innerText()).includes("falta una cuenta"), "sin cuentas, invita a crear la primera");

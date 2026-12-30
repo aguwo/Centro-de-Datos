@@ -207,8 +207,8 @@ const NUEVAS = { suscripcion: () => ({ valores: { activa: true, periodo: "Mensua
 export const dondeVaEn = (carpeta) => (tipo) => (paginaDeGaleria(datos.disposiciones, carpeta) ? dondeViven(tipo, { nodos: datos.nodos, nodo: datos.nodo, tipos: datos.tipo, conexiones: datos.conexiones, yo: datos.yo }) : null);
 /** El formulario de una cosa nueva desde una página (o desde una ventana fija, sin carpeta). */
 export function formularioNuevo(tipo, carpeta) {
-  const { dentro, ...nueva } = NUEVAS[tipo]?.() ?? {};
-  formulario(null, { tipo, ...nueva, dentro: dondeVaEn(carpeta)(tipo) ?? dentro ?? carpeta ?? undefined });
+  const { dentro, ...nueva } = NUEVAS[tipo]?.() ?? {}, deGaleria = paginaDeGaleria(datos.disposiciones, carpeta);
+  formulario(null, { tipo, ...nueva, dentro: (deGaleria ? dondeVaEn(carpeta)(tipo) : dentro) ?? carpeta ?? undefined });
 }
 const conFormulario = (cosaDe, permisos, carpeta) => (cual) => {
   if (cual.startsWith("anotar:")) { const clase = cual.slice(7); if (permisos.includes(`leer:registros:${clase}`)) anotar(clase); return; }

@@ -15,7 +15,7 @@ export function paginaDeGaleria(disposiciones, carpeta) {
 /** Las que se agregaron antes de que existiera la marca: tuyas, con el nombre y el ícono de la página y con bloques puestos. */
 export const sinMarcar = (p, { nodos, disposiciones, yo }) => nodos.filter((n) => n.owner_id === yo && n.tipos.clave === "area" && n.props?.icono === p.icono
   && (n.titulo === p.nombre || (n.titulo.startsWith(p.nombre + " ") && /^\d+$/.test(n.titulo.slice(p.nombre.length + 1))))
-  && !paginaDeGaleria(disposiciones, n.id) && (disposiciones.get("carpeta:" + n.id) ?? []).some(esProgramado))
+  && !paginaDeGaleria(disposiciones, n.id) && (disposiciones.get("carpeta:" + n.id) ?? disposiciones.get("tipo:area") ?? []).some(esProgramado))
   .sort((a, b) => disposiciones.has("pagina:" + b.id) - disposiciones.has("pagina:" + a.id) || a.titulo.localeCompare(b.titulo))[0]?.id ?? null;
 
 /** Lo primero que le falta a la página para funcionar ({ alguno, texto, boton }), o null. */

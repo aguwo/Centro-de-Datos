@@ -6,7 +6,7 @@ import { el, db, datos, avisar, flotante, ocupado, recargar, sinTildes } from ".
 import { motor, firmaDe } from "./programados.js";
 import { serviciosDelBoceto } from "./boceto.js";
 import { anchoEn } from "./grilla.js";
-import { bloques, misBloques, archivarBloque, recargarBloques, yaPuesto } from "./bloques-datos.js";
+import { bloques, misBloques, archivarBloque, recargarBloques, yaPuesto, pendientesDe } from "./bloques-datos.js";
 import { copiar, codigoDe } from "./galeria-bloques.js";
 import { GALERIA, manifiestoDe } from "./galeria-datos.js";
 import { origenDe } from "./galeria-mejoras.js";
@@ -32,8 +32,9 @@ async function laQueHay(p) {
   }
   return null;
 }
-// Sus bloques, por el de la galería del que salieron: { puestos, quitados } (id de la galería -> id de tu copia).
-async function losDe(vista, quitados) {
+// Sus bloques (también los que esperan al final a que se guarde la página), por el de la galería del que salieron: { puestos, quitados } (id de la galería -> id de tu copia).
+async function losDe(carpeta, vista, quitados) {
+  await recargarBloques(); // pudieron crearse recién en otro aparato
   const cuales = async (ids) => {
     const m = new Map();
     for (const id of ids) {
@@ -44,24 +45,26 @@ async function losDe(vista, quitados) {
     return m;
   };
   const ids = (xs) => xs.filter(esProgramado).map((s) => s.programado);
-  return { puestos: await cuales(ids(vista)), quitados: await cuales(ids(limpiarQuitados(quitados).map((x) => x.s))) };
+  return { puestos: await cuales([...ids(vista), ...pendientesDe(carpeta).map((b) => b.id)]), quitados: await cuales(ids(limpiarQuitados(quitados).map((x) => x.s))) };
 }
+// Su vista (la suya o, si no tiene, la que usas en todas las carpetas de su categoría), lo quitado y si la vista es suya.
 async function filasDe(carpeta) {
-  const llaves = ["carpeta:" + carpeta, llaveDeQuitados(carpeta)];
+  const llaves = ["carpeta:" + carpeta, "tipo:area", llaveDeQuitados(carpeta)];
   const { data, error } = await db.from("disposiciones").select("apartado, columnas").in("apartado", llaves);
   if (error) throw new Error(error.message);
-  return llaves.map((k) => data.find((f) => f.apartado === k)?.columnas ?? []);
+  const [suya, deTodas, quitados] = llaves.map((k) => data.find((f) => f.apartado === k)?.columnas);
+  return { vista: suya ?? deTodas ?? [], quitados: quitados ?? [], propia: !!suya };
 }
 
 // Ya la tenías: vuelve la misma, con lo que guardaste y como la dejaste. Se suman solo los bloques elegidos que le falten, y
 // los que habías quitado vuelven tal como estaban. Si algo falla se deshace solo lo de este intento: nada tuyo se archiva.
 async function volverAPoner(p, hay) {
-  const [vista, quitados] = await filasDe(hay.id), suyos = await losDe(vista, quitados);
+  const { vista, quitados } = await filasDe(hay.id), suyos = await losDe(hay.id, vista, quitados);
   const faltan = p.bloques.filter(([id]) => !suyos.puestos.has(id)), nuevos = faltan.filter(([id]) => !suyos.quitados.has(id));
   if (misBloques().length + nuevos.length > 200) throw new Error(NO_CABEN);
-  if (vista.length + faltan.length + (vista.length ? 0 : 1) > TOPES.bloques) throw new Error(`No caben: una página lleva hasta ${TOPES.bloques} bloques.`);
+  if (vista.length + pendientesDe(hay.id).length + faltan.length + (vista.length ? 0 : 1) > TOPES.bloques) throw new Error(`No caben: una página lleva hasta ${TOPES.bloques} bloques.`);
   const copias = [], recuperados = [], secciones = [];
-  let sinAceptar = false, guardada = false;
+  let sinAceptar = false, guardada = false, eraPropia = false;
   try {
     const medidas = PAGINAS.find((x) => x.id === p.id).bloques; // las suyas: conSolo las ajusta a lo elegido, no a lo que ya hay
     for (const [id, ancho, alto] of medidas.filter(([id]) => faltan.some((f) => f[0] === id))) {
@@ -75,15 +78,21 @@ async function volverAPoner(p, hay) {
       }
       secciones.push({ programado: suyo, ancho, alto });
     }
-    if (secciones.length) { guardada = true; await guardarFila("carpeta:" + hay.id, sumarBloques(vista, secciones, PROPIO)); }
+    if (secciones.length) {
+      const ahora = await filasDe(hay.id); // de nuevo: pudo cambiar mientras se copiaban
+      eraPropia = ahora.propia; guardada = true;
+      await guardarFila("carpeta:" + hay.id, sumarBloques(ahora.vista, secciones, PROPIO));
+    }
     if (hay.archivado) { const { error } = await db.from("nodos").update({ archivado: false }).eq("id", hay.id); if (error) throw new Error(error.message); }
     if (!hay.marcada) await guardarFila(llaveDeGaleria(p.id), [{ carpeta: hay.id }]);
     await recargar();
     if (!esPagina(hay.id) && !(await guardarPagina(hay.id))) throw new Error("No se pudo dejar en la barra.");
   } catch (x) {
     let mal = false;
-    if (guardada && vista.length) await guardarFila("carpeta:" + hay.id, vista).catch(() => { mal = true; });
-    else if (guardada) mal = !!(await db.from("disposiciones").delete().eq("apartado", "carpeta:" + hay.id)).error;
+    if (guardada) try { // solo se sacan los de este intento: lo que se haya movido mientras tanto se queda
+      if (eraPropia) await guardarFila("carpeta:" + hay.id, (await filasDe(hay.id)).vista.filter((s) => !secciones.some((x) => x.programado === s.programado)));
+      else mal = !!(await db.from("disposiciones").delete().eq("apartado", "carpeta:" + hay.id)).error;
+    } catch { mal = true; }
     if (hay.archivado) mal = !!(await db.from("nodos").update({ archivado: true }).eq("id", hay.id)).error || mal;
     // Si la vista no se pudo devolver, sus bloques se quedan: archivarlos dejaría huecos en ella.
     if (!mal) await Promise.all([...copias.map((c) => c.id), ...recuperados].map((id) => archivarBloque(id, true)));
@@ -118,7 +127,8 @@ async function agregar(p) {
     await Promise.all(ids.map((id) => yaPuesto(id, carpeta)));
   } catch (x) {
     const hechos = await Promise.all(copias.map((c) => archivarBloque(c.id, true)));
-    const filas = await db.from("disposiciones").delete().in("apartado", ["pagina:" + carpeta, "carpeta:" + carpeta, llaveDeGaleria(p.id)]);
+    const filas = await db.from("disposiciones").delete().in("apartado", ["pagina:" + carpeta, "carpeta:" + carpeta]);
+    await db.from("disposiciones").delete().eq("apartado", llaveDeGaleria(p.id)).contains("columnas", JSON.stringify([{ carpeta }])); // solo si es la de este intento
     const suya = await db.from("nodos").update({ archivado: true }).eq("id", carpeta);
     await recargar();
     if (hechos.includes(false) || filas.error || suya.error) throw new Error(`${x.message} · Quedó a medias: revisa la carpeta «${titulo}» en Archivos.`);
@@ -224,7 +234,7 @@ export function abrirGaleriaDePaginas() {
     (async () => {
       const hay = await laQueHay(p);
       if (hay) {
-        const [vista, quitados] = await filasDe(hay.id), { puestos } = await losDe(vista, quitados);
+        const { vista, quitados } = await filasDe(hay.id), { puestos } = await losDe(hay.id, vista, quitados);
         for (const x of casillas) x.checked = x.disabled = puestos.has(x.value);
         tuya = hay;
       } else for (const x of casillas) x.disabled = false;
