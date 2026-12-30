@@ -12,7 +12,7 @@ import { nombreDelMes, fechaDeFoto, duracionDicha, paraVarias } from "./fotos-da
 const BASE = `${ARCHIVOS_URL}/v1/fotos`;
 const VISTAS = [["fecha", "Fecha"], ["albumes", "Álbumes"], ["personas", "Personas"]];
 let vista = "fecha", dentro = null; // { titulo, filtro: "album=…" | "persona=…" } o { titulo, de: {personas, ciudades, fotos} }
-let pase = null, pidiendoPase = null, turno = 0, deQuien = null, raiz = null, cuerpo, barra, subiendo = null, ojo = null;
+let puesta = false, pase = null, pidiendoPase = null, turno = 0, deQuien = null, raiz = null, cuerpo, barra, subiendo = null, ojo = null;
 
 class SinServidor extends Error {}
 async function pedir(ruta, { metodo = "GET", json, bytes, desde, espera = 30_000 } = {}) {
@@ -26,19 +26,20 @@ async function pedir(ruta, { metodo = "GET", json, bytes, desde, espera = 30_000
   if (!r.ok) throw Object.assign(new Error(j.error ?? "El servidor no pudo hacerlo"), j);
   return j;
 }
-async function conPase() {
-  if (pase && pase.hasta - Date.now() > 5 * 60_000) return pase.clave;
+// viejo: el que dio un error, para no pedir uno por cada miniatura que falló con el mismo.
+async function conPase(viejo) {
+  if (pase && pase !== viejo && pase.hasta - Date.now() > 5 * 60_000) return pase.clave;
   pidiendoPase ??= pedir("/pase", { metodo: "POST" }).then((p) => (pase = { clave: p.pase, hasta: Date.parse(p.vence), desde: Date.now() })).finally(() => { pidiendoPase = null; });
   return (await pidiendoPase).clave;
 }
-const direccion = (que, id) => `${BASE}/p/${pase.clave}/${que}/${id}`;
+const direccion = (que, id) => `${BASE}/p/${pase?.clave}/${que}/${id}`;
 function imagen(que, id, alt = "") {
   const img = el("img", { src: direccion(que, id), alt, loading: "lazy", decoding: "async" });
   // Un pase vencido (la página quedó abierta mucho rato): se pide otro y se prueba una vez más.
+  const usado = pase;
   img.onerror = async () => {
     img.onerror = () => img.classList.add("fotos-rota");
-    if (Date.now() - pase.desde > 60_000) pase = null;
-    try { await conPase(); img.src = direccion(que, id); } catch { img.classList.add("fotos-rota"); }
+    try { await conPase(usado && Date.now() - usado.desde > 60_000 ? usado : undefined); img.src = direccion(que, id); } catch { img.classList.add("fotos-rota"); }
   };
   return img;
 }
@@ -64,6 +65,7 @@ async function porMeses(filtro, mio) {
     s.cargar = async () => {
       try {
         const { fotos } = await pedir(`/mes/${m.mes}${filtro ? `?${filtro}` : ""}`);
+        await conPase();
         if (mio !== turno) return;
         cargadas.set(m.mes, fotos);
         grilla.style.removeProperty("--fotos-cuantas");
@@ -157,7 +159,7 @@ function visor(lista, id) {
   }
   d.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") mover(-1); if (e.key === "ArrowRight") mover(1); });
   let x0 = null;
-  foto.addEventListener("pointerdown", (e) => { x0 = e.clientX; });
+  foto.addEventListener("pointerdown", (e) => { x0 = e.target.tagName === "VIDEO" ? null : e.clientX; }); // en un video, el dedo mueve su barra
   foto.addEventListener("pointerup", (e) => { if (x0 !== null && Math.abs(e.clientX - x0) > 50) mover(e.clientX < x0 ? 1 : -1); x0 = null; });
   document.body.append(d);
   d.showModal();
@@ -167,18 +169,29 @@ function visor(lista, id) {
 // ---------- Subir: el original, sin tocarlo, en trozos ----------
 async function subirUna(archivo, alAvanzar) {
   let s = await pedir("/subidas", { metodo: "POST", json: { nombre: archivo.name, tamano: archivo.size, fecha: archivo.lastModified } });
-  let fallas = 0;
-  while (!s.terminada) {
-    const desde = s.recibido;
-    try {
-      s = await pedir(`/subidas/${s.id}`, { metodo: "PATCH", bytes: archivo.slice(desde, desde + TROZO), desde, espera: 10 * 60_000 });
-      fallas = 0;
-    } catch (e) {
-      if (++fallas > 4) throw e;
-      await new Promise((ok) => setTimeout(ok, fallas * 2000));
-      s = await pedir(`/subidas/${s.id}`); // se sigue desde donde quedó
+  const id = s.id;
+  let fallas = 0, mirar = false, entero = false; // entero: el último trozo ya salió
+  try {
+    while (!s.terminada) {
+      try {
+        if (mirar) { s = await pedir(`/subidas/${id}`); mirar = false; continue; } // se sigue desde donde quedó
+        const desde = s.recibido;
+        entero ||= desde + TROZO >= archivo.size;
+        s = await pedir(`/subidas/${id}`, { metodo: "PATCH", bytes: archivo.slice(desde, desde + TROZO), desde, espera: 10 * 60_000 });
+        fallas = 0;
+      } catch (e) {
+        // La respuesta del final se perdió y el servidor ya la guardó (o se reinició): no se puede saber desde aquí.
+        if (e.codigo === "no_existe" && entero) throw new Error("se cortó al final: mira si quedó en la galería antes de subirla otra vez");
+        // «ocupada»: Immich todavía la está recibiendo; se espera más.
+        if (++fallas > (e.codigo === "ocupada" ? 30 : 6) || e.codigo === "no_existe") throw e;
+        await new Promise((ok) => setTimeout(ok, Math.min(fallas * 2000, 10_000)));
+        mirar = true;
+      }
+      alAvanzar(s.recibido / s.tamano);
     }
-    alAvanzar(s.recibido / s.tamano);
+  } catch (e) {
+    pedir(`/subidas/${id}`, { metodo: "DELETE" }).catch(() => {}); // que no quede ocupando cupo
+    throw e;
   }
   return s;
 }
@@ -198,6 +211,7 @@ async function mandar(archivos) {
   cargar();
 }
 addEventListener("beforeunload", (e) => { if (subiendo) e.preventDefault(); });
+export const subiendoFotos = () => Boolean(subiendo); // que la web no se recargue sola a la mitad (main.js)
 
 // ---------- El widget y el grupo «Imágenes» ----------
 export function galeriaDeFotos(v) {
@@ -207,7 +221,7 @@ export function galeriaDeFotos(v) {
   v.append(barra, cuerpo);
   recibeArchivos(v, mandar);
   raiz = v;
-  let puesta = false;
+  puesta = false;
   return () => {
     // Se carga al verla, no al abrir la web: sin el servidor no tiene que molestar en otras páginas.
     if (puesta || sesion.dueno === false) return;
@@ -217,7 +231,7 @@ export function galeriaDeFotos(v) {
 }
 db.auth.onAuthStateChange((_e, s) => { // otra cuenta: nada de la anterior queda a la vista
   const yo = s?.user.id ?? null;
-  if (deQuien && yo !== deQuien) { turno++; unidas.clear(); pase = null; dentro = null; vista = "fecha"; cuerpo?.replaceChildren(); document.querySelector(".fotos-visor")?.remove(); }
+  if (deQuien && yo !== deQuien) { turno++; unidas.clear(); pase = null; dentro = null; vista = "fecha"; cuerpo?.replaceChildren(); document.querySelector(".fotos-visor")?.remove(); barra?.replaceChildren(); puesta = false; }
   deQuien = yo;
 });
 
