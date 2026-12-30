@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.149",
+    "fecha": "2026-12-30",
+    "titulo": "La revisión de la semana llega sola a «Te toca»",
+    "texto": "Cada domingo te llega sola la revisión de la semana: una mejora propuesta, que decides tú.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.148",
     "fecha": "2026-12-30",
     "titulo": "Notas largas con resumen y lectura por partes",

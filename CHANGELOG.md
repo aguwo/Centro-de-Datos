@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 389, desde el 8 de diciembre de 2026.
+Pasos 242 a 390, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.149 · 30 de diciembre de 2026 · La revisión de la semana llega sola a «Te toca»
+
+- Los domingos un programa calcula las mediciones, se dice si la mejora anterior sirvió y se propone una sola nueva, en una tarjeta de «Te toca» con «Hacerla», «Ahora no» y «Ver todo»; si falla, avisa y se reintenta
 
 ### v0.13.148 · 30 de diciembre de 2026 · Notas largas con resumen y lectura por partes
 
