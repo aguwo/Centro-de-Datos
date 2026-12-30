@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.148",
+    "fecha": "2026-12-30",
+    "titulo": "Notas largas con resumen y lectura por partes",
+    "texto": "Las IA leen las notas largas por partes y les dejan un resumen: gastan menos y encuentran antes.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.147",
     "fecha": "2026-12-30",
     "titulo": "Reportar con clic derecho",

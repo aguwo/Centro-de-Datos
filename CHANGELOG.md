@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 388, desde el 8 de diciembre de 2026.
+Pasos 242 a 389, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.148 · 30 de diciembre de 2026 · Notas largas con resumen y lectura por partes
+
+- Las notas largas pueden llevar un resumen de una o dos líneas, con quién y cuándo lo escribió, que se marca desactualizado si la nota cambia; sale al buscar desde las IA.
+- Las IA pueden ver el índice de títulos de una nota larga, leer una sola sección y leer varias cosas en una llamada (SQL 0062).
 
 ### v0.13.147 · 30 de diciembre de 2026 · Reportar con clic derecho
 
