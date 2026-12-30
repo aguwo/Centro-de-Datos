@@ -34,3 +34,14 @@ test("se avisa lo arreglado una vez, y solo si tu web ya trae el arreglo", () =>
   assert.deepEqual(arregladosPorAvisar(lista, ["5"], "0.12.11").map((r) => r.id), ["1", "3"]);
   assert.deepEqual(arregladosPorAvisar(lista, null, "0.12.12").map((r) => r.id), ["1", "2", "3", "5"]);
 });
+
+test("«Tocaste»: el botón, la cosa y la zona; nunca lo escrito en un campo", async () => {
+  const { queSeToco } = await import("../docs/js/reporte-contexto.js");
+  const el = (mapa) => ({ closest: (s) => mapa[Object.keys(mapa).find((k) => s.startsWith(k))] ?? null });
+  const boton = { matches: () => false, getAttribute: () => null, textContent: "Guardar" };
+  const cosa = { dataset: { nodo: "n1" } };
+  assert.equal(queSeToco(el({ "button": boton, "[data-nodo]": cosa }), { nodo: () => ({ titulo: "Comprar pan", tipos: { nombre: "Tarea" } }) }), "Botón «Guardar», en Tarea «Comprar pan»");
+  const campo = { matches: (s) => s === "input, textarea, select", getAttribute: () => "Contraseña", textContent: "secreto", value: "secreto" };
+  assert.equal(queSeToco(el({ "button": campo })), "Campo «Contraseña»");
+  assert.equal(queSeToco(el({})), "El fondo");
+});

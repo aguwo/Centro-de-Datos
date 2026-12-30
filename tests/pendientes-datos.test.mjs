@@ -75,3 +75,16 @@ test("la propuesta vencida de un paso que espera a los de antes no sale; cuando 
   assert.deepEqual(de(["falta", "hacer"]), []);
   assert.deepEqual(de(["listo", "hacer"]), ["vencida"]);
 });
+
+test("reportes: «Listo para partir», solo los propios y sin pedir dos veces", async () => {
+  const { pendientesDe, esParaPartir } = await import("../docs/js/pendientes-datos.js");
+  const r = { id: "12345678-aaaa", estado: "nuevo", propio: true, clase: "idea", que_paso: "Un atajo", contexto: { cosa: "El fondo", apartado: "inicio" } };
+  const de = (o) => pendientesDe({ reportes: [r], arranques: {}, prs: new Map(), ...o });
+  const [x] = de({});
+  assert.deepEqual([x.tipo, x.que, x.donde, x.detalle], ["reporte", "Un atajo", "Recomendación · inicio", "Tocaste: El fondo"]);
+  assert.ok(esParaPartir(x));
+  assert.equal(de({ reportes: [{ ...r, propio: false }] }).length, 0);
+  assert.equal(de({ reportes: [{ ...r, estado: "en_arreglo" }] }).length, 0);
+  assert.equal(de({ encargos: [{ sesion: "reporte.12345678", estado: "espera" }] }).length, 0);
+  assert.equal(de({ encargos: [{ sesion: "reporte.12345678", estado: "fallo" }] }).length, 1);
+});

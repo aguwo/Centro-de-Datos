@@ -7,8 +7,14 @@
 import { el, enLaWeb } from "./base.js";
 import { preferencia, cambiar, ZOOMS } from "./apariencia.js";
 
+// Lo que va al pie de todo menú de clic derecho (o de dedo apretado): «Reportar esto». Lo pone reportes.js.
+let alPie = () => null;
+export const sumarAlMenu = (f) => { alPie = f; };
+
 export function menuEn(e, opciones) {
   e.preventDefault();
+  const pie = e.type === "contextmenu" && alPie(e);
+  if (pie) opciones = [...opciones, "-", pie];
   if (!opciones.some((o) => o && o !== "-")) return; // nada que ofrecer: ni una caja vacía
   document.querySelector(".menu-contextual")?.remove();
   const antes = document.activeElement;

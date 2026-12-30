@@ -12,9 +12,34 @@ export function navegador(ua = "") {
   return "Otro navegador · " + sistema;
 }
 
+export const aparato = (ua = "") => (/iPad|Tablet|Android(?!.*Mobile)/.test(ua) ? "Tableta" : /Mobi|iPhone/.test(ua) ? "Celular" : "Computador");
+
+// Qué cosa se tocó al pedir «Reportar esto», en pocas palabras: su nombre, el botón y en qué parte estaba. Nunca lo escrito
+// en un campo ni el texto suelto (un mensaje del chat, una nota). nodo(id) → la cosa, si es tuya.
+export function queSeToco(x, { nodo = () => null } = {}) {
+  if (!x?.closest) return "";
+  const texto = (e) => resumenDe(e?.getAttribute("aria-label") || e?.textContent, 60);
+  const partes = [];
+  const control = x.closest("button, [role=button], [role=tab], summary, a, th, label, h1, h2, h3, h4, input, textarea, select");
+  if (control) {
+    const campo = control.matches("input, textarea, select");
+    const nombre = campo ? resumenDe(control.getAttribute("aria-label"), 60) : texto(control);
+    const clase = campo ? "Campo" : control.matches("h1, h2, h3, h4") ? "Título" : control.matches("th") ? "Columna" : control.matches("a") ? "Enlace" : "Botón";
+    partes.push(nombre ? `${clase} «${nombre}»` : clase);
+  }
+  const cosa = x.closest("[data-nodo]"), n = cosa && nodo(cosa.dataset.nodo);
+  if (x.closest("[data-registro]")) partes.push("un registro");
+  else if (n) partes.push(`${n.tipos?.nombre ?? "Cosa"} «${resumenDe(n.titulo, 60)}»`);
+  const zona = x.closest(".programado, dialog, section[aria-label], aside[aria-label], nav[aria-label], [role=region][aria-label]");
+  const donde = zona && resumenDe(zona.matches(".programado") ? zona.querySelector("h4")?.textContent : zona.getAttribute("aria-label"), 60);
+  if (donde) partes.push(zona.matches(".programado") ? `bloque «${donde}»` : `zona «${donde}»`);
+  return partes.join(", en ") || "El fondo";
+}
+
 // Lo que la web agrega sola a un reporte, para mostrarlo antes de enviar: [etiqueta, valor] (nunca tus datos).
 export function filasDelContexto(c) {
-  const filas = [["Versión", c.version ? "v" + c.version : ""], ["Apartado", c.apartado], ["Navegador", c.navegador], ["Pantalla", c.pantalla], ["Tema", c.tema]];
+  const filas = [["Versión", c.version ? "v" + c.version : ""], ["Apartado", c.apartado], ["Página", c.pagina], ["Tocaste", c.cosa], ["Aparato", c.aparato],
+    ["Navegador", c.navegador], ["Pantalla", c.pantalla], ["Tema", c.tema], ["Fecha", c.fecha]];
   for (const e of c.errores ?? []) filas.push(["Error", e.texto]);
   return filas.filter(([, v]) => v);
 }
