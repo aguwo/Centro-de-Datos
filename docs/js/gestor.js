@@ -12,7 +12,7 @@ import { datosDeTarjeta, propuestasSinContestar } from "./encargos.js";
 import { pendientesDe, puedeRetomar, teTocaDe, esParaPartir, primeras } from "./pendientes-datos.js"; // paso 352
 import { reportesPendientes, refrescarReportes } from "./reportes-pendientes.js";
 import { revisionPendiente, refrescarRevision, responderRevision, abrirRevision, anotarHecha } from "./revision-semanal.js"; // paso 9
-import { dejarPintar, versionDeToques } from "./toques.js";
+import { dejarPintar, trasPintar, versionDeToques } from "./toques.js";
 import { serviciosDe, comandosDe, reiniciadoEn, pedidoEn } from "./cosas.js";
 import { listaDePendientes } from "./pendientes.js";
 import { confirmacion, conFijada } from "./confirmar-fila.js";
@@ -168,7 +168,17 @@ function poner(id, firma, hijos) {
 }
 const marcar = (b, k) => { b.dataset.k = k; return b; };
 // Una fila de los lados: el texto es el botón y cubre la fila entera.
-function fila(k, actual, onclick, texto, ...debajo) {
+// Al tocarla se marca al tiro y lo que abre se dibuja después (rehacer el gestor demora y dejaba la marca esperando).
+function fila(k, actual, abre, texto, ...debajo) {
+  const clase = k.slice(0, 2);
+  const onclick = () => {
+    // Un plan y una sesión pueden estar marcados a la vez: cada clase lleva su marca y su turno. Las hechas (h:) no se marcan.
+    if (clase !== "h:") {
+      for (const x of $("gestor-lado").querySelectorAll(`.gestor-fila[aria-current][data-k^="${clase}"]`)) x.removeAttribute("aria-current");
+      b.setAttribute("aria-current", "true");
+    }
+    trasPintar(`fila-${clase}`, () => { if (abierto()) abre(); }); // si en ese momento cerraste el gestor, ya no se abre nada
+  };
   const b = marcar(el("button", { type: "button", className: "gestor-fila", title: texto, onclick }, el("b", { textContent: texto }), ...debajo), k);
   if (actual) b.setAttribute("aria-current", "true");
   return el("li", {}, b);
