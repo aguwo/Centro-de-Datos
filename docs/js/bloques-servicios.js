@@ -26,7 +26,7 @@ const soloEstas = (o, claves) => { const otra = Object.keys(o).find((k) => !clav
  *   alEscribir?: () => void }} o
  * @returns {{ permisos: string[], servicios: Record<string, (d?: unknown) => Promise<unknown>> }}
  */
-export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () => null, puedeEscribir, internet, alEscribir = () => {}, periodo, alParecido = () => {} }) {
+export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () => null, puedeEscribir, internet, alEscribir = () => {}, periodo, verCarpeta, alParecido = () => {} }) {
   // El bloque no recibe ids: recibe un nombre corto por cosa, y solo puede nombrar lo que ya recibió.
   const refs = new Map(), ids = new Map();
   let escritos = 0;
@@ -164,6 +164,8 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
   }
   // Qué semana, mes o año se está mirando: no es un dato de nadie, va sin permiso.
   if (periodo) servicios["leer:periodo"] = async () => periodo();
+  // La carpeta de la página. Sin permiso propio: solo trae los tipos que el bloque ya puede leer.
+  if (verCarpeta) servicios["leer:carpeta"] = async () => verCarpeta(manifiesto.permisos, refDe);
   for (const s of manifiesto.sitios) servicios["internet:" + s] = async () => internet(s);
   return { cosaDe: (ref) => (datos.nodo.has(ids.get(ref)) ? ids.get(ref) : null), permisos: Object.keys(servicios), servicios };
 }

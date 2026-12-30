@@ -98,6 +98,8 @@ export function hilo(colores, menos, propio) {
     leer: (que, datos) => pedir("leer", que, datos),
     /** El período elegido en Finanzas: { tipo: "semana"|"mes"|"ano", desde, hasta, actual }. Si cambia, se avisa con alCambiar. */
     periodo: () => pedir("leer", "periodo"),
+    /** La carpeta de la página y lo que tiene adentro, solo de los tipos que el bloque lee. */
+    carpeta: () => pedir("leer", "carpeta"),
     /** Lo último que la web bajó de uno de sus sitios declarados: { texto, cuando }. La dirección va igual que en el manifiesto. */
     internet: (sitio) => pedir("internet", sitio),
     /** Escribir en el centro: la web lo confirma con la persona la primera vez. ref: el de algo que se leyó. No hay borrar. */

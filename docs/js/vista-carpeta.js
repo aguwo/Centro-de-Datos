@@ -122,7 +122,11 @@ export function sumarNuevas(guardadas, fabrica) {
   if (!fabrica || !guardadas.some((s) => s.fabrica)) return guardadas;
   // Paso 277: «Asistencia» (esta + marcas) es la única «esta» que se suma aparte; para las demás basta con que haya una
   // «esta» (si no, cambiar la forma de Syllabus o de la cabecera haría reaparecer la de fábrica, duplicada).
-  const mismo = (a, b) => a.muestra === b.muestra && (b.como !== "marcas" || a.como === b.como);
+  const mismo = (a, b) => a.programado === b.programado && a.muestra === b.muestra && (b.como !== "marcas" || a.como === b.como);
+  // Una vista nacida de las formas de receta no suma bloques programados, ni al revés: quedaría todo dos veces.
+  const delas4 = (s) => BLOQUES_DE_CARPETA.includes(s.programado);
+  const eraDeBloques = guardadas.some((s) => s.fabrica && delas4(s)), esDeBloques = fabrica.some(delas4);
+  if (eraDeBloques !== esDeBloques) return guardadas;
   const nuevas = fabrica.filter((f) => !guardadas.some((s) => mismo(s, f)));
   return [...guardadas, ...nuevas.map((s) => ({ ...s, fabrica: true }))];
 }
@@ -249,7 +253,7 @@ export function topeDeVista(secciones) {
 
 // ---------- La vista de fábrica ----------
 // Cada categoría trae cómo se ve; la que no está aquí (también las tuyas), en lista.
-const DE_FABRICA = { tarea: "tablero", evento: "calendario", nota: "tarjetas", planta: "tarjetas", receta: "tarjetas", cuenta: "tarjetas",
+export const DE_FABRICA = { tarea: "tablero", evento: "calendario", nota: "tarjetas", planta: "tarjetas", receta: "tarjetas", cuenta: "tarjetas",
   ejercicio: "tabla", alimento: "tabla", suscripcion: "tabla", recurso: "tabla", objetivo: "tabla" };
 // carpetas: si hay carpetas adentro. categorias: las claves de lo que no es carpeta, en su orden.
 // Sin nada que mostrar, null.
@@ -268,6 +272,17 @@ function deSiempre({ carpetas, categorias }) {
   const secciones = [...(carpetas ? [{ muestra: "carpetas", como: "tarjetas" }] : []),
     ...categorias.map((c) => ({ muestra: "tipo:" + c, como: Object.hasOwn(DE_FABRICA, c) ? DE_FABRICA[c] : "lista" }))];
   return secciones.length ? secciones : null;
+}
+
+// ---------- Con bloques programados ----------
+// Las carpetas que se convierten en página desde ahora parten con estos, no con las formas de receta. Lo dice su fila
+// pagina:<id> (MARCA): las de antes siguen como estaban. Una categoría con su propia fábrica (un ramo) manda igual.
+export const MARCA = [{ bloques: 1 }];
+export const conMarca = (fila) => !!fila?.[0]?.bloques;
+export const BLOQUES_DE_CARPETA = ["carpeta-cabecera", "carpeta-resumen", "carpeta-contenido", "carpeta-notas"];
+export function fabricaConBloques({ clave, adentro = [] }) {
+  const suya = Object.entries(FABRICAS).some(([k, f]) => (k === clave && f.propia) || (f.reune && adentro.some((c) => c.clave === k)));
+  return suya ? null : BLOQUES_DE_CARPETA.map((programado) => ({ programado }));
 }
 
 // ---------- Fábricas por categoría (paso 259) ----------

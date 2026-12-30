@@ -224,3 +224,18 @@ test("el sello de una vista vale hasta que esa vista cambia otra vez (paso 294)"
   cambios.anotar("carpeta:a");
   assert.equal(sigueIgual(), false);
 });
+
+test("los bloques de la carpeta: una convertida parte con ellos, un ramo no, y no se mezclan con las formas", async () => {
+  const { fabricaConBloques, conMarca, MARCA, sumarNuevas, BLOQUES_DE_CARPETA } = await import("../docs/js/vista-carpeta.js");
+  assert.ok(conMarca(MARCA) && !conMarca([]) && !conMarca(undefined));
+  const fabrica = fabricaConBloques({ clave: "proyecto" });
+  assert.deepEqual(fabrica.map((s) => s.programado), BLOQUES_DE_CARPETA);
+  assert.equal(fabricaConBloques({ clave: "ramo" }), null);
+  assert.equal(fabricaConBloques({ clave: "area", adentro: [{ clave: "ramo" }] }), null);
+  const puestas = fabrica.map((s) => ({ ...s, fabrica: true })), receta = [{ muestra: "carpetas", como: "tarjetas", fabrica: true }];
+  assert.equal(sumarNuevas(puestas, fabrica).length, fabrica.length);
+  assert.equal(sumarNuevas(receta, fabrica).length, 1);
+  // Una vista de antes con un bloque propio sigue sumando lo nuevo.
+  assert.equal(sumarNuevas([...receta, { programado: "otro", fabrica: true }], [{ muestra: "carpetas", como: "tarjetas" }, { muestra: "tipo:nota", como: "lista" }]).length, 3);
+  assert.equal(sumarNuevas(puestas, [{ muestra: "carpetas", como: "tarjetas" }]).length, fabrica.length);
+});

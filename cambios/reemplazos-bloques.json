@@ -1,0 +1,9 @@
+{
+  "titulo": "Las páginas nuevas de carpeta parten con bloques programados",
+  "cambios": [
+    "Cuatro bloques nuevos para páginas de carpeta: Cabecera, Resumen, Contenido de la carpeta y Notas.",
+    "Una carpeta que se convierte en página parte con ellos. Las páginas que ya tenías no cambian."
+  ],
+  "novedad": "Las carpetas que conviertas en página ahora muestran su cabecera, un resumen, todo su contenido y sus notas.",
+  "importancia": "normal"
+}
