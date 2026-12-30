@@ -339,7 +339,8 @@ const areaDeFinanzas = () => areaDe(deTipo("cuenta")[0]?.id ?? deTipo("categoria
 // Crear una cuenta en un toque (para quien empieza sin ninguna). Devuelve su id.
 const crearCuenta = (titulo) => crear("cuenta", { titulo }, { dentro: areaDeFinanzas(), enfocar: false });
 const botonCrearCategoria = (alCrear) => el("button", { className: "principal", textContent: "Crear la categoría «Otros»", onclick: async (e) => {
-  if (await ocupado(e.currentTarget, () => crear("categoria", { titulo: "Otros" }, { dentro: areaDeFinanzas(), enfocar: false }))) alCrear();
+  const id = await ocupado(e.currentTarget, () => crear("categoria", { titulo: "Otros" }, { dentro: areaDeFinanzas(), enfocar: false }));
+  if (id) alCrear(id);
 } });
 const botonCrearCuenta = (titulo, alCrear) => el("button", { className: "principal", textContent: `Crear la cuenta «${titulo}»`, onclick: async (e) => {
   const boton = e.currentTarget, id = await ocupado(boton, () => crearCuenta(titulo));
@@ -556,7 +557,7 @@ export function anotar(tipo = "gasto", { monto = 0, titulo = "" } = {}) {
       f.tipo !== "gasto" ? "" : categorias().length ? el("div", { className: "grupo-anotar" }, el("b", { textContent: "¿En qué?" }),
         el("div", { className: "baldosas", role: "group", ariaLabel: "Categoría" }, ...categorias().map((c) =>
           opcion(f.categoria?.id === c.id, c.titulo, () => { f.eligio.categoria = c.id; }, [icono(iconoDe(c))]))))
-        : el("div", { className: "grupo-anotar" }, el("p", { className: "vacio", textContent: "Un gasto va con su categoría. Crea la primera:" }), botonCrearCategoria(dibujar)),
+        : el("div", { className: "grupo-anotar" }, el("p", { className: "vacio", textContent: "Un gasto va con su categoría. Crea la primera:" }), botonCrearCategoria((id) => { f.eligio.categoria = id; dibujar(); })),
       el("div", { className: "grupo-anotar" }, el("b", { textContent: f.tipo === "gasto" ? "¿Con qué pagaste?" : f.tipo === "ingreso" ? "¿A qué cuenta?" : "¿Desde qué cuenta?" }),
         cuentasPara().length ? el("div", { className: "montos", role: "group", ariaLabel: "Cuenta" }, ...cuentasPara().map((c) => opcion(f.cuenta === c.id, c.titulo, () => { f.eligio.cuenta = c.id; })))
           : crearYUsar("Cuenta principal")),

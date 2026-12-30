@@ -315,13 +315,14 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
   // Lo mismo que revisan las IA al guardar, en una línea bajo el título. No frena: se puede crear o guardar igual.
   const revision = el("div", { className: "revision-guardar", ariaLive: "polite" });
   const largoAntes = editando ? (n.contenido ?? "").length : null;
-  let pendiente, dicho = "";
+  let pendiente, dicho = "", mostrado = null; // mostrado: lo parecido que la línea tiene a la vista
   function revisar() {
     clearTimeout(pendiente);
     const nombre = titulo.value.trim(), fecha = campos.find((x) => x.p.clave === "fecha");
     const [igual] = editando || !nombre ? [] : parecidosEnLaWeb(datos, { tipo, titulo: nombre, fecha: fecha && leer(fecha.p, fecha.c), padre_id: carpeta.value });
     const avisos = tipo === "nota" ? avisosDeNotaEnPantalla(nombre, contenido.value.trim(), largoAntes) : [];
     const ahora = JSON.stringify([igual?.id, igual?.titulo, avisos]);
+    mostrado = igual?.id ?? null;
     if (ahora === dicho) return; // el lector de pantalla no repite lo mismo en cada letra
     dicho = ahora;
     revision.replaceChildren(
@@ -359,7 +360,12 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
     cambios.props = props;
     cambios.padre_id = carpeta.value || null;
     const conexion = relacion.value && { relacion: relacion.value, destino_id: destino.value };
-    if (!editando) return crear(tipo, cambios, { conexion });
+    if (!editando) {
+      // Con Enter enseguida la línea no alcanza a salir: entonces se avisa después de crear.
+      const visto = mostrado;
+      revisar();
+      return crear(tipo, cambios, { conexion, revisar: !!mostrado && mostrado !== visto });
+    }
     if (tipo !== n.tipos.clave) cambios.tipo_id = tipoElegido().id;
     const { error } = await db.from("nodos").update(cambios).eq("id", n.id);
     if (error) return avisarError(error.message);

@@ -39,8 +39,12 @@ export function editar(r) {
   const valor = el("input", { type: "number", step: "any", min: esPlata(r) ? "0" : null, value: r.valor ?? "", required: esPlata(r) });
   const titulo = el("input", { type: "text", value: r.titulo ?? "" });
   const elDia = el("input", { type: "date", value: dia(r.fecha) ?? hoyTexto(), required: true });
-  const categoria = r.clase === "gasto" ? elegir(deTipo("categoria"), r.otro_id, "Sin categoría (por revisar)") : null;
-  const cuenta = esPlata(r) ? elegir(cuentas, r.nodo_id, "Sin cuenta") : null;
+  // Un gasto o ingreso que ya está completo no se puede dejar sin cuenta o categoría (revisar.js). Los incompletos sí
+  // abren así, para arreglarlos. Los movimientos entre cuentas siguen como estaban.
+  const sinElla = (lista, actual, texto) => (r.clase !== "transferencia" && lista.some((n) => n.id === actual) ? null : texto);
+  const categorias = deTipo("categoria");
+  const categoria = r.clase === "gasto" ? elegir(categorias, r.otro_id, sinElla(categorias, r.otro_id, "Sin categoría (por revisar)")) : null;
+  const cuenta = esPlata(r) ? elegir(cuentas, r.nodo_id, sinElla(cuentas, r.nodo_id, "Sin cuenta")) : null;
   const hacia = r.clase === "transferencia" ? elegir(cuentas, r.otro_id, "Fuera de tus cuentas (la usaste)") : null;
   cuerpo.append(
     campo(esPlata(r) ? "¿Cuánto?" : `Valor${r.unidad ? ` (${r.unidad})` : ""}`, valor),

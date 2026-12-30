@@ -16,7 +16,7 @@ export async function crear(clave, campos, { dentro, conexion, enfocar = true, r
   if (dentro && soloLectura(datos.nodo.get(dentro))) return;
   const fila = { ...campos, tipo_id: datos.tipo.get(clave).id, ...(dentro && { padre_id: dentro }) };
   // Antes de guardar: después, lo nuevo se encontraría a sí mismo.
-  const [igual] = revisar ? parecidosEnLaWeb(datos, { tipo: clave, titulo: fila.titulo, fecha: fila.fecha, padre_id: dentro }) : [];
+  const [igual] = revisar ? parecidosEnLaWeb(datos, { tipo: clave, titulo: fila.titulo, fecha: fila.fecha, padre_id: fila.padre_id }) : [];
   const { data, error } = await nodos().insert(fila).select("id").single();
   if (error) return avisarError(error.message);
   await conectar(data.id, conexion);
