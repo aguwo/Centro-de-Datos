@@ -24,6 +24,11 @@ do $$ declare ids text[]; r record; begin
   assert right(r.id::text, 2) = 'b3' and r.faltan = array['television'], 'falta: ' || r::text;
   -- Con comillas o con -palabra sale solo lo que lo cumple.
   assert (select array_agg(right(id::text, 2)) from buscar_nodos('"riego automático" -mangueras -poda')) = array['b2'], 'estricto';
+  assert (select array_agg(right(id::text, 2)) from buscar_nodos('"calce.mjs"')) = array['b3'], 'comillas con signos';
+  assert not exists (select 1 from buscar_nodos('riego -calce.mjs') where right(id::text, 2) = 'b3'), 'excluir con signos';
+  assert (select array_agg(right(id::text, 2) order by right(id::text, 2)) from buscar_nodos('mangueras or poda')) = array['b1', 'b3'], 'or';
+  assert (select bool_and(faltan = '{}') from buscar_nodos('mangueras or poda')), 'con «or» no falta nada';
+  assert (select array_agg(right(id::text, 2) order by right(id::text, 2)) from buscar_nodos('-mangueras', p_dentro => 'b0610000-0000-0000-0000-0000000000a0')) = array['b1', 'b2'], 'solo negativa';
   -- Los signos no esconden palabras, y un pedazo del título también sirve.
   assert (select right(id::text, 2) from buscar_nodos('calce') limit 1) = 'b3', 'calce.mjs';
   assert (select right(id::text, 2) from buscar_nodos('mangue') limit 1) = 'b3', 'un pedazo';
@@ -40,12 +45,30 @@ do $$ declare ids text[]; r record; begin
   -- El índice sigue al nodo.
   update nodos set titulo = 'Riego por goteo', contenido = 'nada' where id = 'b0610000-0000-0000-0000-0000000000b2';
   assert (select right(id::text, 2) from buscar_nodos('goteo') limit 1) = 'b2', 'se actualiza al editar';
+  -- Un texto que no cabe en el índice se guarda igual y se encuentra por su título.
+  update nodos set titulo = 'Enorme rareza', contenido = (select string_agg(md5(i::text) || md5((i + 50000)::text), '+') from generate_series(1, 14000) i)
+    where id = 'b0610000-0000-0000-0000-0000000000b1';
+  assert (select right(id::text, 2) from buscar_nodos('rareza') limit 1) = 'b1', 'el texto enorme';
   -- Nadie lo escribe a mano.
   begin update nodos_indice set titulo = 'x'; raise exception 'escribió el índice';
   exception when insufficient_privilege then null; end;
 end $$;
 
+-- Un proyecto compartido, con una cosa de un tipo propio de su dueña: quien participa la encuentra, y lo demás no.
+reset role;
+insert into tipos (id, owner_id, clave, nombre, contiene) values ('b0610000-0000-0000-0000-0000000000f1', 'b0610000-0000-0000-0000-000000000001', 'herramienta', 'Herramienta', '{}');
+update tipos set contiene = array['*'] where clave = 'proyecto' and owner_id is null and not ('*' = any (contiene)) and not ('herramienta' = any (contiene));
+insert into nodos (id, owner_id, tipo_id, titulo, padre_id) values ('b0610000-0000-0000-0000-0000000000b5', 'b0610000-0000-0000-0000-000000000001', 'b0610000-0000-0000-0000-0000000000f1', 'Tijera de podar compartida', 'b0610000-0000-0000-0000-0000000000b2');
+insert into miembros (proyecto_id, usuario_id, rol, aceptado) values ('b0610000-0000-0000-0000-0000000000b2', 'b0610000-0000-0000-0000-000000000002', 'lector', true);
+set role authenticated;
 set request.jwt.claim.sub = 'b0610000-0000-0000-0000-000000000002';
+do $$ begin
+  assert (select array_agg(right(id::text, 2)) from buscar_nodos('tijera', p_tipo => 'herramienta', p_dentro => 'b0610000-0000-0000-0000-0000000000b2')) = array['b5'], 'lo compartido se encuentra';
+  assert (select count(*) from buscar_nodos('rareza')) = 0, 'lo no compartido, no';
+end $$;
+reset role;
+delete from miembros where proyecto_id = 'b0610000-0000-0000-0000-0000000000b2';
+set role authenticated;
 do $$ begin
   assert (select count(*) from buscar_nodos('riego')) = 0, 'otra cuenta encuentra lo ajeno';
   assert (select count(*) from buscar_nodos(null, p_dentro => 'b0610000-0000-0000-0000-0000000000a0')) = 0, 'otra cuenta mira una carpeta ajena';
@@ -58,4 +81,5 @@ do $$ begin
   assert not has_table_privilege('anon', 'public.nodos_indice', 'select'), 'anon lee el índice';
 end $$;
 delete from nodos where owner_id = 'b0610000-0000-0000-0000-000000000001';
+delete from tipos where id = 'b0610000-0000-0000-0000-0000000000f1';
 do $$ begin assert (select count(*) from nodos_indice i left join nodos n on n.id = i.nodo_id where n.id is null) = 0, 'quedó algo sin nodo'; end $$;

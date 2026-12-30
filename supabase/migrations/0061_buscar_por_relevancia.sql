@@ -21,11 +21,19 @@ returns text language sql immutable parallel safe set search_path = '' as $$
   select pg_catalog.regexp_replace(coalesce(t, ''), '\.\s+Detalle:.*$', '');
 $$;
 
+-- Un texto tan largo que no cabe en el índice (cerca de un millón de letras) se indexa solo por su comienzo: guardar la
+-- nota nunca falla por esto.
 create or replace function public.buscar_vector(titulo text, contenido text)
-returns tsvector language sql immutable parallel safe set search_path = '' as $$
-  select pg_catalog.setweight(pg_catalog.to_tsvector('pg_catalog.spanish'::regconfig, public.buscar_plano(public.buscar_titulo(titulo))), 'A')
-      || pg_catalog.to_tsvector('pg_catalog.spanish'::regconfig, public.buscar_plano(
-           pg_catalog.substr(coalesce(titulo, ''), pg_catalog.length(public.buscar_titulo(titulo)) + 1) || ' ' || coalesce(contenido, '')));
+returns tsvector language plpgsql immutable set search_path = '' as $$
+declare
+  de_titulo tsvector := pg_catalog.setweight(pg_catalog.to_tsvector('pg_catalog.spanish'::regconfig, public.buscar_plano(public.buscar_titulo(titulo))), 'A');
+  resto text := public.buscar_plano(pg_catalog.substr(coalesce(titulo, ''), pg_catalog.length(public.buscar_titulo(titulo)) + 1) || ' ' || coalesce(contenido, ''));
+begin
+  return de_titulo || pg_catalog.to_tsvector('pg_catalog.spanish'::regconfig, resto);
+exception when program_limit_exceeded then
+  return pg_catalog.setweight(pg_catalog.to_tsvector('pg_catalog.spanish'::regconfig, public.buscar_plano(left(public.buscar_titulo(titulo), 2000))), 'A')
+      || pg_catalog.to_tsvector('pg_catalog.spanish'::regconfig, left(resto, 200000));
+end;
 $$;
 
 create table if not exists public.nodos_indice (
@@ -76,16 +84,20 @@ language sql stable security invoker set search_path = '' as $$
   pedido as materialized (
     select public.buscar_plano(left(p_texto, 300)) as plano,
       -- Comillas, «or» y -palabra siguen valiendo: con ellas solo sale lo que las cumple.
-      case when p_texto ~* '"|(^|\s)-[[:alpha:]]|\sor\s' then pg_catalog.websearch_to_tsquery('pg_catalog.spanish',
-        pg_catalog.translate(pg_catalog.lower(left(p_texto, 300)), 'áàäâãéèëêíìïîóòöôõúùüûñç', 'aaaaaeeeeiiiiooooouuuunc')) end as estricto
+      -- Los signos de adentro de una palabra pasan a espacios, como en el índice: "calce.mjs" es la frase "calce mjs".
+      case when p_texto ~* '"|(^|\s)-[[:alnum:]]*[[:alpha:]]|\sor\s' then pg_catalog.websearch_to_tsquery('pg_catalog.spanish',
+        pg_catalog.regexp_replace(pg_catalog.regexp_replace(
+          pg_catalog.translate(pg_catalog.lower(left(p_texto, 300)), 'áàäâãéèëêíìïîóòöôõúùüûñç', 'aaaaaeeeeiiiiooooouuuunc'),
+          '(^|\s)-([[:alnum:]]+([^[:alnum:]\s"]+[[:alnum:]]+)+)', '\1-"\2"', 'g'),
+          '([[:alnum:]])[^[:alnum:]\s"]+(?=[[:alnum:]])', '\1 ', 'g')) end as estricto
   ),
   -- Cada palabra pedida, como la entiende el índice (sin «de», «la», «el»…), y cómo la escribió la persona.
   palabras as materialized (
     select l.lexema, pg_catalog.quote_literal(l.lexema)::tsquery as q, (pg_catalog.quote_literal(l.lexema) || ':A')::tsquery as q_titulo, min(w.palabra) as escrita
     from pedido p, pg_catalog.regexp_split_to_table(p.plano, ' ') as w(palabra),
       lateral pg_catalog.unnest(pg_catalog.to_tsvector('pg_catalog.spanish'::regconfig, w.palabra)) as l(lexema, positions, weights)
-    where p.estricto is null or l.lexema = any (pg_catalog.tsvector_to_array(pg_catalog.to_tsvector('pg_catalog.spanish'::regconfig,
-      public.buscar_plano(pg_catalog.regexp_replace(left(p_texto, 300), '(^|\s)-\S+', ' ', 'g')))))
+    where p.estricto is null or w.palabra <> 'or' and l.lexema = any (pg_catalog.tsvector_to_array(pg_catalog.to_tsvector('pg_catalog.spanish'::regconfig,
+      public.buscar_plano(pg_catalog.regexp_replace(left(p_texto, 300), '(^|\s)-("[^"]*"|\S+)', ' ', 'g')))))
     group by l.lexema
   ),
   alguna as materialized (select pg_catalog.string_agg(pg_catalog.quote_literal(lexema), ' | ')::tsquery as q from palabras),
@@ -99,7 +111,7 @@ language sql stable security invoker set search_path = '' as $$
     select n.id, n.padre_id, n.actualizado_en, i.vector as v, i.titulo as titulo_plano
     from public.nodos n join public.nodos_indice i on i.nodo_id = n.id cross join pedido p cross join alguna g
     where p.plano <> '' and n.archivado = p_archivados
-      and (i.vector @@ g.q or (pg_catalog.length(p.plano) >= 3 and pg_catalog.strpos(i.titulo, p.plano) > 0))
+      and (i.vector @@ g.q or (g.q is null and p.estricto is not null) or (pg_catalog.length(p.plano) >= 3 and pg_catalog.strpos(i.titulo, p.plano) > 0))
       and (p.estricto is null or i.vector @@ p.estricto)
       and (p_estado is null or n.estado = p_estado)
       and (p_tipo is null or exists (select 1 from public.tipos t where t.id = n.tipo_id and t.clave = p_tipo))
@@ -138,7 +150,10 @@ language sql stable security invoker set search_path = '' as $$
     from calces c group by c.id
   ),
   puntos as materialized (
-    select e.id, e.actualizado_en, coalesce(s.faltan, '{}') as faltan, coalesce(s.cubre, 1) as cubre,
+    select e.id, e.actualizado_en, 
+      -- Con comillas, «or» o -palabra, lo que salió ya cumple lo pedido: no le falta nada.
+      case when p.estricto is null then coalesce(s.faltan, '{}') else '{}' end as faltan,
+      case when p.estricto is null then coalesce(s.cubre, 1) else 1 end as cubre,
       (coalesce(s.calza * s.cubre, 0)
         + case when e.titulo_plano = p.plano then 0.6
                when pg_catalog.strpos(e.titulo_plano || ' ', p.plano || ' ') = 1 then 0.45
