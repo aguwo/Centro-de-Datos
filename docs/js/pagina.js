@@ -19,13 +19,15 @@ import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
   esProgramado, conPendientes, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden, conPagina, ordenNuevo, caminoDePagina } from "./vista-carpeta.js";
-import { tarjetaProgramada, ponerTarjeta, programadosQueHay } from "./programados.js";
+import { tarjetaProgramada, ponerTarjeta, programadosQueHay, formularioNuevo } from "./programados.js";
 import { pendientesDe, yaPuesto } from "./bloques-datos.js";
 import { armarBloque } from "./bloque.js";
 import { crearBloque } from "./crear-bloque.js";
 import { TOPES } from "./receta.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { bloqueArchivos } from "./archivos-carpeta.js";
+import { paginaDeGaleria, loQueFalta } from "./conexion-pagina.js";
+import { PAGINAS } from "./galeria-paginas-datos.js";
 import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, resumen } from "./piezas.js";
 
 // ---------- Cuáles son páginas ----------
@@ -139,7 +141,8 @@ export function paginaCarpeta(v, ctx) {
   const anuncio = el("p", { className: "para-lector", ariaLive: "polite" });
   const crear = crearBloque(); // paso 311: después de los bloques, fuera de la grilla
   const archivos = bloqueArchivos(v); // paso 345: debajo de los bloques
-  v.append(cabeza, cuerpo, archivos.nodo, crear.caja, anuncio);
+  const inicio = el("section", { className: "inicio-pagina", ariaLabel: "Para empezar", hidden: true }); // si a una página de la galería le falta algo
+  v.append(cabeza, inicio, cuerpo, archivos.nodo, crear.caja, anuncio);
   v.dataset.menuPagina = ""; v.opcionesDePagina = () => crear.opciones(); // paso 329: el clic derecho en lo vacío (menu.js)
   let armada; // la carpeta que se dibujó la vez anterior
   let antes = null; // cómo estaba la vista al empezar a editar
@@ -214,6 +217,12 @@ export function paginaCarpeta(v, ctx) {
     else if (cuerpo.querySelector(".celda-editando")?.contains(document.activeElement)) return;
     armada = ctx.carpeta;
     const camino = n && caminoDe(n.id);
+    const lista = camino && PAGINAS.find((p) => p.id === paginaDeGaleria(datos.disposiciones, n.id)), falta = lista && !editando() ? loQueFalta(lista, datos.nodos) : null;
+    inicio.hidden = !falta;
+    if (inicio.dataset.falta !== (falta?.boton ?? "")) { // solo si cambió: el botón no pierde el foco
+      inicio.dataset.falta = falta?.boton ?? "";
+      inicio.replaceChildren(...(falta ? [el("p", { textContent: falta.texto }), el("button", { type: "button", className: "principal", textContent: falta.boton, onclick: () => formularioNuevo(falta.alguno[0], ctx.carpeta) })] : []));
+    }
     if (!camino) {
       cabeza.replaceChildren();
       soltar();
