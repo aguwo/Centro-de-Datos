@@ -13,7 +13,7 @@ test("cada página fija es un apartado con ese nombre, y las que faltan son a pr
   const deLaWeb = Object.fromEntries([...leer("docs/js/apartados.js").split("export const CAJONES")[0].matchAll(/\bid: "([\w-]+)",\s+nombre: "([^"]+)"/g)].map((m) => [m[1], m[2]]));
   for (const [id, nombre] of Object.entries(PAGINAS_FIJAS)) assert.equal(deLaWeb[id], nombre, id);
   // Una página nueva se suma a paginas-fijas.js, o aquí si no debe llevar bloques.
-  assert.deepEqual(Object.keys(deLaWeb).filter((id) => !PAGINAS_FIJAS[id]).sort(), ["ajustes", "archivos", "claves", "mapa", "pagina"]);
+  assert.deepEqual(Object.keys(deLaWeb).filter((id) => !PAGINAS_FIJAS[id]).sort(), ["ajustes", "archivos", "claves", "fotos", "mapa", "pagina"]);
 });
 test("sus filas no se confunden con las de otras cosas ni entre sí", () => {
   const id = "a0000000-0000-0000-0000-000000000001", llaves = [llaveDeFijos("hoy"), llaveDeEspera("hoy", id), llaveDeEspera("salud-hoy", id)];

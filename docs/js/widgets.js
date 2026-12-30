@@ -37,6 +37,7 @@ import { plantasConSed } from "./plantas.js";
 import { arbolDeCarpetas, carpetaAbierta, propiedadesCarpeta } from "./archivos.js";
 import { resumenFlujo, diasFlujo, alertasFlujo, metasFlujo, tendenciaFlujo, sesionesFlujo, numerosFlujo, herramientasFlujo } from "./flujo.js";
 import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServidor, sistemaServidor, procesosServidor, redServidor, tareasServidor, archivosServidor } from "./servidor.js";
+import { galeriaDeFotos } from "./fotos.js";
 import { icono } from "./dibujos.js";
 import { guardarVista, vistaGuardada } from "./vistas.js";
 import { selectorDeBloques, menuDeBloques } from "./bloques.js";
@@ -134,6 +135,7 @@ export const WIDGETS = {
   "servidor-procesos": { titulo: "Lo que más gasta", crear: procesosServidor },
   "servidor-red":  { titulo: "Red", crear: redServidor },
   "servidor-tareas": { titulo: "Tareas programadas", crear: tareasServidor }, // paso 137b
+  "fotos": { nombre: "Galería", crece: true, crear: galeriaDeFotos },
   "servidor-archivos": { nombre: "Archivos del servidor", crece: true, crear: archivosServidor }, // paso 137b
   // Paso 220: el flujo de trabajo con Claude Code (flujo.js)
   "flujo-resumen": { titulo: "Tokens de la semana", crear: resumenFlujo }, // paso 235

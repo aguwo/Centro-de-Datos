@@ -18,6 +18,7 @@ import { opcionesDe } from "./clic-derecho.js";
 import { resumenesDeCosa, valorDibujado } from "./resumen-vista.js";
 import { seccionHistorial, conversacionDeCreacion } from "./historial.js";
 import { PROPIAS, sinDato, hayQueMarcar } from "./propias.js";
+import { grupoImagenes } from "./fotos.js";
 
 let dialogo, actual = null, antes = []; // la ventana, el id que muestra y las fichas por las que pasaste (para «‹»)
 let vezAnterior = null; // abierto_en antes de abrir esta vez: marcar la recarga y si no, «Datos» mostraría «recién»
@@ -195,7 +196,7 @@ function dibujar() {
     ...(!directas.length ? [el("p", { className: "vacio", textContent: "Todavía no está conectada con nada." })]
       : vista.mapa ? [grafo(n, directas)] : listaConexiones(n, directas)));
 
-  const hoja = el("div", { className: "hoja-ficha" }, cabeza, cifras, notas, conexiones);
+  const hoja = el("div", { className: "hoja-ficha" }, cabeza, cifras, notas, grupoImagenes(n, () => dialogo.close()), conexiones);
   const costado = el("aside", { className: "datos-ficha" }, el("h3", { textContent: "Propiedades" }), asignar(n),
     ...propiedadesDeLectura(n, vista, refrescarFicha), datosEHistorial(n));
   const cuerpo = el("div", { className: "cuerpo-ficha" }, hoja, costado);

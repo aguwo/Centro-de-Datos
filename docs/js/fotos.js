@@ -96,7 +96,7 @@ async function albumesOPersonas(mio) {
       el("span", { textContent: nombre }), ...(de ? [el("small", { textContent: x.total === 1 ? "1 foto" : `${x.total} fotos` })] : []));
   })));
 }
-const vacio = (texto) => cuerpo.replaceChildren(el("p", { className: "vacio", textContent: texto }));
+const vacio = (texto) => cuerpo.replaceChildren(el("p", { className: "vacio entero", textContent: texto }));
 
 async function cargar() {
   const mio = ++turno;
@@ -203,7 +203,7 @@ addEventListener("beforeunload", (e) => { if (subiendo) e.preventDefault(); });
 export function galeriaDeFotos(v) {
   v.classList.add("fotos");
   barra = el("div", { className: "fotos-barra" });
-  cuerpo = el("div", { className: "fotos-cuerpo" });
+  cuerpo = el("div", { className: "fotos-cuerpo" }, el("p", { className: "vacio entero", textContent: "Aquí aparecen tus fotos." }));
   v.append(barra, cuerpo);
   recibeArchivos(v, mandar);
   raiz = v;
@@ -217,15 +217,25 @@ export function galeriaDeFotos(v) {
 }
 db.auth.onAuthStateChange((_e, s) => { // otra cuenta: nada de la anterior queda a la vista
   const yo = s?.user.id ?? null;
-  if (deQuien && yo !== deQuien) { turno++; pase = null; dentro = null; vista = "fecha"; cuerpo?.replaceChildren(); document.querySelector(".fotos-visor")?.remove(); }
+  if (deQuien && yo !== deQuien) { turno++; unidas.clear(); pase = null; dentro = null; vista = "fecha"; cuerpo?.replaceChildren(); document.querySelector(".fotos-visor")?.remove(); }
   deQuien = yo;
 });
+
+// La ficha se redibuja seguido: lo unido se pregunta a lo más una vez por minuto.
+const unidas = new Map();
+function unidasA(id) {
+  const antes = unidas.get(id);
+  if (antes && Date.now() - antes.cuando < 60_000) return antes.pedido;
+  const pedido = Promise.resolve(db.from("galeria_vinculos").select("clase, immich_id, quitado").eq("nodo_id", id).eq("quitado", false)).then((x) => x.data, () => null);
+  unidas.set(id, { cuando: Date.now(), pedido });
+  return pedido;
+}
 
 // Un solo grupo «Imágenes» en la ficha de lo que está unido a la galería (decidido en el plan de archivos).
 export function grupoImagenes(nodo, alIr) {
   const caja = el("section", { className: "fotos-de-nodo", hidden: true });
   if (sesion.dueno === false) return caja;
-  db.from("galeria_vinculos").select("clase, immich_id, quitado").eq("nodo_id", nodo.id).eq("quitado", false).then(({ data }) => {
+  unidasA(nodo.id).then((data) => {
     if (!data?.length) return;
     caja.append(el("button", { type: "button", className: "boton-secundario", onclick: () => {
       alIr?.();
