@@ -1,7 +1,7 @@
 // Paso 306: lo que una IA necesita saber para programar un bloque. Lo entrega la herramienta guia_de_bloques.
 // Si cambia `centro` (docs/js/caja-marco.js), los topes (caja-reglas.js) o los permisos (manifiesto.js), cambia aquí.
 export const GUIA_DE_BLOQUES = `# Cómo programar un bloque
-Un bloque es JavaScript solo (sin framework, sin import, sin HTML aparte) que corre aislado mientras la persona lo ve. No hay document, window, fetch ni almacenamiento: solo existe \`centro\`. Se puede usar await arriba de todo.
+Un bloque es JavaScript solo (sin framework, sin import, sin HTML aparte) que corre mientras la persona lo ve: en la misma página si es suyo, y aislado en una caja si se lo comparten a otra. El mismo código sirve para los dos. No hay document, window, fetch ni almacenamiento: solo existe \`centro\`. Se puede usar await arriba de todo.
 
 ## centro
 - centro.dibujar(html, css): manda siempre el dibujo entero; la caja cambia solo lo que quedó distinto y lo demás sigue igual, con sus animaciones donde iban. Hazlo antes de 16 s, aunque sea «Cargando…». En una lista que cambia de orden pon data-clave="…" a cada cosa.
@@ -38,7 +38,8 @@ El bloque nace encendido y leyendo. Como el bloque es de la persona, internet y 
 No escribe en proyectos compartidos ni en cosas de otra persona, y lo que escribe no puede llevar direcciones, enlaces ni HTML.
 
 ## Topes
-Código 100 KB · dibujo 300.000 letras, 4.000 elementos, hasta 24 uno dentro de otro (8 si son grillas o si usas @container; 2 si son columnas de texto), 2.000 reglas de CSS contando los pasos de las animaciones · 800 sombras, 300 elementos moviéndose, 8 lienzos, y filtros y desenfoques sobre unos 6 millones de píxeles sumados (unas 6 veces el área de una tarjeta de 1000 × 600; el área grande cuesta, el número no tanto): a lo que pase de eso se le quitan los efectos · 12 archivos por bloque, de 1 MB cada uno y 5 MB en total: PNG, JPG o WebP sin movimiento, hasta 2560 px por lado, y letras WOFF2 · 30 pedidos por minuto, 4 a la vez · 20 escrituras por minuto · alto 60 a 1600 px.
+Un ciclo sin fin congela la página entera: que todo «while» y toda recursión terminen. Nada de esperar dando vueltas; usa setTimeout o centro.alCambiar.
+Código 100 KB · dibujo 300.000 letras, 4.000 elementos, hasta 24 uno dentro de otro (8 si son grillas o si usas @container; 2 si son columnas de texto), 2.000 reglas de CSS contando los pasos de las animaciones · 800 sombras, 300 elementos moviéndose, 8 lienzos, y filtros y desenfoques sobre unos 6 millones de píxeles sumados (unas 6 veces el área de una tarjeta de 1000 × 600; el área grande cuesta, el número no tanto): a lo que pase de eso se le quitan los efectos · 12 archivos por bloque, de 1 MB cada uno y 5 MB en total: PNG, JPG o WebP sin movimiento, hasta 2560 px por lado, y letras WOFF2 · 30 pedidos por minuto, 4 a la vez (en los compartidos) · 20 escrituras por minuto · alto 60 a 1600 px.
 
 ## Estilo
 Parte siempre de los colores, letras y espacios de la web: así el bloque se ve parte de la página. Sal de ellos (otra letra, otra paleta, un estilo propio) solo si la persona lo pide. Que algo se pueda no es razón para ponerlo: una sombra o una animación tiene que ayudar a entender.

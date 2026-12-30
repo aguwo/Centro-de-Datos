@@ -1,0 +1,11 @@
+{
+  "titulo": "Tus bloques corren directo en la web",
+  "cambios": [
+    "Los bloques propios y los que trae la web corren en la misma página, sin un iframe por bloque (docs/js/directo.js). Usan el mismo centro y se ven igual, sin reescribirlos.",
+    "Los bloques que comparte otra persona y los bocetos sin aprobar siguen en la caja aislada.",
+    "Un bloque que congela la página no se abre solo de nuevo, tampoco en otra pestaña: aparece un botón para volver a abrirlo.",
+    "Los bloques propios ya no tienen el tope de 30 lecturas por minuto."
+  ],
+  "novedad": "Tus bloques ahora son parte de la página: usan cerca de la mitad de memoria y se ven igual que antes. Si uno llega a congelar la web, no se abre solo la próxima vez.",
+  "importancia": "normal"
+}

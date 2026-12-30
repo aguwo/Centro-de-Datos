@@ -649,15 +649,16 @@ export function marco(T, afuera) {
   if (!afuera) addEventListener("message", (e) => { if (e.source === parent && !puerto) partir(e.ports[0], e.data); });
   // Paso 329: el clic derecho abre el menú de la web, que está afuera. Con texto pintado queda el del navegador, para copiar.
   // Con el dedo apretado, lo mismo que menu.js: si el navegador no manda su clic derecho, se manda aquí, y sale una sola vez.
-  const parte = (x) => Math.min(1, Math.max(0, x)), menu = (e) => {
+  const parte = (x) => Math.min(1, Math.max(0, x)), menu = (e, blanco = e.target) => {
     const r = afuera ? D.host.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
-    puerto?.postMessage({ t: "menu", x: parte((e.clientX - r.left) / r.width), y: parte((e.clientY - r.top) / r.height), cosa: e.target.closest?.("[data-cosa]")?.dataset.cosa });
+    puerto?.postMessage({ t: "menu", x: parte((e.clientX - r.left) / r.width), y: parte((e.clientY - r.top) / r.height), cosa: blanco.closest?.("[data-cosa]")?.dataset.cosa });
   };
   let dedo = null, tragar = 0;
   const soltar = () => { clearTimeout(dedo?.reloj); dedo = null; };
   D.addEventListener("pointerdown", (e) => {
     soltar(); tragar = 0;
-    if (e.pointerType === "touch" && e.isPrimary && !e.target.closest?.(ES_CAMPO)) dedo = { x: e.clientX, y: e.clientY, reloj: setTimeout(() => { dedo = null; tragar = Date.now() + 10000; menu(e); }, 550) };
+    const blanco = e.target; // después, visto desde afuera de una sombra, el blanco ya es otro
+    if (e.pointerType === "touch" && e.isPrimary && !e.target.closest?.(ES_CAMPO)) dedo = { x: e.clientX, y: e.clientY, reloj: setTimeout(() => { dedo = null; tragar = Date.now() + 10000; menu(e, blanco); }, 550) };
   }, true);
   D.addEventListener("pointermove", (e) => { if (dedo && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > 10) soltar(); }, true);
   for (const t of ["pointerup", "pointercancel", "scroll"]) D.addEventListener(t, soltar, true);

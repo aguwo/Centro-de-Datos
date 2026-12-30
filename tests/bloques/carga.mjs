@@ -72,6 +72,17 @@ for (const [que, celular] of [["pc", false], ["celular", true]]) {
   await p.evaluate(() => document.dispatchEvent(new CustomEvent("cuenta", { detail: false }))); await p.waitForTimeout(500);
   vale(await p.locator(".caja-bloque").count() === 0, "al cerrar la sesión no queda ninguno abierto");
   vale(!p.errores.length, "sin errores en la página " + p.errores.join(" | "));
+  // Uno que congeló la página (aquí, la marca que queda puesta; congelarla de verdad, en tests/caja/directo.mjs) no se abre solo.
+  if (!celular) {
+    const cargar = async () => { await p.goto(`http://127.0.0.1:8080/#pagina:${CASA}`); await p.reload(); await p.waitForSelector(".cuerpo-pagina .programado"); await p.waitForTimeout(3500); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); };
+    await p.addInitScript(() => { if (!sessionStorage.trampa) return; const de = Storage.prototype.removeItem; Storage.prototype.removeItem = function (k) { if (!k.startsWith("bloque-corriendo:")) de.call(this, k); }; });
+    await p.evaluate(() => { sessionStorage.trampa = "1"; }); await cargar(); await p.evaluate(() => { sessionStorage.removeItem("trampa"); });
+    const parados = async () => (await p.locator(".cuerpo-pagina > .programado", { hasText: "se quedó pegado y congeló la página" }).count());
+    for (const v of ["al volver", "y a la segunda tampoco"]) { await cargar(); await espera(async () => (await parados()) === 6, "el que congeló la página no se abre solo, " + v); }
+    await tarjeta(p, "Corto").scrollIntoViewIfNeeded(); await p.screenshot({ path: "/fotos/pegado.png" });
+    await tarjeta(p, "Corto").getByRole("button", { name: "Volver a abrirlo" }).click(); await espera(async () => (await adentro(p, "Corto").innerText({ timeout: 1000 })).includes("fila 1"), "si la persona quiere, se abre");
+    await cargar(); await espera(async () => (await parados()) === 5 && (await adentro(p, "Corto").innerText({ timeout: 1000 })).includes("fila 1"), "y ese queda abierto; los demás siguen esperando");
+  }
   await p.context().close();
 }
 await nav.close();

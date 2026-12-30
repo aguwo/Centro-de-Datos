@@ -33,8 +33,8 @@ export async function ia(quien, name, args) { // la IA conectada: el servidor MC
 for (let i = 0; i < 60; i++) { try { if (Array.isArray(await rest(ANA, "bloques"))) break; } catch { /* todavía parte */ } await new Promise((z) => setTimeout(z, 500)); }
 
 export const nav = await chromium.launch(), salidas = [];
-export async function entrar(quien, pagina, { celular, sinSql, sin52, iphone } = {}) {
-  const ctx = await (iphone ?? nav).newContext({ ...(iphone ? devices["iPhone 14"] : celular ? devices["Pixel 7"] : { viewport: { width: 1360, height: 1000 } }), locale: "es-CL", timezoneId: "America/Santiago", serviceWorkers: "block" });
+export async function entrar(quien, pagina, { celular, sinSql, sin52, iphone, nav: otro, antes } = {}) {
+  const ctx = await (iphone ?? otro ?? nav).newContext({ ...(iphone ? devices["iPhone 14"] : celular ? devices["Pixel 7"] : { viewport: { width: 1360, height: 1000 } }), locale: "es-CL", timezoneId: "America/Santiago", serviceWorkers: "block" });
   const user = { id: quien, aud: "authenticated", role: "authenticated", email: "x@example.com", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
   const ses = { access_token: token(quien, { session_id: "s-" + quien.slice(0, 4) }), refresh_token: "r", token_type: "bearer", expires_in: 7200, expires_at: Math.floor(Date.now() / 1000) + 7200, user };
   await ctx.addInitScript(([k, v]) => { if (self === top) localStorage.setItem(k, v); }, [`sb-${new URL(U).hostname.split(".")[0]}-auth-token`, JSON.stringify(ses)]);
@@ -54,6 +54,7 @@ export async function entrar(quien, pagina, { celular, sinSql, sin52, iphone } =
     salidas.push(u.href);
     return u.href === "https://a.example.com/dolar" ? r.fulfill({ json: { valor: 950 }, headers: { "access-control-allow-origin": "*" } }) : r.fulfill({ body: "x", headers: { "access-control-allow-origin": "*" } });
   });
+  await antes?.(ctx);
   const p = await ctx.newPage(); p.errores = [];
   p.on("pageerror", (e) => p.errores.push(e.message));
   await p.goto(`http://127.0.0.1:8080/#pagina:${pagina}`); await p.waitForSelector(".cuerpo-pagina .grupo-carpeta", { timeout: 60_000 });
