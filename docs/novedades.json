@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.152",
+    "fecha": "2026-12-30",
+    "titulo": "Gestor: lo que tocas se marca al instante",
+    "texto": "En el gestor, lo que tocas se marca al instante y el contenido aparece justo después.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.151",
     "fecha": "2026-12-30",
     "titulo": "Las IA revisan antes de guardar",
