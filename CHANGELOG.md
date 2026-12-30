@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 386, desde el 8 de diciembre de 2026.
+Pasos 242 a 387, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.146 · 30 de diciembre de 2026 · Buscar por relevancia en el centro
+
+- `buscar_nodos` pone primero lo que mejor calza: el título pesa más, una nota gigante no gana por mencionar de todo y no hacen falta tildes.
+- Responde una línea por resultado, juntas por carpeta y con id corto; corta donde dejan de calzar y dice cuántos quedaron fuera, qué palabra falta y en qué se diferencian los muy parecidos.
+- Los 3 primeros traen el trozo donde calza y su sección. `formato: "fichas"` da el objeto de antes.
+- Buscar dentro de una carpeta grande ya no falla.
 
 ### v0.13.145 · 30 de diciembre de 2026 · Revisar un PR, en simple
 
