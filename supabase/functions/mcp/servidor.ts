@@ -8,8 +8,9 @@ import { PAGINAS_FIJAS } from "./paginas-fijas.js";
 import { GUIA_DE_BLOQUES, archivosNombrados, pistasDelCodigo } from "./guia-bloques.ts";
 import { NOMBRE_ARCHIVO, TOPES_ARCHIVO, revisarArchivo } from "./archivos-bloque.js";
 import { fichaCorta, herramientasDeArchivos, type PedirArchivos } from "./archivos.ts";
-import { enLineas, type Hallazgos, type ResumenLegible } from "./buscar.ts";
+import { enLineas, tituloCorto, type Hallazgos, type ResumenLegible } from "./buscar.ts";
 import { buscarSeccion, indiceDe, LARGO_RESUMEN, NOTA_LARGA, textoDe } from "./secciones.ts";
+import { avisosDeNota, faltaEnRegistro, parecidos, textoParaBuscar } from "./revisar.js";
 import { diaDe, hoy, ocurreEl, sumarDias, ZONA } from "./dias.ts";
 
 export type Nodo = {
@@ -757,6 +758,45 @@ async function faltaResumen(repo: Repositorio, n: Nodo): Promise<string | undefi
     ": mándale `resumen` (una o dos líneas) con actualizar_nodo; si el que tenía sigue valiendo, manda el mismo.";
 }
 
+// ---------- Revisar al guardar (las reglas, en revisar.js) ----------
+/** Frena si ya existe casi lo mismo. Es un error, no una respuesta: quien crea espera un id, y el ajeno no le sirve. */
+async function sinRepetir(repo: Repositorio, nuevo: { tipo: string; titulo: string; fecha?: string; padre_id: string | null }, bandeja: string | null) {
+  const texto = textoParaBuscar(nuevo.titulo);
+  // Si la búsqueda falla, se guarda igual: esto ayuda, no es un permiso.
+  const hallados = texto ? await repo.buscarNodos({ texto, tipo: nuevo.tipo, limite: 10 }).catch(() => null) : null;
+  const iguales = parecidos(nuevo, hallados?.nodos ?? [], { suelto: bandeja }) as Nodo[];
+  if (!iguales.length) return;
+  throw new ErrorHerramienta([
+    "No se creó: ya existe algo muy parecido.",
+    ...iguales.slice(0, 3).map((n) => `- ${tituloCorto(n.titulo)} [${[n.tipo, n.estado, n.fecha && diaDe(n.fecha)].filter(Boolean).join(", ")}]${n.caja ? ` en ${tituloCorto(n.caja.titulo)}` : ""} #${n.id.slice(0, LARGO_CORTO)}`),
+    "Si es lo mismo, léelo con ver_nodo y actualízalo con actualizar_nodo. Si es otra cosa, repite crear_nodo igual y con crear_igual: true.",
+  ].join("\n"));
+}
+
+const DE_PLATA: Record<string, { nombre: string; varios: string; campo: string }> = {
+  cuenta: { nombre: "la cuenta", varios: "Cuentas", campo: "nodo_id" },
+  categoria: { nombre: "la categoría", varios: "Categorías", campo: "otro_id" },
+};
+/** Un gasto lleva cuenta y categoría; un ingreso, cuenta. Si falta (o no es una), contesta con las que hay. */
+async function conCuentaYCategoria(repo: Repositorio, a: { clase: string; nodo_id?: string; otro_id?: string }) {
+  if (!faltaEnRegistro(a.clase, null, null).length) return;
+  const tipoDe = (id?: string) => (id ? repo.tipoDeNodo(id) : null);
+  const [nodo, otro] = await Promise.all([tipoDe(a.nodo_id), a.clase === "gasto" ? tipoDe(a.otro_id) : null]);
+  const faltan = faltaEnRegistro(a.clase, nodo, otro);
+  if (!faltan.length) return;
+  const opciones = await Promise.all(faltan.map(async (tipo) => {
+    const { nodos, total } = await repo.buscarNodos({ tipo, limite: 50 });
+    const { varios, campo } = DE_PLATA[tipo];
+    const lista = nodos.map((n) => `${tituloCorto(n.titulo)} #${n.id.slice(0, LARGO_CORTO)}`).sort((x, y) => x.localeCompare(y, "es"));
+    if (total !== null && total > nodos.length) lista.push(`y ${total - nodos.length} más (buscar_nodos con tipo ${tipo})`);
+    return `${varios} (${campo}): ${lista.join(", ") || `todavía no hay; crea una con crear_nodo (tipo ${tipo})`}`;
+  }));
+  throw new ErrorHerramienta([
+    `No se anotó: a este ${a.clase} le falta ${faltan.map((f) => DE_PLATA[f].nombre).join(" y ")}.`, ...opciones,
+    "Si no está claro cuál es, pregúntale a la persona; después repite anotar_registro.",
+  ].join("\n"));
+}
+
 const MAX_LEER = 10, LETRAS_POR_LECTURA = 40_000;
 
 /** Una parte de un nodo: una sección, solo el índice, o entero si cabe. */
@@ -1039,6 +1079,7 @@ export const HERRAMIENTAS: Herramienta[] = [
       "Bandeja: avísale al usuario. conectar_a es para otras relaciones (ej. trata_sobre un ramo, bloqueado_por otra tarea). " +
       "En props usa solo las claves de las propiedades de su tipo (listar_tipos); estado y fecha van aparte. " +
       "Si el contenido es largo, mándale también su resumen. " +
+      "Si ya existe algo muy parecido no lo crea y lo muestra: actualiza ese o, si es otra cosa, repite con crear_igual: true. " +
       "Responde corto (id, título, tipo, estado, ruta y largo del contenido); devolver_contenido: true lo incluye entero.",
     inputSchema: {
       type: "object",
@@ -1053,6 +1094,7 @@ export const HERRAMIENTAS: Herramienta[] = [
         props: { type: "object" },
         devolver_contenido: { type: "boolean", default: false, description: "Incluir el nodo entero en la respuesta (por defecto solo un resumen)" },
         dentro,
+        crear_igual: { type: "boolean", default: false, description: "Crear aunque exista algo muy parecido. Solo después de mirar lo que mostró" },
         conectar_a: {
           type: "array",
           items: {
@@ -1067,8 +1109,11 @@ export const HERRAMIENTAS: Herramienta[] = [
     ejecutar: async (repo, a) => {
       sinClaves({ titulo: a.titulo, contenido: a.contenido, resumen: a.resumen, props: a.props, estado: a.estado, conversacion: a.conversacion, conectar_a: a.conectar_a });
       await validar(repo, a.tipo, a.props);
-      const { resumen, aviso: sinResumen } = await resumenQueCabe(repo, a.resumen);
-      const padre_id = a.dentro ?? (await carpetaPorRuta("Bandeja", repo).catch(() => null));
+      const [{ resumen, aviso: sinResumen }, bandeja] = await Promise.all([
+        resumenQueCabe(repo, a.resumen), carpetaPorRuta("Bandeja", repo).catch(() => null),
+      ]);
+      const padre_id = a.dentro ?? bandeja;
+      if (a.crear_igual !== true) await sinRepetir(repo, { tipo: a.tipo, titulo: a.titulo, fecha: a.fecha, padre_id }, bandeja);
       const nodo = await repo.crearNodo({
         tipo: a.tipo, titulo: a.titulo, contenido: a.contenido, estado: a.estado, fecha: a.fecha, props: a.props ?? {}, padre_id,
         ...(resumen ? { resumen } : {}),
@@ -1078,6 +1123,7 @@ export const HERRAMIENTAS: Herramienta[] = [
       const avisos = [
         a.dentro ? undefined : "Quedó en la Bandeja porque no dijiste 'dentro'. Muévelo con mover_nodos.",
         sinResumen ?? await faltaResumen(repo, nodo),
+        ...(a.tipo === "nota" ? avisosDeNota(a) : []),
       ].filter(Boolean);
       return avisos.length ? { ...salida, aviso: avisos.join(" ") } : salida;
     },
@@ -1123,10 +1169,19 @@ export const HERRAMIENTAS: Herramienta[] = [
       await validar(repo, tipo, cambios.props);
       const { resumen, aviso: sinResumen } = await resumenQueCabe(repo, pedido);
       if (sinResumen && reemplazar === undefined && !Object.keys(cambios).length) throw new ErrorHerramienta(sinResumen);
+      // El largo de antes, para avisar solo si este cambio la hizo crecer. Con `reemplazar` se saca de la diferencia.
+      const antes = tipo === "nota" && cambios.contenido !== undefined
+        ? await repo.leerNodos([id]).then(([n]) => (n ? (n.contenido ?? "").length : null), () => null) : null;
       const nodo = await repo.actualizarNodo(id, { ...cambios, ...(resumen === undefined ? {} : { resumen }) }, reemplazar);
       const salida = devolver_contenido === true ? sinPropias(nodo) : resumenNodo(nodo);
       // Solo si cambió el texto: moverle el estado a una nota larga no pide nada.
-      const aviso = sinResumen ?? (cambios.contenido !== undefined || reemplazar ? await faltaResumen(repo, nodo) : undefined);
+      const cambioTexto = cambios.contenido !== undefined || reemplazar;
+      const largoAntes = reemplazar
+        ? (nodo.contenido ?? "").length - reemplazar.reduce((s: number, r: Reemplazo) => s + r.poner.length - r.buscar.length, 0) : antes;
+      const aviso = [
+        sinResumen ?? (cambioTexto ? await faltaResumen(repo, nodo) : undefined),
+        ...(tipo === "nota" && cambioTexto && largoAntes !== null ? avisosDeNota(nodo, largoAntes) : []),
+      ].filter(Boolean).join(" ");
       return aviso ? { ...salida, aviso } : salida;
     },
   },
@@ -1222,7 +1277,8 @@ export const HERRAMIENTAS: Herramienta[] = [
     name: "anotar_registro",
     description:
       "Anota algo que pasó, con fecha: un gasto, un hábito cumplido, una comida, un riego, una medida. " +
-      "Busca primero el nodo (cuenta, hábito, planta...) para usar su id. Qué es 'nodo' y 'otro' en cada clase:\n" +
+      "Busca primero el nodo (cuenta, hábito, planta...) para usar su id. " +
+      "Un gasto necesita cuenta y categoría, y un ingreso, cuenta: si falta, contesta con las que hay. Qué es 'nodo' y 'otro' en cada clase:\n" +
       Object.entries(CLASES).map(([c, d]) => `- ${c}: ${d}`).join("\n"),
     inputSchema: {
       type: "object",
@@ -1239,10 +1295,11 @@ export const HERRAMIENTAS: Herramienta[] = [
       },
       required: ["clase"],
     },
-    ejecutar: (repo, a) => {
+    ejecutar: async (repo, a) => {
       if (!(a.clase in CLASES)) throw new ErrorHerramienta(`Clase desconocida: ${a.clase}`);
       const { clase, nodo_id, otro_id, valor, unidad, titulo, fecha, props } = a;
       sinClaves({ titulo, unidad, props });
+      await conCuentaYCategoria(repo, a);
       return repo.anotarRegistro({ clase, nodo_id, otro_id, valor, unidad, titulo, fecha, props: props ?? {} });
     },
   },

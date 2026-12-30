@@ -118,7 +118,10 @@ function repoFalso(conversacion: string | null = null, comun?: Falso): Falso {
     async pedirArchivos() { throw new SinServidor(); },
     async fichasDeArchivos() { return []; },
     async buscarNodos({ texto, tipo }) {
-      return { nodos: nodos.filter((n) => (!texto || n.titulo.includes(texto)) && (!tipo || n.tipo === tipo)), calces: new Map(), total: null };
+      if (texto === "se cae") throw new Error("sin conexión");
+      // Como la de verdad: alguna palabra del título, sin exigir mayúsculas.
+      const calza = (n: Nodo) => texto!.toLowerCase().split(/\s+/).some((p) => n.titulo.toLowerCase().includes(p));
+      return { nodos: nodos.filter((n) => (!texto || calza(n)) && (!tipo || n.tipo === tipo)), calces: new Map(), total: null };
     },
     async verNodo(id) {
       const nodo = nodos.find((n) => n.id === id);
@@ -305,6 +308,7 @@ test("completarIds cambia ids cortos por completos, también dentro de listas, y
 
 test("anotar_registro guarda y rechaza clases inventadas", async () => {
   const repo = repoFalso();
+  repo.nodos.push({ id: "debito", tipo: "cuenta", titulo: "Débito" }, { id: "comida", tipo: "categoria", titulo: "Comida" });
   const llamada = (args: unknown) => llamar(repo, { jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "anotar_registro", arguments: args } });
   const ok = await llamada({ clase: "gasto", nodo_id: "debito", otro_id: "comida", valor: 5000, unidad: "CLP" });
   assert.equal(ok.json.result.isError, undefined);
@@ -933,4 +937,63 @@ test("sin el SQL 0062 todo sigue: se guarda lo demás y se dice que el resumen n
   assert.equal((repo.nodos[1] as any).resumen, undefined);
   assert.equal((await usar(repo, "actualizar_nodo", { id: OTRA, resumen: "algo" })).isError, true);
   assert.equal((await salida(repo, "ver_nodo", { id: NOTA })).nodo.resumen, undefined);
+});
+
+// ---------- Revisar al guardar ----------
+const crear = async (repo: Repositorio, args: any) => (await llamada(repo, "crear_nodo", args)).json.result;
+const CARPETA = "eeee1111-0000-4000-8000-000000000001";
+const textoDe = (r: any): string => r.content[0].text;
+
+test("crear_nodo: si ya existe algo muy parecido no crea y lo muestra; con crear_igual, sí", async () => {
+  const repo = repoFalso();
+  repo.nodos.push({ id: "aaaa1111-0000-4000-8000-000000000001", tipo: "tarea", titulo: "Renovar el pasaporte", estado: "Por hacer", padre_id: CARPETA });
+  const pedido = { tipo: "tarea", titulo: "renovar pasaporte", dentro: CARPETA };
+  const r = await crear(repo, pedido);
+  assert.equal(r.isError, true); // sin id: quien crea no puede confundirlo con lo suyo
+  assert.match(textoDe(r), /No se creó[^]*Renovar el pasaporte \[tarea, Por hacer\] #aaaa1111[^]*actualizar_nodo[^]*crear_igual: true/);
+  assert.equal(repo.nodos.length, 1);
+  const igual = await crear(repo, { ...pedido, crear_igual: true });
+  assert.equal(igual.isError, undefined);
+  assert.equal(igual.structuredContent.resultado.aviso, undefined);
+  assert.equal("crear_igual" in repo.nodos[1], false);
+});
+
+test("crear_nodo: si la búsqueda falla, crea igual; si todo está bien, no agrega nada", async () => {
+  const repo = repoFalso();
+  assert.equal((await crear(repo, { tipo: "tarea", titulo: "Se cae", dentro: CARPETA })).isError, undefined);
+  const r = (await crear(repo, { tipo: "tarea", titulo: "Otra cosa", dentro: CARPETA })).structuredContent.resultado;
+  assert.equal("aviso" in r, false);
+  assert.equal(repo.nodos.length, 2);
+});
+
+test("anotar_registro: un gasto sin cuenta o categoría contesta con las que hay; un ingreso solo pide cuenta", async () => {
+  const repo = repoFalso();
+  repo.nodos.push({ id: "cccc1111-0000-4000-8000-000000000001", tipo: "cuenta", titulo: "Débito" },
+    { id: "dddd1111-0000-4000-8000-000000000001", tipo: "categoria", titulo: "Comida" });
+  const [cuenta, categoria] = repo.nodos.map((n) => n.id);
+  const anotar = async (args: any) => (await llamada(repo, "anotar_registro", { valor: 1000, ...args })).json.result;
+  const nada = await anotar({ clase: "gasto" });
+  assert.equal(nada.isError, true);
+  assert.match(textoDe(nada), /falta la cuenta y la categoría[^]*nodo_id\): Débito #cccc1111[^]*otro_id\): Comida #dddd1111/);
+  const sinCategoria = textoDe(await anotar({ clase: "gasto", nodo_id: cuenta }));
+  assert.match(sinCategoria, /falta la categoría\./);
+  assert.doesNotMatch(sinCategoria, /Débito/);
+  assert.equal((await anotar({ clase: "gasto", nodo_id: categoria, otro_id: cuenta })).isError, true); // cruzados
+  assert.match(textoDe(await anotar({ clase: "ingreso" })), /ingreso le falta la cuenta\./);
+  assert.equal(repo.anotados.length, 0);
+  assert.equal((await anotar({ clase: "gasto", nodo_id: cuenta, otro_id: categoria })).isError, undefined);
+  assert.equal((await anotar({ clase: "ingreso", nodo_id: cuenta })).isError, undefined);
+  assert.equal((await anotar({ clase: "medida" })).isError, undefined);
+  assert.equal(repo.anotados.length, 3);
+});
+
+test("actualizar_nodo avisa que una nota creció solo cuando pasa el tope", async () => {
+  const repo = repoFalso();
+  repo.listarTipos = async () => [{ clave: "nota", propiedades: [] }];
+  repo.nodos.push({ id: "n", tipo: "nota", titulo: "Viaje", contenido: "fin", resumen: "r" } as Nodo);
+  const cambiar = async (args: any) => (await llamada(repo, "actualizar_nodo", { id: "n", ...args })).json.result.structuredContent.resultado.aviso;
+  assert.equal(await cambiar({ contenido: "a".repeat(9_000) + "fin" }), undefined);
+  assert.match(await cambiar({ reemplazar: [{ buscar: "fin", poner: "b".repeat(2_000) + "fin" }] }), /11 mil letras/);
+  assert.equal(await cambiar({ reemplazar: [{ buscar: "fin", poner: "c fin" }] }), undefined);
+  assert.equal(await cambiar({ contenido: "a".repeat(12_000) }), undefined);
 });
