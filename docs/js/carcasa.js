@@ -89,7 +89,7 @@ let aLaVista = null;
 function asomar(b) {
   const l = b.parentElement, r = b.getBoundingClientRect(), c = l.getBoundingClientRect();
   l.scrollTop += Math.min(0, r.top - c.top) + Math.max(0, r.bottom - c.bottom);
-  l.scrollLeft += Math.min(0, r.left - c.left) + Math.max(0, r.right - c.right);
+  l.scrollLeft += Math.min(0, r.left - c.left - 28) + Math.max(0, r.right - c.right + 28); // 28: el borde que se desvanece
 }
 
 // Los apartados con widgets se arman aquí (widgets.js) y se ponen en la página.

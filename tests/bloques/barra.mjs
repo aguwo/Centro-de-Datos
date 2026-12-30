@@ -122,6 +122,9 @@ const c = await entrar(ANA, CASA, { celular: true }); await c.setViewportSize({ 
 const cdp = await c.context().newCDPSession(c), toque = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" || type === "touchCancel" ? [] : [{ x, y }] });
 const deslizar = async (de, a, pasos = 10, ms = 16) => { for (let i = 1; i <= pasos; i++) { await toque("touchMove", de[0] + (a[0] - de[0]) * i / pasos, de[1] + (a[1] - de[1]) * i / pasos); await c.waitForTimeout(ms); } };
 vale(await c.evaluate(() => { const r = document.getElementById("dock").getBoundingClientRect(); return Math.round(r.bottom) === innerHeight && r.width === innerWidth && document.documentElement.scrollWidth <= innerWidth; }), "la barra está siempre abajo, a todo el ancho");
+const redondos = (x) => x.evaluate(() => { const v = document.getElementById("revisar"); v.hidden = false; v.classList.remove("oculto"); const bs = [...document.querySelectorAll("#cajones button, #revisar, #nuevo")]; const bien = bs.length > 3 && bs.every((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); }); v.hidden = true; return bien; });
+vale(await redondos(c), "de noche, «Revisar el día» no tapa el chat ni los planes");
+vale(await c.evaluate(() => { const l = document.querySelector(".paginas-barra").getBoundingClientRect(), a = document.querySelector('.paginas-barra [aria-current="page"]').getBoundingClientRect(); return a.left >= l.left && a.right <= l.right; }), "al entrar, la página donde estás queda a la vista");
 vale(await c.locator("#cajones button:visible").count() === 3, "chat, planes y calendario, en los botones redondos"); await c.screenshot({ path: "/fotos/barra-celular-claro.png" });
 await c.locator("#cajones [data-cajon=martita]").click(); await c.waitForTimeout(700);
 vale(await c.evaluate(() => { const t = document.querySelector("#martita textarea"), r = t.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === t; }), "la barra no tapa dónde escribirle al chat"); await c.screenshot({ path: "/fotos/chat-celular.png" });
@@ -152,7 +155,9 @@ await espera(async () => (await rest(ANA, "nodos?select=id&titulo=eq.Mi plata&ar
 vale((await vista()).length === JSON.parse(van).length, "como la dejaste, sin el bloque que le quitaste");
 await c.evaluate(() => { document.documentElement.dataset.tema = "oscuro"; }); await c.waitForTimeout(600); await c.screenshot({ path: "/fotos/barra-celular-oscuro.png" }); d = await abrir(c); await c.waitForTimeout(1000); await c.screenshot({ path: "/fotos/galeria-celular-oscuro.png" });
 
+await d.getByRole("button", { name: "Cerrar" }).click(); await c.evaluate(() => { document.documentElement.dataset.tema = "claro"; }); await c.locator("#pagina").getByRole("button", { name: "Editar página" }).click(); await c.waitForTimeout(700); await c.screenshot({ path: "/fotos/editar-celular.png" });
+const mas = c.getByRole("button", { name: /Bloque$/ }).locator("visible=true").first(); if (await mas.count()) { await mas.click(); await c.waitForTimeout(700); await c.screenshot({ path: "/fotos/editar-celular-panel.png" }); }
 const VIAJE = (await rest(BETO, "nodos?select=id&archivado=is.false&tipo_id=eq." + area.id))[0]?.id;
-if (VIAJE) { const b = await entrar(BETO, VIAJE); await b.waitForTimeout(1500); vale(!(await b.locator(".ir-planes").count()), "otra cuenta no ve los planes"); errores(b); await b.screenshot({ path: "/fotos/beto-pc.png" }); } else console.log("   Beto sin carpeta suya");
+if (VIAJE) { const b = await entrar(BETO, VIAJE); await b.waitForTimeout(1500); vale(!(await b.locator(".ir-planes").count()), "otra cuenta no ve los planes"); await b.setViewportSize({ width: 360, height: 740 }); await b.waitForTimeout(600); vale(await redondos(b), "y en su celular los redondos tampoco se tapan"); errores(b); await b.screenshot({ path: "/fotos/beto-pc.png" }); } else console.log("   Beto sin carpeta suya");
 errores(p, c);
 const [bien, mal] = resultado(); console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); process.exit(mal ? 1 : 0);

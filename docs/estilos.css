@@ -2251,6 +2251,8 @@ dialog.flotante .opciones { max-height: 300px; }
 .revisar svg { width: 24px; height: 24px; }
 .revisar .etiqueta { display: none; }
 .revisar.hecha { color: var(--suave); box-shadow: var(--borde-luz); }
+body:not(.con-escritorio) .revisar { bottom: calc(214px + var(--barra-abajo)); } /* sobre el calendario y el chat; con los planes, un puesto más */
+body:not(.con-escritorio):has(#cajones .ir-planes) .revisar { bottom: calc(278px + var(--barra-abajo)); }
 .con-escritorio .revisar { right: 24px; bottom: 144px; width: auto; height: 44px; padding: 0 18px 0 14px; border-radius: var(--pildora); display: flex; align-items: center; gap: 8px; }
 .con-escritorio .revisar svg { width: 20px; height: 20px; }
 .con-escritorio .revisar .etiqueta { display: block; font-size: var(--letra-m); font-weight: 600; color: var(--texto); }
@@ -3085,7 +3087,7 @@ body:has(.agrandando), body:has(.agrandando) * { cursor: nwse-resize !important;
   .barra-edicion { margin-right: 52px; flex-wrap: wrap; }
   .como-se-ve { display: none !important; } /* ya estás en el celular */
   .esquina { opacity: 1; scale: 1; cursor: ns-resize; }
-  .panel-piezas { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 180px; animation-name: subir; }
+  .panel-piezas { top: auto; left: 8px; right: 8px; bottom: calc(8px + var(--barra-abajo)); width: auto; height: 180px; animation-name: subir; }
   .panel-piezas h3, .panel-piezas .segmento { display: none; }
   .lista-piezas { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
   .lista-piezas h5 { display: none; }
@@ -3799,7 +3801,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .ficha-archivo .acciones.otras { margin-top: var(--espacio-2); }
 .ficha-archivo .acciones.otras button { border-color: transparent; font-size: var(--letra-s); color: var(--arch-suave); }
 .ficha-archivo .acciones.otras button.peligro { color: var(--alerta); }
-@media (width <= 700px) { .ficha-archivo.flota { top: auto; right: 0; bottom: 0; width: 100%; max-height: 70dvh; border-radius: var(--arch-radio-16) var(--arch-radio-16) 0 0; } }
+@media (width <= 700px) { .ficha-archivo.flota { top: auto; right: 0; bottom: var(--barra-abajo); width: 100%; max-height: 70dvh; border-radius: var(--arch-radio-16) var(--arch-radio-16) 0 0; } }
 .dialogo.visor { width: min(900px, calc(100vw - 16px)); max-width: none; }
 .visor h3 { overflow-wrap: anywhere; }
 .visor-cuerpo { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-3); height: 62dvh; overflow-y: auto; }
