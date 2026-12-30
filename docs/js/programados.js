@@ -15,6 +15,7 @@ import { menuEn } from "./menu.js";
 import { anchoEn, filasPara } from "./grilla.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { paginaDeGaleria, dondeViven } from "./conexion-pagina.js";
+import { verCarpeta, permisosDeCarpeta, firmaDeCarpeta } from "./carpeta-bloque.js";
 
 // Lo que escribe un bloque puede ser una cosa, un registro o una conexión.
 const loEscrito = () => pedirRecarga("escritura", ["nodos", "registros", "conexiones"]);
@@ -25,6 +26,11 @@ export const PROGRAMADOS = {
   muestra: { nombre: "Muestra visual", alto: 3, archivo: "../bloques/muestra.js", permisos: [], usa: "Datos inventados. No lee nada tuyo.", soloDuena: true,
     archivos: [{ nombre: "cerros", tipo: "image/webp", ruta: "../bloques/muestra/cerros.webp" }, { nombre: "gloock", tipo: "font/woff2", ruta: "../bloques/muestra/gloock.woff2" }] },
 };
+
+// Los que muestran la carpeta de la página (reemplazan a las formas de receta). Solo leen, y solo van en páginas de carpeta.
+const DE_CARPETA = [["carpeta-contenido", "Contenido de la carpeta", "Sus carpetas y todo lo que tiene adentro"], ["carpeta-cabecera", "Cabecera", "Sus datos, con su color"],
+  ["carpeta-notas", "Notas", "Su texto"], ["carpeta-resumen", "Resumen", "Cuántas cosas tiene, cuánto va hecho y de qué son"]];
+for (const [id, nombre, para] of DE_CARPETA) PROGRAMADOS[id] = { nombre, para, alto: 1, usa: "", permisos: [], soloCarpeta: true, archivo: `../bloques/carpeta/${id.slice(8)}.js` };
 
 // Lo que la web sabe entregar. Cada servicio arma su consulta entera: del bloque no llega ningún filtro.
 const SERVICIOS = { "leer:registros:habito": leerHabitos };
@@ -212,6 +218,8 @@ export function formularioNuevo(tipo, carpeta) {
 }
 const conFormulario = (cosaDe, permisos, carpeta) => (cual) => {
   if (cual.startsWith("anotar:")) { const clase = cual.slice(7); if (permisos.includes(`leer:registros:${clase}`)) anotar(clase); return; }
+  // Abrir una cosa: su ficha, o su página si es una carpeta.
+  if (cual.startsWith("abrir:")) { const id = cosaDe(cual.slice(6)); if (id) document.dispatchEvent(new CustomEvent("abrir-cosa", { detail: id })); return; }
   if (!cual.startsWith("nuevo:")) { const n = datos.nodo.get(cosaDe(cual)); if (n) formulario(n); return; }
   const tipo = cual.slice(6);
   if (permisos.includes(`leer:nodos:${tipo}`) && datos.tipo.has(tipo)) formularioNuevo(tipo, carpeta);
@@ -224,6 +232,14 @@ const deLaWeb = (cual) => async () => {
     if (!x.ok) throw new Error("No se encontró.");
     return x.arrayBuffer();
   } } };
+};
+// Uno que muestra la carpeta: lee lo que hay en ella, con la sesión de quien mira.
+const deCarpeta = (cual, carpeta) => async () => {
+  const b = PROGRAMADOS[cual], r = await fetch(new URL(b.archivo, import.meta.url));
+  if (!r.ok) throw new Error("No se encontró su código.");
+  const permisos = permisosDeCarpeta(carpeta), refs = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos, dia, carpeta, puedeEscribir: async () => false,
+    internet: () => null, verCarpeta: (ps, refDe) => verCarpeta(carpeta, ps, refDe) });
+  return { directo: true, nombre: b.nombre, codigo: await r.text(), ...refs, alFormulario: conFormulario(refs.cosaDe, permisos, carpeta) };
 };
 // Los de la web también obedecen al apagado de todos. Si la base todavía no lo tiene corren igual; si no se pudo leer, esperan.
 const deLaWebPuede = () => bloques.falta || (!!bloques.apagados && !bloques.apagados.has("todos"));
@@ -318,7 +334,7 @@ export function tarjetaProgramada(id, lugar) {
       if (Date.now() - bajado > CADA) bajar(); // estuvo abierto sin verse: lo de internet ya es viejo
       reloj = setInterval(bajar, CADA + 1000);
     },
-    fuente: propio ? deLaWeb(id) : async () => {
+    fuente: propio ? (...x) => (PROGRAMADOS[id].soloCarpeta ? deCarpeta(id, carpeta) : deLaWeb(id))(...x) : async () => {
       const p = mio(), v = version = await versionDe(id, p.version);
       const manifiesto = { ...v.manifiesto, sitios: conInternet() ? v.manifiesto.sitios : [] };
       if (manifiesto.sitios.length) { bajado = Date.now(); internet.bajarTodos(manifiesto.sitios); } // también si se abre antes de verse
@@ -374,13 +390,13 @@ export function tarjetaProgramada(id, lugar) {
   const opciones = () => [...pedirlo(), ...(propio || !b() ? [] : [{ texto: "Permisos y código…", hacer: () => abrirBloque(id) },
     mio()?.encendido && { texto: "Apagar este bloque", hacer: () => permitir(id, mio().version, { ...mio(), encendido: false }) }]), "-", editar];
 
-  const firmaDeAhora = () => (propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) : "");
+  const firmaDeAhora = () => (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) : "");
   function actualizar(con = {}) {
     if (con.carpeta !== undefined) carpeta = con.carpeta;
     if (con.editando !== undefined) editando = con.editando;
     if (con.editar) editar = con.editar;
     if (con.cambiar) cambiar = con.cambiar;
-    const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta, ...(propio ? [] : archivosDe(id).map((a) => a.nombre + a.peso))]);
+    const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta, ...(propio ? [] : archivosDe(id).map((a) => a.nombre + a.peso)), PROGRAMADOS[id]?.soloCarpeta && carpeta ? permisosDeCarpeta(carpeta) : null]);
     if (!corre() || editando) responder(null);
     if (nueva !== clave) { clave = nueva; clearInterval(reloj); reloj = null; version = null; dijoNo = false; responder(false); m.reabrir(); }
     const visto = JSON.stringify([editando, b(), p, bloques.hay, [...bloques.apagados ?? ["?"]]]);
@@ -409,7 +425,7 @@ export function tarjetaProgramada(id, lugar) {
     desmontar() { document.removeEventListener("bloques", alCambiar); responder(false); clearInterval(reloj); alMedir.disconnect(); m.desmontar(); seccion.remove(); } };
 }
 // Los que se pueden poner en una página: los de la web, los tuyos y los que te comparten, menos los que ya están en ella.
-export const programadosQueHay = (puesto) => [...Object.entries(PROGRAMADOS).filter(([, b]) => !b.soloDuena || sesion.dueno).map(([id, b]) => ({ id, nombre: b.nombre, detalle: b.usa })),
+export const programadosQueHay = (puesto, { enCarpeta } = {}) => [...Object.entries(PROGRAMADOS).filter(([, b]) => (!b.soloDuena || sesion.dueno) && (enCarpeta || !b.soloCarpeta)).map(([id, b]) => ({ id, nombre: b.nombre, detalle: b.para ?? b.usa })),
   ...misBloques().filter((b) => !b.archivado).map((b) => ({ id: b.id, nombre: b.nombre, detalle: b.para_que || "Lo programó tu IA" })),
   ...deOtros().map((b) => ({ id: b.id, nombre: b.nombre, detalle: "Compartido contigo: te pide permiso antes de correr" }))].filter((b) => !puesto(b.id));
 // Deja la tarjeta con el tamaño y el lugar de su sección y, editando, con sus controles. La usan pagina.js y franja.js.

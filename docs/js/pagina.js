@@ -18,9 +18,9 @@ import { FORMAS, galeriaNueva } from "./galeria-formas.js";
 import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
-  esProgramado, conPendientes, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden, caminoDePagina } from "./vista-carpeta.js";
+  esProgramado, conPendientes, MARCA, conMarca, fabricaConBloques, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden, caminoDePagina } from "./vista-carpeta.js";
 import { tarjetaProgramada, ponerTarjeta, programadosQueHay, formularioNuevo } from "./programados.js";
-import { pendientesDe, yaPuesto } from "./bloques-datos.js";
+import { pendientesDe, yaPuesto, bloques as programadosDeTodos } from "./bloques-datos.js";
 import { armarBloque } from "./bloque.js";
 import { crearBloque } from "./crear-bloque.js";
 import { TOPES } from "./receta.js";
@@ -38,9 +38,13 @@ export const paginas = () => enSuOrden(idsDePaginas(datos.disposiciones).map((id
 export const ordenDePaginas = () => datos.disposiciones.get(LLAVE_DE_ORDEN) ?? [];
 export const guardarOrden = (orden) => escribir(db.from("disposiciones").upsert({ apartado: LLAVE_DE_ORDEN, columnas: orden }, { onConflict: "owner_id,apartado" }),
   () => datos.disposiciones.set(LLAVE_DE_ORDEN, orden));
+document.addEventListener("abrir-cosa", ({ detail: id }) => {
+  const x = datos.nodo.get(id);
+  if (x) !esCarpeta(x) ? mostrarPanel(x.id) : caminoDe(x.id) ? abrirSubpagina(x.id) : verEnArchivos(x.id);
+});
 // Una carpeta que llega a la barra (la arrastraste desde Archivos). Se puede deshacer.
 export function sumarALaBarra(n) {
-  ponerPagina(n);
+  ponerPagina(n, marcaPara(n));
   avisar(`«${n.titulo}» está en la barra`, { texto: "Deshacer", hacer: () => quitarPagina(n) });
 }
 
@@ -56,11 +60,13 @@ export function abrirSubpagina(id) {
 // «← Volver»: si llegaste desde la de arriba, es atrás del navegador; si no (un enlace, recargar), ir a ella.
 const volverA = (id) => (history.state?.desde === "pagina:" + id ? history.back() : abrirSubpagina(id));
 export const verEnArchivos = (id) => irA("archivos", { carpeta: id, buscar: "", elegidos: new Set() });
-function ponerPagina(n) {
+function ponerPagina(n, columnas = []) {
   const llave = llaveDePagina(n.id);
-  return escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: [] }, { onConflict: "owner_id,apartado" }),
-    () => datos.disposiciones.set(llave, []));
+  return escribir(db.from("disposiciones").upsert({ apartado: llave, columnas }, { onConflict: "owner_id,apartado" }),
+    () => datos.disposiciones.set(llave, columnas));
 }
+// Una carpeta sin vista guardada parte con los bloques programados.
+const marcaPara = (n) => (esPagina(n.id) ? datos.disposiciones.get(llaveDePagina(n.id)) : vistaDe(n) ? [] : MARCA);
 // Para la galería de páginas: hay que saber si quedó antes de abrirla.
 export const guardarPagina = (id) => ponerPagina({ id });
 function quitarPagina(n) {
@@ -68,14 +74,14 @@ function quitarPagina(n) {
   return escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave));
 }
 export function convertirEnPagina(n) {
-  ponerPagina(n);
+  ponerPagina(n, marcaPara(n));
   abrirPagina(n.id);
 }
 export function dejarDeSer(n) {
-  const estabaAhi = location.hash === "#pagina:" + n.id;
+  const estabaAhi = location.hash === "#pagina:" + n.id, tenia = datos.disposiciones.get(llaveDePagina(n.id));
   quitarPagina(n);
   if (estabaAhi) verEnArchivos(n.id);
-  avisar(`«${n.titulo}» ya no está en la barra`, { texto: "Deshacer", hacer: () => ponerPagina(n) });
+  avisar(`«${n.titulo}» ya no está en la barra`, { texto: "Deshacer", hacer: () => ponerPagina(n, tenia) });
 }
 // ---------- Lo que puede mostrar una sección de una vista (paso 116) ----------
 // El título de cada una. Qué cosas trae lo dice su receta (receta.js deVistaVieja) y las busca consulta.js (paso 245).
@@ -113,7 +119,11 @@ function fabricaDe(n) {
   const claves = [...new Set(cosas.map((x) => x.tipos.clave))].sort((a, b) => (datos.tipo.get(a)?.orden ?? 99) - (datos.tipo.get(b)?.orden ?? 99));
   // Paso 259: y las carpetas de adentro, por si alguna categoría trae su fábrica (un ramo, la carpeta de los ramos).
   const carpetas = todoDentro(n.id).filter(esCarpeta).sort(enOrden).map((c) => ({ id: c.id, titulo: c.titulo, clave: c.tipos.clave, props: c.props }));
-  return vistaDeFabrica({ carpetas: carpetasDe(n.id).length > 0, categorias: claves, clave: n.tipos.clave, adentro: carpetas });
+  const de = { carpetas: carpetasDe(n.id).length > 0, categorias: claves, clave: n.tipos.clave, adentro: carpetas };
+  // Una subpágina hereda la manera de su página. Con todos los bloques apagados, las formas de siempre.
+  const arriba = caminoDe(n.id)?.[0];
+  const apagados = !programadosDeTodos.falta && (programadosDeTodos.apagados?.has("todos") || (!programadosDeTodos.apagados && programadosDeTodos.fallo));
+  return (!apagados && conMarca(datos.disposiciones.get(llaveDePagina(arriba ?? n.id))) && fabricaConBloques(de)) || vistaDeFabrica(de);
 }
 // Para empezar a editar una carpeta vacía.
 const DE_SIEMPRE = [{ muestra: "carpetas", como: "tarjetas" }, { muestra: "archivos", como: "tarjetas" }];
@@ -271,7 +281,7 @@ export function paginaCarpeta(v, ctx) {
     const quitar = (i) => { quitados.push(secciones[i]); enfocar = Math.min(i, secciones.length - 2); ctx.cambiar({ editandoVista: secciones.filter((_, k) => k !== i) }); };
     // Los programados que se pueden poner aquí: los de la web, los tuyos y los que te comparten. Uno por página.
     const puesto = (id) => secciones.some((s) => s.programado === id);
-    const programados = () => programadosQueHay(puesto);
+    const programados = () => programadosQueHay(puesto, { enCarpeta: true });
     const nombreDelBloque = (s) => (esProgramado(s) ? programados().find((b) => b.id === s.programado)?.nombre ?? "Bloque programado" : s.titulo ?? tituloDe(s.muestra) ?? "Bloque");
     const verQuitados = () => {
       const lista = [...quitados.map((s) => ({ s })).reverse(), ...limpiarQuitados(datos.disposiciones.get(llaveDeQuitados(n.id)))].filter(({ s }) => !esProgramado(s) || !puesto(s.programado));
@@ -285,7 +295,7 @@ export function paginaCarpeta(v, ctx) {
       secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { if (guardarlaEn("tipo", sinMarca(ctx.editandoVista), antes) === false) return; guardarQuitados(); salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
       suya && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", 
         // Lo que no trae la de fábrica no se pierde: queda en «Bloques quitados».
-        hacer: () => { quitados = suya.secciones.filter((s) => !(fabrica ?? []).some((f) => f.muestra === s.muestra && f.como === s.como)); guardarVista(n, suya.de, null); guardarQuitados(); salir(); } },
+        hacer: () => { quitados = suya.secciones.filter((s) => !(fabrica ?? []).some((f) => f.programado === s.programado && f.muestra === s.muestra && f.como === s.como)); guardarVista(n, suya.de, null); guardarQuitados(); salir(); } },
     ].filter(Boolean));
     // Paso 259: en una subpágina, arriba «← Volver» y el camino desde la página (cada una se puede tocar). Editando
     // quedan apagados: salir de la página bota el borrador sin preguntar.
