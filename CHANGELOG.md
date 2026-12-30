@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 390, desde el 8 de diciembre de 2026.
+Pasos 242 a 391, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.150 · 30 de diciembre de 2026 · Los planes vuelven a verse en el gestor
+
+- En el gestor, «Te esperan» y «Listo para partir» muestran las dos primeras cosas y un botón «Ver más»: con muchas, la lista de planes quedaba varias pantallas más abajo.
+- La lista de planes ya no falla cuando la conversación carga antes que tus datos, y si falla se vuelve a pedir al abrir el gestor.
 
 ### v0.13.149 · 30 de diciembre de 2026 · La revisión de la semana llega sola a «Te toca»
 

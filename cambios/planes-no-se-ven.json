@@ -1,9 +1,0 @@
-{
-  "titulo": "Los planes vuelven a verse en el gestor",
-  "cambios": [
-    "En el gestor, «Te esperan» y «Listo para partir» muestran las dos primeras cosas y un botón «Ver más»: con muchas, la lista de planes quedaba varias pantallas más abajo.",
-    "La lista de planes ya no falla cuando la conversación carga antes que tus datos, y si falla se vuelve a pedir al abrir el gestor."
-  ],
-  "novedad": "Tus planes se ven otra vez en el gestor sin tener que bajar tanto: de lo que te espera salen las dos primeras cosas y «Ver más» muestra el resto.",
-  "importancia": "normal"
-}

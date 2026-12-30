@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.150",
+    "fecha": "2026-12-30",
+    "titulo": "Los planes vuelven a verse en el gestor",
+    "texto": "Tus planes se ven otra vez en el gestor sin tener que bajar tanto: de lo que te espera salen las dos primeras cosas y «Ver más» muestra el resto.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.149",
     "fecha": "2026-12-30",
     "titulo": "La revisión de la semana llega sola a «Te toca»",
