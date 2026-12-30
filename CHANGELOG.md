@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 394, desde el 8 de diciembre de 2026.
+Pasos 242 a 395, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.154 · 30 de diciembre de 2026 · Martita muestra tus fotos en el chat
+
+- Las fotos de la galería que Martita muestra salen como miniaturas bajo su respuesta y se abren grandes al tocarlas (`datos.fotos`; las entrega el servidor por Tailscale con tu sesión).
 
 ### v0.13.153 · 30 de diciembre de 2026 · La web también revisa antes de guardar
 

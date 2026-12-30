@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.154",
+    "fecha": "2026-12-30",
+    "titulo": "Martita muestra tus fotos en el chat",
+    "texto": "Pídele una foto a Martita y la ves en el chat; tócala para verla grande. Solo en equipos con Tailscale.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.153",
     "fecha": "2026-12-30",
     "titulo": "La web también revisa antes de guardar",
