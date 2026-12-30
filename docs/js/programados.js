@@ -3,6 +3,7 @@
 // que viene con la web (el gráfico de hábitos, de solo lectura).
 import { el, db, datos, dia, nombreDe, pedirRecarga, sesion } from "./base.js";
 import { abrirCaja } from "./caja.js";
+import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
 import { formulario } from "./panel.js";
 import { avisarParecido } from "./acciones.js";
 import { categoriaDeSuscripciones, periodoElegido, anotar } from "./finanzas.js";
@@ -63,7 +64,8 @@ function bytesDeLaLetra(nombre) {
 
 // ---------- Lo que hace correr un bloque ----------
 // Corre solo mientras se ve: fuera de la pantalla se cierra. Con desdeElInicio (los puestos en una página), se abre aunque
-// todavía no se vea y queda abierto, en pausa: al llegar a él ya está dibujado, como lo que trae la web. fuente() entrega { nombre, codigo, permisos, servicios } o falla.
+// todavía no se vea y queda abierto, en pausa: al llegar a él ya está dibujado, como lo que trae la web. fuente() entrega { nombre, codigo, permisos, servicios, directo } o falla;
+// directo: corre en la misma página (lo tuyo y lo de la web, directo.js). Sin eso va en la caja aislada (caja.js).
 // La marca «abierto» va mientras se ve o se está abriendo, y se borra al cerrar el bloque o al salir bien de la página. Si sigue ahí al cargar, la página se cayó o se
 // pegó con el bloque puesto (nadie puede ponerle tope de memoria): no se abre solo de nuevo, se pregunta.
 const marca = (cual) => "caja-abierta:" + cual;
@@ -114,14 +116,14 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
   const cerrar = () => { turno++; abriendo = false; sinSalida(); abiertos.delete(yo); alListo(); if (caja) { caja.cerrar(); caja = null; desmarcar(); } };
   const conLetra = async () => {
     const nombre = getComputedStyle(document.documentElement).getPropertyValue("--sans").match(/^\s*"([^"]+)"/)?.[1];
-    if (!nombre || nombre === letra || !caja) return;
+    if (!nombre || nombre === letra || !caja || caja.directo) return; // el directo usa la que ya tiene la página
     const suya = caja, bytes = await bytesDeLaLetra(nombre);
     if (bytes && caja === suya) { letra = nombre; caja.letra(nombre, bytes); }
   };
-  const fallar = (texto) => {
+  const fallar = (texto, alInsistir = () => {}) => {
     caja = null; fallo = true; desmarcar(); abiertos.delete(yo); alListo();
     lugar.style.minHeight = "";
-    estado.replaceChildren("Este bloque se detuvo. " + texto + " ", el("button", { type: "button", textContent: "Volver a abrirlo", onclick: () => { fallo = false; abrir(); } }));
+    estado.replaceChildren("Este bloque se detuvo. " + texto + " ", el("button", { type: "button", textContent: "Volver a abrirlo", onclick: () => { alInsistir(); fallo = false; abrir(); } }));
   };
   const sePuede = () => vivo && hayCuenta && (seVe || desdeElInicio) && !document.hidden && datos.cargado && puede();
   async function abrir() {
@@ -133,13 +135,17 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
       const b = await fuente();
       if (mio !== turno) return; // se cerró o cambió mientras se leía
       if (!sePuede()) { estado.textContent = ""; return; }
+      // Uno directo que congeló la página no se abre solo, ni en otra pestaña ni al volver a entrar: lo decide la persona.
+      if (b.directo && cayo) { cayo = false; marcarPegado(b.codigo); }
+      if (b.directo && await seQuedoPegado(b.codigo)) { if (mio === turno) fallar("La última vez se quedó pegado y congeló la página.", () => olvidarPegado(b.codigo)); return; }
+      if (mio !== turno) return;
       letra = "";
-      marcar(); puesto = b; yaDibujo = false;
-      caja = abrirCaja(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: (t, elAnterior) => {
+      puesto = b; marcar(); yaDibujo = false;
+      caja = (b.directo ? abrirDirecto : abrirCaja)(lugar, { ...b, estilo: estiloDeLaWeb(), alFallar: (t, elAnterior) => {
         fallar(t);
         if (elAnterior) yo.reabrir(); else alCaer(t, puesto); // se cayó el que ya se iba: el nuevo no tiene la culpa
       }, alSenalar, alEnlace, alMudar: () => yo.reabrir(), alDibujar: () => { clearTimeout(demora); alAbrirse(true); estado.textContent = ""; lugar.style.minHeight = ""; alMostrar(puesto); } });
-      if (fallo) caja = null; else { if (desdeElInicio) abiertos.add(yo); caja.ve(seVe); conLetra(); if (senalando) caja.senalar(true); }
+      if (fallo) caja = null; else { if (desdeElInicio && !b.directo) abiertos.add(yo); caja.ve(seVe); conLetra(); if (senalando) caja.senalar(true); }
     } catch (e) { if (mio === turno) fallar(e.message); } finally { if (mio === turno) abriendo = false; if (!caja) clearTimeout(demora); }
   }
   // Su turno en la cola: termina cuando dibujó, falló o se cerró, y a lo más en 5 segundos.
@@ -167,7 +173,8 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
   addEventListener("pagehide", desmarcar);
   const alCuenta = () => { if (hayCuenta) return revisar(); cola.delete(yo); cerrar(); estado.textContent = ""; };
   document.addEventListener("cuenta", alCuenta);
-  if (conSesion((s) => s.getItem(marca(cual)))) fallar("La última vez la página se cerró mal con él abierto.");
+  let cayo = !!conSesion((s) => s.getItem(marca(cual)));
+  if (cayo) fallar("La última vez la página se cerró mal con él abierto.", () => { cayo = false; });
   const mira = new IntersectionObserver((xs) => { seVe = xs.at(-1).isIntersecting; revisar(); });
   mira.observe(tarjeta); // la tarjeta entera: un aviso largo puede dejar el dibujo más abajo
   document.addEventListener("visibilitychange", revisar);
@@ -182,7 +189,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     async reemplazar() {
       if (!caja) return yo.reabrir();
       const suya = caja, mio = ++cambios, vale = () => vivo && mio === cambios; // solo lo último pedido
-      try { const b = await fuente(); if (!vale()) return; if (caja !== suya) return yo.reabrir(); puesto = b; caja.codigo(b); } catch (e) { if (vale()) { cerrar(); fallar(e.message); } }
+      try { const b = await fuente(); if (!vale()) return; if (caja !== suya || !!b.directo !== caja.directo) return yo.reabrir(); puesto = b; caja.codigo(b); } catch (e) { if (vale()) { cerrar(); fallar(e.message); } }
     },
     seVe: () => seVe && !document.hidden,
     reabrir() { cerrar(); fallo = false; estado.textContent = ""; revisar(); },
@@ -204,7 +211,7 @@ const conFormulario = (cosaDe, permisos, carpeta) => (cual) => {
 const deLaWeb = (cual) => async () => {
   const b = PROGRAMADOS[cual], r = await fetch(new URL(b.archivo, import.meta.url));
   if (!r.ok) throw new Error("No se encontró su código.");
-  return { nombre: b.nombre, codigo: await r.text(), permisos: b.permisos, servicios: SERVICIOS, archivos: { lista: b.archivos ?? [], leer: async (nombre) => {
+  return { directo: true, nombre: b.nombre, codigo: await r.text(), permisos: b.permisos, servicios: SERVICIOS, archivos: { lista: b.archivos ?? [], leer: async (nombre) => {
     const x = await fetch(new URL(b.archivos.find((a) => a.nombre === nombre).ruta, import.meta.url));
     if (!x.ok) throw new Error("No se encontró.");
     return x.arrayBuffer();
@@ -240,7 +247,7 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, period
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
     const suyo = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo });
-    return { nombre, codigo: await r.text(), ...suyo, alFormulario: conFormulario(suyo.cosaDe, permisos) };
+    return { directo: true, nombre, codigo: await r.text(), ...suyo, alFormulario: conFormulario(suyo.cosaDe, permisos) };
   } });
   let antes = null, vieja = "";
   // El título de la ventana queda; lo que la de antes escribe a su lado se borra al volver al bloque.
@@ -311,7 +318,8 @@ export function tarjetaProgramada(id, lugar) {
       vieja = firmaDeAhora(); // parte con lo de ahora: si no, el primer cambio después de abrirse no se le avisaría
       const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
-      return { nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta) : undefined };
+      // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.
+      return { directo: propioMio(), nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta) : undefined };
     },
   });
   dibujo.append(pie);

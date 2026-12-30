@@ -93,5 +93,5 @@ document.addEventListener("contextmenu", (e) => {
   const y = e.target.closest?.("[data-registro]"), r = y && datos.registros.find((z) => z.id === y.dataset.registro);
   if (r && (!x || x.contains(y))) menuEn(e, opcionesDeRegistro(r));
   // Una cosa dentro de un bloque programado: además, pedirle un cambio al bloque.
-  else if (n) menuEn(e, opcionesDe(n, { d: x.dataset.dia, vista: x.matches("iframe") ? x.closest(".programado")?.pedirCambio?.() : undefined }));
+  else if (n) menuEn(e, opcionesDe(n, { d: x.dataset.dia, vista: x.matches(".caja-bloque") ? x.closest(".programado")?.pedirCambio?.() : undefined }));
 });

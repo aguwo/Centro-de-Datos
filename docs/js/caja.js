@@ -13,7 +13,7 @@ import { TOPES, leerMensaje, crearPortero } from "./caja-reglas.js";
 import { revisarArchivo } from "./archivos-bloque.js";
 
 const CSP = (nonce) => `default-src 'none'; script-src 'nonce-${nonce}'; worker-src blob:; img-src blob:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'`;
-const BASE = `*{box-sizing:border-box}html,body{margin:0;background:transparent;overflow:hidden}
+export const BASE = `*{box-sizing:border-box}html,body{margin:0;background:transparent;overflow:hidden}
 body{font:var(--letra-m,14px)/1.5 var(--sans,system-ui);letter-spacing:var(--interletra-texto,0);color:var(--texto)}
 img{max-width:100%;height:auto}img:not([src]){opacity:0}canvas{display:block;width:100%;height:150px}
 button{font:inherit;letter-spacing:inherit;color:inherit}a[data-enlace]{color:var(--acento);text-decoration:underline;cursor:pointer}
@@ -24,7 +24,7 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;accent-color:var(-
 // gana a cualquier regla del bloque; el nombre de la capa cambia cada vez para que no pueda escribir en ella.
 const TODO = (s) => `${s},${s}::before,${s}::after`;
 const NADA = "filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;text-shadow:none!important;mix-blend-mode:normal!important;mask-image:none!important;-webkit-mask-image:none!important;will-change:auto!important;animation:none!important;transition:none!important";
-const MANDA = `${TODO("html[en-pausa] *")}{animation-play-state:paused!important}
+export const MANDA = `${TODO("html[en-pausa] *")}{animation-play-state:paused!important}
 ${TODO("html[liviano] *")}{${NADA}}${TODO("[sin-efectos]")}{${NADA}}
 [senalado]{outline:2px solid var(--acento)!important;outline-offset:2px!important}
 html[senalando] *{cursor:crosshair!important;-webkit-user-select:none!important;user-select:none!important}html[senalando] :disabled{pointer-events:none!important}
@@ -37,7 +37,7 @@ const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscur
 <body><div id="bloque" style="display:flow-root"></div><script nonce="${nonce}">(${marco})(${JSON.stringify(TOPES)})</script></body></html>`;
 
 /**
- * Abre un bloque dentro de `donde`.
+ * Abre un bloque dentro de `donde`. directo: quien lo pone en la misma página en vez de un iframe (directo.js); sin él, la caja.
  * @param {HTMLElement} donde
  * @param {{ nombre: string, codigo: string, permisos: string[], servicios: Record<string, (datos?: unknown) => Promise<unknown>>,
  *   estilo: { variables: Record<string, string>, oscuro: boolean },
@@ -45,16 +45,18 @@ const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscur
  *   alSenalar?: (parte: { texto: string, camino: string, html: string }) => void, alEnlace?: (url: string) => void, alMudar?: () => void }} o
  * @returns {{ escrito(): boolean, codigo(o: { codigo: string, permisos: string[], servicios: object }): void, senalar(si: boolean): void, estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
  */
-export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {}, alEnlace = () => {}, alMudar = () => {}, cosaDe, alFormulario }) {
+export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {}, alEnlace = () => {}, alMudar = () => {}, cosaDe, alFormulario }, directo = null) {
   if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { escrito: () => false, codigo() {}, senalar() {}, estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
-  let atender = crearPortero({ permisos, servicios });
+  let atender = crearPortero({ permisos, servicios, sinTopes: !!directo });
   const { port1: puerto, port2: suyo } = new MessageChannel();
-  const f = document.createElement("iframe");
-  f.setAttribute("sandbox", "allow-scripts");
-  f.setAttribute("referrerpolicy", "no-referrer");
+  const f = directo ? directo.crear(estilo) : document.createElement("iframe");
+  if (!directo) {
+    f.setAttribute("sandbox", "allow-scripts");
+    f.setAttribute("referrerpolicy", "no-referrer");
+    f.title = nombre;
+    f.srcdoc = paginaDeLaCaja(crypto.randomUUID(), estilo.oscuro);
+  }
   f.className = "caja-bloque";
-  f.title = nombre;
-  f.srcdoc = paginaDeLaCaja(crypto.randomUUID(), estilo.oscuro);
 
   let abierta = true, cargo = false, dibujo = false, cambiando = 0, espera = false, faltas = 0, latidos = 0, n = 0, van = 0, sinEnviar = false, seVe = true; // sin verse, el que dibuja con requestAnimationFrame espera
   const cerrar = () => {
@@ -62,6 +64,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     abierta = false;
     clearInterval(reloj);
     puerto.close();
+    directo?.cerrar();
     f.remove(); // con el iframe se va también su hilo
   };
   const fallar = (texto) => { if (abierta) { cerrar(); alFallar(texto, cambiando > 0); } }; // true: falló el código anterior, cuando el nuevo ya iba en camino
@@ -87,7 +90,8 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     if (!cargo) return;
     if (seVe && ++latidos >= TOPES.primero && !dibujo) return fallar("El bloque no alcanzó a dibujar nada.");
     if (espera && ++faltas >= TOPES.faltas) return fallar("El bloque se quedó pegado y se cerró.");
-    if (!espera) { espera = true; mandar({ t: "ping", n: ++n }); }
+    if (!espera && !directo) { // un directo pegado no deja correr ni esto: de eso se ocupa su marca (directo.js)
+      espera = true; mandar({ t: "ping", n: ++n }); }
   }, TOPES.latido);
 
   puerto.onmessage = async ({ data }) => {
@@ -95,7 +99,7 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     if (++van > TOPES.mensajes * TOPES.latido / 1000 * 2) return fallar("El bloque manda demasiados mensajes.");
     const m = leerMensaje(data);
     if (!m) return;
-    if (m.t === "alto") { if (f.getClientRects().length) f.style.height = m.px + "px"; } // en un apartado escondido todo mide cero: vale lo de antes
+    if (m.t === "alto") { if (!directo && f.getClientRects().length) f.style.height = m.px + "px"; } // en un apartado escondido todo mide cero: vale lo de antes
     else if (m.t === "cambiado") cambiando--;
     else if (m.t === "dibujado") { if (!dibujo && !cambiando) { dibujo = true; alDibujar(); } }
     else if (m.t === "pong") { if (m.n === n) { espera = false; faltas = 0; } }
@@ -115,24 +119,26 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     }
     else mandar(await atender(m));
   };
+  const paraEmpezar = { codigo, estilo, letras: archivos.lista.filter((a) => a.tipo.startsWith("font/")).map((a) => a.nombre) };
   let ventana = null;
-  f.onload = () => {
+  if (!directo) f.onload = () => {
     // La web cambió la tarjeta de lugar y el navegador recargó el iframe: es otra ventana. Si navegó él mismo, es la de siempre.
     if (cargo && f.contentWindow !== ventana) { cerrar(); return alMudar(); }
     if (cargo) return fallar("El bloque intentó salir de su caja y se cerró."); // una segunda carga: cambió de dirección
     cargo = true; ventana = f.contentWindow;
-    f.contentWindow.postMessage({ hilo: String(hilo), codigo, estilo, letras: archivos.lista.filter((a) => a.tipo.startsWith("font/")).map((a) => a.nombre) }, "*", [suyo]); // "*": su origen es nulo, no hay otro que poner
+    f.contentWindow.postMessage({ ...paraEmpezar, hilo: String(hilo) }, "*", [suyo]); // "*": su origen es nulo, no hay otro que poner
   };
   donde.append(f);
+  if (directo) { cargo = true; directo.partir(suyo, paraEmpezar); }
   // Paso 324: el mismo bloque con otro código, sin cerrar la caja (caja-marco.js). El vigía parte de cero con el hilo nuevo.
   const otroCodigo = (o) => {
     if (o.codigo.length > TOPES.codigo) return fallar("El código del bloque es demasiado largo.");
-    atender = crearPortero(o);
+    atender = crearPortero({ ...o, sinTopes: !!directo });
     cosaDe = o.cosaDe;
     alFormulario = o.alFormulario;
     espera = dibujo = sinEnviar = false; faltas = latidos = 0;
     cambiando++; // un «dibujado» que venía en camino es del código anterior
     mandar({ t: "codigo", codigo: o.codigo });
   };
-  return { escrito: () => sinEnviar, codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => { seVe = si; mandar({ t: "ve", ve: si }); }, cerrar };
+  return { directo: !!directo, escrito: () => sinEnviar, codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => { seVe = si; mandar({ t: "ve", ve: si }); }, cerrar };
 }

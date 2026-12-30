@@ -9,16 +9,17 @@
 // la misma: el bloque sigue en el hilo y sin red; lo que cambió es la lista de lo que puede pedir que se dibuje.
 
 /** Lo que ve el bloque: el objeto `centro`. Es la única puerta hacia la web. */
-export function hilo(colores, menos) {
-  const mandar = self.postMessage.bind(self), oir = self.addEventListener.bind(self);
-  const Letra = self.FontFace, letrasDelHilo = self.fonts, rafDeVerdad = self.requestAnimationFrame?.bind(self);
+export function hilo(colores, menos, propio) {
+  const yo = propio ?? self; // propio: el hilo de mentira de un bloque directo (directo.js). En la caja no va, y es el Worker
+  const mandar = yo.postMessage.bind(yo), oir = yo.addEventListener.bind(yo);
+  const Letra = yo.FontFace, letrasDelHilo = yo.fonts, rafDeVerdad = yo.requestAnimationFrame?.bind(yo);
   // La muralla es la CSP del iframe, que el hilo hereda. Esto es una segunda capa: lo que un bloque no debe usar, ni existe.
-  for (const n of ["fetch", "XMLHttpRequest", "WebSocket", "WebSocketStream", "EventSource", "WebTransport", "importScripts", "Worker", "SharedWorker",
+  if (!propio) for (const n of ["fetch", "XMLHttpRequest", "WebSocket", "WebSocketStream", "EventSource", "WebTransport", "importScripts", "Worker", "SharedWorker",
     "BroadcastChannel", "indexedDB", "caches", "FontFace", "RTCPeerConnection", "Notification", "GPU"])
     for (let o = self; o; o = Object.getPrototypeOf(o)) if (Object.hasOwn(o, n)) try { delete o[n]; } catch { /* no se deja borrar: queda la CSP */ }
   // El dibujo libre es solo 2D: un programa de WebGL o WebGPU mal hecho congela la tarjeta gráfica, y con ella el teléfono entero.
-  try { delete Object.getPrototypeOf(navigator).gpu; } catch { /* no estaba */ }
-  if (self.OffscreenCanvas) {
+  if (!propio) try { delete Object.getPrototypeOf(navigator).gpu; } catch { /* no estaba */ }
+  if (!propio && self.OffscreenCanvas) {
     const deVerdad = OffscreenCanvas.prototype.getContext, aplica = Reflect.apply; // guardada ahora: el bloque puede cambiar «call» y quedarse con la de verdad
     OffscreenCanvas.prototype.getContext = function (tipo, o) { return String(tipo) === "2d" ? aplica(deVerdad, this, ["2d", o]) : null; };
   }
@@ -39,13 +40,13 @@ export function hilo(colores, menos) {
       const w = Math.max(1, Math.round(v.ancho * v.densidad)), h = Math.max(1, Math.round(v.alto * v.densidad));
       try {
         if (v.lienzo.width !== w || v.lienzo.height !== h) { v.lienzo.width = w; v.lienzo.height = h; }
-        const x = v.x ??= v.lienzo.getContext("2d");
+        const x = v.x ??= yo.alContexto?.(v.lienzo.getContext("2d")) ?? v.lienzo.getContext("2d");
         x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, w, h); x.setTransform(v.densidad, 0, 0, v.densidad, 0, 0);
         try { p.pintar(x, v.ancho, v.alto, menos ? 0 : reloj / 1000); } finally { x.restore(); }
         const mapa = v.lienzo.transferToImageBitmap();
         v.enviado = true; // el siguiente, cuando este ya esté puesto: si la página va lenta, no se acumulan
         mandar({ t: "cuadro", nombre, mapa }, [mapa]);
-      } catch (e) { return self.fallo(e); }
+      } catch (e) { return yo.fallo(e); }
     }
     programar();
   }
@@ -56,20 +57,20 @@ export function hilo(colores, menos) {
   }
   const ensuciar = () => { for (const v of vivos.values()) v.sucio = true; programar(); };
   // El de siempre también se detiene cuando el bloque no se ve.
-  if (rafDeVerdad) self.requestAnimationFrame = (f) => (seVe ? rafDeVerdad(f) : -enPausa.push(f));
+  if (rafDeVerdad) yo.requestAnimationFrame = (f) => (seVe ? rafDeVerdad(f) : -enPausa.push(f));
 
   const esperan = new Map(), oyentes = { toque: [], cambio: [], escribe: [] };
   let n = 0;
   const texto = (e) => String(e?.message ?? e).slice(0, 300);
-  self.fallo = (e) => mandar({ t: "error", texto: texto(e) });
-  oir("error", (e) => { e.preventDefault(); self.fallo(e); });
-  oir("unhandledrejection", (e) => { e.preventDefault(); self.fallo(e.reason); });
+  yo.fallo = (e) => mandar({ t: "error", texto: texto(e) });
+  oir("error", (e) => { e.preventDefault(); yo.fallo(e); });
+  oir("unhandledrejection", (e) => { e.preventDefault(); yo.fallo(e.reason); });
   oir("message", ({ data: m }) => {
     if (m.t === "ping") mandar({ t: "pong", n: m.n });
     else if (m.t === "respuesta") {
       const p = esperan.get(m.id);
       esperan.delete(m.id);
-      if (p) m.ok ? p.bien(m.datos) : p.mal(new Error(m.error));
+      if (p) m.ok ? p.bien(m.datos) : p.mal(yo.suyo?.(new Error(m.error)) ?? new Error(m.error));
     } else if (m.t === "toque") for (const f of oyentes.toque) f(m.accion, m.valor, m.campos);
     else if (m.t === "escribe") for (const f of oyentes.escribe) f(m.campo, m.valor, m.campos);
     else if (m.t === "cambio") for (const f of oyentes.cambio) f();
@@ -91,7 +92,8 @@ export function hilo(colores, menos) {
     mandar({ t: "pide", id: n, op, que: String(que), datos: texto });
   });
   const archivo = (nombre) => new Promise((bien, mal) => { esperan.set(++n, { bien, mal }); mandar({ t: "archivo", id: n, nombre: String(nombre) }); });
-  self.centro = Object.freeze({
+  const traer = yo.traer ?? ((p) => p);
+  yo.centro = Object.freeze({
     /** Pide un dato a la web, que decide si lo entrega. Ej. await centro.leer("registros:habito") */
     leer: (que, datos) => pedir("leer", que, datos),
     /** El período elegido en Finanzas: { tipo: "semana"|"mes"|"ano", desde, hasta, actual }. Si cambia, se avisa con alCambiar. */
@@ -123,9 +125,9 @@ export function hilo(colores, menos) {
       return otra;
     },
     /** Una imagen guardada en el bloque, para dibujarla en un lienzo. En el HTML va directo: <img src="archivo:nombre">. */
-    imagen: async (nombre) => { const a = await archivo(nombre); return createImageBitmap(new Blob([a.bytes], { type: a.tipo })); },
+    imagen: (nombre) => traer((async () => { const a = await archivo(nombre); return createImageBitmap(new Blob([a.bytes], { type: a.tipo })); })()),
     /** Deja lista una letra guardada para usarla en un lienzo (x.font = "20px nombre"). En el CSS va directo: font-family: nombre. */
-    letra: async (nombre) => { const a = await archivo(nombre), f = new Letra(String(nombre), a.bytes); await f.load(); letrasDelHilo.add(f); },
+    letra: (nombre) => traer((async () => { const a = await archivo(nombre), f = new Letra(String(nombre), a.bytes); await f.load(); letrasDelHilo.add(f); })()),
     /** El valor de una variable de la web, para un lienzo: centro.color("--acento"). */
     color: (variable) => colores[variable] ?? "",
     /** La persona pidió menos movimiento en su teléfono. */
@@ -133,8 +135,11 @@ export function hilo(colores, menos) {
   });
 }
 
-/** El dibujante, dentro del iframe. T: los topes (TOPES de caja-reglas.js). */
-export function marco(T) {
+/** El dibujante, dentro del iframe. T: los topes (TOPES de caja-reglas.js).
+ *  afuera: solo en un bloque directo (directo.js), donde dibuja en un shadow DOM de la misma página en vez de un documento
+ *  propio: { sombra, html, hilo, cuidar, familia, media }. Es el mismo código para que un bloque se vea y se porte igual en los dos. */
+export function marco(T, afuera) {
+  const D = afuera?.sombra ?? document, alCerrar = []; // D: donde está lo dibujado. alCerrar: lo que con un iframe se iba solo
   const HTML = new Set(("div span p h1 h2 h3 h4 h5 h6 b strong i em small br hr ul ol li dl dt dd table caption colgroup col thead tbody tfoot tr th td section header footer figure figcaption time code pre button " +
     "article aside nav main blockquote q cite abbr mark s u del ins sub sup kbd wbr ruby rt rp progress meter img canvas a label input textarea select option optgroup").split(" "));
   // Sin <use> (anidado se multiplica solo y pega la página), sin <animate> (cambiaría atributos ya revisados y no se puede
@@ -161,16 +166,17 @@ export function marco(T) {
   const VEDADO = /^(-webkit-text-security|-webkit-box-reflect|touch-action|-ms-touch-action|overscroll-behavior|(-webkit-)?app-region|-webkit-touch-callout|behavior|-moz-binding|view-transition-)/;
   const DE_LA_CAJA = /^(animation|transition|filter|(-webkit-)?(backdrop|mask)|box-shadow|text-shadow|mix-blend|will-change|fill$|stroke$|clip-path|marker)/;
   const REGLAS = new Set(("CSSStyleRule CSSMediaRule CSSNestedDeclarations CSSKeyframesRule CSSSupportsRule CSSContainerRule CSSLayerBlockRule CSSLayerStatementRule CSSPropertyRule CSSStartingStyleRule CSSScopeRule").split(" "));
-  const NS = "http://www.w3.org/2000/svg", raiz = document.getElementById("bloque"), html = document.documentElement;
+  const NS = "http://www.w3.org/2000/svg", raiz = D.getElementById("bloque"), html = afuera?.html ?? document.documentElement;
   let puerto, w, cerrado = false;
 
   const cerrar = (texto) => {
     if (cerrado) return;
     cerrado = true;
     w?.terminate();
-    raiz.replaceChildren(); document.adoptedStyleSheets = []; // antes de que el navegador intente acomodarlo
+    raiz.replaceChildren(); D.adoptedStyleSheets = []; // antes de que el navegador intente acomodarlo
     puerto.postMessage({ t: "error", texto });
   };
+  const ponerLetra = (f) => { if (cerrado) return; document.fonts.add(f); alCerrar.push(() => document.fonts.delete(f)); };
 
   // ---------- Los archivos del bloque: los entrega la web, ya revisados. Nada se baja desde aquí. ----------
   const NOMBRE = /^[a-z0-9][a-z0-9-]{1,39}$/, archivos = new Map(); // nombre -> { espera, tipo, bytes, url } o { error }
@@ -193,7 +199,7 @@ export function marco(T) {
     else {
       Object.assign(a, { tipo, bytes });
       if (tipo.startsWith("image/")) propias.add(a.url = URL.createObjectURL(new Blob([bytes], { type: tipo })));
-      else await new FontFace(nombre, bytes.slice(0)).load().then((f) => { document.fonts.add(f); }, () => { a.error = "Esa letra no se puede leer."; });
+      else await new FontFace(afuera?.familia(nombre) ?? nombre, bytes.slice(0)).load().then(ponerLetra, () => { a.error = "Esa letra no se puede leer."; });
     }
     listos.get(nombre)(a); listos.delete(nombre);
     if (a.url && faltan && porDibujar) { hojaDe = null; pronto(); }
@@ -209,12 +215,20 @@ export function marco(T) {
   // ---------- El CSS ----------
   // Primera capa contra direcciones (la muralla es la CSP): solo «#algo» del mismo dibujo y las de los archivos del bloque.
   const propias = new Set(); // solo las direcciones que hizo la caja: el bloque también puede fabricar blob:, y esos nadie los revisó
-  const NUESTRO = /url\(\s*(["']?)(#[^"'()\s\\]+|blob:null\/[0-9a-f-]+)\1\s*\)/gi;
+  const NUESTRO = /url\(\s*(["']?)(#[^"'()\s\\]+|blob:(?:null|https?:\/\/[^/"'()\s\\]+)\/[0-9a-f-]+)\1\s*\)/gi;
   function raro(texto) {
     const t = texto.replace(NUESTRO, (todo, _, u) => (u[0] === "#" || propias.has(u) ? "" : todo));
     return /(url|src|image|element|paint)\(/i.test(t) || /image-set\([^)]*["']/i.test(t) || /\\0*(75|55|72|52|6c|4c|73|53|69|49)/i.test(t); // «u\72l(» también es url(
   }
+  // Las letras de un bloque directo llevan otro nombre en la página, para no pisar las de la web ni las de otro bloque.
+  const conSusLetras = (t) => (afuera ? letras.reduce((x, n) => x.replace(new RegExp(`(^|[\\s,:])(["']?)${n}\\2(?=$|[\\s,;!])`, "gi"), (_, antes) => `${antes}"${afuera.familia(n)}"`), t) : t);
   function podar(estilo, enElemento = false) {
+    if (afuera && letras.length) for (const n of [...estilo]) if (n === "font-family" || n.startsWith("--")) {
+      const v = estilo.getPropertyValue(n), otro = conSusLetras(v);
+      if (otro !== v) estilo.setProperty(n, otro, estilo.getPropertyPriority(n));
+    }
+    // «font» con var() no se reparte en sus partes: se cambia entera.
+    if (afuera && letras.length && /var\(/.test(estilo.font)) { const otra = conSusLetras(estilo.font); if (otra !== estilo.font) estilo.setProperty("font", otra, estilo.getPropertyPriority("font")); }
     for (const n of [...estilo]) {
       if (VEDADO.test(n)) estilo.removeProperty(n);
       // En el elemento, «!important» le ganaría a la pausa y a los topes de la caja.
@@ -235,6 +249,20 @@ export function marco(T) {
   function podarReglas(de, cuenta) {
     for (let i = de.cssRules.length - 1; i >= 0; i--) {
       const x = de.cssRules[i], nombre = x.constructor.name;
+      if (afuera) {
+        if (/:host|::slotted|::part/i.test(x.selectorText ?? "")) { de.deleteRule(i); continue; } // la caja de afuera es de la web
+        if (x.selectorText?.includes(":root")) x.selectorText = x.selectorText.replace(/:root\b/g, ":where(html):not(._)");
+        if (nombre === "CSSPropertyRule") afuera.propiedad(x);
+        // El ancho que mira un bloque es el suyo, no el de la ventana.
+        const otras = nombre === "CSSMediaRule" && afuera.media(x.media.mediaText);
+        if (otras) {
+          const adentro = [...x.cssRules].map((y) => y.cssText).join("\n");
+          de.deleteRule(i);
+          for (const [caja, media] of otras.toReversed()) de.insertRule(`@container bloque ${caja}{${media ? `@media ${media}{${adentro}}` : adentro}}`, i);
+          i += otras.length; // se revisan como cualquiera
+          continue;
+        }
+      }
       if (!REGLAS.has(nombre) || x.selectorText?.includes(":has(") || (nombre === "CSSPropertyRule" && raro(x.cssText))) { de.deleteRule(i); continue; }
       if (++cuenta.n > T.reglas) throw new Error("El bloque usa demasiadas reglas de CSS.");
       if (nombre === "CSSKeyframesRule") {
@@ -259,10 +287,10 @@ export function marco(T) {
   function ponerHoja(css) {
     if (hojaDe === css) return;
     const hoja = new CSSStyleSheet();
-    hoja.replaceSync(css);
+    hoja.replaceSync(afuera?.medidas(css) ?? css);
     carosAlMover.clear();
     podarReglas(hoja, { n: 0 });
-    document.adoptedStyleSheets = [hoja];
+    D.adoptedStyleSheets = [hoja];
     hojaDe = css; enHoja = [...hoja.cssRules].map((x) => x.cssText).join("\n");
   }
 
@@ -284,7 +312,7 @@ export function marco(T) {
         if (!vale(n) || n === "data-enlace") continue;
         if (tag === "canvas" && (n === "width" || n === "height")) continue; // el lienzo mide lo que diga su CSS
         if (!LIBRES.test(n) && !["title", "alt", "class", "style"].includes(n) && (raro(value) || (/url\(/i.test(value) && !/^\s*url\(\s*["']?#[^"'()\s]+["']?\s*\)\s*$/i.test(value)))) continue;
-        y.setAttribute(name, n in MAXIMOS ? value.replace(/[\d.]+(e[+-]?\d+)?/gi, (v) => String(Math.min(MAXIMOS[n], Number(v) || 0))) : value);
+        y.setAttribute(name, afuera && n === "font-family" ? conSusLetras(value) : afuera && n === "style" ? afuera.medidas(value) : n in MAXIMOS ? value.replace(/[\d.]+(e[+-]?\d+)?/gi, (v) => String(Math.min(MAXIMOS[n], Number(v) || 0))) : value);
       }
       const suyo = x.getAttribute(svg ? "href" : "src") ?? x.getAttribute("xlink:href") ?? "";
       if (tag === "img" || tag === "image") {
@@ -389,7 +417,7 @@ export function marco(T) {
   function limitarEfectos(css) {
     for (const x of raiz.querySelectorAll("[sin-efectos], [sin-relleno]")) { x.removeAttribute("sin-efectos"); x.removeAttribute("sin-relleno"); }
     // Una trama dentro de otra se multiplica en cada nivel.
-    const tramas = [...raiz.querySelectorAll("pattern *")].filter((x) => { const c = getComputedStyle(x); return [c.fill, c.stroke].some((v) => { const id = v.match(/#([^"')]+)/)?.[1]; return id && document.getElementById(id)?.localName === "pattern"; }); });
+    const tramas = [...raiz.querySelectorAll("pattern *")].filter((x) => { const c = getComputedStyle(x); return [c.fill, c.stroke].some((v) => { const id = v.match(/#([^"')]+)/)?.[1]; return id && D.getElementById(id)?.localName === "pattern"; }); });
     for (const x of tramas) x.setAttribute("sin-relleno", "");
     if (!EFECTOS.test(css)) return;
     const partes = /:(before|after)/.test(css) ? [null, "::before", "::after"] : [null], sobran = [], van = { filtro: 0, sombra: 0, mueve: 0 };
@@ -399,7 +427,7 @@ export function marco(T) {
         const c = getComputedStyle(x, p);
         if (p && c.content === "none") continue;
         const fondo = c.backdropFilter ?? c.webkitBackdropFilter, ids = [...`${c.filter} ${fondo}`.matchAll(/#([^"')]+)/g)], anima = c.animationName !== "none" ? c.animationName.split(", ") : [];
-        let f = funciones(c.filter) + funciones(fondo) + ids.reduce((s, [, id]) => s + (document.getElementById(id)?.childElementCount ?? 0), 0) + (c.mixBlendMode !== "normal") + ((c.maskImage ?? c.webkitMaskImage ?? "none") !== "none");
+        let f = funciones(c.filter) + funciones(fondo) + ids.reduce((s, [, id]) => s + (D.getElementById(id)?.childElementCount ?? 0), 0) + (c.mixBlendMode !== "normal") + ((c.maskImage ?? c.webkitMaskImage ?? "none") !== "none");
         const caro = anima.some((n) => carosAlMover.has(n)), suya = difusa(c.boxShadow);
         if (caro) f = (f + 1) * 3;
         if (f) {
@@ -436,8 +464,9 @@ export function marco(T) {
       if (--mirando > 0) requestAnimationFrame(paso);
     });
   }
-  setInterval(() => { if (seVe && !document.hidden && document.getAnimations().length) mirarFluidez(); }, 3000);
-  for (const e of ["animationstart", "transitionrun"]) document.addEventListener(e, () => mirarFluidez());
+  const vistazo = setInterval(() => { if (seVe && !document.hidden && D.getAnimations().length) mirarFluidez(); }, 3000);
+  alCerrar.push(() => clearInterval(vistazo));
+  for (const e of ["animationstart", "transitionrun"]) D.addEventListener(e, () => mirarFluidez());
 
   // ---------- El dibujo libre ----------
   const lienzos = new Map(); // el elemento -> su nombre
@@ -468,11 +497,11 @@ export function marco(T) {
   }
 
   let porDibujar = null, esperando = false, costo = 0, conEfectos = false;
-  const pronto = () => { if (!esperando) { esperando = true; setTimeout(dibujar, Math.max(16, costo * 5)); } }; // lo caro se dibuja menos seguido
+  const pronto = () => { if (!esperando) { esperando = true; setTimeout(afuera ? () => afuera.cuidar(dibujar) : dibujar, Math.max(16, costo * 5)); } }; // lo caro se dibuja menos seguido
   function dibujar() {
     esperando = false;
     if (cerrado || !porDibujar) return;
-    const { html: texto, css } = porDibujar, antes = performance.now(), activo = document.activeElement, foco = llave(activo), cursor = [activo?.selectionStart, activo?.selectionEnd];
+    const { html: texto, css } = porDibujar, antes = performance.now(), activo = D.activeElement, foco = llave(activo), cursor = [activo?.selectionStart, activo?.selectionEnd];
     faltan = false;
     try {
       const nuevo = document.createDocumentFragment(), cuenta = { n: 0, hondo: 0, css: [] };
@@ -481,7 +510,7 @@ export function marco(T) {
       if (faltan) hojaDe = null; // al llegar el archivo se revisa de nuevo
       const todoElCss = enHoja + "\n" + cuenta.css.join("\n");
       // Con @container, mirar un estilo ya obliga a acomodar: ahí no se alcanza a revisar antes y el tope general es el de las grillas.
-      if (cuenta.hondo > T.grillas && /container/i.test(todoElCss)) throw new Error(`Con @container, el bloque anida hasta ${T.grillas} elementos.`);
+      if (cuenta.hondo > T.grillas && /container/i.test(afuera ? css + cuenta.css : todoElCss)) throw new Error(`Con @container, el bloque anida hasta ${T.grillas} elementos.`);
       const devolver = guardarCampos();
       igualar(raiz, nuevo);
       devolver();
@@ -490,7 +519,7 @@ export function marco(T) {
       limitarEfectos(todoElCss);
       conEfectos = EFECTOS.test(todoElCss);
     } catch (e) { return cerrar(e.message); }
-    if (foco && document.activeElement !== activo) {
+    if (foco && D.activeElement !== activo) {
       const x = [...raiz.querySelectorAll("[data-accion], [data-campo]")].find((y) => llave(y) === foco);
       x?.focus({ preventScroll: true });
       if (cursor[0] != null) try { x?.setSelectionRange(...cursor); } catch { /* este campo no tiene cursor */ }
@@ -544,10 +573,17 @@ export function marco(T) {
     if (!cerrado) w.postMessage({ t: "mueve", ve: seVe, menos: calma.matches });
   }
   calma.addEventListener("change", movimiento);
+  alCerrar.push(() => calma.removeEventListener("change", movimiento), () => alMedir.disconnect(), () => { for (const u of propias) URL.revokeObjectURL(u); });
 
   // Echa a andar el código del bloque en un hilo nuevo.
   let fuente = "", variables = {};
   function arrancar(codigo) {
+    if (afuera) {
+      const nuevo = w = afuera.hilo(codigo, variables, calma.matches);
+      nuevo.onmessage = (x) => { if (w === nuevo) delHilo(x.data); };
+      nuevo.onerror = (x) => { if (w === nuevo) cerrar(x.message || "El código del bloque no se puede leer."); };
+      return;
+    }
     // Un solo archivo: nuestro hilo primero y el bloque después. Con eso basta «worker-src blob:»; script-src no abre blob:.
     const url = URL.createObjectURL(new Blob([`(${fuente})(${JSON.stringify(variables)}, ${calma.matches});\n(async () => { "use strict";\n${codigo}\n})().catch(fallo);`], { type: "text/javascript" }));
     const nuevo = w = new Worker(url);
@@ -593,16 +629,14 @@ export function marco(T) {
     puerto.postMessage({ t: "senalado", texto: corto(x.textContent, 120), camino: corto(camino.join(" > "), 300), html: corto(pedazo, 500) });
   }, true);
 
-  addEventListener("message", (e) => {
-    if (e.source !== parent || puerto) return;
-    puerto = e.ports[0];
-    const { codigo, estilo } = e.data;
-    fuente = e.data.hilo; variables = estilo.variables;
-    letras = e.data.letras;
+  function partir(suyo, { codigo, estilo, hilo, letras: suyas }) {
+    puerto = suyo;
+    fuente = hilo; variables = estilo.variables;
+    letras = suyas;
     poner(estilo);
     puerto.onmessage = ({ data: m }) => {
-      if (m.t === "estilo") { poner(m.estilo); variables = m.estilo.variables; if (!cerrado) w.postMessage({ t: "colores", variables: m.estilo.variables }); return; }
-      if (m.t === "letra") return new FontFace(m.nombre, m.bytes, { weight: "100 900" }).load().then((f) => { document.fonts.add(f); }, () => {});
+      if (m.t === "estilo") { poner(m.estilo); variables = m.estilo.variables; if (afuera?.cambioElTema(m.estilo.oscuro) && porDibujar) { hojaDe = null; pronto(); } if (!cerrado) w.postMessage({ t: "colores", variables: m.estilo.variables }); return; }
+      if (m.t === "letra") return new FontFace(m.nombre, m.bytes, { weight: "100 900" }).load().then(ponerLetra, () => {});
       if (m.t === "archivo") return llegoArchivo(m);
       if (m.t === "ve") { seVe = m.ve; movimiento(); if (seVe) mirarFluidez(); return; }
       if (m.t === "codigo") { cambiarCodigo(m.codigo); return puerto.postMessage({ t: "cambiado" }); } // lo dibujado desde aquí ya es del nuevo
@@ -611,27 +645,35 @@ export function marco(T) {
       if (!cerrado) w.postMessage(m);
     };
     arrancar(codigo);
-    new ResizeObserver(medir).observe(raiz);
-  });
+    const mide = new ResizeObserver(medir);
+    mide.observe(raiz);
+    alCerrar.push(() => mide.disconnect());
+  }
+  if (!afuera) addEventListener("message", (e) => { if (e.source === parent && !puerto) partir(e.ports[0], e.data); });
   // Paso 329: el clic derecho abre el menú de la web, que está afuera. Con texto pintado queda el del navegador, para copiar.
   // Con el dedo apretado, lo mismo que menu.js: si el navegador no manda su clic derecho, se manda aquí, y sale una sola vez.
-  const parte = (x) => Math.min(1, Math.max(0, x)), menu = (e) => puerto?.postMessage({ t: "menu", x: parte(e.clientX / innerWidth), y: parte(e.clientY / innerHeight), cosa: e.target.closest?.("[data-cosa]")?.dataset.cosa });
+  const parte = (x) => Math.min(1, Math.max(0, x)), menu = (e, blanco = e.target) => {
+    const r = afuera ? D.host.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+    puerto?.postMessage({ t: "menu", x: parte((e.clientX - r.left) / r.width), y: parte((e.clientY - r.top) / r.height), cosa: blanco.closest?.("[data-cosa]")?.dataset.cosa });
+  };
   let dedo = null, tragar = 0;
   const soltar = () => { clearTimeout(dedo?.reloj); dedo = null; };
-  document.addEventListener("pointerdown", (e) => {
+  D.addEventListener("pointerdown", (e) => {
     soltar(); tragar = 0;
-    if (e.pointerType === "touch" && e.isPrimary && !e.target.closest?.(ES_CAMPO)) dedo = { x: e.clientX, y: e.clientY, reloj: setTimeout(() => { dedo = null; tragar = Date.now() + 10000; menu(e); }, 550) };
+    const blanco = e.target; // después, visto desde afuera de una sombra, el blanco ya es otro
+    if (e.pointerType === "touch" && e.isPrimary && !e.target.closest?.(ES_CAMPO)) dedo = { x: e.clientX, y: e.clientY, reloj: setTimeout(() => { dedo = null; tragar = Date.now() + 10000; menu(e, blanco); }, 550) };
   }, true);
-  document.addEventListener("pointermove", (e) => { if (dedo && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > 10) soltar(); }, true);
-  for (const t of ["pointerup", "pointercancel", "scroll"]) document.addEventListener(t, soltar, true);
+  D.addEventListener("pointermove", (e) => { if (dedo && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > 10) soltar(); }, true);
+  for (const t of ["pointerup", "pointercancel", "scroll"]) D.addEventListener(t, soltar, true);
   // Al soltar, el toque que el navegador imita se llevaría el foco (y con eso el menú se cierra) y tocaría el botón de abajo.
-  document.addEventListener("touchend", (e) => { if (Date.now() < tragar && e.cancelable) e.preventDefault(); }, { capture: true, passive: false });
-  document.addEventListener("click", (e) => { if (Date.now() < tragar) { tragar = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  document.addEventListener("contextmenu", (e) => {
+  D.addEventListener("touchend", (e) => { if (Date.now() < tragar && e.cancelable) e.preventDefault(); }, { capture: true, passive: false });
+  D.addEventListener("click", (e) => { if (Date.now() < tragar) { tragar = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  D.addEventListener("contextmenu", (e) => {
     const conDedo = !!dedo;
     soltar();
+    if (afuera) e.stopPropagation(); // a la web le llega el que manda menu(), igual que desde un iframe
     if (Date.now() < tragar) return e.preventDefault();
-    if (!puerto || !e.isTrusted || e.target.closest?.(ES_CAMPO) || (!conDedo && String(getSelection()))) return;
+    if (!puerto || !e.isTrusted || e.target.closest?.(ES_CAMPO) || (!conDedo && String((D.getSelection ?? getSelection).call(D.getSelection ? D : window)))) return;
     e.preventDefault();
     menu(e);
   });
@@ -672,4 +714,5 @@ export function marco(T) {
     if (!x || (campo && deTexto(campo)) || (e.target.closest("label")?.control && !e.target.matches(ES_CAMPO))) return;
     tocar(x);
   });
+  return { partir, soltar() { cerrado = true; soltar(); w?.terminate(); for (const f of alCerrar.splice(0)) f(); } };
 }

@@ -70,17 +70,18 @@ export class ErrorDelBloque extends Error {}
  * Un pedido solo pasa si está en sus permisos Y existe un servicio para él. No hay ningún servicio que borre ni que
  * mande algo a internet. Los datos del pedido llegan al servicio sin creerles nada: cada uno los revisa.
  * @param {{ permisos: string[], servicios: Record<string, (datos?: unknown) => Promise<unknown>>, ahora?: () => number }} o
+ *   sinTopes: un bloque directo no tiene el tope de pedidos por minuto ni a la vez (el de escribir, sí).
  *   permisos y servicios se nombran «op:que», ej. "leer:registros:habito".
  */
-export function crearPortero({ permisos, servicios, ahora = Date.now }) {
+export function crearPortero({ permisos, servicios, ahora = Date.now, sinTopes = false }) {
   const puede = new Set(permisos), hechos = [], escritos = [];
   let abiertos = 0;
   return async function atender({ id, op, que, datos: pedido }) {
     const no = (error) => ({ t: "respuesta", id, ok: false, error });
     const cual = `${op}:${que}`, t = ahora();
     while (hechos.length && t - hechos[0] > 60_000) hechos.shift();
-    const gratis = cual === "leer:periodo"; // no toca la base: no gasta el cupo del minuto
-    if ((!gratis && hechos.length >= TOPES.pedidos) || abiertos >= TOPES.aLaVez) return no("El bloque pide datos demasiado seguido.");
+    const gratis = sinTopes || cual === "leer:periodo"; // no toca la base: no gasta el cupo del minuto
+    if ((!gratis && hechos.length >= TOPES.pedidos) || (!sinTopes && abiertos >= TOPES.aLaVez)) return no("El bloque pide datos demasiado seguido.");
     if (!gratis) hechos.push(t);
     if (!puede.has(cual) || !Object.hasOwn(servicios, cual)) return no("Este bloque no tiene permiso para eso.");
     if (!["leer", "internet"].includes(op)) {

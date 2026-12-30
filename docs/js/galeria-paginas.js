@@ -60,7 +60,7 @@ export function abrirGaleriaDePaginas() {
       const seccion = el("section", { className: "grupo-carpeta programado" }, el("h4", { textContent: b.nombre }), dibujo);
       seccion.dataset.bloque = b.id;
       const m = motor(dibujo, { cual: `galeria-pagina:${lugar}:${p.id}:${b.id}`, tarjeta: seccion, puede: () => !!bloques.apagados && !bloques.apagados.has("todos"),
-        fuente: async () => ({ nombre: b.nombre, codigo: await codigoDe(b), ...serviciosDelBoceto(manifiestoDe(b), { carpeta: null, conInternet: false, alEscribir: "Es una vista previa: al agregarla, esto ya funciona." }) }) });
+        fuente: async () => ({ directo: true, nombre: b.nombre, codigo: await codigoDe(b), ...serviciosDelBoceto(manifiestoDe(b), { carpeta: null, conInternet: false, alEscribir: "Es una vista previa: al agregarla, esto ya funciona." }) }) });
       motores.push({ motor: m, permisos: b.permisos, firma: firmaDe(b.permisos) });
       return seccion;
     });

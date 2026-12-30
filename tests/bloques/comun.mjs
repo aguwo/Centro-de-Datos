@@ -33,8 +33,8 @@ export async function ia(quien, name, args) { // la IA conectada: el servidor MC
 for (let i = 0; i < 60; i++) { try { if (Array.isArray(await rest(ANA, "bloques"))) break; } catch { /* todavía parte */ } await new Promise((z) => setTimeout(z, 500)); }
 
 export const nav = await chromium.launch(), salidas = [];
-export async function entrar(quien, pagina, { celular, sinSql, sin52, iphone } = {}) {
-  const ctx = await (iphone ?? nav).newContext({ ...(iphone ? devices["iPhone 14"] : celular ? devices["Pixel 7"] : { viewport: { width: 1360, height: 1000 } }), locale: "es-CL", timezoneId: "America/Santiago", serviceWorkers: "block" });
+export async function entrar(quien, pagina, { celular, sinSql, sin52, iphone, nav: otro, antes } = {}) {
+  const ctx = await (iphone ?? otro ?? nav).newContext({ ...(iphone ? devices["iPhone 14"] : celular ? devices["Pixel 7"] : { viewport: { width: 1360, height: 1000 } }), locale: "es-CL", timezoneId: "America/Santiago", serviceWorkers: "block" });
   const user = { id: quien, aud: "authenticated", role: "authenticated", email: "x@example.com", app_metadata: {}, user_metadata: {}, created_at: "2026-01-01T00:00:00Z" };
   const ses = { access_token: token(quien, { session_id: "s-" + quien.slice(0, 4) }), refresh_token: "r", token_type: "bearer", expires_in: 7200, expires_at: Math.floor(Date.now() / 1000) + 7200, user };
   await ctx.addInitScript(([k, v]) => { if (self === top) localStorage.setItem(k, v); }, [`sb-${new URL(U).hostname.split(".")[0]}-auth-token`, JSON.stringify(ses)]);
@@ -54,6 +54,7 @@ export async function entrar(quien, pagina, { celular, sinSql, sin52, iphone } =
     salidas.push(u.href);
     return u.href === "https://a.example.com/dolar" ? r.fulfill({ json: { valor: 950 }, headers: { "access-control-allow-origin": "*" } }) : r.fulfill({ body: "x", headers: { "access-control-allow-origin": "*" } });
   });
+  await antes?.(ctx);
   const p = await ctx.newPage(); p.errores = [];
   p.on("pageerror", (e) => p.errores.push(e.message));
   await p.goto(`http://127.0.0.1:8080/#pagina:${pagina}`); await p.waitForSelector(".cuerpo-pagina .grupo-carpeta", { timeout: 60_000 });
@@ -61,10 +62,12 @@ export async function entrar(quien, pagina, { celular, sinSql, sin52, iphone } =
   return p;
 }
 export const tarjeta = (p, nombre) => p.locator(".cuerpo-pagina > .programado", { hasText: nombre });
-export const adentro = (p, nombre) => tarjeta(p, nombre).locator("iframe").contentFrame().locator("body");
+// Lo tuyo corre directo en la página (en su sombra, donde los localizadores entran solos); lo de otra persona, en la caja (un iframe).
+export const adentro = (p, nombre) => tarjeta(p, nombre).locator(".caja-bloque body");
+export const enCaja = (p, nombre) => tarjeta(p, nombre).locator("iframe").contentFrame().locator("body");
 // Un bloque corre solo si se ve: se baja hasta él. Se pide la lectura para no esperar los 30 s del respaldo (ese se mide en el apagado).
 export const releer = (p) => p.evaluate(() => import("/js/bloques-datos.js").then((m) => m.recargarBloques()));
-export const dice = (p, nombre, que) => espera(async () => (await releer(p), await tarjeta(p, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }), await adentro(p, nombre).innerText({ timeout: 1000 })).includes(que), `«${nombre}» muestra «${que}»`);
+export const dice = (p, nombre, que) => espera(async () => (await releer(p), await tarjeta(p, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }), await ((await tarjeta(p, nombre).locator("iframe").count()) ? enCaja : adentro)(p, nombre).innerText({ timeout: 1000 })).includes(que), `«${nombre}» muestra «${que}»`);
 export const ajeno = (p) => p.evaluate(() => document.dispatchEvent(new CustomEvent("datos", { detail: {} }))); // un redibujo cualquiera
 export const resultado = () => [bien, mal];
 
