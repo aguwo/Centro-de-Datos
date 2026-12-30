@@ -17,7 +17,7 @@ Un bloque es JavaScript solo (sin framework, sin import, sin HTML aparte) que co
 - await centro.leer("registros:gasto", { desde, hasta }) → [{ dia, titulo, valor, unidad, cosa, otra, ref }] (desde y hasta: AAAA-MM-DD, opcionales; ref es la cosa del registro).
 - await centro.internet("https://…") → { texto, cuando }: lo último que bajó la web de esa dirección (JSON.parse(texto) si es JSON). La web las baja todas al abrir y cada 15 minutos.
 - await centro.crear("tarea", { titulo, estado, fecha, contenido, props, carpeta }) (carpeta: el ref de una carpeta leída; si falta, la de la página; en una página fija, como Hoy, queda sin carpeta).
-- await centro.cambiar("tarea", ref, { estado: "Hecho" }) · await centro.archivar("tarea", ref) · await centro.anotar("habito", { ref, valor: 1 }) (otra: el segundo ref).
+- await centro.cambiar("tarea", ref, { estado: "Hecho" }) · await centro.archivar("tarea", ref) · await centro.anotar("habito", { ref, valor: 1 }) (otra: el segundo ref). Un gasto lleva ref (la cuenta) y otra (la categoría), y un ingreso, ref: sin eso no se anota.
 Todo lo que falla lanza un Error con un mensaje para mostrar: usa try/catch, sobre todo en internet y al escribir.
 
 ## Lo visual

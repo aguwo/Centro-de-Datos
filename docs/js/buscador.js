@@ -21,12 +21,12 @@ const COMANDOS = [
   { palabra: "tarea", icono: "si", ejemplo: "tarea comprar pan mañana 10:00", leer(resto) {
     const l = leerFecha(resto), titulo = (l.titulo || resto).trim();
     const cuando = l.dia ? new Date(l.dia + "T12:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" }) + (l.hora === null ? "" : " · " + hhmm(l.hora)) : "Sin fecha";
-    return titulo && { titulo: `Crear tarea «${titulo}»`, detalle: cuando, hacer: () => crear("tarea", { titulo, estado: "Por hacer", fecha: fechaLeida(l) }, { enfocar: false }) };
+    return titulo && { titulo: `Crear tarea «${titulo}»`, detalle: cuando, hacer: () => crear("tarea", { titulo, estado: "Por hacer", fecha: fechaLeida(l) }, { enfocar: false, revisar: true }) };
   } },
   { palabra: "gasto", icono: "billetera", ejemplo: "gasto 5000 almuerzo", leer: (resto) => anotacion("gasto", resto) },
   { palabra: "ingreso", icono: "monedas", ejemplo: "ingreso 20000 pituto", leer: (resto) => anotacion("ingreso", resto) },
   { palabra: "nota", icono: "idea", ejemplo: "nota idea para Martita", leer: (resto) => resto && {
-    titulo: `Crear nota «${resto}»`, detalle: "Se abre para que sigas escribiendo", hacer: () => crear("nota", { titulo: resto }) } },
+    titulo: `Crear nota «${resto}»`, detalle: "Se abre para que sigas escribiendo", hacer: () => crear("nota", { titulo: resto }, { revisar: true }) } },
 ];
 // «5000 almuerzo», «$5.000 almuerzo» o solo «almuerzo»: el monto (si viene) y el nombre.
 function anotacion(tipo, resto) {

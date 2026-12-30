@@ -33,6 +33,8 @@
 //                       (registros "transferencia": de nodo_id hacia otro_id)
 //   cobros              cada suscripción cobra cada semana, mes o año desde su «Fecha de cobro» o, si no la tiene,
 //                       desde su último cobro en tus gastos (un gasto cuyo título la nombra)
+import { faltaEnRegistro } from "./revisar.js";
+import { ultimosUsados } from "./revisar-web.js";
 import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo, conRegistro, ocupado } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, lunes, conHoraISO } from "./fechas.js";
 import { icono, elegir } from "./dibujos.js";
@@ -336,6 +338,10 @@ const cuentaDiaria = () => deTipo("cuenta").filter((c) => !esAhorro(c)).reduce((
 const areaDeFinanzas = () => areaDe(deTipo("cuenta")[0]?.id ?? deTipo("categoria")[0]?.id ?? "");
 // Crear una cuenta en un toque (para quien empieza sin ninguna). Devuelve su id.
 const crearCuenta = (titulo) => crear("cuenta", { titulo }, { dentro: areaDeFinanzas(), enfocar: false });
+const botonCrearCategoria = (alCrear) => el("button", { className: "principal", textContent: "Crear la categoría «Otros»", onclick: async (e) => {
+  const id = await ocupado(e.currentTarget, () => crear("categoria", { titulo: "Otros" }, { dentro: areaDeFinanzas(), enfocar: false }));
+  if (id) alCrear(id);
+} });
 const botonCrearCuenta = (titulo, alCrear) => el("button", { className: "principal", textContent: `Crear la cuenta «${titulo}»`, onclick: async (e) => {
   const boton = e.currentTarget, id = await ocupado(boton, () => crearCuenta(titulo));
   if (id) { boton.disabled = true; alCrear?.(id); } // creada: no se crea dos veces mientras se redibuja
@@ -495,11 +501,12 @@ export function historialAhorro(v) {
 // ---------- la ventana «Anotar» (paso 86) ----------
 // Una ventana flotante para anotar en segundos: un gasto (cuánto, en qué categoría, con qué cuenta), un ingreso
 // o plata que mueves al ahorro. Abajo te dice cómo quedarías antes de anotar. Anotado, la ventana se cierra.
-// Sin cuentas, ofrece crear una ahí mismo; sin categorías, el gasto queda «por revisar».
+// Sin cuentas, ofrece crear una ahí mismo; sin categorías, ofrece crear la primera.
 const TIPOS_ANOTAR = { gasto: ["Gasto", BLOQUE_GASTOS], ingreso: ["Ingreso", BLOQUE_GASTOS], ahorro: ["Mover a ahorro", BLOQUE_AHORRO] };
 // Paso 121: puede venir con el monto y el nombre ya puestos (el buscador: «gasto 5000 almuerzo»).
 export function anotar(tipo = "gasto", { monto = 0, titulo = "" } = {}) {
-  const f = { tipo, monto, categoria: null, cuenta: null, titulo, cuando: "hoy" }; // cuando: "hoy", "ayer" o un día "AAAA-MM-DD"
+  // cuando: "hoy", "ayer" o un día "AAAA-MM-DD". eligio: lo que tocaste tú; lo demás sale de lo último que anotaste.
+  const f = { tipo, monto, categoria: null, cuenta: null, titulo, cuando: "hoy", eligio: {} };
   const cuerpo = el("div", { className: "anotar" });
   const d = flotante("Anotar", cuerpo);
   d.classList.add("w-finanzas");
@@ -523,19 +530,23 @@ export function anotar(tipo = "gasto", { monto = 0, titulo = "" } = {}) {
       : !cuentaDeAhorro() ? ""
       : objetivoAbierto() ? `«${objetivoAbierto().titulo}» quedaría en ${plata(vaEn(objetivoAbierto()) + f.monto)} de ${plata(Number(objetivoAbierto().props.meta))}`
       : `Tu ahorro quedaría en ${plata(saldo(cuentaDeAhorro()) + f.monto)}`;
-    const falta = !f.monto ? "Escribe cuánto" : f.tipo === "gasto" && !f.categoria && categorias().length ? "Elige en qué" : !f.cuenta ? "Elige la cuenta" : "";
+    // Las mismas reglas que al anotar desde una IA (revisar.js). El ahorro pide solo la cuenta de donde sale.
+    const faltan = f.tipo === "ahorro" ? (f.cuenta ? [] : ["cuenta"]) : faltaEnRegistro(f.tipo, f.cuenta && "cuenta", f.categoria && "categoria");
+    const falta = !f.monto ? "Escribe cuánto" : faltan.includes("categoria") ? "Elige en qué" : faltan.length ? "Elige la cuenta" : "";
     boton.disabled = !!falta;
     boton.textContent = falta || `Anotar ${plata(f.monto)}`;
   }
   function dibujar() {
     const [, color] = TIPOS_ANOTAR[f.tipo];
     d.style.setProperty("--bloque", color);
-    if (!cuentasPara().some((c) => c.id === f.cuenta)) f.cuenta = cuentaDiaria()?.id ?? cuentasPara()[0]?.id ?? null;
+    const antes = ultimosUsados(datos.registros, datos.nodo, f.tipo), sirve = (id) => cuentasPara().some((c) => c.id === id) && id;
+    f.cuenta = sirve(f.eligio.cuenta) || sirve(antes.cuenta) || (cuentaDiaria()?.id ?? cuentasPara()[0]?.id ?? null);
+    f.categoria = categorias().find((c) => c.id === (f.eligio.categoria ?? antes.categoria)) ?? null;
     campoTitulo.placeholder = f.tipo === "ingreso" ? "Ej. sueldo, venta, mesada" : "Ej. almuerzo";
     const opcion = (activa, texto, alTocar, hijos = []) => el("button", { type: "button", ariaPressed: String(activa), onclick: () => { alTocar(); dibujar(); } }, ...hijos, texto);
     const tipos = el("div", { className: "segmento tipos-anotar", role: "group", ariaLabel: "Qué anotas" }, ...Object.entries(TIPOS_ANOTAR).map(([k, [nombre]]) =>
       opcion(f.tipo === k, nombre, () => { f.tipo = k; })));
-    const crearYUsar = (titulo) => botonCrearCuenta(titulo, (id) => { if (titulo !== "Ahorro") f.cuenta = id; dibujar(); });
+    const crearYUsar = (titulo) => botonCrearCuenta(titulo, (id) => { if (titulo !== "Ahorro") f.eligio.cuenta = id; dibujar(); });
     if (f.tipo === "ahorro" && !cuentaDeAhorro()) return cuerpo.replaceChildren(tipos, el("p", { className: "vacio", textContent: "Para mover plata al ahorro, crea una cuenta de ahorro." }), crearYUsar("Ahorro"));
     const fechaElegida = f.cuando !== "hoy" && f.cuando !== "ayer";
     campoDia.value = fechaElegida ? f.cuando : "";
@@ -545,10 +556,10 @@ export function anotar(tipo = "gasto", { monto = 0, titulo = "" } = {}) {
       el("label", { className: "monto-grande" }, el("span", { textContent: "¿Cuánto?" }), campoMonto),
       f.tipo !== "gasto" ? "" : categorias().length ? el("div", { className: "grupo-anotar" }, el("b", { textContent: "¿En qué?" }),
         el("div", { className: "baldosas", role: "group", ariaLabel: "Categoría" }, ...categorias().map((c) =>
-          opcion(f.categoria?.id === c.id, c.titulo, () => { f.categoria = c; }, [icono(iconoDe(c))]))))
-        : el("p", { className: "vacio", textContent: "Aún no tienes categorías: el gasto queda «por revisar». Créalas con «+ Nuevo» en Finanzas." }),
+          opcion(f.categoria?.id === c.id, c.titulo, () => { f.eligio.categoria = c.id; }, [icono(iconoDe(c))]))))
+        : el("div", { className: "grupo-anotar" }, el("p", { className: "vacio", textContent: "Un gasto va con su categoría. Crea la primera:" }), botonCrearCategoria((id) => { f.eligio.categoria = id; dibujar(); })),
       el("div", { className: "grupo-anotar" }, el("b", { textContent: f.tipo === "gasto" ? "¿Con qué pagaste?" : f.tipo === "ingreso" ? "¿A qué cuenta?" : "¿Desde qué cuenta?" }),
-        cuentasPara().length ? el("div", { className: "montos", role: "group", ariaLabel: "Cuenta" }, ...cuentasPara().map((c) => opcion(f.cuenta === c.id, c.titulo, () => { f.cuenta = c.id; })))
+        cuentasPara().length ? el("div", { className: "montos", role: "group", ariaLabel: "Cuenta" }, ...cuentasPara().map((c) => opcion(f.cuenta === c.id, c.titulo, () => { f.eligio.cuenta = c.id; })))
           : crearYUsar("Cuenta principal")),
       f.tipo === "ahorro" ? "" : el("label", { className: "grupo-anotar" }, el("b", {}, f.tipo === "ingreso" ? "¿De dónde? " : "¿Qué fue? ", el("small", { textContent: "(opcional)" })), campoTitulo),
       linea,
@@ -560,8 +571,8 @@ export function anotar(tipo = "gasto", { monto = 0, titulo = "" } = {}) {
     const ok = await ocupado(boton, async () => {
       const fecha = f.cuando === "hoy" ? undefined : f.cuando === "ayer" ? new Date(Date.now() - 864e5).toISOString() : conHoraISO(f.cuando, 12), cuenta = datos.nodo.get(f.cuenta);
       return f.tipo === "ahorro" ? moverAAhorro(f.monto, cuenta, fecha)
-        : escribir(db.from("registros").insert({ clase: f.tipo, titulo: f.titulo.trim() || (f.tipo === "gasto" ? f.categoria?.titulo ?? "Gasto" : "Ingreso"), valor: f.monto, unidad: "CLP",
-          nodo_id: cuenta.id, otro_id: f.tipo === "gasto" ? f.categoria?.id ?? null : null, ...(fecha && { fecha }) }));
+        : escribir(db.from("registros").insert({ clase: f.tipo, titulo: f.titulo.trim() || (f.tipo === "gasto" ? f.categoria.titulo : "Ingreso"), valor: f.monto, unidad: "CLP",
+          nodo_id: cuenta.id, otro_id: f.tipo === "gasto" ? f.categoria.id : null, ...(fecha && { fecha }) }));
     });
     ok ? d.close() : pie();
   }

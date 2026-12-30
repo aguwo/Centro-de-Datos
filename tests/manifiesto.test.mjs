@@ -108,6 +108,25 @@ test("los días de los registros son los de aquí, no los de UTC", async () => {
     db: base({ registros: [{ clase: "gasto", owner_id: "yo", fecha: "2026-01-03T01:00:00Z", valor: 1 }, { clase: "gasto", owner_id: "yo", fecha: "2026-01-02T01:00:00Z", valor: 2 }] }) });
   assert.deepEqual((await s.servicios["leer:registros:gasto"]({ desde: "2026-01-02", hasta: "2026-01-02" })).map((r) => r.valor), [1]);
 });
+test("anotar plata desde un bloque pide cuenta y categoría; un hábito no cambia", async () => {
+  const P = ["leer:nodos:cuenta", "leer:nodos:categoria", "anotar:registros:gasto", "anotar:registros:habito"];
+  const nodos = [["a", "cuenta"], ["b", "categoria"]].map(([id, clave]) => ({ id, owner_id: "yo", titulo: clave, tipos: { clave }, props: {} }));
+  const db = base({ nodos }), datos = { yo: "yo", todos: nodos, nodo: new Map(nodos.map((n) => [n.id, n])), tipo: new Map() };
+  const s = serviciosDe({ manifiesto: { permisos: P, sitios: [] }, db, datos, dia: (f) => f, carpeta: null, puedeEscribir: async () => true, internet: () => null });
+  const [c] = await s.servicios["leer:nodos:cuenta"](), [k] = await s.servicios["leer:nodos:categoria"]();
+  await assert.rejects(s.servicios["anotar:registros:gasto"]({ ref: c.ref, valor: 1 }), /falta la categoría/);
+  assert.equal(db.hechas.filter((q) => q.op === "insert").length, 0);
+  await s.servicios["anotar:registros:gasto"]({ ref: c.ref, otra: k.ref, valor: 1 });
+  await s.servicios["anotar:registros:habito"]({ valor: 1 });
+  assert.equal(db.hechas.filter((q) => q.op === "insert").length, 2);
+});
+test("crear algo repetido desde un bloque guarda igual y avisa a la web, no al bloque", async () => {
+  const nodos = [{ id: "1", owner_id: "yo", titulo: "Comprar pan", tipos: { clave: "tarea" } }], avisos = [];
+  const s = serviciosDe({ manifiesto: { permisos: ["crear:nodos:tarea"], sitios: [] }, db: base({}), dia: (f) => f, carpeta: null, puedeEscribir: async () => true,
+    internet: () => null, alParecido: (n) => avisos.push(n.id), datos: { yo: "yo", todos: nodos, nodo: new Map(), tipo: new Map([["tarea", tipo("tarea")]]) } });
+  assert.equal(await s.servicios["crear:nodos:tarea"]({ titulo: "comprar pan" }), true);
+  assert.deepEqual(avisos, ["1"]);
+});
 test("hay un tope de escrituras por minuto y los datos se miden antes de abrirlos", async () => {
   const m = mundo(TODO);
   for (let i = 0; i < TOPES.escribe; i++) assert.equal((await m.pedir("crear", "nodos:tarea", { titulo: "x" })).ok, true);

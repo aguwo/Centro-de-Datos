@@ -4,6 +4,7 @@ import { db, $, el, avisarError, datos, colorDe, recargar, dia, hora, sinHora, c
 import { enfocar, desenfocar, ajustarMapa } from "./mapa.js";
 import { crear, conectar, cabe, cambiar, cambiarProps } from "./acciones.js";
 import { abrirFicha, refrescarFicha } from "./ficha.js";
+import { parecidosEnLaWeb, avisosDeNotaEnPantalla } from "./revisar-web.js";
 import { icono } from "./dibujos.js";
 import { conHoraISO, aHora, hhmm, horaDecimal, SEMANA, diasQueNombra, textoDeDias } from "./fechas.js";
 
@@ -311,19 +312,42 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
     if (inicial()?.relacion === relacion.value) destino.value = inicial().destino_id;
   }
 
+  // Lo mismo que revisan las IA al guardar, en una línea bajo el título. No frena: se puede crear o guardar igual.
+  const revision = el("div", { className: "revision-guardar", ariaLive: "polite" });
+  const largoAntes = editando ? (n.contenido ?? "").length : null;
+  let pendiente, dicho = "", mostrado = null; // mostrado: lo parecido que la línea tiene a la vista
+  function revisar() {
+    clearTimeout(pendiente);
+    const nombre = titulo.value.trim(), fecha = campos.find((x) => x.p.clave === "fecha");
+    const [igual] = editando || !nombre ? [] : parecidosEnLaWeb(datos, { tipo, titulo: nombre, fecha: fecha && leer(fecha.p, fecha.c), padre_id: carpeta.value });
+    const avisos = tipo === "nota" ? avisosDeNotaEnPantalla(nombre, contenido.value.trim(), largoAntes) : [];
+    const ahora = JSON.stringify([igual?.id, igual?.titulo, avisos]);
+    mostrado = igual?.id ?? null;
+    if (ahora === dicho) return; // el lector de pantalla no repite lo mismo en cada letra
+    dicho = ahora;
+    revision.replaceChildren(
+      ...(igual ? [el("p", {}, `Ya existe «${igual.titulo}». `, el("button", { type: "button", className: "enlace", textContent: "Abrir", onclick: () => abrirFicha(igual.id) }))] : []),
+      ...avisos.map((t) => el("p", { textContent: t })));
+  }
+  const revisarLuego = () => { clearTimeout(pendiente); pendiente = setTimeout(revisar, 250); };
+
   const guardar = el("button", { className: "principal", textContent: editando ? "Guardar" : "Crear", type: "submit" });
   const cancelar = el("button", { textContent: "Cancelar", type: "button", onclick: () => (editando ? enfocar(n.id) : desenfocar()) });
 
   const form = el("form", { className: "nodo" },
     el("h2", { textContent: editando ? "Editar " + n.tipos.nombre.toLowerCase() : "Nuevo" }),
-    selector, ...campo("Título", titulo), principales,
+    selector, ...campo("Título", titulo), revision, principales,
     ...campo("Dentro de", carpeta),
     el("div", { className: "conexion" }, ...campo("Conectar a", relacion), destino),
     detalles,
     el("div", { className: "acciones" }, guardar, cancelar));
 
+  form.oninput = form.onchange = revisarLuego;
+  selector.addEventListener("click", revisarLuego); // los botones de tipo no avisan con «input»
+
   form.onsubmit = async (e) => {
     e.preventDefault();
+    clearTimeout(pendiente);
     // Cada propiedad va a su columna o a props. Se parte de las props que ya tenía, para no perder ninguna.
     const cambios = { titulo: titulo.value.trim(), contenido: contenido.value.trim() || null };
     const props = { ...(n?.props ?? {}) };
@@ -336,7 +360,12 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
     cambios.props = props;
     cambios.padre_id = carpeta.value || null;
     const conexion = relacion.value && { relacion: relacion.value, destino_id: destino.value };
-    if (!editando) return crear(tipo, cambios, { conexion });
+    if (!editando) {
+      // Con Enter enseguida la línea no alcanza a salir: entonces se avisa después de crear.
+      const visto = mostrado;
+      revisar();
+      return crear(tipo, cambios, { conexion, revisar: !!mostrado && mostrado !== visto });
+    }
     if (tipo !== n.tipos.clave) cambios.tipo_id = tipoElegido().id;
     const { error } = await db.from("nodos").update(cambios).eq("id", n.id);
     if (error) return avisarError(error.message);
@@ -346,5 +375,6 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
 
   abrir(form);
   ajustarCampos();
+  revisar();
   titulo.focus();
 }

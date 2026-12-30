@@ -53,6 +53,21 @@ function marcarAbierta(n) {
   n.abierto_en = new Date().toISOString(); // así otra apertura enseguida no vuelve a escribir
   db.rpc("marcar_abierto", { nodo: n.id }).then(({ error }) => { if (error) anotarError("marcar_abierto: " + error.message); });
 }
+// Un aviso dentro de la ficha abierta (revisar.js): el de abajo de la web quedaría tapado por la ventana. `otro`: lo que
+// ofrece abrir. Devuelve si la ficha de `id` está abierta.
+let aviso = null;
+export function avisarEnFicha(id, texto, otro) {
+  if (!dialogo?.open || actual !== id) return false;
+  aviso = { id, texto, otro };
+  ponerAviso();
+  return true;
+}
+function ponerAviso() { // sin redibujar la ficha: puede haber algo a medio escribir
+  dialogo.querySelector(".aviso-ficha")?.remove();
+  if (aviso?.id !== actual) return;
+  dialogo.querySelector(".hoja-ficha")?.prepend(el("p", { className: "aviso-ficha", role: "status" }, aviso.texto + " ",
+    aviso.otro ? el("button", { type: "button", className: "enlace", textContent: "Abrir", onclick: ((otro) => () => abrirFicha(otro, true))(aviso.otro) }) : ""));
+}
 // Cuando cambian los datos: se vuelve a dibujar (o se cierra si ya no está). Escribiendo, no se pisa.
 export function refrescarFicha() {
   if (!dialogo?.open) return;
@@ -66,7 +81,7 @@ export const fichaAbierta = () => !!dialogo?.open;
 export const cualFicha = () => (dialogo?.open ? actual : null);
 
 function crear() {
-  const d = el("dialog", { className: "ficha vidrio", tabIndex: -1, onclose: () => { actual = null; antes = []; dibujada = null; },
+  const d = el("dialog", { className: "ficha vidrio", tabIndex: -1, onclose: () => { actual = null; antes = []; dibujada = null; aviso = null; },
     onclick: (e) => { if (e.target === d) d.close(); } }); // tocar fuera la cierra; Esc también (lo hace el dialog)
   d.dataset.teclas = "";
   document.body.append(d);
@@ -191,6 +206,7 @@ function dibujar() {
   dibujada = n.id;
   const foco = dondeEstaElFoco();
   dialogo.replaceChildren(barra, cuerpo);
+  ponerAviso();
   dialogo.ariaLabel = n.titulo;
   partes.forEach((q, i) => { dialogo.querySelector(q).scrollTop = donde[i]; });
   foco?.()?.focus({ preventScroll: true });

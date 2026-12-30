@@ -1167,6 +1167,8 @@ form.nodo input, form.nodo select, form.nodo textarea { width: 100%; padding: 8p
 form.nodo textarea { min-height: 90px; resize: vertical; }
 form.nodo select option { background: var(--fondo); }
 form.nodo input.check { width: auto; }
+.revision-guardar p { margin: 6px 0 0; font-size: var(--letra-s); color: var(--suave); overflow-wrap: anywhere; }
+.aviso-ficha { position: sticky; top: 0; z-index: 1; padding: 6px 8px; border-radius: var(--radio-s); background: var(--vidrio-fuerte); margin: 0; font-size: var(--letra-s); color: var(--suave); overflow-wrap: anywhere; }
 /* Un día con hora opcional (paso 126): el día ancho y la hora al lado; la grilla de horas se abre debajo, a todo el ancho */
 .dia-y-hora { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
 .dia-y-hora input[type="date"] { flex: 1 1 0; min-width: 0; }

@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { avisosDeNota, parecido, parecidos, textoParaBuscar } from "../supabase/functions/mcp/revisar.js";
+import { parecidosEnLaWeb, avisosDeNotaEnPantalla, ultimosUsados } from "../docs/js/revisar-web.js";
+import { readFileSync } from "node:fs";
 
 test("parecido: lo mismo escrito de otra forma", () => {
   assert.equal(parecido("Renovar el pasaporte", "renovar pasaporte."), "palabras");
@@ -55,4 +57,28 @@ test("avisos de una nota: nada si está bien; uno por cada cosa si no", () => {
   assert.match(avisos("Viaje", "a".repeat(10_001))[0], /una nota por tema/);
   assert.match(avisos("Wiki 5 · La web", "a".repeat(20_001), 19_000)[0], /no la dividas/);
   assert.deepEqual(avisos("Viaje", "a".repeat(15_000), 12_000), []);
+});
+
+// La web sigue las mismas reglas que el conector: es el mismo archivo, y aquí se prueba cómo le pasa sus datos.
+test("la web y el conector revisan con el mismo archivo", () => {
+  assert.equal(readFileSync(new URL("../docs/js/revisar.js", import.meta.url), "utf8"), readFileSync(new URL("../supabase/functions/mcp/revisar.js", import.meta.url), "utf8"));
+});
+
+test("con los nodos como los tiene la web, encuentra lo parecido y respeta lo compartido", () => {
+  const nodo = (id, titulo, mas = {}) => ({ id, titulo, tipos: { clave: "tarea" }, ...mas });
+  const datos = { todos: [{ id: "b", titulo: "Bandeja", tipos: { clave: "area" } }, nodo("1", "Comprar pan", { padre_id: "b" }),
+    nodo("2", "Regar", { estado: "Hecho" }), nodo("3", "Llamar al banco", { compartido_en: "p", padre_id: "p" })] };
+  const ids = (titulo) => parecidosEnLaWeb(datos, { tipo: "tarea", titulo }).map((n) => n.id);
+  assert.deepEqual(ids("comprar pan"), ["1"]);
+  assert.deepEqual(ids("Regar"), []);
+  assert.deepEqual(ids("Llamar al banco"), []);
+  assert.deepEqual(avisosDeNotaEnPantalla("Tengo que llamar", ""), ["Parece algo por hacer: quizá va como tarea."]);
+});
+
+test("Anotar parte con la última cuenta y categoría que todavía existen", () => {
+  const de = (clave) => ({ tipos: { clave } });
+  const nodo = new Map([["a", de("cuenta")], ["b", de("cuenta")], ["c", de("categoria")]]);
+  const registros = [{ clase: "gasto", nodo_id: "a", otro_id: "c" }, { clase: "gasto", nodo_id: "b", otro_id: "borrada" }, { clase: "ingreso", nodo_id: "a" }];
+  assert.deepEqual(ultimosUsados(registros, nodo, "gasto"), { cuenta: "b", categoria: "c" });
+  assert.deepEqual(ultimosUsados(registros, nodo, "ingreso"), { cuenta: "a", categoria: null });
 });

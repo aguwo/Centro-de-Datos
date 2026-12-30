@@ -2,6 +2,7 @@
 // Así cada vista solo dice QUÉ hacer (completar, posponer...) y nunca cómo se escribe.
 // Paso 89: cambiar un nodo y anotar o borrar un registro se ven al instante (escribir con alTiro, base.js).
 import { db, escribir, datos, avisar, avisarError, recargar, pedirRecarga, cajasDe, dia, sinHora, rolEn, vaEnTusListas } from "./base.js";
+import { parecidosEnLaWeb } from "./revisar-web.js";
 import { conHoraISO, sinHoraISO, sumarDias, diasEntre, horaDecimal } from "./fechas.js";
 
 const nodos = () => db.from("nodos");
@@ -10,15 +11,24 @@ const nodos = () => db.from("nodos");
 // con una conexión { relacion, destino_id } (ej. aporta_a un objetivo).
 // Al terminar recarga y abre el nodo nuevo en el panel (enfocar: false para no abrirlo, como un post-it).
 // Devuelve su id (o nada si falló).
-export async function crear(clave, campos, { dentro, conexion, enfocar = true } = {}) {
+// Con «revisar» (lo que escribe una persona al vuelo), si ya había algo muy parecido una línea ofrece abrirlo.
+export async function crear(clave, campos, { dentro, conexion, enfocar = true, revisar = false } = {}) {
   if (dentro && soloLectura(datos.nodo.get(dentro))) return;
   const fila = { ...campos, tipo_id: datos.tipo.get(clave).id, ...(dentro && { padre_id: dentro }) };
+  // Antes de guardar: después, lo nuevo se encontraría a sí mismo.
+  const [igual] = revisar ? parecidosEnLaWeb(datos, { tipo: clave, titulo: fila.titulo, fecha: fila.fecha, padre_id: fila.padre_id }) : [];
   const { data, error } = await nodos().insert(fila).select("id").single();
   if (error) return avisarError(error.message);
   await conectar(data.id, conexion);
   await recargar(enfocar ? data.id : undefined);
+  if (igual) avisarParecido(igual, data.id);
   return data.id;
 }
+// `nuevo`: lo recién creado. Si quedó su ficha abierta, la línea va dentro; si no, en el aviso de abajo.
+export const avisarParecido = (n, nuevo) => import("./ficha.js").then(({ abrirFicha, avisarEnFicha }) => {
+  const texto = `Ya tenías algo parecido: «${n.titulo}».`;
+  if (!avisarEnFicha(nuevo, texto, n.id)) avisar(texto, { texto: "Abrir", hacer: () => abrirFicha(n.id) });
+});
 // Conecta un nodo con otro: conexion = { relacion, destino_id }. Sin destino no hace nada. Devuelve si resultó.
 // Si esa misma conexión existió y se quitó, vuelve a estar vigente (paso 159; antes daba error de «duplicada»).
 export async function conectar(origen_id, conexion) {
