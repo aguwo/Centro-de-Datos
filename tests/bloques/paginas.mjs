@@ -91,6 +91,9 @@ await espera(async () => (await gal.locator("#pagina .cuerpo-pagina .programado"
 const inicio = gal.locator("#pagina .inicio-pagina"), panel = gal.locator("#panel:not(.oculto)");
 await espera(async () => (await inicio.innerText()).includes("falta una cuenta"), "sin cuentas, invita a crear la primera");
 await gal.screenshot({ path: "/fotos/inicio-pc.png" });
+await gal.setViewportSize({ width: 360, height: 740 }); await gal.evaluate(() => { document.documentElement.dataset.tema = "oscuro"; scrollTo(0, 0); });
+vale(await gal.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "a 360 px no se desborda"); await gal.waitForTimeout(800); await gal.screenshot({ path: "/fotos/inicio-celular-oscuro.png" });
+await gal.setViewportSize({ width: 1360, height: 1000 }); await gal.evaluate(() => { document.documentElement.dataset.tema = "claro"; });
 await inicio.getByRole("button", { name: "Crear una cuenta" }).click(); await panel.waitFor();
 vale((await panel.locator("select").evaluateAll((xs) => xs.map((x) => x.value))).includes(primera.id), "la primera va en la carpeta de la página");
 await gal.evaluate(() => import("/js/panel.js").then((m) => m.cerrarPanel()));
