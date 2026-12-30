@@ -77,7 +77,7 @@ iniciarRevision();
 iniciarAvisoDeClaves(avisar, (valor, alGuardar) => { entregarValor(valor, alGuardar); irA("claves"); });
 
 // Sesión: con Google (Supabase Auth, paso 144). Sin sesión se ve solo el botón para entrar.
-const SOLO_CON_SESION = ["nuevo", "revisar", "cajones", "app", "dock", "asa"];
+const SOLO_CON_SESION = ["nuevo", "revisar", "cajones", "app", "dock"];
 function mostrarApp(conSesion) {
   $("login").classList.toggle("oculto", conSesion);
   for (const id of SOLO_CON_SESION) $(id).classList.toggle("oculto", !conSesion);

@@ -146,7 +146,7 @@ input, select, textarea { font: inherit; color: inherit; }
 :where(input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"], [type="image"]), select) { min-height: var(--alto-control); }
 /* Excepciones al alto (paso 230), en un solo lugar: los controles compactos (segmentos, píldoras, migas, filas del árbol) usan el alto chico; los enlaces de texto, los puntitos del minimapa y el asa del cajón no son botones a la vista y no tienen alto mínimo. */
 .segmento button, .pildoras button, .pildora, button.chico, .ruta-carpeta button, .nombre-arbol, .retraer { min-height: var(--alto-chico); }
-.enlace, .minimapa button, .asa { min-height: 0; }
+.enlace, .minimapa button { min-height: 0; }
 /* Botones con tamaño fijo, casi todos redondos (íconos, círculos para marcar, cerrar, el día del calendario, las asas de
    una pieza): su medida es el diseño. Sin esto el alto mínimo los estiraba a óvalos (más con el dedo). La prueba saca
    las clases de los botones de js/ y del HTML y pide que todo alto fijo bajo 44 px esté aquí o en su propia regla. */
@@ -225,7 +225,7 @@ input, select, textarea { font: inherit; color: inherit; }
 @keyframes fundido-sale { to { opacity: 0; } }
 
 /* El contenido: toda la pantalla (paso 53: sin barra arriba). El dock flota encima solo cuando lo llamas */
-main { position: fixed; inset: 0; }
+main { position: fixed; inset: 0 0 var(--barra-abajo); }
 .apartado { position: absolute; inset: 0; }
 
 /* Escritorio movible (escritorio.js). Sin la clase con-escritorio (pantalla angosta) no existe:
@@ -270,96 +270,63 @@ main { position: fixed; inset: 0; }
 :root[data-minimapa="lista"] .minimapa[style*="--fila: -1"]::before { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .fondo { transition: filter var(--normal) linear; } } /* sin parallax; el desenfoque del saludo, fundido */
 
-/* Dock: escondido abajo; aparece al acercarse (carcasa.js) */
-.dock { position: fixed; bottom: 12px; left: 50%; z-index: var(--capa-dock); display: flex; gap: 4px; padding: 8px; border-radius: var(--radio);
-        max-width: calc(100vw - 24px); overflow-x: auto; scrollbar-width: none; /* en el teléfono, si no caben, se desliza */
-        transform: translate(-50%, calc(100% + 28px)); transition: transform var(--resorte-t) var(--resorte); }
-.dock.visible, .dock:focus-within { transform: translateX(-50%); }
-/* Paso 93: botones limpios, como la barra «Solo íconos» del computador: el ícono de línea y nada más. Al pasar el mouse,
-   un cuadrado translúcido (--resalte); el elegido lo lleva .marca, una sola pieza que se desliza de un botón a otro */
-:root { --resalte: color-mix(in srgb, var(--texto) 16%, transparent); --globo: rgba(24,24,28,.94); /* el globo con el nombre: oscuro en claro y en oscuro */ }
-.dock button { -webkit-tap-highlight-color: transparent; position: relative; flex: none; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--radio-m); background: none; color: var(--texto);
-               display: grid; place-items: center; transition: background-color var(--normal) ease; }
-@media (hover: hover) { .dock button:not([aria-current="page"]):hover { background: var(--resalte); } }
-.dock .icono { width: 24px; height: 24px; }
-/* Paso 107: el imán (movimiento.js): cada ícono se corre y se infla con sus resortes, en vez de transiciones de CSS */
-.dock button > :is(.icono, .cara) { transform: translate(var(--iman-x, 0px), var(--iman-y, 0px)) scale(var(--iman-s, 1)); }
-/* Paso 128: la marca del elegido (movimiento.js, marcaQueViaja, pone --x --y --w --h). Se desliza al nuevo con una sola
-   curva suave que frena al llegar, sin rebote ni estirarse; si eliges otro a medio camino, sigue desde donde iba. */
-.marca { --desliza: .5s cubic-bezier(.32,.72,0,1); position: absolute; left: 0; top: 0; width: var(--w, 0); height: var(--h, 0);
-         transform: translate(var(--x, 0), var(--y, 0)); border-radius: var(--radio-m); background: var(--resalte); pointer-events: none;
-         transition: transform var(--desliza), width var(--desliza), height var(--desliza), opacity var(--normal) ease; }
-.marca.sin-elegido { opacity: 0; }
-/* El globo: una píldora oscura con el nombre y, en gris, su atajo de teclado */
-.dock .etiqueta { position: absolute; bottom: calc(100% + 10px); display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: var(--pildora);
-                  background: var(--globo); color: var(--blanco); font-size: var(--letra-s); font-weight: 500; white-space: nowrap; box-shadow: var(--sombra-l);
-                  opacity: 0; pointer-events: none; transition: opacity var(--rapido); }
-.dock .etiqueta kbd { font: inherit; color: var(--blanco-60); }
-@media (hover: hover) { .dock button:hover .etiqueta { opacity: 1; } }
-/* Paso 98: en el teléfono, al subir el dock los íconos llegan uno tras otro (--i) */
-body:not(.con-escritorio) .dock button { transition: background-color var(--normal) ease, opacity var(--pausado) ease, transform var(--resorte-t) var(--resorte);
-  transition-delay: 0s, calc(var(--i, 0) * 22ms + 40ms), calc(var(--i, 0) * 22ms + 40ms); }
-body:not(.con-escritorio) .dock:not(.visible, :focus-within) button { opacity: 0; transform: translateY(14px) scale(.85); transition-delay: 0s; }
-@media (prefers-reduced-motion: reduce) { body:not(.con-escritorio) .dock button { transition: none; } }
+/* La barra (carcasa.js), igual al boceto aprobado el 29-dic: tus páginas en una lista que se desliza si no caben, «Agregar página»
+   y, al pie, Archivos y Ajustes. En el computador es una columna de vidrio pegada a la izquierda; en el teléfono, una fila abajo,
+   siempre a la vista. --barra: lo que ocupa a la izquierda; --barra-abajo: lo que ocupa abajo. El contenido les deja ese espacio. */
+:root { --resalte: color-mix(in srgb, var(--texto) 16%, transparent); --globo: rgba(24,24,28,.94); /* los globos: oscuros en claro y en oscuro */ --barra-abajo: 0px; }
+body:not(.con-escritorio):has(> #dock:not(.oculto)) { --barra-abajo: calc(60px + env(safe-area-inset-bottom)); }
+.con-escritorio { --ancho-barra: 216px; --barra: var(--ancho-barra); }
+.con-escritorio main { left: var(--barra); }
+.dock { position: fixed; z-index: var(--capa-dock); display: flex; gap: 2px; border: 0; border-radius: 0; background: var(--vidrio-fuerte); }
+.con-escritorio .dock { inset: 0 auto 0 0; width: var(--ancho-barra); flex-direction: column; padding: 16px 12px; box-shadow: inset -1px 0 0 var(--linea); }
+.dock button { -webkit-tap-highlight-color: transparent; position: relative; flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 0 12px;
+  border: 0; border-radius: var(--radio-m); background: none; color: var(--suave); font-size: var(--letra-m); font-weight: 500; text-align: left;
+  transition: background-color var(--normal) ease, color var(--normal) ease; }
+@media (hover: hover) { .dock button:not([aria-current="page"], .hueco):hover { background: color-mix(in srgb, var(--texto) 5%, transparent); color: var(--texto); } }
+.dock button[aria-current="page"] { background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--texto); font-weight: 600; }
+.dock button[aria-current="page"] > .icono { color: var(--acento); }
+.dock .icono { flex: none; width: 18px; height: 18px; }
+.dock .etiqueta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dock button.con-color > .icono, .dock button.con-color[aria-current="page"] > .icono { color: var(--c); }
+.dock :is(.arriba, .paginas-barra, .pie) { display: flex; flex-direction: column; gap: 2px; }
+.dock .arriba { flex: none; padding-bottom: var(--espacio-3); }
+.dock .paginas-barra { position: relative; flex: 0 1 auto; min-height: 42px; overflow-y: auto; scrollbar-width: none; }
+.dock .pie { flex: none; margin-top: auto; padding-top: var(--espacio-3); }
+.dock [data-lugar] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+@media (max-height: 520px) { .con-escritorio .dock { padding-block: 8px; } .con-escritorio .dock :is(.arriba, .pie) { padding-block: 0; } }
+/* El teléfono: el nombre va bajo el ícono; el chat y los planes suben a los botones redondos (#cajones) */
+body:not(.con-escritorio) .dock { inset: auto 0 0; z-index: var(--capa-flotante); /* bajo el chat, el calendario y la ficha, que ocupan toda la pantalla */ gap: 0; padding: 4px 4px max(4px, env(safe-area-inset-bottom)); box-shadow: inset 0 1px 0 var(--linea); }
+body:not(.con-escritorio) .dock button { flex-direction: column; justify-content: center; gap: 4px; width: auto; min-width: 56px; max-width: 84px; min-height: 52px; padding: 0 6px; font-size: var(--letra-2xs); text-align: center; }
+body:not(.con-escritorio) .dock .etiqueta { max-width: 100%; }
+body:not(.con-escritorio) .dock .arriba, body:not(.con-escritorio) .dock .mas-pagina .etiqueta span { display: none; }
+body:not(.con-escritorio) .dock .paginas-barra { flex-direction: row; gap: 0; min-height: 0; min-width: 56px; overflow: auto hidden; }
+body:not(.con-escritorio) .dock .paginas-barra.sigue { -webkit-mask: linear-gradient(90deg, var(--negro) calc(100% - 28px), transparent); mask: linear-gradient(90deg, var(--negro) calc(100% - 28px), transparent); }
+body:not(.con-escritorio) .dock .pie { flex-direction: row; gap: 0; margin: 0 0 0 auto; padding: 0; }
 .cara { display: block; width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
 .cara.sin-foto { display: grid; place-items: center; background: var(--resalte); }
 .cara.sin-foto .icono { width: 20px; height: 20px; }
-.asa { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: var(--capa-orilla); width: 240px; height: 18px; padding: 0; border: 0; display: grid; place-items: center; }
-.asa::before { content: ""; width: 96px; height: 5px; border-radius: var(--pildora); background: var(--blanco-60); box-shadow: var(--sombra-s); transition: opacity var(--normal); }
-.dock.visible ~ .asa::before { opacity: 0; }
-@media (prefers-reduced-motion: reduce) { .dock, .dock button, .marca { transition: none; } }
 
-/* Paso 35c: en el computador el dock es una barra lateral fija, pegada al borde izquierdo,
-   con el nombre bajo cada ícono. Las secciones del escritorio van juntas en "Escritorio".
-   Paso 55: su estilo se elige en Ajustes (:root[data-barra], abajo). --barra = el espacio que el contenido le deja a la izquierda. */
-.con-escritorio { --ancho-barra: 84px; --barra: var(--ancho-barra); } /* paso 122: lo que mide la barra y el espacio que deja (Se esconde sola deja 0) */
-.con-escritorio main { left: var(--barra); } /* se corre con la barra; la animación va abajo, con las demás */
-.con-escritorio .asa { display: none; }
-/* La barra va casi sólida (--vidrio-fuerte): así nada se transparenta ni se mezcla con lo que queda detrás.
-   --fuera la saca hacia la izquierda al retraerla; --medio la centra en alto (Isla). */
-.con-escritorio .dock { top: 0; bottom: 0; left: 0; width: var(--ancho-barra); max-width: none; transform: translate(var(--fuera, 0), var(--medio, 0));
-  transition: transform var(--pausado) var(--curva); background: var(--vidrio-fuerte);
-  flex-direction: column; gap: 2px; padding: 10px 8px; border-radius: 0; border-width: 0 1px 0 0; box-shadow: none; overflow-y: auto; }
-.con-escritorio .dock button { width: 100%; height: auto; flex: none; padding: 9px 0 7px; gap: 3px; border-radius: var(--radio-m); background: none; color: var(--suave); }
-@media (hover: hover) { .con-escritorio .dock button:not([aria-current="page"]):hover { background: color-mix(in srgb, var(--texto) 8%, transparent); color: var(--texto); } }
-/* El elegido: su ícono y nombre del color de acento; detrás, la marca con un fondo suave de acento y una rayita al costado */
-.con-escritorio .dock button[aria-current="page"] { color: var(--acento); font-weight: 600; }
-.con-escritorio .dock .marca { background: color-mix(in srgb, var(--acento) 16%, transparent); border-radius: var(--radio-m); }
-.con-escritorio .dock .marca::before { content: ""; position: absolute; left: -8px; top: 22%; bottom: 22%; width: 3px; border-radius: 0 var(--radio-2xs) var(--radio-2xs) 0; background: var(--acento); }
-.con-escritorio .dock .icono { width: 22px; height: 22px; }
-.con-escritorio .dock .etiqueta { position: static; display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; opacity: 1; padding: 0; border-radius: 0;
-  background: none; box-shadow: none; color: inherit; font-size: var(--letra-2xs); font-weight: inherit; }
-.con-escritorio .dock .etiqueta kbd { display: none; } /* el atajo, solo donde hay globo (abajo) */
-/* El pie: su rayita, Archivos y Ajustes uno sobre otro y el botón para retraer la barra; pegado abajo del todo (paso 124) */
-.pie { display: contents; }
-/* Paso 249: las páginas, en su propia lista: si no caben, se desliza ella y Archivos y Ajustes quedan a la vista */
-.paginas-barra { display: contents; }
-.con-escritorio .dock .paginas-barra { display: flex; flex-direction: column; align-items: stretch; gap: 2px; flex: 0 1 auto; min-height: 48px; overflow-y: auto; scrollbar-width: none; }
-.con-escritorio .dock .paginas-barra button { flex: none; }
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .paginas-barra { align-items: center; }
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .paginas-barra .etiqueta { display: none; }
-/* Paso 252: ordenar las páginas arrastrando (mover-paginas.js). El color elegido tiñe solo el ícono. */
-.dock button[data-pagina] { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.dock button.con-color > .icono { color: var(--c); }
-[data-barra="isla"] .con-escritorio .dock button.con-color[aria-current="page"] > .icono { color: inherit; } /* sobre el círculo de acento */
-.dock button.pagina-levantada { opacity: .35; }
-.dock.ordenando { cursor: grabbing; }
-.dock.ordenando button { cursor: grabbing; }
-/* Mientras arrastras, los globos de la barra se apagan (en las barras que los usan). */
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock.ordenando button .etiqueta, body:not(.con-escritorio) .dock.ordenando button .etiqueta { opacity: 0; }
-.dock.recibe { outline: 2px dashed var(--acento); outline-offset: -4px; }
-/* Escondida y con una carpeta en su borde: sale (le gana a retraída, «Se esconde sola» y el dock del teléfono). */
-body .dock.dock.por-arrastre { transform: translateX(-50%); }
-body.con-escritorio .dock.dock.por-arrastre { --fuera: 0px; transform: translate(0, var(--medio, 0)); }
-body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none; }
-.copia-pagina { position: fixed; z-index: var(--capa-arrastre); display: flex; align-items: center; gap: var(--espacio-2); max-width: 220px; padding: var(--espacio-2) var(--espacio-3);
-  border-radius: var(--radio-m); box-shadow: var(--borde-luz), var(--sombra-l); pointer-events: none; transform: translate(14px, -50%); font-size: var(--letra-s); }
-.copia-pagina .icono { flex: none; width: 20px; height: 20px; color: var(--c, currentColor); }
-.copia-pagina span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (hover: none) { .copia-pagina { transform: translate(-50%, calc(-100% - 28px)); } } /* con el dedo, encima de él */
-.linea-paginas { position: fixed; z-index: var(--capa-arrastre); border-radius: var(--pildora); background: var(--acento); pointer-events: none; }
-.linea-paginas[data-eje="vertical"] { height: 2px; translate: 0 -1px; }
-.linea-paginas[data-eje="horizontal"] { width: 2px; translate: -1px 0; }
+/* Arrastrar una página (mover-paginas.js), como la maqueta aprobada el 30-dic. La copia que sigue la mano: la tarjeta y, encima, el
+   ícono en que se convierte. Va en la capa de más arriba (popover) y solo se mueven transform y opacity. */
+.dock .paginas-barra > .ida { position: absolute; visibility: hidden; }
+.dock .hueco { background: color-mix(in srgb, var(--acento) 16%, transparent); animation: aparece-hueco var(--normal) var(--curva); }
+.dock .hueco > * { visibility: hidden; }
+.dock .aterriza > .icono { opacity: 0; }
+.dock .creando > .icono { animation: late-pagina var(--ciclo-corto) ease-in-out infinite alternate; }
+.vuelo-pagina { position: fixed; inset: 0; width: auto; height: auto; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; pointer-events: none; color: var(--texto); }
+.vuelo-pagina > * { position: absolute; left: 0; top: 0; will-change: transform, opacity; }
+.vuelo-pagina .fichas-paginas { position: relative; display: block; padding: 0; overflow: visible; }
+.vuelo-pagina .fichas-paginas > button { position: relative; width: 100%; }
+.vuelo-pagina .fichas-paginas::before { content: ""; position: absolute; inset: -10px; border-radius: var(--radio); background: var(--fondo); box-shadow: 0 0 0 1px var(--linea), var(--sombra-l); transition: opacity var(--pausado); }
+.vuelo-pagina .chip { display: grid; place-items: center; width: 44px; height: 44px; color: var(--c, var(--acento)); }
+.vuelo-pagina .chip::before { content: ""; position: absolute; inset: 0; border-radius: var(--radio-m); background: var(--fondo); box-shadow: 0 0 0 1px var(--linea), var(--sombra-l); transition: opacity var(--normal); }
+.vuelo-pagina .chip .icono { position: relative; width: 18px; height: 18px; }
+.vuelo-pagina.baja :is(.fichas-paginas, .chip)::before { opacity: 0; }
+.fichas-paginas > button.tomada { opacity: .3; }
+.arrastrando-pagina, .arrastrando-pagina * { cursor: grabbing !important; }
+@keyframes aparece-hueco { from { opacity: 0; } }
+@keyframes late-pagina { from { opacity: 1; } to { opacity: .45; transform: scale(.88); } }
+@media (prefers-reduced-motion: reduce) { .dock button, .vuelo-pagina *, .vuelo-pagina *::before { transition: none; } .dock .hueco { animation: none; } .dock .creando > .icono { animation: none; opacity: .5; } }
 /* Nombre, ícono y color de una página (apariencia-pagina.js) */
 .dialogo form.apariencia-pagina { padding: 0; } /* el margen ya lo pone la ventana */
 .apariencia-pagina .opciones-pagina { display: flex; flex-wrap: wrap; gap: var(--espacio-1); margin: 0; padding: 0; border: 0; }
@@ -372,45 +339,14 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 @media (hover: hover) { .opcion-pagina:hover { background: var(--resalte); } }
 .punto-color { width: 20px; height: 20px; border-radius: 50%; background: var(--c); }
 .punto-color.sin-color { background: none; border: 2px dashed var(--suave); }
-[data-barra="isla"] .con-escritorio .dock { max-height: calc(100% - 24px); }
-.con-escritorio .dock .pie { display: flex; flex-direction: column; align-items: stretch; gap: 2px; margin-top: auto; }
-
-/* Solo íconos e Isla: el nombre sale como globo al pasar el mouse */
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock { overflow: visible; }
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock button { padding: 11px 0; }
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .etiqueta { position: absolute; left: calc(100% + 14px); top: 50%; bottom: auto; display: flex;
-  overflow: visible; transform: translateY(-50%); max-width: none; padding: 7px 13px; border-radius: var(--pildora); background: var(--globo); color: var(--blanco);
-  font-size: var(--letra-m); font-weight: 500; box-shadow: var(--sombra-l); opacity: 0; pointer-events: none; }
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .etiqueta kbd { display: inline; }
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock button:focus-visible .etiqueta { opacity: 1; }
-@media (hover: hover) { :is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock button:hover .etiqueta { opacity: 1; } }
-/* Paso 93: Solo íconos, limpia: una columna centrada en alto de íconos de línea en cuadrados de 44 px, sin nombres.
-   El que tiene el mouse y el elegido llevan el cuadrado translúcido (el del elegido es la .marca que se desliza). Al final, tu foto */
-[data-barra="iconos"] .con-escritorio { --ancho-barra: 72px; }
-[data-barra="iconos"] .con-escritorio .dock { align-items: center; justify-content: safe center; gap: 8px; padding: 16px 0; }
-[data-barra="iconos"] .con-escritorio .dock .pie { flex-direction: column; align-items: center; gap: 8px; margin-top: 0; }
-[data-barra="iconos"] .con-escritorio .dock button, [data-barra="iconos"] .con-escritorio .dock .pie > :not(.separador) { flex: none; width: 44px; height: 44px; padding: 0; } /* paso 211: la rayita del pie no es un botón (se veía un cuadrado gris) */
-[data-barra="iconos"] .con-escritorio .dock button { color: var(--texto); }
-@media (hover: hover) { [data-barra="iconos"] .con-escritorio .dock button:not([aria-current="page"]):hover { background: var(--resalte); } }
-[data-barra="iconos"] .con-escritorio .dock button[aria-current="page"] { color: var(--texto); font-weight: inherit; }
-[data-barra="iconos"] .con-escritorio .dock .marca { background: var(--resalte); }
-[data-barra="iconos"] .con-escritorio .dock .marca::before { display: none; }
-[data-barra="iconos"] .con-escritorio .dock .pie > .retraer { height: 22px; min-height: 0; }
-/* Ancha: ícono y nombre en una fila, con el nombre de la web arriba */
-[data-barra="ancha"] .con-escritorio { --ancho-barra: 212px; }
-[data-barra="ancha"] .con-escritorio .dock { padding: 16px 12px; }
-[data-barra="ancha"] .con-escritorio .dock::before { content: "Martita"; padding: 2px 12px 14px; font-size: var(--letra-l); font-weight: 700; letter-spacing: var(--interletra-titulo); color: var(--texto); }
-[data-barra="ancha"] .con-escritorio .dock button { grid-template-columns: 22px minmax(0, 1fr); justify-items: start; align-items: center; gap: 12px; padding: 9px 12px; }
-[data-barra="ancha"] .con-escritorio .dock .etiqueta { font-size: var(--letra-m); }
-[data-barra="ancha"] .con-escritorio .dock .marca::before { left: -12px; }
 /* Paso 120: insignias vivas (carcasa.js). Un número arriba a la derecha del ícono, del color de lo urgente que es:
-   rojo (algo atrasado), amarillo (vence pronto) o el de acento. Sigue al ícono cuando el imán lo mueve.
-   El detalle va en el globo (Solo íconos, Isla y el dock del teléfono); en Clásica y Ancha basta el número. */
+   rojo (algo atrasado), amarillo (vence pronto) o el de acento. 
+   El detalle va en su globo (title). */
 :root { --sobre-insignia: #fff; }
 :root[data-tema="oscuro"] { --sobre-insignia: #0b0f14; }
-.dock button > .pendiente { position: absolute; top: 4px; left: calc(50% + 3px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: var(--pildora);
+.dock button > .pendiente { position: absolute; top: 3px; left: calc(50% + 3px); min-width: 17px; height: 17px; padding: 0 5px; border-radius: var(--pildora);
   display: grid; place-items: center; font: 600 var(--letra-2xs)/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--sobre-insignia);
-  background: var(--acento); box-shadow: 0 0 0 2px var(--vidrio-fuerte); pointer-events: none; translate: var(--iman-x, 0px) var(--iman-y, 0px); }
+  background: var(--acento); box-shadow: 0 0 0 2px var(--vidrio-fuerte); pointer-events: none; }
 .dock .pendiente[data-tono="alerta"] { background: var(--alerta); }
 .dock .pendiente[data-tono="aviso"] { background: var(--aviso); }
 .pendiente.llega { animation: insignia-llega var(--lento) var(--curva-rebote) both; }
@@ -418,10 +354,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 @keyframes insignia-llega { from { scale: 0; } }
 @keyframes insignia-salta { 40% { scale: 1.45; } }
 @media (prefers-reduced-motion: reduce) { .pendiente.llega, .pendiente.salta { animation: none; } }
-[data-barra="ancha"] .con-escritorio .dock button > .pendiente { left: 24px; top: 3px; }
-.dock .etiqueta .detalle { color: var(--blanco-80); font-weight: 400; }
-.con-escritorio .dock .etiqueta .detalle { display: none; }
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .etiqueta .detalle { display: inline; }
+body.con-escritorio .dock button > .pendiente { top: 3px; left: 22px; }
 /* Paso 121: el buscador (buscador.js). Una caja de vidrio arriba al centro; los resultados entran uno tras otro.
    Se abre con la barra espaciadora (paso 124: sin lupa en la barra). */
 .buscador { width: min(560px, calc(100vw - 32px)); max-height: min(72vh, 540px); margin: 12vh auto auto; padding: 0; border-radius: var(--radio);
@@ -448,45 +381,12 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 @keyframes buscador-entra { from { opacity: 0; transform: translateY(-10px) scale(.97); } }
 @keyframes buscador-fila { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .buscador[open], .buscador li { animation: none; } }
-/* Flotante: una tarjeta de vidrio separada del borde */
-[data-barra="flotante"] .con-escritorio { --barra: 108px; }
-[data-barra="flotante"] .con-escritorio .dock { top: 12px; bottom: 12px; left: 12px; width: 84px; border-radius: var(--radio-l); border-width: 1px; box-shadow: var(--borde-luz), var(--sombra); }
-[data-barra="flotante"] .con-escritorio .dock .marca::before { display: none; }
-/* Isla: una píldora corta, al centro de la altura */
-[data-barra="isla"] .con-escritorio { --barra: 84px; }
-[data-barra="isla"] .con-escritorio .dock { --medio: -50%; top: 50%; bottom: auto; left: 14px; width: 58px; padding: 8px 6px; gap: 4px;
-  border-radius: var(--radio-l); border-width: 1px; box-shadow: var(--borde-luz), var(--sombra); }
-[data-barra="isla"] .con-escritorio .dock button { border-radius: 50%; aspect-ratio: 1; padding: 0; }
-[data-barra="isla"] .con-escritorio .dock button[aria-current="page"] { color: var(--sobre-acento); }
-[data-barra="isla"] .con-escritorio .dock .marca { background: var(--acento-fondo); border-radius: 50%; }
-[data-barra="isla"] .con-escritorio .dock .marca::before { display: none; }
-/* Con Flotante o Isla, el costado de Proyectos también flota: una tarjeta separada del borde y de la barra */
-:is([data-barra="flotante"], [data-barra="isla"]) .con-escritorio .con-costado > .costado { top: 12px; bottom: 12px; border-radius: var(--radio-l); border-width: 1px; box-shadow: var(--borde-luz), var(--sombra); }
-:is([data-barra="flotante"], [data-barra="isla"]) .con-escritorio .con-costado { padding-left: calc(var(--costado) + 44px); }
-:is([data-barra="flotante"], [data-barra="isla"]) .con-escritorio .costado-cerrado { padding-left: calc(var(--costado) + 32px); }
-[data-barra="isla"] .con-escritorio .dock .pie { flex-direction: column; gap: 4px; margin-top: 2px; } /* en la Isla no caben lado a lado */
-
-/* Retraer la barra: su último botón (‹) la saca de la pantalla y el contenido toma todo el ancho;
-   queda una pestaña › en el borde para volver a sacarla. Se recuerda (apariencia.js: retraida). */
-.retraer { display: none; }
-.con-escritorio .dock .retraer { display: grid; place-items: center; flex: none; align-self: center; width: 22px; padding: 0; color: var(--suave); font-size: var(--letra-l); letter-spacing: var(--interletra-titulo); }
-[data-barra="isla"] .con-escritorio .dock .retraer { width: 100%; aspect-ratio: auto; padding: 4px 0; }
-[data-barra="ancha"] .con-escritorio .dock .retraer { width: 32px; }
-.sacar-barra { display: none; }
-.con-escritorio .sacar-barra { display: grid; place-items: center; position: fixed; top: 50%; left: 0; z-index: var(--capa-dock); width: 22px; height: 52px; padding: 0;
-  border: 1px solid var(--borde); border-left: 0; border-radius: 0 var(--radio-m) var(--radio-m) 0; background: var(--vidrio-fuerte); color: var(--suave); font-size: var(--letra-l); box-shadow: var(--borde-luz), var(--sombra);
-  transform: translate(-100%, -50%); opacity: 0; pointer-events: none; letter-spacing: var(--interletra-titulo); } /* escondida hasta que retraes la barra */
-.barra-retraida .con-escritorio { --barra: 0px; }
-.barra-retraida .con-escritorio .dock { --fuera: calc(-100% - 24px); }
-.barra-retraida .con-escritorio .sacar-barra { transform: translate(0, -50%); opacity: 1; pointer-events: auto; }
-@media (hover: hover) { .barra-retraida .con-escritorio .sacar-barra:hover { color: var(--texto); width: 28px; } }
-
 /* Paso 123: Martita en la barra (martita.js). Con avisos, las luces de su iris se encienden por turno, su color pasa
    al de acento y una onda suave sale de ella. Al tocarla, un globo con los avisos al lado (o arriba del dock). */
-.dock button.martita .luz { opacity: .4; }
-.dock button.martita.con-avisos { color: var(--acento); }
-.dock button.martita.con-avisos .luz { animation: martita-luz var(--ciclo) ease-in-out infinite; animation-delay: calc(var(--i) * var(--normal)); }
-.dock button.martita.con-avisos::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; animation: martita-onda var(--ciclo) ease-out infinite; }
+button.martita .luz { opacity: .4; }
+button.martita.con-avisos { color: var(--acento); }
+button.martita.con-avisos .luz { animation: martita-luz var(--ciclo) ease-in-out infinite; animation-delay: calc(var(--i) * var(--normal)); }
+button.martita.con-avisos::after { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none; animation: martita-onda var(--ciclo) ease-out infinite; }
 @keyframes martita-luz { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
 @keyframes martita-onda { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acento) 55%, transparent); } 70%, 100% { box-shadow: 0 0 0 9px transparent; } }
 /* Paso 140: el cajón de Martita (martita.js): arriba quién es y si está en línea, sus avisos plegables, la conversación
@@ -817,60 +717,14 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
   .chat-escribir textarea { font-size: var(--letra-l); } /* menos de 16 px y el iPhone acerca la página al escribir */
 }
 @media (prefers-reduced-motion: reduce) {
-  .dock button.martita .luz, .dock button.martita::after, .chat-msg, .chat-espera, .chat-confirmar, .chat-espera .puntos i, .chat-avisos li, .chat-hola .luz, #martita.pensando .chat-cara .luz, .chat-voz, .chat-voz .voz-luz, .tarjeta-estado::before { animation: none !important; }
+  button.martita .luz, button.martita::after, .chat-msg, .chat-espera, .chat-confirmar, .chat-espera .puntos i, .chat-avisos li, .chat-hola .luz, #martita.pensando .chat-cara .luz, .chat-voz, .chat-voz .voz-luz, .tarjeta-estado::before { animation: none !important; }
 }
 
-/* Paso 122: cómo se porta la barra (Ajustes → Barra lateral; :root[data-comportamiento]). carcasa.js (barraViva) le
-   pone .cerca y .asoma según dónde está el mouse. Con el teclado (un botón elegido con Tab) se ve siempre.
-   Respira: lejos del mouse se achica hacia su borde y se aclara; cerca crece con el mismo resorte de siempre. */
-[data-comportamiento="respira"] .con-escritorio .dock { transform-origin: 0 50%; transition-property: transform, width, left, top, bottom, border-radius, padding, scale, opacity; }
-[data-comportamiento="respira"] .con-escritorio .dock:not(.cerca, :has(:focus-visible)) { scale: .8; opacity: .5; }
-/* Se esconde sola: el contenido toma todo el ancho y la barra sale por encima al llegar al borde. Queda una rayita de luz
-   en el borde, que se enciende al acercarte. Retraer ya no hace falta. */
-[data-comportamiento="sola"] .con-escritorio { --barra: 0px; }
-[data-comportamiento="sola"] .con-escritorio .dock { box-shadow: var(--borde-luz), var(--sombra); }
-[data-comportamiento="sola"] .con-escritorio .dock:not(.asoma, :has(:focus-visible)) { --fuera: calc(-100% - 24px); }
-[data-comportamiento="sola"] .con-escritorio .dock:not(.asoma, :has(:focus-visible)) button { opacity: 0; transform: translateX(-10px); transition-delay: 0s; }
-[data-comportamiento="sola"] .con-escritorio .dock:not(.asoma, :has(:focus-visible)) .marca { opacity: 0; }
-[data-comportamiento="sola"] .con-escritorio :is(.dock .retraer, .sacar-barra) { display: none; }
-.orilla-barra { display: none; }
-[data-comportamiento="sola"] .con-escritorio .orilla-barra { display: block; position: fixed; left: 0; top: 30%; bottom: 30%; z-index: var(--capa-orilla); width: 3px; border-radius: 0 var(--radio-2xs) var(--radio-2xs) 0;
-  background: var(--acento); opacity: .35; pointer-events: none; transition: opacity var(--pausado) ease, width var(--pausado) var(--resorte), box-shadow var(--pausado) ease; }
-[data-comportamiento="sola"] .con-escritorio .orilla-barra.cerca { opacity: 1; width: 5px; box-shadow: 0 0 0 4px color-mix(in srgb, var(--acento) 30%, transparent); } /* una señal (el mouse llegó a la orilla), no el foco ni elevación */
-
-/* Animaciones de la barra (paso 98: todas con el mismo resorte que la cámara del escritorio, --resorte; carcasa.js
-   lo calcula con curvaDeResorte y, si el navegador no sabe de linear(), queda la curva suave de siempre):
-   - pasar el mouse: el fondo y el color se funden, y el ícono se levanta apenas; al apretar, se hunde
-   - el elegido: la marca se desliza hasta él (paso 128, arriba en .marca)
-   - retraer y sacar: la barra se desliza, el contenido se corre con ella y los botones aparecen uno tras otro (--i)
-   - cambiar de estilo en Ajustes: ancho, bordes y lugar cambian de a poco
-   - los globos con el nombre (Solo íconos e Isla) entran deslizándose */
-:root { --suave-curva: var(--curva); --resorte: var(--suave-curva); --resorte-t: .38s; }
-.con-escritorio .dock { transition: transform var(--resorte-t) var(--resorte), width var(--resorte-t) var(--resorte), left var(--resorte-t) var(--resorte),
-  top var(--resorte-t) var(--resorte), bottom var(--resorte-t) var(--resorte), border-radius var(--resorte-t) var(--resorte), padding var(--resorte-t) var(--resorte); }
-.con-escritorio main { transition: left var(--resorte-t) var(--resorte); }
-.con-escritorio .dock button { transition: background-color var(--normal) ease, color var(--normal) ease, opacity var(--pausado) ease, transform var(--resorte-t) var(--resorte);
-  transition-delay: 0s, 0s, calc(var(--i, 0) * 28ms + 60ms), calc(var(--i, 0) * 28ms + 60ms); }
-.barra-retraida .con-escritorio .dock .marca { opacity: 0; }
-.barra-retraida .con-escritorio .dock button { opacity: 0; transform: translateX(-10px); transition-delay: 0s; }
-.con-escritorio .sacar-barra { transition: transform var(--resorte-t) var(--resorte) var(--rapido), opacity var(--pausado) ease var(--rapido), width var(--normal) var(--resorte), color var(--normal) ease; }
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock .etiqueta { transform: translate(-6px, -50%); transition: opacity var(--rapido) ease, transform var(--pausado) var(--resorte); }
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock button:focus-visible .etiqueta { transform: translate(0, -50%); }
-@media (hover: hover) { :is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock button:hover .etiqueta { transform: translate(0, -50%); } }
-:is([data-barra="iconos"], [data-barra="isla"]) .con-escritorio .dock.globos .etiqueta { transition-property: opacity; } /* ya con globos: sin deslizarse */
-/* Paso 98: el primer globo espera un momento; con uno ya visto (.globos, carcasa.js) los demás salen al tiro y sin
-   deslizarse. Con el teclado sale de inmediato. (transition-delay en :hover solo cuenta al aparecer, no al irse;
-   :root, para ganarle a la transición que pone cada estilo) */
-@media (hover: hover) { :root .dock button:hover .etiqueta { transition-delay: var(--lento); } }
-:root .dock button:focus-visible .etiqueta { transition-delay: 0s; }
-@media (hover: hover) { :root .dock.globos button:hover .etiqueta { transition-delay: 0s; } }
-@media (prefers-reduced-motion: reduce) {
-  .con-escritorio .dock, .con-escritorio main, .con-escritorio .dock *, .con-escritorio .dock *::before, .con-escritorio .sacar-barra { transition: none !important; }
-}
+:root { --suave-curva: var(--curva); --resorte: var(--suave-curva); --resorte-t: .38s; } /* carcasa.js pone aquí un resorte de verdad */
 
 /* «+ Nuevo» flota abajo a la derecha: redondo en el teléfono, una píldora «+ Nuevo» en el computador.
    Su menú sale hacia arriba, desde el botón (nuevo.js pone --derecha y --abajo). */
-.nuevo { position: fixed; right: 16px; bottom: 20px; z-index: var(--capa-botones); width: 54px; height: 54px; padding: 0; border-radius: 50%;
+.nuevo { position: fixed; right: 16px; bottom: calc(20px + var(--barra-abajo)); z-index: var(--capa-botones); width: 54px; height: 54px; padding: 0; border-radius: 50%;
          display: grid; place-content: center; box-shadow: var(--sombra); }
 .nuevo .mas { font-size: var(--letra-3xl); font-weight: 400; line-height: 1; letter-spacing: var(--interletra-grande); }
 .nuevo .etiqueta { display: none; }
@@ -886,7 +740,7 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 @media (hover: hover) { @media (prefers-reduced-motion: reduce) { .escritorio.lejos #mundo > .apartado:hover { transform: none; } } }
 
 /* Mensajes de estado ("Cargando…") */
-#mensaje { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: var(--capa-aviso); margin: 0; padding: 8px 14px; border-radius: var(--radio-m);
+#mensaje { position: fixed; bottom: calc(28px + var(--barra-abajo)); left: 50%; transform: translateX(-50%); z-index: var(--capa-aviso); margin: 0; padding: 8px 14px; border-radius: var(--radio-m);
            background: var(--vidrio-fuerte); box-shadow: var(--borde-luz), var(--sombra); color: var(--suave); }
 #mensaje:empty { display: none; }
 
@@ -1660,30 +1514,11 @@ button.chico { padding: 1px 8px; font-size: var(--letra-xs); border-radius: var(
 .letras span { font-size: var(--letra-xs); color: var(--suave); text-align: center; }
 .de-siempre { margin-top: 16px; justify-self: start; align-self: flex-start; }
 /* Barra lateral: cada estilo con un dibujito (la franja oscura es la barra) */
-.barras { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 8px; }
-.barras button { display: grid; gap: 6px; justify-items: center; padding: 8px 6px; border-radius: var(--radio-m); background: var(--vidrio-fuerte); font-size: var(--letra-xs); }
-.barras button[aria-pressed="true"] { outline: 2px solid var(--acento-fondo); outline-offset: 1px; font-weight: 600; }
-.muestra-barra { position: relative; width: 100%; height: 48px; border-radius: var(--radio-xs); border: 1px solid var(--linea); background: color-mix(in srgb, var(--texto) 5%, transparent); }
-.muestra-barra b { position: absolute; background: color-mix(in srgb, var(--texto) 30%, transparent); border-radius: var(--radio-2xs); }
-.muestra-barra b:first-child { inset: 0 auto 0 0; width: 22%; border-radius: var(--radio-xs) 0 0 var(--radio-xs); background: color-mix(in srgb, var(--texto) 16%, transparent); }
-.muestra-barra b:nth-child(2) { left: 7%; top: 18%; width: 8%; height: 9%; background: var(--acento); }
-.muestra-barra b:nth-child(3) { left: 32%; top: 18%; right: 10%; height: 30%; }
-.muestra-barra.iconos b:first-child { width: 14%; } .muestra-barra.iconos b:nth-child(2) { left: 4%; width: 6%; } .muestra-barra.iconos b:nth-child(3) { left: 24%; }
-.muestra-barra.ancha b:first-child { width: 36%; } .muestra-barra.ancha b:nth-child(2) { width: 22%; } .muestra-barra.ancha b:nth-child(3) { left: 44%; }
-.muestra-barra.flotante b:first-child { inset: 8% auto 8% 4%; border-radius: var(--radio-2xs); } .muestra-barra.flotante b:nth-child(2) { left: 9%; } .muestra-barra.flotante b:nth-child(3) { left: 34%; }
-.muestra-barra.respira b:first-child { inset: 20% auto 20% 0; width: 11%; opacity: .45; } /* paso 122: cómo se porta */
-.muestra-barra.respira b:nth-child(2) { opacity: .45; top: 30%; }
-.muestra-barra.sola b:first-child { inset: 30% auto 30% 0; width: 3%; background: var(--acento); }
-.muestra-barra.sola b:nth-child(2) { display: none; } .muestra-barra.sola b:nth-child(3) { left: 10%; }
-.muestra-barra.isla b:first-child { inset: 26% auto 26% 5%; width: 10%; border-radius: var(--pildora); } .muestra-barra.isla b:nth-child(2) { left: 7%; top: 36%; width: 6%; } .muestra-barra.isla b:nth-child(3) { left: 24%; }
 .botones-barra { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .botones-barra li { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-radius: var(--radio-s); background: color-mix(in srgb, var(--texto) 5%, transparent); }
 .botones-barra .casilla { flex: 1; }
 .botones-barra .icono-barra { display: grid; color: var(--suave); }
 .botones-barra .icono-barra .icono { width: 18px; height: 18px; }
-.botones-barra .asa-mover { cursor: grab; touch-action: none; color: var(--suave); padding: 2px 4px; font-size: var(--letra-m); letter-spacing: -2px; user-select: none; }
-.botones-barra li.arrastrando { opacity: .9; box-shadow: var(--borde-luz), var(--sombra); background: var(--vidrio-fuerte); outline: 2px solid var(--acento-fondo); }
-.botones-barra.moviendo, .botones-barra.moviendo * { cursor: grabbing; user-select: none; }
 .botones-barra .fija small { color: var(--suave); font-size: var(--letra-xs); padding-right: 6px; }
 /* Paso 143: Tu IA. Tarjetas por IA (copian la dirección y abren su página), la guía de 3 pasos y las conectadas como fichas */
 .ia-cabeza { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
@@ -2411,11 +2246,13 @@ dialog.flotante .opciones { max-height: 300px; }
 /* ---------- Paso 97: la revisión de la noche (revision.js) ----------
    El botón sale sobre «+ Nuevo»: redondo con una luna en el teléfono, una píldora «Revisar el día» en el computador.
    La ventana es la flotante de siempre: centrada en el computador y a pantalla completa en el teléfono. */
-.revisar { position: fixed; right: 16px; bottom: 152px; z-index: var(--capa-botones); width: 54px; height: 54px; padding: 0; border-radius: 50%;
+.revisar { position: fixed; right: 16px; bottom: calc(152px + var(--barra-abajo)); z-index: var(--capa-botones); width: 54px; height: 54px; padding: 0; border-radius: 50%;
            display: grid; place-content: center; color: var(--acento); } /* vidrio fino (arriba) */
 .revisar svg { width: 24px; height: 24px; }
 .revisar .etiqueta { display: none; }
 .revisar.hecha { color: var(--suave); box-shadow: var(--borde-luz); }
+body:not(.con-escritorio) .revisar { bottom: calc(214px + var(--barra-abajo)); } /* sobre el calendario y el chat; con los planes, un puesto más */
+body:not(.con-escritorio):has(#cajones .ir-planes) .revisar { bottom: calc(278px + var(--barra-abajo)); }
 .con-escritorio .revisar { right: 24px; bottom: 144px; width: auto; height: 44px; padding: 0 18px 0 14px; border-radius: var(--pildora); display: flex; align-items: center; gap: 8px; }
 .con-escritorio .revisar svg { width: 20px; height: 20px; }
 .con-escritorio .revisar .etiqueta { display: block; font-size: var(--letra-m); font-weight: 600; color: var(--texto); }
@@ -2701,7 +2538,7 @@ span.flecha-arbol::before { display: none; }
 body:not(.con-escritorio) #archivos .w-arbol-carpetas { display: none; }
 /* Paso 103: en el celular las propiedades salen desde abajo, como una hoja, solo con algo elegido (tocar abre; dejar el dedo elige). */
 body:not(.con-escritorio) .w-propiedades-carpeta:not(.con-eleccion) { display: none; }
-body:not(.con-escritorio) .w-propiedades-carpeta { position: fixed; left: 8px; right: 8px; bottom: 8px; top: auto; z-index: var(--capa-orilla); max-height: 60vh; overflow-y: auto; box-shadow: var(--borde-luz), var(--sombra); }
+body:not(.con-escritorio) .w-propiedades-carpeta { position: fixed; left: 8px; right: 8px; bottom: calc(8px + var(--barra-abajo)); top: auto; z-index: var(--capa-orilla); max-height: 60vh; overflow-y: auto; box-shadow: var(--borde-luz), var(--sombra); }
 body:not(.con-escritorio) .w-propiedades-carpeta .listo { display: inline-block; }
 body:not(.con-escritorio) .estado-carpeta small { display: none; }
 @media (max-width: 700px) { .barra-carpeta { flex-wrap: wrap; } .barra-carpeta input[type="search"] { flex: 1 1 100%; margin: 6px 0 0; } }
@@ -3063,35 +2900,49 @@ dialog.flotante.dialogo-forma { width: min(880px, calc(100vw - 24px)); }
 .ir-galeria { justify-self: start; }
 .lado-galeria .previa-forma > .grupo-carpeta { pointer-events: auto; }
 /* La galería de páginas, como la maqueta aprobada: categorías, buscador y cada página por dentro sobre tu foto; al abrirla, grande y con sus bloques al lado. */
-dialog.flotante.galeria-paginas { width: min(1200px, calc(100vw - 40px)); height: min(760px, calc(100dvh - 40px)); max-height: none; overflow: hidden; background: var(--fondo); --alto-control: 36px; }
+dialog.flotante.galeria-paginas { width: min(1120px, calc(100vw - 2 * clamp(12px, 5vw, 90px))); height: calc(100dvh - 2 * clamp(12px, 5vh, 56px)); max-height: none; overflow: hidden; background: var(--fondo); --alto-control: 40px;
+  transition: transform var(--pausado) var(--curva), opacity var(--normal); }
+dialog.galeria-paginas::backdrop { transition: opacity var(--pausado); }
+dialog.galeria-paginas:is(.apartada, .se-va)::backdrop { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { dialog.flotante.galeria-paginas, dialog.galeria-paginas::backdrop { transition: none; } }
+dialog.galeria-paginas.se-va { opacity: 0; pointer-events: none; }
+dialog.flotante.galeria-paginas.chica { width: min(420px, calc(100vw - 32px)); height: max-content; }
+.aviso-galeria { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--espacio-3); margin: 0; padding: var(--espacio-3) var(--espacio-5); background: var(--aviso-suave); }
+.en-blanco input:not([type="radio"]) { flex: 1; min-width: 0; }
+.en-blanco .opciones-pagina { display: flex; flex-wrap: wrap; gap: var(--espacio-1); margin: 0; padding: 0; border: 0; }
+.en-blanco .opciones-pagina legend { margin-bottom: var(--espacio-2); padding: 0; font-weight: 600; }
+.lado-pagina .opcion-pagina { display: grid; min-height: 40px; }
 dialog.galeria-paginas > .cuerpo { display: flex; flex-direction: column; gap: 0; height: 100%; padding: 0; }
 dialog.galeria-paginas [hidden] { display: none; }
 dialog.galeria-paginas header { flex: none; min-height: 68px; padding: var(--espacio-3) var(--espacio-3) var(--espacio-3) var(--espacio-5); border-bottom: 1px solid var(--linea); }
 dialog.galeria-paginas header h3 { font-size: var(--letra-l); font-weight: 600; }
-dialog.galeria-paginas header input { width: 240px; padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio-fuerte); color: var(--texto); font-size: var(--letra-l); }
+dialog.galeria-paginas header input { width: 260px; padding: var(--espacio-2) var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-s); background: var(--vidrio-fuerte); color: var(--texto); font-size: var(--letra-l); }
 dialog.galeria-paginas .cerrar { border: 0; background: none; box-shadow: none; color: var(--suave); }
 .volver-galeria { padding: var(--espacio-2) var(--espacio-4); border: 0; border-radius: var(--radio-s); background: color-mix(in srgb, var(--texto) 8%, transparent); font-weight: 400; }
-.elegir-pagina { flex: 1; min-height: 0; display: grid; grid-template-columns: 172px minmax(0, 1fr); }
-.categorias-paginas { display: grid; align-content: start; gap: 2px; padding: var(--espacio-4) var(--espacio-2); border-right: 1px solid var(--linea); }
+.elegir-pagina { flex: 1; min-height: 0; display: grid; grid-template-columns: 184px minmax(0, 1fr); }
+.categorias-paginas { display: grid; align-content: start; gap: 2px; padding: 20px 12px; }
 .categorias-paginas button { min-height: var(--alto-control); padding: 0 var(--espacio-3); border: 0; border-radius: var(--radio-s); background: none; color: var(--texto); text-align: left; font-weight: 400; }
 .categorias-paginas button[aria-pressed="true"] { background: color-mix(in srgb, var(--acento) 16%, transparent); color: var(--acento); font-weight: 600; }
-.fichas-paginas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); grid-auto-rows: max-content; align-content: start; gap: var(--espacio-5); padding: var(--espacio-5); overflow: auto; }
+.fichas-paginas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); grid-auto-rows: max-content; align-content: start; gap: 28px 20px; padding: 20px 24px 32px 12px; overflow: auto; }
 .fichas-paginas > p { margin: 0; color: var(--suave); }
-.fichas-paginas > button { display: grid; align-content: start; gap: 2px; height: auto; padding: 0; border: 0; border-radius: var(--radio); background: none; color: var(--texto); text-align: left; font-weight: 400; }
-.fichas-paginas b { margin-top: var(--espacio-2); font-size: var(--letra-l); font-weight: 600; }
+.fichas-paginas > button { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; display: grid; align-content: start; gap: 2px; height: auto; padding: 0; border: 0; border-radius: var(--radio); background: none; color: var(--texto); text-align: left; font-weight: 400; }
+.fichas-paginas b { margin-top: 10px; font-size: var(--letra-m); font-weight: 600; }
 .fichas-paginas small { color: var(--suave); font-size: var(--letra-s); }
-.mini-pagina { display: block; height: 170px; padding: 10px; overflow: hidden; border-radius: var(--radio); transition: transform var(--normal) var(--curva); }
-.mini-pagina > .previa-pagina { zoom: .38; }
-:is(.mini-pagina, .pagina-grande) { background: var(--cielo) var(--foto) center / cover; }
-:root[data-estilo="libreta"] :is(.mini-pagina, .pagina-grande) { background: color-mix(in srgb, var(--texto) 8%, var(--cielo)); }
-@media (hover: hover) { .fichas-paginas > button:hover { background: none; } .fichas-paginas > button:hover .mini-pagina { transform: translateY(-3px); } }
+.mini-pagina { display: block; height: 168px; padding: 14px 14px 0; overflow: hidden; border-radius: var(--radio-m); background: color-mix(in srgb, var(--texto) 8%, transparent); transition: background var(--normal); }
+.mini-pagina > .previa-pagina { zoom: .62; grid-template-columns: minmax(0, 1fr); }
+.mini-pagina > .previa-pagina > .grupo-carpeta { grid-column: auto; background: var(--fondo); box-shadow: 0 0 0 1px var(--linea), var(--sombra-s); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.mini-pagina.vacia .icono { width: 24px; height: 24px; }
+.mini-pagina.vacia { display: grid; place-items: center; padding: 0; border: 1.5px dashed color-mix(in srgb, var(--texto) 30%, transparent); background: none; color: var(--suave); }
+.pagina-grande { background: var(--cielo) var(--foto) center / cover; }
+:root[data-estilo="libreta"] .pagina-grande { background: color-mix(in srgb, var(--texto) 8%, var(--cielo)); }
+@media (hover: hover) { .fichas-paginas > button:hover { background: none; } .fichas-paginas > button:hover .mini-pagina { background: color-mix(in srgb, var(--texto) 16%, transparent); } .fichas-paginas > button:hover .vacia { border-color: var(--acento); background: none; color: var(--acento); } }
 .previa-pagina { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: var(--fila-bloque); grid-auto-flow: row dense; gap: var(--espacio-3); }
 .previa-pagina > .grupo-carpeta { background: var(--vidrio); backdrop-filter: blur(var(--desenfoque)) saturate(170%); -webkit-backdrop-filter: blur(var(--desenfoque)) saturate(170%); box-shadow: var(--borde-luz); }
 .previa-pagina > [data-ancho="2"] { grid-column: span 2; }
 .previa-pagina > [data-ancho="4"] { grid-column: span 4; }
 .previa-pagina > [data-alto="2"] { grid-row: span 2; }
 .previa-pagina > [data-alto="3"] { grid-row: span 3; }
-.ver-pagina { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 290px; }
+.ver-pagina { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
 .pagina-grande { min-width: 0; padding: var(--espacio-4); overflow: auto; }
 .pagina-grande > .previa-pagina { zoom: .72; }
 .lado-pagina { display: grid; align-content: start; gap: var(--espacio-3); padding: var(--espacio-5); overflow: auto; }
@@ -3111,7 +2962,9 @@ dialog.galeria-paginas .cerrar { border: 0; background: none; box-shadow: none; 
   .elegir-pagina { display: flex; flex-direction: column; }
   .categorias-paginas { flex: none; display: flex; padding: var(--espacio-3) var(--espacio-3) 0; overflow-x: auto; border: 0; }
   .categorias-paginas button { flex: none; }
-  .fichas-paginas { flex: 1; min-height: 0; padding: var(--espacio-4); }
+  .fichas-paginas { flex: 1; min-height: 0; grid-template-columns: minmax(0, 1fr); gap: 20px; padding: 16px 20px 32px; }
+  .mini-pagina > .previa-pagina { grid-template-columns: minmax(0, 1fr); }
+  .mini-pagina > .previa-pagina > .grupo-carpeta { grid-column: auto !important; }
   .previa-pagina { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .previa-pagina > [data-ancho-celular="1"] { grid-column: span 1; }
   .previa-pagina > [data-ancho-celular="2"] { grid-column: span 2; }
@@ -3234,7 +3087,7 @@ body:has(.agrandando), body:has(.agrandando) * { cursor: nwse-resize !important;
   .barra-edicion { margin-right: 52px; flex-wrap: wrap; }
   .como-se-ve { display: none !important; } /* ya estás en el celular */
   .esquina { opacity: 1; scale: 1; cursor: ns-resize; }
-  .panel-piezas { top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; height: 180px; animation-name: subir; }
+  .panel-piezas { top: auto; left: 8px; right: 8px; bottom: calc(8px + var(--barra-abajo)); width: auto; height: 180px; animation-name: subir; }
   .panel-piezas h3, .panel-piezas .segmento { display: none; }
   .lista-piezas { flex-direction: row; overflow-x: auto; overflow-y: hidden; }
   .lista-piezas h5 { display: none; }
@@ -3246,10 +3099,11 @@ body:has(.con-widgets.editando:not(.oculto)) :is(#nuevo, #revisar, #cajones) { v
 
 /* Paso 124: los cajones (el calendario) fuera de la barra. Un botón redondo de vidrio sobre «+ Nuevo»; la revisión
    de la noche sube un puesto. Encendido mientras su cajón está abierto. */
-.botones-cajon { position: fixed; right: 16px; bottom: 86px; z-index: var(--capa-botones); display: flex; flex-direction: column; gap: 10px; }
-.boton-cajon { display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border-radius: 50%; color: var(--texto); /* vidrio fino (arriba) */
+.botones-cajon { position: fixed; right: 16px; bottom: calc(86px + var(--barra-abajo)); z-index: var(--capa-botones); display: flex; flex-direction: column; gap: 10px; }
+.boton-cajon { position: relative; display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border-radius: 50%; color: var(--texto); /* vidrio fino (arriba) */
                transition: transform var(--resorte-t, var(--pausado)) var(--resorte, ease), color var(--normal), border-color var(--normal); }
 .boton-cajon svg { width: 24px; height: 24px; }
+.con-escritorio .boton-cajon.solo-telefono, .boton-cajon .etiqueta { display: none; } /* en el computador, el chat y los planes van en la barra */
 @media (hover: hover) { .boton-cajon:hover { transform: translateY(-2px); } }
 .boton-cajon[aria-expanded="true"] { color: var(--acento); border-color: var(--acento); }
 .con-escritorio .botones-cajon { right: 24px; bottom: 84px; }
@@ -3947,7 +3801,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .ficha-archivo .acciones.otras { margin-top: var(--espacio-2); }
 .ficha-archivo .acciones.otras button { border-color: transparent; font-size: var(--letra-s); color: var(--arch-suave); }
 .ficha-archivo .acciones.otras button.peligro { color: var(--alerta); }
-@media (width <= 700px) { .ficha-archivo.flota { top: auto; right: 0; bottom: 0; width: 100%; max-height: 70dvh; border-radius: var(--arch-radio-16) var(--arch-radio-16) 0 0; } }
+@media (width <= 700px) { .ficha-archivo.flota { top: auto; right: 0; bottom: var(--barra-abajo); width: 100%; max-height: 70dvh; border-radius: var(--arch-radio-16) var(--arch-radio-16) 0 0; } }
 .dialogo.visor { width: min(900px, calc(100vw - 16px)); max-width: none; }
 .visor h3 { overflow-wrap: anywhere; }
 .visor-cuerpo { display: flex; flex-direction: column; align-items: center; gap: var(--espacio-3); height: 62dvh; overflow-y: auto; }
@@ -4024,10 +3878,8 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 /* Las ventanas: hojas con un poco más de aire. */
 :root[data-estilo="libreta"] .ventana { padding: var(--espacio-5); }
 /* La barra: del color de la página, separada por una línea; el elegido, con la raya de margen del color de acento. */
-:root[data-estilo="libreta"] .con-escritorio .dock { background: var(--cielo); }
-:root[data-estilo="libreta"] .con-escritorio .dock button[aria-current="page"] { color: var(--acento); }
-:root[data-estilo="libreta"] .con-escritorio .dock .marca { background: color-mix(in srgb, var(--acento) 8%, transparent); }
-:root[data-estilo="libreta"] .con-escritorio .dock .marca::before { display: block; width: 2px; border-radius: 0; background: var(--acento); }
+:root[data-estilo="libreta"] .dock { background: var(--cielo); }
+:root[data-estilo="libreta"] .con-escritorio .dock button[aria-current="page"] { border-radius: 0 var(--radio-m) var(--radio-m) 0; box-shadow: inset 2px 0 0 var(--acento); }
 /* El minimapa, en tinta: sin blancos ni sombras. */
 :root[data-estilo="libreta"] .minimapa button { color: var(--suave); text-shadow: none; }
 :root[data-estilo="libreta"][data-minimapa="miniatura"] .minimapa button { border-color: color-mix(in srgb, var(--texto) 30%, transparent); box-shadow: none; }
@@ -4156,7 +4008,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa > div { display: flex; flex-direction: column; gap: var(--espacio-1); min-width: 0; padding: var(--espacio-3) var(--espacio-4);
   border: 1px solid var(--linea); border-radius: var(--radio-m); }
 :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .datos-cosa dd { font-size: var(--letra-l); font-weight: 600; font-variant-numeric: tabular-nums; }
-/* La tabla como la de Evaluaciones: encabezado chico y gris con una línea; cada fila separada por una línea. */
+/* La tabla como la de Evaluaciones: encabezado chico y gris con una línea; cada fila separada por una línea; el elegido, con la raya de margen del color de acento. */
 :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque { width: 100%; border-collapse: collapse; }
 :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque thead th { border-bottom: 1px solid var(--linea); }
 :is(.cuerpo-pagina, .previa-forma, .bloque-alzado) .tabla-de-bloque thead th > button { padding: 0 var(--espacio-2) var(--espacio-2) 0; font-size: var(--letra-xs); font-weight: 600; color: var(--suave); }

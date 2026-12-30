@@ -18,7 +18,7 @@ import { FORMAS, galeriaNueva } from "./galeria-formas.js";
 import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
-  esProgramado, conPendientes, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden, conPagina, ordenNuevo, caminoDePagina } from "./vista-carpeta.js";
+  esProgramado, conPendientes, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden, caminoDePagina } from "./vista-carpeta.js";
 import { tarjetaProgramada, ponerTarjeta, programadosQueHay, formularioNuevo } from "./programados.js";
 import { pendientesDe, yaPuesto } from "./bloques-datos.js";
 import { armarBloque } from "./bloque.js";
@@ -35,21 +35,13 @@ export const esPagina = (id) => datos.disposiciones.has(llaveDePagina(id));
 // Las que van en la barra, en tu orden (paso 252) o por nombre. Una carpeta archivada no sale (si la recuperas, vuelve).
 export const paginas = () => enSuOrden(idsDePaginas(datos.disposiciones).map((id) => datos.nodo.get(id)).filter(Boolean),
   datos.disposiciones.get(LLAVE_DE_ORDEN));
-// Guarda el orden de la barra. visibles: los ids de las páginas que se ven, ya como quedan.
-function ordenar(visibles) {
-  const orden = ordenNuevo(datos.disposiciones.get(LLAVE_DE_ORDEN) ?? [], visibles);
-  return escribir(db.from("disposiciones").upsert({ apartado: LLAVE_DE_ORDEN, columnas: orden }, { onConflict: "owner_id,apartado" }),
-    () => datos.disposiciones.set(LLAVE_DE_ORDEN, orden));
-}
-// Pone la carpeta en ese lugar de la barra (contando sin ella). Si no era página, la convierte (se puede deshacer).
-export function ponerEnLugar(id, lugar) {
-  const n = datos.nodo.get(id);
-  if (!n || !esCarpeta(n)) return;
-  const nueva = !esPagina(id);
-  if (nueva) ponerPagina(n);
-  const visibles = paginas().map((p) => p.id), quedan = conPagina(visibles, id, lugar);
-  if (quedan.join() !== visibles.join()) ordenar(quedan);
-  if (nueva) avisar(`«${n.titulo}» está en la barra`, { texto: "Deshacer", hacer: () => quitarPagina(n) });
+export const ordenDePaginas = () => datos.disposiciones.get(LLAVE_DE_ORDEN) ?? [];
+export const guardarOrden = (orden) => escribir(db.from("disposiciones").upsert({ apartado: LLAVE_DE_ORDEN, columnas: orden }, { onConflict: "owner_id,apartado" }),
+  () => datos.disposiciones.set(LLAVE_DE_ORDEN, orden));
+// Una carpeta que llega a la barra (la arrastraste desde Archivos). Se puede deshacer.
+export function sumarALaBarra(n) {
+  ponerPagina(n);
+  avisar(`«${n.titulo}» está en la barra`, { texto: "Deshacer", hacer: () => quitarPagina(n) });
 }
 
 export const abrirPagina = (id) => irA("pagina", { carpeta: id });
@@ -143,7 +135,7 @@ export function paginaCarpeta(v, ctx) {
   const archivos = bloqueArchivos(v); // paso 345: debajo de los bloques
   const inicio = el("section", { className: "inicio-pagina", ariaLabel: "Para empezar", hidden: true }); // si a una página de la galería le falta algo
   v.append(cabeza, inicio, cuerpo, archivos.nodo, crear.caja, anuncio);
-  v.dataset.menuPagina = ""; v.opcionesDePagina = () => crear.opciones(); // paso 329: el clic derecho en lo vacío (menu.js)
+  v.dataset.menuPagina = ""; v.opcionesDePagina = () => crear.opciones(); v.pedirBloque = () => crear.abrir(); // paso 329: el clic derecho en lo vacío (menu.js)
   let armada; // la carpeta que se dibujó la vez anterior
   let antes = null; // cómo estaba la vista al empezar a editar
   let enfocar = null; // el bloque (su lugar) que se queda con el teclado después de redibujar

@@ -14,16 +14,18 @@ import { iniciarEscritorio, enEscritorio, escritorioActivo, alCambiarDeModo, mir
 import { montar } from "./widgets.js";
 import { preferencia, cambiar } from "./apariencia.js";
 import { curvaDeResorte } from "./dibujos.js";
-import { iman, marcaQueViaja } from "./movimiento.js";
 import { iniciarBuscador } from "./buscador.js";
-import { abrirGaleriaDePaginas } from "./galeria-paginas.js";
+import { abrirGaleriaDePaginas, conBarra } from "./galeria-paginas.js";
+import { carpetaMarcada, llaveDeGaleria, sinMarcar } from "./conexion-pagina.js";
+import { conPagina, deApartado, enLaBarra, ordenDeBarra } from "./vista-carpeta.js";
+import { abrirLado, ladoAbierto } from "./lados.js";
 import { botonDeMartita } from "./martita.js";
 import { asistente, logoDe } from "./asistente.js";
-import { paginas, abrirPagina, ponerEnLugar, caminoDe } from "./pagina.js";
-import { hacerOrdenables } from "./mover-paginas.js";
+import { paginas, abrirPagina, esPagina, sumarALaBarra, ordenDePaginas, guardarOrden, caminoDe } from "./pagina.js";
+import { hacerOrdenables, ocupado, dondeEsta } from "./mover-paginas.js";
 import { carpetaWiki } from "./wiki-datos.js";
 import { opcionesDe } from "./clic-derecho.js";
-import { colorDeCarpeta } from "./piezas.js";
+import { colorDeCarpeta, esCarpeta } from "./piezas.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 
@@ -78,10 +80,17 @@ function marcar() {
   for (const b of $("dock").querySelectorAll("[data-pagina]")) b.setAttribute("aria-current", b.dataset.pagina === abierta ? "page" : "false");
   $("dock").querySelector("[data-escritorio]")?.setAttribute("aria-current", actual.lugar ? "page" : "false");
   for (const b of document.querySelectorAll("[data-cajon]")) b.setAttribute("aria-expanded", $(b.dataset.cajon).classList.contains("abierto"));
-  moverMarca();
+  const elegido = $("dock").querySelector('.paginas-barra [aria-current="page"]');
+  if (elegido && elegido.dataset.lugar !== aLaVista) asomar(elegido);
+  aLaVista = elegido?.dataset.lugar;
 }
-// Paso 128: el fondo del elegido es una sola pieza (.marca) que se desliza de un botón al otro (movimiento.js).
-let moverMarca = () => {};
+// En una barra llena, la página donde estás queda a la vista. (scrollIntoView movería también lo que la rodea.)
+let aLaVista = null;
+function asomar(b) {
+  const l = b.parentElement, r = b.getBoundingClientRect(), c = l.getBoundingClientRect();
+  l.scrollTop += Math.min(0, r.top - c.top) + Math.max(0, r.bottom - c.bottom);
+  l.scrollLeft += Math.min(0, r.left - c.left - 28) + Math.max(0, r.right - c.right + 28); // 28: el borde que se desvanece
+}
 
 // Los apartados con widgets se arman aquí (widgets.js) y se ponen en la página.
 const redibujar = new Map(); // id del apartado -> cómo se redibuja
@@ -182,117 +191,176 @@ export function entradasDeLaBarra() {
 const EN_MAC = /Mac|iPhone|iPad/.test(navigator.platform);
 const atajo = (n) => (EN_MAC ? "⌥" : "Alt ") + n; // cómo se lee en el globo
 
-// El dock: un botón por entrada, con su ícono y su nombre (y su atajo, que se ve en el globo). Los que escondiste en
-// Ajustes no salen. Paso 124: tres grupos separados por una rayita: Martita y Escritorio arriba, los apartados al medio
-// y lo que va "abajo" (Archivos y Ajustes) al pie, con el botón para retraerla. Los cajones (Calendario) no van en la
-// barra: tienen su botón redondo abajo a la derecha, sobre «+ Nuevo» (y el buscador también los encuentra).
-function armarDock() {
-  if (ordenables?.ocupado()) { firmaDePaginas = ""; return; } // se rearma al soltar
-  // Rearmarla no te saca de la página donde está el teclado ni devuelve la lista arriba.
-  const conFoco = $("dock").contains(document.activeElement) ? document.activeElement.dataset.pagina : null;
-  const corrida = $("dock").querySelector(".paginas-barra")?.scrollTop ?? 0;
+// La barra, igual al boceto que aprobó Agustín el 29-dic: tus páginas en una sola lista (que se desliza si no caben), «Agregar
+// página» y, al pie, Archivos y Ajustes. Arriba, lo decidido después: el chat siempre a mano y, en la cuenta dueña, el gestor de
+// planes. En el teléfono esos dos van con el calendario, en botones redondos (#cajones), para dejarle la barra a las páginas.
+// Los apartados que todavía no son páginas van en la misma lista y se ordenan igual; los que escondiste no salen.
+let naciendo = null; // la página que se está creando: { nombre, icono, lugar, id }. Late en su lugar hasta que llega
+const NACE = "naciendo";
+const apartadosDeLaBarra = () => entradasDeLaBarra().filter(({ x, clase }) => !x.lugar && !x.abajo && clase !== "cajon");
+function clavesDeLaBarra() {
   const { ocultos } = preferencia();
-  let puesto = 0; // los atajos cuentan lo que se ve: sin lo escondido
-  const entradas = entradasDeLaBarra().filter(({ x }) => !x.lugar);
-  const botones = entradas.filter(({ clase }) => clase !== "cajon").map(({ x, clase, accion }, i) => {
-    const escondido = !x.abajo && ocultos.includes(x.id);
-    const numero = !escondido && puesto < 9 ? ++puesto : null;
-    const b = boton(x.nombre, x.icono, accion, numero && atajo(numero));
-    b.dataset[clase] = x.id;
-    if (numero) { b.dataset.atajo = numero; b.setAttribute("aria-keyshortcuts", "Alt+" + numero); }
-    b.hidden = escondido;
-    b.style.setProperty("--i", i); // su turno al aparecer (estilos.css: aparecen uno tras otro)
-    b.abajo = x.abajo;
+  const claves = enLaBarra(apartadosDeLaBarra().filter(({ x }) => !ocultos.includes(x.id)).map(({ x }) => deApartado(x.id)),
+    paginas().map((n) => n.id).filter((id) => id !== naciendo?.id), ordenDePaginas());
+  return naciendo ? conPagina(claves, NACE, naciendo.lugar) : claves;
+}
+function botonesDeLaBarra() {
+  const apartados = new Map(apartadosDeLaBarra().map((e) => [deApartado(e.x.id), e]));
+  return clavesDeLaBarra().map((clave) => {
+    let b;
+    if (clave === NACE) {
+      b = boton(naciendo.nombre, naciendo.icono);
+      b.classList.add("creando");
+      b.ariaBusy = "true";
+    } else if (apartados.has(clave)) {
+      const { x, clase, accion } = apartados.get(clave);
+      b = boton(x.nombre, x.icono, accion);
+      b.dataset[clase] = x.id;
+    } else {
+      const n = datos.nodo.get(clave);
+      b = boton(n.titulo, iconoDe(n), () => abrirPagina(n.id));
+      b.dataset.pagina = n.id;
+      // Paso 252: el color que le elegiste tiñe su ícono (sin elegir, va como los demás).
+      if (NOMBRES.includes(n.props?.color)) { b.classList.add("con-color"); b.style.setProperty("--c", colorDeCarpeta(n)); }
+    }
+    b.dataset.lugar = clave;
+    if (clave !== NACE) b.oncontextmenu = (e) => menuDeLaBarra(clave, e);
     return b;
   });
-  // Paso 123: brilla si tiene algo que decirte. Paso 140: abre su cajón (avisos y chat).
-  // Paso 145: con el nombre y el logo de tu asistente (asistente.js); para la cuenta dueña del servidor, Martita.
+}
+function armarDock() {
+  if (ocupado()) { firmaDeLaBarra = ""; return; } // se rearma al soltar
+  firmaDeLaBarra = firma();
+  // Rearmarla no te saca de donde está el teclado ni devuelve la lista al principio.
+  const vieja = $("dock").querySelector(".paginas-barra"), conFoco = $("dock").contains(document.activeElement) ? document.activeElement.dataset.lugar : null;
+  const corrida = [vieja?.scrollLeft ?? 0, vieja?.scrollTop ?? 0];
+  // Paso 123: con el nombre y el logo de tu asistente (asistente.js). Su cajón trae los avisos y el chat.
   const tuyo = asistente();
-  const martita = botonDeMartita(boton(tuyo.nombre, null, () => cajon("martita")));
-  martita.prepend(logoDe(tuyo.logo));
-  martita.setAttribute("aria-expanded", "false");
-  const retraer = el("button", { className: "retraer", textContent: "‹", title: "Retraer la barra", ariaLabel: "Retraer la barra", onclick: () => cambiar({ retraida: true }) });
-  const separador = () => el("span", { className: "separador", ariaHidden: "true" });
-  // Paso 249: un botón por carpeta convertida en página, después de los apartados y con su propia rayita.
-  firmaDePaginas = firma();
-  const suyas = paginas().map((n) => {
-    const b = boton(n.titulo, iconoDe(n), () => abrirPagina(n.id));
-    b.dataset.pagina = n.id;
-    b.title = n.titulo; // la lista se desliza: el globo de la barra quedaría cortado
-    // Paso 252: el color que le elegiste tiñe su ícono (sin elegir, va como los demás).
-    if (NOMBRES.includes(n.props?.color)) { b.classList.add("con-color"); b.style.setProperty("--c", colorDeCarpeta(n)); }
-    b.oncontextmenu = (e) => menuDePagina(n.id, e);
-    b.setAttribute("aria-description", "Alt y flechas para moverla");
+  const chat = () => {
+    const b = botonDeMartita(boton(tuyo.nombre, null, () => cajon("martita")));
+    b.prepend(logoDe(tuyo.logo));
+    b.setAttribute("aria-expanded", "false");
     return b;
+  };
+  const planes = () => (sesion.dueno === true ? [Object.assign(boton("Planes", "lista", abrirGestor), { className: "ir-planes" })] : []);
+  const lista = el("div", { className: "paginas-barra", role: "group", ariaLabel: "Páginas. Alt y las flechas mueven la elegida", onscroll: desvanecer }, ...botonesDeLaBarra());
+  const mas = boton("Agregar página", "mas", () => abrirGaleriaDePaginas());
+  mas.classList.add("mas-pagina");
+  mas.querySelector(".etiqueta").replaceChildren("Agregar", el("span", { textContent: " página" }));
+  const abajo = entradasDeLaBarra().filter(({ x }) => x.abajo).map(({ x, accion }) => { const b = boton(x.nombre, x.icono, accion); b.dataset.apartado = x.id; return b; });
+  $("dock").replaceChildren(el("div", { className: "arriba" }, chat(), ...planes()), lista, mas, el("div", { className: "pie" }, ...abajo));
+  // Los atajos cuentan lo que se ve, de arriba abajo.
+  [...lista.children, ...abajo].filter((b) => !b.ariaBusy).slice(0, 9).forEach((b, i) => {
+    b.dataset.atajo = i + 1;
+    b.title += ` (${atajo(i + 1)})`;
+    b.setAttribute("aria-keyshortcuts", "Alt+" + (i + 1));
   });
-  const masPagina = boton("Agregar página", "mas", () => abrirGaleriaDePaginas());
-  masPagina.classList.add("mas-pagina");
-  masPagina.style.setProperty("--i", botones.length);
-  // Escritorio sube junto a Martita; la rayita va después de él (o de Martita, si no hay escritorio).
-  const escritorio = botones.filter((b) => b.dataset.escritorio), medio = botones.filter((b) => !b.abajo && !b.dataset.escritorio);
-  $("dock").replaceChildren(el("div", { className: "marca", ariaHidden: "true" }), martita, ...escritorio, separador(),
-    ...medio, separador(), ...(suyas.length ? [el("div", { className: "paginas-barra", onscroll: () => moverMarca() }, ...suyas)] : []), masPagina, el("div", { className: "pie" }, separador(), ...botones.filter((b) => b.abajo), retraer));
-  $("cajones").replaceChildren(...entradas.filter(({ x, clase }) => clase === "cajon" && !x.propio).map(({ x, accion }) => {
-    const b = el("button", { className: "boton-cajon", title: x.nombre, ariaLabel: x.nombre, onclick: accion }, icono(x.icono));
+  const redondo = (b) => { b.classList.add("boton-cajon", "solo-telefono"); return b; };
+  $("cajones").replaceChildren(...[...planes(), chat()].map(redondo), ...CAJONES.filter((c) => !c.propio).map((x) => {
+    const b = el("button", { className: "boton-cajon", title: x.nombre, ariaLabel: x.nombre, onclick: () => cajon(x.id) }, icono(x.icono));
     b.dataset.cajon = x.id;
     b.setAttribute("aria-expanded", "false");
     return b;
   }));
-  const lista = $("dock").querySelector(".paginas-barra");
-  if (lista) lista.scrollTop = corrida;
-  if (conFoco) enfocarPagina(conFoco);
+  [lista.scrollLeft, lista.scrollTop] = corrida;
+  if (conFoco) enfocar(conFoco);
   marcar();
+  desvanecer();
   insignias();
 }
+// En el teléfono, si hay más páginas a la derecha, el borde se desvanece.
+function desvanecer() {
+  const l = $("dock").querySelector(".paginas-barra");
+  l?.classList.toggle("sigue", l.scrollWidth > l.clientWidth + l.scrollLeft + 4);
+}
+// El gestor de planes ocupa la pantalla: es el cajón de Martita con el plan abierto (gestor.js).
+function abrirGestor() {
+  cajon("martita", true);
+  // Recién entrando, su pestaña aparece cuando llegan los planes: se abre ahí, si no cerraste el chat ni pasó mucho.
+  const hasta = Date.now() + 15e3;
+  const abrir = () => {
+    if ($("martita").classList.contains("abierto") && Date.now() < hasta) abrirLado("chat-plan"); else return parar();
+    if (ladoAbierto() === "chat-plan") parar();
+  };
+  const parar = () => document.removeEventListener("plan-pintado", abrir);
+  document.addEventListener("plan-pintado", abrir);
+  abrir();
+}
 
-// ---------- Ordenar las páginas (paso 252) ----------
-let ordenables; // el arrastre (mover-paginas.js)
+// ---------- Ordenar la barra ----------
 const anuncio = el("p", { className: "para-lector", ariaLive: "polite" });
-const enfocarPagina = (id) => $("dock").querySelector(`[data-pagina="${CSS.escape(id)}"]`)?.focus();
+const enfocar = (clave) => $("dock").querySelector(`[data-lugar="${CSS.escape(clave)}"]`)?.focus();
+const nombreEnLaBarra = (clave) => $("dock").querySelector(`[data-lugar="${CSS.escape(clave)}"]`)?.ariaLabel ?? datos.nodo.get(clave)?.titulo;
+// Se guarda recién cuando alguien ordena o agrega. Lo escondido y lo quitado conservan su lugar.
+function guardarClaves(claves) {
+  if (naciendo && claves.includes(NACE)) naciendo.lugar = claves.indexOf(NACE);
+  const orden = ordenDePaginas(), visibles = claves.filter((c) => c !== NACE);
+  const todas = enLaBarra(apartadosDeLaBarra().map(({ x }) => deApartado(x.id)), paginas().map((n) => n.id), orden);
+  const nuevo = ordenDeBarra(orden, todas, visibles);
+  if (nuevo.join() !== orden.join()) guardarOrden(nuevo);
+}
+// La pone en ese lugar (contando sin ella). Una carpeta de Archivos que no era página se convierte.
+function ponerEnLugar(clave, lugar) {
+  const antes = clavesDeLaBarra(), n = datos.nodo.get(clave), quedan = conPagina(antes, clave, lugar);
+  if (!antes.includes(clave)) {
+    if (!n || !esCarpeta(n)) return;
+    sumarALaBarra(n);
+  }
+  if (quedan.join() !== antes.join()) guardarClaves(quedan);
+}
 // Con el teclado o el menú: la lleva a ese lugar, el teclado se queda en ella y se dice dónde quedó.
-function llevarPagina(id, lugar) {
-  const n = paginas();
-  if (lugar < 0 || lugar >= n.length) return;
-  ponerEnLugar(id, lugar);
-  enfocarPagina(id);
-  anuncio.textContent = `«${datos.nodo.get(id)?.titulo}» en el lugar ${lugar + 1} de ${n.length}`;
+function llevar(clave, lugar) {
+  const n = clavesDeLaBarra().length;
+  if (lugar < 0 || lugar >= n) return;
+  ponerEnLugar(clave, lugar);
+  enfocar(clave);
+  anuncio.textContent = `«${nombreEnLaBarra(clave)}» en el lugar ${lugar + 1} de ${n}`;
 }
-function menuDePagina(id, e) {
-  const n = datos.nodo.get(id), todas = paginas(), i = todas.findIndex((p) => p.id === id);
-  if (!n) return;
-  const boton = $("dock").querySelector(`[data-pagina="${CSS.escape(id)}"]`);
-  const punto = e.preventDefault ? e : { ...e, target: boton, preventDefault() {} };
-  menuEn(punto, opcionesDe(n, { vista: [
-    i > 0 && { texto: "Subir en la barra", hacer: () => llevarPagina(id, i - 1) },
-    i < todas.length - 1 && { texto: "Bajar en la barra", hacer: () => llevarPagina(id, i + 1) },
-    { texto: "Galería de páginas", hacer: abrirGaleriaDePaginas },
-  ] }));
+function menuDeLaBarra(clave, e) {
+  const claves = clavesDeLaBarra(), i = claves.indexOf(clave), n = datos.nodo.get(clave), b = $("dock").querySelector(`[data-lugar="${CSS.escape(clave)}"]`);
+  if (i < 0) return;
+  const mover = [i > 0 && { texto: "Subir en la barra", hacer: () => llevar(clave, i - 1) }, i < claves.length - 1 && { texto: "Bajar en la barra", hacer: () => llevar(clave, i + 1) }];
+  const punto = e.preventDefault ? e : { ...e, target: b, preventDefault() {} };
+  if (n) return menuEn(punto, opcionesDe(n, { vista: [...mover, { texto: "Agregar página", hacer: () => abrirGaleriaDePaginas() }] }));
+  menuEn(punto, [...mover, "-", { texto: "Esconder de la barra", hacer: () => esconder(b.dataset.apartado ?? b.dataset.escritorio, b.ariaLabel) }].filter(Boolean));
 }
-function ordenarPaginas() {
+// Un apartado de siempre no se borra: se esconde, y vuelve desde aquí o desde Ajustes.
+function esconder(id, nombre) {
+  const sin = (xs) => xs.filter((x) => x !== id);
+  cambiar({ ocultos: [...sin(preferencia().ocultos), id] });
+  avisar(`Escondiste «${nombre}». Vuelve cuando quieras desde Ajustes.`, { texto: "Deshacer", hacer: () => cambiar({ ocultos: sin(preferencia().ocultos) }) });
+}
+function ordenarLaBarra() {
   const dock = $("dock");
   document.body.append(anuncio);
-  ordenables = hacerOrdenables(dock, { mover: ponerEnLugar, recibir: ponerEnLugar, menu: menuDePagina,
-    alTerminar: () => { if (firma() !== firmaDePaginas) armarDock(); } });
+  hacerOrdenables(dock, { mover: ponerEnLugar, recibir: ponerEnLugar, menu: menuDeLaBarra, alTerminar: (ya) => { if (ya || firma() !== firmaDeLaBarra) armarDock(); } });
+  conBarra({
+    // La carpeta de esta página, si ya está en la barra.
+    yaEsta: (p) => { const id = carpetaMarcada(datos.disposiciones.get(llaveDeGaleria(p.id))) ?? sinMarcar(p, datos); return id && esPagina(id) && datos.nodo.has(id) ? id : null; },
+    mudar: ponerEnLugar,
+    nacer: (x) => { naciendo = x; armarDock(); return NACE; },
+    esEsta: (id) => { if (naciendo) naciendo.id = id; },
+    llego: (id) => { const claves = clavesDeLaBarra().map((c) => (c === NACE ? id : c)); naciendo = null; guardarClaves(claves); armarDock(); },
+    noNacio: () => { const desde = dondeEsta(NACE); naciendo = null; armarDock(); return desde; },
+  });
   // Alt + flechas sobre una página: ↑ ↓ en la barra del computador, ← → también en la del teléfono.
   dock.addEventListener("keydown", (e) => {
-    const id = e.target.dataset?.pagina;
-    if (!id || !e.altKey || e.ctrlKey || e.metaKey) return;
+    const clave = e.target.dataset?.lugar;
+    if (!clave || !e.altKey || e.ctrlKey || e.metaKey) return;
     const echado = getComputedStyle(dock).flexDirection !== "column";
     const paso = { ArrowUp: -1, ArrowDown: 1, ...(echado && { ArrowLeft: -1, ArrowRight: 1 }) }[e.key];
     if (!paso) return;
     e.preventDefault();
-    llevarPagina(id, paginas().findIndex((p) => p.id === id) + paso);
+    llevar(clave, clavesDeLaBarra().indexOf(clave) + paso);
   });
 }
-
-// La barra se rearma solo si cambiaron las páginas (convertiste una, la renombraste o la archivaste).
-let firmaDePaginas = "";
-// Paso 272: y cuando aparece o desaparece tu Wiki (su botón depende de eso).
-const firma = () => JSON.stringify([!!carpetaWiki(datos.nodos, datos.yo), paginas().map((n) => [n.id, n.titulo, iconoDe(n), n.props?.color])]);
+// La barra se rearma sola si cambió algo de lo que muestra (una página nueva, renombrada o archivada, tu Wiki, el orden).
+let firmaDeLaBarra = "";
+const firma = () => JSON.stringify([clavesDeLaBarra(), naciendo, paginas().map((n) => [n.titulo, iconoDe(n), n.props?.color])]);
 
 // Paso 120: insignias vivas. Un apartado puede traer pendiente() (apartados.js), que dice cuánto pide tu atención:
 // { n, tono, texto } o nada. Su botón muestra el número sobre el ícono (tono: "alerta" rojo, "aviso" amarillo o
-// "acento") y el texto en el globo. Los del escritorio (los que tienen "lugar") se suman en el botón Escritorio,
+// "acento") y el texto en su title. Los del escritorio (los que tienen "lugar") se suman en el botón Escritorio,
 // con el tono más urgente. Se recalcula cada vez que llegan datos y cada 10 minutos (por si cambió el día).
 const URGENCIA = ["acento", "aviso", "alerta"];
 function juntar(lista) {
@@ -310,35 +378,24 @@ function insignias() {
   de.set(ESCRITORIO.id, juntar(APARTADOS.filter((a) => a.lugar).map((a) => de.get(a.id))));
   for (const b of $("dock").querySelectorAll("[data-apartado], [data-escritorio]")) ponerInsignia(b, de.get(b.dataset.apartado ?? b.dataset.escritorio));
 }
-// El número aparece con un saltito y, si cambia, salta de nuevo; el texto va en el globo, antes del atajo.
+// El número aparece con un saltito y, si cambia, salta de nuevo; el texto va en el globo (title).
 function ponerInsignia(b, p) {
-  let i = b.querySelector(".pendiente"), d = b.querySelector(".detalle");
-  if (!p) { i?.remove(); d?.remove(); b.removeAttribute("aria-description"); return; }
+  let i = b.querySelector(".pendiente");
+  const nombre = b.title.split(" · ")[0];
+  b.title = p ? `${nombre} · ${p.texto}` : nombre;
+  if (!p) { i?.remove(); b.removeAttribute("aria-description"); return; }
   const n = p.n > 9 ? "9+" : String(p.n);
   if (!i) b.append(i = el("span", { className: "pendiente llega", ariaHidden: "true" }));
   else if (i.textContent !== n) { i.classList.remove("llega", "salta"); void i.offsetWidth; i.classList.add("salta"); }
   i.textContent = n;
   i.dataset.tono = p.tono;
-  if (!d) { const e = b.querySelector(".etiqueta"); d = el("span", { className: "detalle" }); e.insertBefore(d, e.querySelector("kbd")); }
-  d.textContent = p.texto;
   b.setAttribute("aria-description", p.texto);
 }
-// Un botón de la barra: su ícono (por su nombre en dibujos.js) y el globo con su nombre y, si tiene, su atajo.
-function boton(nombre, dibujo, accion, tecla) {
-  const b = el("button", { ariaLabel: nombre, onclick: accion },
-    el("span", { className: "etiqueta" }, nombre, tecla ? el("kbd", { textContent: tecla }) : ""));
+// Un botón de la barra: su ícono (por su nombre en dibujos.js) y su nombre.
+function boton(nombre, dibujo, accion) {
+  const b = el("button", { type: "button", ariaLabel: nombre, title: nombre, onclick: accion ?? null }, el("span", { className: "etiqueta" }, nombre));
   if (dibujo) b.prepend(icono(dibujo));
   return b;
-}
-// Paso 98: el primer globo espera un momento (pasar el mouse de camino a otra cosa no lo enciende); mientras sigas
-// en la barra, los siguientes salen al tiro y sin deslizarse, como en las barras de los sistemas operativos.
-function globos() {
-  const dock = $("dock");
-  let espera;
-  dock.addEventListener("pointerover", (e) => {
-    if (e.pointerType === "mouse" && e.target.closest("button")) { clearTimeout(espera); espera = setTimeout(() => dock.classList.add("globos"), 450); }
-  });
-  dock.addEventListener("pointerleave", () => { clearTimeout(espera); dock.classList.remove("globos"); });
 }
 // Alt + 1…9 (e.code dice la tecla de verdad: sirve con el teclado numérico y en Mac, donde ⌥ cambia la letra).
 function atajos() {
@@ -354,7 +411,7 @@ export function cajon(id, si) {
   for (const c of CAJONES) {
     const abrir = c.id === id && (si ?? !$(c.id).classList.contains("abierto"));
     $(c.id).classList.toggle("abierto", abrir);
-    document.querySelector(`[data-cajon="${c.id}"]`)?.setAttribute("aria-expanded", abrir);
+    for (const b of document.querySelectorAll(`[data-cajon="${c.id}"]`)) b.setAttribute("aria-expanded", abrir);
     if (abrir) { c.dibujar?.(); c.alAbrir?.(); }
   }
 }
@@ -367,56 +424,17 @@ function cajones() {
   addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.querySelector("dialog[open]")) cajon(null, false); });
 }
 
-// Paso 122: la barra del computador según cómo se porta (Ajustes). Mira dónde está el mouse y le pone a la barra:
-//   .cerca  (Respira) el mouse está a menos de CERCA px de ella: crece; lejos se achica (estilos.css)
-//   .asoma  (Se esconde sola) llegaste al borde izquierdo: sale; al irte, se vuelve a esconder después de un rato
-// Con el teclado (Tab hasta un botón) se ve siempre: eso lo dice estilos.css con :focus-visible.
-const CERCA = 110, BORDE = 8, ESPERA_AL_IRSE = 600;
-function barraViva() {
-  const dock = $("dock"), orilla = el("div", { className: "orilla-barra", ariaHidden: "true" });
-  document.body.append(orilla);
-  let irse;
-  addEventListener("pointermove", (e) => {
-    if (e.pointerType !== "mouse" || !document.body.classList.contains("con-escritorio")) return;
-    const como = document.documentElement.dataset.comportamiento, r = dock.getBoundingClientRect();
-    const encima = !!e.target.closest?.(".dock");
-    if (como === "respira") dock.classList.toggle("cerca", encima || (e.clientX - r.right < CERCA && e.clientY > r.top - CERCA && e.clientY < r.bottom + CERCA));
-    if (como !== "sola") return;
-    orilla.classList.toggle("cerca", e.clientX < 60 && !dock.classList.contains("asoma"));
-    if (e.clientX <= BORDE || encima) { clearTimeout(irse); irse = null; dock.classList.add("asoma"); }
-    else if (dock.classList.contains("asoma") && !irse) irse = setTimeout(() => { dock.classList.remove("asoma"); irse = null; }, ESPERA_AL_IRSE);
-  });
-}
-
-// El dock vive escondido para dejarle la pantalla al contenido. Aparece al llevar el mouse
-// al borde de abajo (o al tocar la manilla en el teléfono) y se esconde al alejarse.
-function dockEscondido() {
-  const dock = $("dock");
-  let espera;
-  const ver = (si) => {
-    clearTimeout(espera);
-    if (si) dock.classList.add("visible");
-    else espera = setTimeout(() => dock.classList.remove("visible"), 600);
-  };
-  addEventListener("pointermove", (e) => {
-    if (e.pointerType === "mouse") ver(innerHeight - e.clientY < 90 || !!e.target.closest(".dock"));
-  });
-  $("asa").onclick = () => ver(!dock.classList.contains("visible"));
-  // En el teléfono se va al elegir (paso 98: soltando el foco, que si no lo deja fijo por :focus-within).
-  dock.addEventListener("click", () => { if (matchMedia("(hover: none)").matches) { document.activeElement.blur(); ver(false); } });
-}
-
-const RIGIDEZ_BARRA = 14; // el resorte de las transiciones de CSS de la barra: más rígido = llega más rápido
+const RIGIDEZ = 24; // el resorte de las transiciones de CSS (estilos.css, --resorte): más rígido = llega más rápido; con 24, en .38 s
 export function iniciarCarcasa() {
-  // Paso 98: las transiciones de CSS de la barra (retraer, cambiar de estilo) usan un resorte (estilos.css: --resorte).
+  // Paso 98: las transiciones de CSS grandes usan un resorte (estilos.css: --resorte).
   if (CSS.supports("transition-timing-function", "linear(0, 1)")) {
-    const { curva, tiempo } = curvaDeResorte(RIGIDEZ_BARRA);
+    const { curva, tiempo } = curvaDeResorte(RIGIDEZ);
     document.documentElement.style.setProperty("--resorte", curva);
     document.documentElement.style.setProperty("--resorte-t", tiempo);
   }
   montarApartados();
   armarDock();
-  ordenarPaginas();
+  ordenarLaBarra();
   armarPastillas();
   alCambiarDeModo(pastillas); // se ven solo en el teléfono
   new ResizeObserver(pastillas).observe($("pastillas")); // al aparecer la app (entraste) o girar el teléfono, la elegida vuelve al medio
@@ -424,23 +442,16 @@ export function iniciarCarcasa() {
   document.addEventListener("barra", armarDock); // cambiaste la barra en Ajustes (apariencia.js avisa)
   document.addEventListener("dueno", () => { armarDock(); if (ajeno(actual)) ir(APARTADOS[0].id); }); // paso 143
   document.addEventListener("asistente", armarDock); // paso 145: cambiaste su nombre o su logo
-  document.addEventListener("datos", () => { if (firma() !== firmaDePaginas) armarDock(); });
+  document.addEventListener("datos", () => { if (firma() !== firmaDeLaBarra) armarDock(); });
   document.addEventListener("datos", insignias);
   document.addEventListener("insignias", insignias); // paso 137: lo que cambia sin recargar datos (el servidor dejó de responder)
   setInterval(insignias, 10 * 60e3);
-  iman($("dock")); // paso 107: el ícono bajo el mouse se estira hacia él y se infla al apretarlo
-  moverMarca = marcaQueViaja($("dock"));
-  new ResizeObserver(moverMarca).observe($("dock")); // cambió el estilo o el tamaño: la marca se acomoda
+  addEventListener("resize", desvanecer);
   atajos();
   iniciarBuscador();
-  globos();
-  // Con la barra retraída queda esta pestaña en el borde izquierdo para volver a sacarla.
-  document.body.append(el("button", { className: "sacar-barra", textContent: "›", title: "Mostrar la barra", ariaLabel: "Mostrar la barra", onclick: () => cambiar({ retraida: false }) }));
   for (const a of APARTADOS) a.iniciar?.();
   cajones();
   alDestapar(ponerAtrasados);
-  dockEscondido();
-  barraViva();
   iniciarEscritorio(ir, apartadoActual);
   addEventListener("hashchange", () => ir(location.hash.slice(1)));
   ir(location.hash.slice(1));
