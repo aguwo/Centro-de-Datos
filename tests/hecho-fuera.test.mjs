@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { activarAbiertos, olvidarAbiertos, pedirAbiertos, comoEsta, darPorUnido, segunLista } from "../docs/js/abiertos.js";
-import { conLaLista } from "../docs/js/github.js";
+import { conLaLista, horaDeUnion } from "../docs/js/github.js";
 import { pendientesDe } from "../docs/js/pendientes-datos.js";
 import { sesionesDe } from "../docs/js/gestor-datos.js";
 import { avanceDe, estadoDePlan, porPartirSolo, porLanzar } from "../docs/js/avance-datos.js";
@@ -61,9 +61,13 @@ test("«Unir» solo para los abiertos; sin respuesta, «sin comprobar»; y no se
   cae = true;
   ahora += 6 * 60e3;
   await pedirAbiertos();
-  assert.equal(comoEsta(8), "nosabe");
-  assert.deepEqual(prsDeTarjeta([8], new Set(), e.hasta), { porUnir: [], sinComprobar: [8] });
-  assert.deepEqual(sueltos(e).van.map((v) => [v.que, v.sinComprobar]), [["PR #8 sin comprobar", true]]);
+  assert.equal(comoEsta(8), "nosabe"); // sin saber de cuándo es, no se asegura nada
+  // El que ya no estaba en la última lista sigue fuera aunque GitHub falle.
+  assert.deepEqual(prsDeTarjeta([8], new Set(), e.hasta), { porUnir: [] });
+  assert.equal(sueltos(e).van.length, 0);
+  // El de una sesión que terminó después de esa lista sí queda sin comprobar.
+  const nuevo = encargo({ prs: [9], hasta: new Date(AHORA + 5 * 60e3).toISOString() });
+  assert.deepEqual(sueltos(nuevo).van.map((v) => [v.que, v.sinComprobar]), [["PR #9 sin comprobar", true]]);
   const prs = segunLista(new Map([[8, { estado: "abierto" }]]));
   const x = { planId: "p", pasos: ["a", "b"], contenido: "## Avance\n- Paso 1: a | PR #8 | estado: falta hacer lo demás", encargos: [], prs, aprobado: true, ahora };
   const a = avanceDe(x);
@@ -74,4 +78,56 @@ test("«Unir» solo para los abiertos; sin respuesta, «sin comprobar»; y no se
 test("la lista reemplaza la pregunta de a uno, y el que salió de ella se vuelve a mirar", () => {
   const g = conLaLista([1, 2], { 2: { estado: "abierto", visto: AHORA } }, (n) => n === 1, AHORA);
   assert.deepEqual([g[1].estado, g[2].visto], ["abierto", 0]);
+});
+
+test("recién cargada o con GitHub caído, «Te toca» no se llena de PR ya unidos", async (t) => {
+  t.after(olvidarAbiertos);
+  let ahora = AHORA, cae = false, contesta;
+  activarAbiertos(() => new Promise((si, no) => { contesta = () => (cae ? no(new Error("cupo")) : si([{ number: 30 }])); }), () => ahora);
+  const van = (n) => sueltos(encargo({ prs: [n] })).van.map((v) => v.que);
+  const primera = pedirAbiertos();
+  assert.deepEqual([van(21), van(30)], [[], []]); // todavía no llega ninguna lista
+  contesta();
+  await primera;
+  assert.deepEqual([van(21), van(30)], [[], ["Unir el PR #30"]]);
+  ahora += 20 * 60e3; // la lista quedó vieja (la pestaña dormida)
+  const antes = AHORA - 5 * 60e3;
+  assert.deepEqual([comoEsta(21, antes), comoEsta(30, antes)], ["no", "nosabe"]);
+  assert.equal(comoEsta(31, AHORA - 30e3), "nosabe"); // terminó casi a la hora de la lista: no se asegura
+  // Una consulta vieja que falla tarde no tapa a la que sí llegó.
+  cae = true;
+  const lenta = pedirAbiertos({ ya: true }), fallaLenta = contesta;
+  ahora += 1000;
+  cae = false;
+  const buena = pedirAbiertos({ ya: true });
+  contesta();
+  await buena;
+  cae = true;
+  fallaLenta();
+  await lenta;
+  assert.equal(comoEsta(30), "abierto");
+});
+
+test("al recargar con GitHub caído se usa la última lista que llegó", async (t) => {
+  const caja = new Map(), antes = globalThis.localStorage;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k) => caja.get(k) ?? null, setItem: (k, v) => caja.set(k, v) } });
+  t.after(() => { olvidarAbiertos(); Object.defineProperty(globalThis, "localStorage", { configurable: true, value: antes }); });
+  activarAbiertos(async () => [{ number: 30 }], () => AHORA);
+  await pedirAbiertos();
+  olvidarAbiertos();
+  activarAbiertos(async () => { throw new Error("cupo"); }, () => AHORA);
+  await pedirAbiertos();
+  const van = (n) => sueltos(encargo({ prs: [n] })).van.map((v) => v.que);
+  assert.deepEqual([van(21), van(30)], [[], ["PR #30 sin comprobar"]]);
+});
+
+test("sin cupo, la hora de unión no sigue preguntando", async (t) => {
+  const caja = new Map(), antes = globalThis.localStorage;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: { getItem: (k) => caja.get(k) ?? null, setItem: (k, v) => caja.set(k, v) } });
+  t.after(() => Object.defineProperty(globalThis, "localStorage", { configurable: true, value: antes }));
+  let consultas = 0;
+  const pide = async () => { consultas++; throw Object.assign(new Error("403"), { cupo: true }); };
+  await horaDeUnion([901, 902, 903], pide, AHORA);
+  await horaDeUnion([904], pide, AHORA + 60e3);
+  assert.equal(consultas, 1);
 });
