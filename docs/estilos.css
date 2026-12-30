@@ -713,6 +713,13 @@ body.con-escritorio .dock.dock.por-arrastre button { opacity: 1; transform: none
 .burbuja code { padding: 1px 5px; border-radius: var(--radio-xs); font: var(--letra-s)/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; background: color-mix(in srgb, var(--texto) 8%, transparent); }
 .burbuja pre { padding: 10px 12px; border-radius: var(--radio-s); overflow-x: auto; background: color-mix(in srgb, var(--texto) 8%, transparent); }
 .burbuja pre code { padding: 0; background: none; }
+.chat-fotos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.chat-fotos button { width: 104px; padding: 0; overflow: hidden; border: 0; border-radius: var(--radio-xs); background: color-mix(in srgb, var(--texto) 8%, transparent); }
+.chat-fotos img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.chat-fotos-aviso { margin: 4px 6px 0; font-size: var(--letra-xs); color: var(--suave); }
+.foto-grande { max-width: 96vw; max-height: 92vh; padding: 0; border: 0; border-radius: var(--radio-xs); background: transparent; }
+.foto-grande::backdrop  { background: var(--negro-25); }
+.foto-grande img { display: block; max-width: 96vw; max-height: 92vh; }
 .chat-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 3px 6px 0; font-size: var(--letra-xs); color: var(--suave); font-variant-numeric: tabular-nums; }
 /* Paso 292: lo que consultó (notas-usadas.js): píldoras con el ícono de su categoría (--c); abierta, una lista por grupos. */
 .de-martita > .burbuja { align-self: flex-start; max-width: 100%; } /* una respuesta corta no se estira hasta el ancho de sus notas */

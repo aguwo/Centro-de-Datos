@@ -1,0 +1,8 @@
+{
+  "titulo": "Martita muestra tus fotos en el chat",
+  "cambios": [
+    "Las fotos de la galería que Martita muestra salen como miniaturas bajo su respuesta y se abren grandes al tocarlas (`datos.fotos`; las entrega el servidor por Tailscale con tu sesión)."
+  ],
+  "novedad": "Pídele una foto a Martita y la ves en el chat; tócala para verla grande. Solo en equipos con Tailscale.",
+  "importancia": "normal"
+}

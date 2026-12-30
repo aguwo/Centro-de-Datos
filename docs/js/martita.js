@@ -43,6 +43,7 @@ import { archivosDe } from "./archivos-usados.js";
 import { archivosHallados } from "./archivos-carpeta.js";
 import { notasUsadas } from "./notas-usadas.js"; // paso 292
 import { iniciarVoz, dichoEnVivo } from "./voz-panel.js"; // paso 286
+import { fotosDelChat } from "./fotos-chat.js";
 import { tarjetaDe, prsUnidos, ultimoDeLaCharla, venceA, enModoPlan } from "./tarjetas-datos.js"; // paso 290
 import { dibujarTarjeta } from "./tarjetas.js";
 import { clavesPorVencer } from "./claves-vencen.js";
@@ -515,7 +516,7 @@ function mensaje(f, t) {
     pie.append(el("span", { className: "fallo", textContent: f.error || "Martita no pudo responder" }),
       el("button", { type: "button", className: "reintentar", textContent: "Reintentar", onclick: () => reintentar(f) }));
   }
-  const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}${t?.titulo ? " con-tarjeta" : ""}` }, burbuja, usados.length ? notasUsadas(usados, f.id, copiar) : "", pie);
+  const x = el("article", { className: `chat-msg ${suyo ? "de-martita" : "mio"}${t?.titulo ? " con-tarjeta" : ""}` }, burbuja, suyo ? fotosDelChat(f.datos?.fotos) : "", usados.length ? notasUsadas(usados, f.id, copiar) : "", pie);
   x.dataset.estado = f.estado;
   x.dataset.id = f.id;
   x.setAttribute("aria-label", suyo ? "Martita dice" : "Tú dices");
