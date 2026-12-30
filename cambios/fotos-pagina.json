@@ -1,0 +1,8 @@
+{
+  "titulo": "Galería de fotos en la web",
+  "cambios": [
+    "Página «Galería» (solo la cuenta dueña del servidor): tus fotos por fecha, álbum y persona, subir y bajar el original, y un botón «Imágenes» en la ficha de lo que está unido a fotos."
+  ],
+  "novedad": "Hay una página «Galería» con las fotos del servidor de la casa: míralas por fecha, álbum o persona, sube nuevas y baja el original. Necesita Tailscale.",
+  "importancia": "normal"
+}

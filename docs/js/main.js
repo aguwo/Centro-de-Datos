@@ -17,6 +17,7 @@
 //   ajustes.js   los widgets del apartado Ajustes, que la cambian
 //   revision.js  la revisión de la noche: una ventana que te guía paso a paso para dejar todo al día
 //   plantas.js   las plantas con sed (en Esta semana)
+import { subiendoFotos } from "./fotos.js";
 import "./medir.js"; // paso 366: antes que todo, para medir desde el comienzo
 import { traerDeLaBase } from "./apariencia.js";
 import "./menu.js"; // paso 106: el clic derecho de toda la web (el zoom) // primero: así la web se pinta con tu estilo desde el comienzo
@@ -50,7 +51,7 @@ const hayVersionNueva = async () => {
   return Date.parse(r?.headers.get("last-modified")) > tuVersion + 1000;
 };
 const ofrecer = () => avisar("Hay una versión nueva de la web.", { texto: "Actualizar", hacer: () => location.reload() });
-const ocupado = () => !$("panel").classList.contains("oculto") || !!document.querySelector("dialog[open]") || escribiendoEn(document.body) || pedidoAMedias();
+const ocupado = () => !$("panel").classList.contains("oculto") || !!document.querySelector("dialog[open]") || escribiendoEn(document.body) || pedidoAMedias() || subiendoFotos();
 document.addEventListener("visibilitychange", async () => {
   if (!document.hidden && (await hayVersionNueva())) ocupado() ? ofrecer() : location.reload();
 });

@@ -37,6 +37,7 @@ import { plantasConSed } from "./plantas.js";
 import { arbolDeCarpetas, carpetaAbierta, propiedadesCarpeta } from "./archivos.js";
 import { resumenFlujo, diasFlujo, alertasFlujo, metasFlujo, tendenciaFlujo, sesionesFlujo, numerosFlujo, herramientasFlujo } from "./flujo.js";
 import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServidor, sistemaServidor, procesosServidor, redServidor, tareasServidor, archivosServidor } from "./servidor.js";
+import { galeriaDeFotos } from "./fotos.js";
 import { icono } from "./dibujos.js";
 import { guardarVista, vistaGuardada } from "./vistas.js";
 import { selectorDeBloques, menuDeBloques } from "./bloques.js";
@@ -134,6 +135,7 @@ export const WIDGETS = {
   "servidor-procesos": { titulo: "Lo que más gasta", crear: procesosServidor },
   "servidor-red":  { titulo: "Red", crear: redServidor },
   "servidor-tareas": { titulo: "Tareas programadas", crear: tareasServidor }, // paso 137b
+  "fotos": { nombre: "Galería", crece: true, unica: true, crear: galeriaDeFotos },
   "servidor-archivos": { nombre: "Archivos del servidor", crece: true, crear: archivosServidor }, // paso 137b
   // Paso 220: el flujo de trabajo con Claude Code (flujo.js)
   "flujo-resumen": { titulo: "Tokens de la semana", crear: resumenFlujo }, // paso 235
@@ -184,11 +186,11 @@ function caja() {
   const ids = (cols) => (cols ?? []).flatMap((c) => (c.widgets ?? []).flat());
   const vistos = new Set(), grupos = [];
   for (const a of APARTADOS) {
-    const suyos = [...new Set([...ids(a.columnas), ...(a.vistas ?? []).flatMap((v) => ids(v.columnas))])].filter((id) => WIDGETS[id] && !vistos.has(id));
+    const suyos = [...new Set([...ids(a.columnas), ...(a.vistas ?? []).flatMap((v) => ids(v.columnas))])].filter((id) => WIDGETS[id] && !WIDGETS[id].unica && !vistos.has(id));
     suyos.forEach((id) => vistos.add(id));
     if (suyos.length && !a.sinBoton) grupos.push([a.nombre, a.icono, suyos]); // una página no es pieza para otro apartado
   }
-  const otras = Object.keys(WIDGETS).filter((id) => !vistos.has(id));
+  const otras = Object.keys(WIDGETS).filter((id) => !vistos.has(id) && !WIDGETS[id].unica); // unica: solo vive en su página
   if (otras.length) grupos.push(["Otras", "puntos", otras]);
   return grupos.map(([g, ic, xs]) => [g, ic, xs.map((id) => [id, WIDGETS[id].titulo ?? WIDGETS[id].nombre ?? id])]);
 }

@@ -156,6 +156,10 @@ export const APARTADOS = [
     get nuevoDentro() { return carpetaWiki(datos.nodos, datos.yo)?.id; }, // «+ Nuevo» deja la nota dentro de la Wiki
     icono: "libro",
   },
+  // Las fotos de la galería del servidor (fotos.js). La galería es de la cuenta dueña del servidor.
+  {
+    id: "fotos", nombre: "Galería", soloDueno: true, editable: false, nuevo: ["nota"], columnas: [{ widgets: ["fotos"] }], icono: "imagen",
+  },
   // Paso 137: el servidor de la casa, en vivo (servidor.js). Va a pantalla completa. A la izquierda cómo está ahora, su
   // historia y lo que más gasta; a la derecha qué corre en él. Su insignia avisa si no responde o si algo se cayó.
   {
