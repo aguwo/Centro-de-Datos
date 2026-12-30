@@ -206,8 +206,10 @@ export function crearRepositorio(
     },
 
     async leerNodos(ids) {
-      if (!ids.length) return [];
-      return conRuta(((revisar(await db.from("nodos").select(COLUMNAS).in("id", ids)) ?? []) as any[]).map(aNodo));
+      // Un id mal escrito haría fallar la consulta entera: se saca, y sale como «No existe» solo ese.
+      const validos = ids.filter((i) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(i));
+      if (!validos.length) return [];
+      return conRuta(((revisar(await db.from("nodos").select(COLUMNAS).in("id", validos)) ?? []) as any[]).map(aNodo));
     },
 
     async verNodo(id, profundidad) {

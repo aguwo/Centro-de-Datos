@@ -28,6 +28,12 @@ do $$ declare n nodos; r record; antes timestamptz; veces int; h bigint; begin
   assert (deshacer(array[h]) ->> 'ok')::boolean, 'deshacer';
   select * into r from resumenes_de(array[n.id]);
   assert r.resumen = 'De qué trata' and r.viejo, 'vuelve con su firma: ' || r::text;
+  -- Resumir después de editar no impide deshacer la edición.
+  update nodos set contenido = 'texto cuatro' where id = n.id;
+  select id into h from historial where nodo_id = n.id order by id desc limit 1;
+  update nodos set resumen = 'Del cuatro' where id = n.id;
+  assert (deshacer(array[h]) ->> 'ok')::boolean, 'deshacer la edición ya resumida';
+  assert (select contenido = 'texto tres' and resumen = 'Del cuatro' from nodos where id = n.id), 'solo vuelve el texto';
   -- Vacío lo quita.
   update nodos set resumen = '  ' where id = n.id;
   assert (select resumen is null and resumen_de is null from nodos where id = n.id), 'quitar';

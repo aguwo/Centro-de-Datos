@@ -85,4 +85,95 @@ do $$ begin
 end $$;
 grant execute on function public.resumenes_de(uuid[]) to authenticated;
 
+-- Deshacer, igual que en 0049, salvo que un resumen puesto después no cuenta como conflicto.
+create or replace function public.deshacer(ids bigint[], forzar boolean default false) returns jsonb
+language plpgsql security invoker set search_path = '' as $$
+declare
+  e public.historial;
+  conflictos jsonb := '[]'::jsonb;
+  saltados jsonb := '[]'::jsonb;
+  hechos int := 0; n int;
+  cols text; filtro text;
+begin
+  if ids is null or cardinality(ids) = 0 then return jsonb_build_object('ok', true, 'deshechos', 0); end if;
+  if cardinality(ids) > 2000 then raise exception 'Son demasiados cambios de una vez (máximo 2000).'; end if;
+  if (select count(*) from public.historial h where h.id = any (ids)) <> cardinality(ids) then
+    raise exception 'Algún cambio no existe o no es tuyo.';
+  end if;
+
+  -- Conflictos: un cambio posterior a la misma fila que no se está deshaciendo.
+  select coalesce(jsonb_agg(distinct jsonb_build_object('id', p.id, 'tabla', p.tabla, 'fila', p.fila,
+                    'titulo', p.titulo, 'accion', p.accion, 'quien', p.quien, 'cuando', p.cuando)), '[]'::jsonb)
+    into conflictos
+    from public.historial h
+    join public.historial p on p.tabla = h.tabla and p.fila = h.fila and p.owner_id = h.owner_id and p.id > h.id
+   where h.id = any (ids) and not (p.id = any (ids))
+     -- Ponerle después el resumen a una nota no impide deshacer lo que se le había editado antes.
+     and not coalesce(p.tabla = 'nodos' and p.antes is not null and h.antes is not null and h.despues is not null
+       and p.despues - array['resumen', 'resumen_quien', 'resumen_en', 'resumen_de'] = '{}'::jsonb
+       and not h.antes ?| array['resumen', 'resumen_quien', 'resumen_en', 'resumen_de'], false);
+  if jsonb_array_length(conflictos) > 0 and not forzar then
+    return jsonb_build_object('ok', false, 'deshechos', 0, 'conflictos', conflictos,
+      'mensaje', 'Alguien cambió esto después. Revisa la lista; para deshacer igual, pide forzar.');
+  end if;
+
+  -- Lo que tiene claves tapadas en lo que habría que devolver: se avisa (campos que no vuelven).
+  select coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'titulo', h.titulo, 'accion', h.accion, 'campos', to_jsonb(h.tapados), 'motivo', 'claves tapadas',
+                    'devuelto', h.despues is null and forzar)), '[]'::jsonb)
+    into saltados from public.historial h
+   where h.id = any (ids) and h.antes is not null and exists (select 1 from unnest(h.tapados) t where h.antes ? t);
+
+  -- 1) Volver a poner lo borrado.
+  for e in select h.* from public.historial h
+            where h.id = any (ids) and h.despues is null and h.antes is not null
+              and (forzar or not exists (select 1 from unnest(h.tapados) t where h.antes ? t))
+            order by (h.tabla = 'nodos') desc, h.id asc loop
+    perform set_config('centro.deshace', e.id::text, true);
+    select string_agg(format('%I', k), ', ') into cols
+      from jsonb_object_keys(e.antes) k
+     where exists (select 1 from information_schema.columns c where c.table_schema = 'public' and c.table_name = e.tabla
+                     and c.column_name = k and c.is_generated = 'NEVER' and c.identity_generation is null);
+    execute format('insert into public.%I (%s) select %s from jsonb_populate_record(null::public.%I, $1)
+                    on conflict do nothing', e.tabla, cols, cols, e.tabla) using e.antes;
+    get diagnostics n = row_count;
+    if n > 0 then hechos := hechos + 1;
+    else saltados := saltados || jsonb_build_object('id', e.id, 'titulo', e.titulo, 'accion', e.accion, 'motivo', 'ya existe');
+    end if;
+  end loop;
+
+  -- 2) Revertir las ediciones.
+  for e in select h.* from public.historial h
+            where h.id = any (ids) and h.antes is not null and h.despues is not null
+            order by h.id desc loop
+    select string_agg(format('%I', k), ', ') into cols from jsonb_object_keys(e.antes) k where not (k = any (e.tapados));
+    continue when cols is null;   -- solo cambiaron campos con claves tapadas
+    perform set_config('centro.deshace', e.id::text, true);
+    filtro := case when e.tabla = 'disposiciones' then 'owner_id = $3 and apartado = $2' else 'id = $2::uuid' end;
+    execute format('update public.%I set (%s) = (select %s from jsonb_populate_record(null::public.%I, $1)) where %s',
+                   e.tabla, cols, cols, e.tabla, filtro) using e.antes, e.fila, e.owner_id;
+    hechos := hechos + 1;
+  end loop;
+
+  -- 3) Borrar lo creado.
+  for e in select h.* from public.historial h
+            where h.id = any (ids) and h.antes is null and h.despues is not null
+            order by h.id desc loop
+    perform set_config('centro.deshace', e.id::text, true);
+    filtro := case when e.tabla = 'disposiciones' then 'owner_id = $2 and apartado = $1' else 'id = $1::uuid' end;
+    begin
+      execute format('delete from public.%I where %s', e.tabla, filtro) using e.fila, e.owner_id;
+      hechos := hechos + 1;
+    exception when foreign_key_violation then
+      -- Una carpeta creada que ya tiene cosas adentro: no se borra (se avisa).
+      saltados := saltados || jsonb_build_object('id', e.id, 'titulo', e.titulo, 'accion', e.accion, 'motivo', 'tiene cosas adentro');
+    end;
+  end loop;
+
+  perform set_config('centro.deshace', '', true);
+  return jsonb_build_object('ok', true, 'deshechos', hechos, 'conflictos', conflictos, 'saltados', saltados);
+end;
+$$;
+revoke execute on function public.deshacer(bigint[], boolean) from public, anon;
+grant execute on function public.deshacer(bigint[], boolean) to authenticated;
+
 notify pgrst, 'reload schema';

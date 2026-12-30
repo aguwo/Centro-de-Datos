@@ -587,6 +587,8 @@ export function entradaLegible(e: EntradaHistorial, nombres: Map<string, string>
   for (const k of new Set([...Object.keys(antes), ...Object.keys(despues)])) {
     cambios[k] = { ...(k in antes ? { antes: antes[k] } : {}), ...(k in despues ? { despues: despues[k] } : {}) };
   }
+  // El mismo resumen mandado otra vez solo cambia la firma, que no se muestra: se dice qué fue.
+  if (!entera && !Object.keys(cambios).length && e.despues && "resumen_en" in e.despues) cambios.resumen = { despues: "(confirmado, sin cambios)" };
   return {
     id: e.id,
     cuando: horaChile(e.cuando),
@@ -760,7 +762,7 @@ const MAX_LEER = 10, LETRAS_POR_LECTURA = 40_000;
 /** Una parte de un nodo: una sección, solo el índice, o entero si cabe. */
 function parteDe(n: Nodo, r: ResumenLegible | undefined, pedido: { seccion?: string; indice?: boolean }, cabe: number) {
   const largo = (n.contenido ?? "").length;
-  const base = { id: n.id, titulo: n.titulo, tipo: n.tipo, ...(n.ruta ? { ruta: n.ruta } : {}), ...(n.compartido ? { compartido: true } : {}), largo_contenido: largo, ...(r ? { resumen: r } : {}) };
+  const base = { id: n.id, titulo: n.titulo, tipo: n.tipo, ...(n.ruta ? { ruta: n.ruta } : {}), ...(n.compartido ? { compartido: true } : {}), ...(n.archivado ? { archivado: true } : {}), largo_contenido: largo, ...(r ? { resumen: r } : {}) };
   if (pedido.seccion !== undefined && pedido.seccion !== "") {
     const halladas = buscarSeccion(n.contenido, String(pedido.seccion));
     if (halladas.length !== 1) {

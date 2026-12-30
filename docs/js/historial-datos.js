@@ -53,6 +53,7 @@ export function queCambio(e) {
       }
     } else frases.push(`${nombreDeCampo(k)}: ${valorCorto(a)} → ${valorCorto(d)}`);
   }
+  if (!frases.length && "resumen_en" in e.despues) frases.push("confirmó el resumen");
   return frases;
 }
 
