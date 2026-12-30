@@ -73,7 +73,7 @@ export function hacerMovibles(cuerpo, { activo, seccionDe, mover, tamano, redibu
       fantasma = bloque.cloneNode(true);
       fantasma.classList.add("fantasma", "bloque-alzado");
       fantasma.removeAttribute("data-clave");
-      for (const f of fantasma.querySelectorAll("iframe")) f.remove(); // copiado sale vacío: el de verdad se ve en el hueco
+      for (const f of fantasma.querySelectorAll(".caja-bloque")) f.remove(); // copiado sale vacío: el de verdad se ve en el hueco
       fantasma.inert = true;
       Object.assign(fantasma.style, { left: enLaWeb(r.left) + "px", top: enLaWeb(r.top) + "px", width: enLaWeb(r.width) + "px", height: enLaWeb(r.height) + "px" });
       document.body.append(fantasma);

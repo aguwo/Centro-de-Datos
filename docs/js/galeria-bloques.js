@@ -59,7 +59,7 @@ export function abrirGaleria(pagina) {
     const manifiesto = manifiestoDe(b);
     vieja = firmaDe(b.permisos);
     motorVista = motor(dibujo, { cual: "galeria:" + b.id, tarjeta, puede: () => !!bloques.apagados && !bloques.apagados.has("todos"),
-      fuente: async () => ({ nombre: b.nombre, codigo: await codigoDe(b), ...serviciosDelBoceto(manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: false, alEscribir: "Es una vista previa: al agregarlo, esto ya funciona." }) }) });
+      fuente: async () => ({ directo: true, nombre: b.nombre, codigo: await codigoDe(b), ...serviciosDelBoceto(manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: false, alEscribir: "Es una vista previa: al agregarlo, esto ya funciona." }) }) });
     const { lee, escribe } = usoDe(manifiesto);
     uso.textContent = `${lee}.${escribe ? ` ${escribe}, cuando tocas.` : " No escribe."} No usa internet. Queda como copia tuya: después le puedes pedir cambios.`;
   }

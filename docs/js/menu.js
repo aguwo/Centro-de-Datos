@@ -93,7 +93,7 @@ const CON_MENU = "[data-nodo], [data-registro], .cuerpo-pagina [data-id], .cuerp
 const FONDO = "[data-menu-pagina], [data-menu-pagina] :is(.columnas, .columna, .cuerpo-pagina, .franja-bloques), .programado, .programado > :is(h4, .aviso-bloque, .dibujo-bloque), .aviso-bloque p, .programado .usa-bloque";
 // La barra (mover-paginas.js), los bloques en edición y lo que se arrastra (calendario, agenda: movimiento.js)
 // tienen su propio dedo apretado.
-const SIN_MENU = "input, select, textarea, [contenteditable], .celda-editando, .mas-cosa, #dock, .editando-pagina, .editando, .arrastrable";
+const SIN_MENU = "input, select, textarea, [contenteditable], .celda-editando, .mas-cosa, #dock, .editando-pagina, .editando, .arrastrable, .caja-bloque";
 if (typeof document !== "undefined") {
   let tragar = 0, reloj = null, x0 = 0, y0 = 0;
   const parar = () => { clearTimeout(reloj); reloj = null; };
