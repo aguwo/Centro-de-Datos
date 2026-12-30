@@ -50,8 +50,8 @@ await espera(async () => (await nombres(p)).indexOf("Viajes") === 1, "clic derec
 await boton(p, "Viajes").focus(); await p.keyboard.press("Alt+ArrowUp");
 await espera(async () => (await nombres(p)).indexOf("Viajes") === 0 && await p.evaluate(() => document.activeElement.ariaLabel) === "Viajes", "Alt + ↑: sube, y el teclado sigue en ella");
 const uno = (await nombres(p))[1];
-await boton(p, uno).click({ button: "right" }); await p.getByText("Quitar de la barra", { exact: true }).click();
-await espera(async () => !(await nombres(p)).includes(uno), `un apartado de siempre (${uno}) se puede quitar`);
+await boton(p, uno).click({ button: "right" }); await p.getByText("Esconder de la barra", { exact: true }).click();
+await espera(async () => !(await nombres(p)).includes(uno), `un apartado de siempre (${uno}) se puede esconder`);
 await p.getByRole("button", { name: "Deshacer" }).click(); await espera(async () => (await nombres(p))[1] === uno, "y con Deshacer vuelve a su lugar");
 
 // ---- Desde la galería ----

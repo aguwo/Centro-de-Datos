@@ -322,13 +322,13 @@ function menuDeLaBarra(clave, e) {
   const mover = [i > 0 && { texto: "Subir en la barra", hacer: () => llevar(clave, i - 1) }, i < claves.length - 1 && { texto: "Bajar en la barra", hacer: () => llevar(clave, i + 1) }];
   const punto = e.preventDefault ? e : { ...e, target: b, preventDefault() {} };
   if (n) return menuEn(punto, opcionesDe(n, { vista: [...mover, { texto: "Agregar página", hacer: () => abrirGaleriaDePaginas() }] }));
-  menuEn(punto, [...mover, "-", { texto: "Quitar de la barra", hacer: () => esconder(b.dataset.apartado ?? b.dataset.escritorio, b.ariaLabel) }].filter(Boolean));
+  menuEn(punto, [...mover, "-", { texto: "Esconder de la barra", hacer: () => esconder(b.dataset.apartado ?? b.dataset.escritorio, b.ariaLabel) }].filter(Boolean));
 }
 // Un apartado de siempre no se borra: se esconde, y vuelve desde aquí o desde Ajustes.
 function esconder(id, nombre) {
   const sin = (xs) => xs.filter((x) => x !== id);
   cambiar({ ocultos: [...sin(preferencia().ocultos), id] });
-  avisar(`Quitaste «${nombre}» de la barra. Vuelve cuando quieras desde Ajustes.`, { texto: "Deshacer", hacer: () => cambiar({ ocultos: sin(preferencia().ocultos) }) });
+  avisar(`Escondiste «${nombre}». Vuelve cuando quieras desde Ajustes.`, { texto: "Deshacer", hacer: () => cambiar({ ocultos: sin(preferencia().ocultos) }) });
 }
 function ordenarLaBarra() {
   const dock = $("dock");
