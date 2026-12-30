@@ -187,7 +187,8 @@ async function traerLista() {
   const n = ++P.pedidoLista;
   // La conversación puede llegar antes que tus datos (datos.yo todavía vacío): el id sale de la sesión.
   const yo = datos.yo ?? (await db.auth.getSession()).data.session?.user.id;
-  if (!yo || n !== P.pedidoLista) return;
+  if (n !== P.pedidoLista) return;
+  if (!yo) { P.fallaLista = true; return pintar(); }
   const [notas, filas, encargos] = await Promise.all([
     db.from("nodos").select("id, titulo, creado_en, contenido, padre_id, tipos!inner(clave)").eq("tipos.clave", "nota").eq("archivado", false).eq("owner_id", yo) // sin los que otra persona comparte contigo
       .ilike("titulo", "plan ____-__-__%").order("creado_en", { ascending: false }),

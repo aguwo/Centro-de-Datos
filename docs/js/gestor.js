@@ -417,8 +417,12 @@ function panelLado(j, v) {
     // La nota de «contéstale en el chat» sobra donde la tarjeta está a la vista.
     const aqui = abierta && van.some((x) => x.k === G.confirma?.x.k);
     const vistas = primeras(van, G.todas[k], G.confirma?.x.k), resto = van.length - vistas.length;
-    const mas = G[k] && (resto || (G.todas[k] && primeras(van).length < van.length)) ? marcar(el("button", { type: "button", className: "gestor-grupo", ariaExpanded: String(!resto),
-      onclick: () => { G.todas[k] = !!resto; pintar(); } }, resto ? `Ver ${resto} más` : "Ver menos", dibujo("baja")), `mas:${k}`) : "";
+    const mas = G[k] && (resto || (G.todas[k] && primeras(van, false, G.confirma?.x.k).length < van.length)) ? marcar(el("button", { type: "button", className: "gestor-grupo", ariaExpanded: String(!resto),
+      onclick: () => {
+        G.todas[k] = !!resto;
+        pintar();
+        $("gestor-lado").querySelector(`[data-k="mas:${k}"]`)?.scrollIntoView({ block: "nearest" }); // al plegar no te deja más abajo
+      } }, resto ? `Ver ${resto} más` : "Ver menos", dibujo("baja")), `mas:${k}`) : "";
     return [b, G[k] ? listaDePendientes(vistas, { abrir: abrirPendiente, botones: (x) => botonesDeToca(j, x), abajo: (x) => bajoLaFila(x, v),
       ocupado: j.ocupado && !aqui, porQue: abierta && v.t?.estado === "espera" ? "Primero contesta la tarjeta abierta." : j.porQue }) : "", mas];
   };
