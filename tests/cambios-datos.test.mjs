@@ -23,6 +23,7 @@ test("las líneas fijas del PR, y lo demás aparte", () => {
   assert.deepEqual(lineasFijas(null), { cambia: "", para: "", probar: "", pruebas: "" });
   assert.equal(lineasFijas("Qué probar:\nPara qué sirve:\n").probar, ""); // la plantilla sin llenar
   assert.equal(restoDelCuerpo(null), "");
+  assert.deepEqual(lineasFijas("**Qué cambia:** algo\n- **Qué probar**: abre A"), { cambia: "algo", para: "", probar: "abre A", pruebas: "" });
 });
 
 test("las fotos se juntan en parejas, la más nueva de cada lado", () => {

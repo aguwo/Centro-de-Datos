@@ -1,8 +1,8 @@
 ## Qué cambia
 
-<!-- Cada una en su línea, en palabras simples: la web las muestra al revisar el PR y la tarjeta de «Unir» las lee.
-     Qué cambia: lo principal. Para qué sirve: qué gana quien usa la web.
-     Qué probar: qué tocar ya publicada y qué se debe ver, separado con «;» (si nada se ve, dilo). Lo demás va abajo. -->
+<!-- Llena las tres líneas de abajo, cada una en una sola línea y en palabras simples: la web las muestra al revisar el PR
+     y la tarjeta de «Unir» las lee. La primera es lo principal; la segunda, qué gana quien usa la web; la tercera, qué tocar
+     en la web ya publicada y qué se debe ver, separado con «;» (si nada se ve, dilo). Lo demás va más abajo. -->
 
 Qué cambia:
 Para qué sirve:

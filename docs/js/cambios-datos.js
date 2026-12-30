@@ -27,17 +27,14 @@ export function comentarioDeLinea(pr, archivo, l) {
 export const sumarAlBorrador = (antes, texto) => (antes.trim() ? `${antes.replace(/\s+$/, "")}\n${texto}` : texto);
 
 // Las líneas fijas del texto del PR (README del servidor, «Unir PR»): cada una, en una sola línea.
-const FIJAS = {
-  cambia: /^Qué cambia:[ \t]*(.*)$/m,
-  para: /^Para qué sirve:[ \t]*(.*)$/m,
-  probar: /^Qué probar(?: después de unirlo)?:[ \t]*(.*)$/m,
-  pruebas: /^Pruebas según Claude Code:[ \t]*(.*)$/m,
-};
+// Como las lee la tarjeta de «Unir» (cerebro, unir.mjs): valen también en negrita o dentro de una lista.
+const fija = (nombre) => new RegExp(`^[ \\t*_-]*${nombre}[ \\t*_]*:[ \\t*_]*(.*)$`, "m");
+const FIJAS = { cambia: fija("Qué cambia"), para: fija("Para qué sirve"), probar: fija("Qué probar(?: después de unirlo)?"), pruebas: fija("Pruebas según Claude Code") };
 const sinComentarios = (cuerpo) => String(cuerpo ?? "").replace(/\r/g, "").replace(/<!--[\s\S]*?-->/g, "");
 
 export function lineasFijas(cuerpo) {
   const t = sinComentarios(cuerpo);
-  return Object.fromEntries(Object.entries(FIJAS).map(([k, re]) => [k, re.exec(t)?.[1].trim() ?? ""]));
+  return Object.fromEntries(Object.entries(FIJAS).map(([k, re]) => [k, re.exec(t)?.[1].replace(/[*_\s]+$/, "") ?? ""]));
 }
 
 // «Qué probar» trae varias cosas separadas por «;».
