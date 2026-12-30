@@ -55,7 +55,8 @@ estado-servidor/      corre en el servidor: mide cada 5 s y lo sube (panel «Ser
 main.js          punto de partida: la sesión y qué se dibuja al llegar los datos
 base.js          conexión a Supabase, atajos, los datos cargados y el tiempo real
 datos-vivos.js   traer y redibujar solo lo que cambió: juntar filas y qué ventana usa qué (una ventana que no está ahí se redibuja siempre)
-carcasa.js       la barra, el dock escondido y el cambio de apartado
+carcasa.js       la barra (páginas y apartados en una sola lista) y el cambio de apartado
+mover-paginas.js arrastrar en la barra: ordenarla, traer una página de la galería y dejar una carpeta de Archivos
 apartados.js     la lista de apartados: agregar uno = sumarlo ahí y poner su <section>
 escritorio.js    el lienzo movible con los apartados que tienen lugar, y su minimapa
 widgets.js       las ventanas como piezas y cómo se arma un apartado con sus columnas
@@ -70,7 +71,7 @@ programados.js   el marco de un bloque programado: abrirlo, cerrarlo y preguntar
 franja.js        los bloques programados de una página fija, al final (paginas-fijas.js: cuáles, igual en el MCP)
 crear-bloque.js  «Crear bloque», con clic derecho en la página: el cuadro para pedirlo y abrir tu IA (pedido-bloque.js arma el texto y los enlaces)
 galeria-bloques.js  la galería de bloques listos (lista en galeria-datos.js, código en docs/bloques/galeria/): vista previa de solo lectura y copia propia
-galeria-paginas.js  la galería de páginas listas (lista en galeria-paginas-datos.js): carpeta nueva con copias de esos bloques, en la barra
+galeria-paginas.js  «Agregar página»: arrastrar, elegir bloques o partir en blanco (lista en galeria-paginas-datos.js): carpeta nueva con copias de esos bloques, en la barra
 bloques-datos.js, bloques-servicios.js, bloques-panel.js   sus permisos y versiones, lo que la web hace por él y sus ventanas
 formas.js        cómo se ve cada categoría (la «apariencia» de su tipo)
 ficha.js         la ficha de cualquier cosa: la ventana grande con sus datos y conexiones

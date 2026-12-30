@@ -331,8 +331,14 @@ desenfoque 4 px → 0, 35 ms entre ventanas). Dentro de una ventana, `cargando(t
 suelto (sin círculo de vidrio), que respira y brilla; quieto con movimiento reducido. Tiempos: aparece recién a los
 300 ms (`--pausado` de espera), y si se vio dura al menos 500 ms (`trasLaCarga()`), pero nunca alarga la carga.
 
-**Barra** (`.dock`). La navegación principal. El apartado actual con `aria-current`; cada ícono con su nombre (se ve al
-pasar el mouse o en la barra ancha).
+**Barra** (`.dock`, `carcasa.js`). La navegación principal, una sola para todos: columna de 216 px en el computador y fila
+abajo, siempre a la vista, en el teléfono. Una lista con las páginas y los apartados que aún no lo son (se desliza si no
+caben), «Agregar página» y, al pie, Archivos y Ajustes. Arriba, el chat y, en la cuenta dueña, los planes (en el teléfono
+van como botones redondos). El actual lleva `aria-current`: fondo de acento al 16 % y su ícono en acento.
+
+**Arrastrar una página** (`mover-paginas.js`). Los demás se apartan (200 ms) y abren el hueco; la copia sigue la mano. Una
+tarjeta de la galería se vuelve ícono según su distancia a la barra, no según el tiempo. Con el dedo, 220 ms quieto. Solo se
+mueven `transform` y `opacity`; con movimiento reducido no hay vuelo ni latido.
 
 **Números y gráficos.** Cifras tabulares, unidad más chica en `--suave`, ejes en `--letra-2xs`. Para un gráfico nuevo,
 usa la skill `dataviz` (colores, formas y leyendas).
@@ -340,7 +346,7 @@ usa la skill `dataviz` (colores, formas y leyendas).
 ## Íconos
 
 Un solo estilo de trazo en toda la web, en `currentColor` (toman el color del texto). Tamaños: 16 px dentro del texto
-y en botones, 18 px en avisos, 20 px en la barra. Un ícono sin texto lleva `aria-label`, o `aria-hidden="true"` si al
+y en botones, 18 px en avisos, 18 px en la barra. Un ícono sin texto lleva `aria-label`, o `aria-hidden="true"` si al
 lado ya está la palabra.
 
 ## Textos

@@ -122,6 +122,9 @@ const cdp = await c.context().newCDPSession(c), toque = (type, x, y) => cdp.send
 const deslizar = async (de, a, pasos = 10, ms = 16) => { for (let i = 1; i <= pasos; i++) { await toque("touchMove", de[0] + (a[0] - de[0]) * i / pasos, de[1] + (a[1] - de[1]) * i / pasos); await c.waitForTimeout(ms); } };
 vale(await c.evaluate(() => { const r = document.getElementById("dock").getBoundingClientRect(); return Math.round(r.bottom) === innerHeight && r.width === innerWidth && document.documentElement.scrollWidth <= innerWidth; }), "la barra está siempre abajo, a todo el ancho");
 vale(await c.locator("#cajones button:visible").count() === 3, "chat, planes y calendario, en los botones redondos"); await c.screenshot({ path: "/fotos/barra-celular-claro.png" });
+await c.locator("#cajones [data-cajon=martita]").click(); await c.waitForTimeout(700);
+vale(await c.evaluate(() => { const t = document.querySelector("#martita textarea"), r = t.getBoundingClientRect(); return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === t; }), "la barra no tapa dónde escribirle al chat"); await c.screenshot({ path: "/fotos/chat-celular.png" });
+await c.locator("#martita [data-cerrar]").first().click(); await c.waitForTimeout(500);
 const cn = await nombres(c), l0 = await c.locator("#dock .paginas-barra").boundingBox();
 // Deslizar la barra sin haber esperado no ordena
 const [ax, ay] = await centro(boton(c, cn[2])); await toque("touchStart", ax, ay); await deslizar([ax, ay], [ax - 120, ay]); await toque("touchEnd"); await c.waitForTimeout(500);
