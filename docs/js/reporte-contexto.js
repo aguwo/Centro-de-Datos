@@ -14,24 +14,31 @@ export function navegador(ua = "") {
 
 export const aparato = (ua = "") => (/iPad|Tablet|Android(?!.*Mobile)/.test(ua) ? "Tableta" : /Mobi|iPhone/.test(ua) ? "Celular" : "Computador");
 
+export function nombraAjeno(nombre, ajenos) {
+  const cortado = nombre.endsWith("…") ? nombre.slice(0, -1) : null;
+  return ajenos.some((a) => { const t = String(a ?? "").replace(/\s+/g, " ").trim(); return !!t && (nombre === t || (t.length >= 4 && nombre.includes(t)) || (!!cortado && t.includes(cortado))); });
+}
+
 // Qué cosa se tocó al pedir «Reportar esto», en pocas palabras: su nombre, el botón y en qué parte estaba. Nunca lo escrito
 // en un campo ni el texto suelto (un mensaje del chat, una nota). nodo(id) → la cosa, si es tuya.
-export function queSeToco(x, { nodo = () => null } = {}) {
+export function queSeToco(x, { nodo = () => null, ajenos = [] } = {}) {
   if (!x?.closest) return "";
-  const texto = (e) => resumenDe(e?.getAttribute("aria-label") || e?.textContent, 60);
+  // Un nombre que escribió otra cuenta (algo compartido) no sale: el reporte puede terminar en un encargo.
+  const limpio = (t) => { const n = resumenDe(t, 60); return nombraAjeno(n, ajenos) ? "" : n; };
+  const texto = (e) => limpio(e?.getAttribute("aria-label") || e?.textContent);
   const partes = [];
   const control = x.closest("button, [role=button], [role=tab], summary, a, th, label, h1, h2, h3, h4, input, textarea, select");
   if (control) {
     const campo = control.matches("input, textarea, select");
-    const nombre = campo ? resumenDe(control.getAttribute("aria-label"), 60) : texto(control);
+    const nombre = campo ? limpio(control.getAttribute("aria-label")) : texto(control);
     const clase = campo ? "Campo" : control.matches("h1, h2, h3, h4") ? "Título" : control.matches("th") ? "Columna" : control.matches("a") ? "Enlace" : "Botón";
     partes.push(nombre ? `${clase} «${nombre}»` : clase);
   }
   const cosa = x.closest("[data-nodo]"), n = cosa && nodo(cosa.dataset.nodo);
   if (x.closest("[data-registro]")) partes.push("un registro");
-  else if (n) partes.push(`${n.tipos?.nombre ?? "Cosa"} «${resumenDe(n.titulo, 60)}»`);
+  else if (n) partes.push(n.compartido_en ? "algo compartido" : `${n.tipos?.nombre ?? "Cosa"} «${resumenDe(n.titulo, 60)}»`);
   const zona = x.closest(".programado, dialog, section[aria-label], aside[aria-label], nav[aria-label], [role=region][aria-label]");
-  const donde = zona && resumenDe(zona.matches(".programado") ? zona.querySelector("h4")?.textContent : zona.getAttribute("aria-label"), 60);
+  const donde = zona && limpio(zona.matches(".programado") ? zona.querySelector("h4")?.textContent : zona.getAttribute("aria-label"));
   if (donde) partes.push(zona.matches(".programado") ? `bloque «${donde}»` : `zona «${donde}»`);
   return partes.join(", en ") || "El fondo";
 }

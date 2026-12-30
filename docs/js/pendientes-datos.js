@@ -122,7 +122,7 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
   for (const p of vencidas) if (!porLlegar(p.plan) && estadoDelPaso(p.plan?.id && { plan: p.plan.id, paso: p.plan.paso }) !== "listo" && !lista.some((x) => x.plan && x.plan === p.plan?.id && x.paso === p.plan.paso)) sumar({ k: `v:${p.id}`, tipo: "vencida", que: p.titulo || "Una propuesta", detalle: "Venció sin tu «sí».", donde: p.sesion || "Propuesta", propuesta: p });
   // Tus reportes sin arreglar. Solo los tuyos: lo que escribió otra cuenta no puede terminar en un encargo. El que ya se
   // pidió (su sesión es «reporte.<id>») no se ofrece de nuevo, salvo que ese encargo haya fallado.
-  const pedidos = new Set([...encargos.filter((e) => !["fallo", "perdido"].includes(e.estado)), ...vencidas].map((e) => e.sesion));
+  const pedidos = new Set([...encargos.filter((e) => !["fallo", "perdido"].includes(e.estado)), ...vencidas.filter((v) => !hechas.has(`v:${v.id}`))].map((e) => e.sesion));
   for (const r of reportes) {
     if (!r.propio || !["nuevo", "visto"].includes(r.estado) || pedidos.has(`reporte.${r.id.slice(0, 8)}`)) continue;
     const c = r.contexto ?? {};

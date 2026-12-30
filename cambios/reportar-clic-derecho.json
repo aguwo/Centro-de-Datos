@@ -1,7 +1,7 @@
 {
   "titulo": "Reportar con clic derecho",
   "cambios": [
-    "«Reportar esto» en el clic derecho (o dejando el dedo apretado) de cualquier parte de la web: muestra la página, lo que tocaste, la versión, el aparato y la fecha antes de enviar. En Claves no está.",
+    "«Reportar esto» en el clic derecho (o dejando el dedo apretado) en casi cualquier parte de la web (sobre un enlace, una imagen, un campo o texto marcado sigue el menú del navegador): muestra la página, lo que tocaste, la versión, el aparato y la fecha antes de enviar. En Claves no está.",
     "En el gestor, tus reportes salen en «Listo para partir» con «Arreglar», que arma el encargo y espera tu «sí»."
   ],
   "novedad": "Con clic derecho (o dejando el dedo apretado) puedes «Reportar esto», y tus reportes se arreglan desde el gestor con un botón.",

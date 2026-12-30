@@ -40,7 +40,7 @@ document.addEventListener("reportar", () => abrirReporte());
 const enClaves = () => apartadoActual() === "claves";
 sumarAlMenu((e) => {
   if (enClaves() || e.target.closest?.(".boveda-cuerpo, dialog.reportar")) return null;
-  const cosa = queSeToco(e.target, { nodo: (id) => datos.nodo.get(id) }); // ahora: al enviar puede haberse redibujado
+  const cosa = queSeToco(e.target, { nodo: (id) => datos.nodo.get(id), ajenos: (datos.todos ?? []).filter((n) => n.compartido_en).map((n) => n.titulo) }); // ahora: al enviar puede haberse redibujado
   return { texto: "Reportar esto", hacer: () => abrirReporte({ cosa }) };
 });
 
@@ -48,7 +48,7 @@ function contexto(cosa) {
   const pagina = /^#pagina:(.+)$/.exec(location.hash)?.[1];
   return {
     ...(cosa && { cosa }),
-    ...(pagina && datos.nodo.get(pagina) && { pagina: resumenDe(datos.nodo.get(pagina).titulo, 80) }),
+    ...(pagina && datos.nodo.get(pagina) && !datos.nodo.get(pagina).compartido_en && { pagina: resumenDe(datos.nodo.get(pagina).titulo, 80) }),
     aparato: aparato(navigator.userAgent),
     fecha: new Date().toLocaleString("es-CL", { dateStyle: "medium", timeStyle: "short" }),
     version: VERSION,

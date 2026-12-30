@@ -44,4 +44,5 @@ test("«Tocaste»: el botón, la cosa y la zona; nunca lo escrito en un campo", 
   const campo = { matches: (s) => s === "input, textarea, select", getAttribute: () => "Contraseña", textContent: "secreto", value: "secreto" };
   assert.equal(queSeToco(el({ "button": campo })), "Campo «Contraseña»");
   assert.equal(queSeToco(el({})), "El fondo");
+  assert.equal(queSeToco(el({ "button": boton, "[data-nodo]": cosa }), { nodo: () => ({ titulo: "Ajena", compartido_en: "p" }), ajenos: ["Guardar"] }), "Botón, en algo compartido");
 });

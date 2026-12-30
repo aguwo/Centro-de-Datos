@@ -15,7 +15,7 @@ async function traer() {
   let filas = [], donde = {};
   if (sesion.dueno === true) {
     const [r, p] = await Promise.all([
-      db.from("reportes").select("id, owner_id, creado, clase, que_paso, estado, contexto").in("estado", PENDIENTES).order("creado", { ascending: false }).limit(30),
+      db.from("reportes").select("id, owner_id, creado, clase, que_paso, estado, contexto").in("estado", PENDIENTES).order("creado", { ascending: false }).limit(100),
       db.from("preferencias").select("valor").eq("clave", CLAVE).maybeSingle(),
     ]);
     if (r.error || p.error) return; // sin conexión (o sin el SQL 0045): queda lo que había
