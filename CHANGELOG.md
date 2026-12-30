@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 387, desde el 8 de diciembre de 2026.
+Pasos 242 a 388, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.147 · 30 de diciembre de 2026 · Reportar con clic derecho
+
+- «Reportar esto» en el clic derecho (o dejando el dedo apretado) en casi cualquier parte de la web (sobre un enlace, una imagen, un campo o texto marcado sigue el menú del navegador): muestra la página, lo que tocaste, la versión, el aparato y la fecha antes de enviar. En Claves no está.
+- En el gestor, tus reportes salen en «Listo para partir» con «Arreglar», que arma el encargo y espera tu «sí».
 
 ### v0.13.146 · 30 de diciembre de 2026 · Buscar por relevancia en el centro
 

@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.147",
+    "fecha": "2026-12-30",
+    "titulo": "Reportar con clic derecho",
+    "texto": "Con clic derecho (o dejando el dedo apretado) puedes «Reportar esto», y tus reportes se arreglan desde el gestor con un botón.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.146",
     "fecha": "2026-12-30",
     "titulo": "Buscar por relevancia en el centro",
