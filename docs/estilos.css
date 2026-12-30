@@ -3099,6 +3099,7 @@ dialog.galeria-paginas .cerrar { border: 0; background: none; box-shadow: none; 
 .lado-pagina b { font-weight: 600; }
 .lado-pagina label { display: flex; align-items: center; gap: var(--espacio-3); min-height: 34px; }
 .lado-pagina input[type="checkbox"] { flex: none; width: 18px; height: 18px; accent-color: var(--acento-fondo); }
+.lado-pagina label:has(:disabled) { color: var(--suave); }
 .lado-pagina .principal { height: auto; min-height: var(--alto-control); padding-block: 10px; }
 .lado-pagina small { color: var(--suave); font-size: var(--letra-s); line-height: 1.45; }
 @media (max-width: 700px) {
@@ -4391,6 +4392,10 @@ button.historial-quien, button.historial-cosa { display: inline; min-height: 0; 
 .cuerpo-pagina > .programado:has(> .aviso-bloque:not([hidden])) { overflow: auto; }
 .cuerpo-pagina > .programado:has(> .aviso-bloque:not([hidden])) > .dibujo-bloque { flex: none; overflow: visible; }
 .aviso-bloque[hidden] { display: none; }
+/* Una página de la galería sin lo que necesita: qué falta y un botón para crearlo. */
+.inicio-pagina { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--espacio-3) var(--espacio-4); margin-bottom: var(--espacio-4); padding: var(--espacio-4) var(--espacio-5); border: 1px solid var(--linea); border-radius: var(--radio-m); background: color-mix(in srgb, var(--acento) 8%, var(--vidrio-fuerte)); }
+.inicio-pagina[hidden] { display: none; }
+.inicio-pagina p { flex: 1 1 260px; margin: 0; line-height: 1.45; }
 .aviso-bloque p { flex: 1 0 100%; margin: 0; overflow-wrap: anywhere; }
 .sitios-bloque { flex: 1 0 100%; font-size: var(--letra-xs); }
 .sitios-bloque ul { margin: 0; padding-left: var(--espacio-4); }

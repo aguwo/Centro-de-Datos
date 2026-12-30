@@ -1,22 +1,106 @@
 // La galería de páginas («Páginas listas»), igual a la maqueta que aprobó Agustín el 29-dic: se abre con «Agregar página» en
 // la barra, con clic derecho en una página y en el buscador. Primero se elige (categorías, buscador y cada página por dentro);
 // después se ve grande y se elige qué bloques traer. Todo con tus datos y sin poder escribir. «Agregar» crea una carpeta con
-// copias tuyas de sus bloques y la deja en la barra.
+// copias tuyas de sus bloques y la deja en la barra; si ya la tenías, vuelve la misma.
 import { el, db, datos, avisar, flotante, ocupado, recargar, sinTildes } from "./base.js";
 import { motor, firmaDe } from "./programados.js";
 import { serviciosDelBoceto } from "./boceto.js";
 import { anchoEn } from "./grilla.js";
 import { bloques, misBloques, archivarBloque, recargarBloques, yaPuesto } from "./bloques-datos.js";
 import { copiar, codigoDe } from "./galeria-bloques.js";
-import { manifiestoDe } from "./galeria-datos.js";
-import { guardarPagina, abrirPagina } from "./pagina.js";
-import { PAGINAS, bloquesDe, conSolo, vistaDePagina, nombreLibre } from "./galeria-paginas-datos.js";
+import { GALERIA, manifiestoDe } from "./galeria-datos.js";
+import { origenDe } from "./galeria-mejoras.js";
+import { guardarPagina, abrirPagina, esPagina } from "./pagina.js";
+import { PAGINAS, PROPIO, bloquesDe, conSolo, vistaDePagina, nombreLibre } from "./galeria-paginas-datos.js";
+import { llaveDeGaleria, carpetaMarcada, sinMarcar, sumarBloques, loQueReconoce } from "./conexion-pagina.js";
+import { esProgramado, limpiarQuitados, llaveDeQuitados } from "./vista-carpeta.js";
+import { TOPES } from "./receta.js";
+
+const guardarFila = async (apartado, columnas) => { const { error } = await db.from("disposiciones").upsert({ apartado, columnas }, { onConflict: "owner_id,apartado" }); if (error) throw new Error(error.message); };
+const NO_CABEN = "No caben: llegarías a más de 200 bloques programados."; // el tope de la base cuenta también los archivados
+
+// Tu carpeta de esta página, si ya la agregaste alguna vez: { id, titulo, archivado, marcada }, o null. Se lee de la base,
+// porque pudo agregarse recién en otro aparato.
+async function laQueHay(p) {
+  const fila = await db.from("disposiciones").select("columnas").eq("apartado", llaveDeGaleria(p.id)).maybeSingle();
+  if (fila.error) throw new Error(fila.error.message);
+  for (const id of [carpetaMarcada(fila.data?.columnas), sinMarcar(p, datos)]) {
+    if (!id) continue;
+    const { data, error } = await db.from("nodos").select("id, titulo, archivado").eq("id", id).eq("owner_id", datos.yo).maybeSingle();
+    if (error) throw new Error(error.message);
+    if (data) return { ...data, marcada: !!fila.data && carpetaMarcada(fila.data.columnas) === id };
+  }
+  return null;
+}
+// Sus bloques, por el de la galería del que salieron: { puestos, quitados } (id de la galería -> id de tu copia).
+async function losDe(vista, quitados) {
+  const cuales = async (ids) => {
+    const m = new Map();
+    for (const id of ids) {
+      if (!misBloques().some((b) => b.id === id)) continue;
+      const o = await origenDe(id);
+      if (o && !m.has(o)) m.set(o, id);
+    }
+    return m;
+  };
+  const ids = (xs) => xs.filter(esProgramado).map((s) => s.programado);
+  return { puestos: await cuales(ids(vista)), quitados: await cuales(ids(limpiarQuitados(quitados).map((x) => x.s))) };
+}
+async function filasDe(carpeta) {
+  const llaves = ["carpeta:" + carpeta, llaveDeQuitados(carpeta)];
+  const { data, error } = await db.from("disposiciones").select("apartado, columnas").in("apartado", llaves);
+  if (error) throw new Error(error.message);
+  return llaves.map((k) => data.find((f) => f.apartado === k)?.columnas ?? []);
+}
+
+// Ya la tenías: vuelve la misma, con lo que guardaste y como la dejaste. Se suman solo los bloques elegidos que le falten, y
+// los que habías quitado vuelven tal como estaban. Si algo falla se deshace solo lo de este intento: nada tuyo se archiva.
+async function volverAPoner(p, hay) {
+  const [vista, quitados] = await filasDe(hay.id), suyos = await losDe(vista, quitados);
+  const faltan = p.bloques.filter(([id]) => !suyos.puestos.has(id)), nuevos = faltan.filter(([id]) => !suyos.quitados.has(id));
+  if (misBloques().length + nuevos.length > 200) throw new Error(NO_CABEN);
+  if (vista.length + faltan.length + (vista.length ? 0 : 1) > TOPES.bloques) throw new Error(`No caben: una página lleva hasta ${TOPES.bloques} bloques.`);
+  const copias = [], recuperados = [], secciones = [];
+  let sinAceptar = false, guardada = false;
+  try {
+    const medidas = PAGINAS.find((x) => x.id === p.id).bloques; // las suyas: conSolo las ajusta a lo elegido, no a lo que ya hay
+    for (const [id, ancho, alto] of medidas.filter(([id]) => faltan.some((f) => f[0] === id))) {
+      let suyo = suyos.quitados.get(id);
+      if (!suyo) {
+        const c = await copiar(GALERIA.find((b) => b.id === id), null, { usados: copias.map((x) => x.nombre) });
+        copias.push(c); suyo = c.id; sinAceptar ||= !c.aceptada;
+      } else if (bloques.todos.get(suyo)?.archivado) {
+        if (!(await archivarBloque(suyo, false))) throw new Error("No se pudo recuperar un bloque de esa página.");
+        recuperados.push(suyo);
+      }
+      secciones.push({ programado: suyo, ancho, alto });
+    }
+    if (secciones.length) { guardada = true; await guardarFila("carpeta:" + hay.id, sumarBloques(vista, secciones, PROPIO)); }
+    if (hay.archivado) { const { error } = await db.from("nodos").update({ archivado: false }).eq("id", hay.id); if (error) throw new Error(error.message); }
+    if (!hay.marcada) await guardarFila(llaveDeGaleria(p.id), [{ carpeta: hay.id }]);
+    await recargar();
+    if (!esPagina(hay.id) && !(await guardarPagina(hay.id))) throw new Error("No se pudo dejar en la barra.");
+  } catch (x) {
+    let mal = false;
+    if (guardada && vista.length) await guardarFila("carpeta:" + hay.id, vista).catch(() => { mal = true; });
+    else if (guardada) mal = !!(await db.from("disposiciones").delete().eq("apartado", "carpeta:" + hay.id)).error;
+    if (hay.archivado) mal = !!(await db.from("nodos").update({ archivado: true }).eq("id", hay.id)).error || mal;
+    // Si la vista no se pudo devolver, sus bloques se quedan: archivarlos dejaría huecos en ella.
+    if (!mal) await Promise.all([...copias.map((c) => c.id), ...recuperados].map((id) => archivarBloque(id, true)));
+    await recargar();
+    if (mal) throw new Error(`${x.message} · Quedó a medias: revisa la página «${hay.titulo}».`);
+    throw x;
+  }
+  await recargarBloques();
+  return { carpeta: hay.id, titulo: hay.titulo, sinAceptar, volvio: true };
+}
 
 // Primero todo lo que puede fallar sin escribir (los códigos); la fila de la página va al final, así una a medias nunca sale
 // en la barra. Si algo falla, lo creado se archiva (se puede recuperar).
 async function agregar(p) {
-  // El tope de la base cuenta también los archivados: mejor decirlo antes que quedarse a medias.
-  if (misBloques().length + p.bloques.length > 200) throw new Error("No caben: llegarías a más de 200 bloques programados.");
+  const hay = await laQueHay(p);
+  if (hay) return volverAPoner(p, hay);
+  if (misBloques().length + p.bloques.length > 200) throw new Error(NO_CABEN);
   const suyos = bloquesDe(p), codigos = await Promise.all(suyos.map(codigoDe));
   const tipo = datos.tipo.get("area");
   if (!tipo) throw new Error("No se pudo: falta el tipo de carpeta.");
@@ -27,14 +111,14 @@ async function agregar(p) {
   try {
     for (const [i, b] of suyos.entries()) copias.push(await copiar(b, carpeta, { codigo: codigos[i], usados: copias.map((c) => c.nombre) }));
     const ids = copias.map((c) => c.id);
-    const vista = await db.from("disposiciones").upsert({ apartado: "carpeta:" + carpeta, columnas: vistaDePagina(p, ids) }, { onConflict: "owner_id,apartado" });
-    if (vista.error) throw new Error(vista.error.message);
+    await guardarFila("carpeta:" + carpeta, vistaDePagina(p, ids));
+    await guardarFila(llaveDeGaleria(p.id), [{ carpeta }]);
     await recargar(); // entero: trae la carpeta y su vista
     if (!(await guardarPagina(carpeta))) throw new Error("No se pudo dejar en la barra.");
     await Promise.all(ids.map((id) => yaPuesto(id, carpeta)));
   } catch (x) {
     const hechos = await Promise.all(copias.map((c) => archivarBloque(c.id, true)));
-    const filas = await db.from("disposiciones").delete().in("apartado", ["pagina:" + carpeta, "carpeta:" + carpeta]);
+    const filas = await db.from("disposiciones").delete().in("apartado", ["pagina:" + carpeta, "carpeta:" + carpeta, llaveDeGaleria(p.id)]);
     const suya = await db.from("nodos").update({ archivado: true }).eq("id", carpeta);
     await recargar();
     if (hechos.includes(false) || filas.error || suya.error) throw new Error(`${x.message} · Quedó a medias: revisa la carpeta «${titulo}» en Archivos.`);
@@ -45,7 +129,6 @@ async function agregar(p) {
 }
 
 let creando = false; // una a la vez, aunque cierres la ventana mientras trabaja
-
 
 export function abrirGaleriaDePaginas() {
   if (!bloques.hay) return avisar("Aquí todavía no se pueden usar bloques.");
@@ -112,9 +195,9 @@ export function abrirGaleriaDePaginas() {
   function ver(p) {
     if (creando) return avisar("Todavía se está creando la página anterior.");
     soltar();
-    const caja = porDentro(p, "grande"), casillas = bloquesDe(p).map((b) => el("input", { type: "checkbox", checked: true, value: b.id, onchange: () => { acomodar(caja, elegida()); agrega.disabled = !elegida().bloques.length; } }));
+    const caja = porDentro(p, "grande"), casillas = bloquesDe(p).map((b) => el("input", { type: "checkbox", checked: true, value: b.id, onchange: () => { acomodar(caja, elegida()); rotular(); } }));
     const elegida = () => conSolo(p, casillas.filter((x) => x.checked).map((x) => x.value));
-    const agrega = el("button", { type: "button", className: "principal", textContent: "Agregar a mi barra", onclick: (e) => ocupado(e.currentTarget, async () => {
+    const agrega = el("button", { type: "button", className: "principal", textContent: "Agregar a mi barra", disabled: true, onclick: (e) => ocupado(e.currentTarget, async () => {
       if (creando) return;
       if (bloques.apagados?.has("todos")) return avisar("Tus bloques programados están apagados: enciéndelos antes de agregar una página.");
       let hecha;
@@ -122,8 +205,31 @@ export function abrirGaleriaDePaginas() {
       try { hecha = await agregar(elegida()); } catch (x) { return avisar(x.message); } finally { creando = false; }
       // Si cerraste la ventana mientras tanto, no te saca de donde estás.
       if (d.open) { d.close(); abrirPagina(hecha.carpeta); }
+      if (hecha.volvio && !hecha.sinAceptar) return avisar(`«${hecha.titulo}» es la que ya tenías, con lo que guardaste en ella`);
       avisar(hecha.sinAceptar ? `«${hecha.titulo}» está en la barra, pero falta aceptar un bloque: mira su aviso.` : `«${hecha.titulo}» está en la barra`);
     }) });
+    // Si ya la tienes, sus bloques salen marcados y fijos (se quitan en la página), y los que le falten, sin marcar.
+    let tuya = null;
+    const nota = el("small");
+    const rotular = () => {
+      agrega.disabled = !tuya && !elegida().bloques.length;
+      const mas = tuya && casillas.some((x) => x.checked && !x.disabled);
+      agrega.textContent = !tuya ? "Agregar a mi barra" : !tuya.archivado && esPagina(tuya.id) ? (mas ? "Agregar lo elegido y abrirla" : "Abrir la mía") : "Volver a ponerla en mi barra";
+      const usa = loQueReconoce(p, datos.nodos);
+      nota.textContent = (tuya ? "Ya la tienes: es la misma, con lo que guardaste en ella. " : "") + (usa ? `Usa lo que ya tienes, donde está: ${usa}. ` : "")
+        + "Sus bloques son tuyos: los que no cambies reciben solos las mejoras. No usa internet.";
+    };
+    rotular(); agrega.disabled = true; // hasta saber si ya la tienes
+    for (const x of casillas) x.disabled = true;
+    (async () => {
+      const hay = await laQueHay(p);
+      if (hay) {
+        const [vista, quitados] = await filasDe(hay.id), { puestos } = await losDe(vista, quitados);
+        for (const x of casillas) x.checked = x.disabled = puestos.has(x.value);
+        tuya = hay;
+      } else for (const x of casillas) x.disabled = false;
+      acomodar(caja, elegida()); rotular();
+    })().catch(() => { nota.textContent = "No se pudo revisar si ya la tienes. Vuelve a «Todas» y entra de nuevo."; }); // sin saberlo no se agrega
     const volver = el("button", { type: "button", className: "volver-galeria", textContent: "← Todas", onclick: () => elegir(p.id) });
     titulo.textContent = p.nombre;
     cabeza.replaceChildren(volver, titulo, cerrar);
@@ -131,7 +237,7 @@ export function abrirGaleriaDePaginas() {
       el("div", { className: "pagina-grande", role: "region", ariaLabel: `Así se ve «${p.nombre}» con tus datos`, tabIndex: 0 }, caja),
       el("div", { className: "lado-pagina" }, el("p", { textContent: p.para_que + "." }), el("b", { textContent: "Qué bloques traer" }),
         el("div", { role: "group", ariaLabel: "Qué bloques traer" }, ...casillas.map((x, i) => el("label", {}, x, bloquesDe(p)[i].nombre))), agrega,
-        el("small", { textContent: "Queda como copia tuya: la cambias sin tocar la original. Muestra tus datos y no usa internet." }))));
+        nota)));
     volver.focus(); // no «Agregar»: con Enter apretado se agregaría sin mirar
   }
 

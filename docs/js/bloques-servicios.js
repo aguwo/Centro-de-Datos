@@ -20,12 +20,13 @@ const soloEstas = (o, claves) => { const otra = Object.keys(o).find((k) => !clav
 /**
  * @param {{ manifiesto: { permisos: string[], sitios: string[] }, db: any, datos: any, dia: (f: string) => string,
  *   carpeta: string | null,                     // la carpeta de la página donde está: ahí crea si no dice otra
+ *   dondeVa?: (tipo: string) => string | null,  // en una página de la galería: la carpeta donde ya viven las cosas de ese tipo
  *   puedeEscribir: () => Promise<boolean>,      // pregunta la primera vez (fuera de la caja) y revisa que no lo hayan apagado
  *   internet: (sitio: string) => unknown,       // lo último que se bajó de ese sitio (ver crearInternet)
  *   alEscribir?: () => void }} o
  * @returns {{ permisos: string[], servicios: Record<string, (d?: unknown) => Promise<unknown>> }}
  */
-export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet, alEscribir = () => {}, periodo, alParecido = () => {} }) {
+export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () => null, puedeEscribir, internet, alEscribir = () => {}, periodo, alParecido = () => {} }) {
   // El bloque no recibe ids: recibe un nombre corto por cosa, y solo puede nombrar lo que ya recibió.
   const refs = new Map(), ids = new Map();
   let escritos = 0;
@@ -101,7 +102,7 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir
   const miNodo = (q, id) => q.eq("id", id).eq("owner_id", datos.yo).is("compartido_en", null).select("id");
   const crear = (tipo) => escribir((d) => {
     const f = campos(tipo, d, { nuevo: true });
-    const donde = d.carpeta === undefined ? carpeta && datos.nodo.get(carpeta) : nodoDe(d.carpeta);
+    const donde = d.carpeta === undefined ? datos.nodo.get(dondeVa(tipo) ?? carpeta) : nodoDe(d.carpeta);
     if (donde) privada(donde);
     const contiene = donde && datos.tipo.get(donde.tipos.clave)?.contiene;
     if (donde && !(contiene?.includes("*") || contiene?.includes(tipo))) no(`En «${donde.titulo}» no se puede guardar eso.`);

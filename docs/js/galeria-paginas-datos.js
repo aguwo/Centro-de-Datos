@@ -3,16 +3,26 @@
 import { GALERIA, nombreLibre } from "./galeria-datos.js";
 
 // Los bloques leen todo tu centro; esta sección muestra lo de adentro de la página, para que lo que crees ahí no quede escondido.
-const PROPIO = { muestra: "todo", como: "lista", titulo: "Guardado en esta página", nuevo: true };
+export const PROPIO = { muestra: "todo", como: "lista", titulo: "Guardado en esta página", nuevo: true };
 
 // categoria: la columna de la izquierda. icono: el de la carpeta que se crea, así se reconoce en la barra.
 // bloques: [id del bloque de la galería, ancho (de 4), alto]
+// Su conexión con el centro (conexion-pagina.js). muestra: qué cosas mira, donde estén. anota: qué cambia o anota. guarda: qué
+// cosas nuevas se crean desde ella; van donde ya viven las de su tipo y, si no hay, en su carpeta. necesita: sin esto no
+// funciona, y en su lugar invita a crearlo (alguno: basta una de esas; el botón crea la primera).
+const FALTA_SUSCRIPCION = { alguno: ["suscripcion"], texto: "Todavía no tienes suscripciones. Agrega la primera y aquí verás cuánto se va y cuándo cobran.", boton: "Crear una suscripción" };
 export const PAGINAS = [
   { id: "mi-plata", nombre: "Mi plata", categoria: "Plata", para_que: "En qué se va tu plata, qué queda y cómo vas", icono: "billetera",
+    muestra: ["ingreso", "gasto", "transferencia", "cuenta", "suscripcion"], anota: ["suscripcion"], guarda: ["cuenta", "categoria", "suscripcion"],
+    necesita: [{ alguno: ["cuenta"], texto: "Para empezar falta una cuenta: de ahí sale lo que gastas y ahí llega lo que ganas.", boton: "Crear una cuenta" },
+      { alguno: ["categoria"], texto: "Falta una categoría de gasto, como Comida o Transporte, para saber en qué se va tu plata.", boton: "Crear una categoría" }],
     bloques: [["lo-que-entro-y-salio", 2, 2], ["gastos-del-mes", 2, 2], ["entra-y-sale", 2, 2], ["suscripciones-activas", 2, 2]] },
   { id: "mi-semana", nombre: "Mi semana", categoria: "Organización", para_que: "Las tareas, lo que viene y tus hábitos", icono: "calendario",
+    muestra: ["tarea", "evento", "habito"], anota: ["tarea", "habito"], guarda: ["tarea"],
+    necesita: [{ alguno: ["tarea", "evento", "habito"], texto: "Todavía no tienes tareas, eventos ni hábitos. Crea una tarea y aparece aquí.", boton: "Crear una tarea" }],
     bloques: [["tareas-de-la-semana", 2, 2], ["lo-que-viene", 2, 2], ["rachas-de-habitos", 4, 2]] },
   { id: "suscripciones", nombre: "Suscripciones", categoria: "Plata", para_que: "Cuánto pagas y cuándo cobran", icono: "repetir",
+    muestra: ["suscripcion", "gasto"], anota: ["suscripcion"], guarda: ["suscripcion"], necesita: [FALTA_SUSCRIPCION],
     bloques: [["suscripciones-del-mes", 2, 2], ["suscripciones-en-un-ano", 2, 2], ["suscripciones-activas", 2, 2], ["suscripciones-pausadas", 2, 2]] },
 ];
 

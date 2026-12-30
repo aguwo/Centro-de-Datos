@@ -1,5 +1,7 @@
 // La galería de páginas de punta a punta: elegir, ver con tus datos, agregar, y qué pasa si falla. Ver correr.sh.
-import { vale, espera, ANA, CASA, rest, nav, entrar, menuDePagina, resultado } from "./comun.mjs";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { vale, espera, ANA, CASA, rest, ia, nav, entrar, menuDePagina, resultado } from "./comun.mjs";
 
 const gal = await entrar(ANA, CASA), galCel = await entrar(ANA, CASA, { celular: true });
 await galCel.setViewportSize({ width: 360, height: 740 });
@@ -50,12 +52,74 @@ await espera(async () => (await comoQueda()).join() === queda.join(), "al recarg
 const [primera] = await paginasDe("Mi plata");
 vale(JSON.stringify((await rest(ANA, "nodos?select=props&id=eq." + primera.id))[0].props) === '{"icono":"billetera"}', "con su ícono");
 vale((await filas(primera.id)).length === 2 && !(await rest(ANA, "bloques?select=id&pagina_id=eq." + primera.id)).length, "guardada la vista y la página, sin bloques pendientes");
-gp = await abrirPags(gal);
-await gp.getByRole("button", { name: "Mi plata" }).click(); await gp.getByRole("button", { name: "Agregar a mi barra" }).click();
-await espera(async () => (await paginasDe("Mi plata")).length === 2, "dos veces son dos páginas");
-await gp.waitFor({ state: "hidden" });
-const ids = (await Promise.all((await paginasDe("Mi plata")).map((p) => filas(p.id)))).flatMap((f) => f.find((x) => x.apartado.startsWith("carpeta:")).columnas.map((s) => s.programado).filter(Boolean));
-vale(ids.length === 7 && new Set(ids).size === 7, "con copias aparte");
+// ---------- Es la misma: agregarla otra vez, sacarla de la barra y volver a ponerla ----------
+const vistaDe = async () => (await filas(primera.id)).find((x) => x.apartado.startsWith("carpeta:")).columnas;
+const copias = async () => rest(ANA, "bloques?select=id,nombre,version,archivado&order=creado");
+const abrirla = async () => { gp = await abrirPags(gal); await gp.getByRole("button", { name: "Mi plata" }).click(); await espera(async () => !(await gp.locator(".lado-pagina .principal").isDisabled()), "se sabe si ya la tienes"); };
+const boton = () => gp.locator(".lado-pagina .principal");
+const antes = JSON.stringify(await vistaDe()), cuantas = (await copias()).length;
+await abrirla();
+vale(await boton().innerText() === "Abrir la mía" && (await gp.locator(".lado-pagina").innerText()).includes("Ya la tienes"), "si ya la tienes, lo dice");
+vale(await gp.getByRole("checkbox", { checked: true }).count() === 3 && await gp.getByRole("checkbox", { checked: true, disabled: true }).count() === 3, "marcados los que tiene, sin marcar el que falta");
+await gal.screenshot({ path: "/fotos/ya-la-tienes-pc.png" });
+await boton().click(); await gp.waitFor({ state: "hidden" });
+vale((await paginasDe("Mi plata")).length === 1 && JSON.stringify(await vistaDe()) === antes && (await copias()).length === cuantas, "agregarla dos veces no duplica ni cambia nada");
+await rest(ANA, "nodos", { method: "POST", body: JSON.stringify({ tipo_id: (await rest(ANA, "tipos?select=id&clave=eq.nota&owner_id=is.null"))[0].id, titulo: "Guardada adentro", padre_id: primera.id }) });
+const gastos = (await copias()).find((x) => x.nombre === "Gastos del mes");
+await ia(ANA, "cambiar_bloque", { bloque: gastos.id, codigo: 'centro.dibujar("<p>El mío, cambiado</p>");' });
+await rest(ANA, "disposiciones?apartado=eq.pagina:" + primera.id, { method: "DELETE" });
+await rest(ANA, "nodos?id=eq." + primera.id, { method: "PATCH", body: JSON.stringify({ archivado: true }) }); // sacada de la barra y además archivada
+await gal.goto(`http://127.0.0.1:8080/#pagina:${CASA}`); await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina .grupo-carpeta", { timeout: 30_000 });
+await gal.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
+await abrirla();
+vale(await boton().innerText() === "Volver a ponerla en mi barra", "la que sacaste se puede volver a poner");
+await gp.getByRole("checkbox", { name: "Suscripciones activas" }).check();
+await gal.route("**/rest/v1/disposiciones*", (r) => (r.request().method() === "POST" && r.request().postData().includes('"pagina:') ? r.fulfill({ status: 500, contentType: "application/json", body: '{"message":"falla al volver"}' }) : r.fallback()));
+await boton().click();
+await espera(async () => (await gal.locator("#mensaje").innerText()).includes("No se pudo dejar en la barra"), "si falla al volver, lo dice");
+await espera(async () => JSON.stringify(await vistaDe()) === antes && (await rest(ANA, "nodos?select=archivado&id=eq." + primera.id))[0].archivado && !(await copias()).some((x) => !x.archivado && x.nombre.startsWith("Suscripciones activas")), "y queda todo como estaba: su vista, sin copias sueltas");
+vale((await copias()).filter((x) => !x.archivado).length === cuantas, "sin archivar ninguno de los tuyos");
+await gal.unroute("**/rest/v1/disposiciones*");
+await boton().click(); await gp.waitFor({ state: "hidden" });
+await espera(async () => (await gal.locator("#pagina .cuerpo-pagina .programado").count()) === 4, "vuelve con sus 3 bloques y el que faltaba");
+vale((await paginasDe("Mi plata")).length === 1, "y es la misma carpeta");
+vale((await vistaDe()).slice(0, 3).map((x) => x.programado).join() === JSON.parse(antes).slice(0, 3).map((x) => x.programado).join() && (await vistaDe()).at(-1).muestra === "todo", "los suyos en su lugar y lo guardado, al final");
+await espera(async () => (await gal.locator("#pagina .cuerpo-pagina").innerText()).includes("Guardada adentro"), "con lo que habías guardado en ella");
+await espera(async () => (await gal.locator("#pagina .cuerpo-pagina .programado", { hasText: "Gastos del mes" }).locator(".caja-bloque body").innerText()).includes("El mío, cambiado"), "y el bloque que cambiaste, con tu cambio");
+
+// ---------- Si falta algo, el inicio lo crea en su lugar ----------
+const inicio = gal.locator("#pagina .inicio-pagina"), panel = gal.locator("#panel:not(.oculto)");
+await espera(async () => (await inicio.innerText()).includes("falta una cuenta"), "sin cuentas, invita a crear la primera");
+await gal.screenshot({ path: "/fotos/inicio-pc.png" });
+await inicio.getByRole("button", { name: "Crear una cuenta" }).click(); await panel.waitFor();
+vale((await panel.locator("select").evaluateAll((xs) => xs.map((x) => x.value))).includes(primera.id), "la primera va en la carpeta de la página");
+await gal.evaluate(() => import("/js/panel.js").then((m) => m.cerrarPanel()));
+const crearEn = async (clave, titulo, padre_id) => rest(ANA, "nodos", { method: "POST", body: JSON.stringify({ tipo_id: (await rest(ANA, `tipos?select=id&clave=eq.${clave}&owner_id=is.null`))[0].id, titulo, padre_id }) });
+await crearEn("cuenta", "Débito", CASA);
+await gal.reload(); await espera(async () => (await inicio.innerText()).includes("categoría de gasto"), "con cuenta, pide lo siguiente", 30_000);
+await crearEn("categoria", "Comida", CASA);
+await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina .programado", { timeout: 30_000 }); await gal.waitForTimeout(1500);
+vale(await inicio.isHidden(), "y con todo, desaparece");
+const [enCasa] = await crearEn("suscripcion", "Nube", CASA); vale(!!enCasa.id, "hay una suscripción en otra carpeta");
+await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina .programado", { timeout: 30_000 });
+const activas = gal.locator("#pagina .cuerpo-pagina .programado", { hasText: "Suscripciones activas" }); await activas.scrollIntoViewIfNeeded();
+await activas.locator(".caja-bloque").getByRole("button", { name: "+ Suscripción" }).click(); await panel.waitFor();
+vale((await panel.locator("select").evaluateAll((xs) => xs.map((x) => x.value))).includes(CASA), "una nueva va donde ya viven las demás");
+await gal.evaluate(() => import("/js/panel.js").then((m) => m.cerrarPanel()));
+
+// ---------- Sale una versión mejor de dos bloques: la recibe solo el que no cambiaste ----------
+const DOCS = "/repo/docs/", mejor = (id) => readFileSync(`${DOCS}bloques/galeria/${id}.js`, "utf8") + "\n// mejora";
+const huella = (t) => createHash("sha256").update(t).digest("hex").slice(0, 16), DOS = ["gastos-del-mes", "entra-y-sale"];
+let hojas = readFileSync(DOCS + "js/galeria-versiones.js", "utf8");
+for (const id of DOS) { hojas = hojas.replace(new RegExp(`("${id}": \\[[^\\]]*)\\]`), `$1, "${huella(mejor(id))}"]`); await gal.route(`**/bloques/galeria/${id}.js`, (r) => r.fulfill({ contentType: "text/javascript", body: mejor(id) })); }
+await gal.route("**/js/galeria-versiones.js*", (r) => r.fulfill({ contentType: "text/javascript", body: hojas }));
+const [sinCambiar] = (await copias()).filter((x) => x.nombre === "Lo que entra y lo que sale"), version = async (id) => (await copias()).find((x) => x.id === id).version;
+await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina .programado", { timeout: 30_000 });
+await espera(async () => (await version(sinCambiar.id)) === 2, "el que no cambiaste recibe la mejora");
+vale((await rest(ANA, `bloque_versiones?select=codigo&version=eq.2&bloque_id=eq.${sinCambiar.id}`))[0].codigo === mejor("entra-y-sale"), "con su código nuevo");
+await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina .programado", { timeout: 30_000 }); await gal.waitForTimeout(3000);
+vale((await version(sinCambiar.id)) === 2 && (await version(gastos.id)) === 2, "una sola vez, y el que cambiaste conserva lo tuyo");
+for (const u of [...DOS.map((id) => `**/bloques/galeria/${id}.js`), "**/js/galeria-versiones.js*"]) await gal.unroute(u);
 let veces = 0;
 await gal.route("**/rpc/guardar_bloque", (r) => (++veces === 2 ? r.fulfill({ status: 500, contentType: "application/json", body: '{"message":"falla de prueba"}' }) : r.fallback()));
 gp = await abrirPags(gal);

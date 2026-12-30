@@ -14,6 +14,7 @@ import { abrirBloque, usoDe } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
 import { anchoEn, filasPara } from "./grilla.js";
 import { anchoDe, altoDe } from "./resumenes.js";
+import { paginaDeGaleria, dondeViven } from "./conexion-pagina.js";
 
 // Lo que escribe un bloque puede ser una cosa, un registro o una conexión.
 const loEscrito = () => pedirRecarga("escritura", ["nodos", "registros", "conexiones"]);
@@ -202,11 +203,18 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
 // Lo que la ventana de antes dejaba puesto al crear una cosa nueva.
 const NUEVAS = { suscripcion: () => ({ valores: { activa: true, periodo: "Mensual" }, dentro: categoriaDeSuscripciones() }) };
 // Solo cosas que el bloque leyó, y nuevas solo de un tipo que declaró leer. La persona ve el formulario y lo guarda ella.
+// En una página de la galería, lo nuevo va donde ya viven las cosas de ese tipo. En las demás carpetas, en la suya.
+export const dondeVaEn = (carpeta) => (tipo) => (paginaDeGaleria(datos.disposiciones, carpeta) ? dondeViven(tipo, { nodos: datos.nodos, nodo: datos.nodo, tipos: datos.tipo, conexiones: datos.conexiones, yo: datos.yo }) : null);
+/** El formulario de una cosa nueva desde una página (o desde una ventana fija, sin carpeta). */
+export function formularioNuevo(tipo, carpeta) {
+  const { dentro, ...nueva } = NUEVAS[tipo]?.() ?? {};
+  formulario(null, { tipo, ...nueva, dentro: dondeVaEn(carpeta)(tipo) ?? dentro ?? carpeta ?? undefined });
+}
 const conFormulario = (cosaDe, permisos, carpeta) => (cual) => {
   if (cual.startsWith("anotar:")) { const clase = cual.slice(7); if (permisos.includes(`leer:registros:${clase}`)) anotar(clase); return; }
   if (!cual.startsWith("nuevo:")) { const n = datos.nodo.get(cosaDe(cual)); if (n) formulario(n); return; }
   const tipo = cual.slice(6);
-  if (permisos.includes(`leer:nodos:${tipo}`) && datos.tipo.has(tipo)) formulario(null, { tipo, dentro: carpeta ?? undefined, ...NUEVAS[tipo]?.() }); // como centro.crear: en la página del bloque
+  if (permisos.includes(`leer:nodos:${tipo}`) && datos.tipo.has(tipo)) formularioNuevo(tipo, carpeta);
 };
 const deLaWeb = (cual) => async () => {
   const b = PROGRAMADOS[cual], r = await fetch(new URL(b.archivo, import.meta.url));
@@ -316,7 +324,7 @@ export function tarjetaProgramada(id, lugar) {
       if (manifiesto.sitios.length) { bajado = Date.now(); internet.bajarTodos(manifiesto.sitios); } // también si se abre antes de verse
       m.revisar(); // ya se sabe de qué sitios baja
       vieja = firmaDeAhora(); // parte con lo de ahora: si no, el primer cambio después de abrirse no se le avisaría
-      const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido });
+      const { cosaDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.
       return { directo: propioMio(), nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta) : undefined };
