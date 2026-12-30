@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { lineasDeParche, comentarioDeLinea, sumarAlBorrador, lineasFijas, parejasDeFotos } from "../docs/js/cambios-datos.js";
+import { lineasDeParche, comentarioDeLinea, sumarAlBorrador, lineasFijas, cosasQueProbar, restoDelCuerpo, parejasDeFotos } from "../docs/js/cambios-datos.js";
 
 test("cada línea del parche lleva su número real", () => {
   const l = lineasDeParche("@@ -10,3 +20,4 @@ f()\n igual\n-fuera\n+uno\n+dos\n fin\n\\ No newline at end of file");
@@ -15,9 +15,14 @@ test("los comentarios se juntan sin pisar lo escrito", () => {
   assert.equal(sumarAlBorrador("antes: esto\n", c), `antes: esto\n${c}`);
 });
 
-test("las dos líneas fijas del PR", () => {
-  assert.deepEqual(lineasFijas("## x\n\nQué cambia: algo\r\n\nPruebas según Claude Code: pasaron (9)"), { cambia: "algo", pruebas: "pasaron (9)" });
-  assert.deepEqual(lineasFijas(null), { cambia: "", pruebas: "" });
+test("las líneas fijas del PR, y lo demás aparte", () => {
+  const cuerpo = "## Qué cambia\r\n\r\n<!-- ayuda -->\nQué cambia: algo\r\nPara qué sirve: decidir\nQué probar después de unirlo: abre **A**; toca B\n\nPruebas según Claude Code: pasaron (9)\n\n## Base de datos\n\nNo.\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nhttps://claude.ai/code/session_x";
+  assert.deepEqual(lineasFijas(cuerpo), { cambia: "algo", para: "decidir", probar: "abre **A**; toca B", pruebas: "pasaron (9)" });
+  assert.deepEqual(cosasQueProbar("abre A; toca B;"), ["abre A", "toca B"]);
+  assert.equal(restoDelCuerpo(cuerpo), "Base de datos\n\nNo.");
+  assert.deepEqual(lineasFijas(null), { cambia: "", para: "", probar: "", pruebas: "" });
+  assert.equal(lineasFijas("Qué probar:\nPara qué sirve:\n").probar, ""); // la plantilla sin llenar
+  assert.equal(restoDelCuerpo(null), "");
 });
 
 test("las fotos se juntan en parejas, la más nueva de cada lado", () => {

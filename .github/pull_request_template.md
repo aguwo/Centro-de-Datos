@@ -1,6 +1,12 @@
 ## Qué cambia
 
-<!-- En palabras simples: qué nota quien usa la web. -->
+<!-- Cada una en su línea, en palabras simples: la web las muestra al revisar el PR y la tarjeta de «Unir» las lee.
+     Qué cambia: lo principal. Para qué sirve: qué gana quien usa la web.
+     Qué probar: qué tocar ya publicada y qué se debe ver, separado con «;» (si nada se ve, dilo). Lo demás va abajo. -->
+
+Qué cambia:
+Para qué sirve:
+Qué probar:
 
 ## Nota
 

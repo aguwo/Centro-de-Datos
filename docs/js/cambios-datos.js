@@ -26,10 +26,30 @@ export function comentarioDeLinea(pr, archivo, l) {
 // Los comentarios se juntan en el mismo mensaje: nunca se pisa lo que ya estaba escrito.
 export const sumarAlBorrador = (antes, texto) => (antes.trim() ? `${antes.replace(/\s+$/, "")}\n${texto}` : texto);
 
-// Las dos líneas fijas del PR (README del servidor, «Unir PR»).
+// Las líneas fijas del texto del PR (README del servidor, «Unir PR»): cada una, en una sola línea.
+const FIJAS = {
+  cambia: /^Qué cambia:[ \t]*(.*)$/m,
+  para: /^Para qué sirve:[ \t]*(.*)$/m,
+  probar: /^Qué probar(?: después de unirlo)?:[ \t]*(.*)$/m,
+  pruebas: /^Pruebas según Claude Code:[ \t]*(.*)$/m,
+};
+const sinComentarios = (cuerpo) => String(cuerpo ?? "").replace(/\r/g, "").replace(/<!--[\s\S]*?-->/g, "");
+
 export function lineasFijas(cuerpo) {
-  const de = (re) => re.exec(String(cuerpo ?? ""))?.[1].trim() ?? "";
-  return { cambia: de(/^Qué cambia:[ \t]*(.+)$/m), pruebas: de(/^Pruebas según Claude Code:[ \t]*(.+)$/m) };
+  const t = sinComentarios(cuerpo);
+  return Object.fromEntries(Object.entries(FIJAS).map(([k, re]) => [k, re.exec(t)?.[1].trim() ?? ""]));
+}
+
+// «Qué probar» trae varias cosas separadas por «;».
+export const cosasQueProbar = (probar) => probar.split(";").map((x) => x.trim()).filter(Boolean);
+
+// Lo secundario: el texto del PR sin las líneas fijas, los títulos que quedan vacíos ni la firma de Claude Code.
+export function restoDelCuerpo(cuerpo) {
+  let t = sinComentarios(cuerpo);
+  for (const re of Object.values(FIJAS)) t = t.replace(re, "");
+  const van = t.split("\n").filter((l) => !/^(🤖|https:\/\/claude\.ai\/)/.test(l.trim()));
+  const vacio = (i) => /^#+\s/.test(van[i]) && /^(#+\s|$)/.test(van.slice(i + 1).find((l) => l.trim()) ?? "");
+  return van.filter((_, i) => !vacio(i)).join("\n").replace(/\*\*|`/g, "").replace(/^#+\s+/gm, "").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 // Las fotos que dejaron las sesiones, en parejas: antes-menu.png con despues-menu.png. filas: adjuntos, la más nueva primero.
