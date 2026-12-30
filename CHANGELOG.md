@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 391, desde el 8 de diciembre de 2026.
+Pasos 242 a 392, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.151 · 30 de diciembre de 2026 · Las IA revisan antes de guardar
+
+- Al crear desde una IA, si ya existe algo muy parecido no se duplica: lo muestra para actualizarlo, y se puede crear igual diciéndolo.
+- Un gasto sin cuenta o categoría, o un ingreso sin cuenta, contesta con las opciones que hay en vez de guardarse incompleto.
+- La IA recibe un aviso, sin frenar, si una nota nueva mezcla temas o parece un gasto o una tarea, y si una nota crece demasiado.
 
 ### v0.13.150 · 30 de diciembre de 2026 · Los planes vuelven a verse en el gestor
 

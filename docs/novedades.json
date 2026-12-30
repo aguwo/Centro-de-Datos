@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.151",
+    "fecha": "2026-12-30",
+    "titulo": "Las IA revisan antes de guardar",
+    "texto": "Cuando una IA guarda algo, revisa que no esté repetido y que los gastos queden con su cuenta y su categoría.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.150",
     "fecha": "2026-12-30",
     "titulo": "Los planes vuelven a verse en el gestor",
