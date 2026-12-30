@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.153",
+    "fecha": "2026-12-30",
+    "titulo": "La web también revisa antes de guardar",
+    "texto": "La web te avisa si algo ya existe y «Anotar» recuerda tu última cuenta y categoría.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.152",
     "fecha": "2026-12-30",
     "titulo": "Gestor: lo que tocas se marca al instante",

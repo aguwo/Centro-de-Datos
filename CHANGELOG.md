@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 393, desde el 8 de diciembre de 2026.
+Pasos 242 a 394, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.153 · 30 de diciembre de 2026 · La web también revisa antes de guardar
+
+- Al crear algo muy parecido a lo que ya existe, una línea ofrece abrirlo, sin frenar (formulario, creación rápida y bloques).
+- «Anotar» parte con la última cuenta y categoría usadas. Un gasto lleva categoría; si no hay ninguna, se crea ahí mismo.
+- Un bloque ya no puede anotar un gasto sin cuenta o categoría, ni un ingreso sin cuenta.
+- Los avisos de las notas (parece un gasto o una tarea, mezcla temas, muy larga) salen también en la web.
 
 ### v0.13.152 · 30 de diciembre de 2026 · Gestor: lo que tocas se marca al instante
 
