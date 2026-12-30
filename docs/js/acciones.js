@@ -21,11 +21,14 @@ export async function crear(clave, campos, { dentro, conexion, enfocar = true, r
   if (error) return avisarError(error.message);
   await conectar(data.id, conexion);
   await recargar(enfocar ? data.id : undefined);
-  if (igual) avisarParecido(igual);
+  if (igual) avisarParecido(igual, data.id);
   return data.id;
 }
-export const avisarParecido = (n) => avisar(`Ya tenías algo parecido: «${n.titulo}»`,
-  { texto: "Abrir", hacer: () => import("./ficha.js").then((m) => m.abrirFicha(n.id)) });
+// `nuevo`: lo recién creado. Si quedó su ficha abierta, la línea va dentro; si no, en el aviso de abajo.
+export const avisarParecido = (n, nuevo) => import("./ficha.js").then(({ abrirFicha, avisarEnFicha }) => {
+  const texto = `Ya tenías algo parecido: «${n.titulo}».`;
+  if (!avisarEnFicha(nuevo, texto, n.id)) avisar(texto, { texto: "Abrir", hacer: () => abrirFicha(n.id) });
+});
 // Conecta un nodo con otro: conexion = { relacion, destino_id }. Sin destino no hace nada. Devuelve si resultó.
 // Si esa misma conexión existió y se quitó, vuelve a estar vigente (paso 159; antes daba error de «duplicada»).
 export async function conectar(origen_id, conexion) {

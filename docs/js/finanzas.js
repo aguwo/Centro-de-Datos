@@ -500,7 +500,7 @@ export function historialAhorro(v) {
 // ---------- la ventana «Anotar» (paso 86) ----------
 // Una ventana flotante para anotar en segundos: un gasto (cuánto, en qué categoría, con qué cuenta), un ingreso
 // o plata que mueves al ahorro. Abajo te dice cómo quedarías antes de anotar. Anotado, la ventana se cierra.
-// Sin cuentas, ofrece crear una ahí mismo; sin categorías, el gasto queda «por revisar».
+// Sin cuentas, ofrece crear una ahí mismo; sin categorías, ofrece crear la primera.
 const TIPOS_ANOTAR = { gasto: ["Gasto", BLOQUE_GASTOS], ingreso: ["Ingreso", BLOQUE_GASTOS], ahorro: ["Mover a ahorro", BLOQUE_AHORRO] };
 // Paso 121: puede venir con el monto y el nombre ya puestos (el buscador: «gasto 5000 almuerzo»).
 export function anotar(tipo = "gasto", { monto = 0, titulo = "" } = {}) {
