@@ -6,6 +6,11 @@ import { db, el } from "./base.js";
 const BASE = VOZ_URL.replace(/^ws/, "http");
 const ES_ID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const vistas = new Map(); // ruta → promesa de la dirección local (el chat se redibuja y no vuelve a pedirlas)
+db.auth.onAuthStateChange?.((que) => { // al salir de la cuenta no queda ninguna a mano
+  if (que !== "SIGNED_OUT") return;
+  for (const p of vistas.values()) p.then((u) => URL.revokeObjectURL(u), () => {});
+  vistas.clear();
+});
 
 async function traer(ruta) {
   const token = (await db.auth.getSession()).data.session?.access_token;
@@ -33,7 +38,7 @@ export function fotosDelChat(ids) {
   const van = (Array.isArray(ids) ? ids : []).filter((x) => ES_ID.test(x)).slice(0, 8);
   if (!van.length) return "";
   const caja = el("div", { className: "chat-fotos" });
-  const aviso = el("p", { className: "chat-fotos-aviso", hidden: true, textContent: "Las fotos solo se ven en un equipo con Tailscale." });
+  const aviso = el("p", { className: "chat-fotos-aviso", hidden: true, textContent: "No pude traer las fotos (se ven en equipos con Tailscale). Recarga para probar de nuevo." });
   for (const id of van) {
     const img = el("img", { alt: "Foto de la galería" });
     const b = el("button", { type: "button", ariaLabel: "Ver la foto grande", onclick: () => abrir(id) }, img);
