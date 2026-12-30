@@ -82,6 +82,11 @@ for (const [que, celular] of [["pc", false], ["celular", true]]) {
     await tarjeta(p, "Corto").scrollIntoViewIfNeeded(); await p.screenshot({ path: "/fotos/pegado.png" });
     await tarjeta(p, "Corto").getByRole("button", { name: "Volver a abrirlo" }).click(); await espera(async () => (await adentro(p, "Corto").innerText({ timeout: 1000 })).includes("fila 1"), "si la persona quiere, se abre");
     await cargar(); await espera(async () => (await parados()) === 5 && (await adentro(p, "Corto").innerText({ timeout: 1000 })).includes("fila 1"), "y ese queda abierto; los demás siguen esperando");
+    // Si la página se cayó sin saber cuál fue, los que estaban a la vista preguntan, y siguen preguntando al recargar.
+    await tarjeta(p, "Corto").scrollIntoViewIfNeeded(); await p.waitForTimeout(500);
+    const k = await p.evaluate(() => Object.keys(sessionStorage).filter((x) => x.startsWith("caja-abierta:"))); vale(k.length > 0, "el que está a la vista lleva su marca de caída");
+    await p.addInitScript((k) => { if (!localStorage.yaCayo) { localStorage.yaCayo = 1; for (const x of k) sessionStorage.setItem(x, "1"); } }, k);
+    for (const v of ["al volver", "y a la segunda"]) { await cargar(); await espera(async () => (await parados()) === 6, "después de una caída sin culpable tampoco se abre solo, " + v); }
   }
   await p.context().close();
 }

@@ -91,8 +91,15 @@ for (const ancho of [360, 1000]) for (const oscuro of [false, true]) {
 }
 await quieto.close();
 
+// 6b. La letra dentro de «font» con var(), y recargar con uno animado no lo deja como pegado.
+p = await pagina(ctx); await abre(p, `centro.dibujar("<p>x</p>", ":root{--g:400} p{font:var(--g) 20px/1 gloock}")`);
+ver(/bloque\d+-gloock/.test(await B(p, "p").evaluate((x) => getComputedStyle(x).fontFamily)), "la letra propia vale dentro de font con var()");
+let quedan = 0;
+for (let i = 0; i < 12; i++) { await abre(p, `centro.dibujar('<canvas data-lienzo="l"></canvas>'); centro.lienzo("l", () => { const t = performance.now(); while (performance.now() - t < 12); }, { animar: true });`, { espera: 150 }); await p.reload(); quedan += await p.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("bloque-corriendo")).length); }
+ver(!quedan, "recargar con uno animado no deja marca", String(quedan)); await p.close();
+
 // 7. El que congela: se mata su proceso (es lo que hace Chrome con «Salir de la página») y en otra pestaña no se abre solo.
-const PEGADO = `centro.dibujar("<p>a</p>"); await centro.leer("nodos:nota"); for (;;) {}`, SANO = `centro.dibujar("<p>sano</p>");`;
+const PEGADO = `centro.dibujar("<p>a</p>"); await centro.leer("nodos:nota"); await centro.imagen("cerros"); for (;;) {}`, SANO = `centro.dibujar("<p>sano</p>");`;
 p = await pagina(ctx); await abre(p, SANO, { donde: "b" });
 abre(p, PEGADO, { permisos: ["leer:nodos:nota"], servicios: `{ "leer:nodos:nota": async () => [] }` }).catch(() => {}); await pausa(1500);
 const cdp = await nav.newBrowserCDPSession(), { processInfo } = await cdp.send("SystemInfo.getProcessInfo");

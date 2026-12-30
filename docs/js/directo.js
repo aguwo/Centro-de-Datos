@@ -25,6 +25,8 @@ export async function seQuedoPegado(codigo) {
   await new Promise((ok) => setTimeout(ok, 1000));
   return leer() === antes;
 }
+/** Para el que estaba abierto cuando la página se cayó sin decir cuál fue. */
+export const marcarPegado = (codigo) => enEquipo((s) => s.setItem(llave(codigo), "se-cayo"));
 export const olvidarPegado = (codigo) => enEquipo((s) => s.removeItem(llave(codigo)));
 
 const esta = Math.random().toString(36).slice(2);
@@ -32,7 +34,9 @@ let entradas = 0, adentro = null; // adentro: el que tiene la marca puesta
 const salidas = new MessageChannel();
 salidas.port1.onmessage = ({ data }) => { if (data === entradas) soltarMarca(); };
 function soltarMarca() { const k = adentro; adentro = null; if (k) enEquipo((s) => s.removeItem(k)); }
-// Corre f con la marca puesta. Se borra en la tarea siguiente: para entonces ya corrió también lo que siguió a sus «await».
+if (typeof addEventListener === "function") addEventListener("pagehide", soltarMarca); // salir bien de la página no es quedarse pegado (uno pegado no llega hasta aquí)
+// Corre f con la marca puesta. Se borra en la tarea siguiente: para entonces ya corrió lo que siguió a los «await» de centro. Lo que
+// sigue a una espera del navegador (ej. un Blob) no pasa por aquí: de eso queda la marca de siempre, la de programados.js.
 function conMarca(k, f) {
   if (adentro !== k) { soltarMarca(); adentro = k; }
   entradas++;
@@ -75,6 +79,7 @@ function hiloAqui({ codigo, variables, menos, familia }) {
     requestAnimationFrame: (f) => { if (!vivo) return 0; const c = requestAnimationFrame((t) => { cuadros.delete(c); correr(() => f(t)); }); cuadros.add(c); return c; },
     FontFace: function (nombre, bytes) { return new FontFace(familia(nombre), bytes); },
     fonts: { add: (l) => { if (vivo) { letras.push(l); document.fonts.add(l); } } },
+    traer: (p) => new Promise((bien, mal) => p.then((x) => correr(() => bien(x)), (e) => correr(() => mal(e)))), // lo que espera de centro vuelve con la marca puesta
     suyo: (e) => { yo.suyos.add(e); return e; },
     // En un lienzo la letra se nombra en x.font: se cambia ahí por el nombre que tiene en la página.
     alContexto: (x) => {

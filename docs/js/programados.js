@@ -3,7 +3,7 @@
 // que viene con la web (el gráfico de hábitos, de solo lectura).
 import { el, db, datos, dia, nombreDe, pedirRecarga, sesion } from "./base.js";
 import { abrirCaja } from "./caja.js";
-import { abrirDirecto, seQuedoPegado, olvidarPegado } from "./directo.js";
+import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
 import { formulario } from "./panel.js";
 import { avisarParecido } from "./acciones.js";
 import { categoriaDeSuscripciones, periodoElegido, anotar } from "./finanzas.js";
@@ -108,7 +108,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
   donde.append(lugar, estado);
   let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true, senalando = false, puesto = null, cambios = 0, alListo = () => {}, yaDibujo = false;
 
-  const marcar = () => !puesto?.directo && conSesion((s) => s.setItem(marca(cual), "1"));
+  const marcar = () => conSesion((s) => s.setItem(marca(cual), "1"));
   const desmarcar = () => conSesion((s) => s.removeItem(marca(cual)));
   const alAbrirse = (dibujado) => { if (dibujado) { yaDibujo = true; if (!seVe) desmarcar(); alListo(); } };
   const medidas = desdeElInicio && new ResizeObserver(() => { if (caja && !lugar.style.minHeight && lugar.offsetHeight) enEsteEquipo((s) => s.setItem("alto-bloque:" + cual, lugar.offsetHeight)); });
@@ -136,6 +136,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
       if (mio !== turno) return; // se cerró o cambió mientras se leía
       if (!sePuede()) { estado.textContent = ""; return; }
       // Uno directo que congeló la página no se abre solo, ni en otra pestaña ni al volver a entrar: lo decide la persona.
+      if (b.directo && cayo) { cayo = false; marcarPegado(b.codigo); }
       if (b.directo && await seQuedoPegado(b.codigo)) { if (mio === turno) fallar("La última vez se quedó pegado y congeló la página.", () => olvidarPegado(b.codigo)); return; }
       if (mio !== turno) return;
       letra = "";
@@ -172,7 +173,8 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
   addEventListener("pagehide", desmarcar);
   const alCuenta = () => { if (hayCuenta) return revisar(); cola.delete(yo); cerrar(); estado.textContent = ""; };
   document.addEventListener("cuenta", alCuenta);
-  if (conSesion((s) => s.getItem(marca(cual)))) fallar("La última vez la página se cerró mal con él abierto.");
+  let cayo = !!conSesion((s) => s.getItem(marca(cual)));
+  if (cayo) fallar("La última vez la página se cerró mal con él abierto.", () => { cayo = false; });
   const mira = new IntersectionObserver((xs) => { seVe = xs.at(-1).isIntersecting; revisar(); });
   mira.observe(tarjeta); // la tarjeta entera: un aviso largo puede dejar el dibujo más abajo
   document.addEventListener("visibilitychange", revisar);

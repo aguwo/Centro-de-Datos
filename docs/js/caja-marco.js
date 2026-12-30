@@ -92,6 +92,7 @@ export function hilo(colores, menos, propio) {
     mandar({ t: "pide", id: n, op, que: String(que), datos: texto });
   });
   const archivo = (nombre) => new Promise((bien, mal) => { esperan.set(++n, { bien, mal }); mandar({ t: "archivo", id: n, nombre: String(nombre) }); });
+  const traer = yo.traer ?? ((p) => p);
   yo.centro = Object.freeze({
     /** Pide un dato a la web, que decide si lo entrega. Ej. await centro.leer("registros:habito") */
     leer: (que, datos) => pedir("leer", que, datos),
@@ -124,9 +125,9 @@ export function hilo(colores, menos, propio) {
       return otra;
     },
     /** Una imagen guardada en el bloque, para dibujarla en un lienzo. En el HTML va directo: <img src="archivo:nombre">. */
-    imagen: async (nombre) => { const a = await archivo(nombre); return createImageBitmap(new Blob([a.bytes], { type: a.tipo })); },
+    imagen: (nombre) => traer((async () => { const a = await archivo(nombre); return createImageBitmap(new Blob([a.bytes], { type: a.tipo })); })()),
     /** Deja lista una letra guardada para usarla en un lienzo (x.font = "20px nombre"). En el CSS va directo: font-family: nombre. */
-    letra: async (nombre) => { const a = await archivo(nombre), f = new Letra(String(nombre), a.bytes); await f.load(); letrasDelHilo.add(f); },
+    letra: (nombre) => traer((async () => { const a = await archivo(nombre), f = new Letra(String(nombre), a.bytes); await f.load(); letrasDelHilo.add(f); })()),
     /** El valor de una variable de la web, para un lienzo: centro.color("--acento"). */
     color: (variable) => colores[variable] ?? "",
     /** La persona pidió menos movimiento en su teléfono. */
@@ -175,7 +176,7 @@ export function marco(T, afuera) {
     raiz.replaceChildren(); D.adoptedStyleSheets = []; // antes de que el navegador intente acomodarlo
     puerto.postMessage({ t: "error", texto });
   };
-  const ponerLetra = (f) => { document.fonts.add(f); alCerrar.push(() => document.fonts.delete(f)); };
+  const ponerLetra = (f) => { if (cerrado) return; document.fonts.add(f); alCerrar.push(() => document.fonts.delete(f)); };
 
   // ---------- Los archivos del bloque: los entrega la web, ya revisados. Nada se baja desde aquí. ----------
   const NOMBRE = /^[a-z0-9][a-z0-9-]{1,39}$/, archivos = new Map(); // nombre -> { espera, tipo, bytes, url } o { error }
@@ -226,6 +227,8 @@ export function marco(T, afuera) {
       const v = estilo.getPropertyValue(n), otro = conSusLetras(v);
       if (otro !== v) estilo.setProperty(n, otro, estilo.getPropertyPriority(n));
     }
+    // «font» con var() no se reparte en sus partes: se cambia entera.
+    if (afuera && letras.length && /var\(/.test(estilo.font)) { const otra = conSusLetras(estilo.font); if (otra !== estilo.font) estilo.setProperty("font", otra, estilo.getPropertyPriority("font")); }
     for (const n of [...estilo]) {
       if (VEDADO.test(n)) estilo.removeProperty(n);
       // En el elemento, «!important» le ganaría a la pausa y a los topes de la caja.
