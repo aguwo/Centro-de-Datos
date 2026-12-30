@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.157",
+    "fecha": "2026-12-30",
+    "titulo": "Tus páginas se conectan con tu centro",
+    "texto": "Las páginas listas usan tus cuentas, tareas y hábitos donde ya están. Si quitas una y la agregas de nuevo, vuelve como la dejaste. Y si le falta algo para empezar, te ofrece crearlo.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.156",
     "fecha": "2026-12-30",
     "titulo": "Tus bloques corren directo en la web",

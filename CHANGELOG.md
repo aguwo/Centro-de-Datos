@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 397, desde el 8 de diciembre de 2026.
+Pasos 242 a 398, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.157 · 30 de diciembre de 2026 · Tus páginas se conectan con tu centro
+
+- Cada página de la galería declara qué muestra, qué anota y dónde guarda lo nuevo, y dice qué cosas tuyas ya reconoce.
+- Agregar una página que ya tenías trae la misma, con lo guardado y sus bloques: no se duplica. Se suman solo los bloques que elijas.
+- Lo que creas desde una página va donde ya viven tus cosas de ese tipo; si no hay, en la carpeta de la página.
+- Si a la página le falta algo para funcionar (por ejemplo, una cuenta), lo dice arriba con un botón para crearlo.
+- Un bloque de la galería que no has cambiado recibe solo las mejoras de su original; uno que cambiaste conserva lo tuyo.
 
 ### v0.13.156 · 30 de diciembre de 2026 · Tus bloques corren directo en la web
 
