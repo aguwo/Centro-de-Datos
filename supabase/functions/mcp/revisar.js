@@ -37,6 +37,9 @@ export function parecido(a, b) {
   const comunes = [...p].filter((w) => q.has(w)).length;
   if (comunes >= 2 && comunes / (p.size + q.size - comunes) >= PALABRAS_IGUALES) return "palabras";
   // «Ana» y «Ada» son dos personas; «vacaciones» y «vacasiones», un error: lo que cambia tiene que ser largo.
+  // «Fernanda» y «Fernando» también son dos: el género al final no es un error.
+  const sinGenero = (n) => n.replace(/[ao](?= |$)/g, "");
+  if (sinGenero(x) === sinGenero(y)) return null;
   const distintas = [...p].filter((w) => !q.has(w)).concat([...q].filter((w) => !p.has(w)));
   const largo = Math.max(x.length, y.length);
   return largo <= 300 && distintas.every((w) => w.length >= 6) && 1 - distancia(x, y) / largo >= LETRAS_IGUALES ? "letras" : null;
@@ -49,10 +52,19 @@ function diaDe(fecha) {
   return d.getUTCHours() || d.getUTCMinutes() ? d.toLocaleDateString("sv-SE", { timeZone: "America/Santiago" }) : d.toISOString().slice(0, 10);
 }
 
+/** Otro día, u otra hora si las dos la traen («Ayudantía» a las 10 y a las 15). */
+function otroMomento(a, b) {
+  if (!a || !b) return false;
+  if (diaDe(a) !== diaDe(b)) return true;
+  const [x, y] = [new Date(a), new Date(b)];
+  const conHora = (d) => d.getUTCHours() || d.getUTCMinutes();
+  return Boolean(conHora(x) && conHora(y) && x.getTime() !== y.getTime());
+}
+
 /**
  * De lo que ya existe, lo que es casi lo mismo que `nuevo` ({ tipo, titulo, fecha, padre_id }). Lo demás se repite a
- * propósito: otro tipo, una tarea ya hecha, otro día, algo de otras personas, o un título de una o dos palabras en otra
- * carpeta («Certamen 1» de dos ramos). `suelto`: la carpeta de lo que no dijo dónde va; ahí no separa.
+ * propósito: otro tipo, una tarea ya hecha, otro día u hora, algo de otras personas, o un título de hasta tres palabras en
+ * otra carpeta («Entregar informe de laboratorio» de dos ramos). `suelto`: la carpeta de lo que no dijo dónde va; ahí no separa.
  */
 export function parecidos(nuevo, existentes, { suelto = null } = {}) {
   const enCarpeta = (id) => id && id !== suelto;
@@ -60,8 +72,8 @@ export function parecidos(nuevo, existentes, { suelto = null } = {}) {
     if (n.tipo !== nuevo.tipo || n.archivado || n.estado === "Hecho") return false;
     const otra = (n.padre_id ?? null) !== (nuevo.padre_id ?? null);
     if (n.compartido && otra) return false;
-    if (nuevo.fecha && n.fecha && diaDe(nuevo.fecha) !== diaDe(n.fecha)) return false;
-    if (otra && enCarpeta(n.padre_id) && enCarpeta(nuevo.padre_id) && palabras(nombreDe(nuevo.titulo)).size <= 2) return false;
+    if (otroMomento(nuevo.fecha, n.fecha)) return false;
+    if (otra && enCarpeta(n.padre_id) && enCarpeta(nuevo.padre_id) && palabras(nombreDe(nuevo.titulo)).size <= 3) return false;
     return parecido(nuevo.titulo, n.titulo) !== null;
   });
 }
@@ -88,7 +100,7 @@ export function avisoLargo(titulo, antes, ahora) {
 }
 
 /** Documentos que van cada uno en su nota. Dos o más como títulos de una misma nota = temas mezclados. */
-const APARTE = /^(decision|idea|traspaso|reunion|receta|proyecto|resumen de|plan)\b/;
+const APARTE = /^(decision|idea|traspaso|reunion|receta|resumen de)\b/;
 /** @returns {string | null} */
 export function avisoMezcla(titulo, contenido) {
   if (LEE_EL_CODIGO.test(normalizar(titulo))) return null;

@@ -13,7 +13,7 @@ test("parecido: lo mismo escrito de otra forma", () => {
 test("parecido: lo que se distingue a propósito no cuenta", () => {
   for (const [a, b] of [["Guía 1", "Guía 2"], ["Guía de física", "Guía de física 2"], ["Certamen A", "Certamen B"], ["Cálculo I", "Cálculo II"],
     ["Revisar cuentas de junio", "Revisar cuentas de julio"], ["Cumpleaños de Ana", "Cumpleaños de Ada"],
-    ["Decisión 2026-12-01: colores", "Decisión 2026-12-09: colores"], ["Pagar la luz", "Pagar el agua"], ["", ""]]) {
+    ["Decisión 2026-12-01: colores", "Decisión 2026-12-09: colores"], ["Pagar la luz", "Pagar el agua"], ["Fernanda Soto", "Fernando Soto"], ["", ""]]) {
     assert.equal(parecido(a, b), null, `${a} / ${b}`);
   }
 });
@@ -23,12 +23,15 @@ test("parecidos: otro tipo, otro día, ya hecha, ajena o corta en otra carpeta n
   const base = { id: "1", tipo: "tarea", titulo: "Entregar informe final", padre_id: "a" };
   const hay = (n, x = nuevo, o) => parecidos(x, [{ ...base, ...n }], o).length;
   assert.equal(hay({}), 1);
-  assert.equal(hay({ padre_id: "b" }), 1);
+  assert.equal(hay({ padre_id: "b" }), 0);
+  const largo = { ...nuevo, titulo: "Entregar informe final de laboratorio de física" };
+  assert.equal(hay({ titulo: largo.titulo, padre_id: "b" }, largo), 1);
   assert.equal(hay({ tipo: "nota" }), 0);
   assert.equal(hay({ estado: "Hecho" }), 0);
   assert.equal(hay({ fecha: "2026-12-31" }), 0);
   assert.equal(hay({ fecha: "2026-12-30T15:00:00Z" }), 1);
-  assert.equal(hay({ padre_id: "b", compartido: true }), 0);
+  assert.equal(hay({ fecha: "2026-12-30T15:00:00Z" }, { ...nuevo, fecha: "2026-12-30T19:00:00Z" }), 0);
+  assert.equal(hay({ titulo: largo.titulo, padre_id: "b", compartido: true }, largo), 0);
   const corto = { tipo: "evento", titulo: "Certamen 1", padre_id: "a" };
   assert.equal(hay({ ...corto, padre_id: "b" }, corto), 0);
   assert.equal(hay({ ...corto, padre_id: "bandeja" }, corto, { suelto: "bandeja" }), 1);
@@ -47,6 +50,7 @@ test("avisos de una nota: nada si está bien; uno por cada cosa si no", () => {
   const dos = "## Decisión: color de la casa\nazul\n## Receta de pan amasado\nharina";
   assert.match(avisos("Varios", dos)[0], /mezclar temas/);
   assert.deepEqual(avisos("Plan 2026-12-29: casa", dos), []);
+  assert.deepEqual(avisos("Tesis", "## Proyecto de título\nx\n## Plan de trabajo\ny"), []);
   assert.deepEqual(avisos("Varios", dos, 10), []);
   assert.match(avisos("Viaje", "a".repeat(10_001))[0], /una nota por tema/);
   assert.match(avisos("Wiki 5 · La web", "a".repeat(20_001), 19_000)[0], /no la dividas/);
