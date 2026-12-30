@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.155",
+    "fecha": "2026-12-30",
+    "titulo": "«Te toca» ya no se llena de PR sin comprobar",
+    "texto": "«Te toca» ya no se llena de repente de PR «sin comprobar» que estaban unidos.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.154",
     "fecha": "2026-12-30",
     "titulo": "Martita muestra tus fotos en el chat",

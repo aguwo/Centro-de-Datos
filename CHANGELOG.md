@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 395, desde el 8 de diciembre de 2026.
+Pasos 242 a 396, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.155 · 30 de diciembre de 2026 · «Te toca» ya no se llena de PR sin comprobar
+
+- Cuando GitHub no contesta o la web recién cargó, los PR que ya estaban unidos no vuelven a salir como «sin comprobar».
 
 ### v0.13.154 · 30 de diciembre de 2026 · Martita muestra tus fotos en el chat
 

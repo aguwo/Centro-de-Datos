@@ -1,6 +1,0 @@
-{
-  "titulo": "«Te toca» ya no se llena de PR sin comprobar",
-  "cambios": ["Cuando GitHub no contesta o la web recién cargó, los PR que ya estaban unidos no vuelven a salir como «sin comprobar»."],
-  "novedad": "«Te toca» ya no se llena de repente de PR «sin comprobar» que estaban unidos.",
-  "importancia": "normal"
-}
