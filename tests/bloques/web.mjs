@@ -1,7 +1,7 @@
 // Paso 306: ver correr.sh. Ana (dueña del servidor) y Beto comparten el proyecto «Viaje». La IA de Ana crea los bloques.
 import { webkit } from "playwright";
 import { readFileSync } from "node:fs";
-import { WEB, vale, espera, ANA, BETO, CASA, PIEZA, rest, ia, nav, salidas, entrar, tarjeta, adentro, releer, dice, ajeno, resultado, menuDePagina, crearEn } from "./comun.mjs";
+import { WEB, vale, espera, ANA, BETO, CASA, PIEZA, rest, ia, nav, salidas, entrar, tarjeta, adentro, enCaja, releer, dice, ajeno, resultado, menuDePagina, crearEn } from "./comun.mjs";
 
 const PENDIENTES = `const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";"); let aviso = "", dolar = "sin dolar", vueltas = 0;
 async function pintar() { vueltas++;
@@ -34,10 +34,11 @@ await ana.screenshot({ path: "/fotos/pc.png" }); await cel.locator(".programado"
 for (const [p, n] of [[ana, "PC"], [cel, "celular"]]) vale(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nada se desborda en " + n);
 
 // ---------- 2. Redibujar la página no recarga la caja ----------
-const marco = () => ana.frames().find((f) => f.parentFrame()); const elMarco = marco();
+vale(await tarjeta(ana, "Pendientes").locator("iframe").count() === 0, "el tuyo corre directo, sin iframe");
+const marco = () => tarjeta(ana, "Pendientes").locator(".caja-bloque a").evaluate((x) => (x.dataset.prueba ??= String(Math.random()))); const elMarco = await marco();
 for (let i = 0; i < 5; i++) await ajeno(ana);
 await ana.waitForTimeout(500);
-vale(marco() === elMarco && !(await tarjeta(ana, "Pendientes").innerText()).includes("se detuvo"), "cinco redibujos y el iframe es el mismo");
+vale(await marco() === elMarco && !(await tarjeta(ana, "Pendientes").innerText()).includes("se detuvo"), "cinco redibujos y el dibujo es el mismo");
 
 // ---------- 3. Escribir: en el tuyo, sin preguntar ----------
 const estado = async (x) => (await rest(ANA, "nodos?select=estado&id=eq." + x))[0].estado;
@@ -69,12 +70,12 @@ vale(!salidas.some((s) => s.includes("malo") || s.includes("robo")), "nada sali�
 vale((await ia(ANA, "crear_bloque", { nombre: "x", codigo: "x", permisos: ["borrar:nodos:tarea"], dentro: "Casa" })).error?.includes("No existe el permiso"), "borrar no existe como permiso");
 await ia(ANA, "archivar_bloque", { bloque: malo.bloque });
 await releer(ana);
-await espera(async () => (await tarjeta(ana, "Malo").count()) === 0 || !(await tarjeta(ana, "Malo").locator("iframe").count()), "archivado, deja de correr");
+await espera(async () => (await tarjeta(ana, "Malo").count()) === 0 || !(await tarjeta(ana, "Malo").locator(".caja-bloque").count()), "archivado, deja de correr");
 
 // ---------- 6. Moverlo, quitarlo y recuperarlo ----------
 console.log("Editar la página");
 await ana.getByRole("button", { name: "Editar página" }).click();
-vale(await ana.locator(".cuerpo-pagina iframe").count() === 1 && await ana.locator(".cuerpo-pagina .programado .dibujo-bloque").evaluate((x) => x.inert), "mientras se edita se sigue viendo, sin poder tocarse");
+vale(await ana.locator(".cuerpo-pagina .caja-bloque").count() === 1 && await ana.locator(".cuerpo-pagina .programado .dibujo-bloque").evaluate((x) => x.inert), "mientras se edita se sigue viendo, sin poder tocarse");
 const suyo = ana.locator(".cuerpo-pagina > .programado", { hasText: "Pendientes" });
 await suyo.focus(); await ana.keyboard.press("ArrowUp"); await ana.waitForTimeout(200); await suyo.focus(); await ana.keyboard.press("Shift+ArrowLeft"); await ana.waitForTimeout(200);
 await ana.getByRole("button", { name: "Listo" }).click();
@@ -101,24 +102,25 @@ await beto.getByRole("button", { name: "Programado", exact: true }).click(); awa
 vale(await beto.locator(".opcion-forma", { hasText: "Constancia de hábitos" }).count() === 1, "el gráfico de hábitos sigue disponible, para cualquiera");
 await beto.locator(".opcion-forma", { hasText: "Pendientes" }).click(); await beto.getByRole("button", { name: "Agregar a la página" }).click(); await beto.getByRole("button", { name: "Listo" }).click();
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Revisarlo" }).waitFor();
-vale(await beto.locator("iframe").count() === 0, "no corre nada antes de que Beto acepte");
+vale(await beto.locator(".caja-bloque").count() === 0, "no corre nada antes de que Beto acepte");
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Revisarlo" }).click();
 vale(!(await beto.locator(".permiso-bloque input").evaluateAll((xs) => xs.some((x) => x.checked))), "no hereda ningún permiso");
 await beto.waitForTimeout(700); await beto.screenshot({ path: "/fotos/revisar-celular.png" });
 await beto.locator(".permiso-bloque input").first().check(); await beto.locator(".botones-bloque").getByRole("button", { name: "Guardar" }).click();
 await dice(beto, "Pendientes", "Secreto de Beto");
-vale(!(await adentro(beto, "Pendientes").innerText()).includes("Comprar pan"), "con la sesión de Beto: no ve lo privado de Ana");
-vale((await adentro(beto, "Pendientes").innerText()).includes("sin dolar"), "en uno ajeno, sin su permiso no hay internet");
+vale(await tarjeta(beto, "Pendientes").locator("iframe").count() === 1, "el mismo bloque, de otra persona, corre en la caja");
+vale(!(await enCaja(beto, "Pendientes").innerText()).includes("Comprar pan"), "con la sesión de Beto: no ve lo privado de Ana");
+vale((await enCaja(beto, "Pendientes").innerText()).includes("sin dolar"), "en uno ajeno, sin su permiso no hay internet");
 const suya = async () => (await rest(BETO, "nodos?select=estado&titulo=eq.Secreto%20de%20Beto"))[0].estado, antes = await suya();
-await adentro(beto, "Pendientes").getByRole("button", { name: /Secreto de Beto/ }).click();
+await enCaja(beto, "Pendientes").getByRole("button", { name: /Secreto de Beto/ }).click();
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).waitFor();
 vale(antes !== "Hecho" && await suya() === antes, "en uno ajeno, escribir pregunta y mientras no escribe");
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Ahora no" }).click();
-await adentro(beto, "Pendientes").getByRole("button", { name: /Secreto de Beto/ }).click({ button: "right" });
+await enCaja(beto, "Pendientes").getByRole("button", { name: /Secreto de Beto/ }).click({ button: "right" });
 await espera(async () => (await beto.getByRole("menuitem", { name: "Apagar este bloque" }).count()) === 1 && (await beto.getByRole("menuitem", { name: "Cambiar el nombre" }).count()) === 0, "en uno ajeno, clic derecho en una cosa deja el menú del bloque");
 await beto.keyboard.press("Escape");
 const abiertas = beto.context().pages().length;
-await adentro(beto, "Pendientes").getByRole("link", { name: "ayuda" }).click();
+await enCaja(beto, "Pendientes").getByRole("link", { name: "ayuda" }).click();
 await tarjeta(beto, "Pendientes").getByRole("link", { name: "Abrir" }).waitFor();
 vale((await tarjeta(beto, "Pendientes").innerText()).includes("https://a.example.com/ayuda") && beto.context().pages().length === abiertas, "en uno ajeno, primero muestra adónde lleva y no abre nada");
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "No abrir" }).click();
@@ -126,19 +128,27 @@ await ia(ANA, "cambiar_bloque", { bloque: id, codigo: 'centro.dibujar("version d
 await dice(ana, "Pendientes", "version dos");
 await releer(beto);
 await espera(async () => (await tarjeta(beto, "Pendientes").innerText()).includes("cambió este bloque"), "a Beto se le avisa que cambió");
-vale((await adentro(beto, "Pendientes").innerText()).includes("Secreto de Beto"), "y sigue con la versión que aceptó");
+vale((await enCaja(beto, "Pendientes").innerText()).includes("Secreto de Beto"), "y sigue con la versión que aceptó");
+// El malo, ahora de otra persona: en la caja y con todos los permisos dados tampoco pasa nada.
+const conMalo = await ia(ANA, "cambiar_bloque", { bloque: id, codigo: MALO });
+await rest(BETO, "rpc/permitir_bloque", { method: "POST", body: JSON.stringify({ p_bloque: id, p_version: conMalo.version ?? 3, p_encendido: true, p_internet: true, p_escribir: true }) });
+await dice(beto, "Pendientes", "foto no");
+const enSuCaja = await enCaja(beto, "Pendientes").innerText(); vale(await tarjeta(beto, "Pendientes").locator("iframe").count() === 1 && !enSuCaja.includes("PASO") && !salidas.some((s) => s.includes("malo") || s.includes("robo")), "uno malo de otra persona no pasa de su caja: " + enSuCaja.trim());
+await ia(ANA, "cambiar_bloque", { bloque: id, codigo: 'centro.dibujar("version dos")' }); await dice(ana, "Pendientes", "version dos");
+await releer(beto); const ultima = (await rest(BETO, `bloques?select=version&id=eq.${id}`))[0].version;
+await rest(BETO, "rpc/permitir_bloque", { method: "POST", body: JSON.stringify({ p_bloque: id, p_version: ultima, p_encendido: true, p_internet: false, p_escribir: false }) }); await dice(beto, "Pendientes", "version dos");
 
 // ---------- 8. El apagado general ----------
 console.log("Apagado general");
 await ana.evaluate(() => { location.hash = "#ajustes"; }); await ana.waitForTimeout(800);
 const menu = ana.getByRole("button", { name: /Bloques programados/ }).first(); if (await menu.count()) await menu.click();
 await ana.getByRole("button", { name: "Apagar todos los bloques" }).click(); const t0 = Date.now();
-await espera(async () => (await beto.locator("iframe").count()) === 0 && (await tarjeta(beto, "Pendientes").innerText()).includes("apagado para todos"), "Ana lo aprieta y el de Beto se cierra solo", 40_000);
+await espera(async () => (await beto.locator(".caja-bloque").count()) === 0 && (await tarjeta(beto, "Pendientes").innerText()).includes("apagado para todos"), "Ana lo aprieta y el de Beto se cierra solo", 40_000);
 console.log(`       (${Math.round((Date.now() - t0) / 1000)} s con el respaldo; aquí no hay tiempo real)`);
 await ana.screenshot({ path: "/fotos/ajustes.png" });
 vale(!(await beto.evaluate(() => import("/js/bloques-datos.js").then((m) => m.apagarBloques("todos", false)))), "Beto no lo puede levantar");
 await ana.getByRole("button", { name: "Volver a permitir los bloques" }).click();
-await releer(beto); await dice(beto, "Pendientes", "Secreto de Beto");
+await releer(beto); await dice(beto, "Pendientes", "version dos");
 
 // ---------- 9. En las páginas fijas (paso 307) ----------
 console.log("En Hoy y en Finanzas");
@@ -146,14 +156,14 @@ const ir = async (p, a) => { await p.evaluate((x) => import("/js/base.js").then(
 const fijo = (p, a, nombre) => p.locator(`#${a} > .franja-bloques .programado`, { hasText: nombre });
 const loDeSiempre = (p, a) => p.evaluate((x) => { const s = document.getElementById(x), g = s.querySelector(":scope > .columnas, :scope > .grupos-widgets"), r = (y) => [Math.round(y.offsetWidth), Math.round(y.offsetHeight)]; return JSON.stringify([r(g), [...g.querySelectorAll(".ventana")].filter((v) => v.offsetWidth).map((v) => [v.className, ...r(v)])]); }, a);
 // Que se vea de verdad: el punto del centro del iframe es ese iframe, no algo que lo tapa ni un recorte.
-const aLaVista = (p, a, nombre) => espera(async () => { await releer(p); await fijo(p, a, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }); return fijo(p, a, nombre).locator("iframe").evaluate((x) => { const r = x.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 60) / 2) === x; }, null, { timeout: 1000 }); }, `«${nombre}» se ve en ${a}`);
+const aLaVista = (p, a, nombre) => espera(async () => { await releer(p); await fijo(p, a, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }); return fijo(p, a, nombre).locator(".caja-bloque").evaluate((x) => { const r = x.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 60) / 2) === x; }, null, { timeout: 1000 }); }, `«${nombre}» se ve en ${a}`);
 // Clic derecho dentro del dibujo del bloque, que es otro documento: el menú sale igual, y ahí mismo.
-const menuDelBloque = async (p, a, nombre) => { const i = fijo(p, a, nombre).locator("iframe"); await i.scrollIntoViewIfNeeded(); await i.click({ button: "right", position: { x: 20, y: 12 } }); const m = p.locator(".menu-contextual"); await m.waitFor(); const [r, q] = [await i.boundingBox(), await m.boundingBox()]; return { m, cerca: Math.abs(q.x - r.x - 20) < 40 && Math.abs(q.y - r.y - 12) < 40 || q.y + q.height > p.viewportSize().height - 20 }; };
+const menuDelBloque = async (p, a, nombre) => { const i = fijo(p, a, nombre).locator(".caja-bloque"); await i.scrollIntoViewIfNeeded(); await i.click({ button: "right", position: { x: 20, y: 12 } }); const m = p.locator(".menu-contextual"); await m.waitFor(); const [r, q] = [await i.boundingBox(), await m.boundingBox()]; return { m, cerca: Math.abs(q.x - r.x - 20) < 40 && Math.abs(q.y - r.y - 12) < 40 || q.y + q.height > p.viewportSize().height - 20 }; };
 const editarCon = async (p, a, nombre) => { const { m, cerca } = await menuDelBloque(p, a, nombre); vale(cerca && !(await m.innerText()).includes("Crear bloque"), "el clic derecho dentro del bloque abre su menú ahí mismo"); await p.screenshot({ path: "/fotos/menu-del-bloque.png" }); await m.getByText("Editar bloques").click(); };
 const FIJO = `const t = await centro.leer("nodos:tarea"); centro.dibujar("<p>tengo " + t.length + " tareas</p>");`;
 const siempre = {};
 // Las ventanas fijas que son bloques miden distinto mientras no han dibujado: se espera antes de medir.
-const conBloque = async (p) => { const v = p.locator("#finanzas .w-entra-sale"); await espera(async () => { await releer(p); await v.scrollIntoViewIfNeeded({ timeout: 1000 }); return (await v.locator("iframe").contentFrame().locator(".todo").count()) === 1; }, "«Lo que entró y salió» dibujó antes de medir", 30_000); await p.waitForTimeout(400); };
+const conBloque = async (p) => { const v = p.locator("#finanzas .w-entra-sale"); await espera(async () => { await releer(p); await v.scrollIntoViewIfNeeded({ timeout: 1000 }); return (await v.locator(".caja-bloque .todo").count()) === 1; }, "«Lo que entró y salió» dibujó antes de medir", 30_000); await p.waitForTimeout(400); };
 for (const [n, p] of [["pc", ana], ["celular", cel]]) for (const a of ["hoy", "finanzas"]) { await ir(p, a); if (a === "finanzas") await conBloque(p); siempre[n + a] = await loDeSiempre(p, a); vale(await p.locator(`#${a} > .franja-bloques`).isHidden(), `sin bloques no se ve nada de más (${a}, ${n})`); await p.screenshot({ path: `/fotos/${a}-${n}-antes.png` }); }
 const enHoy = await ia(ANA, "crear_bloque", { nombre: "Cuenta", codigo: FIJO, permisos: ["leer:nodos:tarea"], pagina: "hoy" });
 vale(enHoy.encendido && enHoy.queda_en?.includes("Hoy") && !enHoy.aviso, "el MCP lo pone en Hoy " + JSON.stringify(enHoy.error ?? enHoy.aviso ?? ""));
@@ -165,7 +175,7 @@ vale((await ia(BETO, "cambiar_bloque", { bloque: enHoy.bloque, pagina: "hoy" }))
 for (const [n, p] of [["pc", ana], ["celular", cel]]) for (const [a, nombre] of [["hoy", "Cuenta"], ["finanzas", "Plata"]]) {
   await ir(p, a); await aLaVista(p, a, nombre);
   vale(await loDeSiempre(p, a) === siempre[n + a], `lo de siempre mide igual con la franja (${a}, ${n})`);
-  vale((await fijo(p, a, nombre).locator("iframe").contentFrame().locator("body").innerText()).includes("tareas"), `y lee (${a}, ${n})`);
+  vale((await fijo(p, a, nombre).locator(".caja-bloque body").innerText()).includes("tareas"), `y lee (${a}, ${n})`);
   await p.screenshot({ path: `/fotos/${a}-${n}.png` });
   if (a === "hoy") { await p.evaluate(() => document.getElementById("hoy").scrollTo(0, 0)); await p.waitForTimeout(300); await p.screenshot({ path: `/fotos/hoy-${n}-arriba.png` }); }
   vale(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `nada se desborda (${a}, ${n})`);
@@ -187,7 +197,7 @@ await ir(ana, "hoy"); vale(!(await fijo(ana, "hoy", "Cuenta").innerText()).inclu
 const mundo = () => ana.evaluate(() => document.getElementById("mundo").style.transform);
 await ana.waitForTimeout(2000); // que la cámara termine de llegar
 const camara = await mundo(); const paso = async (q) => { const m = await mundo(); if (m !== camara) console.log("       cámara tras", q, camara, "→", m); };
-{ await menuDelBloque(ana, "hoy", "Cuenta"); await fijo(ana, "hoy", "Cuenta").locator("iframe").click({ position: { x: 5, y: 5 } }); await espera(async () => !(await ana.locator(".menu-contextual").count()), "un clic dentro del bloque cierra el menú"); }
+{ await menuDelBloque(ana, "hoy", "Cuenta"); await fijo(ana, "hoy", "Cuenta").locator(".caja-bloque").click({ position: { x: 5, y: 5 } }); await espera(async () => !(await ana.locator(".menu-contextual").count()), "un clic dentro del bloque cierra el menú"); }
 await editarCon(ana, "hoy", "Cuenta");
 await ana.waitForTimeout(500); await paso("Editar"); await ana.getByRole("button", { name: "+ Bloque" }).locator("visible=true").click(); await ana.locator(".opcion-forma", { hasText: "Constancia de hábitos" }).click(); await ana.waitForTimeout(500); await paso("agregar");
 await fijo(ana, "hoy", "Constancia").focus(); await ana.keyboard.press("Shift+ArrowLeft"); await ana.waitForTimeout(200); await ana.keyboard.press("ArrowUp"); await ana.waitForTimeout(400); await paso("teclado");
@@ -202,7 +212,7 @@ await espera(async () => { const v = await fila("programados:hoy"); return v?.le
 await ir(cel, "hoy"); await espera(async () => { await releer(cel); return await cel.locator("#hoy > .franja-bloques .programado").count() === 2; }, "y el celular, sin recargar, los ve a los dos");
 await espera(async () => !(await fila("bloque-en:hoy:" + enHoy.bloque)) && !!(await fila("bloque-en:finanzas:" + enHoy.bloque)), "deja de esperar en Hoy, y en Finanzas sigue");
 { const dedo = await cel.context().newCDPSession(cel), t = fijo(cel, "hoy", "Cuenta"); await t.scrollIntoViewIfNeeded(); await cel.waitForTimeout(400);
-  for (const [que, l, x, y] of [["el título", t.locator("h4"), 20, 8], ["el dibujo", t.locator("iframe"), 20, 12]]) {
+  for (const [que, l, x, y] of [["el título", t.locator("h4"), 20, 8], ["el dibujo", t.locator(".caja-bloque"), 20, 12]]) {
     const r = await l.boundingBox(); await dedo.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r.x + x, y: r.y + y }] }); await cel.waitForTimeout(900); await dedo.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await cel.waitForTimeout(300);
     vale(await cel.locator(".menu-contextual").count() === 1 && (await cel.locator(".menu-contextual").innerText()).includes("Editar bloques"), `el dedo apretado en ${que} abre su menú`); await cel.screenshot({ path: "/fotos/dedo-celular.png" }); await cel.evaluate(() => document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))); } } // se cierra tocando afuera: en el celular queda encima de lo demás
 vale(!(await fila("apartado:hoy")) && !(await fila("apartado:finanzas")), "no toca la disposición de la página");
@@ -328,7 +338,7 @@ await ana.getByText("Imágenes y letras (2)").waitFor({ timeout: 8000 }).catch((
 vale(await ana.locator("dialog[open]").getByText("mi-foto", { exact: true }).count() === 1, "la persona sube una foto y ve su nombre");
 await ana.screenshot({ path: "/fotos/imagenes-y-letras.png" });
 await ana.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
-const seVe = (p) => espera(async () => { await releer(p); await tarjeta(p, "Fotos").scrollIntoViewIfNeeded({ timeout: 1000 }); return adentro(p, "Fotos").evaluate(() => document.images[0].naturalWidth > 0 && document.images[0].src.startsWith("blob:") && [...document.fonts].some((f) => f.family.includes("gloock") && f.status === "loaded"), null, { timeout: 1000 }); }, "el bloque muestra la foto y la letra, desde la base");
+const seVe = (p) => espera(async () => { await releer(p); await tarjeta(p, "Fotos").scrollIntoViewIfNeeded({ timeout: 1000 }); return adentro(p, "Fotos").evaluate((x) => x.querySelector("img").naturalWidth > 0 && x.querySelector("img").src.startsWith("blob:") && [...document.fonts].some((f) => f.family.includes("gloock") && f.status === "loaded"), null, { timeout: 1000 }); }, "el bloque muestra la foto y la letra, desde la base");
 await seVe(ana);
 vale((await rest(BETO, "bloque_archivos?select=nombre")).length === 0, "Beto no ve los archivos de un bloque que no le comparten");
 await ana.evaluate((id) => import("/js/bloques-panel.js").then((m) => m.abrirBloque(id)), conFoto.bloque);
@@ -343,8 +353,8 @@ vale(!(await solo51.locator("#mensaje").innerText()), "sin el SQL 0052 el bloque
 await solo51.getByRole("button", { name: "Editar página" }).click(); await solo51.getByRole("button", { name: "+ Bloque" }).click(); await solo51.getByRole("button", { name: "Programado", exact: true }).click();
 await solo51.locator(".opcion-forma", { hasText: "Muestra visual" }).click(); await solo51.getByRole("button", { name: "Agregar a la página" }).click(); await solo51.getByRole("button", { name: "Listo" }).click();
 await dice(solo51, "Muestra visual", "Refugio Los Coigües");
-const entera = () => tarjeta(solo51, "Muestra visual").evaluate((t) => { const m = t.querySelector("iframe").getBoundingClientRect(), d = t.getBoundingClientRect(); return [Math.round(d.bottom - m.top), t.dataset.alto]; });
-const boton = async () => { const [queda, alto] = await entera(), b = await adentro(solo51, "Muestra visual").evaluate(() => document.querySelector("button").getBoundingClientRect().bottom); return [Math.round(b), queda, alto]; };
+const entera = () => tarjeta(solo51, "Muestra visual").evaluate((t) => { const m = t.querySelector(".caja-bloque").getBoundingClientRect(), d = t.getBoundingClientRect(); return [Math.round(d.bottom - m.top), t.dataset.alto]; });
+const boton = async () => { const [queda, alto] = await entera(), b = await adentro(solo51, "Muestra visual").evaluate((x) => x.querySelector("button").getBoundingClientRect().bottom - x.getBoundingClientRect().top); return [Math.round(b), queda, alto]; };
 for (const [ancho, altoVista, tema] of [[320, 700, "light"], [320, 700, "dark"], [1000, 800, "light"], [1000, 800, "dark"], [390, 844, "light"]]) {
   await solo51.setViewportSize({ width: ancho, height: altoVista }); await solo51.emulateMedia({ colorScheme: tema }); await tarjeta(solo51, "Muestra visual").scrollIntoViewIfNeeded(); await solo51.waitForTimeout(900);
   const [b, queda, alto] = await boton(); vale(b <= queda, `la muestra cabe hasta el botón a ${ancho} px ${tema} (botón ${b}, visible ${queda}, alto ${alto})`);
@@ -374,12 +384,12 @@ const abrirGal = async (p, a) => { await (await menuDePagina(p, a)).getByText("E
 const mias = async () => rest(ANA, "bloques?select=id,nombre,pagina_id,archivado&nombre=like.Tareas de la semana*&archivado=is.false");
 let dlg = await abrirGal(gal, "pagina");
 await dlg.getByRole("button", { name: "Tareas de la semana" }).click();
-await espera(async () => (await dlg.locator(".previa-forma iframe").contentFrame().locator("body").innerText({ timeout: 1000 })).length > 5, "la vista previa corre");
+await espera(async () => (await dlg.locator(".previa-forma .caja-bloque body").innerText({ timeout: 1000 })).length > 5, "la vista previa corre");
 vale((await mias()).length === 0, "mirar no guarda nada");
 await gal.screenshot({ path: "/fotos/galeria-pc.png" });
 for (const n of ["Gastos del mes", "Lo que entra y lo que sale", "Rachas de hábitos", "Lo que viene"]) {
   await dlg.locator(".opcion-forma", { has: gal.locator("b", { hasText: n }) }).click(); await gal.waitForTimeout(1500);
-  const t = await dlg.locator(".previa-forma iframe").contentFrame().locator("body").innerText({ timeout: 3000 }).catch(() => "");
+  const t = await dlg.locator(".previa-forma .caja-bloque body").innerText({ timeout: 3000 }).catch(() => "");
   vale(t.length > 3 && !(await dlg.locator(".previa-forma").innerText()).includes("se detuvo"), `«${n}» se dibuja: ${t.replace(/\s+/g, " ").slice(0, 80)}`);
   await gal.screenshot({ path: `/fotos/galeria-${n.split(" ")[0]}.png` });
 }
@@ -399,7 +409,7 @@ await dlg.locator("[data-id=lo-que-viene]").click();
 await dlg.getByRole("button", { name: "Agregar a la página" }).click();
 await espera(async () => (await gal.locator("#hoy .programado", { hasText: "Lo que viene" }).count()) === 1, "en una página fija también queda puesta");
 await dlg.waitFor({ state: "hidden" }); // el cuadro se cierra un poco después de que el bloque aparece
-const leeBloque = async (d, p, nombre) => { await d.locator(".opcion-forma", { has: p.locator("b", { hasText: nombre }) }).click(); await p.waitForTimeout(1800); return (await d.locator(".previa-forma iframe").contentFrame().locator("body").innerText({ timeout: 3000 })).replace(/\s+/g, " "); };
+const leeBloque = async (d, p, nombre) => { await d.locator(".opcion-forma", { has: p.locator("b", { hasText: nombre }) }).click(); await p.waitForTimeout(1800); return (await d.locator(".previa-forma .caja-bloque body").innerText({ timeout: 3000 })).replace(/\s+/g, " "); };
 dlg = await abrirGal(gal, "hoy");
 const t1 = await leeBloque(dlg, gal, "Tareas de la semana"); vale(/Hoy.*Sacar la basura/.test(t1) && !t1.includes("Atrasadas"), "la de hoy sale en Hoy: " + t1); await gal.screenshot({ path: "/fotos/datos-tareas.png" });
 const t2 = await leeBloque(dlg, gal, "Lo que viene"); vale(/8 días Clase de yoga/.test(t2), "el evento semanal salta la excepción: " + t2);
@@ -427,7 +437,7 @@ console.log("Finanzas: el bloque contra la ventana de antes");
     await p.locator("#finanzas .tarjeta-bloque", { hasText: "Suscripciones" }).click();
     const ventana = p.locator("#finanzas .w-este-mes");
     await ventana.scrollIntoViewIfNeeded();
-    const cuerpo = async () => (await (await ventana.locator("iframe").elementHandle())?.contentFrame())?.locator("#bloque");
+    const cuerpo = async () => ventana.locator(".caja-bloque #bloque");
     await espera(async () => (await (await cuerpo())?.innerText())?.includes("al mes"), "el bloque se dibuja en Finanzas, " + n);
     const fija = await p.evaluate(`(async () => { const { esteMes } = await import("/js/finanzas.js"); const v = document.createElement("div"); esteMes(v)(); return (${de})(v); })()`);
     const bloque = await (await cuerpo()).evaluate(de);
@@ -438,14 +448,14 @@ console.log("Finanzas: el bloque contra la ventana de antes");
     await p.evaluate(() => document.getElementById("fija").remove());
   }
   await gal.setViewportSize({ width: 1280, height: 800 });
-  const caja = gal.locator("#finanzas .w-este-mes iframe");
+  const caja = gal.locator("#finanzas .w-este-mes .caja-bloque");
   await gal.goto("http://127.0.0.1:8080/#finanzas"); await gal.reload(); await gal.waitForSelector("#finanzas .tarjeta-bloque", { timeout: 30_000 });
   await gal.locator("#finanzas .tarjeta-bloque", { hasText: "Suscripciones" }).click(); await caja.waitFor();
   const editar = gal.locator("#finanzas .editar-apartado");
   for (let i = 0; i < 2; i++) { await editar.click(); await gal.waitForTimeout(1500); await editar.click(); await gal.waitForTimeout(1500); }
   await gal.locator("#finanzas .w-este-mes").scrollIntoViewIfNeeded(); await gal.waitForTimeout(1500);
   vale(await caja.count() === 1 && !(await gal.locator("#finanzas .w-este-mes").innerText()).includes("se detuvo"), "entrar y salir de «Editar apartado» no lo detiene");
-  const color = async () => (await (await caja.elementHandle()).contentFrame()).locator(".cobro, .cobrado").first().evaluate((x) => getComputedStyle(x).backgroundColor);
+  const color = async () => caja.locator(".cobro, .cobrado").first().evaluate((x) => getComputedStyle(x).backgroundColor);
   const claro = await color();
   await gal.evaluate(() => { document.documentElement.dataset.tema = "oscuro"; });
   await espera(async () => (await color()) !== claro, "en oscuro el color se aclara");
@@ -460,7 +470,7 @@ console.log("Finanzas: En un año y Pausadas");
 {
   const texto = (x) => [...x.querySelectorAll("b, span, small, button, p")].filter((e) => !e.querySelector("b, span, small, button, p") && !e.closest("h3")).map((e) => e.textContent.replace(/\s+/g, "")).filter(Boolean).join("|");
   const VENTANAS = [["en-un-ano", "enUnAno"], ["pausadas", "suscripcionesPausadas"]];
-  const cuerpo = async (v) => (await (await v.locator("iframe").elementHandle())?.contentFrame())?.locator("#bloque");
+  const cuerpo = async (v) => v.locator(".caja-bloque #bloque");
   const ventana = (p, w) => p.locator(`#finanzas .w-${w}`);
   const abrir = async (p) => { await p.goto("http://127.0.0.1:8080/#finanzas"); await p.reload(); await p.waitForSelector("#finanzas .tarjeta-bloque", { timeout: 30_000 }); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await p.locator("#finanzas .tarjeta-bloque", { hasText: "Suscripciones" }).click(); };
   for (const [p, n] of [[gal, "PC"], [galCel, "celular"]]) {
@@ -481,7 +491,7 @@ console.log("Finanzas: En un año y Pausadas");
   { // con el dedo apretado, en el celular
     await abrir(galCel); const v = ventana(galCel, "pausadas"); await v.scrollIntoViewIfNeeded();
     await espera(async () => (await (await cuerpo(v))?.innerText())?.includes("Activar"), "en el celular, la lista de pausadas");
-    const li = v.locator("iframe").contentFrame().locator("li b").first(); await li.evaluate((x) => x.scrollIntoView({ block: "center" })); await galCel.waitForTimeout(800);
+    const li = v.locator(".caja-bloque li b").first(); await li.evaluate((x) => x.scrollIntoView({ block: "center" })); await galCel.waitForTimeout(800);
     const r = await li.boundingBox(), dedo = await galCel.context().newCDPSession(galCel);
     await dedo.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r.x + 4, y: r.y + 4 }] }); await galCel.waitForTimeout(900); await dedo.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
     await espera(async () => (await galCel.getByRole("menuitem", { name: "Cambiar el nombre" }).count()) === 1, "mantener el dedo en una pausada abre su menú");
@@ -490,7 +500,7 @@ console.log("Finanzas: En un año y Pausadas");
   }
   await gal.setViewportSize({ width: 1280, height: 800 }); await abrir(gal);
   const anual = ventana(gal, "en-un-ano"), paus = ventana(gal, "pausadas"); await paus.scrollIntoViewIfNeeded();
-  const enBloque = async (v) => (await (await v.locator("iframe").elementHandle()).contentFrame()).locator("body");
+  const enBloque = async (v) => v.locator(".caja-bloque body");
   const opciones = async () => (await gal.getByRole("menuitem").allInnerTexts()).join(",");
   await (await enBloque(paus)).locator("li b").first().click({ button: "right" });
   await espera(async () => (await opciones()).includes("Cambiar el nombre"), "clic derecho en una pausada abre su menú");
@@ -540,9 +550,9 @@ console.log("Finanzas: En un año y Pausadas");
   }
   const apagar = async (p_apagado) => { await rest(ANA, "rpc/apagar_bloques", { method: "POST", body: JSON.stringify({ p_cual: "todos", p_apagado }) }); await releer(gal); };
   await apagar(true);
-  await espera(async () => (await anual.locator("iframe").count()) === 0 && (await anual.locator(".leyenda-partes").count()) === 1 && (await paus.locator("h3").count()) === 1 && !(await paus.innerText()).includes("null"), "apagados: vuelven las de antes, con su título");
+  await espera(async () => (await anual.locator(".caja-bloque").count()) === 0 && (await anual.locator(".leyenda-partes").count()) === 1 && (await paus.locator("h3").count()) === 1 && !(await paus.innerText()).includes("null"), "apagados: vuelven las de antes, con su título");
   await apagar(false);
-  await espera(async () => (await anual.locator("iframe").count()) === 1 && (await paus.locator("iframe").count()) === 1 && (await paus.locator("h3").innerText()).trim() === "Pausadas", "y vuelven los bloques, sin restos junto al título");
+  await espera(async () => (await anual.locator(".caja-bloque").count()) === 1 && (await paus.locator(".caja-bloque").count()) === 1 && (await paus.locator("h3").innerText()).trim() === "Pausadas", "y vuelven los bloques, sin restos junto al título");
 }
 for (const [n, p] of Object.entries({ gal, galCel })) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
 const [bien, mal] = resultado(); console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); await iphone.close(); process.exit(mal ? 1 : 0);

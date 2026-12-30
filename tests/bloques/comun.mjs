@@ -61,10 +61,12 @@ export async function entrar(quien, pagina, { celular, sinSql, sin52, iphone } =
   return p;
 }
 export const tarjeta = (p, nombre) => p.locator(".cuerpo-pagina > .programado", { hasText: nombre });
-export const adentro = (p, nombre) => tarjeta(p, nombre).locator("iframe").contentFrame().locator("body");
+// Lo tuyo corre directo en la página (en su sombra, donde los localizadores entran solos); lo de otra persona, en la caja (un iframe).
+export const adentro = (p, nombre) => tarjeta(p, nombre).locator(".caja-bloque body");
+export const enCaja = (p, nombre) => tarjeta(p, nombre).locator("iframe").contentFrame().locator("body");
 // Un bloque corre solo si se ve: se baja hasta él. Se pide la lectura para no esperar los 30 s del respaldo (ese se mide en el apagado).
 export const releer = (p) => p.evaluate(() => import("/js/bloques-datos.js").then((m) => m.recargarBloques()));
-export const dice = (p, nombre, que) => espera(async () => (await releer(p), await tarjeta(p, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }), await adentro(p, nombre).innerText({ timeout: 1000 })).includes(que), `«${nombre}» muestra «${que}»`);
+export const dice = (p, nombre, que) => espera(async () => (await releer(p), await tarjeta(p, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }), await ((await tarjeta(p, nombre).locator("iframe").count()) ? enCaja : adentro)(p, nombre).innerText({ timeout: 1000 })).includes(que), `«${nombre}» muestra «${que}»`);
 export const ajeno = (p) => p.evaluate(() => document.dispatchEvent(new CustomEvent("datos", { detail: {} }))); // un redibujo cualquiera
 export const resultado = () => [bien, mal];
 

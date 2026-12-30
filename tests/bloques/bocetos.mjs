@@ -91,10 +91,10 @@ for (const [n, p, a] of [["pc", pc, "hoy"], ["iPhone", tel, "pagina"]].filter((x
   vale(ver.codigo === REAL && b.version === 1, "es exactamente el código aprobado");
   vale(per.encendido && per.escribir && !per.internet && per.visto, "encendido y con permiso de escribir, sin más preguntas");
   const puesto = a === "pagina" ? tarjeta(p, "Tareas de la semana") : p.locator("#hoy > .franja-bloques .cuerpo-pagina > .programado:not(.tarjeta-boceto)");
-  await espera(async () => { await releer(p); await puesto.scrollIntoViewIfNeeded({ timeout: 1000 }); return (await puesto.locator("iframe").contentFrame().locator("body").innerText({ timeout: 1000 })).includes("Regar las plantas"); }, "aparece puesto en la página");
+  await espera(async () => { await releer(p); await puesto.scrollIntoViewIfNeeded({ timeout: 1000 }); return (await puesto.locator(".caja-bloque body").innerText({ timeout: 1000 })).includes("Regar las plantas"); }, "aparece puesto en la página");
   vale(await c.isHidden() && (await (await menuDePagina(p, a)).innerText()).includes("Crear bloque"), "el boceto se cierra y se puede crear otro"); await p.keyboard.press("Escape"); vale(await p.locator(".menu-contextual").count() === 0, "Esc cierra el menú");
   const nombre = n === "pc" ? "Regar las plantas" : "Comprar pan";
-  await puesto.locator("iframe").contentFrame().getByRole("button", { name: nombre }).click();
+  await puesto.locator(".caja-bloque").getByRole("button", { name: nombre }).click();
   await espera(async () => (await rest(ANA, `nodos?select=estado&titulo=eq.${encodeURIComponent(nombre)}`))[0].estado === "Hecho", "y ahora sí escribe");
   await p.screenshot({ path: `/fotos/5-puesto-${n}.png` }); await cabe(p, "puesto " + n);
   await rest(ANA, "nodos?titulo=eq." + encodeURIComponent(nombre), { method: "PATCH", body: JSON.stringify({ estado: "Por hacer" }) });
@@ -135,7 +135,7 @@ for (const [n, p, a] of [["pc", pc, "hoy"], ["iPhone", tel, "pagina"]].filter((x
   m = await pide("di faltan"); await contesta(m, otro("faltan")); await muestra(p, a, "faltan"); await espera(() => c.getByRole("button", { name: "Aprobar" }).isEnabled(), "listo");
   await c.getByRole("button", { name: "Aprobar" }).click(); await espera(() => c.isHidden(), "se aprueba el cambio");
   { const [x] = await rest(ANA, "bloques?select=version&id=eq." + b.id); vale(x.version === v0 + 1 && (await rest(ANA, "bloques?select=id")).length === n0 && JSON.stringify(await rest(ANA, "disposiciones?select=apartado,columnas&order=apartado")) === filas, "mismo bloque, versión nueva, sin repetirlo ni moverlo"); }
-  await espera(async () => { await releer(p); await puestoYa.scrollIntoViewIfNeeded({ timeout: 1000 }); return (await puestoYa.locator("iframe").contentFrame().locator("body").innerText({ timeout: 1000 })).includes("faltan"); }, "y el bloque puesto ya muestra el cambio");
+  await espera(async () => { await releer(p); await puestoYa.scrollIntoViewIfNeeded({ timeout: 1000 }); return (await puestoYa.locator(".caja-bloque body").innerText({ timeout: 1000 })).includes("faltan"); }, "y el bloque puesto ya muestra el cambio");
   // Si otro lo cambió mientras tanto, no se pisa
   m = await pide("di otra"); await contesta(m, otro("otra")); await muestra(p, a, "otra"); await espera(() => c.getByRole("button", { name: "Aprobar" }).isEnabled(), "listo");
   await rest(ANA, "rpc/guardar_bloque", { method: "POST", body: JSON.stringify({ p_bloque: b.id, p_nombre: null, p_para_que: null, p_codigo: REAL, p_manifiesto: null, p_pagina: null }) });

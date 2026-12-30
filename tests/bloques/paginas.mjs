@@ -11,7 +11,7 @@ console.log("La galería de páginas");
 const abrirPags = async (p) => { await p.locator("#dock").getByRole("button", { name: "Agregar página" }).click(); return p.locator("dialog.galeria-paginas"); };
 const cabe = (p) => p.evaluate(() => { const d = document.querySelector("dialog.galeria-paginas"); return document.documentElement.scrollWidth <= innerWidth && d.scrollWidth <= d.clientWidth + 1; });
 // cuantos: en el celular, solo los primeros (los que no se ven todavía no parten).
-const corre = (d, caja, cuantos) => async () => { const xs = await d.locator(caja + " section:not([hidden])").all(); if (cuantos) xs.splice(cuantos); for (const x of xs) if ((await x.locator("iframe").contentFrame().locator("body").innerText({ timeout: 1000 })).length < 5) return false; return xs.length > 0; };
+const corre = (d, caja, cuantos) => async () => { const xs = await d.locator(caja + " section:not([hidden])").all(); if (cuantos) xs.splice(cuantos); for (const x of xs) if ((await x.locator(".caja-bloque body").innerText({ timeout: 1000 })).length < 5) return false; return xs.length > 0; };
 const paginasDe = async (n) => rest(ANA, `nodos?select=id,titulo,archivado&titulo=like.${n}*&archivado=is.false&order=titulo`);
 const filas = async (id) => rest(ANA, `disposiciones?select=apartado,columnas&apartado=in.(pagina:${id},carpeta:${id})`);
 await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina", { timeout: 30_000 });
@@ -26,7 +26,7 @@ await gp.getByRole("searchbox").fill("zzz"); vale(await gp.getByText("Ninguna p�
 await gp.getByRole("searchbox").fill("");
 await gp.getByRole("button", { name: "Mi plata" }).click();
 vale(await gp.locator(".pagina-grande section").count() === 4 && await gp.getByRole("checkbox").count() === 4 && await gp.getByRole("button", { name: "Agregar a mi barra" }).isVisible(), "al abrirla se ve grande, con sus 4 bloques para elegir");
-await espera(async () => (await gp.locator(".pagina-grande iframe").first().contentFrame().locator("body").innerText({ timeout: 1000 })).includes("90.000"), "y corren con tus datos");
+await espera(async () => (await gp.locator(".pagina-grande .caja-bloque body").first().innerText({ timeout: 1000 })).includes("90.000"), "y corren con tus datos");
 await espera(corre(gp, ".pagina-grande"), "los cuatro"); vale(await cabe(gal), "sin desbordar"); await gal.screenshot({ path: "/fotos/ver-pc.png" });
 vale((await paginasDe("Mi plata")).length === 0, "mirar no crea nada");
 await gp.getByRole("button", { name: "Todas" }).click();
