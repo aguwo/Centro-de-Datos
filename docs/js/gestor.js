@@ -9,7 +9,7 @@ import { datosDelGestor, abrirPlanDelGestor, unirDesdeGestor, reintentarDesdeGes
   comenzarDesdeGestor, enviarDesdeGestor, decidirPlanDelGestor, marcar as marcarPaso } from "./plan.js";
 import { crearPlanAMano, proyectos } from "./plan-guardar.js";
 import { datosDeTarjeta, propuestasSinContestar } from "./encargos.js";
-import { pendientesDe, puedeRetomar, teTocaDe, esParaPartir } from "./pendientes-datos.js"; // paso 352
+import { pendientesDe, puedeRetomar, teTocaDe, esParaPartir, primeras } from "./pendientes-datos.js"; // paso 352
 import { reportesPendientes, refrescarReportes } from "./reportes-pendientes.js";
 import { revisionPendiente, refrescarRevision, responderRevision, abrirRevision, anotarHecha } from "./revision-semanal.js"; // paso 9
 import { dejarPintar, versionDeToques } from "./toques.js";
@@ -72,6 +72,7 @@ const G = {
   ir: null,        // una sesión pedida desde fuera, mientras llegan los datos
   toca: true,      // paso 352: la lista «Te toca», abierta
   partir: true,    // y la de «Listo para partir»
+  todas: {},       // «Ver más»: en cuál de las dos se ven todas
   terminados: null, // el grupo de lo terminado: null = cerrado salvo que estés mirando algo de adentro
   otra: {},        // bloques y bajar, de martita.js
   firmas: {},
@@ -415,8 +416,11 @@ function panelLado(j, v) {
       dibujo(trazo), el("span", { textContent: texto }), dibujo("baja")), k);
     // La nota de «contéstale en el chat» sobra donde la tarjeta está a la vista.
     const aqui = abierta && van.some((x) => x.k === G.confirma?.x.k);
-    return [b, G[k] ? listaDePendientes(van, { abrir: abrirPendiente, botones: (x) => botonesDeToca(j, x), abajo: (x) => bajoLaFila(x, v),
-      ocupado: j.ocupado && !aqui, porQue: abierta && v.t?.estado === "espera" ? "Primero contesta la tarjeta abierta." : j.porQue }) : ""];
+    const vistas = primeras(van, G.todas[k], G.confirma?.x.k), resto = van.length - vistas.length;
+    const mas = G[k] && (resto || (G.todas[k] && primeras(van).length < van.length)) ? marcar(el("button", { type: "button", className: "gestor-grupo", ariaExpanded: String(!resto),
+      onclick: () => { G.todas[k] = !!resto; pintar(); } }, resto ? `Ver ${resto} más` : "Ver menos", dibujo("baja")), `mas:${k}`) : "";
+    return [b, G[k] ? listaDePendientes(vistas, { abrir: abrirPendiente, botones: (x) => botonesDeToca(j, x), abajo: (x) => bajoLaFila(x, v),
+      ocupado: j.ocupado && !aqui, porQue: abierta && v.t?.estado === "espera" ? "Primero contesta la tarjeta abierta." : j.porQue }) : "", mas];
   };
   const vacio = !planes.length && !sesiones.length ? el("p", { className: "gestor-vacio", textContent: j.leyendo ? "Abriendo…" : j.falla ? "No pude leer tus planes." : "Todavía no hay planes." }) : "";
   return [punta("Planes y sesiones", marcar(icono("gestor-salir", "Volver a la conversación", "atras", cerrarLado), "salir"), nuevoPlan()), buscarAqui(), el("div", { className: "gestor-rueda" },
@@ -582,7 +586,7 @@ function dibujar() {
   const sesiones = j.sesiones.map((s) => [s.clave, s.estado, s.hasta, j.titulo(s), lugarDicho(j, s), prPorUnir(s, j.lugares, j.unidos), s.ultimo.reintento, s.ultimo.renueva, s.ultimo.programado, s.ultimo.motivo, estaDescartado(marcaDe(s))]);
   const planes = j.planes.map((p, i) => [p.id, p.titulo, p.caja, j.va[i]]);
   const confirma = revisarConfirma(j);
-  poner("gestor-lado", [comun, sesiones, planes, minuto, G.toca, G.partir, G.terminados, j.ocupado, j.porQue, versionDeToques(), pendientes(j).map((x) => [x.k, x.que, x.detalle, x.puede, x.encargo?.reintento, j.pidiendo.has(x.encargo?.id), x.toca?.pidiendo, x.toca?.marcar]), deClaude, G.confirma && [G.confirma.x.k, confirma]], () => panelLado(j, confirma));
+  poner("gestor-lado", [comun, sesiones, planes, minuto, G.toca, G.partir, G.todas.toca, G.todas.partir, G.terminados, j.ocupado, j.porQue, versionDeToques(), pendientes(j).map((x) => [x.k, x.que, x.detalle, x.puede, x.encargo?.reintento, j.pidiendo.has(x.encargo?.id), x.toca?.pidiendo, x.toca?.marcar]), deClaude, G.confirma && [G.confirma.x.k, confirma]], () => panelLado(j, confirma));
   if (confirma && confirma.fase !== "espera" && G.llevar) {
     const fila = $("gestor-lado").querySelector(".pendiente-confirma")?.closest("li");
     if (fila) { G.llevar = false; fila.scrollIntoView({ block: "nearest" }); }

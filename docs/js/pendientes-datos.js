@@ -139,3 +139,10 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
   }
   return lista.sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo));
 }
+
+// En el gestor solo las primeras cosas de cada lista quedan a la vista: con todas, los planes quedaban pantallas más abajo.
+// abierta: la que tiene su tarjeta abierta no se esconde. Por una sola de más no se recorta.
+export const A_LA_VISTA = 2;
+export function primeras(lista, todas, abierta) {
+  return todas || lista.length <= A_LA_VISTA + 1 || lista.findIndex((x) => x.k === abierta) >= A_LA_VISTA ? lista : lista.slice(0, A_LA_VISTA);
+}
