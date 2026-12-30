@@ -263,7 +263,7 @@ async function reintentar(f) {
     if (error) { avisar(`No pude reintentar: ${error.message}`); return traer(); }
   }
   enviar(f.texto, f.datos?.propuesta, f.datos?.reintentar, f.datos?.comenzar, f.datos?.unir_pedir,
-    Object.fromEntries(["reproponer", "retomar", "programar_reintento", "a_las", "desprogramar", "decidir", "arreglar"].filter((k) => f.datos?.[k]).map((k) => [k, f.datos[k]])), f.local ? f.id : undefined);
+    Object.fromEntries(["reproponer", "retomar", "programar_reintento", "a_las", "desprogramar", "decidir", "arreglar", "mejora"].filter((k) => f.datos?.[k]).map((k) => [k, f.datos[k]])), f.local ? f.id : undefined);
 }
 
 // Paso 7 del gestor: tocar un aviso del celular abre la sesión en el gestor. Con la web abierta llega por sw.js; cerrada,

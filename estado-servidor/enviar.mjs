@@ -28,6 +28,7 @@ import { leerVivos, pausa } from "./vivos.mjs";
 import { despertador, escucharAvisos } from "./tiempo-real.mjs";
 import { leerMedidas } from "./medidas.mjs";
 import { atenderAvisos, publicado as avisos } from "./avisos.mjs";
+import { atenderRevision } from "./revision.mjs";
 import { medirFlujo, diaLocal, GUARDAR_DIAS as FLUJO_DIAS } from "./flujo.mjs";
 
 export const INTERVALO = Number(process.env.INTERVALO ?? 5) * 1000;
@@ -178,4 +179,5 @@ async function correr() {
 
 if (import.meta.url === `file://${process.argv[1]}`) { correr(); escuchar(); atenderPedidos(); medirElFlujo(); subirConversaciones(pedir); atenderOrdenes(pedir, archivos, { escuchando, despierta: paraOrdenes });
   atenderAvisos(pedir);
+  atenderRevision(pedir, archivos.usuario);
   atenderAdjuntos({ pedir, ...archivos, subir: subirArchivo, quitar: (ruta) => almacen(ruta, { method: "DELETE" }), carpeta: CARPETA_WEB, secretos: leerSecretos }); }

@@ -49,7 +49,7 @@ export const puedeRetomar = (e, encargos) => e.estado === "duda" && !!e.sesion &
 
 // ---------- La lista ----------
 const titular = (t) => { const n = nombreDePlan(t); return n.charAt(0).toUpperCase() + n.slice(1); };
-const ORDEN = ["si", "decidir", "unir", "reintentar", "retomar", "mano", "pedir", "vencida", "comenzar", "reporte"];
+const ORDEN = ["mejora", "si", "decidir", "unir", "reintentar", "retomar", "mano", "pedir", "vencida", "comenzar", "reporte"];
 const PASADA = 7 * 24 * 3600e3;
 const fecha = (e) => e.hasta ?? e.desde ?? "";
 
@@ -58,7 +58,7 @@ export const esParaPartir = (x) => x.tipo === "comenzar" || x.tipo === "reporte"
 
 // planes, va (estadoDePlan de cada uno), sesiones y lugares como los junta gestor.js. hechas: marcas de lo que ya
 // descartaste o diste por hecho. Cada cosa: { k, tipo, que, detalle, donde, comandos, plan?, paso?, sesion?, … }.
-export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now(), arranques = arranquesDe(), programados = new Map(), resueltos = [], prs = prsGuardados(), reportes = [] }) {
+export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = new Map(), encargos = [], vencidas = [], unidos = new Set(), hechas = new Set(), titulo = () => "", ahora = Date.now(), arranques = arranquesDe(), programados = new Map(), resueltos = [], prs = prsGuardados(), reportes = [], revision = null }) {
   const lista = [], pasos = new Set(), dichos = new Set();
   planes.forEach((p, i) => resueltos.push(...(va[i]?.resueltos ?? []).map((r) => ({ ...r, plan: p.id }))));
   const sumar = (x) => { if (!hechas.has(x.k)) lista.push({ comandos: [], detalle: "", ...x }); };
@@ -128,6 +128,14 @@ export function pendientesDe({ planes = [], va = [], sesiones = [], lugares = ne
     const c = r.contexto ?? {};
     sumar({ k: `r:${r.id}`, tipo: "reporte", que: resumenDe(r.que_paso, 90), detalle: c.cosa ? `Tocaste: ${c.cosa}` : "",
       donde: [r.clase === "idea" ? "Recomendación" : "Molestia", c.pagina || c.apartado].filter(Boolean).join(" · "), reporte: r.id });
+  }
+  // Paso 9: la revisión del domingo, arriba y hasta que contestes (no se descarta como las demás). Con su encargo ya
+  // propuesto (sesión «mejora.<id>») no se ofrece de nuevo, salvo que haya fallado o venciera sin tu «sí».
+  if (revision?.id && !pedidos.has(`mejora.${revision.id.slice(0, 8)}`)) {
+    const m = revision.mejora;
+    lista.push({ k: `m:${revision.id}`, tipo: "mejora", comandos: [], mejora: m ? revision.id : null,
+      que: m ? m.titulo : "La revisión del domingo falló", detalle: m ? m.que : revision.motivo || "Se reintenta sola.",
+      donde: m ? "Mejora de la semana" : "Revisión semanal" });
   }
   return lista.sort((a, b) => ORDEN.indexOf(a.tipo) - ORDEN.indexOf(b.tipo));
 }
