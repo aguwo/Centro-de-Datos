@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 399, desde el 8 de diciembre de 2026.
+Pasos 242 a 400, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.159 · 30 de diciembre de 2026 · La barra nueva, y agregar páginas arrastrando
+
+- Barra única, igual al boceto aprobado: páginas y apartados en una sola lista, «Agregar página», y Archivos y Ajustes al pie. Arriba, el chat y, en la cuenta dueña, los planes. En el celular queda siempre a la vista, abajo y con nombres.
+- Toda la barra se ordena arrastrando (con mouse o dedo), con clic derecho o con Alt + flechas. Los demás se apartan y abren el hueco. El orden de cada persona no cambia hasta que ordena algo.
+- Galería «Agregar página»: la tarjeta se arrastra a la barra y se vuelve su ícono según la distancia. También se puede partir con una página en blanco. Una que ya tienes solo cambia de lugar.
+- Se quitan de Ajustes los estilos de la barra y «Cómo se porta». Los botones se esconden ahí o con clic derecho.
 
 ### v0.13.158 · 30 de diciembre de 2026 · Galería de fotos en la web
 

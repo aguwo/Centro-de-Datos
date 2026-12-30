@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.159",
+    "fecha": "2026-12-30",
+    "titulo": "La barra nueva, y agregar páginas arrastrando",
+    "texto": "La barra es nueva: tus páginas y apartados van juntos y los ordenas arrastrándolos. Para agregar una página, toca «Agregar página» y arrastra la que quieras a la barra. En el celular, mantén el dedo un momento sobre la tarjeta. También puedes partir con una página en blanco.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.158",
     "fecha": "2026-12-30",
     "titulo": "Galería de fotos en la web",
