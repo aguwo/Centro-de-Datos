@@ -14,7 +14,7 @@ Un bloque es JavaScript solo (sin framework, sin import, sin HTML aparte) que co
 - centro.alCambiar(() => …): cambiaron los datos que lee. Vuelve a leer y dibujar.
 - await centro.leer("nodos:tarea") → [{ ref, titulo, estado, fecha, props, carpeta, compartido }]. Sin archivadas.
 - await centro.carpeta() → en una página de carpeta, la carpeta y lo de adentro ya ordenado: { ref, titulo, tipo, color, datos: [{ nombre, valor }], resumenes, texto, carpetas: [{ ref, titulo, color, detalle }], grupos: [{ clave, nombre, forma, cosas: [{ ref, titulo, estado, fecha, color, conEstado, datos }] }] }. Sin permiso propio: trae solo los tipos que el bloque lee (leer:nodos, y leer:contenido para texto). En una página fija da null.
-- Abrir una cosa (su ficha, o su página si es carpeta): <button data-formulario="abrir:REF">. Solo en los bloques propios.
+- Abrir una cosa (su ficha, o su página si es carpeta): <button data-formulario="abrir:REF">. Solo en los bloques propios. data-formulario="hecha:REF" la marca hecha, o la desmarca.
 - await centro.leer("contenido:nota", { ref }) → el texto de esa cosa (necesita también leer:nodos).
 - await centro.leer("registros:gasto", { desde, hasta }) → [{ dia, titulo, valor, unidad, cosa, otra, ref }] (desde y hasta: AAAA-MM-DD, opcionales; ref es la cosa del registro).
 - await centro.internet("https://…") → { texto, cuando }: lo último que bajó la web de esa dirección (JSON.parse(texto) si es JSON). La web las baja todas al abrir y cada 15 minutos.

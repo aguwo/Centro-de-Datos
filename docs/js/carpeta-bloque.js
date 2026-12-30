@@ -1,10 +1,10 @@
 // Lo que centro.carpeta() entrega a un bloque: la carpeta de su página y lo que tiene adentro, ya ordenado como en la web.
 // Solo van los tipos que el bloque puede leer, con los mismos nombres cortos (ref) que centro.leer. Nunca claves.
 import { datos, dia } from "./base.js";
-import { camposDe } from "./panel.js";
+import { aparienciaDe } from "./formas.js";
+import { camposDe, legible } from "./panel.js";
 import { todoDentro, carpetasDe, esCarpeta, enOrden, colorDeCosa, colorDeCarpeta, resumen } from "./piezas.js";
 import { resumenesDeCosa } from "./resumen-vista.js";
-import { legible } from "./tabla.js";
 import { DE_FABRICA } from "./vista-carpeta.js";
 
 const VEDADOS = ["clave", "claves", "boveda"];
@@ -23,7 +23,7 @@ const propsDe = (clave) => (datos.tipo.get(clave)?.propiedades ?? []).filter((p)
 export function verCarpeta(id, permisos, refDe) {
   const n = datos.nodo.get(id), lee = (t) => permisos.includes("leer:nodos:" + t);
   if (!n) return null;
-  const una = (x) => ({ ref: refDe(x.id), titulo: x.titulo, estado: x.estado ?? null, fecha: x.fecha ? dia(x.fecha) : null, color: colorDeCosa(x),
+  const una = (x) => ({ ref: refDe(x.id), titulo: x.titulo, estado: x.estado ?? null, fecha: x.fecha ? dia(x.fecha) : null, color: colorDeCosa(x), check: aparienciaDe(x).forma === "check",
     conEstado: !!x.estado || !!datos.tipo.get(x.tipos.clave)?.propiedades?.some((p) => p.clave === "estado" && !p.oculta),
     datos: propsDe(x.tipos.clave).map((p) => ({ nombre: p.nombre, valor: x.props?.[p.clave] === undefined ? "" : String(legible(p, x.props[p.clave]) ?? "") })) });
   const cosas = todoDentro(id).filter((x) => !esCarpeta(x) && lee(x.tipos.clave)).sort(enOrden);

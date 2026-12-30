@@ -5,7 +5,7 @@ import { el, db, datos, dia, nombreDe, pedirRecarga, sesion } from "./base.js";
 import { abrirCaja } from "./caja.js";
 import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
 import { formulario } from "./panel.js";
-import { avisarParecido } from "./acciones.js";
+import { avisarParecido, completar, reabrir } from "./acciones.js";
 import { categoriaDeSuscripciones, periodoElegido, anotar } from "./finanzas.js";
 import { habitosParaElBloque, TOPES } from "./caja-reglas.js";
 import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivosDe, leerArchivo } from "./bloques-datos.js";
@@ -220,6 +220,8 @@ const conFormulario = (cosaDe, permisos, carpeta) => (cual) => {
   if (cual.startsWith("anotar:")) { const clase = cual.slice(7); if (permisos.includes(`leer:registros:${clase}`)) anotar(clase); return; }
   // Abrir una cosa: su ficha, o su página si es una carpeta.
   if (cual.startsWith("abrir:")) { const id = cosaDe(cual.slice(6)); if (id) document.dispatchEvent(new CustomEvent("abrir-cosa", { detail: id })); return; }
+  // Marcarla hecha (o no), como su botón de siempre: con «Deshacer» y también en proyectos compartidos.
+  if (cual.startsWith("hecha:")) { const n = datos.nodo.get(cosaDe(cual.slice(6))); if (n) (n.estado === "Hecho" ? reabrir : completar)(n); return; }
   if (!cual.startsWith("nuevo:")) { const n = datos.nodo.get(cosaDe(cual)); if (n) formulario(n); return; }
   const tipo = cual.slice(6);
   if (permisos.includes(`leer:nodos:${tipo}`) && datos.tipo.has(tipo)) formularioNuevo(tipo, carpeta);
