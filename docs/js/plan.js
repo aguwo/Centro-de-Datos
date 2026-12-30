@@ -185,8 +185,12 @@ const leerEncargos = () => db.from("martita_mensajes").select("id, texto, datos,
 // Todos los planes: sus notas y, de la conversación, cuáles terminaron en un encargo y cómo va cada uno.
 async function traerLista() {
   const n = ++P.pedidoLista;
+  // La conversación puede llegar antes que tus datos (datos.yo todavía vacío): el id sale de la sesión.
+  const yo = datos.yo ?? (await db.auth.getSession()).data.session?.user.id;
+  if (n !== P.pedidoLista) return;
+  if (!yo) { P.fallaLista = true; return pintar(); }
   const [notas, filas, encargos] = await Promise.all([
-    db.from("nodos").select("id, titulo, creado_en, contenido, padre_id, tipos!inner(clave)").eq("tipos.clave", "nota").eq("archivado", false).eq("owner_id", datos.yo) // sin los que otra persona comparte contigo
+    db.from("nodos").select("id, titulo, creado_en, contenido, padre_id, tipos!inner(clave)").eq("tipos.clave", "nota").eq("archivado", false).eq("owner_id", yo) // sin los que otra persona comparte contigo
       .ilike("titulo", "plan ____-__-__%").order("creado_en", { ascending: false }),
     leerMensajes(),
     leerEncargos(),
@@ -219,7 +223,7 @@ function abrirPlan({ id, titulo }) {
 }
 // Al abrir el cajón se entra de nuevo: la lista, y al día (pudo cambiar con la página dormida).
 export function entrarPlan() {
-  if (P.mirando) dejarPlan(); else if (P.lista) traerLista();
+  if (P.mirando) dejarPlan(); else if (P.lista || P.fallaLista) traerLista(); // si falló, se vuelve a intentar
 }
 // De vuelta a la lista: al tocar «Todos los planes» y cada vez que se entra de nuevo.
 function dejarPlan() {
@@ -264,14 +268,14 @@ export function iniciarPlan() {
   document.addEventListener("lado", () => { if (ladoAbierto() === "chat-plan") mirarSiHay(); });
   document.addEventListener("datos", ({ detail }) => {
     const c = detail?.cambios; // un hábito o un gasto no cambian ningún plan; una nota, solo si es un plan
-    if (c && ![...c.ids].some((id) => id === P.plan?.nota?.id || P.lista?.some((p) => p.id === id) || [undefined, "tarea"].includes(datos.nodo.get(id)?.tipos.clave) || /^plan\b/i.test(datos.nodo.get(id)?.titulo ?? ""))) return;
+    if (c && !P.fallaLista && ![...c.ids].some((id) => id === P.plan?.nota?.id || P.lista?.some((p) => p.id === id) || [undefined, "tarea"].includes(datos.nodo.get(id)?.tipos.clave) || /^plan\b/i.test(datos.nodo.get(id)?.titulo ?? ""))) return;
     if (P.plan?.nota) leerNota();
     // Paso 328: en el gestor la lista y la bandeja se ven siempre; se ponen al día, sin una lectura por cada cambio.
-    if (P.lista && ladoAbierto() === "chat-plan") { clearTimeout(espera); espera = setTimeout(traerLista, 1500); }
+    if ((P.lista || P.fallaLista) && ladoAbierto() === "chat-plan") { clearTimeout(espera); espera = setTimeout(traerLista, 1500); }
   });
   document.addEventListener("lado", ({ detail }) => {
     if (detail !== "chat-plan") dejarPlan();
-    else if (P.lista) traerLista();
+    else if (P.lista || P.fallaLista) traerLista();
   });
   celular.addEventListener("change", () => { P.firma = ""; pintar(); });
 }
