@@ -5,7 +5,7 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { llaveDeEspera } from "./paginas-fijas.js";
 import { aplicarReemplazos } from "./reemplazos.ts";
 import { type PedirArchivos, SinServidor } from "./archivos.ts";
-import type { Bloque, EntradaHistorial, FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, Tipo, Vecino } from "./servidor.ts";
+import type { Bloque, EntradaHistorial, FilaArbol, Nodo, Registro, RegistroLegible, Repositorio, ResumenGuardado, Tipo, Vecino } from "./servidor.ts";
 
 // Paso 280: actualizado_en, editado_quien y ediciones (0049) salen como `ultima_edicion` en ver_nodo y buscar_nodos.
 // Paso 283: creado_en, creado_quien y creado_canal salen como `creado`; archivado_en y abierto_en, en ver_nodo.
@@ -196,6 +196,20 @@ export function crearRepositorio(
         calces: new Map(calzan.map(({ id, puntaje, faltan }) => [id, { puntaje, faltan }])),
         total: Number(calzan[0].total),
       };
+    },
+
+    // Aparte de COLUMNAS: sin el SQL 0062 las columnas no existen y todo lo demás tiene que seguir.
+    async resumenes(ids) {
+      const r = await db.rpc("resumenes_de", { p_ids: ids });
+      if (["PGRST202", "42883"].includes(r.error?.code ?? "")) return null;
+      return new Map(((revisar(r) ?? []) as (ResumenGuardado & { id: string })[]).map(({ id, ...x }) => [id, x]));
+    },
+
+    async leerNodos(ids) {
+      // Un id mal escrito haría fallar la consulta entera: se saca, y sale como «No existe» solo ese.
+      const validos = ids.filter((i) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(i));
+      if (!validos.length) return [];
+      return conRuta(((revisar(await db.from("nodos").select(COLUMNAS).in("id", validos)) ?? []) as any[]).map(aNodo));
     },
 
     async verNodo(id, profundidad) {

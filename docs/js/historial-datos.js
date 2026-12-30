@@ -4,7 +4,7 @@
 // Lo que la base anota sola en cada fila: al crear o borrar viene la fila entera, y esto no dice nada (como en servidor.ts).
 export const COLUMNAS_DE_LA_BASE = new Set([
   "id", "owner_id", "tipo_id", "creado_en", "actualizado_en", "creado_por", "creado_quien", "creado_canal", "editado_por",
-  "editado_quien", "ediciones", "abierto_en", "archivado_en", "busqueda", "compartido_en", "valido_desde",
+  "editado_quien", "ediciones", "abierto_en", "archivado_en", "busqueda", "compartido_en", "valido_desde", "resumen_quien", "resumen_en", "resumen_de",
 ]);
 
 // El verbo de cada acción, según en qué tabla pasó.
@@ -53,6 +53,7 @@ export function queCambio(e) {
       }
     } else frases.push(`${nombreDeCampo(k)}: ${valorCorto(a)} → ${valorCorto(d)}`);
   }
+  if (!frases.length && "resumen_en" in e.despues) frases.push("confirmó el resumen");
   return frases;
 }
 
