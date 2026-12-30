@@ -195,7 +195,7 @@ function apartar() {
   g.apartada = true;
   d.classList.add("apartada");
   const r = dock.getBoundingClientRect();
-  if (!quieto.matches) d.style.transform = acostada() ? "translateY(100%)" : `translateX(${enLaWeb(Math.max(0, r.right + 16 - d.getBoundingClientRect().left))}px)`;
+  d.style.transform = acostada() ? "translateY(100%)" : `translateX(${enLaWeb(Math.max(0, r.right + 16 - d.getBoundingClientRect().left))}px)`;
 }
 function limpiar() {
   const x = g;
@@ -209,7 +209,7 @@ function descartar() {
   const x = limpiar();
   x.copia?.caja.remove(); x.hueco?.remove();
   x.boton.classList.remove("ida", "tomada");
-  if (x.copia) hacer.alTerminar();
+  setTimeout(() => hacer.alTerminar(), 100); // si algo cambió mientras apretabas; después del clic, que va al botón de ahora
 }
 function volver() {
   abrir(g, g.deTarjeta ? null : g.desde);
@@ -322,6 +322,7 @@ export function hacerOrdenables(caja, acciones) {
     if (!e.dataTransfer.types.includes(CARPETA_ARRASTRADA) || g) return;
     e.preventDefault();
     e.dataTransfer.dropEffect = "move";
+    if (carpeta?.lugar != null && !carpeta.hueco.isConnected) carpeta = null; // la barra se rearmó por debajo
     carpeta ??= { hueco: nuevoHueco(icono("carpeta"), "Aquí"), lugar: null, fines: medir() };
     carpeta.x = e.clientX; carpeta.y = e.clientY;
     deslizar(carpeta);

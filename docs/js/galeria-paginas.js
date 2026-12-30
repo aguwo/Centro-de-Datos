@@ -169,6 +169,7 @@ export const conBarra = (b) => { barra = b; };
 
 // La tarjeta cayó en la barra: su ícono late mientras la página se crea. Devuelve la clave del botón donde cae.
 function traer(p, lugar, volverA) {
+  if (creando) return avisar("Todavía se está creando la página anterior."), null;
   const mia = barra.yaEsta(p);
   if (mia) {
     barra.mudar(mia, lugar);

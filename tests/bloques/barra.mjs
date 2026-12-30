@@ -74,12 +74,13 @@ await quieto(p); await p.screenshot({ path: "/fotos/falla-pc.png" });
 vale(!(await nombres(p)).includes("Mi plata"), "sin dejarla en la barra");
 await p.unroute("**/rpc/guardar_bloque");
 vale(await carpetas() === hay, "ni una carpeta a medias");
-// Y ahora sí, con el botón Reintentar no: arrastrando
+// Y ahora sí, con el servidor lento: mientras una se crea, otra igual no parte
 await p.route("**/rest/v1/nodos*", async (r) => { if (r.request().method() === "POST") await new Promise((z) => setTimeout(z, 1500)); await r.fallback(); });
 const donde = (await nombres(p)).indexOf("Lecturas");
 await arrastrar(p, await centro(ficha(d)), [bx, by - 12]); await p.mouse.up();
 await p.waitForTimeout(500);
 vale(await p.locator("#dock .creando").count() === 1 && !(await d.isVisible()), "al soltar cae al instante y late mientras se crea"); await p.screenshot({ path: "/fotos/late-pc.png" });
+await p.evaluate(() => import("/js/galeria-paginas.js").then((m) => m.abrirGaleriaDePaginas())); vale(!(await p.locator("dialog.galeria-paginas:visible").count()), "mientras se crea no se puede empezar otra");
 await espera(async () => (await p.locator("#dock .creando").count()) === 0 && (await nombres(p)).includes("Mi plata"), "y queda la página", 20_000);
 await p.unroute("**/rest/v1/nodos*");
 vale((await nombres(p)).filter((n) => n === "Mi plata").length === 1 && Math.abs((await nombres(p)).indexOf("Mi plata") - donde) <= 1, "una sola, donde la soltaste");
@@ -103,7 +104,7 @@ await espera(async () => await p.locator("#pagina .crear-bloque textarea").first
 
 // ---- Movimiento reducido y web agrandada ----
 await p.emulateMedia({ reducedMotion: "reduce" }); d = await abrir(p);
-await arrastrar(p, await centro(d.locator("[data-id=suscripciones]")), [bx, by], async () => vale(await p.locator("#dock .hueco").count() === 1 && await chip(p) === 1, "con «reducir movimiento» también se puede")); await p.keyboard.press("Escape"); await p.mouse.up(); await quieto(p);
+await arrastrar(p, await centro(d.locator("[data-id=suscripciones]")), [bx, by], async () => { vale(await p.locator("#dock .hueco").count() === 1 && await chip(p) === 1, "con «reducir movimiento» también se puede"); vale(await d.evaluate((x) => x.getBoundingClientRect().left >= 216), "y la galería deja ver la barra"); }); await p.keyboard.press("Escape"); await p.mouse.up(); await quieto(p);
 await p.emulateMedia({ reducedMotion: "no-preference" }); await d.getByRole("button", { name: "Cerrar" }).click();
 await p.evaluate(() => { document.documentElement.style.zoom = 1.25; }); await p.waitForTimeout(400);
 const ult = (await nombres(p)).at(-1); await boton(p, ult).scrollIntoViewIfNeeded();

@@ -83,8 +83,9 @@ export function botonDeMartita(boton) {
   mirar(boton);
   return boton;
 }
-function mirar(boton = document.querySelector(".dock .martita")) {
-  if (!boton) return;
+// El de la barra y, en el teléfono, el redondo.
+function mirar(boton) {
+  if (!boton) { for (const b of document.querySelectorAll("[data-cajon=martita]")) mirar(b); return; }
   const n = avisos().length, s = sinLeer();
   boton.classList.toggle("con-avisos", n + s > 0);
   boton.setAttribute("aria-description", [s && `${s} ${s === 1 ? "mensaje nuevo" : "mensajes nuevos"}`, n && `${n} ${n === 1 ? "aviso" : "avisos"}`].filter(Boolean).join(", ") || "Sin avisos");

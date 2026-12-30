@@ -243,7 +243,7 @@ function armarDock() {
     return b;
   };
   const planes = () => (sesion.dueno === true ? [Object.assign(boton("Planes", "lista", abrirGestor), { className: "ir-planes" })] : []);
-  const lista = el("div", { className: "paginas-barra", onscroll: desvanecer }, ...botonesDeLaBarra());
+  const lista = el("div", { className: "paginas-barra", role: "group", ariaLabel: "Páginas. Alt y las flechas mueven la elegida", onscroll: desvanecer }, ...botonesDeLaBarra());
   const mas = boton("Agregar página", "mas", () => abrirGaleriaDePaginas());
   mas.classList.add("mas-pagina");
   mas.querySelector(".etiqueta").replaceChildren("Agregar", el("span", { textContent: " página" }));
@@ -338,7 +338,7 @@ function ordenarLaBarra() {
     // La carpeta de esta página, si ya está en la barra.
     yaEsta: (p) => { const id = carpetaMarcada(datos.disposiciones.get(llaveDeGaleria(p.id))) ?? sinMarcar(p, datos); return id && esPagina(id) && datos.nodo.has(id) ? id : null; },
     mudar: ponerEnLugar,
-    nacer: (x) => { naciendo = x; return NACE; },
+    nacer: (x) => { naciendo = x; armarDock(); return NACE; },
     esEsta: (id) => { if (naciendo) naciendo.id = id; },
     llego: (id) => { const claves = clavesDeLaBarra().map((c) => (c === NACE ? id : c)); naciendo = null; guardarClaves(claves); armarDock(); },
     noNacio: () => { const desde = dondeEsta(NACE); naciendo = null; armarDock(); return desde; },
