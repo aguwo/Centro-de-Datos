@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.158",
+    "fecha": "2026-12-30",
+    "titulo": "Galería de fotos en la web",
+    "texto": "Hay una página «Galería» con las fotos del servidor de la casa: míralas por fecha, álbum o persona, sube nuevas y baja el original. Necesita Tailscale.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.157",
     "fecha": "2026-12-30",
     "titulo": "Tus páginas se conectan con tu centro",
