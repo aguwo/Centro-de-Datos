@@ -1,0 +1,8 @@
+{
+  "titulo": "Gestor: lo que tocas se marca al instante",
+  "cambios": [
+    "Al abrir un plan o una sesión, y al cambiar de pestaña del plan, lo tocado se marca enseguida y el contenido se dibuja justo después, sin esperar a que todo esté listo."
+  ],
+  "novedad": "En el gestor, lo que tocas se marca al instante y el contenido aparece justo después.",
+  "importancia": "normal"
+}

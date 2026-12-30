@@ -23,7 +23,7 @@ import { prsUnidos } from "./tarjetas-datos.js";
 import { dibujarAvance, dibujo } from "./avance.js";
 import { abrirCambios } from "./cambios.js";
 import { anotarEnCuadro, irAlCuadro } from "./escribir.js";
-import { versionDeToques, alCambiarToques, estadoDelChat, dejarPintar } from "./toques.js";
+import { versionDeToques, alCambiarToques, estadoDelChat, dejarPintar, trasPintar } from "./toques.js";
 import { sumarAlBorrador } from "./cambios-datos.js";
 import { ESTADO, aCinco, estadoVisibleDePlan, ORDEN_DE_PLANES } from "./estados.js";
 
@@ -596,7 +596,11 @@ function pintar() {
   );
   const pestanas = el("div", { className: "plan-pestanas" },
     el("div", { className: "plan-vistas", role: "group", ariaLabel: "Cómo ver el plan" }, ...Object.entries(VISTAS).filter(([k]) => k !== "archivos" || (id && hayArchivos())).map(([k, t]) => {
-      const b = el("button", { type: "button", ariaPressed: String(k === v), onclick: () => elegir(k) }, t, k === "foco" && f.length ? el("i", { textContent: f.length }) : "");
+      // La pestaña se marca al tiro y la vista se dibuja después.
+      const b = el("button", { type: "button", ariaPressed: String(k === v), onclick: () => {
+        for (const x of b.parentElement.children) x.setAttribute("aria-pressed", String(x === b));
+        trasPintar("vista", () => { if (P.plan?.nota?.id === id) elegir(k); });
+      } }, t, k === "foco" && f.length ? el("i", { textContent: f.length }) : "");
       b.dataset.vista = k;
       return b;
     })), v === "pasos" && !borrador && id && plan.pasos.length ? el("button", { type: "button", className: "plan-editar-abrir", ariaLabel: "Editar pasos", onclick: () => editar(id) }, dibujo("lapiz"), el("span", { textContent: "Editar pasos" })) : "");

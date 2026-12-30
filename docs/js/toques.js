@@ -16,6 +16,16 @@ export const dejarPintar = () => new Promise((ok) => {
   requestAnimationFrame(() => setTimeout(ok));
 });
 
+// Para abrir algo que demora en dibujarse: quien llama marca antes lo tocado; hacer() va después de que eso se vea.
+// De un mismo grupo vale el último toque: con dos seguidos, el primero ya no se dibuja.
+const turnos = new Map();
+export async function trasPintar(grupo, hacer) {
+  const n = (turnos.get(grupo) ?? 0) + 1;
+  turnos.set(grupo, n);
+  await dejarPintar();
+  if (turnos.get(grupo) === n) hacer();
+}
+
 // trabajo(): lo que se hace; si lanza, queda en «Reintentar»; si devuelve false, no había nada que hacer.
 // chat: sigue «en eso» hasta que Martita conteste (estadoDelChat).
 export async function tocar(k, { dice, trabajo, chat = false }, boton = null) {
