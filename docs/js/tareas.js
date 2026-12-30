@@ -66,7 +66,7 @@ export function agregarTarea(destino) {
     e.preventDefault();
     const l = leerFecha(campo.value.trim()), titulo = l.titulo || campo.value.trim();
     if (!titulo) return;
-    if (await crear("tarea", { titulo, estado: "Por hacer", fecha: fechaLeida(l) }, { dentro: destino(), enfocar: false })) {
+    if (await crear("tarea", { titulo, estado: "Por hacer", fecha: fechaLeida(l) }, { dentro: destino(), enfocar: false, revisar: true })) {
       campo.value = "";
       campo.oninput();
     }

@@ -179,7 +179,7 @@ async function guardarEvento(e) {
     fecha: x.todo.checked ? sinHoraISO(x.fecha.value) : conHoraISO(x.fecha.value, ini) };
   $("editor-evento").close();
   if (n) await cambiar(n, campos);
-  else await crear("evento", campos, { dentro: x.calendario.value || undefined });
+  else await crear("evento", campos, { dentro: x.calendario.value || undefined, revisar: true });
 }
 
 function iniciarEditor() {

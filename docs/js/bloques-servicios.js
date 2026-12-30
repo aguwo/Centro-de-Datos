@@ -3,6 +3,8 @@
 // que además manda el RLS. No importa base.js: recibe lo que necesita (tests/bloques-servicios.test.mjs).
 import { ErrorDelBloque, TOPES } from "./caja-reglas.js";
 import { algunaDireccion, esLectura } from "./manifiesto.js";
+import { faltaEnRegistro } from "./revisar.js";
+import { parecidosEnLaWeb } from "./revisar-web.js";
 
 const no = (texto) => { throw new ErrorDelBloque(texto); };
 const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
@@ -23,7 +25,7 @@ const soloEstas = (o, claves) => { const otra = Object.keys(o).find((k) => !clav
  *   alEscribir?: () => void }} o
  * @returns {{ permisos: string[], servicios: Record<string, (d?: unknown) => Promise<unknown>> }}
  */
-export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet, alEscribir = () => {}, periodo }) {
+export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir, internet, alEscribir = () => {}, periodo, alParecido = () => {} }) {
   // El bloque no recibe ids: recibe un nombre corto por cosa, y solo puede nombrar lo que ya recibió.
   const refs = new Map(), ids = new Map();
   let escritos = 0;
@@ -104,12 +106,17 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir
     const contiene = donde && datos.tipo.get(donde.tipos.clave)?.contiene;
     if (donde && !(contiene?.includes("*") || contiene?.includes(tipo))) no(`En «${donde.titulo}» no se puede guardar eso.`);
     const tipo_id = datos.tipo.get(tipo)?.id ?? no("Ese tipo no existe.");
+    // Si ya había algo muy parecido, se crea igual y la web lo dice. Al bloque no se le cuenta: sería una forma de
+    // preguntar por cosas que no puede leer.
     return async () => {
       if (donde) { // de nuevo contra la base: pudo compartirse hace un segundo
         const { data } = await db.from("nodos").select("id").eq("id", donde.id).eq("owner_id", datos.yo).is("compartido_en", null).eq("archivado", false);
         if (!data?.length) no("Esa carpeta ya no está o se compartió.");
       }
-      return db.from("nodos").insert({ ...f, tipo_id, ...(donde && { padre_id: donde.id }) }).select("id");
+      const [igual] = parecidosEnLaWeb(datos, { tipo, titulo: f.titulo, fecha: f.fecha, padre_id: donde?.id });
+      const r = await db.from("nodos").insert({ ...f, tipo_id, ...(donde && { padre_id: donde.id }) }).select("id");
+      if (igual && !r.error && r.data?.length) alParecido(igual);
+      return r;
     };
   });
   const cambiar = (tipo) => escribir((d) => {
@@ -141,6 +148,9 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, puedeEscribir
     if (d.unidad !== undefined) f.unidad = texto(d.unidad, 20, "La unidad");
     if (d.titulo !== undefined) f.titulo = texto(d.titulo, 300, "El título");
     if (d.fecha !== undefined) f.fecha = fecha(d.fecha) ?? no("Falta la fecha.");
+    const tipoDe = (id) => datos.nodo.get(id)?.tipos.clave;
+    const faltan = faltaEnRegistro(clase, tipoDe(f.nodo_id), tipoDe(f.otro_id));
+    if (faltan.length) no(`A este ${clase} le falta ${faltan.map((x) => (x === "cuenta" ? "la cuenta (ref)" : "la categoría (otra)")).join(" y ")}.`);
     return () => db.from("registros").insert(f).select("id");
   });
 

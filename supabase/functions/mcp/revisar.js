@@ -1,5 +1,6 @@
 // Lo que se revisa al guardar: si ya existe algo muy parecido, si a la plata le falta la cuenta o la categoría y si una
-// nota conviene ordenarla. Sin red y sin importar nada: la web lo puede usar tal cual. La medida de lo parecido es la de
+// nota conviene ordenarla. Sin red y sin importar nada. Este archivo va igual en docs/js/revisar.js, para que la web siga
+// las mismas reglas (tests/revisar.test.mjs revisa que no se separen). La medida de lo parecido es la de
 // herramientas/medir-centro (servidor), más estricta donde aquí frenaría de más.
 
 /** Los topes que avisan una sola vez, al pasarlos. El primero es la «nota larga» de secciones.ts. */
@@ -120,15 +121,20 @@ const CORTA = 400;
 const PLATA = /\$\s?\d|\b\d[\d.]*\s?(pesos|lucas?|clp)\b|\b\d+\s?mil pesos\b/i;
 const GASTE = /\b(gaste|pague|compre|me costo|gasto de|gasto en|pago de)\b/;
 const PENDIENTE = /^(tengo que|hay que|debo|recordar|acordarme|no olvidar|pendiente|tarea)\b|^(comprar|llamar|pagar|enviar|mandar|agendar|entregar|renovar|responder|avisar|devolver|retirar|imprimir|inscribir|cotizar|reservar)(le|me|les)? \S/;
-/** Solo notas cortas y con señales claras. */
-export function avisoOtroTipo(titulo, contenido) {
+/** «gasto», «tarea» o null. Solo notas cortas y con señales claras. */
+export function pareceOtroTipo(titulo, contenido) {
   const cuerpo = String(contenido ?? "");
   if (cuerpo.length > CORTA) return null;
   const n = normalizar(titulo);
-  if (PLATA.test(`${titulo}\n${cuerpo}`) && GASTE.test(`${n} ${normalizar(cuerpo)}`)) return "Parece un gasto: si lo es, va con anotar_registro (clase gasto) y no como nota.";
-  if (PENDIENTE.test(n)) return "Parece algo por hacer: si lo es, cámbiale el tipo a tarea con actualizar_nodo.";
-  return null;
+  if (PLATA.test(`${titulo}\n${cuerpo}`) && GASTE.test(`${n} ${normalizar(cuerpo)}`)) return "gasto";
+  return PENDIENTE.test(n) ? "tarea" : null;
 }
+
+const A_UNA_IA = {
+  gasto: "Parece un gasto: si lo es, va con anotar_registro (clase gasto) y no como nota.",
+  tarea: "Parece algo por hacer: si lo es, cámbiale el tipo a tarea con actualizar_nodo.",
+};
+export const avisoOtroTipo = (titulo, contenido) => A_UNA_IA[pareceOtroTipo(titulo, contenido)] ?? null;
 
 /** Los avisos de una nota al guardarla. `antes`: su largo anterior, o null si es nueva. Vacío si está todo bien. */
 export function avisosDeNota({ titulo, contenido }, antes = null) {

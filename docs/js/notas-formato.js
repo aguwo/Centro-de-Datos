@@ -1,7 +1,8 @@
 // Paso 296: las notas de la ficha, con formato. Se leen dibujadas (títulos, negritas, listas, casillas, enlaces, tablas) y
 // al tocarlas se escriben, con una barra de formato arriba. Se guardan solas al salir. Nunca se arma HTML con el texto:
 // todo se dibuja con textContent y solo se enlazan direcciones http(s) (nota-texto.js y texto.js).
-import { el, datos } from "./base.js";
+import { el, datos, avisar } from "./base.js";
+import { avisoLargo } from "./revisar.js";
 import { cambiar } from "./acciones.js";
 import { leerLinea } from "./texto.js";
 import { leerNota, marcarCasilla, darFormato, alEnter } from "./nota-texto.js";
@@ -87,6 +88,8 @@ export function cajaDeNotas(n, { lector = false, alTerminar }) {
     let guardado = cuadro.value;
     const guardar = () => { // a mano y no con «change»: lo que pone la barra no siempre lo dispara
       if (cuadro.value === guardado) return;
+      const aviso = avisoLargo(ahora().titulo, guardado.length, cuadro.value.length);
+      if (aviso) avisar(aviso); // solo al pasar un tope (revisar.js): no frena el guardado
       guardado = cuadro.value;
       cambiar(ahora(), { contenido: guardado.trim() ? guardado.trimEnd() : null });
     };
