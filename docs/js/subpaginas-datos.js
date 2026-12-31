@@ -47,6 +47,14 @@ export function caminoCon(id, { disposiciones, padreDe, esPagina }) {
   return caminoDePagina(id, { esPagina: (x) => esPagina(x) || !!fijaDe(madre(x)), padreDe: (x) => madre(x) ?? padreDe(x) });
 }
 
+/** Lo que dice la tarjeta de una página tuya: sus tareas, con su anillo, o cuántas cosas tiene. cosas: lo de adentro; bloques: cuántos. */
+export function datoDe(cosas, bloques = 0) {
+  const tareas = cosas.filter((x) => x.tipos.clave === "tarea"), hechas = tareas.filter((x) => x.estado === "Hecho").length, faltan = tareas.length - hechas;
+  if (tareas.length) return { dato: faltan ? `${faltan} por hacer` : "Todo hecho", detalle: `${hechas} de ${tareas.length} hechas`, avance: hechas / tareas.length };
+  if (cosas.length) return { dato: cosas.length === 1 ? "1 cosa" : `${cosas.length} cosas`, detalle: "Guardadas aquí" };
+  return bloques ? { dato: bloques === 1 ? "1 bloque" : `${bloques} bloques`, detalle: "" } : { dato: "Vacía", detalle: "Agrega lo primero" };
+}
+
 // ---------- El lienzo ----------
 export const LADO = 300, AIRE = 16; // una columna de la grilla normal, para partir como estaba
 const MINIMO = { w: 160, h: 90 }, LEJOS = 50_000;

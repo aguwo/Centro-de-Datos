@@ -24,8 +24,8 @@ await rest(ANA, "registros", { method: "POST", body: JSON.stringify(filas) });
 
 const VENTANAS = [["semana-gasto", "semanaGasto"], ["movimientos", "movimientos"], ["en-que-gastas", "enQueGastas"], ["por-categoria", "porCategoria"], ["semanas-gasto", "semanasGasto"]];
 const hojas = `(raiz) => { const t = []; const anda = (x) => { for (const y of x.childNodes) { if (y.nodeType === 3 && y.data.trim()) t.push(y.data.trim().replace(/\\s+/g, " ")); else if (y.nodeType === 1 && !["STYLE", "style", "svg"].includes(y.localName)) anda(y); } }; anda(raiz); return t.join("|").replace(/\\s*\\|\\s*/g, "|"); }`;
-const abrir = async (p, bloque = "Gastos") => { await p.goto("http://127.0.0.1:8080/#finanzas"); await p.reload(); await p.waitForSelector("#finanzas .tarjeta-bloque", { timeout: 30_000 });
-  await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await p.locator("#finanzas .tarjeta-bloque", { hasText: bloque }).first().click(); };
+const abrir = async (p, bloque = "Gastos") => { await p.goto("http://127.0.0.1:8080/#finanzas"); await p.reload(); await p.waitForSelector("#finanzas .con-bloque .tarjeta", { timeout: 30_000 });
+  await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await p.locator("#finanzas .con-bloque .tarjeta", { hasText: bloque }).first().click(); };
 // Lo que dicen la ventana (título y bloque) y la de antes, dibujada aparte con el mismo período. Además lo que no es texto: anchos,
 // altos, clases de estado y avisos al pasar encima.
 const comparar = (p, w, fn, dejar = false) => p.evaluate(`(async () => {

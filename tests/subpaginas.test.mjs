@@ -1,5 +1,5 @@
 import { enSusLugares } from "../docs/js/vista-carpeta.js";
-import { conPestanaDeSiempre } from "../docs/js/subpaginas-datos.js";
+import { conPestanaDeSiempre, datoDe } from "../docs/js/subpaginas-datos.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tipoDe, madreDe, subpaginasDe, caminoCon, limpiarLienzo, repartir, conLugares, verTodo, acercar, enDireccion, conPestana, deFija, fijaDe, LADO, AIRE } from "../docs/js/subpaginas-datos.js";
@@ -57,4 +57,13 @@ test("editar una parte no toca las otras", () => {
   const de = [{ bloque: "Gastos" }, { widgets: ["a"] }, { bloque: "Ahorro" }, { widgets: ["b"] }];
   const tuya = [{ bloque: "Gastos" }, { widgets: ["x"] }, { bloque: "Ahorro" }, { widgets: ["y"] }];
   assert.deepEqual(conPestanaDeSiempre(tuya, de, "ahorro"), [tuya[0], tuya[1], de[2], de[3]]);
+});
+
+test("la tarjeta de una subpágina dice lo que tiene, no de qué tipo es", () => {
+  const t = (estado) => ({ tipos: { clave: "tarea" }, estado }), nota = { tipos: { clave: "nota" } };
+  assert.deepEqual(datoDe([t("Hecho"), t("Por hacer"), nota]), { dato: "1 por hacer", detalle: "1 de 2 hechas", avance: 0.5 });
+  assert.equal(datoDe([t("Hecho")]).dato, "Todo hecho");
+  assert.equal(datoDe([nota]).dato, "1 cosa");
+  assert.equal(datoDe([], 3).dato, "3 bloques");
+  assert.equal(datoDe([]).dato, "Vacía");
 });

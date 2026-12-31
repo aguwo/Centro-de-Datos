@@ -9,25 +9,27 @@ import { el } from "./base.js";
 import { icono, anillo } from "./dibujos.js";
 import { enDireccion } from "./subpaginas-datos.js";
 
-const SUAVE = "cubic-bezier(.22, 1, .36, 1)";
-const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+export const SUAVE = "cubic-bezier(.22, 1, .36, 1)";
+export const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** f(1 o -1) al deslizar el dedo de lado sobre x. */
 export function alDeslizar(x, f) {
   let x0 = null, y0 = null;
   // En una página fija del celular, deslizar de lado pasa de ventana, no de pestaña.
-  x.addEventListener("touchstart", (e) => { if (x.closest('[data-tipo="fija"]')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  // Se escucha al bajar: un bloque programado no deja subir sus toques. Lo que ya se desliza de lado (una tabla, un tablero) manda.
+  const deLado = (e) => e.composedPath().some((y) => y instanceof Element && y !== x && x.contains(y.getRootNode().host ?? y) && (y.matches("input, textarea, select") || (y.scrollWidth > y.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(y).overflowX))));
+  x.addEventListener("touchstart", (e) => { x0 = null; if (e.touches.length > 1 || x.closest('[data-tipo="fija"], .marco-pagina.lienzo') || e.target.closest?.(".marco-pagina.lienzo") || deLado(e)) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true, capture: true });
   x.addEventListener("touchend", (e) => {
     if (x0 === null) return;
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
     x0 = null;
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) f(-Math.sign(dx));
-  });
+  }, { capture: true });
 }
 // alElegir(i, lado, solo): para quien no usa las grillas (una página con partes) o quiere saberlo; solo: no la tocó nadie, la pidió la dirección.
 // Un grupo con ir() es otra página (una subpágina): su tarjeta lleva a ella. pedida: el nombre de la que pide la dirección, que manda
 // sobre la última que miraste.
-export function selectorDeBloques(id, grupos, { alElegir, pedida = null, nombre = "Bloques" } = {}) {
+export function selectorDeBloques(id, grupos, { alElegir, alIr = (g) => g.ir(), alDedo, pedida = null, nombre = "Bloques" } = {}) {
   const guardado = "bloque:" + id;
   const leer = () => { try { return localStorage.getItem(guardado); } catch { return null; } };
   const aqui = (f) => grupos.findIndex((g) => !g.ir && f(g.b)), primera = Math.max(0, aqui(() => true));
@@ -62,10 +64,10 @@ export function selectorDeBloques(id, grupos, { alElegir, pedida = null, nombre 
   new ResizeObserver(moverFondo).observe(selector);
   marcar();
 
-  function ir(i, enfocar, solo = false) {
+  function ir(i, enfocar, solo = false, lado = i > actual ? 1 : -1) {
     if (i === actual) return;
-    if (grupos[i].ir) return grupos[i].ir();
-    const viejo = grupos[actual].grilla, nuevo = grupos[i].grilla, lado = i > actual ? 1 : -1;
+    if (grupos[i].ir) return alIr(grupos[i]);
+    const viejo = grupos[actual].grilla, nuevo = grupos[i].grilla;
     actual = i;
     try { localStorage.setItem(guardado, grupos[i].b.bloque); } catch {}
     marcar();
@@ -86,8 +88,8 @@ export function selectorDeBloques(id, grupos, { alElegir, pedida = null, nombre 
   }
 
   // Deslizar el dedo de lado (en el teléfono) pasa al bloque de al lado.
-  const vecino = (paso) => { const i = actual + paso; if (grupos[i] && !grupos[i].ir) ir(i); };
-  alDeslizar(escena, vecino);
+  const vecino = (paso) => { const i = actual + paso; if (grupos[i]) ir(i); };
+  alDeslizar(escena, (paso) => (alDedo ?? vecino)(paso)); // alDedo: el orden de quien dibuja las tarjetas (selector-paginas.js)
 
   // El bloque elegido le da su color a todo lo de adentro (--color-bloque; estilos.css lo aclara en modo oscuro).
   function marcar() {
@@ -102,8 +104,8 @@ export function selectorDeBloques(id, grupos, { alElegir, pedida = null, nombre 
     marcar();
   }
   const pestana = () => enDireccion(grupos[actual].b.bloque);
-  const abrir = (cual) => { const i = aqui((b) => enDireccion(b.bloque) === cual); if (i >= 0) ir(i, false, true); };
-  return { selector, escena, redibujar, actual: () => actual, vecino, pestana, abrir };
+  const abrir = (cual, haciaDonde) => { const i = aqui((b) => enDireccion(b.bloque) === cual); if (i >= 0) ir(i, false, true, haciaDonde?.(grupos[i].clave)); };
+  return { selector, escena, redibujar, actual: () => actual, ir, vecino, pestana, abrir };
 }
 
 // Lo que va dentro de la tarjeta de un bloque: marca de agua, insignia, nombre, dato, detalle y anillo.

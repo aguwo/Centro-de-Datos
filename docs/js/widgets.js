@@ -40,7 +40,7 @@ import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServido
 import { galeriaDeFotos } from "./fotos.js";
 import { icono } from "./dibujos.js";
 import { guardarVista, vistaGuardada } from "./vistas.js";
-import { menuDeBloques } from "./bloques.js";
+import { menuDeBloques, alDeslizar } from "./bloques.js";
 import { familiaDe, tipoDePagina, controlesDePagina } from "./subpaginas.js";
 import { deFija, conPestana, conPestanaDeSiempre } from "./subpaginas-datos.js";
 import { escenario } from "./tipo-pagina.js";
@@ -307,6 +307,8 @@ export function montar(a, extra) {
   const bloques = Object.hasOwn(PAGINAS_FIJAS, a.id) ? franja(a) : null; // paso 307: tus bloques programados, al final
   // En el marco va lo que cambia de lugar: la grilla (o las pestañas, sin su selector) y tus bloques del final.
   const escena = controles && escenario({ redibujar: () => dibujar(), pagina: () => seccion, hijos: () => [armada.grilla.querySelector(":scope > .escena-bloques") ?? armada.grilla, bloques?.seccion.isConnected && bloques.seccion] });
+  const deLado = () => [armada.grilla?.querySelector(":scope > .escena-bloques") ?? armada.grilla, bloques?.seccion]; // lo que se mueve al pasar a otra página
+  if (controles) alDeslizar(seccion, (paso) => { if (tira.isConnected && !tira.hidden) selector?.vecino(paso); }); // con pestañas, lo hace su escena
   const claveDeAhora = () => conPestana(clavePagina, ctx.pestana());
   const ponerTipo = () => { if (!controles) return; controles.poner(claveDeAhora()); escena.poner(ctx.editando || bloques?.editando() ? "normal" : tipoDePagina(claveDeAhora()), claveDeAhora()); };
   if (controles) {
@@ -409,7 +411,7 @@ export function montar(a, extra) {
       grilla = menu;
       redibujar.push(opciones);
     } else if (grupos.length > 1 && grupos.every((g) => g.b)) {
-      selector = familiaDe(clavePagina, grupos.map(({ b, cols }) => ({ b, grilla: grillaDe(cols) }))).armar({ pedida: ctx.pedida ?? estaba, alElegir: (_, lado, solo) => {
+      selector = familiaDe(clavePagina, grupos.map(({ b, cols }) => ({ b, grilla: grillaDe(cols) }))).armar({ contenido: deLado, cambiar: bloques && ((id) => bloques.cambiar(id)), pedida: ctx.pedida ?? estaba, alElegir: (_, lado, solo) => {
         ctx.pedida = null;
         if (!solo && !seccion.classList.contains("oculto")) history.pushState(null, "", `#${a.id}:${selector.pestana()}`);
         ponerTipo();
@@ -456,7 +458,7 @@ export function montar(a, extra) {
   function ponerTira() {
     if (!controles || pestanasDe(a).length) { tira.hidden = true; familia = null; return; }
     const suya = familiaDe(clavePagina), firma = suya?.firma ?? null;
-    if (firma !== familia) { familia = firma; selector = suya?.armar() ?? null; tira.replaceChildren(...(suya ? [selector.selector] : [])); }
+    if (firma !== familia) { familia = firma; selector = suya?.armar({ contenido: deLado, cambiar: bloques && ((id) => bloques.cambiar(id)) }) ?? null; tira.replaceChildren(...(suya ? [selector.selector] : [])); }
     if (!tira.isConnected) barra.before(tira);
     tira.hidden = !suya || !!ctx.editando;
     selector?.redibujar();

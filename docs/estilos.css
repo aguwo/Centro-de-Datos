@@ -4916,6 +4916,18 @@ img.fotos-rota { visibility: hidden; }
 .partes-pagina { margin-bottom: var(--espacio-3); }
 
 /* ---------- Subpáginas y tipos de página (subpaginas.js, tipo-pagina.js) ---------- */
+/* El selector como bloque programado (selector-paginas.js): las tarjetas de siempre quedan debajo por si se apaga o falla. Su aire
+   (8 px arriba, --aire a los lados y 44 px abajo, para la sombra y el foco) lo pone el bloque; aquí se descuenta. */
+.hueco-selector { position: relative; min-width: 0; }
+.hueco-selector.con-bloque > .selector-bloques { display: none; }
+.hueco-selector:not(.con-bloque) > .selector-vivo { position: absolute; inset: 0 0 auto; visibility: hidden; pointer-events: none; }
+.selector-vivo > .grupo-carpeta.programado { display: block; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; overflow: visible; }
+.selector-vivo :is(h4, .usa-bloque, .dibujo-bloque > .vacio) { display: none; }
+.selector-vivo .dibujo-bloque { padding: 0; overflow: visible; }
+.selector-vivo { --aire: 24px; }
+@media (max-width: 700px) { .selector-vivo { --aire: 12px; } }
+.selector-vivo .lugar-caja { margin: -8px calc(-1 * var(--aire)) -44px; }
+.partes-pagina ~ :is(.cuerpo-pagina, .columnas, .grupos-widgets, .franja-bloques) { position: relative; } /* encima del aire del selector: se puede tocar */
 .selector-bloques.muchas { grid-auto-columns: minmax(170px, 1fr); overflow-x: auto; scrollbar-width: thin; }
 .controles-pagina { display: flex; gap: var(--espacio-2); }
 .cabeza-apartado > .controles-pagina { margin-left: auto; }

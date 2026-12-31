@@ -13,6 +13,7 @@ import { usoDe, listaDeSitios } from "./bloques-panel.js";
 import { bloques, versionDe, archivosDe, leerArchivo } from "./bloques-datos.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { TOPES } from "./receta.js";
+import { paginasALaVista, esDelSelector } from "./selector-paginas.js";
 import { pedir, cancelar, descartar, aprobar, versionDeBoceto } from "./bocetos.js";
 import { trabajando, sinTomar, demora, arreglarSolo, CANCELADO } from "./bocetos-datos.js";
 
@@ -21,9 +22,9 @@ const EN_BOCETO = "Es un boceto: al aprobarlo, esto ya funciona.";
  * Lo que un boceto puede pedir: leer, igual que un bloque puesto. Para escribir no hay servicio de verdad: cada escritura
  * es una función que solo contesta que no.
  */
-export function serviciosDelBoceto(manifiesto, { carpeta, conInternet, alIntentar = () => {}, alEscribir = EN_BOCETO }) {
+export function serviciosDelBoceto(manifiesto, { carpeta, conInternet, verPaginas, alIntentar = () => {}, alEscribir = EN_BOCETO }) {
   const s = serviciosDe({ manifiesto: { permisos: manifiesto.permisos.filter(esLectura), sitios: conInternet ? manifiesto.sitios : [] }, db, datos, dia, carpeta, puedeEscribir: async () => false, internet: internet.ultimo, periodo: periodoElegido, deMas: deMasDelRegistro,
-    verCarpeta: carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined });
+    verCarpeta: carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined, verPaginas });
   const no = (texto, avisa) => async () => { avisa?.(); throw new ErrorDelBloque(texto); };
   for (const p of escrituras(manifiesto)) s.servicios[p] = no(alEscribir, alIntentar);
   if (!conInternet) for (const x of manifiesto.sitios) s.servicios["internet:" + x] = no("Falta que permitas recibir datos de internet.");
@@ -79,7 +80,7 @@ export function vistaBoceto({ escrito, alAprobar = () => {} }) {
       fuente: async () => {
         const de = aLaVista, v = await versionDeBoceto(de);
         await deAntes;
-        return { de, nombre: v.nombre, codigo: v.codigo, ...(suyo && { archivos: { lista: archivosDe(suyo), leer: (nombre) => leerArchivo(suyo, nombre) } }), ...serviciosDelBoceto(v.manifiesto, { carpeta: pagina.carpeta ?? null, conInternet: conInternet(v.manifiesto), alIntentar: () => decir(EN_BOCETO) }) };
+        return { de, nombre: v.nombre, codigo: v.codigo, ...(suyo && { archivos: { lista: archivosDe(suyo), leer: (nombre) => leerArchivo(suyo, nombre) } }), ...serviciosDelBoceto(v.manifiesto, { verPaginas: esDelSelector(b.bloque) ? paginasALaVista : undefined, carpeta: pagina.carpeta ?? null, conInternet: conInternet(v.manifiesto), alIntentar: () => decir(EN_BOCETO) }) };
       },
       alMostrar: ({ de }) => { dibujada = de; pintar(); },
       alCaer: (texto, { de }) => {

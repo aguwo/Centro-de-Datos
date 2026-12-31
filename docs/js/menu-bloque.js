@@ -16,7 +16,10 @@ export function opcionesDeBloque({ nombre, pedir, mover, anterior, original, pro
 
 // Cada página dibujada deja cómo cambiar un bloque suyo por otro en el mismo lugar: clave -> (id que sale, sección nueva).
 export const paginasVivas = new Map();
+// Lo que no es un bloque de la página (su selector) se cambia aparte: (clave, sale, entra) -> promesa, o null si no es suyo.
+export const cambiadores = [];
 export async function cambiarEnPagina(clave, sale, entra, { soloSiEsta = false } = {}) {
+  for (const c of cambiadores) { const r = c(clave, sale, entra); if (r) return r; }
   const f = paginasVivas.get(clave);
   if (f) return f(sale, entra, soloSiEsta);
   if (!soloSiEsta) avisarError("Esa página ya no está a la vista: ábrela y prueba de nuevo.");

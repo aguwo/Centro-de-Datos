@@ -32,8 +32,8 @@ const comparar = (p, w, fn, titulo, dejar = false) => p.evaluate(`(async () => {
   return res;
 })()`);
 const en = (p, w) => p.locator(`#salud .w-${w} .caja-bloque`);
-const parte = async (p, nombre) => { await p.locator("#salud .tarjeta-bloque", { hasText: nombre }).first().click(); await p.waitForTimeout(800); };
-const abrir = async (p) => { await p.goto("http://127.0.0.1:8080/#salud"); await p.reload(); await p.waitForSelector("#salud .tarjeta-bloque", { timeout: 30_000 }); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); };
+const parte = async (p, nombre) => { await p.locator("#salud .con-bloque .tarjeta", { hasText: nombre }).first().click(); await p.waitForTimeout(800); };
+const abrir = async (p) => { await p.goto("http://127.0.0.1:8080/#salud"); await p.reload(); await p.waitForSelector("#salud .con-bloque .tarjeta", { timeout: 30_000 }); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); };
 const abrirPesadas = async (p) => { const b = en(p, "peso").getByRole("button", { name: /Tus pesadas/ }); if (await b.count() && (await b.getAttribute("aria-expanded")) !== "true") await b.click(); };
 const todas = async (p, que) => { await abrir(p); let parteDe = "";
   for (const [w, fn, titulo, de] of VENTANAS) {

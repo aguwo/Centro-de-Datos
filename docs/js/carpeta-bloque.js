@@ -74,7 +74,7 @@ export function verCarpeta(id, permisos, refDe, { deLaWeb = false } = {}) {
       resumenes: resumenesDeCosa(n).map((r) => ({ nombre: r.def.nombre, valor: r.texto ?? "" })) }),
     texto: permisos.includes("leer:contenido:" + n.tipos.clave) ? String(n.contenido ?? "") : "",
     carpetas: carpetasDe(id).filter((x) => lee(x.tipos.clave)).sort(enOrden).map((x) => ({ ref: refDe(x.id), titulo: x.titulo, color: colorDeCarpeta(x), icono: dibujo(x), foto: !!fotoDe(x.id),
-      detalle: [x.tipos.nombre, resumen(x.id)].join(" · "), resumenes: (deLaWeb ? resumenesDeCosa(x) : []).slice(0, 3).map((r) => ({ nombre: r.def.nombre, valor: r.texto ?? "" })) })),
+      detalle: resumen(x.id), resumenes: (deLaWeb ? resumenesDeCosa(x) : []).slice(0, 3).map((r) => ({ nombre: r.def.nombre, valor: r.texto ?? "" })) })),
     iconos,
     grupos,
   };
