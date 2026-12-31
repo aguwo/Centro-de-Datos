@@ -1,0 +1,12 @@
+{
+  "titulo": "El selector de subpáginas es un bloque, y las tuyas se portan como las demás",
+  "cambios": [
+    "El selector de pestañas y subpáginas (Finanzas, Salud y tus páginas) es un bloque programado: se ve y se mueve igual, y se cambia con clic derecho, «Pedir un cambio»",
+    "Una subpágina tuya se porta como una pestaña: el fondo viaja a ella, el contenido entra de lado y se llega con el dedo y con las flechas",
+    "Su tarjeta muestra un dato vivo (tareas por hacer, con su anillo, o cuántas cosas tiene) en vez del tipo de página",
+    "Con varias subpáginas, las tarjetas se reparten en filas parejas en vez de apretarse",
+    "En páginas y subpáginas ya no se dice de qué tipo son"
+  ],
+  "novedad": "Agregar una subpágina en Finanzas, Salud o una página tuya ahora queda igual que las demás: mismo movimiento, su propio dato y espacio para varias. Y el selector se puede cambiar: clic derecho, «Pedir un cambio».",
+  "importancia": "normal"
+}

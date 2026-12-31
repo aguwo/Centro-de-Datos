@@ -430,9 +430,9 @@ console.log("Finanzas: el bloque contra la ventana de antes");
   const de = (x) => ({ texto: x.textContent.replace(/\s+/g, ""), dias: [...x.querySelectorAll('[role="img"] span')].map((d) => [d.textContent, d.className, d.title].join("|")) });
   for (const [p, n] of [[gal, "PC"], [galCel, "celular"]]) {
     await p.setViewportSize(n === "PC" ? { width: 1280, height: 800 } : { width: 360, height: 740 });
-    await p.goto("http://127.0.0.1:8080/#finanzas"); await p.reload(); await p.waitForSelector("#finanzas .tarjeta-bloque", { timeout: 30_000 });
+    await p.goto("http://127.0.0.1:8080/#finanzas"); await p.reload(); await p.waitForSelector("#finanzas .con-bloque .tarjeta", { timeout: 30_000 });
     await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
-    await p.locator("#finanzas .tarjeta-bloque", { hasText: "Suscripciones" }).click();
+    await p.locator("#finanzas .con-bloque .tarjeta", { hasText: "Suscripciones" }).click();
     const ventana = p.locator("#finanzas .w-este-mes");
     await ventana.scrollIntoViewIfNeeded();
     const cuerpo = async () => ventana.locator(".caja-bloque #bloque");
@@ -447,8 +447,8 @@ console.log("Finanzas: el bloque contra la ventana de antes");
   }
   await gal.setViewportSize({ width: 1280, height: 800 });
   const caja = gal.locator("#finanzas .w-este-mes .caja-bloque");
-  await gal.goto("http://127.0.0.1:8080/#finanzas"); await gal.reload(); await gal.waitForSelector("#finanzas .tarjeta-bloque", { timeout: 30_000 });
-  await gal.locator("#finanzas .tarjeta-bloque", { hasText: "Suscripciones" }).click(); await caja.waitFor();
+  await gal.goto("http://127.0.0.1:8080/#finanzas"); await gal.reload(); await gal.waitForSelector("#finanzas .con-bloque .tarjeta", { timeout: 30_000 });
+  await gal.locator("#finanzas .con-bloque .tarjeta", { hasText: "Suscripciones" }).click(); await caja.waitFor();
   const editar = gal.locator("#finanzas .editar-apartado");
   for (let i = 0; i < 2; i++) { await editar.click(); await gal.waitForTimeout(1500); await editar.click(); await gal.waitForTimeout(1500); }
   await gal.locator("#finanzas .w-este-mes").scrollIntoViewIfNeeded(); await gal.waitForTimeout(1500);
@@ -470,7 +470,7 @@ console.log("Finanzas: En un año y Pausadas");
   const VENTANAS = [["en-un-ano", "enUnAno"], ["pausadas", "suscripcionesPausadas"]];
   const cuerpo = async (v) => v.locator(".caja-bloque #bloque");
   const ventana = (p, w) => p.locator(`#finanzas .w-${w}`);
-  const abrir = async (p) => { await p.goto("http://127.0.0.1:8080/#finanzas"); await p.reload(); await p.waitForSelector("#finanzas .tarjeta-bloque", { timeout: 30_000 }); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await p.locator("#finanzas .tarjeta-bloque", { hasText: "Suscripciones" }).click(); };
+  const abrir = async (p) => { await p.goto("http://127.0.0.1:8080/#finanzas"); await p.reload(); await p.waitForSelector("#finanzas .con-bloque .tarjeta", { timeout: 30_000 }); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await p.locator("#finanzas .con-bloque .tarjeta", { hasText: "Suscripciones" }).click(); };
   for (const [p, n] of [[gal, "PC"], [galCel, "celular"]]) {
     await p.setViewportSize(n === "PC" ? { width: 1280, height: 800 } : { width: 360, height: 740 }); await abrir(p);
     for (const [w, funcion] of VENTANAS) {
@@ -532,7 +532,7 @@ console.log("Finanzas: En un año y Pausadas");
     const hoy = new Date().toLocaleDateString("sv-SE"), antes = new Date(Date.now() - 40 * 864e5).toLocaleDateString("sv-SE");
     await rest(ANA, "registros", { method: "POST", body: JSON.stringify([{ clase: "ingreso", titulo: "Sueldo", valor: 500000, unidad: "CLP", fecha: hoy + "T12:00:00-03:00" },
       { clase: "gasto", titulo: "Feria", valor: 12000, unidad: "CLP", fecha: hoy + "T12:00:00-03:00" }, { clase: "gasto", titulo: "Viejo", valor: 7000, unidad: "CLP", fecha: antes + "T12:00:00-03:00" }]) });
-    await abrir(gal); const v = ventana(gal, "entra-sale"); await gal.locator("#finanzas .tarjeta-bloque", { hasText: "Gasto" }).first().click(); await v.scrollIntoViewIfNeeded();
+    await abrir(gal); const v = ventana(gal, "entra-sale"); await gal.locator("#finanzas .con-bloque .tarjeta", { hasText: "Gasto" }).first().click(); await v.scrollIntoViewIfNeeded();
     const norm = (t) => t.replace(/\s+/g, "");
     const fija = () => gal.evaluate(async () => { const f = await import("/js/finanzas.js"); const x = document.querySelector("#finanzas .w-entra-sale"), c = x.cloneNode(false), h = x.querySelector("h3").cloneNode(true); c.append(h); c.sub = h.querySelector("small"); x.after(c); const tipo = document.querySelector("#finanzas .periodo-finanzas [aria-pressed=true]")?.textContent; f.entraSale(c, {})(); const t = c.sub.textContent + [...c.querySelectorAll(".entra-sale, .frase-finanzas")].map((e) => e.textContent).join(""); c.remove(); return t.replace(/\s+/g, ""); });
     const delBloque = async () => norm(await (await enBloque(v)).locator(".todo").innerText());

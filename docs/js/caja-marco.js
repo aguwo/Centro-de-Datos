@@ -100,6 +100,8 @@ export function hilo(colores, menos, propio) {
     periodo: () => pedir("leer", "periodo"),
     /** La carpeta de la página y lo que tiene adentro, solo de los tipos que el bloque lee. */
     carpeta: () => pedir("leer", "carpeta"),
+    /** En el selector de una página: sus pestañas y subpáginas, con su dato. Cuál está elegida cambia con alCambiar. */
+    paginas: () => pedir("leer", "paginas"),
     /** Lo último que la web bajó de uno de sus sitios declarados: { texto, cuando }. La dirección va igual que en el manifiesto. */
     internet: (sitio) => pedir("internet", sitio),
     /** Escribir en el centro: la web lo confirma con la persona la primera vez. ref: el de algo que se leyó. No hay borrar. */
@@ -709,6 +711,16 @@ export function marco(T, afuera) {
   });
   raiz.addEventListener("keydown", (e) => {
     if (e.isComposing || senalando) return;
+    // En una lista de pestañas (role="tablist"), las flechas pasan a la de al lado y la eligen.
+    const paso = { ArrowRight: 1, ArrowLeft: -1 }[e.key], pestana = paso && !e.ctrlKey && !e.metaKey && !e.altKey && e.target.closest('[role="tab"]');
+    if (pestana) {
+      const todas = [...pestana.closest('[role="tablist"]')?.querySelectorAll('[role="tab"]:not(:disabled)') ?? []], otra = todas[(todas.indexOf(pestana) + paso + todas.length) % todas.length];
+      if (!otra || otra === pestana) return;
+      e.preventDefault();
+      otra.focus();
+      if (otra.dataset.formulario) { if (e.isTrusted && !cerrado) puerto.postMessage({ t: "formulario", cual: otra.dataset.formulario }); } else if (otra.dataset.accion) tocar(otra);
+      return;
+    }
     // Un dibujo que hace de botón (una parte de una dona) se toca con el teclado igual que uno de verdad.
     if (["Enter", " "].includes(e.key) && e.target.matches('[data-accion][role="button"]:not(button)')) { e.preventDefault(); return tocar(e.target); }
     if (e.key !== "Enter") return;

@@ -4,8 +4,8 @@ import { vale, espera, ANA, CASA, rest, nav, entrar, ajeno, resultado } from "./
 
 const p = await entrar(ANA, CASA), cel = await entrar(ANA, CASA, { celular: true });
 const hash = (x = p) => x.evaluate(() => location.hash), foto = (x, n) => x.screenshot({ path: `/fotos/${n}.png` });
-const ver = (x, sec) => x.locator(`#${sec} :is(.partes-pagina, .grupos-widgets) .tarjeta-bloque`);
-const nombres = async (x, sec) => (await ver(x, sec).locator(".texto-bloque b").allInnerTexts()).join(",");
+const ver = (x, sec) => x.locator(`#${sec} .con-bloque .tarjeta`);
+const nombres = async (x, sec) => (await ver(x, sec).locator(".texto b").allInnerTexts()).join(",");
 const ponerTipo = async (x, sec, t) => { await x.locator(`#${sec} .tipo-pagina`).click(); await x.getByRole("menuitemradio", { name: t, exact: true }).click(); };
 const crear = async (x, nombre, tipo) => { const d = x.locator("dialog[open]"); await d.getByLabel("Nombre", { exact: true }).fill(nombre); if (tipo) await d.getByRole("radio", { name: new RegExp("^" + tipo) }).check(); await d.getByRole("button", { name: "Crear subpágina" }).click(); await d.waitFor({ state: "detached" }); };
 const sinScroll = (x, sec) => x.evaluate((s) => { const y = document.getElementById(s); y.scrollTop = 500; return y.scrollTop === 0 && document.documentElement.scrollHeight <= innerHeight + 1; }, sec);
@@ -31,7 +31,7 @@ await ponerTipo(p, "pagina", "Fija"); await p.waitForTimeout(1500); await foto(p
 vale(await sinScroll(p, "pagina"), "no se desliza hacia abajo");
 vale(await p.evaluate(() => { const m = document.querySelector("#pagina .marco-pagina").getBoundingClientRect(); return [...document.querySelectorAll("#pagina .marco-pagina .grupo-carpeta")].every((x) => { const r = x.getBoundingClientRect(); return r.height > 50 && r.bottom <= m.bottom + 2 && r.top >= m.top - 2; }); }), "todos sus bloques quedan a la vista");
 vale((await p.locator("#pagina .cuerpo-pagina > .grupo-carpeta").count()) === antes, "y son los mismos");
-await p.reload(); await espera(async () => (await p.locator("#pagina[data-tipo=fija] .grupo-carpeta").count()) === antes, "sigue fija al recargar", 20_000);
+await p.reload(); await espera(async () => (await p.locator("#pagina[data-tipo=fija] .marco-pagina .grupo-carpeta").count()) === antes, "sigue fija al recargar", 20_000);
 await p.getByRole("button", { name: "Editar página" }).click(); vale(await p.locator("#pagina .marco-pagina").count() === 0, "editando se ordena en la grilla de siempre");
 await p.getByRole("button", { name: "Volver a como estaba" }).click(); await espera(async () => (await p.locator("#pagina[data-tipo=fija]").count()) === 1, "y al salir vuelve a ser fija");
 
@@ -70,7 +70,7 @@ vale(await p.locator('#dock [data-apartado="salud"][aria-current=page]').count()
 await p.reload(); await espera(async () => (await p.locator("#pagina[data-tipo=fija]").count()) === 1 && /Mis metas/.test(await nombres(p, "pagina")), "al recargar sigue ahí, fija", 20_000);
 await ver(p, "pagina").nth(2).click(); await espera(async () => (await hash()) === "#salud:dieta" && (await p.locator("#salud .marco-pagina.lienzo").count()) === 1 && /Mis metas/.test(await nombres(p, "salud")), "y se vuelve a Dieta, que sigue lienzo");
 
-await ver(p, "salud").nth(2).focus(); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(300); vale((await hash()) === "#salud:dieta" && /Mis metas/.test(await p.evaluate(() => document.activeElement.textContent)), "con las flechas se llega a una subpágina sin irse a ella");
+await ver(p, "salud").nth(2).focus(); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(1000); vale(/^#pagina:/.test(await hash()), "con las flechas se pasa a una subpágina igual que a una pestaña"); await p.keyboard.press("ArrowLeft"); await espera(async () => (await hash()) === "#salud:dieta", "y se vuelve a Dieta"); await p.waitForTimeout(700);
 { // lo que llega mientras arrastras el fondo se dibuja al soltar
   const r = await p.locator("#salud .marco-pagina").boundingBox(), dice = () => p.locator("#salud .cabeza-apartado > h2").innerText();
   await p.mouse.move(r.x + r.width - 6, r.y + 6); await p.mouse.down(); await p.mouse.move(r.x + r.width - 60, r.y + 30);
@@ -110,7 +110,7 @@ await espera(async () => (await p.locator("#pastillas [data-subpagina]").count()
 
 console.log("En otro aparato: el celular");
 const ir = async (x) => { await cel.goto("http://127.0.0.1:8080/#" + x); await cel.reload(); await cel.waitForTimeout(3000); await cel.evaluate(() => { for (const y of document.querySelectorAll("dialog[open]")) y.close(); }); };
-await ir("pagina:" + CASA); vale(!(await cel.locator(".marco-pagina").count()) && (await cel.locator("#pagina .cuerpo-pagina > .grupo-carpeta").count()) === antes && await cel.locator("#pagina .tipo-pagina").innerText() === "Lienzo infinito", "el lienzo se ve como lista, con todo"); await foto(cel, "cel-lienzo");
+await ir("pagina:" + CASA); vale(!(await cel.locator(".marco-pagina").count()) && (await cel.locator("#pagina .cuerpo-pagina > .grupo-carpeta").count()) === antes && /Lienzo infinito/.test(await cel.locator("#pagina .tipo-pagina").getAttribute("aria-label")), "el lienzo se ve como lista, con todo"); await foto(cel, "cel-lienzo");
 await ir("salud:ejercicio"); vale(await sinScroll(cel, "salud") && (await nombres(cel, "salud")) === "Ejercicio,Hábitos,Dieta,Mis metas", "la fija no se desliza hacia abajo, y están las mismas subpáginas"); await foto(cel, "cel-fija");
 const lado = await cel.evaluate(() => { const y = document.querySelector("#salud .mundo-pagina"), v = [...y.querySelectorAll(".ventana")].filter((x) => x.checkVisibility()); y.scrollLeft = 1e5; return { n: v.length, corre: y.scrollLeft > 300, alto: v.every((x) => x.getBoundingClientRect().height <= y.clientHeight + 1) }; });
 vale(lado.n === 4 && lado.corre && lado.alto, "sus ventanas van de a una, deslizando de lado " + JSON.stringify(lado));

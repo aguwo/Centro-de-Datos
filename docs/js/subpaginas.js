@@ -6,13 +6,14 @@ import { icono } from "./dibujos.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 import { cabe } from "./acciones.js";
-import { colorDeCarpeta } from "./piezas.js";
-import { selectorDeBloques } from "./bloques.js";
+import { colorDeCarpeta, todoDentro, esCarpeta } from "./piezas.js";
+import { selectorDePaginas } from "./selector-paginas.js";
 import { vistaDe } from "./secciones.js";
+import { esProgramado } from "./vista-carpeta.js";
 import { BLOQUES as PARTES } from "./finanzas.js";
 import { abrirSubpagina } from "./pagina.js";
 import { PROPIO } from "./galeria-paginas-datos.js";
-import { TIPOS, tipoDe, llaveDeModo, llaveDeSub, subpaginasDe, madreDe, fijaDe, enDireccion } from "./subpaginas-datos.js";
+import { TIPOS, tipoDe, llaveDeModo, llaveDeSub, subpaginasDe, madreDe, fijaDe, enDireccion, conPestana, deFija, datoDe } from "./subpaginas-datos.js";
 
 // Las fijas (carcasa.js las anota al partir): id -> { nombre, icono, ir(pestana), pestanas(): sus marcas de bloque, sinTipo }.
 export const FIJAS = new Map();
@@ -20,35 +21,41 @@ const guardarFila = (apartado, columnas) => db.from("disposiciones").upsert({ ap
 
 export const subpaginas = (clave) => subpaginasDe(datos.disposiciones, clave).map((id) => datos.nodo.get(id)).filter(Boolean);
 export const tipoDePagina = (clave) => tipoDe(datos.disposiciones, clave);
-const tarjetaDe = (n) => ({ bloque: n.titulo, icono: iconoDe(n), color: colorDeCarpeta(n), resumen: () => ({ detalle: TIPOS[tipoDePagina(n.id)].nombre }) });
+const tarjetaDe = (n) => ({ bloque: n.titulo, icono: iconoDe(n), color: colorDeCarpeta(n), resumen: () => datoDe(todoDentro(n.id).filter((x) => !esCarpeta(x)), vistaDe(n)?.secciones?.filter(esProgramado).length ?? 0) });
 export const partesDe = (secciones) => { const ps = Object.keys(PARTES).filter((p) => secciones?.some((s) => s.parte === p)); return ps.length > 1 ? ps : []; };
 /** Las tarjetas de las subpáginas tuyas de esa página; cada una lleva a la suya. */
-export const tarjetasDeSub = (clave) => subpaginas(clave).map((n) => ({ b: tarjetaDe(n), ir: () => abrirSubpagina(n.id) }));
+export const tarjetasDeSub = (clave) => subpaginas(clave).map((n) => ({ clave: n.id, b: tarjetaDe(n), ir: () => abrirSubpagina(n.id) }));
 
 /** La página de una clave: { nombre, tarjetas (ella o sus pestañas, cada una con ir) }, o null si ya no está. */
 export function paginaDe(clave) {
   const fija = FIJAS.get(fijaDe(clave));
   if (fija) {
     const ps = fija.pestanas();
-    return { nombre: fija.nombre, ir: () => fija.ir(), tarjetas: ps.length ? ps.map((b) => ({ b, ir: () => fija.ir(enDireccion(b.bloque)) })) : [{ b: { bloque: fija.nombre, icono: fija.icono }, ir: () => fija.ir() }] };
+    return { nombre: fija.nombre, ir: () => fija.ir(), tarjetas: ps.length ? ps.map((b) => ({ clave: conPestana(clave, enDireccion(b.bloque)), b, ir: () => fija.ir(enDireccion(b.bloque)) })) : [{ clave, b: { bloque: fija.nombre, icono: fija.icono }, ir: () => fija.ir() }] };
   }
   const n = datos.nodo.get(clave);
   if (!n) return null;
   const ir = (p) => { location.hash = ["pagina", n.id, p].filter(Boolean).join(":"); }, ps = partesDe(vistaDe(n)?.secciones);
-  return { nombre: n.titulo, ir: () => ir(), tarjetas: ps.length ? ps.map((p) => ({ b: PARTES[p], ir: () => ir(enDireccion(PARTES[p].bloque)) })) : [{ b: tarjetaDe(n), ir: () => ir() }] };
+  return { nombre: n.titulo, ir: () => ir(), tarjetas: ps.length ? ps.map((p) => ({ clave: conPestana(clave, enDireccion(PARTES[p].bloque)), b: PARTES[p], ir: () => ir(enDireccion(PARTES[p].bloque)) })) : [{ clave, b: tarjetaDe(n), ir: () => ir() }] };
 }
 /**
  * El selector de una página: ella y sus subpáginas o, si no tiene, el de la página de la que cuelga. null si no hay entre qué
  * elegir. suyas: sus pestañas ([{ b, grilla }]); sin ellas, la página va como una sola. Devuelve { firma, armar(opciones) }.
  */
 export function familiaDe(clave, suyas = []) {
-  const subs = tarjetasDeSub(clave), yo = suyas.length ? suyas : [{ b: paginaDe(clave)?.tarjetas[0].b ?? { bloque: "" }, grilla: el("div") }];
+  const subs = tarjetasDeSub(clave), yo = suyas.length ? suyas.map((g) => ({ ...g, clave: conPestana(clave, enDireccion(g.b.bloque)) })) : [{ clave, b: paginaDe(clave)?.tarjetas[0].b ?? { bloque: "" }, grilla: el("div") }];
   let grupos = [...yo, ...subs];
   const madre = madreDe(datos.disposiciones, clave);
   if (!subs.length && !suyas.length && madre && paginaDe(madre))
-    grupos = [...paginaDe(madre).tarjetas, ...subpaginas(madre).map((n) => (n.id === clave ? { ...yo[0], b: tarjetaDe(n) } : { b: tarjetaDe(n), ir: () => abrirSubpagina(n.id) }))];
+    grupos = [...paginaDe(madre).tarjetas, ...subpaginas(madre).map((n) => (n.id === clave ? { ...yo[0], b: tarjetaDe(n) } : { clave: n.id, b: tarjetaDe(n), ir: () => abrirSubpagina(n.id) }))];
   if (grupos.length < 2) return null;
-  return { firma: JSON.stringify([clave, grupos.map((g) => [g.b.bloque, g.b.icono, g.b.color, !!g.ir])]), armar: (con) => selectorDeBloques(fijaDe(clave) ?? "pagina:" + clave, grupos, { nombre: "Subpáginas", ...con }) };
+  return { firma: JSON.stringify([clave, grupos.map((g) => [g.b.bloque, g.b.icono, g.b.color, !!g.ir])]), armar: (con) => selectorDePaginas(fijaDe(clave) ?? "pagina:" + clave, grupos, { raiz: raizDe(clave), nombre: "Subpáginas", ...con }) };
+}
+
+/** La página cuyo selector se ve en esta: ella, si tiene pestañas o subpáginas; si no, la de la que cuelga. */
+export function raizDe(cual) {
+  const clave = !datos.nodo.has(cual) && FIJAS.has(cual) ? deFija(cual) : cual, madre = madreDe(datos.disposiciones, clave);
+  return subpaginas(clave).length || paginaDe(clave)?.tarjetas.length > 1 || !madre || !paginaDe(madre) ? clave : madre;
 }
 
 // ---------- El tipo ----------
@@ -77,7 +84,7 @@ export function controlesDePagina() {
     const t = TIPOS[tipoDePagina(clave)];
     if (tipo.dataset.t === t.nombre) return;
     tipo.dataset.t = t.nombre;
-    tipo.replaceChildren(icono(t.icono), el("span", { textContent: t.nombre }));
+    tipo.replaceChildren(icono(t.icono)); // solo el dibujo: el nombre del tipo sale al tocarlo
     tipo.ariaLabel = `Tipo de página: ${t.nombre}. Cambiarlo`;
     tipo.title = t.detalle;
   } };

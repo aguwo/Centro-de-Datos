@@ -18,6 +18,7 @@ import { alDeslizar } from "./bloques.js";
 import { BLOQUES as PARTES } from "./finanzas.js"; // las partes que puede tener una página, con su tarjeta
 import { familiaDe, partesDe, paginaDe, tipoDePagina, controlesDePagina } from "./subpaginas.js";
 import { caminoCon, madreDe, fijaDe, conPestana } from "./subpaginas-datos.js";
+import { cambiarDeLado, entrar } from "./selector-paginas.js";
 import { escenario } from "./tipo-pagina.js";
 import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
@@ -32,7 +33,7 @@ import { anchoDe, altoDe } from "./resumenes.js";
 import { bloqueArchivos } from "./archivos-carpeta.js";
 import { paginaDeGaleria, loQueFalta } from "./conexion-pagina.js";
 import { PAGINAS } from "./galeria-paginas-datos.js";
-import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, resumen } from "./piezas.js";
+import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta } from "./piezas.js";
 
 // ---------- Cuáles son páginas ----------
 export const esPagina = (id) => datos.disposiciones.has(llaveDePagina(id));
@@ -159,18 +160,17 @@ export function paginaCarpeta(v, ctx) {
     const parte = editando() ? parteEditada : parteVista();
     // Lo que no es de ninguna parte (va en todas) se ve al mirar, pero no al editar una: moverlo o quitarlo cambiaría las demás.
     for (const x of cuerpo.children) x.hidden = !!parte && (editando() || !!x.dataset.parte) && x.dataset.parte !== parte;
-    if (lado && !matchMedia("(prefers-reduced-motion: reduce)").matches) cuerpo.animate([{ opacity: 0, transform: `translateX(${lado * 32}px)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22, 1, .36, 1)" });
+    if (lado) entrar([cuerpo], lado);
   };
   function ponerPartes(n, enEdicion) {
     const lista = partesDeAhora = partesDe(secciones), familia = familiaDe(n.id, lista.map((p) => ({ b: PARTES[p], grilla: el("div") })));
     const llave = familia?.firma ?? "";
     if (!enEdicion && llave !== llaveDePartes) {
       llaveDePartes = llave;
-      selector = familia ? familia.armar({ pedida: ctx.pedida, alElegir: (_, lado, solo) => {
+      selector = familia ? familia.armar({ contenido: () => [cuerpo, archivos.nodo], cambiar: (id) => crear.cambiar(id), pedida: ctx.pedida, alElegir: (_, lado, solo) => {
         ctx.pedida = null;
-        verParte(lista, lado);
+        cambiarDeLado([cuerpo], lado, () => { verParte(lista, lado); ponerTipo(); });
         if (!solo) history.pushState(null, "", `#pagina:${n.id}:${selector.pestana()}`);
-        ponerTipo();
       } }) : null;
       ctx.pedida = null;
       partes.replaceChildren(...(selector ? [selector.selector] : []));
@@ -388,7 +388,7 @@ export function paginaCarpeta(v, ctx) {
     cabeza.replaceChildren(migas,
       insignia(iconoDe(n), colorDeCarpeta(n), "grande"),
       el("div", { className: "nombre-carpeta" }, el("h3", { textContent: n.titulo }),
-        el("small", { textContent: enEdicion ? (parteEditada ? `Editando solo «${PARTES[parteEditada].bloque}»: ` : "Editando: ") + "arrastra un bloque para moverlo o estíralo desde la esquina" : [n.tipos.nombre, resumen(n.id)].join(" · ") })),
+        el("small", { textContent: enEdicion ? (parteEditada ? `Editando solo «${PARTES[parteEditada].bloque}»: ` : "Editando: ") + "arrastra un bloque para moverlo o estíralo desde la esquina" : "", hidden: !enEdicion })),
       enEdicion
         ? el("div", { className: "acciones-carpeta" },
           el("button", { textContent: "⋯", ariaLabel: "Más opciones de la vista", ariaHasPopup: "menu", onclick: masOpciones }),

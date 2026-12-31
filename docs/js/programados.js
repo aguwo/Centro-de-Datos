@@ -30,6 +30,9 @@ export const PROGRAMADOS = {
     archivos: [{ nombre: "cerros", tipo: "image/webp", ruta: "../bloques/muestra/cerros.webp" }, { nombre: "gloock", tipo: "font/woff2", ruta: "../bloques/muestra/gloock.woff2" }] },
 };
 
+// El selector de pestañas y subpáginas (selector-paginas.js). No se pone ni se quita: viene con la página.
+PROGRAMADOS["selector-paginas"] = { nombre: "Selector de subpáginas", paraQue: "Pasar de una subpágina a otra", lee: "Lee el nombre y el dato de las pestañas y subpáginas de esta página", usa: "", permisos: [], delSelector: true, archivo: "../bloques/selector-paginas.js" };
+
 const ESCRIBEN = { "carpeta-contenido": "Marcar, anotar y cambiar datos, solo cuando tú lo tocas", "carpeta-cabecera": "Editar la carpeta, solo cuando tú guardas", "carpeta-notas": "Editar el texto, solo cuando tú guardas" };
 // Los que muestran la carpeta de la página (reemplazan a las formas de receta). Solo leen, y solo van en páginas de carpeta.
 const DE_CARPETA = [["carpeta-contenido", "Contenido de la carpeta", "Sus carpetas y todo lo que tiene adentro"], ["carpeta-cabecera", "Cabecera", "Sus datos, con su color"],
@@ -54,7 +57,7 @@ async function leerHabitos() {
 }
 
 // El estilo de la web para la caja: las variables de estilos.css que eligió la persona, ya resueltas.
-const VARIABLES = ("texto suave tenue linea borde vidrio-fuerte sombra-s acento acento-fondo sobre-acento bien alerta alerta-suave aviso aviso-suave sans radio radio-2xs radio-xs radio-s radio-m radio-l pildora " +
+const VARIABLES = ("texto suave tenue linea borde vidrio vidrio-fuerte desenfoque borde-luz blanco lento sombra-l sombra-s acento acento-fondo sobre-acento bien alerta alerta-suave aviso aviso-suave sans radio radio-2xs radio-xs radio-s radio-m radio-l pildora " +
   "letra-3xs letra-2xs letra-xs letra-s letra-m letra-l letra-xl letra-2xl letra-3xl letra-4xl letra-5xl interletra-texto interletra-titulo interletra-grande " +
   "espacio-1 espacio-2 espacio-3 espacio-4 espacio-5 espacio-6 rapido normal pausado curva alto-control alto-chico").split(" ").map((v) => "--" + v);
 function estiloDeLaWeb() {
@@ -103,7 +106,7 @@ document.addEventListener("cuenta", (e) => { hayCuenta = e.detail; });
 // Lo que midió la última vez, para guardarle su lugar mientras carga y que la página no salte.
 const enEsteEquipo = (f) => { try { return f(localStorage); } catch { return null; } };
 // alMostrar(b): se dibujó b, lo que entregó fuente(). alCaer(texto, b): el bloque b falló andando. alSenalar(parte): la persona señaló una parte (los dos, para el boceto del paso 324).
-export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {}, alCaer = () => {}, alMostrar = () => {}, alSenalar, confia = () => false, desdeElInicio = false }) {
+export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true, alVerse = () => {}, alCaer = () => {}, alMostrar = () => {}, alFallar = () => {}, alSenalar, confia = () => false, desdeElInicio = false }) {
   const yo = {}, estado = el("p", { className: "vacio", role: "status" }), lugar = el("div", { className: "lugar-caja" });
   // Paso 358: un enlace se abre afuera de la caja. En un bloque tuyo, al tiro; en los demás, primero se ve adónde lleva.
   const salida = el("div", { className: "aviso-bloque" });
@@ -132,6 +135,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     if (bytes && caja === suya) { letra = nombre; caja.letra(nombre, bytes); }
   };
   const fallar = (texto, alInsistir = () => {}) => {
+    alFallar(); // también si no alcanzó a abrirse
     caja = null; fallo = true; desmarcar(); abiertos.delete(yo); alListo();
     lugar.style.minHeight = "";
     estado.replaceChildren("Este bloque se detuvo. " + texto + " ", el("button", { type: "button", textContent: "Volver a abrirlo", onclick: () => { alInsistir(); fallo = false; abrir(); } }));
@@ -340,7 +344,8 @@ export const internet = crearInternet();
 const boton = (textContent, onclick, className = "") => el("button", { type: "button", textContent, className, onclick });
 
 // lugar: la página donde está. El mismo bloque puede estar abierto en dos, y cada uno lleva su marca de caída.
-export function tarjetaProgramada(id, lugar) {
+// con: solo en el selector de una página: { verPaginas(), irA(ref), alMostrar(), alFallar() }.
+export function tarjetaProgramada(id, lugar, con = null) {
   const propio = Object.hasOwn(PROGRAMADOS, id);
   const titulo = el("h4"), aviso = el("div", { className: "aviso-bloque", hidden: true }), dibujo = el("div", { className: "dibujo-bloque" });
   const pie = el("small", { className: "usa-bloque" }), lado = el("small"); // lado: lo que el bloque pone junto a su nombre
@@ -364,7 +369,10 @@ export function tarjetaProgramada(id, lugar) {
     const p = mio();
     return !!p && await permitir(id, p.version, { ...p, escribir: true }) && corre();
   }
+  const conPaginas = (f) => async () => { const b = await f(); return !con || !b.directo ? b : { ...b, permisos: [...b.permisos, "leer:paginas"], servicios: { ...b.servicios, "leer:paginas": async () => con.verPaginas() },
+    alFormulario: (cual) => (cual.startsWith("ir:") ? con.irA(cual.slice(3)) : b.alFormulario?.(cual)) }; };
   const m = motor(dibujo, {
+    alMostrar: con?.alMostrar, alFallar: con?.alFallar,
     cual: `${id}@${lugar}`, puede: corre, tarjeta: seccion, desdeElInicio: true, confia: () => !propio && propioMio(),
     // Los sitios se bajan mientras la tarjeta se ve, pida lo que pida el bloque y aunque se haya caído (bloques-servicios.js).
     alVerse: (seVe) => {
@@ -375,7 +383,7 @@ export function tarjetaProgramada(id, lugar) {
       if (Date.now() - bajado > CADA) bajar(); // estuvo abierto sin verse: lo de internet ya es viejo
       reloj = setInterval(bajar, CADA + 1000);
     },
-    fuente: propio ? (...x) => (PROGRAMADOS[id].soloCarpeta ? deCarpeta(id, carpeta) : deLaWeb(id))(...x) : async () => {
+    fuente: conPaginas(propio ? (...x) => (PROGRAMADOS[id].soloCarpeta ? deCarpeta(id, carpeta) : deLaWeb(id))(...x) : async () => {
       const p = mio(), v = version = await versionDe(id, p.version);
       const manifiesto = { ...v.manifiesto, sitios: conInternet() ? v.manifiesto.sitios : [] };
       if (manifiesto.sitios.length) { bajado = Date.now(); internet.bajarTodos(manifiesto.sitios); } // también si se abre antes de verse
@@ -387,7 +395,7 @@ export function tarjetaProgramada(id, lugar) {
       // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.
       const alFormulario = propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta, { registroDe }) : undefined;
       return { directo: propioMio(), registroDe: propioMio() ? registroDe : undefined, alTitular: propioMio() ? (t) => lado.replaceChildren(...alLado(t, alFormulario)) : undefined, nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario, foto: propioMio() && carpeta ? (ref) => fotoDe(cosaDe(ref)) : undefined };
-    },
+    }),
   });
   dibujo.append(pie);
 
@@ -447,11 +455,11 @@ export function tarjetaProgramada(id, lugar) {
     if (k) historialDe(id, b().version).then((h) => { if (historiada === k) historial = h; }, () => { historiada = ""; });
   }
 
-  const firmaDeAhora = () => (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
-  function actualizar(con = {}) {
-    if (con.carpeta !== undefined) carpeta = con.carpeta;
-    if (con.editando !== undefined) editando = con.editando;
-    if (con.clave) ({ clave: clavePagina, mover = null, quitar: quitarlo = null, cambiar = null, de = null } = con);
+  const firmaDeAhora = () => (con ? JSON.stringify(con.verPaginas()) : "") + (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
+  function actualizar(nuevo = {}) {
+    if (nuevo.carpeta !== undefined) carpeta = nuevo.carpeta;
+    if (nuevo.editando !== undefined) editando = nuevo.editando;
+    if (nuevo.clave) ({ clave: clavePagina, mover = null, quitar: quitarlo = null, cambiar = null, de = null } = nuevo);
     mirarHistorial();
     const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta, ...(propio ? [] : archivosDe(id).map((a) => a.nombre + a.peso)), PROGRAMADOS[id]?.soloCarpeta && carpeta ? permisosDeCarpeta(carpeta) : null]);
     if (!corre() || editando) responder(null);
@@ -478,11 +486,11 @@ export function tarjetaProgramada(id, lugar) {
   for (const x of [dibujo.querySelector(".lugar-caja"), pie, aviso]) alMedir.observe(x);
   const alCambiar = () => actualizar();
   document.addEventListener("bloques", alCambiar);
-  return { id, seccion, actualizar, opciones,
+  return { id, seccion, actualizar, opciones, corre,
     desmontar() { document.removeEventListener("bloques", alCambiar); responder(false); clearInterval(reloj); alMedir.disconnect(); m.desmontar(); seccion.remove(); } };
 }
 // Los que vienen con la web a los que se les puede pedir un cambio (la muestra es para probar un teléfono).
-export const DE_LA_WEB = ["habitos", ...DE_CARPETA.map(([id]) => id)];
+export const DE_LA_WEB = ["habitos", "selector-paginas", ...DE_CARPETA.map(([id]) => id)];
 /** Lo que necesita «Pedir un cambio» de uno de la web para partir: su código y lo que lee aquí. */
 export async function copiaDeLaWeb(id, carpeta) {
   const b = PROGRAMADOS[id], r = await fetch(new URL(b.archivo, import.meta.url));
@@ -493,7 +501,7 @@ export async function copiaDeLaWeb(id, carpeta) {
 const conMarcar = (id, permisos) => (id !== "carpeta-contenido" ? permisos : [...permisos,
   ...permisos.flatMap((p) => (p.startsWith("leer:nodos:") && datos.tipo.get(p.slice(11))?.estados?.includes("Hecho") ? ["cambiar:nodos:" + p.slice(11)] : p.startsWith("leer:registros:") ? ["anotar:registros:" + p.slice(15)] : []))]);
 // Los que se pueden poner en una página: los de la web, los tuyos y los que te comparten, menos los que ya están en ella.
-export const programadosQueHay = (puesto, { enCarpeta } = {}) => [...Object.entries(PROGRAMADOS).filter(([, b]) => (!b.soloDuena || sesion.dueno) && (enCarpeta || !b.soloCarpeta)).map(([id, b]) => ({ id, nombre: b.nombre, detalle: b.para ?? b.usa })),
+export const programadosQueHay = (puesto, { enCarpeta } = {}) => [...Object.entries(PROGRAMADOS).filter(([, b]) => !b.delSelector && (!b.soloDuena || sesion.dueno) && (enCarpeta || !b.soloCarpeta)).map(([id, b]) => ({ id, nombre: b.nombre, detalle: b.para ?? b.usa })),
   ...misBloques().filter((b) => !b.archivado).map((b) => ({ id: b.id, nombre: b.nombre, detalle: b.para_que || "Lo programó tu IA" })),
   ...deOtros().map((b) => ({ id: b.id, nombre: b.nombre, detalle: "Compartido contigo: te pide permiso antes de correr" }))].filter((b) => !puesto(b.id));
 // Deja la tarjeta con el tamaño y el lugar de su sección y, editando, con sus controles. La usan pagina.js y franja.js.

@@ -71,6 +71,7 @@ export function ir(destino) {
   ponerDireccion(id, pestana);
   if (juntos) mirar(actual.id);
   actual.alMostrar?.();
+  document.dispatchEvent(new Event("apartado")); // selector-paginas.js: el selector viaja a la que se ve
   abrirLoDelEnlace();
 }
 function ponerDireccion(id, pestana) {

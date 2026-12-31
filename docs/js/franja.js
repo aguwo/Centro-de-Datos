@@ -192,5 +192,6 @@ export function franja(a) {
   }
   document.addEventListener("bloques", dibujar); // llegó uno nuevo, o cambió lo que espera
   const suya = { seccion, dibujar, editando: () => !!borrador, alDibujar: null, opcionesDePagina: () => (borrador ? [] : crear.opciones()) };
+  suya.cambiar = (id) => crear.cambiar(id); // el selector de la página también se le pide a la IA
   return suya;
 }
