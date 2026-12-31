@@ -101,8 +101,11 @@ if (await marcar.count()) {
 const rut = en(pc, "rutina");
 await pc.locator("#salud .w-rutina").getByRole("button", { name: "Día A" }).click();
 await rut.getByRole("checkbox", { name: "Hecho: Sentadilla" }).check();
-await rut.getByRole("checkbox", { name: "Hecho: Press" }).check();
-await rut.getByRole("spinbutton", { name: "Kilos de Press" }).fill("22.5"); await rut.getByRole("spinbutton", { name: "Kilos de Press" }).blur();
+// Tecla a tecla y sin marcar antes: escribir los kilos marca el ejercicio y no borra lo escrito.
+const kp = rut.getByRole("spinbutton", { name: "Kilos de Press" });
+await kp.fill(""); await kp.pressSequentially("0.5", { delay: 150 }); await pc.waitForTimeout(400); vale((await kp.inputValue()) === "0.5", "se puede escribir 0.5 tecla a tecla");
+await kp.fill(""); await kp.pressSequentially("22.5", { delay: 150 }); await pc.waitForTimeout(400); vale((await kp.inputValue()) === "22.5", "y 22.5");
+await espera(async () => (await rut.getByRole("checkbox", { name: "Hecho: Press" }).isChecked()), "escribir los kilos marca el ejercicio");
 const n0 = (await registros("habito", entrenar)).length;
 await rut.getByRole("button", { name: "Terminar entreno (2)" }).click();
 await espera(async () => (await registros("medida", press)).some((x) => Number(x.valor) === 22.5 && x.unidad === "kg" && x.titulo === "Press" && x.props.series === 3 && x.props.reps === "10"), "guarda los kilos con sus series y repeticiones");
@@ -112,6 +115,9 @@ await rut.getByRole("button", { name: "+ Ejercicio" }).click();
 await espera(async () => (await pc.locator("#panel select option:checked", { hasText: "Día A" }).count()) > 0, "+ Ejercicio abre su formulario, dentro de la rutina elegida");
 await abrir(pc); await parte(pc, "Ejercicio");
 const pesa = en(pc, "peso");
+const antesDePesar = (await registros("medida", meta)).length;
+await pesa.getByRole("spinbutton", { name: "Tu peso de hoy en kg" }).fill("800"); await pesa.getByRole("button", { name: "Anotar peso" }).click({ timeout: 8000 });
+await espera(async () => (await pesa.getByText("entre 20 y 300").count()) === 1 && (await registros("medida", meta)).length === antesDePesar, "un peso imposible no se guarda");
 await pesa.getByRole("spinbutton", { name: "Tu peso de hoy en kg" }).fill("59.5");
 await pc.screenshot({ path: "/fotos/antes-pesar.png" });
 const bot = pesa.getByRole("button", { name: "Anotar peso" });

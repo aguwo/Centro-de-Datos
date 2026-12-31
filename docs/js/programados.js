@@ -181,7 +181,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
       if (!caja && !abriendo && !fallo) { cola.set(yo, { tarjeta, abrir: abrirAntes }); atenderCola(); }
     }
     // Con algo escrito sin enviar (se fue a copiar un dato a otra app) se espera 10 minutos antes de cerrarlo.
-    else apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, caja?.escrito() || (desdeElInicio && document.hidden) ? 600_000 : 3000);
+    else if (!caja?.pendiente()) apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, caja?.escrito() || (desdeElInicio && document.hidden) ? 600_000 : 3000);
   };
   addEventListener("pagehide", desmarcar);
   const alCuenta = () => { if (hayCuenta) return revisar(); cola.delete(yo); cerrar(); estado.textContent = ""; };
@@ -215,7 +215,8 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
 }
 // Lo que la ventana de antes dejaba puesto al crear una cosa nueva.
 const NUEVAS = { suscripcion: () => ({ valores: { activa: true, periodo: "Mensual" }, dentro: categoriaDeSuscripciones() }),
-  habito: () => ({ dentro: areaDeSalud() }), rutina: () => ({ dentro: areaDeSalud() }) };
+  // En una página, lo nuevo va en su carpeta; sin carpeta (la ventana de Salud), en el área de Salud.
+  habito: (carpeta) => (carpeta ? {} : { dentro: areaDeSalud() }), rutina: (carpeta) => (carpeta ? {} : { dentro: areaDeSalud() }) };
 // El dibujo de un hábito (el elegido o el que se adivina por su nombre): el bloque no trae los íconos de la web.
 const dibujoDe = (n) => (n.tipos.clave === "habito" ? { dibujo: { trazo: icono(temaDe(n)[0]).innerHTML } } : null);
 // Solo cosas que el bloque leyó, y nuevas solo de un tipo que declaró leer. La persona ve el formulario y lo guarda ella.
@@ -223,16 +224,17 @@ const dibujoDe = (n) => (n.tipos.clave === "habito" ? { dibujo: { trazo: icono(t
 export const dondeVaEn = (carpeta) => (tipo) => (paginaDeGaleria(datos.disposiciones, carpeta) ? dondeViven(tipo, { nodos: datos.nodos, nodo: datos.nodo, tipos: datos.tipo, conexiones: datos.conexiones, yo: datos.yo }) : null);
 /** El formulario de una cosa nueva desde una página (o desde una ventana fija, sin carpeta). */
 export function formularioNuevo(tipo, carpeta, mas) {
-  const { dentro, ...nueva } = NUEVAS[tipo]?.() ?? {}, deGaleria = paginaDeGaleria(datos.disposiciones, carpeta);
+  const { dentro, ...nueva } = NUEVAS[tipo]?.(carpeta) ?? {}, deGaleria = paginaDeGaleria(datos.disposiciones, carpeta);
   formulario(null, { tipo, ...nueva, ...(mas && { valores: mas }), dentro: (deGaleria ? dondeVaEn(carpeta)(tipo) : dentro) ?? carpeta ?? undefined });
 }
-const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe = () => null, ctx } = {}) => (cual) => {
+const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe = () => null, ctx, alGuardar } = {}) => (cual) => {
   const elRegistro = (ref) => { const id = registroDe(ref); return datos.registros.find((r) => r.id === id); };
   if (cual.startsWith("periodo:")) { const [, tipo, desde] = cual.split(":"); if (!desde || !Number.isNaN(Date.parse(desde))) elegirPeriodo(tipo, desde, ctx); return; }
   // La categoría de un gasto que no tiene: con el mismo permiso que anotar uno.
   if (cual.startsWith("categoria:")) { const [, ref, cat] = cual.split(":"), r = elRegistro(ref); if (r && permisos.includes("anotar:registros:gasto")) ponerCategoria(r, cosaDe(cat)); return; }
   if (/^(objetivo-ahorro|crear-cuenta:|apartar:|usar-ahorro:)/.test(cual)) { delAhorro(cual, { cosaDe, permisos, carpeta }); return; }
-  if (ES_DE_SALUD.test(cual)) { deSalud(cual, { cosaDe, registroDe, permisos }); return; }
+  // Al terminar de guardar se le avisa: una copia en una página lee de la base, y antes pudo leer lo viejo.
+  if (ES_DE_SALUD.test(cual)) { Promise.resolve(deSalud(cual, { cosaDe, registroDe, permisos })).then(() => alGuardar?.()); return; }
   if (cual.startsWith("no-es:")) { const r = elRegistro(cual.slice(6)); if (r) descartarCobro(r, ctx); return; }
   if (cual.startsWith("anotar:")) { const clase = cual.slice(7); if (permisos.includes(`leer:registros:${clase}`)) anotar(clase); return; }
   // Abrir una cosa: su ficha, o su página si es una carpeta.
@@ -395,7 +397,7 @@ export function tarjetaProgramada(id, lugar) {
         verCarpeta: propioMio() && carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.
-      const alFormulario = propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta, { registroDe }) : undefined;
+      const alFormulario = propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta, { registroDe, alGuardar: () => m.cambio() }) : undefined;
       return { directo: propioMio(), registroDe: propioMio() ? registroDe : undefined, alTitular: propioMio() ? (t) => lado.replaceChildren(...alLado(t, alFormulario, m.tocar)) : undefined, nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario, foto: propioMio() && carpeta ? (ref) => fotoDe(cosaDe(ref)) : undefined };
     },
   });

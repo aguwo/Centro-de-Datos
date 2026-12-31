@@ -50,7 +50,9 @@ export function leerMensaje(m) {
   if (m.t === "formulario") return typeof m.cual === "string" && /^((abrir:|hecha:|registro:)?c[1-9]\d{0,5}|celda:c[1-9]\d{0,5}:[A-Za-z0-9_ áéíóúñÁÉÍÓÚÑ-]{1,60}|nuevo:[a-z][a-z0-9_]{0,39}(:r[1-9]\d{0,5})?|anotar:(gasto|ingreso)|periodo:(semana|mes|ano)(:\d{4}-\d{2}-\d{2})?|categoria:r[1-9]\d{0,5}:c[1-9]\d{0,5}|no-es:r[1-9]\d{0,5}|objetivo-ahorro|crear-cuenta:(ahorro|principal)|apartar:c[1-9]\d{0,5}:[1-9]\d{0,11}|usar-ahorro:c[1-9]\d{0,5}|marcar:c[1-9]\d{0,5}:\d{4}-\d{2}-\d{2}|(entreno|nuevo-ejercicio):c[1-9]\d{0,5}|terminar:c[1-9]\d{0,5}=\d{1,4}(\.\d{1,3})?(,c[1-9]\d{0,5}=\d{1,4}(\.\d{1,3})?){0,59}|pesada:r[1-9]\d{0,5}:\d{1,3}(\.\d{1,2})?|borrar-pesada:r[1-9]\d{0,5}|objetivo-peso)$/.test(m.cual) ? { t: "formulario", cual: m.cual } : null;
   // Lo que va en la cabeza de la ventana, fuera del dibujo: solo textos y botones de formulario. Los dibuja la web.
   if (m.t === "titulo") {
-    const lado = (Array.isArray(m.lado) ? m.lado : []).slice(0, 4).map((x) => {
+    // Hasta 4 textos o botones; los que van juntos con «accion» (ej. tus rutinas), hasta 20.
+    let sueltos = 0;
+    const lado = (Array.isArray(m.lado) ? m.lado : []).slice(0, 24).filter((x) => typeof x?.accion === "string" || sueltos++ < 4).map((x) => {
       if (typeof x?.texto !== "string") return null;
       // Un botón del bloque en la cabeza de la ventana: al tocarlo le llega como los de adentro.
       const suyo = typeof x.accion === "string" && /^[a-z-]{1,40}$/.test(x.accion) && { accion: x.accion, valor: String(x.valor ?? "").slice(0, 80), marcado: x.marcado === true };
@@ -61,6 +63,8 @@ export function leerMensaje(m) {
   }
   // Paso 358: hay algo escrito sin enviar (la web no cierra el bloque al tiro al salir de la vista).
   if (m.t === "escrito") return { t: "escrito", hay: m.hay === true };
+  // Hay algo hecho sin guardar (ej. los ejercicios marcados de un entreno): con la pantalla apagada no se cierra.
+  if (m.t === "pendiente") return { t: "pendiente", hay: m.hay === true };
   // Paso 358: un enlace que la persona tocó. Solo https, completo y sin usuario ni contraseña.
   if (m.t === "enlace") { const url = direccionDeEnlace(m.url); return url ? { t: "enlace", url } : null; }
   if (m.t === "pong") return Number.isInteger(m.n) ? { t: "pong", n: m.n } : null;

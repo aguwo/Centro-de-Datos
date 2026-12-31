@@ -89,10 +89,10 @@ function dibujar() {
   const hace = ahora.d ? diasEntre(ahora.d, hoy) : null;
   const tus = [...medidas].reverse();
   centro.dibujar(`<div class="todo">
-<h3 data-cosa="${o.ref}">Camino a ${numero(meta, 1)} kg<small>${limpio(o.titulo)}${tope ? " · tope " + new Date(tope + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : ""} · <button class="enlace" data-formulario="abrir:${o.ref}">Editar</button></small></h3>
+<h3 data-cosa="${o.ref}">Camino a ${numero(meta, 1)} kg<small>${limpio(o.titulo)}${tope ? " · tope " + new Date(tope + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "short" }) : ""} · <button class="enlace" data-formulario="${o.ref}">Editar</button></small></h3>
 <div class="leyenda"><span class="l-peso">tu peso</span>${pideDemasiado ? '<span class="l-pide">lo que pide la fecha</span>' : ""}<span class="l-sano">ritmo sano</span></div>
 <svg viewBox="0 0 ${W} ${H}" class="grafico-peso">${lineas}${meses}<path d="M${hoyX} ${hoyY} L${x(sano[1])} ${y(meta)} L${x(sano[0])} ${y(meta)} Z" class="sano"></path><line x1="${IZQ}" y1="${y(meta)}" x2="${W}" y2="${y(meta)}" class="meta"></line>${pideDemasiado ? `<path d="M${hoyX} ${hoyY} L${x(tope)} ${y(meta)}" class="pide"></path><circle cx="${x(tope)}" cy="${y(meta)}" r="5" class="pide-punto"></circle>` : ""}<polyline points="${puntos.map((p) => `${x(p.d)},${y(p.v)}`).join(" ")}" class="linea"></polyline>${puntos.map((p, i) => `<circle cx="${x(p.d)}" cy="${y(p.v)}" r="${i === puntos.length - 1 ? 7 : 4.5}" class="${i === puntos.length - 1 ? "ultimo" : "punto"}"></circle>`).join("")}<line x1="${hoyX}" y1="${ARRIBA - 8}" x2="${hoyX}" y2="${ABAJO + 6}" class="hoy"></line><text x="${hoyX}" y="${ABAJO + 18}" class="hoy-texto">hoy</text></svg>
-${pideDemasiado ? `<p class="aviso-salud">${icono("alerta")}<span>La fecha pide ${numero(Math.abs(pide), 1)} kg por semana. Lo sano es ${numero(SANO[0], 2)} a ${numero(SANO[1], 1)}: llegarías entre el ${largo(sano[1])} y el ${largo(sano[0])}. </span><button class="enlace" data-formulario="abrir:${o.ref}">Cambiar la fecha</button></p>` : ""}
+${pideDemasiado ? `<p class="aviso-salud">${icono("alerta")}<span>La fecha pide ${numero(Math.abs(pide), 1)} kg por semana. Lo sano es ${numero(SANO[0], 2)} a ${numero(SANO[1], 1)}: llegarías entre el ${largo(sano[1])} y el ${largo(sano[0])}. </span><button class="enlace" data-formulario="${o.ref}">Cambiar la fecha</button></p>` : ""}
 <div class="anotar-peso"><span class="vacio">${hace === null ? "Aún no te pesas." : hace === 0 ? "Te pesaste hoy." : hace === 1 ? "Te pesaste ayer." : `Tu última pesada fue hace ${hace} días.`}</span><input type="number" step="0.1" min="20" max="300" placeholder="${numero(ahora.v, 1)}" aria-label="Tu peso de hoy en kg" data-campo="peso" data-accion="anotar" data-clave="peso-${puesta}"><span>kg</span><button class="principal" data-accion="anotar">Anotar peso</button></div>
 ${aviso ? `<p class="vacio" role="alert">${limpio(aviso)}</p>` : ""}
 ${tus.length ? `<div><button class="plegar" data-accion="pesadas" aria-expanded="${abierta}" >Tus pesadas (${tus.length})</button>${abierta ? tus.map((r) => `<div class="pesada" data-cosa="${r.registro}" data-clave="${r.registro}"><span>${largo(r.dia)}</span><input type="number" step="0.1" min="20" max="300" value="${Number(r.valor)}" aria-label="Peso del ${largo(r.dia)}" data-formulario="pesada:${r.registro}"><span>kg</span><button class="quitar" aria-label="Borrar la pesada del ${largo(r.dia)}" data-formulario="borrar-pesada:${r.registro}">×</button></div>`).join("") : ""}</div>` : ""}
@@ -102,7 +102,7 @@ centro.alTocar(async (accion, _valor, campos) => {
   if (accion === "pesadas") { abierta = !abierta; return dibujar(); }
   if (accion !== "anotar" || !o) return;
   const valor = Number(String(campos.peso ?? "").replace(",", "."));
-  if (!(valor > 0)) return;
+  if (!(valor >= 20 && valor <= 300)) { aviso = campos.peso ? "El peso va entre 20 y 300 kg." : ""; return dibujar(); }
   try { await centro.anotar("medida", { ref: o.ref, valor, unidad: "kg", titulo: "Peso" }); aviso = ""; puesta++; } catch (e) { aviso = e.message; }
   await repintar();
 });

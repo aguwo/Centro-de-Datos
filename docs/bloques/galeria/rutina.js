@@ -47,6 +47,10 @@ const numero = (x, dec = 0) => Number(x).toLocaleString("es-CL", { maximumFracti
 const diaCorto = (d) => new Date(d + "T12:00").toLocaleDateString("es-CL", { weekday: "short", day: "numeric" });
 let todos = [], rutinas = [], ejercicios = [], medidas = [], elegida = null, progreso = null;
 const hechos = new Map(); // los que marcaste en este entreno: ref -> kilos
+// Lo que se dibujó en cada campo queda fijo: redibujar con lo que se está escribiendo borraría «0.» antes de llegar a «0.5».
+const puestos = new Map();
+// Un kilo que la web acepta: de 0 a 9999, con hasta 3 decimales.
+const kilos = (x) => Math.min(9999, Math.max(0, Math.round((Number(x) || 0) * 1000) / 1000));
 const CSS = CSS_BASE + `
 .ejercicios{display:grid}
 .ejercicio{display:grid;grid-template-columns:22px minmax(0,1fr) auto 68px 20px;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--linea)}
@@ -88,6 +92,7 @@ function progresoDe(suyos) {
 <svg viewBox="0 0 ${W} ${H}" class="grafico-ejercicio"><polyline points="${puntos.map((p, i) => `${x(i)},${y(p.kg)}`).join(" ")}" class="linea"></polyline>${puntos.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.kg)}" r="${i === puntos.length - 1 ? 5 : 3.5}"><title>${p.d.split("-").reverse().join("/")}: ${numero(p.kg, 1)} kg</title></circle>`).join("")}</svg></div>`;
 }
 function dibujar() {
+  centro.pendiente?.(hechos.size > 0); // con marcas sin guardar, no se cierra al apagar la pantalla
   if (!rutinas.length) {
     centro.titulo?.({ lado: [] });
     return centro.dibujar(`<div class="todo"><p class="vacio">Arma una rutina por día de entreno (ej. «Día A», Días «Lunes y jueves») y agrégale sus ejercicios con series, repeticiones y kilos. Durante el entreno marcas cada uno y anotas el peso.</p><button data-formulario="nuevo:rutina">+ Rutina</button></div>`, CSS);
@@ -100,7 +105,9 @@ function dibujar() {
   centro.titulo?.({ lado: rutinas.length > 1 ? rutinas.map((x) => ({ texto: x.titulo, accion: "rutina", valor: x.ref, marcado: x === r })) : [{ texto: r.titulo }] });
   const series = suyos.reduce((s, e) => s + (Number(e.props?.series) || 0), 0), ultima = suyos.flatMap(levantadas).map((x) => x.d).sort().at(-1);
   const fila = (e) => {
-    const hecho = hechos.has(e.ref), kg = hechos.get(e.ref) ?? kgDe(e);
+    const hecho = hechos.has(e.ref);
+    if (!puestos.has(e.ref)) puestos.set(e.ref, hechos.get(e.ref) ?? kgDe(e));
+    const kg = puestos.get(e.ref);
     return `<div class="ejercicio${hecho ? " hecho" : ""}" data-clave="${e.ref}"><input type="checkbox"${hecho ? " checked" : ""} aria-label="Hecho: ${limpio(e.titulo)}" data-accion="hecho" data-valor="${e.ref}"><button class="nombre" title="Ver o editar" data-cosa="${e.ref}" data-formulario="abrir:${e.ref}">${limpio(e.titulo)}</button><small>${limpio([e.props?.series, e.props?.reps].filter(Boolean).join(" × "))}</small><input type="number" min="0" step="0.5" value="${kg || ""}" placeholder="kg" aria-label="Kilos de ${limpio(e.titulo)}" data-campo="kg-${e.ref}"><small>kg</small></div>`;
   };
   const terminar = [...hechos].map(([ref, kg]) => `${ref}=${kg}`).join(",");
@@ -111,15 +118,15 @@ ${suyos.length ? `<div class="ejercicios">${suyos.map(fila).join("")}</div>` : '
 ${progresoDe(suyos)}</div>`, CSS);
 }
 centro.alTocar((accion, valor, campos) => {
-  if (accion === "rutina") elegida = valor;
-  else if (accion === "hecho") { if (hechos.has(valor)) hechos.delete(valor); else hechos.set(valor, Number(campos["kg-" + valor]) || 0); }
-  else if (accion === "terminado") hechos.clear();
+  if (accion === "rutina") { elegida = valor; puestos.clear(); }
+  else if (accion === "hecho") { if (hechos.has(valor)) hechos.delete(valor); else hechos.set(valor, kilos(campos["kg-" + valor])); }
+  else if (accion === "terminado") { hechos.clear(); puestos.clear(); }
   else return;
   dibujar();
 });
 centro.alEscribir?.((campo, valor) => {
   if (campo === "progreso") { progreso = valor; return dibujar(); }
-  if (campo.startsWith("kg-") && hechos.has(campo.slice(3))) { hechos.set(campo.slice(3), Number(valor) || 0); dibujar(); }
+  if (campo.startsWith("kg-")) { hechos.set(campo.slice(3), kilos(valor)); dibujar(); }
 });
 async function pintar() {
   // Las rutinas primero: así los hábitos y los ejercicios pueden decir en cuál están.
@@ -128,6 +135,7 @@ async function pintar() {
   ejercicios = await centro.leer("nodos:ejercicio");
   marcas = await centro.leer("registros:habito", DESDE());
   medidas = await centro.leer("registros:medida", DESDE());
+  for (const k of [...puestos.keys()]) if (!hechos.has(k)) puestos.delete(k); // lo guardado puede haber cambiado
   const conHabitos = new Set(todos.map((h) => h.en));
   rutinas = todas.filter((r) => !conHabitos.has(r.ref));
   dibujar();

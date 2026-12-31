@@ -113,6 +113,8 @@ export function hilo(colores, menos, propio) {
     /** Lo que va al lado del título de la ventana: { texto, lado: [{ texto, formulario, aviso }] }. texto cambia el título en una
      *  ventana fija; formulario, lo mismo que data-formulario, lo hace un botón. Solo en los bloques propios. */
     titulo: ({ texto = null, lado = [] } = {}) => mandar({ t: "titulo", texto: texto === null ? null : String(texto), lado: JSON.parse(JSON.stringify(lado)) }),
+    /** pendiente(true): hay algo hecho sin guardar; la web no cierra el bloque aunque la pantalla se apague. */
+    pendiente: (hay) => mandar({ t: "pendiente", hay: hay === true }),
     /** f(accion, valor, campos) cuando se toca algo con data-accion. campos: { nombre: valor } de los que llevan data-campo. */
     alTocar: (f) => { oyentes.toque.push(f); },
     /** f(campo, valor, campos) mientras la persona escribe o elige en un campo con data-campo. */
@@ -560,8 +562,10 @@ export function marco(T, afuera) {
       const suyo = w;
       pedirArchivo(m.nombre).then((a) => { if (!cerrado) suyo.postMessage(a.error ? { t: "respuesta", id: m.id, ok: false, error: a.error } : { t: "respuesta", id: m.id, ok: true, datos: { tipo: a.tipo, bytes: a.bytes } }); });
     } else if (m?.t === "titulo") {
-      if (!Array.isArray(m.lado) || m.lado.length > 10 || JSON.stringify(m).length > 5000) return cerrar("El bloque hizo un pedido que no se entiende.");
+      if (!Array.isArray(m.lado) || m.lado.length > 24 || JSON.stringify(m).length > 5000) return cerrar("El bloque hizo un pedido que no se entiende.");
       puerto.postMessage({ t: "titulo", texto: m.texto, lado: m.lado });
+    } else if (m?.t === "pendiente") {
+      puerto.postMessage({ t: "pendiente", hay: m.hay === true });
     } else if (["pide", "pong", "error"].includes(m?.t)) {
       // Se mira antes de pasarlo: reenviar un texto de cientos de MB, una y otra vez, bota la pestaña.
       if (m.t === "error") return cerrar(typeof m.texto === "string" ? m.texto.slice(0, 300) : "El bloque falló.");

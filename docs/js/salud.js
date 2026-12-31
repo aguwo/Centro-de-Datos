@@ -248,7 +248,7 @@ function tusPesadas(o, ctx) {
       el("button", { className: "quitar", textContent: "×", ariaLabel: "Borrar la pesada del " + largo(dia(r.fecha)), onclick: () => borrarPesada(r) })), r)));
   return d;
 }
-const corregirPesada = (r, texto) => { const valor = Number(texto); if (valor > 0) escribir(db.from("registros").update({ valor }).eq("id", r.id)); };
+const corregirPesada = (r, texto) => { const valor = Number(texto); if (valor > 0) return escribir(db.from("registros").update({ valor }).eq("id", r.id)); };
 const borrarPesada = (r) => escribir(db.from("registros").delete().eq("id", r.id));
 // Anotar el peso de hoy: un campo y un botón. Una pesada por semana basta.
 function anotarPeso(o, ahora) {
@@ -485,14 +485,15 @@ export const ES_DE_SALUD = /^(marcar|entreno|terminar|pesada|borrar-pesada|nuevo
 export function deSalud(cual, { cosaDe, registroDe, permisos }) {
   const puede = (p) => permisos.includes(p), nodo = (ref, tipo) => { const n = datos.nodo.get(cosaDe(ref)); return n?.tipos.clave === tipo ? n : null; };
   const [accion, ...resto] = cual.split(":");
-  if (accion === "marcar") { const h = nodo(resto[0], "habito"); if (h && puede("anotar:registros:habito") && resto[1] <= hoyTexto()) tocarHabito(h, resto[1]); }
-  else if (accion === "entreno") { const h = nodo(resto[0], "habito"); if (h && puede("anotar:registros:habito")) alternarRegistro("habito", h, entrenoDel(hoyTexto())); }
+  if (accion === "marcar") { const h = nodo(resto[0], "habito"); if (h && puede("anotar:registros:habito") && resto[1] <= hoyTexto()) return tocarHabito(h, resto[1]); }
+  else if (accion === "entreno") { const h = nodo(resto[0], "habito"); if (h && puede("anotar:registros:habito")) return alternarRegistro("habito", h, entrenoDel(hoyTexto())); }
   else if (accion === "terminar") {
     const hechos = new Map(resto.join(":").split(",").map((x) => x.split("=")).map(([ref, kg]) => [nodo(ref, "ejercicio")?.id, Number(kg)]).filter(([id]) => id));
-    if (hechos.size && puede("anotar:registros:medida") && puede("anotar:registros:habito")) terminarEntreno(hechos);
+    if (hechos.size && puede("anotar:registros:medida") && puede("anotar:registros:habito")) return terminarEntreno(hechos);
   } else if (accion === "pesada" || accion === "borrar-pesada") {
-    const id = registroDe(resto[0]), r = datos.registros.find((x) => x.id === id && x.clase === "medida");
-    if (r && puede("anotar:registros:medida")) accion === "pesada" ? corregirPesada(r, resto[1]) : borrarPesada(r);
+    // Solo pesadas del objetivo de peso: otra medida no se toca.
+    const id = registroDe(resto[0]), r = datos.registros.find((x) => x.id === id && x.clase === "medida" && x.nodo_id === objetivoDePeso()?.id);
+    if (r && puede("anotar:registros:medida")) return accion === "pesada" ? corregirPesada(r, resto[1]) : borrarPesada(r);
   } else if (accion === "nuevo-ejercicio") { const r = nodo(resto[0], "rutina"); if (r && puede("leer:nodos:ejercicio")) formulario(null, { tipo: "ejercicio", dentro: r.id }); }
   else if (puede("leer:nodos:objetivo")) formulario(null, { tipo: "objetivo", valores: { unidad: "kg" }, dentro: areaDeSalud() });
 }
