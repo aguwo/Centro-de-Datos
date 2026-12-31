@@ -150,7 +150,7 @@ const cal = en(pc, "calorias-dia"), com = en(pc, "comidas-dia"), sem = en(pc, "s
 await cal.getByRole("button", { name: "Cambiar metas" }).click();
 const campo = cal.getByRole("spinbutton").first(); await campo.fill(""); await campo.pressSequentially("2500", { delay: 100 }); await pc.waitForTimeout(400);
 vale((await campo.inputValue()) === "2500", "la meta se escribe tecla a tecla");
-await campo.press("Enter");
+await campo.fill("2400"); await pc.waitForTimeout(400); await campo.fill("2500"); await campo.press("Enter"); // sin esperar: Enter justo al escribir guarda lo nuevo
 await espera(async () => (await metasGuardadas())?.kcal === 2500 && (await cal.locator("#bloque").innerText()).includes("2.500 kcal") && (await cal.getByRole("spinbutton").count()) === 0, "Enter guarda las metas");
 await cal.getByRole("button", { name: "Cambiar metas" }).click(); await cal.getByRole("spinbutton").nth(1).fill("140"); await cal.getByRole("button", { name: "Guardar" }).click();
 await espera(async () => (await metasGuardadas())?.proteina === 140 && (await metasGuardadas())?.kcal === 2500, "y el botón también");
@@ -179,7 +179,6 @@ await com.locator(".momento.abierta li", { hasText: "Galletas" }).hover(); await
 await espera(async () => (await comidas()).length === n2 - 1, "× borra esa comida");
 const des = en(pc, "despensa");
 await des.locator(".alimento-salud", { hasText: "Pollo" }).click(); await pc.waitForTimeout(3000);
-await espera(async () => (console.log("despensa", (await rest(ANA, `nodos?id=eq.${pollo}&select=props`))[0].props.despensa, await des.locator(".alimento-salud").count()), true), "mira la despensa");
 await espera(async () => (await rest(ANA, `nodos?id=eq.${pollo}&select=props`))[0].props.despensa === "Suficiente" && (await des.locator(".alimento-salud").count()) === 1, "tocar en la despensa sube su nivel");
 await todas(pc, "tras usar la Dieta");
 
