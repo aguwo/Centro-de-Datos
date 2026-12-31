@@ -44,6 +44,12 @@ h4 small{color:var(--suave);font-weight:400}
 .logrados span{display:flex;align-items:center;gap:8px}
 .logrados .icono{width:16px;height:16px;color:var(--c)}
 .logrados small{margin-left:auto;color:var(--suave)}
+.todo{gap:10px;padding-top:10px}
+h4{font-weight:600}
+.barra-dieta{height:12px}
+.principal{min-height:44px;border-radius:var(--radio-m)}
+/* En angosto (el celular) la cifra va más chica, como en la ventana de antes. */
+@media (max-width:420px){.kcal-grande b{font-size:var(--letra-4xl)}}
 `;
 
 let objetivos = [];

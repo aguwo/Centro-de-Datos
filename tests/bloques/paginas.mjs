@@ -19,7 +19,7 @@ const filas = async (id) => rest(ANA, `disposiciones?select=apartado,columnas&ap
 await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina", { timeout: 30_000 });
 let gp = await abrirPags(gal);
 const fichas = gp.locator(".fichas-paginas > button:visible");
-vale(await fichas.count() === 4 && await gp.getByRole("button", { name: "Agregar a mi web" }).count() === 0, "primero se elige: una ficha por página y la de partir en blanco");
+vale(await fichas.count() === 5 && await gp.getByRole("button", { name: "Agregar a mi web" }).count() === 0, "primero se elige: una ficha por página y la de partir en blanco");
 await espera(corre(gp, ".fichas-paginas"), "cada una se ve por dentro, con tus datos", 20_000);
 vale(await cabe(gal), "cabe en el PC"); await gal.screenshot({ path: "/fotos/elegir-pc.png" });
 await gp.getByRole("button", { name: "Organización" }).click(); vale((await fichas.allInnerTexts()).join().includes("Mi semana") && await fichas.count() === 2, "las categorías filtran");
@@ -148,7 +148,7 @@ for (const u of [...DOS.map((id) => `**/bloques/galeria/${id}.js`), "**/js/galer
 let veces = 0;
 await gal.route("**/rpc/guardar_bloque", (r) => (++veces === 2 ? r.fulfill({ status: 500, contentType: "application/json", body: '{"message":"falla de prueba"}' }) : r.fallback()));
 gp = await abrirPags(gal);
-await gp.getByRole("button", { name: "Suscripciones" }).click(); await gp.getByRole("button", { name: "Agregar a mi web" }).click();
+await gp.locator("[data-id=suscripciones]").click(); await gp.getByRole("button", { name: "Agregar a mi web" }).click();
 await espera(async () => (await gp.locator(".aviso-galeria").innerText()).includes("falla de prueba"), "si falla, lo dice");
 vale((await paginasDe("Suscripciones")).length === 0 && (await gal.locator('#dock [data-pagina]', { hasText: "Suscripciones" }).count()) === 0, "y no deja página a medias");
 vale(!(await rest(ANA, "bloques?select=id&nombre=eq.Suscripciones este mes&archivado=is.false")).length, "ni copias sueltas");

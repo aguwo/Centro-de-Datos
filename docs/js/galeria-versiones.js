@@ -19,6 +19,10 @@ export const HUELLAS = {
   "semanas-de-gasto": ["2f8075fbc3d92a37"],
   "en-que-gastas": ["5bc78bfc2bfd42e1"],
   "suscripciones-detectadas": ["28488dc15f274b86"],
+  "tus-cuentas": ["be67638b23665a13"],
+  "apartar-plata": ["9daae9754e4548bf"],
+  "objetivo-de-ahorro": ["c00edc0940bed9df"],
+  "historial-de-ahorro": ["1476843a68c797fb"],
 };
 export async function huellaDe(codigo) {
   const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(codigo)));

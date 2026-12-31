@@ -24,6 +24,8 @@ button:disabled{opacity:.45;pointer-events:none}
 .montos button{border-radius:var(--pildora);padding:0 16px;font-weight:600}
 .montos button[aria-pressed="true"]{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent)}
 .montos input{width:120px;padding:0 12px;min-height:var(--alto-control);border-radius:var(--pildora);border:1px solid var(--linea);background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums}
+.todo{gap:0}
+.principal{min-height:44px;border-radius:var(--radio-m)}
 `;
 
 let cuentas, gastos, transferencias, ingresos, objetivos, desdeCuenta = null, elegido = null, puesta = 0;

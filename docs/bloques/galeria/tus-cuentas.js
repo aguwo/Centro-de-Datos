@@ -33,9 +33,10 @@ button:disabled{opacity:.45;pointer-events:none}
 .cuenta .enlace{justify-self:start}
 .ajustar-saldo{display:flex;gap:6px}
 .ajustar-saldo input{flex:1;min-width:0;width:100%;padding:6px 8px;border-radius:var(--radio-s);border:1px solid var(--linea);background:var(--vidrio-fuerte);color:inherit;font:inherit;font-variant-numeric:tabular-nums}
+.cuenta{font-size:var(--letra-xs);font-weight:600;color:var(--suave);font-variant-numeric:tabular-nums}
 `;
 
-let cuentas = [], todo, ajustando = null, escrito = "", aviso = "", puesta = 0;
+let cuentas = [], todo, ajustando = null, partida = 0, aviso = "", puesta = 0;
 function saldo(c) {
   const de = (clase, campo) => sumar(todo[clase].filter((r) => r[campo] === c.ref));
   return (Number(c.props.saldo_inicial) || 0) + de("ingreso", "ref") - de("gasto", "ref") - de("transferencia", "ref") + de("transferencia", "otraRef");
@@ -46,12 +47,13 @@ function dibujar() {
   centro.dibujar(`<div class="todo"><div class="cuentas">${cuentas.map((c) => {
     const s = saldo(c);
     return `<div class="cuenta" data-cosa="${c.ref}" data-clave="${c.ref}"><span class="insignia">${icono(iconoDe(c))}</span><b>${limpio(c.titulo)}</b>${
-      ajustando === c.ref ? `<div class="ajustar-saldo"><input type="number" step="1" data-campo="saldo" data-accion="listo" data-clave="saldo-${puesta}" value="${Math.round(s)}" aria-label="Saldo real de ${limpio(c.titulo)}"><button class="principal" data-accion="listo">Listo</button></div>`
+      ajustando === c.ref ? `<div class="ajustar-saldo"><input type="number" step="1" data-campo="saldo" data-accion="listo" data-clave="saldo-${puesta}" value="${partida}" aria-label="Saldo real de ${limpio(c.titulo)}"><button class="principal" data-accion="listo">Listo</button></div>`
         : `<span class="monto${s < 0 ? " pasada" : ""}">${plata(s)}</span><button class="enlace" data-accion="ajustar" data-valor="${c.ref}">Ajustar</button>`}</div>`;
   }).join("")}</div>${aviso ? `<p class="vacio" role="alert">${limpio(aviso)}</p>` : ""}</div>`, CSS);
 }
 centro.alTocar(async (accion, ref, campos) => {
-  if (accion === "ajustar") { ajustando = ref; puesta++; aviso = ""; return dibujar(); }
+  // partida: el saldo al abrir. Fijo mientras se escribe: si llegan datos, no borra lo que la persona lleva.
+  if (accion === "ajustar") { ajustando = ref; partida = Math.round(saldo(cuentas.find((x) => x.ref === ref))); puesta++; aviso = ""; return dibujar(); }
   if (accion !== "listo" || !ajustando) return;
   const c = cuentas.find((x) => x.ref === ajustando), texto = String(campos.saldo ?? "").trim(), real = Number(texto);
   ajustando = null;

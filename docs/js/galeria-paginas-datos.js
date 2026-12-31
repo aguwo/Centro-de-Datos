@@ -19,7 +19,7 @@ export const PAGINAS = [
     bloques: [["lo-que-entro-y-salio", 2, 2], ["gastos-del-mes", 2, 2], ["entra-y-sale", 2, 2], ["suscripciones-activas", 2, 2]] },
   // La Finanzas de siempre, con sus tres partes. sinAntiguas: nació con marca, así una carpeta tuya llamada igual nunca es esta.
   { id: "finanzas", nombre: "Finanzas", categoria: "Plata", para_que: "Tus gastos, tu ahorro y tus suscripciones, cada parte en su lugar", icono: "billetera", sinAntiguas: true,
-    muestra: ["ingreso", "gasto", "transferencia", "cuenta", "categoria", "suscripcion", "objetivo"], anota: ["gasto", "transferencia", "cuenta", "suscripcion", "objetivo"], guarda: ["cuenta", "categoria", "suscripcion", "objetivo"],
+    muestra: ["ingreso", "gasto", "transferencia", "cuenta", "categoria", "suscripcion", "objetivo"], anota: ["gasto", "transferencia", "cuenta", "suscripcion", "objetivo"], guarda: ["cuenta", "categoria", "gasto", "suscripcion", "objetivo"],
     necesita: [{ alguno: ["cuenta"], texto: "Para empezar falta una cuenta: de ahí sale lo que gastas y ahí llega lo que ganas.", boton: "Crear una cuenta" },
       { alguno: ["categoria"], texto: "Falta una categoría de gasto, como Comida o Transporte, para saber en qué se va tu plata.", boton: "Crear una categoría" }],
     bloques: [["semana-de-gasto", 2, 3, "gastos"], ["en-que-gastas", 2, 2, "gastos"], ["movimientos", 2, 3, "gastos"], ["por-categoria", 2, 2, "gastos"], ["semanas-de-gasto", 2, 2, "gastos"], ["lo-que-entro-y-salio", 2, 2, "gastos"],
