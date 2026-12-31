@@ -5,7 +5,6 @@
 // Una sección guardada en disposiciones es { muestra, como } (paso 116) y, desde aquí, además lo que se elige
 // tocando: periodo, filtro (condiciones de receta.js), calculo ({ que, campo }) y tabla ({ orden: { col, al },
 // agrupar: col, calculos: { col: que }, columnas: { orden, ocultas, puestas (paso 265), nombres } (paso 263) }). Lo que no está es «como siempre».
-import { libreLimpio } from "./libre-datos.js";
 import { deVistaVieja, validarReceta, CALCULOS, TOPES } from "./receta.js";
 import { cifraValida, TIPOS_DE_GRAFICO } from "./resumenes.js";
 import { esMayorQue } from "./consulta.js";
@@ -93,7 +92,7 @@ export function limpiarSecciones(x) {
     // de: la copia de un bloque de la web (su «Volver al original» lo repone).
     // parte: en qué parte de la página va (pagina.js las muestra de a una).
     if (esProgramado(s)) return [sinHuecos({ programado: s.programado, parte: typeof s.parte === "string" && /^[a-z]{1,20}$/.test(s.parte) ? s.parte : undefined, de: typeof s.de === "string" && /^[a-z][a-z-]{1,40}$/.test(s.de) ? s.de : undefined, ancho: [1, 2, 3, 4].includes(s.ancho) ? s.ancho : undefined,
-      alto: [1, 2, 3].includes(s.alto) ? s.alto : undefined, copia: Number.isInteger(s.copia) && s.copia > 1 && s.copia < 1000 ? s.copia : undefined, ...libreLimpio(s), fabrica: s.fabrica === true ? true : undefined })];
+      alto: [1, 2, 3].includes(s.alto) ? s.alto : undefined, fabrica: s.fabrica === true ? true : undefined })];
     // Paso 251: la fila que se desliza ya no es una forma aparte: es tarjetas de alto 1.
     const fila = s?.como === "fila";
     const base = { muestra: s?.muestra, como: fila ? "tarjetas" : s?.como };
@@ -116,7 +115,7 @@ export function limpiarSecciones(x) {
     if (s.nuevo === true) base.nuevo = true; // paso 277: el botón «+ Nuevo aquí» del bloque
     const marcas = marcasLimpias(s.marcas); // paso 277
     if (marcas) base.marcas = marcas;
-    return [Object.assign(base, libreLimpio(s))]; // dónde va y cómo se ve (libre-datos.js)
+    return [base];
   });
 }
 

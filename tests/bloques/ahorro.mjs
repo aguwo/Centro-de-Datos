@@ -139,9 +139,9 @@ console.log("La página Finanzas");
   vale(otras(v) === otras(antes) && de(v, "ahorro").length === 4 && v.map((x) => x.parte).join() === antes.map((x) => x.parte).join(), "Gastos y Suscripciones quedan idénticas, y nada cambia de parte");
   await espera(async () => (await visibles()) === 4, "al guardar sigue en Ahorro");
   await editar(); await p.waitForTimeout(600);
-  for (let n = 4; n > 0; n--) { await bloques.first().focus(); await p.keyboard.press("Delete"); await p.waitForTimeout(600); if (!(await bloques.count())) break; }
+  for (let n = 4; n > 0; n--) { await bloques.first().locator(".quitar-bloque").click(); await p.waitForTimeout(600); if (!(await bloques.count())) break; }
   const quedan = await bloques.count();
-  await p.getByRole("button", { name: "Volver a como estaba" }).click(); await p.waitForTimeout(500); await listo(); await p.waitForTimeout(900);
+  await p.getByRole("button", { name: "Volver a como estaba" }).click(); await p.waitForTimeout(900);
   vale(JSON.stringify(await vista()) === JSON.stringify(v) && (await visibles()) === 4, "quitar y «Volver a como estaba» no toca nada (quedaban " + quedan + " a la vista)");
   // «Guardado en esta página» va en todas las partes: editando una no sale, así no se quita ni se corre para las demás.
   const guardado = () => p.locator(".cuerpo-pagina > .grupo-carpeta:not(.programado):visible").count(), enOrdenVisible = () => p.locator(".cuerpo-pagina > .grupo-carpeta:visible h4").allInnerTexts().then((x) => x.join());
@@ -149,7 +149,7 @@ console.log("La página Finanzas");
   await p.locator(".partes-pagina .con-bloque .tarjeta", { hasText: "Ahorro" }).click(); await p.waitForTimeout(800);
   vale((await guardado()) === 1, "al mirar, lo de todas las partes sale"); await editar(); await p.waitForTimeout(600); vale((await guardado()) === 0 && (await p.locator(".cuerpo-pagina > .grupo-carpeta:visible").count()) === 4, "editando una parte, solo lo suyo");
   // Vaciarla y «Listo»: se recupera desde otra parte.
-  for (let n = 0; n < 4; n++) { await bloques.first().focus(); await p.keyboard.press("Delete"); await p.waitForTimeout(500); }
+  for (let n = 0; n < 4; n++) { await bloques.first().locator(".quitar-bloque").click(); await p.waitForTimeout(500); }
   await listo(); await espera(async () => (await p.locator(".partes-pagina .con-bloque .tarjeta").count()) === 2 && de(await vista(), "ahorro").length === 0, "Ahorro vacío y guardado");
   const sinAhorro = await vista(); vale(otras(sinAhorro) === otras(v) && sinAhorro.filter((x) => !x.parte).length === v.filter((x) => !x.parte).length, "lo demás sigue igual");
   await editar(); await p.getByRole("button", { name: "Más opciones de la vista" }).click(); await p.getByRole("menuitem", { name: "Bloques quitados…" }).click();
@@ -169,7 +169,7 @@ console.log("La página Finanzas");
   vale(await cel.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "sin salirse de ancho");
   await cel.getByRole("button", { name: "Editar página" }).tap(); await cel.waitForTimeout(900);
   vale((await cel.locator(".cuerpo-pagina > .grupo-carpeta:visible").count()) === 1 && /Editando solo «Ahorro»/.test(await cel.locator(".nombre-carpeta small").innerText()), "en el celular, editar muestra solo Ahorro");
-  await cel.getByRole("button", { name: "Listo" }).tap();
+  await cel.getByRole("button", { name: "Volver a como estaba" }).tap();
 }
 for (const p of [pc, cel]) vale(!p.errores.length, "sin errores en la página" + (p.errores.length ? ": " + p.errores.join(" / ") : ""));
 await nav.close(); const [bien, mal] = resultado(); console.log(`${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);
