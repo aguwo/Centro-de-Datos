@@ -67,7 +67,7 @@ const TODO = ["leer:nodos:tarea", "crear:nodos:tarea", "cambiar:nodos:tarea", "a
 test("lee solo lo declarado, sin ids ni propiedades que el tipo no tiene", async () => {
   const m = mundo(["leer:nodos:tarea", "leer:registros:gasto"]);
   const { datos } = await m.pedir("leer", "nodos:tarea");
-  assert.deepEqual(datos[0], { ref: "c1", titulo: "Mía", estado: null, fecha: null, props: { prioridad: "Alta" }, carpeta: "Área", compartido: false });
+  assert.deepEqual(datos[0], { ref: "c1", titulo: "Mía", estado: null, fecha: null, props: { prioridad: "Alta" }, carpeta: "Área", compartido: false, creado: null, en: null });
   assert.equal(JSON.stringify(datos).includes("secreto_interno"), false);
   assert.deepEqual((await m.pedir("leer", "registros:gasto")).datos.map((r) => r.valor), [5], "lo de otra cuenta no viene");
   for (const [op, que] of [["leer", "nodos:nota"], ["leer", "contenido:tarea"], ["crear", "nodos:tarea"], ["borrar", "nodos:tarea"], ["leer", "registros:habito"], ["internet", "https://a.example.com/x"]])
