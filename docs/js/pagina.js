@@ -422,7 +422,7 @@ export function paginaCarpeta(v, ctx) {
     cabeza.replaceChildren(migas,
       insignia(iconoDe(n), colorDeCarpeta(n), "grande"),
       el("div", { className: "nombre-carpeta" }, el("h3", { textContent: n.titulo }),
-        el("small", { textContent: enEdicion ? (parteEditada ? `Editando solo «${PARTES[parteEditada].bloque}»: ` : "Editando: ") + (enLibre ? "arrastra un bloque a cualquier parte y estíralo desde sus bordes" : "arrastra un bloque para moverlo o estíralo desde la esquina") : "", hidden: !enEdicion })),
+        el("small", { textContent: enEdicion ? (parteEditada ? `Editando solo «${PARTES[parteEditada].bloque}»: ` : "Editando: ") + (enLibre ? (libre.celular() ? "mueve un bloque desde sus puntos; tócalo para estirarlo desde abajo" : "arrastra un bloque a cualquier parte y estíralo desde sus bordes") : "arrastra un bloque para moverlo o estíralo desde la esquina") : "", hidden: !enEdicion })),
       enEdicion
         ? el("div", { className: "acciones-carpeta" },
           el("button", { textContent: "⋯", ariaLabel: "Más opciones de la vista", ariaHasPopup: "menu", onclick: masOpciones }),

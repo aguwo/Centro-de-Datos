@@ -46,7 +46,7 @@ export function bloquesLibres(cuerpo, o) {
   function altoCelular(s, x) {
     if (s.cel?.alto) return s.cel.alto;
     const suyo = x.altoDelContenido?.();
-    return suyo > 24 ? entre(Math.ceil(suyo), 76, 560) : s.lugar?.h ?? (Number(x.dataset.alto) || 2) * 132 - 12;
+    return suyo > 24 ? entre(Math.ceil(suyo), 76, 912) /* siete filas, lo mismo que en la grilla */ : s.lugar?.h ?? (Number(x.dataset.alto) || 2) * 132 - 12;
   }
   function poner(x, r, z) {
     Object.assign(x.style, { translate: `${r.x.toFixed(1)}px ${r.y.toFixed(1)}px`, width: r.w.toFixed(1) + "px", height: r.h.toFixed(1) + "px", zIndex: z });
@@ -470,7 +470,7 @@ export function bloquesLibres(cuerpo, o) {
       if (!g.movio) { if (Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < 4) return; arrancar(); }
       g.nuevo ? pasoNuevo() : paso();
     });
-    en(window, "pointerup", (e) => { pendiente = null; if (g && e.pointerId === g.pid) soltar(); setTimeout(() => (sordo = false)); });
+    en(window, "pointerup", (e) => { pendiente = null; if (g && e.pointerId === g.pid) { sordo ||= g.movio; soltar(); } setTimeout(() => (sordo = false)); }); // el clic que sigue a un arrastre no elige otra cosa
     en(window, "pointercancel", (e) => { pendiente = null; sordo = false; if (g && e.pointerId === g.pid) soltar(true); });
     en(window, "touchmove", (e) => { if (g?.movio) e.preventDefault(); }, { passive: false });
     en(window, "keydown", tecla, { capture: true });
@@ -536,7 +536,7 @@ export function bloquesLibres(cuerpo, o) {
     x.focus({ preventScroll: true });
     partir(e, i, cel ? "orden" : "mover");
   });
-  cuerpo.addEventListener("click", (e) => { if (activo && !sordo && !e.target.closest(".de-edicion")) { const x = e.target.closest(".grupo-carpeta"); elegir(x?.parentElement === cuerpo ? o.clave(S()[x.dataset.i]) : null); } });
+  cuerpo.addEventListener("click", (e) => { if (activo && !sordo && !e.composedPath().includes(iconos)) { const x = e.target.closest(".grupo-carpeta"); elegir(x?.parentElement === cuerpo ? o.clave(S()[x.dataset.i]) : null); } });
   cuerpo.addEventListener("focusin", (e) => { if (activo && !g && e.target.parentElement === cuerpo && e.target.matches(".grupo-carpeta:focus-visible")) elegir(o.clave(S()[e.target.dataset.i])); });
   let espera = 0;
   cuerpo.addEventListener("alto-de-bloque", () => { if (!celular() || g || espera) return; espera = requestAnimationFrame(() => { espera = 0; if (!g) colocar(); }); });
@@ -550,7 +550,7 @@ export function bloquesLibres(cuerpo, o) {
   matchMedia("(max-width: 700px)").addEventListener("change", () => { if (g) soltar(true); cerrar(); o.redibujar(); });
 
   return {
-    extras, colocar, ocupado: () => !!g,
+    extras, colocar, celular, ocupado: () => !!g,
     /** Después de cada dibujo de la página. */
     alDia() {
       const debe = o.editando();

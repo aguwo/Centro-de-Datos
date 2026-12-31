@@ -23,7 +23,7 @@ export function lugarLimpio(l) {
   if (!esObjeto(l)) return undefined;
   const w = num(l.w, 0.01, 1), x = num(l.x, 0, 1), y = num(l.y, 0, 50_000), h = num(l.h, 24, 5000);
   if ([w, x, y, h].includes(undefined)) return undefined;
-  return { x: parte(Math.min(x, 1 - w)), y: Math.round(y), w: parte(w), h: Math.round(h), z: Math.round(num(l.z, 1, 9999) ?? 1) };
+  return { x: parte(Math.min(x, 1 - w)), y: Math.round(y), w: parte(w), h: Math.round(h), z: Math.round(num(l.z, 1, 999) ?? 1) };
 }
 export function celLimpio(c) {
   if (!esObjeto(c)) return undefined;
