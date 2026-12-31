@@ -9,7 +9,8 @@ import { icono } from "./dibujos.js";
 import { menuEn } from "./menu.js";
 import { dibujoDe } from "./galeria-formas.js";
 import { deslizable } from "./mover-bloques.js";
-import { COLORES, FONDOS, MINIMO_H, ENTRE_CELULAR, IMAN, SEPARACION, entre, enPx, aLugar, lugaresDe, finDe, encimaDe, conCapa, hueco, movido, estirado,
+import { medidaEn } from "./grilla.js";
+import { COLORES, FONDOS, MINIMO_H, ENTRE_CELULAR, IMAN, entre, enPx, aLugar, lugaresDe, encimaDe, conCapa, hueco, movido, estirado,
   ordenCelular, ordenAlSoltar, vaLibre, copiaPara } from "./libre-datos.js";
 
 const LADOS = ["n", "e", "s", "w", "ne", "nw", "se", "sw"];
@@ -46,7 +47,7 @@ export function bloquesLibres(cuerpo, o) {
   function altoCelular(s, x) {
     if (s.cel?.alto) return s.cel.alto;
     const suyo = x.altoDelContenido?.();
-    return suyo > 24 ? entre(Math.ceil(suyo), 76, 912) /* siete filas, lo mismo que en la grilla */ : s.lugar?.h ?? (Number(x.dataset.alto) || 2) * 132 - 12;
+    return suyo > 24 ? entre(Math.ceil(suyo), 76, 912) /* siete filas, lo mismo que en la grilla */ : medidaEn(2, s).h * 132 - 12; // nunca el alto del computador
   }
   function poner(x, r, z) {
     Object.assign(x.style, { translate: `${r.x.toFixed(1)}px ${r.y.toFixed(1)}px`, width: r.w.toFixed(1) + "px", height: r.h.toFixed(1) + "px", zIndex: z });
@@ -233,10 +234,10 @@ export function bloquesLibres(cuerpo, o) {
   async function quitar(clave) {
     const x = nodo(indice(clave)), nombre = o.nombre(S()[indice(clave)]);
     if (x && !quieta()) await x.animate({ opacity: [1, 0], scale: [1, 0.94] }, { duration: 160, easing: "ease-out", fill: "forwards" }).finished.catch(() => {});
+    for (const a of x?.getAnimations() ?? []) a.cancel(); // la tarjeta se vuelve a usar: no puede quedar invisible
     if (!activo || indice(clave) < 0) return;
     const vecinos = mapa().ids, j = vecinos.indexOf(indice(clave)), otro = vecinos[j + 1] ?? vecinos[j - 1], cual = otro === undefined ? null : o.clave(S()[otro]);
     cambiar((l) => l.filter((s) => o.clave(s) !== clave));
-    for (const a of x?.getAnimations() ?? []) a.cancel();
     if (cual) nodo(indice(cual))?.focus({ preventScroll: true });
     const quedo = S();
     avisar(`Quitaste «${nombre}»`, { texto: "Deshacer", hacer: () => activo && (igual(S(), quedo) ? ir(atras, adelante) : avisar("Ya cambiaste otras cosas: usa Deshacer abajo.")) });
@@ -453,7 +454,7 @@ export function bloquesLibres(cuerpo, o) {
   function ponerBotones() {
     const b = (q) => dock.querySelector(`[data-que="${q}"]`), igualABase = igual(S(), base);
     b("deshacer").disabled = !atras.length; b("rehacer").disabled = !adelante.length; b("volver").disabled = igualABase;
-    b("listo").disabled = !S().length; b("listo").title = S().length ? "" : "Vuelve a como estaba";
+    b("listo").disabled = !S().length && !igualABase; b("listo").title = b("listo").disabled ? "Vuelve a como estaba" : "";
   }
 
   // ---------- Entrar y salir de la edición: lo dice el borrador de la página ----------
@@ -569,11 +570,14 @@ export function bloquesLibres(cuerpo, o) {
       if (cuerpo.classList.contains("libre")) return secciones;
       const R = cuerpo.getBoundingClientRect(), e = R.width / cuerpo.offsetWidth || 1;
       let z = 0;
+      // Con partes, lo que va en todas no se edita aquí (queda arriba, libre-datos.js): los de esta parte se miden desde su primero.
+      const tops = secciones.flatMap((s, i) => { const x = nodo(i); return x && !x.hidden && aqui(s) && x.offsetHeight ? [x.getBoundingClientRect().top] : []; });
+      const desde = secciones.some((s, i) => !aqui(s) && nodo(i) && !nodo(i).hidden) && tops.length ? Math.min(...tops) : R.top;
       return secciones.map((s, i) => {
         const x = nodo(i);
         if (!x || x.hidden || !aqui(s) || !x.offsetHeight) return s;
         const r = x.getBoundingClientRect();
-        return o.heredar({ ...s, lugar: aLugar({ x: (r.left - R.left) / e, y: (r.top - R.top) / e, w: r.width / e, h: r.height / e }, W, ++z) }, s);
+        return o.heredar({ ...s, lugar: aLugar({ x: (r.left - R.left) / e, y: (r.top - desde) / e, w: r.width / e, h: r.height / e }, W, ++z) }, s);
       });
     },
     // Lo que se le hace a un bloque desde fuera de la edición: entra a editar con él elegido.

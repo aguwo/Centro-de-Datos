@@ -30,6 +30,11 @@ test("un bloque sin lugar en una página libre queda debajo de todo, sin tapar",
   for (let i = 0; i < 4; i++) assert.equal(encimaDe(l, i), null);
 });
 
+test("lo que va en todas las partes, si está antes, sigue arriba y baja a los demás", () => {
+  const l = lugaresDe([{ muestra: "todo", como: "lista", ancho: 4, alto: 1 }, { programado: "a", lugar: L(0, 0, 1, 200) }, { programado: "b", ancho: 4, alto: 1 }]);
+  assert.deepEqual(l.map((x) => x.y), [0, 132, 352]);
+});
+
 test("mover: no se sale, se pega a 6 px y sin guías queda justo ahí", () => {
   const r = { x: 100, y: 100, w: 200, h: 100 }, otro = { x: 500, y: 0, w: 300, h: 260 };
   assert.deepEqual(movido(r, -999, -999, { ancho: 1000 }).r, { x: 0, y: 0, w: 200, h: 100 });
