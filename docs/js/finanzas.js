@@ -35,7 +35,7 @@
 //                       desde su último cobro en tus gastos (un gasto cuyo título la nombra)
 import { faltaEnRegistro } from "./revisar.js";
 import { ultimosUsados } from "./revisar-web.js";
-import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo, conRegistro, ocupado } from "./base.js";
+import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo, conRegistro, ocupado, avisar } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, lunes, conHoraISO } from "./fechas.js";
 import { icono, elegir } from "./dibujos.js";
 import { cambiar, cambiarProps, crear } from "./acciones.js";
@@ -418,20 +418,27 @@ async function usarAhorro(o) {
 const haciendo = new Set(); // un toque doble no anota dos veces
 export async function delAhorro(cual, { cosaDe, permisos, carpeta }) {
   const [que, a, b] = cual.split(":"), puede = (...p) => p.every((x) => permisos.includes(x));
-  const mia = (ref, tipo) => { const n = datos.nodo.get(cosaDe(ref)); return n?.tipos.clave === tipo && n.owner_id === datos.yo && !n.compartido_en ? n : null; };
+  // Nada de lo compartido: ni lo que nombra el bloque ni el ahorro, el objetivo o la carpeta que elige la web.
+  const mio = (n) => (n?.owner_id === datos.yo && !n.compartido_en ? n : null);
+  const mia = (ref, tipo) => { const n = datos.nodo.get(cosaDe(ref)); return n?.tipos.clave === tipo ? mio(n) : null; };
+  const donde = () => mio(datos.nodo.get(areaDeFinanzas()))?.id ?? carpeta;
+  const compartido = () => avisar("Eso está en algo compartido: hazlo desde Finanzas.");
   if (haciendo.has(que)) return;
   haciendo.add(que);
   try {
-    if (que === "objetivo-ahorro" && puede("crear:nodos:objetivo")) crearObjetivo(carpeta);
+    if (que === "objetivo-ahorro" && puede("crear:nodos:objetivo")) crearObjetivo(carpeta, donde());
     else if (que === "crear-cuenta" && puede("crear:nodos:cuenta")) {
       const titulo = a === "ahorro" ? "Ahorro" : "Cuenta principal";
-      if (!deTipo("cuenta").some((c) => c.titulo === titulo)) await crear("cuenta", { titulo }, { dentro: areaDeFinanzas() ?? carpeta, enfocar: false });
+      if (!deTipo("cuenta").some((c) => c.titulo === titulo)) await crear("cuenta", { titulo }, { dentro: donde(), enfocar: false });
     } else if (que === "apartar" && puede("anotar:registros:transferencia", "cambiar:nodos:objetivo")) {
       const desde = mia(a, "cuenta");
-      if (desde && !esAhorro(desde) && cuentaDeAhorro()) await moverAAhorro(Number(b), desde);
+      const hacia = cuentaDeAhorro(), o = objetivoAbierto();
+      if (!desde || !mio(hacia) || (o && !mio(o))) return compartido();
+      if (!esAhorro(desde)) await moverAAhorro(Number(b), desde);
     } else if (que === "usar-ahorro" && puede("anotar:registros:transferencia", "cambiar:nodos:objetivo")) {
       const o = mia(a, "objetivo");
-      if (o && o.estado !== "Hecho") await usarAhorro(o);
+      if (!o || (cuentaDeAhorro() && !mio(cuentaDeAhorro()))) return compartido();
+      if (o.estado !== "Hecho") await usarAhorro(o);
     }
   } finally { haciendo.delete(que); }
 }
@@ -470,7 +477,7 @@ export function apartar(v, ctx) {
 const vaEn = (o) => Number(o.props?.actual ?? o.props?.inicio) || 0;
 const enPesos = (n) => n.tipos.clave === "objetivo" && /^(clp|\$|pesos?)$/i.test((n.props?.unidad ?? "").trim());
 // El objetivo nuevo va en pesos y donde están tus cuentas. carpeta: la de la página, si todavía no hay ninguna.
-const crearObjetivo = (carpeta) => formulario(null, { tipo: "objetivo", valores: { unidad: "CLP" }, dentro: areaDeFinanzas() ?? carpeta });
+const crearObjetivo = (carpeta, dentro = areaDeFinanzas() ?? carpeta) => formulario(null, { tipo: "objetivo", valores: { unidad: "CLP" }, dentro });
 const nuevoObjetivo = (texto) => el("button", { className: "enlace", textContent: texto, onclick: () => crearObjetivo() });
 // Cuánto llevas de un objetivo, cuánto falta y cuántos días quedan hasta su fecha (null si no tiene).
 function paraLlegar(o) {

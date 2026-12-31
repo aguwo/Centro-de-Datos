@@ -57,7 +57,7 @@ centro.alTocar(async (accion, ref, campos) => {
   if (accion !== "listo" || !ajustando) return;
   const c = cuentas.find((x) => x.ref === ajustando), texto = String(campos.saldo ?? "").trim(), real = Number(texto);
   ajustando = null;
-  if (c && Number.isFinite(real)) {
+  if (c && texto && Number.isFinite(real)) { // vacío no es «mi saldo es cero»
     try { await centro.cambiar("cuenta", c.ref, { props: { saldo_inicial: (Number(c.props.saldo_inicial) || 0) + real - saldo(c) } }); aviso = ""; }
     catch (e) { aviso = e.message; }
   }

@@ -57,10 +57,11 @@ function dibujar() {
   for (const r of transferencias) if (r.otraRef === hacia.ref) veces.set(valor(r), (veces.get(valor(r)) ?? 0) + 1);
   const costumbre = [...veces].sort((a, b) => b[1] - a[1])[0];
   centro.dibujar(`<div class="todo">${origenes.length > 1 ? `<div class="montos" role="group" aria-label="Desde qué cuenta">${origenes.map((c) => `<button aria-pressed="${c.ref === desde.ref}" data-accion="desde" data-valor="${c.ref}">${limpio(c.titulo)}</button>`).join("")}</div>` : ""}
-    <div class="montos" role="group" aria-label="Cuánto apartar">${montos.map((x) => `<button aria-pressed="${x === monto}" data-accion="monto" data-valor="${x}">${plata(x)}</button>`).join("")}<input type="number" min="1" step="1" placeholder="Otro monto" data-campo="otro" data-accion="otro" data-clave="otro-${puesta}" value="${montos.includes(monto) ? "" : monto}" aria-label="Otro monto"></div>
+    <div class="montos" role="group" aria-label="Cuánto apartar">${montos.map((x) => `<button aria-pressed="${x === monto}" data-accion="monto" data-valor="${x}">${plata(x)}</button>`).join("")}<input type="number" min="1" step="1" placeholder="Otro monto" data-campo="otro" data-accion="otro" data-clave="otro-${puesta}" aria-label="Otro monto"></div>
     ${costumbre ? `<p class="vacio">Lo que más apartas: ${plata(costumbre[0])} (${costumbre[1]} ${costumbre[1] === 1 ? "vez" : "veces"}).</p>` : ""}
     <button class="principal" data-formulario="apartar:${desde.ref}:${Math.round(monto)}">Apartar ${plata(monto)}${abierto ? ` para «${limpio(abierto.titulo)}»` : ""}</button></div>`, CSS);
 }
+// Sin value: devolverlo mientras se escribe borraba el campo al pasar por un monto rápido (5000 camino a 50000).
 centro.alTocar((accion, v) => {
   if (accion === "desde") desdeCuenta = v;
   else if (accion === "monto") { elegido = Number(v); puesta++; }

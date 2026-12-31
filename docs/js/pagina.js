@@ -14,7 +14,7 @@ import { cabe } from "./acciones.js";
 import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta } from "./secciones.js";
 import { FORMAS } from "./galeria-formas.js";
 import { opcionesDeBloque, paginasVivas, conCambiado } from "./menu-bloque.js";
-import { selectorDeBloques } from "./bloques.js";
+import { selectorDeBloques, alDeslizar } from "./bloques.js";
 import { BLOQUES as PARTES } from "./finanzas.js"; // las partes que puede tener una página, con su tarjeta
 import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
@@ -138,6 +138,7 @@ export function paginaCarpeta(v, ctx) {
   v.dataset.menuPagina = ""; v.opcionesDePagina = () => crear.opciones(); v.pedirBloque = () => crear.abrir(); // paso 329: el clic derecho en lo vacío (menu.js)
   let armada; // la carpeta que se dibujó la vez anterior
   let selector = null, llaveDePartes = "";
+  alDeslizar(cuerpo, (paso) => { if (!partes.hidden) selector?.vecino(paso); }); // una sola vez: la vista pasa de carpeta en carpeta
   // La parte elegida se ve; las demás se esconden (un bloque escondido no corre). Editando se ven todas, para moverlas.
   const verParte = (lista, lado) => {
     const parte = selector && !partes.hidden ? lista[selector.actual()] : null;
@@ -149,7 +150,7 @@ export function paginaCarpeta(v, ctx) {
     const llave = lista.length > 1 ? `${n.id}:${lista}` : "";
     if (llave !== llaveDePartes) {
       llaveDePartes = llave;
-      selector = llave ? selectorDeBloques("pagina:" + n.id, lista.map((p) => ({ b: PARTES[p], grilla: el("div") })), { alElegir: (_, lado) => verParte(lista, lado), sobre: cuerpo }) : null;
+      selector = llave ? selectorDeBloques("pagina:" + n.id, lista.map((p) => ({ b: PARTES[p], grilla: el("div") })), { alElegir: (_, lado) => verParte(lista, lado) }) : null;
       partes.replaceChildren(...(selector ? [selector.selector] : []));
     }
     partes.hidden = !selector || enEdicion;
@@ -231,6 +232,7 @@ export function paginaCarpeta(v, ctx) {
       soltar();
       crear.dibujar(null);
       archivos.mostrar(null);
+      partes.hidden = true;
       return cuerpo.replaceChildren(el("p", { className: "vacio entero", textContent: "Esta página ya no está. Haz clic derecho en una carpeta de Archivos para convertirla en página." }),
         el("button", { textContent: "Ir a Archivos", onclick: () => irA("archivos") }));
     }

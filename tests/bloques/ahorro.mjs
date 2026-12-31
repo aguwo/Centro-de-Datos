@@ -86,6 +86,10 @@ console.log("Lo que se hace en ellas");
   await c.locator(".cuenta", { hasText: "Efectivo" }).click({ button: "right" }); vale((await p.locator(".menu-contextual").innerText()).includes("Cambiar el nombre"), "clic derecho en una cuenta: su menú"); await p.keyboard.press("Escape");
   await a.getByRole("button", { name: "Efectivo", exact: true }).click(); await a.getByLabel("Otro monto").pressSequentially("1500", { delay: 60 });
   await espera(async () => (await a.locator(".principal").innerText()).includes("1.500") && (await a.getByLabel("Otro monto").inputValue()) === "1500", "el monto escrito llega entero al botón");
+  await a.getByLabel("Otro monto").fill(""); await a.getByLabel("Otro monto").pressSequentially("50000", { delay: 120 });
+  await espera(async () => (await a.locator(".principal").innerText()).includes("50.000") && (await a.getByLabel("Otro monto").inputValue()) === "50000", "tampoco se borra al pasar por un monto rápido");
+  await a.getByRole("button", { name: "$10.000" }).click(); await espera(async () => (await a.getByLabel("Otro monto").inputValue()) === "", "un monto rápido vacía el campo");
+  await a.getByLabel("Otro monto").pressSequentially("1500", { delay: 60 });
   const antes = (await transferencias()).length; await a.locator(".principal").dblclick(); await p.waitForTimeout(1500);
   const t = await transferencias(), u = t.at(-1);
   vale(t.length === antes + 1 && u.valor == 1500 && u.nodo_id === efectivo && u.otro_id === ahorro && u.props.objetivo === meta && u.titulo === "Apartado para Bici <roja>", "apartar (aun con toque doble) anota una sola transferencia, ligada al objetivo");
@@ -105,6 +109,7 @@ console.log("Lo que se hace en ellas");
 console.log("La página Finanzas");
 {
   const p = pc; await abrir(p); const boton = () => p.locator("#dock").getByRole("button", { name: "Agregar página" });
+  await p.waitForTimeout(2500); await p.screenshot({ path: "/fotos/pagina-fija.png" });
   await boton().click(); const gp = p.locator("dialog.galeria-paginas"); await gp.locator("[data-id=finanzas]").click();
   await espera(async () => (await gp.getByRole("checkbox").count()) === 15, "sus 15 bloques para elegir");
   await gp.getByRole("button", { name: "Agregar a mi web" }).click();
