@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.161",
+    "fecha": "2026-12-30",
+    "titulo": "Los bloques de carpeta se ven como la carpeta",
+    "texto": "En las páginas de carpeta con bloques: fotos, botones en las tarjetas y tablas que se ordenan y se editan",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.160",
     "fecha": "2026-12-30",
     "titulo": "Las páginas nuevas de carpeta parten con bloques programados",
