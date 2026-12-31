@@ -9,11 +9,11 @@ const DESDE = () => ({ desde: sumarDias(hoyTexto(), -97) });
 const CSS_BASE = `
 b{font-weight:600}
 h3,h4{margin:0}
-.todo{--c:var(--bloque,var(--acento));--entreno:var(--c);--habitos:var(--c);--linea-salud:color-mix(in srgb,var(--texto) 8%,transparent);display:flex;flex-direction:column;gap:12px}
+.todo{--c:var(--bloque,var(--acento));--entreno:var(--c);--habitos:var(--c);--linea-salud:color-mix(in srgb,var(--texto) 8%,transparent);display:flex;flex-direction:column}
 button{min-height:var(--alto-control);padding:6px 12px;border-radius:var(--radio-s);font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;cursor:pointer;border:1px solid var(--borde);background:transparent;color:inherit}
 button:disabled{opacity:.45;pointer-events:none}
-input,select{font:inherit;color:inherit;letter-spacing:inherit;padding:6px 8px;border-radius:var(--radio-s);border:1px solid var(--linea);background:var(--vidrio-fuerte)}
-input[type=checkbox]{padding:0;accent-color:var(--c)}
+input,select{font:inherit;color:inherit;letter-spacing:inherit}
+input[type=checkbox]{accent-color:var(--c)}
 :focus-visible{outline:2px solid var(--acento);outline-offset:2px}
 .principal{background:var(--c);border-color:var(--c);color:var(--sobre-acento);font-weight:600}
 @supports (color:oklch(from red l c h)){.principal{color:oklch(from var(--c) clamp(0,(0.68 - l) * 1000,1) 0 0)}}
@@ -48,7 +48,8 @@ const CSS = CSS_BASE + `
 .barra-dia{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:4px;min-height:0}
 .barra-dia i{align-self:end;width:100%;max-width:70px;border-radius:var(--radio-s) var(--radio-s) var(--radio-2xs) var(--radio-2xs);background:var(--habitos)}
 .barra-dia.floja i{background:color-mix(in srgb,var(--habitos) 30%,transparent)}
-`;
+.barra-dia small{font-size:var(--letra-xs);font-weight:600}
+.barra-dia span{font-size:var(--letra-xs);color:var(--suave)}`;
 async function pintar() {
   const todos = await centro.leer("nodos:habito");
   marcas = await centro.leer("registros:habito", DESDE());

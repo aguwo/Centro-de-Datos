@@ -9,11 +9,11 @@ const DESDE = () => ({ desde: sumarDias(hoyTexto(), -97) });
 const CSS_BASE = `
 b{font-weight:600}
 h3,h4{margin:0}
-.todo{--c:var(--bloque,var(--acento));--entreno:var(--c);--habitos:var(--c);--linea-salud:color-mix(in srgb,var(--texto) 8%,transparent);display:flex;flex-direction:column;gap:12px}
+.todo{--c:var(--bloque,var(--acento));--entreno:var(--c);--habitos:var(--c);--linea-salud:color-mix(in srgb,var(--texto) 8%,transparent);display:flex;flex-direction:column}
 button{min-height:var(--alto-control);padding:6px 12px;border-radius:var(--radio-s);font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;cursor:pointer;border:1px solid var(--borde);background:transparent;color:inherit}
 button:disabled{opacity:.45;pointer-events:none}
-input,select{font:inherit;color:inherit;letter-spacing:inherit;padding:6px 8px;border-radius:var(--radio-s);border:1px solid var(--linea);background:var(--vidrio-fuerte)}
-input[type=checkbox]{padding:0;accent-color:var(--c)}
+input,select{font:inherit;color:inherit;letter-spacing:inherit}
+input[type=checkbox]{accent-color:var(--c)}
 :focus-visible{outline:2px solid var(--acento);outline-offset:2px}
 .principal{background:var(--c);border-color:var(--c);color:var(--sobre-acento);font-weight:600}
 @supports (color:oklch(from red l c h)){.principal{color:oklch(from var(--c) clamp(0,(0.68 - l) * 1000,1) 0 0)}}
@@ -69,7 +69,7 @@ const CSS = CSS_BASE + `
 .fila-habito.hecho .insignia{border-style:solid;background:color-mix(in srgb,var(--c) 16%,transparent)}
 .fila-habito.hecho .check{background:var(--c);border-color:var(--c);color:var(--blanco,#fff)}
 .fila-habito.hecho .check .icono{width:16px;height:16px}
-.check.varios{border-color:transparent;background:radial-gradient(closest-side,var(--vidrio-fuerte) 68%,transparent 72%),conic-gradient(var(--c) calc(var(--avance)*1turn),var(--borde) 0);font-size:var(--letra-3xs);font-weight:600}`;
+.check.varios{position:relative;border-color:transparent!important;font-size:var(--letra-3xs);font-weight:600;color:var(--texto);font-variant-numeric:tabular-nums}.check.varios::before{content:'';position:absolute;inset:-2px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--avance)*360deg),color-mix(in srgb,var(--c) 16%,transparent) 0);mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 3px))}`;
 const nombreDelDia = (d) => {
   const f = diasEntre(hoyTexto(), d), largo = new Date(d + "T12:00").toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long" });
   return f === 0 ? "Hoy, " + largo : f === -1 ? "Ayer, " + largo : largo;

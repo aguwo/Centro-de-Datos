@@ -27,7 +27,7 @@ const soloEstas = (o, claves) => { const otra = Object.keys(o).find((k) => !clav
  *   alEscribir?: () => void }} o
  * @returns {{ permisos: string[], servicios: Record<string, (d?: unknown) => Promise<unknown>> }}
  */
-export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () => null, puedeEscribir, internet, alEscribir = () => {}, periodo, verCarpeta, alParecido = () => {}, deMas = null }) {
+export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () => null, puedeEscribir, internet, alEscribir = () => {}, periodo, verCarpeta, alParecido = () => {}, deMas = null, adorno = null }) {
   // El bloque no recibe ids: recibe un nombre corto por cosa, y solo puede nombrar lo que ya recibió.
   const refs = new Map(), ids = new Map();
   let escritos = 0;
@@ -46,6 +46,8 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
     ref: refDe(n.id), titulo: n.titulo, estado: n.estado ?? null, fecha: n.fecha ?? null,
     props: Object.fromEntries(propsDe(tipo).filter((p) => n.props?.[p.clave] !== undefined).map((p) => [p.clave, n.props[p.clave]])),
     carpeta: datos.nodo.get(n.padre_id)?.titulo ?? null, compartido: !!n.compartido_en,
+    // en: la ref de la cosa que la contiene, solo si el bloque ya la leyó (para agrupar sin confundir dos del mismo nombre).
+    creado: n.creado_en ?? null, en: refs.get(n.padre_id) ?? null, ...adorno?.(n),
   }));
   const leerContenido = (tipo) => async (d) => String(nodoDe(d?.ref, tipo).contenido ?? "");
   const recienEscrito = new Map(); // clase -> los registros que tenía la web cuando el bloque anotó

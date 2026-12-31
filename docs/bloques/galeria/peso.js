@@ -9,11 +9,11 @@ const DESDE = () => ({ desde: sumarDias(hoyTexto(), -97) });
 const CSS_BASE = `
 b{font-weight:600}
 h3,h4{margin:0}
-.todo{--c:var(--bloque,var(--acento));--entreno:var(--c);--habitos:var(--c);--linea-salud:color-mix(in srgb,var(--texto) 8%,transparent);display:flex;flex-direction:column;gap:12px}
+.todo{--c:var(--bloque,var(--acento));--entreno:var(--c);--habitos:var(--c);--linea-salud:color-mix(in srgb,var(--texto) 8%,transparent);display:flex;flex-direction:column}
 button{min-height:var(--alto-control);padding:6px 12px;border-radius:var(--radio-s);font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;cursor:pointer;border:1px solid var(--borde);background:transparent;color:inherit}
 button:disabled{opacity:.45;pointer-events:none}
-input,select{font:inherit;color:inherit;letter-spacing:inherit;padding:6px 8px;border-radius:var(--radio-s);border:1px solid var(--linea);background:var(--vidrio-fuerte)}
-input[type=checkbox]{padding:0;accent-color:var(--c)}
+input,select{font:inherit;color:inherit;letter-spacing:inherit}
+input[type=checkbox]{accent-color:var(--c)}
 :focus-visible{outline:2px solid var(--acento);outline-offset:2px}
 .principal{background:var(--c);border-color:var(--c);color:var(--sobre-acento);font-weight:600}
 @supports (color:oklch(from red l c h)){.principal{color:oklch(from var(--c) clamp(0,(0.68 - l) * 1000,1) 0 0)}}
@@ -33,8 +33,8 @@ const largo = (d) => new Date(d + "T12:00").toLocaleDateString("es-CL", { day: "
 const diaDe = (f) => { const d = new Date(f); return d.getUTCHours() + d.getUTCMinutes() + d.getUTCSeconds() === 0 ? f.slice(0, 10) : d.toLocaleDateString("sv-SE"); };
 let o = null, medidas = [], abierta = false, aviso = "", puesta = 0;
 const CSS = CSS_BASE + `
-h3{font-size:var(--letra-l)}
-h3 small{display:block;font-weight:400;font-size:var(--letra-xs);color:var(--suave)}
+h3{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 10px;margin-bottom:10px;font-size:var(--letra-m)}
+h3 small{font-weight:400;font-size:var(--letra-s);color:var(--suave)}
 h3 .enlace{font-size:var(--letra-xs)}
 .leyenda{display:flex;gap:16px;font-size:var(--letra-xs);color:var(--suave)}
 .leyenda span{display:flex;align-items:center;gap:6px}
@@ -56,7 +56,10 @@ h3 .enlace{font-size:var(--letra-xs)}
 .anotar-peso{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .anotar-peso .vacio{flex:1;min-width:160px}
 .anotar-peso input{width:84px}
-summary{cursor:pointer;font-size:var(--letra-s);color:var(--suave)}
+.plegar{display:block;min-height:0;border:0;padding:6px 0;text-align:left;font-weight:400;font-size:var(--letra-s);color:var(--suave)}
+.plegar::before{content:"▸ "}
+.plegar[aria-expanded=true]::before{content:"▾ "}
+.leyenda,.aviso-salud,.anotar-peso{margin-top:8px}
 .pesada{display:grid;grid-template-columns:minmax(0,1fr) 84px auto 28px;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--linea);font-size:var(--letra-m)}
 .pesada:first-of-type{margin-top:6px}
 .pesada input{padding:3px 6px;text-align:right;width:100%;min-width:0}
@@ -92,7 +95,7 @@ function dibujar() {
 ${pideDemasiado ? `<p class="aviso-salud">${icono("alerta")}<span>La fecha pide ${numero(Math.abs(pide), 1)} kg por semana. Lo sano es ${numero(SANO[0], 2)} a ${numero(SANO[1], 1)}: llegarías entre el ${largo(sano[1])} y el ${largo(sano[0])}. </span><button class="enlace" data-formulario="abrir:${o.ref}">Cambiar la fecha</button></p>` : ""}
 <div class="anotar-peso"><span class="vacio">${hace === null ? "Aún no te pesas." : hace === 0 ? "Te pesaste hoy." : hace === 1 ? "Te pesaste ayer." : `Tu última pesada fue hace ${hace} días.`}</span><input type="number" step="0.1" min="20" max="300" placeholder="${numero(ahora.v, 1)}" aria-label="Tu peso de hoy en kg" data-campo="peso" data-accion="anotar" data-clave="peso-${puesta}"><span>kg</span><button class="principal" data-accion="anotar">Anotar peso</button></div>
 ${aviso ? `<p class="vacio" role="alert">${limpio(aviso)}</p>` : ""}
-${tus.length ? `<div><button class="enlace" data-accion="pesadas" aria-expanded="${abierta}">Tus pesadas (${tus.length})</button>${abierta ? tus.map((r) => `<div class="pesada" data-cosa="${r.registro}" data-clave="${r.registro}"><span>${largo(r.dia)}</span><input type="number" step="0.1" min="20" max="300" value="${Number(r.valor)}" aria-label="Peso del ${largo(r.dia)}" data-formulario="pesada:${r.registro}"><span>kg</span><button class="quitar" aria-label="Borrar la pesada del ${largo(r.dia)}" data-formulario="borrar-pesada:${r.registro}">×</button></div>`).join("") : ""}</div>` : ""}
+${tus.length ? `<div><button class="plegar" data-accion="pesadas" aria-expanded="${abierta}" >Tus pesadas (${tus.length})</button>${abierta ? tus.map((r) => `<div class="pesada" data-cosa="${r.registro}" data-clave="${r.registro}"><span>${largo(r.dia)}</span><input type="number" step="0.1" min="20" max="300" value="${Number(r.valor)}" aria-label="Peso del ${largo(r.dia)}" data-formulario="pesada:${r.registro}"><span>kg</span><button class="quitar" aria-label="Borrar la pesada del ${largo(r.dia)}" data-formulario="borrar-pesada:${r.registro}">×</button></div>`).join("") : ""}</div>` : ""}
 </div>`, CSS);
 }
 centro.alTocar(async (accion, _valor, campos) => {

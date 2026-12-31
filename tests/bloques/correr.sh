@@ -1,15 +1,15 @@
 #!/bin/bash
 # Paso 306 (D2): los bloques programados de punta a punta y sin tocar la base de verdad. Postgres y PostgREST temporales con
 # las migraciones del repo, el servidor MCP de verdad (una IA crea el bloque) y la web en Chromium, en PC y celular.
-#   tests/bloques/correr.sh [carpeta para las fotos] [web|gastos|ahorro|carga|paginas|carpeta|barra|subpaginas|bocetos-pc|bocetos-iphone|bocetos-resto|medir]     sin lo segundo, todas a la vez (cada una con su base)
+#   tests/bloques/correr.sh [carpeta para las fotos] [web|gastos|ahorro|salud|carga|paginas|carpeta|barra|subpaginas|bocetos-pc|bocetos-iphone|bocetos-resto|medir]     sin lo segundo, todas a la vez (cada una con su base)
 # PLAYWRIGHT_MODULOS: una carpeta node_modules con playwright de la misma versión que la imagen. Necesita internet (npm y la CDN).
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$RAIZ"
 MODULOS="${PLAYWRIGHT_MODULOS:-/srv/servidor/herramientas/capturas-web/node_modules}"
 FOTOS="${1:-$(mktemp -d)}"
 if [ $# -lt 2 ]; then
-  mal=0; ps=(); for q in web gastos ahorro carga paginas carpeta barra subpaginas bocetos-pc bocetos-iphone bocetos-resto; do mkdir -p "$FOTOS/$q"; bash "$0" "$FOTOS/$q" $q >"$FOTOS/$q.txt" 2>&1 & ps+=($!); done
-  for p in "${ps[@]}"; do wait "$p" || mal=1; done; for q in web gastos ahorro carga paginas carpeta barra subpaginas bocetos-pc bocetos-iphone bocetos-resto; do echo "== $q"; cat "$FOTOS/$q.txt"; done; exit $mal
+  mal=0; ps=(); for q in web gastos ahorro salud carga paginas carpeta barra subpaginas bocetos-pc bocetos-iphone bocetos-resto; do mkdir -p "$FOTOS/$q"; bash "$0" "$FOTOS/$q" $q >"$FOTOS/$q.txt" 2>&1 & ps+=($!); done
+  for p in "${ps[@]}"; do wait "$p" || mal=1; done; for q in web gastos ahorro salud carga paginas carpeta barra subpaginas bocetos-pc bocetos-iphone bocetos-resto; do echo "== $q"; cat "$FOTOS/$q.txt"; done; exit $mal
 fi
 CUAL="${2%%-*}"; PARTE="${2#*-}"; N="bloques-$$"; CLAVE="solo-para-esta-prueba-de-un-rato-0123456789"
 trap 'docker rm -f "$N-pg" "$N-rest" >/dev/null 2>&1 || true; docker network rm "$N" >/dev/null 2>&1 || true' EXIT

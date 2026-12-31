@@ -21,6 +21,13 @@ export const GALERIA = [
   { id: "apartar-plata", nombre: "Apartar plata", para_que: "Pasar plata a tu ahorro con un toque", dibujo: "lista", permisos: ["leer:registros:gasto", "leer:registros:ingreso", "leer:registros:transferencia", "leer:nodos:cuenta", "leer:nodos:objetivo", "anotar:registros:transferencia", "cambiar:nodos:objetivo", "crear:nodos:cuenta"] },
   { id: "objetivo-de-ahorro", nombre: "Tu objetivo", para_que: "Cuánto llevas juntado y cuánto apartar para llegar", dibujo: "grafico", permisos: ["leer:nodos:objetivo", "cambiar:nodos:objetivo", "crear:nodos:objetivo", "anotar:registros:transferencia"] },
   { id: "historial-de-ahorro", nombre: "Lo que entró y salió del ahorro", para_que: "Lo último que apartaste y sacaste de tu ahorro", dibujo: "lista", permisos: ["leer:registros:transferencia", "leer:registros:ingreso", "leer:registros:gasto", "leer:nodos:cuenta"] },
+  { id: "habitos-de-hoy", nombre: "Hábitos de hoy", para_que: "Los que tocan hoy o cualquier día, para marcarlos", dibujo: "marcas", permisos: ["leer:nodos:habito", "leer:registros:habito", "leer:nodos:rutina", "anotar:registros:habito"] },
+  { id: "cada-habito", nombre: "Cada hábito", para_que: "Una raya por día, tu porcentaje y tu mejor racha", dibujo: "grafico", permisos: ["leer:nodos:habito", "leer:registros:habito"] },
+  { id: "por-dia", nombre: "Por día de la semana", para_que: "Qué días cumples más tus hábitos", dibujo: "grafico", permisos: ["leer:nodos:habito", "leer:registros:habito"] },
+  { id: "semana-de-entreno", nombre: "Tu semana de entreno", para_que: "Los días que tocaba entrenar y si fuiste", dibujo: "calendario", permisos: ["leer:nodos:habito", "leer:registros:habito", "anotar:registros:habito"] },
+  { id: "constancia-de-entreno", nombre: "Constancia de entreno", para_que: "13 semanas de entrenos y tus rachas", dibujo: "grafico", permisos: ["leer:nodos:habito", "leer:registros:habito"] },
+  { id: "rutina", nombre: "Rutina", para_que: "Los ejercicios del próximo entreno, con sus kilos y cómo subes", dibujo: "lista", permisos: ["leer:nodos:rutina", "leer:nodos:habito", "leer:registros:habito", "leer:nodos:ejercicio", "leer:registros:medida", "anotar:registros:medida", "anotar:registros:habito"] },
+  { id: "peso", nombre: "Peso", para_que: "El camino a tu meta de peso y tus pesadas", dibujo: "grafico", permisos: ["leer:nodos:objetivo", "leer:registros:medida", "anotar:registros:medida"] },
   { id: "lo-que-viene", nombre: "Lo que viene", para_que: "Cuántos días faltan para tus eventos y tareas", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea"] },
 ];
 export const manifiestoDe = (b) => ({ permisos: b.permisos, sitios: [] });
