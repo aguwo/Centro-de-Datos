@@ -14,12 +14,15 @@ import { cabe } from "./acciones.js";
 import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta } from "./secciones.js";
 import { FORMAS } from "./galeria-formas.js";
 import { opcionesDeBloque, paginasVivas, conCambiado } from "./menu-bloque.js";
-import { selectorDeBloques, alDeslizar } from "./bloques.js";
+import { alDeslizar } from "./bloques.js";
 import { BLOQUES as PARTES } from "./finanzas.js"; // las partes que puede tener una página, con su tarjeta
+import { familiaDe, partesDe, paginaDe, tipoDePagina, controlesDePagina } from "./subpaginas.js";
+import { caminoCon, madreDe, fijaDe, conPestana } from "./subpaginas-datos.js";
+import { escenario } from "./tipo-pagina.js";
 import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
-  esProgramado, conPendientes, MARCA, conMarca, fabricaConBloques, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden, caminoDePagina } from "./vista-carpeta.js";
+  esProgramado, conPendientes, MARCA, conMarca, fabricaConBloques, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden } from "./vista-carpeta.js";
 import { tarjetaProgramada, ponerTarjeta, programadosQueHay, formularioNuevo } from "./programados.js";
 import { pendientesDe, yaPuesto, esperanEn, yaPuestoEn, bloques as programadosDeTodos } from "./bloques-datos.js";
 import { armarBloque } from "./bloque.js";
@@ -52,7 +55,7 @@ export function sumarALaBarra(n) {
 export const abrirPagina = (id) => irA("pagina", { carpeta: id });
 // Paso 259: las subpáginas. Una carpeta que cuelga de una página se abre como página hija (la dirección queda
 // #pagina:<hija>, y atrás del navegador vuelve). Su camino va de la página hasta ella; sin página arriba, null.
-export const caminoDe = (id) => caminoDePagina(id, { padreDe: (x) => datos.padre.get(x) ?? null, esPagina });
+export const caminoDe = (id) => caminoCon(id, { disposiciones: datos.disposiciones, padreDe: (x) => datos.padre.get(x) ?? null, esPagina });
 export function abrirSubpagina(id) {
   const desde = location.hash.slice(1);
   if (desde !== "pagina:" + id) history.pushState({ desde }, "", "#pagina:" + id);
@@ -79,7 +82,7 @@ export function convertirEnPagina(n) {
   abrirPagina(n.id);
 }
 export function dejarDeSer(n) {
-  const estabaAhi = location.hash === "#pagina:" + n.id, tenia = datos.disposiciones.get(llaveDePagina(n.id));
+  const estabaAhi = location.hash.startsWith("#pagina:" + n.id), tenia = datos.disposiciones.get(llaveDePagina(n.id));
   quitarPagina(n);
   if (estabaAhi) verEnArchivos(n.id);
   avisar(`«${n.titulo}» ya no está en la barra`, { texto: "Deshacer", hacer: () => ponerPagina(n, tenia) });
@@ -133,24 +136,39 @@ export function paginaCarpeta(v, ctx) {
   const crear = crearBloque(); // paso 311: después de los bloques, fuera de la grilla
   const archivos = bloqueArchivos(v); // paso 345: debajo de los bloques
   const inicio = el("section", { className: "inicio-pagina", ariaLabel: "Para empezar", hidden: true }); // si a una página de la galería le falta algo
-  const partes = el("div", { className: "partes-pagina", hidden: true }); // el selector de una página con partes
+  const partes = el("div", { className: "partes-pagina", hidden: true }); // el selector de sus pestañas y subpáginas
   v.append(cabeza, inicio, partes, cuerpo, archivos.nodo, crear.caja, anuncio);
   v.dataset.menuPagina = ""; v.opcionesDePagina = () => crear.opciones(); v.pedirBloque = () => crear.abrir(); // paso 329: el clic derecho en lo vacío (menu.js)
   let armada; // la carpeta que se dibujó la vez anterior
-  let selector = null, llaveDePartes = "";
+  let selector = null, llaveDePartes = "", partesDeAhora = [];
+  const controles = controlesDePagina();
+  const escena = escenario({ hijos: () => [cuerpo, archivos.nodo], pagina: () => v.closest(".con-widgets") });
+  // La dirección dice en qué pestaña estás (carcasa.js): la lee de aquí y, al volver atrás, la pide.
+  ctx.pestana = () => (partesDeAhora.length && selector ? selector.pestana() : null);
+  ctx.abrirPestana = (p) => selector?.abrir(p);
+  const claveDePagina = () => conPestana(ctx.carpeta, ctx.pestana());
+  function ponerTipo() {
+    controles.poner(claveDePagina());
+    escena.poner(editando() ? "normal" : tipoDePagina(claveDePagina()), claveDePagina());
+  }
   alDeslizar(cuerpo, (paso) => { if (!partes.hidden) selector?.vecino(paso); }); // una sola vez: la vista pasa de carpeta en carpeta
   // La parte elegida se ve; las demás se esconden (un bloque escondido no corre). Editando se ven todas, para moverlas.
   const verParte = (lista, lado) => {
-    const parte = selector && !partes.hidden ? lista[selector.actual()] : null;
+    const parte = lista.length && selector && !partes.hidden ? lista[selector.actual()] : null;
     for (const x of cuerpo.children) x.hidden = !!parte && !!x.dataset.parte && x.dataset.parte !== parte;
     if (lado && !matchMedia("(prefers-reduced-motion: reduce)").matches) cuerpo.animate([{ opacity: 0, transform: `translateX(${lado * 32}px)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22, 1, .36, 1)" });
   };
   function ponerPartes(n, enEdicion) {
-    const lista = Object.keys(PARTES).filter((p) => secciones.some((s) => s.parte === p));
-    const llave = lista.length > 1 ? `${n.id}:${lista}` : "";
+    const lista = partesDeAhora = partesDe(secciones), familia = familiaDe(n.id, lista.map((p) => ({ b: PARTES[p], grilla: el("div") })));
+    const llave = familia?.firma ?? "";
     if (llave !== llaveDePartes) {
       llaveDePartes = llave;
-      selector = llave ? selectorDeBloques("pagina:" + n.id, lista.map((p) => ({ b: PARTES[p], grilla: el("div") })), { alElegir: (_, lado) => verParte(lista, lado) }) : null;
+      selector = familia ? familia.armar({ pedida: ctx.pedida, alElegir: (_, lado, solo) => {
+        verParte(lista, lado);
+        if (!solo) history.pushState(null, "", `#pagina:${n.id}:${selector.pestana()}`);
+        ponerTipo();
+      } }) : null;
+      ctx.pedida = null;
       partes.replaceChildren(...(selector ? [selector.selector] : []));
     }
     partes.hidden = !selector || enEdicion;
@@ -164,7 +182,7 @@ export function paginaCarpeta(v, ctx) {
   let empezarAEditar = () => {}, quitarYa = () => {}; // los pone cada dibujo (con las secciones y la carpeta de ese momento)
   // Lo que ofrece un bloque entero: su «⋯», el clic derecho fuera de las cosas y el dedo apretado. El mismo menú en todos.
   const delBloque = (i) => (esProgramado(secciones[i]) ? tarjetas.get(secciones[i].programado)?.opciones() ?? []
-    : opcionesDeBloque({ nombre: secciones[i]?.titulo ?? tituloDe(secciones[i]?.muestra) ?? "Bloque", mover: () => empezarAEditar(), quitar: () => quitarYa(i) }));
+    : opcionesDeBloque({ nombre: secciones[i]?.titulo ?? tituloDe(secciones[i]?.muestra) ?? "Bloque", mover: escena.modo() === "lienzo" ? null : () => empezarAEditar(), quitar: () => quitarYa(i) }));
   const editando = () => !!ctx.editandoVista;
   // Paso 306: las tarjetas de los bloques programados duran entre dibujos (id del bloque -> tarjeta).
   const tarjetas = new Map();
@@ -214,7 +232,7 @@ export function paginaCarpeta(v, ctx) {
 
   return dibujar;
   function dibujar() {
-    if (!datos.cargado || movibles.ocupado()) return;
+    if (!datos.cargado || movibles.ocupado() || escena.ocupado()) return;
     const n = datos.nodo.get(ctx.carpeta);
     if (ctx.carpeta !== armada) { ctx.editandoVista = null; soltar(); }
     // Con una celda a medio escribir no se redibuja (un cambio de afuera la borraría).
@@ -228,6 +246,8 @@ export function paginaCarpeta(v, ctx) {
       inicio.replaceChildren(...(falta ? [el("p", { textContent: falta.texto }), el("button", { type: "button", className: "principal", textContent: falta.boton, onclick: () => formularioNuevo(falta.alguno[0], ctx.carpeta) })] : []));
     }
     if (!camino) {
+      escena.quitar();
+      selector = null; llaveDePartes = ""; partesDeAhora = [];
       cabeza.replaceChildren();
       soltar();
       crear.dibujar(null);
@@ -338,10 +358,11 @@ export function paginaCarpeta(v, ctx) {
     ].filter(Boolean));
     // Paso 259: en una subpágina, arriba «← Volver» y el camino desde la página (cada una se puede tocar). Editando
     // quedan apagados: salir de la página bota el borrador sin preguntar.
-    const arriba = camino.slice(0, -1).map((id) => datos.nodo.get(id)).filter(Boolean);
+    const fija = paginaDe(fijaDe(madreDe(datos.disposiciones, camino[0])) && madreDe(datos.disposiciones, camino[0]));
+    const arriba = [fija && { titulo: fija.nombre, volver: fija.ir, abrir: fija.ir }, ...camino.slice(0, -1).map((id) => datos.nodo.get(id)).filter(Boolean).map((x) => ({ titulo: x.titulo, volver: () => volverA(x.id), abrir: () => abrirSubpagina(x.id) }))].filter(Boolean);
     const migas = arriba.length ? el("nav", { className: "migas-pagina ruta-carpeta", ariaLabel: "Dónde estás" },
-      el("button", { type: "button", className: "volver-pagina", textContent: "← Volver", disabled: enEdicion, onclick: () => volverA(arriba.at(-1).id) }),
-      ...arriba.flatMap((x) => [el("button", { type: "button", textContent: x.titulo, disabled: enEdicion, onclick: () => abrirSubpagina(x.id) }), el("span", { ariaHidden: "true", textContent: "›" })]),
+      el("button", { type: "button", className: "volver-pagina", textContent: "← Volver", disabled: enEdicion, onclick: arriba.at(-1).volver }),
+      ...arriba.flatMap((x) => [el("button", { type: "button", textContent: x.titulo, disabled: enEdicion, onclick: x.abrir }), el("span", { ariaHidden: "true", textContent: "›" })]),
       el("b", { ariaCurrent: "page", textContent: n.titulo })) : "";
     cabeza.replaceChildren(migas,
       insignia(iconoDe(n), colorDeCarpeta(n), "grande"),
@@ -353,7 +374,7 @@ export function paginaCarpeta(v, ctx) {
           el("button", { textContent: "Volver a como estaba", onclick: salir }),
           el("button", { className: "principal", textContent: "Listo", onclick: listo, disabled: !secciones.length,
             title: secciones.length ? "" : "Vuelve a como estaba" }))
-        : el("div", { className: "acciones-carpeta" },
+        : el("div", { className: "acciones-carpeta" }, controles.nodo,
           el("button", { textContent: "Editar página", onclick: empezar }),
           el("button", { textContent: "⋯", ariaLabel: "Más de esta página", ariaHasPopup: "menu",
             onclick: (e) => menuEn(e, opcionesDe(n)) }),
@@ -402,7 +423,7 @@ export function paginaCarpeta(v, ctx) {
       const bloque = seccion((s.titulo ?? tituloDe(s.muestra)), { ...b, cosas, todas: sinChips.cosas },
         { llave, s, aqui: n.id, nuevoAqui: () => nuevoAqui(s, n), calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s),
           ajustar: false, menu: enEdicion ? null : (e) => menuEn(e, delBloque(i)) }, barra);
-      Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s) });
+      Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s), pieza: `${s.muestra}|${s.como}` });
       if (enEdicion) {
         bloque.tabIndex = 0;
         bloque.ariaLabel = `${(s.titulo ?? tituloDe(s.muestra))}, ${FORMAS[s.como]?.nombre ?? ""}. Flechas para moverlo, Mayús y flechas para cambiar su tamaño`;
@@ -415,7 +436,7 @@ export function paginaCarpeta(v, ctx) {
     // Paso 306: un bloque programado. Editando sigue andando, para verlo mientras cambia de tamaño, pero no se toca.
     function programadoDe(s, i) {
       const t = tarjetas.get(s.programado) ?? tarjetas.set(s.programado, tarjetaProgramada(s.programado, n.id)).get(s.programado);
-      t.actualizar({ carpeta: n.id, editando: enEdicion, clave: n.id, mover: empezar, quitar: () => quitarAlTiro(secciones.indexOf(s)), cambiar: () => crear.cambiar(s.programado), de: s.de });
+      t.actualizar({ carpeta: n.id, editando: enEdicion, clave: n.id, mover: escena.modo() === "lienzo" ? null : empezar, quitar: () => quitarAlTiro(secciones.indexOf(s)), cambiar: () => crear.cambiar(s.programado), de: s.de });
       return ponerTarjeta(t, s, i, { clave: clave(s), editando: enEdicion, quitar: () => quitar(i) });
     }
 
@@ -436,6 +457,7 @@ export function paginaCarpeta(v, ctx) {
     else if (cosa) cuerpo.querySelector(`[data-id="${CSS.escape(cosa)}"]`)?.focus();
     enfocar = null;
     ponerPartes(n, enEdicion);
+    ponerTipo();
     archivos.mostrar(enEdicion ? null : n.id);
     crear.dibujar({ nombre: n.titulo, carpeta: n.id }, { ver: !enEdicion, cuantosHay: secciones.length });
   }

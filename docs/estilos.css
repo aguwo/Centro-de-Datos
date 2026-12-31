@@ -4914,3 +4914,74 @@ img.fotos-rota { visibility: hidden; }
 
 /* Una página con partes (Finanzas): su selector de tarjetas, sobre la grilla. */
 .partes-pagina { margin-bottom: var(--espacio-3); }
+
+/* ---------- Subpáginas y tipos de página (subpaginas.js, tipo-pagina.js) ---------- */
+.selector-bloques.muchas { grid-auto-columns: minmax(170px, 1fr); overflow-x: auto; scrollbar-width: thin; }
+.controles-pagina { display: flex; gap: var(--espacio-2); }
+.cabeza-apartado > .controles-pagina { margin-left: auto; }
+.controles-pagina > button { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: 36px; background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--borde-luz), var(--sombra); }
+.controles-pagina .icono { width: 16px; height: 16px; }
+.apartado:has(> .editar-apartado) > .cabeza-apartado:has(> .controles-pagina) { padding-right: var(--espacio-8); }
+.editando > .cabeza-apartado > .controles-pagina { display: none; }
+.pastillas.solo-subpaginas { justify-content: center; left: var(--barra, 0); }
+.nueva-subpagina { display: grid; gap: var(--espacio-4); }
+.nueva-subpagina > label { display: grid; gap: var(--espacio-1); }
+.nueva-subpagina fieldset { display: grid; gap: var(--espacio-2); margin: 0; padding: 0; border: 0; }
+.nueva-subpagina legend { margin-bottom: var(--espacio-2); padding: 0; font-weight: 600; }
+.elegir-tipo { position: relative; display: grid; grid-template-columns: 24px 1fr; gap: 0 var(--espacio-3); align-items: center; padding: var(--espacio-3); border: 1px solid var(--linea); border-radius: var(--radio-m); cursor: pointer; }
+.elegir-tipo input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.elegir-tipo .icono { grid-row: span 2; width: 22px; height: 22px; }
+.elegir-tipo small { color: var(--suave); }
+.elegir-tipo:has(:checked) { border-color: var(--acento); box-shadow: inset 0 0 0 1px var(--acento); }
+.elegir-tipo:has(:focus-visible) { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+/* La página no se desliza: el marco se queda con el alto que sobra. */
+.con-widgets[data-tipo] { overflow: hidden; }
+[data-tipo] :is(.columnas, .columna, .w-pagina-carpeta):has(.marco-pagina), [data-tipo] > .grupos-widgets { display: flex; flex-direction: column; flex: 1; min-height: 0; height: auto; }
+[data-tipo] .marco-pagina { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+[data-tipo] .marco-pagina [hidden] { display: none !important; }
+[data-tipo] .selector-bloques, [data-tipo] .partes-pagina { flex: none; }
+/* Fija: el alto se reparte. */
+.marco-pagina.fija > .mundo-pagina { display: flex; flex-direction: column; gap: var(--espacio-3); }
+.marco-pagina.fija :is(.escena-bloques, .escena-bloques > .columnas, .mundo-pagina > .columnas, .mundo-pagina > .grupos-widgets, .cuerpo-pagina) { flex: 1; min-height: 0; }
+.marco-pagina.fija .escena-bloques { display: flex; flex-direction: column; }
+.marco-pagina.fija :is(.columna, .mundo-pagina > .grupos-widgets, .mundo-pagina > .cuerpo-pagina) { overflow: hidden auto; }
+.marco-pagina.fija .franja-bloques { max-height: 50%; overflow: hidden auto; }
+.marco-pagina.fija .franja-bloques .cuerpo-pagina { flex: none; }
+.marco-pagina.fija > .mundo-pagina > .bloque-archivos { flex: none; max-height: 220px; overflow-y: auto; }
+/* Fija en el celular: cada ventana, una pantalla; se pasa deslizando de lado. */
+.marco-pagina.de-lado > .mundo-pagina { display: flex; gap: var(--espacio-3); height: 100%; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
+:is(.marco-pagina.de-lado, .marco-pagina.lienzo) :is(.escena-bloques, .grupos-widgets, .grupo-widgets, .columnas, .columna, .fila-ventanas, .franja-bloques, .cuerpo-pagina) { display: contents; }
+:is(.marco-pagina.de-lado, .marco-pagina.lienzo) :is(.columna > h2, .titulo-bloque, .franja-bloques > :not(.cuerpo-pagina)) { display: none; }
+.marco-pagina.de-lado :is(.columna .ventana, .grupo-carpeta, .bloque-archivos) { flex: 0 0 calc(100% - var(--espacio-6)); min-width: 0; height: 100% !important; overflow: hidden auto; scroll-snap-align: center; box-sizing: border-box; }
+.marco-pagina.de-lado .grupo-carpeta { overflow: hidden; }
+.marco-pagina.de-lado :is(.ventana .ventana, .grupo-carpeta .grupo-carpeta) { flex: initial; height: auto !important; }
+.marco-pagina.de-lado .vacio.entero { flex: 0 0 100%; }
+/* Lienzo: el mundo se corre y se achica; cada cosa va en su lugar. */
+#pagina[data-tipo="lienzo"], .con-widgets[data-tipo="lienzo"] { padding: var(--espacio-5) var(--espacio-5) 0; }
+.marco-pagina.lienzo { margin: 0 calc(var(--espacio-5) * -1); cursor: grab; touch-action: none; outline: none;
+  background: radial-gradient(circle, var(--linea) 1px, transparent 1.5px) 0 0 / 28px 28px; }
+.marco-pagina.lienzo:focus-visible { box-shadow: inset 0 0 0 2px var(--acento); }
+.marco-pagina.lienzo.arrastrando { cursor: grabbing; user-select: none; }
+.marco-pagina.lienzo > .mundo-pagina { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.marco-pagina.lienzo :is(.ventana, .grupo-carpeta, .bloque-archivos) { position: absolute; box-sizing: border-box; cursor: auto; overflow: hidden auto; }
+.marco-pagina.lienzo .grupo-carpeta { overflow: hidden; }
+.marco-pagina.lienzo :is(.ventana .ventana, .grupo-carpeta .grupo-carpeta) { position: static; }
+.marco-pagina.lienzo :is(.ventana > h3, .grupo-carpeta > h4) { cursor: grab; }
+.marco-pagina.lienzo .vacio.entero { position: absolute; width: 420px; }
+.asas-lienzo { position: absolute; pointer-events: none; }
+.asas-lienzo > button { position: absolute; padding: 0; border: 0; background: none; box-shadow: none; opacity: 0; pointer-events: auto; touch-action: none; transition: opacity var(--rapido); }
+.asas-lienzo.aqui > button, .asas-lienzo > button:focus-visible { opacity: 1; }
+@media (hover: none) { .asas-lienzo > button { opacity: 1; } }
+.asa-mover { left: calc(50% - 32px); top: -12px; width: 64px; height: 24px; cursor: grab; }
+.asa-mover::before { content: ""; position: absolute; inset: 7px 8px; border-radius: var(--pildora); background: var(--acento); }
+.asa-tamano { right: -6px; bottom: -6px; width: 28px; height: 28px; cursor: nwse-resize; }
+.asa-tamano::before { content: ""; position: absolute; right: 8px; bottom: 8px; width: 12px; height: 12px; border-right: 3px solid var(--acento); border-bottom: 3px solid var(--acento); border-radius: 0 0 var(--radio-s) 0; }
+.mandos-lienzo { position: absolute; left: var(--espacio-5); bottom: var(--espacio-5); z-index: var(--capa-botones); display: flex; gap: var(--espacio-1); padding: var(--espacio-1); border-radius: var(--radio-m); cursor: auto; }
+.mandos-lienzo > button { min-width: 36px; min-height: 36px; padding: 0 var(--espacio-2); border: 0; background: none; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .asas-lienzo > button { transition: none; } }
+@media (max-width: 700px) {
+  .controles-pagina > button { min-height: 40px; }
+  .cabeza-apartado > .controles-pagina { margin-left: 0; }
+  .selector-bloques.muchas { grid-auto-columns: minmax(104px, 1fr); }
+}

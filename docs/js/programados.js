@@ -499,7 +499,7 @@ export const programadosQueHay = (puesto, { enCarpeta } = {}) => [...Object.entr
 // Deja la tarjeta con el tamaño y el lugar de su sección y, editando, con sus controles. La usan pagina.js y franja.js.
 export function ponerTarjeta(t, s, i, { clave, editando, quitar }) {
   const x = t.seccion;
-  Object.assign(x.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe({ alto: PROGRAMADOS[s.programado]?.alto, ...s }), i, clave });
+  Object.assign(x.dataset, { pieza: s.programado, ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe({ alto: PROGRAMADOS[s.programado]?.alto, ...s }), i, clave });
   for (const b of x.querySelectorAll(":scope > .esquina-bloque, :scope > .barra-bloque")) b.remove();
   x.toggleAttribute("tabindex", editando);
   if (editando) {

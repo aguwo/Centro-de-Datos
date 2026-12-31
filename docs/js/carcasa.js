@@ -11,7 +11,7 @@ import { mostrarPanel } from "./panel.js";
 import { icono } from "./dibujos.js";
 import { APARTADOS, CAJONES } from "./apartados.js";
 import { iniciarEscritorio, enEscritorio, escritorioActivo, alCambiarDeModo, mirar } from "./escritorio.js";
-import { montar } from "./widgets.js";
+import { montar, pestanasDe } from "./widgets.js";
 import { preferencia, cambiar } from "./apariencia.js";
 import { curvaDeResorte } from "./dibujos.js";
 import { iniciarBuscador } from "./buscador.js";
@@ -21,13 +21,15 @@ import { conPagina, deApartado, enLaBarra, ordenDeBarra } from "./vista-carpeta.
 import { abrirLado, ladoAbierto } from "./lados.js";
 import { botonDeMartita } from "./martita.js";
 import { asistente, logoDe } from "./asistente.js";
-import { paginas, abrirPagina, esPagina, sumarALaBarra, ordenDePaginas, guardarOrden, caminoDe } from "./pagina.js";
+import { paginas, abrirPagina, abrirSubpagina, esPagina, sumarALaBarra, ordenDePaginas, guardarOrden, caminoDe } from "./pagina.js";
 import { hacerOrdenables, ocupado, dondeEsta } from "./mover-paginas.js";
 import { carpetaWiki } from "./wiki-datos.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { colorDeCarpeta, esCarpeta } from "./piezas.js";
 import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
+import { FIJAS, subpaginas, opcionesDeSubpaginas } from "./subpaginas.js";
+import { deFija, fijaDe, madreDe } from "./subpaginas-datos.js";
 
 let actual = APARTADOS[0];
 let enElEscritorio = APARTADOS.find((a) => a.lugar); // la última sección del escritorio que viste: "Escritorio" vuelve ahí
@@ -49,10 +51,13 @@ function abrirLoDelEnlace() {
   else avisar("Eso ya no está (o no es tuyo).");
 }
 export function ir(destino) {
-  let [id, carpeta] = destino.split(":");
+  let [id, carpeta, pestana] = destino.split(":"); // «salud:dieta», «pagina:<id>:ahorro»: una pestaña es una subpágina, con su dirección
+  if (id !== "pagina" && id !== "cosa") pestana = carpeta;
   if (id === "cosa" && carpeta) { porAbrir = carpeta; id = actual.id; carpeta = id === "pagina" ? contextos.get("pagina").carpeta : undefined; }
   const pagina = contextos.get("pagina");
   if (id === "pagina" && carpeta) { pagina.carpeta = carpeta; atrasados.add(id); }
+  const suyo = contextos.get(id);
+  if (suyo) suyo.pedida = pestana ?? null;
   actual = APARTADOS.find((a) => a.id === id && !ajeno(a) && (a.id !== "pagina" || pagina.carpeta)) ?? APARTADOS[0];
   const juntos = enEscritorio(actual);
   for (const a of APARTADOS) $(a.id).classList.toggle("oculto", a !== actual && !(juntos && enEscritorio(a)));
@@ -61,10 +66,12 @@ export function ir(destino) {
   marcar();
   pastillas();
   document.title = ((actual.id === "pagina" && datos.nodo.get(pagina.carpeta)?.titulo) || actual.nombre) + " · Martita";
-  // La dirección no se toca si trae la respuesta del inicio de sesión (#access_token=...): la lee Supabase.
-  const direccion = actual.id === "pagina" ? "pagina:" + pagina.carpeta : actual.id;
-  if (location.hash.slice(1) !== direccion && !location.hash.includes("=")) history.replaceState(null, "", "#" + direccion);
   ponerAtrasados();
+  if (pestana) suyo?.abrirPestana?.(pestana);
+  // La dirección no se toca si trae la respuesta del inicio de sesión (#access_token=...): la lee Supabase.
+  const abierta = contextos.get(actual.id)?.pestana?.() ?? (datos.cargado || actual.id !== id ? null : pestana);
+  const direccion = [actual.id, actual.id === "pagina" && pagina.carpeta, abierta].filter(Boolean).join(":");
+  if (location.hash.slice(1) !== direccion && !location.hash.includes("=")) history.replaceState(null, "", "#" + direccion);
   if (juntos) mirar(actual.id);
   actual.alMostrar?.();
   abrirLoDelEnlace();
@@ -72,13 +79,13 @@ export function ir(destino) {
 
 // En la barra: cuál es el apartado donde estás y qué cajón está abierto.
 function marcar() {
-  for (const b of $("dock").querySelectorAll("[data-apartado]")) b.setAttribute("aria-current", b.dataset.apartado === actual.id ? "page" : "false");
+  for (const b of $("dock").querySelectorAll("[data-apartado]")) b.setAttribute("aria-current", b.dataset.apartado === actual.id || (fija && b.dataset.apartado === fija) ? "page" : "false");
   for (const b of $("pastillas").children) b.setAttribute("aria-current", b.dataset.seccion === actual.id ? "page" : "false");
   // Paso 259: en una subpágina, la marcada es la página de la que cuelga.
   const carpeta = actual.id === "pagina" && contextos.get("pagina").carpeta;
-  const abierta = carpeta && (caminoDe(carpeta)?.[0] ?? carpeta);
+  const abierta = carpeta && (caminoDe(carpeta)?.[0] ?? carpeta), fija = fijaDe(madreDe(datos.disposiciones, abierta)); // la de una fija marca la fija
   for (const b of $("dock").querySelectorAll("[data-pagina]")) b.setAttribute("aria-current", b.dataset.pagina === abierta ? "page" : "false");
-  $("dock").querySelector("[data-escritorio]")?.setAttribute("aria-current", actual.lugar ? "page" : "false");
+  $("dock").querySelector("[data-escritorio]")?.setAttribute("aria-current", actual.lugar || fija === "escritorio" ? "page" : "false");
   for (const b of document.querySelectorAll("[data-cajon]")) b.setAttribute("aria-expanded", $(b.dataset.cajon).classList.contains("abierto"));
   const elegido = $("dock").querySelector('.paginas-barra [aria-current="page"]');
   if (elegido && elegido.dataset.lugar !== aLaVista) asomar(elegido);
@@ -119,7 +126,13 @@ function botonAbrir(id) {
 const secciones = APARTADOS.filter((a) => a.lugar);
 function pastillas() {
   const p = $("pastillas"), ver = !!actual.lugar && !escritorioActivo();
-  p.hidden = !ver;
+  // El Escritorio y el Mapa ocupan toda la pantalla: sus subpáginas van aquí arriba.
+  const subs = actual.lugar ? subpaginas(deFija("escritorio")) : actual.id === "mapa" ? subpaginas(deFija("mapa")) : [];
+  for (const b of p.children) if (b.dataset.seccion) b.hidden = !ver;
+  for (const b of p.querySelectorAll("[data-subpagina]")) b.remove();
+  p.append(...subs.map((n) => { const b = el("button", { textContent: n.titulo, onclick: () => abrirSubpagina(n.id) }); b.dataset.subpagina = n.id; return b; }));
+  p.classList.toggle("solo-subpaginas", !ver && subs.length > 0);
+  p.hidden = !ver && !subs.length;
   $("app").classList.toggle("con-pastillas", ver); // las secciones bajan para no quedar debajo (estilos.css)
   const b = p.querySelector('[aria-current="page"]');
   if (ver && b) p.scrollTo({ left: b.offsetLeft - (p.clientWidth - b.offsetWidth) / 2, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); // la elegida, al medio
@@ -322,7 +335,7 @@ function menuDeLaBarra(clave, e) {
   const mover = [i > 0 && { texto: "Subir en la barra", hacer: () => llevar(clave, i - 1) }, i < claves.length - 1 && { texto: "Bajar en la barra", hacer: () => llevar(clave, i + 1) }];
   const punto = e.preventDefault ? e : { ...e, target: b, preventDefault() {} };
   if (n) return menuEn(punto, opcionesDe(n, { vista: [...mover, { texto: "Agregar página", hacer: () => abrirGaleriaDePaginas() }] }));
-  menuEn(punto, [...mover, "-", { texto: "Esconder de la barra", hacer: () => esconder(b.dataset.apartado ?? b.dataset.escritorio, b.ariaLabel) }].filter(Boolean));
+  menuEn(punto, [...mover, "-", ...opcionesDeSubpaginas(deFija(b.dataset.apartado ?? b.dataset.escritorio)), "-", { texto: "Esconder de la barra", hacer: () => esconder(b.dataset.apartado ?? b.dataset.escritorio, b.ariaLabel) }].filter(Boolean));
 }
 // Un apartado de siempre no se borra: se esconde, y vuelve desde aquí o desde Ajustes.
 function esconder(id, nombre) {
@@ -432,6 +445,9 @@ export function iniciarCarcasa() {
     document.documentElement.style.setProperty("--resorte", curva);
     document.documentElement.style.setProperty("--resorte-t", tiempo);
   }
+  for (const a of APARTADOS) if (!a.lugar && !a.abajo && a.id !== "pagina") FIJAS.set(a.id, { nombre: a.nombre, icono: a.icono, sinTipo: !(a.columnas || a.vistas),
+    pestanas: () => pestanasDe(a), ir: (p) => { location.hash = p ? `${a.id}:${p}` : a.id; } });
+  FIJAS.set(ESCRITORIO.id, { nombre: ESCRITORIO.nombre, icono: ESCRITORIO.icono, sinTipo: true, pestanas: () => [], ir: () => { location.hash = enElEscritorio.id; } });
   montarApartados();
   armarDock();
   ordenarLaBarra();
@@ -444,6 +460,7 @@ export function iniciarCarcasa() {
   document.addEventListener("asistente", armarDock); // paso 145: cambiaste su nombre o su logo
   document.addEventListener("datos", () => { if (firma() !== firmaDeLaBarra) armarDock(); });
   document.addEventListener("datos", insignias);
+  document.addEventListener("datos", () => { marcar(); pastillas(); }); // una subpágina recién creada o que se fue
   document.addEventListener("insignias", insignias); // paso 137: lo que cambia sin recargar datos (el servidor dejó de responder)
   setInterval(insignias, 10 * 60e3);
   addEventListener("resize", desvanecer);

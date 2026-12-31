@@ -16,6 +16,8 @@ import { esCarpeta } from "./piezas.js";
 import { esPagina, abrirPagina, convertirEnPagina, dejarDeSer, verEnArchivos } from "./pagina.js";
 import { editarApariencia } from "./apariencia-pagina.js";
 import { moverAEleccion } from "./mover-a.js";
+import { opcionesDeSubpaginas } from "./subpaginas.js";
+import { madreDe } from "./subpaginas-datos.js";
 
 const copiar = (texto, aviso) => navigator.clipboard?.writeText(texto).then(() => avisar(aviso), () => avisar("No se pudo copiar."));
 // El enlace abre su página, si lo es; si no, su ficha (carcasa.js, «#cosa:<id>»).
@@ -69,10 +71,10 @@ export function opcionesDe(n, lugar = {}) {
     archivar: () => archivarConDeshacer([n]),
   };
   return menuDeCosa(h, hacer, { ...lugar, abrir: [
-    h.pagina && location.hash !== "#pagina:" + n.id && { texto: "Abrir su página", hacer: yendo(() => abrirPagina(n.id)) },
+    h.pagina && location.hash.split(":")[1] !== n.id && { texto: "Abrir su página", hacer: yendo(() => abrirPagina(n.id)) },
     carpeta && !lugar.enArchivos && { texto: "Ver en Archivos", hacer: yendo(() => verEnArchivos(n.id)) },
     ...(lugar.abrir ?? []),
-  ] });
+  ], organizar: [...(h.pagina || (carpeta && madreDe(datos.disposiciones, n.id)) ? opcionesDeSubpaginas(n.id) : []), ...(lugar.organizar ?? [])] });
 }
 
 export function opcionesDeVarias(sel, lugar) {
