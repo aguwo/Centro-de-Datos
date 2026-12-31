@@ -13,14 +13,16 @@ const poner = async (libre) => {
 // Cuadro a cuadro: qué vidrio a la vista tiene encima algo a medio fundir (salvo que esté dentro de otro vidrio, que es siempre así).
 const vigia = () => {
   window.malos = new Set(); window.fundidos = 0;
+  const todos = (r) => [...r.querySelectorAll("*")].flatMap((x) => (x.shadowRoot ? [x, ...todos(x.shadowRoot)] : [x]));
   const cuadro = () => {
-    for (const x of document.querySelectorAll("#app :is(.ventana, .grupo-carpeta)")) {
+    for (const x of document.getElementById("app") ? todos(document.getElementById("app")) : []) {
       const s = getComputedStyle(x);
       if (!x.offsetWidth) continue;
+      window.vistos ??= new Set(); if (s.backdropFilter !== "none") window.vistos.add(String(x.className).split(" ")[0]);
       if (x.getAnimations().some((a) => a.playState === "running" && a.effect.getKeyframes().some((k) => "opacity" in k))) window.fundidos++;
       if (s.backdropFilter === "none") continue;
       let culpable = null;
-      for (let y = x.parentElement; y; y = y.parentElement) { const c = getComputedStyle(y); if (c.backdropFilter !== "none") { culpable = null; break; } if (c.opacity !== "1" || c.filter !== "none") culpable ??= y.className || y.id; }
+      for (let y = x.parentNode; y && y !== document; y = y.parentNode ?? y.host) { if (y.nodeType !== 1) { if (!(y = y.host)) break; } const c = getComputedStyle(y); if (c.backdropFilter !== "none") { culpable = null; break; } if (c.opacity !== "1" || c.filter !== "none") culpable ??= y.className || y.id; }
       if (culpable) window.malos.add(`${x.className} dentro de ${culpable}`);
     }
     requestAnimationFrame(cuadro);
@@ -44,6 +46,12 @@ for (const libre of [false, true]) {
     vale(await otra.count() === 1, a + " tiene otra subpágina");
     await otra.click(); await p.waitForTimeout(1500);
     await revisar(p, "al cambiar en " + a);
+    await p.reload(); await p.waitForTimeout(3000); await revisar(p, "al cargar en " + a);
+  }
+  if (!libre) {
+    await p.evaluate(() => import("/js/base.js").then((m) => m.irA("semana"))); await p.waitForTimeout(1500);
+    await p.reload(); await p.waitForTimeout(3000); await revisar(p, "al cargar en semana");
+    vale(await p.evaluate(() => window.vistos.has("dia-semana")), "y miró el vidrio de los días");
   }
   vale(!p.errores.length, "sin errores " + p.errores.join(" | "));
   await p.context().close();
