@@ -105,10 +105,9 @@ console.log("Compartido con Beto");
 await rest(ANA, "rpc/compartir_bloque", { method: "POST", body: JSON.stringify({ p_bloque: id, p_proyecto: "a0000000-0000-0000-0000-000000000004" }) });
 const beto = await entrar(BETO, PIEZA, { celular: true });
 await espera(async () => { await releer(beto); return beto.evaluate(() => import("/js/bloques-datos.js").then((m) => m.deOtros().length)); }, "Beto lo ve ofrecido");
-await beto.getByRole("button", { name: "Editar página" }).click(); await beto.getByRole("button", { name: "+ Bloque" }).click();
-await beto.getByRole("button", { name: "Programado", exact: true }).click(); await beto.waitForTimeout(700); await beto.screenshot({ path: "/fotos/galeria-celular.png" });
-vale(await beto.locator(".opcion-forma", { hasText: "Constancia de hábitos" }).count() === 1, "el gráfico de hábitos sigue disponible, para cualquiera");
-await beto.locator(".opcion-forma", { hasText: "Pendientes" }).click(); await beto.getByRole("button", { name: "Agregar a la página" }).click(); await beto.getByRole("button", { name: "Listo" }).click();
+await beto.evaluate((x) => import("/js/bloques-panel.js").then((m) => m.abrirBloque(x)), id);
+await beto.getByLabel("Ponerlo en una página").selectOption(PIEZA); await beto.getByRole("button", { name: "Poner", exact: true }).click();
+await beto.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Revisarlo" }).waitFor();
 vale(await beto.locator(".caja-bloque").count() === 0, "no corre nada antes de que Beto acepte");
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Revisarlo" }).click();
@@ -126,7 +125,7 @@ await tarjeta(beto, "Pendientes").getByRole("button", { name: "Dejar que escriba
 vale(antes !== "Hecho" && await suya() === antes, "en uno ajeno, escribir pregunta y mientras no escribe");
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Ahora no" }).click();
 await enCaja(beto, "Pendientes").getByRole("button", { name: /Secreto de Beto/ }).click({ button: "right" });
-await espera(async () => (await beto.getByRole("menuitem", { name: "Apagar este bloque" }).count()) === 1 && (await beto.getByRole("menuitem", { name: "Cambiar el nombre" }).count()) === 0, "en uno ajeno, clic derecho en una cosa deja el menú del bloque");
+await espera(async () => (await beto.getByRole("menuitem", { name: "Propiedades" }).count()) === 1 && (await beto.getByRole("menuitem", { name: "Cambiar el nombre" }).count()) === 0, "en uno ajeno, clic derecho en una cosa deja el menú del bloque");
 await beto.keyboard.press("Escape");
 const abiertas = beto.context().pages().length;
 await enCaja(beto, "Pendientes").getByRole("link", { name: "ayuda" }).click();
@@ -159,6 +158,12 @@ vale(!(await beto.evaluate(() => import("/js/bloques-datos.js").then((m) => m.ap
 await ana.getByRole("button", { name: "Volver a permitir los bloques" }).click();
 await releer(beto); await dice(beto, "Pendientes", "version dos");
 
+const ponerDeLaWeb = (p, llave, programado) => p.evaluate(async ([llave, programado]) => {
+  const { db, datos } = await import("/js/base.js"), { guardandoFijos } = await import("/js/bloques-datos.js");
+  const columnas = [...(datos.disposiciones.get(llave) ?? []), { programado }];
+  await guardandoFijos(async () => { await db.from("disposiciones").upsert({ apartado: llave, columnas }, { onConflict: "owner_id,apartado" }); datos.disposiciones.set(llave, columnas); });
+  document.dispatchEvent(new Event("bloques"));
+}, [llave, programado]);
 // ---------- 9. En las páginas fijas (paso 307) ----------
 console.log("En Hoy y en Finanzas");
 const ir = async (p, a) => { await p.evaluate((x) => import("/js/base.js").then((m) => m.irA(x)), a); await p.waitForTimeout(900); };
@@ -168,7 +173,7 @@ const loDeSiempre = (p, a) => p.evaluate((x) => { const s = document.getElementB
 const aLaVista = (p, a, nombre) => espera(async () => { await releer(p); await fijo(p, a, nombre).scrollIntoViewIfNeeded({ timeout: 1000 }); return fijo(p, a, nombre).locator(".caja-bloque").evaluate((x) => { const r = x.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height, 60) / 2) === x; }, null, { timeout: 1000 }); }, `«${nombre}» se ve en ${a}`);
 // Clic derecho dentro del dibujo del bloque, que es otro documento: el menú sale igual, y ahí mismo.
 const menuDelBloque = async (p, a, nombre) => { const i = fijo(p, a, nombre).locator(".caja-bloque"); await i.scrollIntoViewIfNeeded(); await i.click({ button: "right", position: { x: 20, y: 12 } }); const m = p.locator(".menu-contextual"); await m.waitFor(); const [r, q] = [await i.boundingBox(), await m.boundingBox()]; return { m, cerca: Math.abs(q.x - r.x - 20) < 40 && Math.abs(q.y - r.y - 12) < 40 || q.y + q.height > p.viewportSize().height - 20 }; };
-const editarCon = async (p, a, nombre) => { const { m, cerca } = await menuDelBloque(p, a, nombre); vale(cerca && !(await m.innerText()).includes("Crear bloque"), "el clic derecho dentro del bloque abre su menú ahí mismo"); await p.screenshot({ path: "/fotos/menu-del-bloque.png" }); await m.getByText("Editar bloques").click(); };
+const editarCon = async (p, a, nombre) => { const { m, cerca } = await menuDelBloque(p, a, nombre); vale(cerca && !(await m.innerText()).includes("Crear bloque"), "el clic derecho dentro del bloque abre su menú ahí mismo"); await p.screenshot({ path: "/fotos/menu-del-bloque.png" }); await m.getByText("Mover y estirar").click(); };
 const FIJO = `const t = await centro.leer("nodos:tarea"); centro.dibujar("<p>tengo " + t.length + " tareas</p>");`;
 const siempre = {};
 // Las ventanas fijas que son bloques miden distinto mientras no han dibujado: se espera antes de medir.
@@ -207,8 +212,9 @@ const mundo = () => ana.evaluate(() => document.getElementById("mundo").style.tr
 await ana.waitForTimeout(2000); // que la cámara termine de llegar
 const camara = await mundo(); const paso = async (q) => { const m = await mundo(); if (m !== camara) console.log("       cámara tras", q, camara, "→", m); };
 { await menuDelBloque(ana, "hoy", "Cuenta"); await fijo(ana, "hoy", "Cuenta").locator(".caja-bloque").click({ position: { x: 5, y: 5 } }); await espera(async () => !(await ana.locator(".menu-contextual").count()), "un clic dentro del bloque cierra el menú"); }
+await ponerDeLaWeb(ana, "programados:hoy", "habitos"); await aLaVista(ana, "hoy", "Constancia");
 await editarCon(ana, "hoy", "Cuenta");
-await ana.waitForTimeout(500); await paso("Editar"); await ana.getByRole("button", { name: "+ Bloque" }).locator("visible=true").click(); await ana.locator(".opcion-forma", { hasText: "Constancia de hábitos" }).click(); await ana.waitForTimeout(500); await paso("agregar");
+await ana.waitForTimeout(500); await paso("Editar");
 await fijo(ana, "hoy", "Constancia").focus(); await ana.keyboard.press("Shift+ArrowLeft"); await ana.waitForTimeout(200); await ana.keyboard.press("ArrowUp"); await ana.waitForTimeout(400); await paso("teclado");
 await fijo(ana, "hoy", "Cuenta").scrollIntoViewIfNeeded(); await ana.waitForTimeout(300);
 const desde = await fijo(ana, "hoy", "Cuenta").boundingBox();
@@ -223,7 +229,7 @@ await espera(async () => !(await fila("bloque-en:hoy:" + enHoy.bloque)) && !!(aw
 { const dedo = await cel.context().newCDPSession(cel), t = fijo(cel, "hoy", "Cuenta"); await t.scrollIntoViewIfNeeded(); await cel.waitForTimeout(400);
   for (const [que, l, x, y] of [["el título", t.locator("h4"), 20, 8], ["el dibujo", t.locator(".caja-bloque"), 20, 12]]) {
     const r = await l.boundingBox(); await dedo.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: r.x + x, y: r.y + y }] }); await cel.waitForTimeout(900); await dedo.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await cel.waitForTimeout(300);
-    vale(await cel.locator(".menu-contextual").count() === 1 && (await cel.locator(".menu-contextual").innerText()).includes("Editar bloques"), `el dedo apretado en ${que} abre su menú`); await cel.screenshot({ path: "/fotos/dedo-celular.png" }); await cel.evaluate(() => document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))); } } // se cierra tocando afuera: en el celular queda encima de lo demás
+    vale(await cel.locator(".menu-contextual").count() === 1 && (await cel.locator(".menu-contextual").innerText()).includes("Mover y estirar"), `el dedo apretado en ${que} abre su menú`); await cel.screenshot({ path: "/fotos/dedo-celular.png" }); await cel.evaluate(() => document.body.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }))); } } // se cierra tocando afuera: en el celular queda encima de lo demás
 vale(!(await fila("apartado:hoy")) && !(await fila("apartado:finanzas")), "no toca la disposición de la página");
 await editarCon(ana, "hoy", "Cuenta"); await fijo(ana, "hoy", "Cuenta").locator(".quitar-bloque").click(); await fijo(ana, "hoy", "Constancia").locator(".quitar-bloque").click(); await ana.locator("#hoy .acciones-franja .principal").click();
 await espera(async () => !(await fila("programados:hoy")) && await ana.locator("#hoy > .franja-bloques").isHidden(), "quitados los dos, Hoy queda como antes");
@@ -359,8 +365,7 @@ const ofrece = (p) => p.evaluate(() => import("/js/programados.js").then((m) => 
 vale(await ofrece(ana) && !(await ofrece(beto)), "la muestra visual se ofrece solo a la cuenta dueña");
 const solo51 = await entrar(ANA, CASA, { sin52: true, celular: true }); await dice(solo51, "Fotos", "con foto");
 vale(!(await solo51.locator("#mensaje").innerText()), "sin el SQL 0052 el bloque abre igual, sin la foto y sin avisos");
-await solo51.getByRole("button", { name: "Editar página" }).click(); await solo51.getByRole("button", { name: "+ Bloque" }).click(); await solo51.getByRole("button", { name: "Programado", exact: true }).click();
-await solo51.locator(".opcion-forma", { hasText: "Muestra visual" }).click(); await solo51.getByRole("button", { name: "Agregar a la página" }).click(); await solo51.getByRole("button", { name: "Listo" }).click();
+await ponerDeLaWeb(solo51, "carpeta:" + CASA, "muestra");
 await dice(solo51, "Muestra visual", "Refugio Los Coigües");
 const entera = () => tarjeta(solo51, "Muestra visual").evaluate((t) => { const m = t.querySelector(".caja-bloque").getBoundingClientRect(), d = t.getBoundingClientRect(); return [Math.round(d.bottom - m.top), t.dataset.alto]; });
 const boton = async () => { const [queda, alto] = await entera(), b = await adentro(solo51, "Muestra visual").evaluate((x) => x.querySelector("button").getBoundingClientRect().bottom - x.getBoundingClientRect().top); return [Math.round(b), queda, alto]; };
@@ -389,44 +394,28 @@ await nuevo("evento", "Clase de yoga", mas(-13) + "T00:00:00Z", { repite: "Cada 
 await nuevo("habito", "Tomar agua", null, { veces: 2 });
 await nuevo("habito", "Gimnasio", null, { dias: nombreDia(2) });
 const gal = await entrar(ANA, CASA), galCel = await entrar(ANA, CASA, { celular: true });
-const abrirGal = async (p, a) => { await (await menuDePagina(p, a)).getByText("Elegir de la galería", { exact: true }).click(); return p.locator("dialog.dialogo-forma"); };
 const mias = async () => rest(ANA, "bloques?select=id,nombre,pagina_id,archivado&nombre=like.Tareas de la semana*&archivado=is.false");
-let dlg = await abrirGal(gal, "pagina");
-await dlg.getByRole("button", { name: "Tareas de la semana" }).click();
-await espera(async () => (await dlg.locator(".previa-forma .caja-bloque body").innerText({ timeout: 1000 })).length > 5, "la vista previa corre");
-vale((await mias()).length === 0, "mirar no guarda nada");
-await gal.screenshot({ path: "/fotos/galeria-pc.png" });
-for (const n of ["Gastos del mes", "Lo que entra y lo que sale", "Rachas de hábitos", "Lo que viene"]) {
-  await dlg.locator(".opcion-forma", { has: gal.locator("b", { hasText: n }) }).click(); await gal.waitForTimeout(1500);
-  const t = await dlg.locator(".previa-forma .caja-bloque body").innerText({ timeout: 3000 }).catch(() => "");
-  vale(t.length > 3 && !(await dlg.locator(".previa-forma").innerText()).includes("se detuvo"), `«${n}» se dibuja: ${t.replace(/\s+/g, " ").slice(0, 80)}`);
-  await gal.screenshot({ path: `/fotos/galeria-${n.split(" ")[0]}.png` });
-}
-await dlg.getByRole("button", { name: "Tareas de la semana" }).click();
-await dlg.getByRole("button", { name: "Agregar a la página" }).click();
-await espera(async () => (await mias()).length === 1, "agregar guarda una copia");
+vale(!(await (await menuDePagina(gal, "pagina")).innerText()).includes("Elegir de la galería"), "ya no hay galería de bloques sueltos");
+await gal.keyboard.press("Escape");
+const poner = (p, cual, donde, fija) => p.evaluate(async ([cual, donde, fija]) => {
+  const [{ copiar }, { GALERIA }, d] = await Promise.all([import("/js/galeria-bloques.js"), import("/js/galeria-datos.js"), import("/js/bloques-datos.js")]);
+  const c = await copiar(GALERIA.find((b) => b.id === cual), fija ? null : donde);
+  if (fija) await d.ponerEnFija(c.id, donde);
+  await d.recargarBloques();
+  return c.id;
+}, [cual, donde, fija]);
+await poner(gal, "tareas-de-la-semana", CASA);
+await espera(async () => (await mias()).length === 1, "se guarda una copia");
 const [copia] = await mias();
 const [perm] = await rest(ANA, "bloque_permisos?select=encendido,internet,escribir,visto&bloque_id=eq." + copia.id);
 vale(perm.encendido && perm.visto && !perm.internet && !perm.escribir, "encendida, sin internet y sin escribir: " + JSON.stringify(perm));
 await espera(async () => (await tarjeta(gal, "Tareas de la semana").count()) === 1, "queda en la página");
-vale((await (await (async () => { await tarjeta(gal, "Tareas de la semana").getByRole("button", { name: /Ajustar/ }).click(); return gal.locator(".menu-contextual"); })()).innerText()).includes("Pedir un cambio"), "la copia ofrece «Pedir un cambio»");
-await gal.keyboard.press("Escape");
 await gal.goto("http://127.0.0.1:8080/#hoy"); await gal.waitForSelector("#hoy .columnas", { timeout: 30_000 });
 await gal.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
-dlg = await abrirGal(gal, "hoy");
-await dlg.locator("[data-id=lo-que-viene]").click();
-await dlg.getByRole("button", { name: "Agregar a la página" }).click();
-await espera(async () => (await gal.locator("#hoy .programado", { hasText: "Lo que viene" }).count()) === 1, "en una página fija también queda puesta");
-await dlg.waitFor({ state: "hidden" }); // el cuadro se cierra un poco después de que el bloque aparece
-const leeBloque = async (d, p, nombre) => { await d.locator(".opcion-forma", { has: p.locator("b", { hasText: nombre }) }).click(); await p.waitForTimeout(1800); return (await d.locator(".previa-forma .caja-bloque body").innerText({ timeout: 3000 })).replace(/\s+/g, " "); };
-dlg = await abrirGal(gal, "hoy");
-const t1 = await leeBloque(dlg, gal, "Tareas de la semana"); vale(/Hoy.*Sacar la basura/.test(t1) && !t1.includes("Atrasadas"), "la de hoy sale en Hoy: " + t1); await gal.screenshot({ path: "/fotos/datos-tareas.png" });
-const t2 = await leeBloque(dlg, gal, "Lo que viene"); vale(/8 días Clase de yoga/.test(t2), "el evento semanal salta la excepción: " + t2);
-const t3 = await leeBloque(dlg, gal, "Rachas de hábitos"); vale(t3.includes("Marcar 0/2") && t3.includes("Hoy no toca"), "veces y días: " + t3); await gal.screenshot({ path: "/fotos/datos-rachas.png" });
-await dlg.getByRole("button", { name: "Cancelar" }).click();
-await galCel.setViewportSize({ width: 360, height: 740 });
-dlg = await abrirGal(galCel, "pagina").catch(() => null);
-if (dlg) { await leeBloque(dlg, galCel, "Tareas de la semana"); await galCel.screenshot({ path: "/fotos/galeria-celular.png" }); vale(await galCel.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "en el celular no se desborda"); }
+for (const id of ["lo-que-viene", "rachas-de-habitos"]) await poner(gal, id, "hoy", true);
+const leeBloque = async (p, a, nombre) => { await aLaVista(p, a, nombre); await p.waitForTimeout(1800); return (await fijo(p, a, nombre).locator(".caja-bloque body").innerText({ timeout: 3000 })).replace(/\s+/g, " "); };
+const t2 = await leeBloque(gal, "hoy", "Lo que viene"); vale(/8 días Clase de yoga/.test(t2), "el evento semanal salta la excepción: " + t2);
+const t3 = await leeBloque(gal, "hoy", "Rachas de hábitos"); vale(t3.includes("Marcar 0/2") && t3.includes("Hoy no toca"), "veces y días: " + t3); await gal.screenshot({ path: "/fotos/datos-rachas.png" });
 // ---------- Paso 360: «Suscripciones este mes» de Finanzas es ahora un bloque: dice lo mismo que la ventana fija ----------
 console.log("Finanzas: el bloque contra la ventana de antes");
 {
@@ -562,6 +551,62 @@ console.log("Finanzas: En un año y Pausadas");
   await espera(async () => (await anual.locator(".caja-bloque").count()) === 0 && (await anual.locator(".leyenda-partes").count()) === 1 && (await paus.locator("h3").count()) === 1 && !(await paus.innerText()).includes("null"), "apagados: vuelven las de antes, con su título");
   await apagar(false);
   await espera(async () => (await anual.locator(".caja-bloque").count()) === 1 && (await paus.locator(".caja-bloque").count()) === 1 && (await paus.locator("h3").innerText()).trim() === "Pausadas", "y vuelven los bloques, sin restos junto al título");
+}
+// ---------- 14. Un solo menú para todo bloque ----------
+console.log("El menú de un bloque");
+{
+  const p = await entrar(ANA, CASA), nombre = "Tareas de la semana";
+  const menu = async (n) => { await releer(p); const t = tarjeta(p, n); await t.scrollIntoViewIfNeeded(); await t.getByRole("button", { name: /^Opciones de/ }).click(); return p.locator(".menu-contextual"); };
+  const opciones = async (n) => { const texto = (await (await menu(n)).getByRole("menuitem").allInnerTexts()).join(" · "); await p.keyboard.press("Escape"); return texto; };
+  const elegir = async (n, que) => (await menu(n)).getByRole("menuitem", { name: que }).click();
+  const actual = async () => (await rest(ANA, `bloque_versiones?select=codigo,version&bloque_id=eq.${copia.id}&order=version.desc&limit=1`))[0];
+  await espera(async () => (await tarjeta(p, nombre).count()) === 1, "la copia de la galería está en la página");
+  const sinCambios = await opciones(nombre);
+  vale(sinCambios === "Pedir un cambio · Mover y estirar · Propiedades · Quitar", "sin cambios: " + sinCambios);
+  const original = (await actual()).codigo;
+  await ia(ANA, "cambiar_bloque", { bloque: copia.id, codigo: original + "\n// mío" });
+  await espera(async () => /Volver a la versión anterior · Volver al original/.test(await opciones(nombre)), "cambiado: aparecen las dos vueltas");
+  await elegir(nombre, "Volver al original");
+  await espera(async () => (await actual()).codigo === original, "vuelve el código de la galería");
+  vale(!(await opciones(nombre)).includes("Volver al original"), "y ya no la ofrece");
+  await p.getByRole("button", { name: "Deshacer" }).click();
+  await espera(async () => (await actual()).codigo.endsWith("// mío"), "«Deshacer» trae el cambio de vuelta");
+  await espera(async () => (await opciones(nombre)).includes("Volver a la versión anterior"), "y se puede volver a la anterior");
+  await elegir(nombre, "Volver a la versión anterior");
+  await espera(async () => (await actual()).codigo === original, "la anterior");
+
+  const enVista = async () => (await rest(ANA, `disposiciones?apartado=eq.carpeta:${CASA}&select=columnas`))[0]?.columnas ?? [];
+  const lugar = async () => (await enVista()).findIndex((x) => x.programado === copia.id);
+  const fue = await lugar();
+  await elegir(nombre, "Quitar");
+  await espera(async () => (await lugar()) === -1 && (await tarjeta(p, nombre).count()) === 0, "quitado de la página");
+  await p.getByRole("button", { name: "Deshacer" }).click();
+  await espera(async () => (await lugar()) === fue && (await tarjeta(p, nombre).count()) === 1, "«Deshacer» lo deja en su lugar");
+
+  // Uno que viene con la web: «Pedir un cambio» hace tu copia al aprobar y la deja donde estaba.
+  await ponerDeLaWeb(p, "carpeta:" + CASA, "carpeta-notas");
+  await espera(async () => (await tarjeta(p, "Notas").count()) === 1, "las notas de la web están");
+  const donde = (await enVista()).findIndex((x) => x.programado === "carpeta-notas"), cuantos = async () => (await rest(ANA, "bloques?select=id&archivado=is.false")).length, habia = await cuantos();
+  await elegir("Notas", "Pedir un cambio");
+  await p.locator(".pedir-bloque textarea").fill("Más grande el texto");
+  await p.getByRole("button", { name: "Pedírselo a Martita" }).click();
+  const pide = async () => (await rest(ANA, "martita_mensajes?conversacion=like.bloque:*&estado=eq.procesando"))[0];
+  await espera(pide, "le llega el pedido a Martita");
+  const m = await pide(), base = (await rest(ANA, `martita_mensajes?id=eq.${m.datos.boceto.sobre}`))[0].datos.boceto;
+  vale(base.codigo.includes("centro.carpeta()") && base.bloque.deLaWeb === "carpeta-notas" && (await cuantos()) === habia, "parte del código de la web y todavía no hay copia");
+  await rest(ANA, "martita_mensajes?id=eq." + m.id, { method: "PATCH", body: JSON.stringify({ estado: "listo", intentos: 1 }) });
+  await rest(ANA, "martita_mensajes", { method: "POST", body: JSON.stringify({ conversacion: m.conversacion, canal: "web", autor: "martita", responde_a: m.id, texto: "Listo.",
+    datos: { boceto: { nombre: "Notas grandes", para_que: "Su texto", codigo: base.codigo + "\n// grande", permisos: base.permisos, sitios: [] } } }) });
+  await p.locator(".boceto").getByRole("button", { name: "Aprobar" }).click();
+  await espera(async () => !!(await enVista()).find((x) => x.de === "carpeta-notas"), "al aprobar queda tu copia");
+  vale((await enVista()).findIndex((x) => x.de === "carpeta-notas") === donde && (await cuantos()) === habia + 1, "en el mismo lugar, y una sola copia");
+  await espera(async () => (await tarjeta(p, "Notas grandes").count()) === 1 && (await tarjeta(p, "Notas").count()) === 1, "se ve la copia y no además la de la web");
+  await espera(async () => /Volver al original/.test(await opciones("Notas grandes")), "la copia ofrece volver");
+  await p.screenshot({ path: "/fotos/menu-copia.png" });
+  await elegir("Notas grandes", "Volver al original");
+  await espera(async () => (await enVista()).findIndex((x) => x.programado === "carpeta-notas") === donde && (await cuantos()) === habia, "vuelve la de la web a su lugar y la copia se archiva");
+  vale(!p.errores.length, "sin errores " + p.errores.join(" / ").slice(0, 300));
+  await p.close();
 }
 for (const [n, p] of Object.entries({ gal, galCel })) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" / ").slice(0, 300)}`);
 const [bien, mal] = resultado(); console.log(`\n${bien} bien, ${mal} mal`); await nav.close(); await iphone.close(); process.exit(mal ? 1 : 0);

@@ -2461,6 +2461,7 @@ span.flecha-arbol::before { display: none; }
 .menu-contextual hr { width: calc(100% - 12px); margin: 4px 6px; border: 0; border-top: 1px solid var(--linea); }
 /* Paso 264: archivar (y borrar) en rojo; las opciones con sublista, con su flecha; arriba de la sublista, cómo volver. */
 .menu-contextual button.peligro { color: var(--alerta); }
+.menu-contextual .rotulo-menu { max-width: 240px; padding: 3px 10px 5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--suave); font-size: var(--letra-xs); font-weight: 500; }
 .menu-contextual .con-sub::after { content: "›"; color: var(--suave); }
 .menu-contextual .volver-menu { justify-content: flex-start; gap: var(--espacio-2); font-weight: 600; }
 .menu-contextual .volver-menu::before { content: "‹"; }
@@ -4077,6 +4078,9 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 /* El «⋯» del bloque, al final de su título. Con mouse aparece al pasar por el bloque. */
 .grupo-carpeta h4 .mas-bloque { margin: calc(var(--espacio-1) * -1) 0 calc(var(--espacio-1) * -1) auto; align-self: center; min-width: 28px; min-height: 28px; padding: 0; border: 0; border-radius: var(--radio-xs); background: none; color: var(--suave); font: inherit; letter-spacing: 0; }
 @media (hover: hover) { .grupo-carpeta h4 .mas-bloque { opacity: 0; } .grupo-carpeta:hover h4 .mas-bloque, .grupo-carpeta h4 .mas-bloque:focus-visible { opacity: 1; } .grupo-carpeta h4 .mas-bloque:hover { background: var(--resalte); color: var(--texto); } }
+.grupo-carpeta > .mas-bloque.suelto { position: absolute; top: var(--espacio-1); right: var(--espacio-1); z-index: 1; min-width: 28px; min-height: 28px; padding: 0; border: 0; border-radius: var(--radio-xs); background: none; color: var(--suave); font: inherit; }
+.grupo-carpeta:has(> .mas-bloque.suelto) { position: relative; }
+@media (hover: hover) { .grupo-carpeta > .mas-bloque.suelto { opacity: 0; } .grupo-carpeta:hover > .mas-bloque.suelto, .grupo-carpeta > .mas-bloque.suelto:focus-visible { opacity: 1; } }
 /* Las propiedades elegidas, bajo cada cosa. */
 .datos-pieza { display: flex; flex-wrap: wrap; gap: 0 var(--espacio-3); min-width: 0; font-size: var(--letra-xs); font-weight: 400; text-align: left; }
 .datos-pieza > span { display: flex; gap: var(--espacio-1); min-width: 0; overflow-wrap: anywhere; }

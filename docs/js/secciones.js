@@ -155,11 +155,12 @@ export function seccion(titulo, { cosas, como, problemas, avisos, todas }, extra
   // Paso 277: con tabla.probar, bajo la tabla (fuera de lo que se desplaza) va «¿Y si en … me saco…?».
   const probar = como === "tabla" && !problemas.length && extra?.estado?.probar && probarValor(cosas, extra.estado.probar, extra.aqui);
   const nuevo = extra?.s?.nuevo && extra.nuevoAqui && !problemas.length && el("button", { type: "button", className: "nuevo-bloque", textContent: "+ Nuevo aquí", onclick: extra.nuevoAqui });
-  const mas = extra?.menu && el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${titulo}»`, title: "Ajustar este bloque",
+  const mas = extra?.menu && el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Opciones de «${titulo}»`, title: "Opciones del bloque",
     ariaHasPopup: "menu", onclick: (e) => { e.stopPropagation(); extra.menu(e); } });
   if (mas) mas.dataset.celda = `${extra.llave}|barra|mas`;
+  if (mas && sinTitulo && !problemas.length) mas.classList.add("suelto"); // sin título, «⋯» va en la esquina
   return el("section", { className: "grupo-carpeta" + (resume ? " de-resumen" : "") + (sinTitulo ? " sin-titulo" : ""), ariaLabel: sinTitulo ? titulo : null },
-    sinTitulo && !problemas.length ? "" : el("h4", {}, titulo, problemas.length || resume || sinCuenta ? "" : el("small", { textContent: cosas.length }), mas || ""),
+    sinTitulo && !problemas.length ? mas || "" : el("h4", {}, titulo, problemas.length || resume || sinCuenta ? "" : el("small", { textContent: cosas.length }), mas || ""),
     ...(problemas.length ? problemas.map(nota) : resume ? [...avisos.map(nota), dibujo(), barra] : [barra, ...avisos.map(nota), dibujo(), probar || "", nuevo || ""]));
 }
 

@@ -72,7 +72,14 @@ centro.alTocar((accion, valor) => {
 });
 centro.alCambiar(() => leer().catch(() => {})); // si justo no hay red, sigue lo que ya se ve
 async function leer() {
-  marcas = await centro.leer("registros:habito");
+  // Como bloque de la web cada marca llega con «habito» y «cual»; en una copia tuya, con «cosa» y «ref».
+  const filas = await centro.leer("registros:habito"), numeros = new Map();
+  marcas = filas.map((f) => {
+    if (f.habito !== undefined) return f;
+    const habito = f.cosa ?? f.titulo ?? "Sin nombre", k = f.ref ?? habito;
+    if (!numeros.has(k)) numeros.set(k, numeros.size + 1);
+    return { dia: f.dia, habito, cual: numeros.get(k) };
+  });
   dibujar();
 }
 await leer();

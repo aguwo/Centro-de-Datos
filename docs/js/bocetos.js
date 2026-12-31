@@ -2,7 +2,9 @@
 import { db, datos, sesion, avisarError } from "./base.js";
 import { revisarManifiesto, escrituras } from "./manifiesto.js";
 import { permitir, ponerEnFija, archivarBloque, recargarBloques, versionDe, bloques } from "./bloques-datos.js";
-import { PREFIJO, CANCELADO, bocetosAbiertos, trabajando, nuevaConversacion } from "./bocetos-datos.js";
+import { PREFIJO, CANCELADO, bocetosAbiertos, trabajando, nuevaConversacion, claveDe } from "./bocetos-datos.js";
+import { DE_LA_WEB, copiaDeLaWeb } from "./programados.js";
+import { cambiarEnPagina } from "./menu-bloque.js";
 
 const CAMPOS = "id, conversacion, autor, estado, error, intentos, responde_a, creado, texto, pagina:datos->boceto->pagina, parte:datos->boceto->parte, sobre:datos->boceto->>sobre, falla:datos->boceto->>falla, fin:datos->boceto->>fin, guardado:datos->boceto->guardado, nombre:datos->boceto->>nombre, base:datos->boceto->base, bloque:datos->boceto->bloque, de:datos->boceto->>de";
 export let bocetos = new Map(); // página -> su boceto abierto
@@ -55,6 +57,7 @@ export const pedir = (pagina, texto, { boceto, unaVez, ...mas } = {}) => poner({
   datos: { boceto: { pagina, ...(boceto?.bloque && { bloque: boceto.bloque, de: boceto.base }), ...mas } } }); // cada pedido dice de qué bloque es
 /** Paso 338: pedirle un cambio a un bloque puesto. La fila «base» lleva el bloque como está ahora (bocetos-datos.js). */
 export async function pedirSobreBloque(pagina, id, texto) {
+  if (DE_LA_WEB.includes(id)) return pedirSobreLaWeb(pagina, id, texto);
   const x = bloques.todos.get(id);
   if (!x) { avisarError("Ese bloque ya no está."); return false; }
   const va = await comoVa(id); // de la base: lo de aquí puede venir atrasado
@@ -69,6 +72,14 @@ export async function pedirSobreBloque(pagina, id, texto) {
   const bloque = { id, version, encendido: p?.encendido ?? true, internet: !!p?.internet && p.version === version, escribir: !!p?.escribir && p.version === version };
   const boceto = { base: true, bloque, nombre: x.nombre, para_que: x.para_que ?? "", codigo: v.codigo, permisos: v.manifiesto.permisos, sitios: v.manifiesto.sitios };
   if (!await poner({ id: base, conversacion, autor: "martita", texto: "Así está ahora.", estado: "listo", datos: { boceto } })) return false;
+  return pedir(pagina, texto, { boceto: { conversacion, bloque, base }, sobre: base });
+}
+// Uno que viene con la web no está guardado como tuyo: la base lleva su código, y la copia nace recién al aprobar.
+async function pedirSobreLaWeb(pagina, de, texto) {
+  let x;
+  try { x = await copiaDeLaWeb(de, pagina.carpeta); } catch (e) { avisarError(e.message); return false; }
+  const conversacion = nuevaConversacion(pagina), base = crypto.randomUUID(), bloque = { deLaWeb: de };
+  if (!await poner({ id: base, conversacion, autor: "martita", texto: "Así está ahora.", estado: "listo", datos: { boceto: { base: true, bloque, ...x } } })) return false;
   return pedir(pagina, texto, { boceto: { conversacion, bloque, base }, sobre: base });
 }
 async function cortar(b) {
@@ -90,7 +101,8 @@ export async function descartar(b) {
   if (!hay) return false;
   const g = hay.guardado;
   // Un cambio nunca archiva: el bloque ya era de la persona. Si una aprobación quedó a medias, vuelve su código de antes.
-  if (b.bloque ? !await reponer(b, g) : g && !await archivarBloque(g.id, true)) return false;
+  // La copia de uno de la web sí se archiva: se hizo para este cambio.
+  if (b.bloque?.id ? !await reponer(b, g) : g && !await archivarBloque(g.id, true)) return false;
   return cerrar(b, "descartado");
 }
 // El bloque como está en la base: { version, archivado }, o {} si ya no está; null si no se pudo leer.
@@ -146,23 +158,30 @@ export async function versionDeBoceto(id) {
 // algo falla a medias, al apretar de nuevo sigue desde ahí; y si entretanto cambió el boceto, el mismo bloque recibe el
 // código nuevo antes de encenderse. Un cambio deja el bloque donde estaba, y apagado si lo estaba.
 export async function aprobar(b, version, pagina, { internet = false } = {}) {
-  const v = await versionDeBoceto(version);
+  const v = await versionDeBoceto(version), suyo = b.bloque?.id ? b.bloque : null, deLaWeb = b.bloque?.deLaWeb;
   const hay = await comoEsta(b);
   if (!hay) return false;
   let g = hay.guardado;
   if (hay.cerrado) { await recargarBocetos(); return false; }
-  const encendido = (b.bloque && bloques.permisos.get(b.bloque.id)?.encendido) ?? true;
+  const encendido = (suyo && bloques.permisos.get(suyo.id)?.encendido) ?? true;
   if (g?.de !== version) {
     let x = null;
-    if (b.bloque) {
-      const va = await comoVa(b.bloque.id);
+    if (suyo) {
+      const va = await comoVa(suyo.id);
       if (!va) return false;
-      if (va.version !== (g?.version ?? b.bloque.version)) {
-        if (!await salioDe([version], b.bloque.id, va.version)) { avisarError("El bloque cambió mientras tanto. Descarta este boceto y pide el cambio de nuevo."); return false; }
-        x = { id: b.bloque.id, version: va.version }; // ya estaba guardado
+      if (va.version !== (g?.version ?? suyo.version)) {
+        if (!await salioDe([version], suyo.id, va.version)) { avisarError("El bloque cambió mientras tanto. Descarta este boceto y pide el cambio de nuevo."); return false; }
+        x = { id: suyo.id, version: va.version }; // ya estaba guardado
       }
     }
-    x ??= await guardar(g?.id ?? b.bloque?.id ?? null, v, b.bloque ? null : pagina.carpeta ?? null);
+    // La copia de uno de la web parte con su código de antes (versión 1) y el cambio es la 2: así se puede volver.
+    let nuevo = g?.id ?? suyo?.id ?? null;
+    if (deLaWeb && !nuevo) {
+      const primera = await guardar(null, await versionDeBoceto(b.base), null);
+      if (!primera) return false;
+      nuevo = primera.id;
+    }
+    x ??= await guardar(nuevo, v, b.bloque ? null : pagina.carpeta ?? null);
     if (!x) return false;
     g = { id: x.id, version: x.version, de: version };
     if (!await poner({ conversacion: b.conversacion, texto: "Guardado.", estado: "listo", datos: { boceto: { guardado: g } } })) return false;
@@ -171,5 +190,6 @@ export async function aprobar(b, version, pagina, { internet = false } = {}) {
   if (!b.bloque && pagina.fija && !await ponerEnFija(g.id, pagina.fija)) return false;
   await recargarBloques();
   if (!bloques.todos.has(g.id)) await recargarBloques();
+  if (deLaWeb && !await cambiarEnPagina(claveDe(pagina), deLaWeb, { programado: g.id, de: deLaWeb })) return false; // en su mismo lugar
   return cerrar(b, "aprobado", { bloque: g.id });
 }
