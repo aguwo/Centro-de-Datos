@@ -915,7 +915,7 @@ export const HERRAMIENTAS: Herramienta[] = [
   {
     name: "guardar_imagen_o_letra",
     description: "Guarda una imagen (PNG, JPG o WebP sin movimiento) o una letra (WOFF2) dentro de un bloque programado tuyo, para usarla en su código con «archivo:nombre» (ver guia_de_bloques). Hasta 1 MB. " +
-      "Sirve para archivos chicos que ya tengas en base64; si la persona tiene la foto, es más fácil que la suba ella en la web: en el bloque, «⋯», Permisos y código, Imágenes y letras. No reemplaza: para otra versión usa otro nombre. Solo imágenes y letras que la persona pueda usar.",
+      "Sirve para archivos chicos que ya tengas en base64; si la persona tiene la foto, es más fácil que la suba ella en la web: en el bloque, «⋯», Propiedades, Imágenes y letras. No reemplaza: para otra versión usa otro nombre. Solo imágenes y letras que la persona pueda usar.",
     inputSchema: { type: "object", properties: { bloque: { ...texto, description: "El id completo del bloque" }, nombre: { ...texto, description: "De 2 a 40: minúsculas sin tilde, números o guiones, sin extensión. Ej. foto-portada" }, datos: { ...texto, description: "El archivo en base64, sin «data:…»" } }, required: ["bloque", "nombre", "datos"] },
     ejecutar: async (repo, a) => {
       const id = idDeBloque(a.bloque);

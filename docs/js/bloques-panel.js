@@ -1,5 +1,5 @@
 // Paso 306 (D2): ver y manejar los bloques programados: qué usa cada uno, encenderlo o apagarlo, su código, compartirlo y
-// archivarlo. Y el apagado para todos, que ve solo la cuenta dueña. Está en Ajustes y en el «⋯» de cada bloque.
+// archivarlo. Y el apagado para todos, que ve solo la cuenta dueña. Es «Propiedades» (clic derecho o «⋯» del bloque) y está en Ajustes.
 import { el, datos, flotante, sesion, avisar, nombreDe, ocupado, irA } from "./base.js";
 import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivarBloque, compartirBloque, apagarBloques, bloquesDeTodos, ponerEnFija, esperanEn, archivosDe, subirArchivo, quitarArchivo } from "./bloques-datos.js";
 import { enPalabras } from "./manifiesto.js";
@@ -73,10 +73,20 @@ function archivosDelBloque(b) {
     el("div", {}, el("small", { textContent: "PNG, JPG, WebP o WOFF2, hasta 1 MB. Dile a tu IA el nombre que ves aquí para que lo use. Lo ve quien puede ver el bloque." })));
 }
 
-/** La ventana de un bloque. */
+// Lo importante de un bloque, de un vistazo. filas: [nombre, texto]; las sin texto no salen.
+const resumen = (filas) => el("dl", { className: "datos-bloque" }, ...filas.filter(([, t]) => t).flatMap(([n, t]) => [el("dt", { textContent: n }), el("dd", { textContent: t })]));
+/** Las propiedades de uno que viene con la web (PROGRAMADOS): no tiene permisos ni código que ver. */
+export function propiedadesDeLaWeb(b) {
+  flotante("Propiedades del bloque", el("div", { className: "ficha-bloque" }, el("h4", { textContent: b.nombre }),
+    resumen([["Para qué", b.paraQue ?? b.para], ["Lee", b.lee?.replace(/^Lee /, "")], ["Escribe", b.escribe || "Nada"], ["Internet", "No usa"], ["Hecho por", "Viene con la web"]])));
+}
+// «Lee gastos, ingresos» bajo el rótulo «Lee» queda «gastos, ingresos»; los demás verbos se dejan.
+const sinVerbo = (t) => t.replace(/(^|\. )Lee /g, "$1");
+
+/** La ventana de un bloque: sus propiedades. */
 export async function abrirBloque(id) {
   const cuerpo = el("div", { className: "ficha-bloque" });
-  const d = flotante("Bloque programado", cuerpo);
+  const d = flotante("Propiedades del bloque", cuerpo);
   let borrador = null; // lo marcado y todavía sin guardar
   async function dibujar() {
     const b = bloques.todos.get(id), p = bloques.permisos.get(id);
@@ -91,13 +101,14 @@ export async function abrirBloque(id) {
     const elegir = el("select", { ariaLabel: "Compartir en", onchange: (e) => compartirBloque(id, e.target.value || null) },
       el("option", { value: "", textContent: "Solo tú" }), ...compartidos.map((n) => el("option", { value: n.id, textContent: n.titulo, selected: b.compartido_en === n.id })));
     cuerpo.replaceChildren(
-      el("h4", { textContent: b.nombre }), b.para_que ? el("p", { textContent: b.para_que }) : "",
-      el("p", { className: "pista", textContent: `${mio ? "Tuyo" : "Lo hizo " + nombreDe(b.owner_id)} · versión ${b.version}${!mio && p && nueva ? ` (tú usas la ${p.version})` : ""}` }),
+      el("h4", { textContent: b.nombre }),
+      resumen([["Para qué", b.para_que], ["Lee", sinVerbo(uso.lee) || "Nada tuyo"], ["Escribe", uso.escribe || "Nada"], ["Internet", hay ? (hay === 1 ? "1 sitio" : `${hay} sitios`) : "No usa"],
+        ["Estado", b.archivado ? "Archivado" : apagadoGeneral(id) ? "Apagado para todos" : p?.encendido ? "Encendido" : "Apagado"], ["Hecho por", `${mio ? "Ti" : nombreDe(b.owner_id)} · versión ${b.version}${!mio && p && nueva ? ` (lo de arriba es de esta; tú usas la ${p.version})` : ""}`]]),
       apagadoGeneral(id) ? el("p", { className: "ojo-bloque", textContent: "Está apagado para todos: no corre aunque lo enciendas." }) : "",
       el("div", { className: "permisos-bloque" },
-        casilla("encendido", mio ? "Encendido" : nueva && p ? "Encendido, con la versión nueva" : "Encendido", uso.lee ? uso.lee + ", con tu sesión: solo lo que tú ves." : "No lee tus datos."),
+        casilla("encendido", mio ? "Encendido" : nueva && p ? "Encendido, con la versión nueva" : "Encendido", uso.lee ? "Lee con tu sesión: solo lo que tú ves." : ""),
         // Paso 358: uno tuyo no pide permisos; se ve lo que hace y se enciende o se apaga.
-        mio && uso.escribe ? el("p", { className: "pista", textContent: `${uso.escribe}, sin preguntar. Solo en lo tuyo sin compartir. Nunca borra.` }) : "",
+        mio && uso.escribe ? el("p", { className: "pista", textContent: "Escribe sin preguntar, solo en lo tuyo sin compartir. Nunca borra." }) : "",
         !mio && uso.escribe ? casilla("escribir", "Escribir en tu centro sin preguntar", `${uso.escribe}. Solo en lo tuyo sin compartir. Nunca borra.`) : "",
         !mio && hay ? casilla("internet", "Recibir datos de internet", "Solo de estas direcciones.") : "",
         mio && hay ? el("p", { className: "pista", textContent: "Recibe datos de internet, de estas direcciones:" }) : "", hay ? listaDeSitios(v.manifiesto) : ""),
