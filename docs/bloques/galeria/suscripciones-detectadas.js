@@ -17,6 +17,7 @@ const CSS = `
 b{font-weight:600}
 .todo{--c:light-dark(#7c3aed,color-mix(in oklch,#7c3aed 55%,#fff))}
 button{min-height:var(--alto-control);padding:6px 12px;border-radius:var(--radio-s);font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;cursor:pointer;border:1px solid var(--borde);background:transparent;color:inherit}
+button:disabled{opacity:.45;pointer-events:none}
 :focus-visible{outline:2px solid var(--acento);outline-offset:2px}
 .principal{background:var(--c);border-color:var(--c);color:var(--sobre-acento);font-weight:600}
 @supports (color:oklch(from red l c h)){.principal{color:oklch(from var(--c) clamp(0,(0.68 - l) * 1000,1) 0 0)}}

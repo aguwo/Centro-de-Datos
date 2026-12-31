@@ -72,6 +72,7 @@ const CSS = `
 b{font-weight:600}
 .todo{--c:light-dark(#0d9488,color-mix(in oklch,#0d9488 55%,#fff));--bien:var(--c);display:flex;flex-direction:column;gap:12px}
 button{min-height:var(--alto-control);padding:6px 12px;border-radius:var(--radio-s);font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;cursor:pointer;border:1px solid var(--borde);background:transparent;color:inherit}
+button:disabled{opacity:.45;pointer-events:none}
 :focus-visible{outline:2px solid var(--acento);outline-offset:2px}
 .principal{background:var(--c);border-color:var(--c);color:var(--sobre-acento);font-weight:600}
 @supports (color:oklch(from red l c h)){.principal{color:oklch(from var(--c) clamp(0,(0.68 - l) * 1000,1) 0 0)}}
@@ -101,7 +102,7 @@ button{min-height:var(--alto-control);padding:6px 12px;border-radius:var(--radio
 .barra-dieta i{display:block;height:100%;border-radius:var(--radio-xs);background:var(--c)}
 .barra-dieta.pasada i{background:var(--alerta)}
 .barra-dieta{position:relative}
-.marca-hoy{position:absolute;top:-5px;bottom:-5px;left:var(--hoy);width:2px;border-radius:var(--radio-2xs);background:var(--texto)}
+.marca-hoy{position:absolute;top:-5px;bottom:-5px;left:min(var(--hoy),100% - 2px);width:2px;border-radius:var(--radio-2xs);background:var(--texto)}
 .frase-finanzas{margin:0;padding:9px 12px;border-radius:var(--radio-s);font-size:var(--letra-s);text-wrap:pretty;background:color-mix(in srgb,var(--bien) 16%,transparent)}
 .frase-finanzas.mal{background:var(--alerta-suave)}
 .vacio{margin:0;color:var(--suave);font-size:var(--letra-s);text-wrap:pretty}

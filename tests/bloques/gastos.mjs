@@ -69,7 +69,7 @@ for (const [n, p] of [["PC", pc], ["celular", cel]]) {
     // Lo que no se ve en el texto: letra, color, fondo, alto y lugar de cada parte.
     const dif = await p.evaluate((w) => {
       const c = document.getElementById("fija"), v = document.querySelector(`#finanzas .w-${w}`), raiz = v.querySelector(".caja-bloque").shadowRoot.getElementById("bloque"), malas = [];
-      const QUE = ["fontSize", "fontWeight", "color", "backgroundColor", "borderTopWidth", "borderTopStyle", "borderTopColor", "letterSpacing", "textTransform"];
+      const QUE = ["opacity", "cursor", "fontSize", "fontWeight", "color", "backgroundColor", "borderTopWidth", "borderTopStyle", "borderTopColor", "letterSpacing", "textTransform"];
       const cada = (x) => [...x.querySelectorAll("button, b, small, li, p, .insignia, .barra-dieta, .barra-dieta i, .dia-barra i, .categoria")].filter((y) => !y.closest("h3") && !y.matches(".marca-hoy"));
       raiz.querySelectorAll(".segmento").forEach((s) => { const e = s.querySelector('[aria-pressed="true"]'); e.style.backgroundColor = getComputedStyle(s.querySelector(".pildora")).backgroundColor; }); // el fondo del elegido lo pinta la píldora
       const a = cada(raiz), b = cada(c), o = raiz.getBoundingClientRect(), t = c.querySelector(":scope > h3"), base = t ? t.getBoundingClientRect().bottom + 8 : c.getBoundingClientRect().top + parseFloat(getComputedStyle(c).paddingTop) + 1;
