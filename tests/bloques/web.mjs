@@ -28,6 +28,13 @@ await dice(ana, "Pendientes", "Regar las plantas"); await dice(cel, "Pendientes"
 vale(await ana.locator(".cuerpo-pagina > .grupo-carpeta").count() === deAntes + 1 && await ana.locator(".cuerpo-pagina > .grupo-carpeta").last().getAttribute("aria-label") === "Pendientes", "va al final y los bloques de siempre siguen ahí");
 vale(!(await adentro(ana, "Pendientes").innerText()).includes("Secreto de Beto"), "no lee lo de otra cuenta");
 vale(await tarjeta(ana, "Pendientes").locator(".aviso-bloque:not([hidden])").count() === 0, "es tuyo: no hay aviso ni permisos que dar (paso 358)");
+vale((await tarjeta(ana, "Pendientes").locator(".usa-bloque").textContent()) === "", "el bloque no dice al pie qué lee");
+await tarjeta(ana, "Pendientes").locator("h4").click({ button: "right" });
+await ana.getByRole("menuitem", { name: "Propiedades" }).click();
+await ana.locator(".datos-bloque").waitFor();
+vale(/Para qué.*Lee.*Escribe.*Internet.*Estado.*Hecho por/s.test(await ana.locator(".datos-bloque").innerText()), "clic derecho: Propiedades dice qué hace");
+await ana.waitForTimeout(700); await ana.screenshot({ path: "/fotos/propiedades-pc.png" });
+await ana.locator("dialog[open] .cerrar").click();
 await dice(ana, "Pendientes", "dolar 950");
 vale(salidas.every((s) => s === "https://a.example.com/dolar") && salidas.length >= 1, "sale solo la dirección declarada, sin preguntar: " + JSON.stringify([...new Set(salidas)]));
 await ana.screenshot({ path: "/fotos/pc.png" }); await cel.locator(".programado").scrollIntoViewIfNeeded(); await cel.screenshot({ path: "/fotos/celular.png" });
@@ -55,6 +62,7 @@ vale(await tarjeta(ana, "Pendientes").getByRole("link", { name: "Abrir" }).count
 // Clic derecho sobre una cosa del bloque: en el tuyo, el menú de esa cosa; en el de otra persona, el del bloque.
 await adentro(ana, "Pendientes").getByRole("button", { name: "Regar" }).click({ button: "right" });
 await espera(async () => (await ana.getByRole("menuitem", { name: "Cambiar el nombre" }).count()) === 1, "en el tuyo, clic derecho en una tarea abre su menú");
+vale(await ana.getByRole("menuitem", { name: "Propiedades" }).count() === 1, "y sus Propiedades, también sobre una cosa del bloque");
 await ana.getByRole("menuitem", { name: "Pedir un cambio" }).click();
 await espera(async () => (await ana.locator(".cuadro-pedido textarea:visible").count()) === 1, "y desde ahí también se le pide un cambio al bloque");
 await ana.keyboard.press("Escape");

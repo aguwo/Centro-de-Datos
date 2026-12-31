@@ -10,7 +10,7 @@ import { categoriaDeSuscripciones, periodoElegido, anotar } from "./finanzas.js"
 import { habitosParaElBloque, TOPES } from "./caja-reglas.js";
 import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivosDe, leerArchivo } from "./bloques-datos.js";
 import { serviciosDe, crearInternet, CADA } from "./bloques-servicios.js";
-import { abrirBloque, usoDe } from "./bloques-panel.js";
+import { abrirBloque, propiedadesDeLaWeb, usoDe } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
 import { anchoEn, filasPara } from "./grilla.js";
 import { anchoDe, altoDe } from "./resumenes.js";
@@ -23,16 +23,16 @@ import { cambiarCelda } from "./vista-tabla.js";
 const loEscrito = () => pedirRecarga("escritura", ["nodos", "registros", "conexiones"]);
 // Los que vienen con la web. Su código está en docs/bloques/.
 export const PROGRAMADOS = {
-  habitos: { nombre: "Constancia de hábitos", archivo: "../bloques/habitos.js", permisos: ["leer:registros:habito"], usa: "Solo lee tus hábitos. No escribe ni usa internet." },
+  habitos: { nombre: "Constancia de hábitos", para: "Cuánto has cumplido cada hábito", lee: "Lee tus hábitos cumplidos", archivo: "../bloques/habitos.js", permisos: ["leer:registros:habito"], usa: "Solo lee tus hábitos. No escribe ni usa internet." },
   // Paso 318: usa todo lo que la caja deja dibujar, con datos inventados. La ve solo la cuenta dueña: sirve para probar en un teléfono.
-  muestra: { nombre: "Muestra visual", alto: 3, archivo: "../bloques/muestra.js", permisos: [], usa: "Datos inventados. No lee nada tuyo.", soloDuena: true,
+  muestra: { nombre: "Muestra visual", para: "Probar en un teléfono todo lo que un bloque puede dibujar", lee: "Nada tuyo: usa datos inventados", alto: 3, archivo: "../bloques/muestra.js", permisos: [], usa: "Datos inventados. No lee nada tuyo.", soloDuena: true,
     archivos: [{ nombre: "cerros", tipo: "image/webp", ruta: "../bloques/muestra/cerros.webp" }, { nombre: "gloock", tipo: "font/woff2", ruta: "../bloques/muestra/gloock.woff2" }] },
 };
 
 // Los que muestran la carpeta de la página (reemplazan a las formas de receta). Solo leen, y solo van en páginas de carpeta.
 const DE_CARPETA = [["carpeta-contenido", "Contenido de la carpeta", "Sus carpetas y todo lo que tiene adentro"], ["carpeta-cabecera", "Cabecera", "Sus datos, con su color"],
   ["carpeta-notas", "Notas", "Su texto"], ["carpeta-resumen", "Resumen", "Cuántas cosas tiene, cuánto va hecho y de qué son"]];
-for (const [id, nombre, para] of DE_CARPETA) PROGRAMADOS[id] = { nombre, para, alto: 1, usa: "", permisos: [], soloCarpeta: true, archivo: `../bloques/carpeta/${id.slice(8)}.js` };
+for (const [id, nombre, para] of DE_CARPETA) PROGRAMADOS[id] = { nombre, para, lee: "Lee lo que hay en la carpeta de esta página", escribe: id === "carpeta-contenido" ? "Marcar hecha, solo cuando tú lo tocas" : "", alto: 1, usa: "", permisos: [], soloCarpeta: true, archivo: `../bloques/carpeta/${id.slice(8)}.js` };
 
 // Lo que la web sabe entregar. Cada servicio arma su consulta entera: del bloque no llega ningún filtro.
 const SERVICIOS = { "leer:registros:habito": leerHabitos };
@@ -268,7 +268,7 @@ const firmaDeHabitos = () => datos.registros.filter((r) => r.clase === "habito")
 // ---------- Como widget de un apartado (widgets.js) ----------
 export function habitosProgramado(v, ctx) {
   const m = motor(v, { cual: "habitos", fuente: deLaWeb("habitos"), puede: deLaWebPuede, desdeElInicio: true });
-  v.append(el("small", { className: "usa-bloque", textContent: PROGRAMADOS.habitos.usa }));
+  v.oncontextmenu = (e) => menuEn(e, [{ texto: "Propiedades", hacer: () => propiedadesDeLaWeb(PROGRAMADOS.habitos) }]);
   document.addEventListener("bloques", m.revisar);
   (ctx.alDesarmar ??= []).push(() => { document.removeEventListener("bloques", m.revisar); m.desmontar(); });
   let vieja = "";
@@ -394,12 +394,13 @@ export function tarjetaProgramada(id, lugar) {
     seccion.ariaLabel = nombre;
     titulo.replaceChildren(nombre, editando ? "" : el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${nombre}»`, onclick: (e) => { e.stopPropagation(); menuEn(e, opciones()); } }));
     const p = mio();
-    pie.textContent = propio ? PROGRAMADOS[id].usa
+    // Al pie solo va lo que hay que hacer; qué lee y qué escribe está en «Propiedades».
+    pie.textContent = propio ? ""
       : !x ? (bloques.hay ? "Este bloque ya no está, o dejaron de compartirlo contigo." : "")
       : x.archivado ? "Este bloque está archivado. Lo recuperas en Ajustes, Bloques programados." : "";
-    if (corre() && !propio) versionDe(id, p.version).then(({ manifiesto }) => {
-      const { lee, escribe } = usoDe(manifiesto), n = manifiesto.sitios.length;
-      if (mio() === p && corre()) pie.textContent = [lee || "No lee tus datos", escribe && (p.escribir || propioMio() ? escribe : `${escribe} (falta tu permiso)`), n ? (conInternet() ? `Internet: ${n === 1 ? "1 sitio" : n + " sitios"}` : "Internet: falta tu permiso, en «⋯»") : "Sin internet"].filter(Boolean).join(" · ");
+    if (corre() && !propio && !propioMio()) versionDe(id, p.version).then(({ manifiesto }) => {
+      const falta = [!p.escribir && usoDe(manifiesto).escribe && "escribir", !conInternet() && manifiesto.sitios.length && "usar internet"].filter(Boolean);
+      if (mio() === p && corre()) pie.textContent = falta.length ? `Falta tu permiso para ${falta.join(" y ")}: clic derecho, «Propiedades».` : "";
     }).catch(() => {});
     pintarAviso();
   }
@@ -407,9 +408,9 @@ export function tarjetaProgramada(id, lugar) {
   // cambiar: «Pedir un cambio» (paso 338), solo en los tuyos: el de otra persona lo cambia su dueño.
   let editar = null, cambiar = null;
   const pedirlo = () => (cambiar && b() && esMio(b()) && !b().archivado ? [{ texto: "Pedir un cambio", hacer: cambiar }] : []);
-  seccion.pedirCambio = pedirlo; // también en el menú de una cosa del bloque (clic-derecho.js)
-  const opciones = () => [...pedirlo(), ...(propio || !b() ? [] : [{ texto: "Permisos y código…", hacer: () => abrirBloque(id) },
-    mio()?.encendido && { texto: "Apagar este bloque", hacer: () => permitir(id, mio().version, { ...mio(), encendido: false }) }]), "-", editar];
+  const propiedades = () => (propio ? [{ texto: "Propiedades", hacer: () => propiedadesDeLaWeb(PROGRAMADOS[id]) }] : b() ? [{ texto: "Propiedades", hacer: () => abrirBloque(id) }] : []);
+  seccion.delBloque = () => [...pedirlo(), ...propiedades()]; // también en el menú de una cosa del bloque (clic-derecho.js)
+  const opciones = () => [...pedirlo(), ...propiedades(), ...(!propio && b() && mio()?.encendido ? [{ texto: "Apagar este bloque", hacer: () => permitir(id, mio().version, { ...mio(), encendido: false }) }] : []), "-", editar];
 
   const firmaDeAhora = () => (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
   function actualizar(con = {}) {
