@@ -1,6 +1,7 @@
 // Paso 324: el boceto que Martita programó, en el lugar donde va a quedar el bloque (lo pone crear-bloque.js; solo para la
 // cuenta dueña). Es el bloque verdadero corriendo en su caja: lee datos reales, pero aquí no existe cómo escribir ni está
 // instalado en ninguna parte. Se le piden cambios con palabras, señalando una parte si hace falta, y se aprueba o se descarta.
+import { verCarpeta } from "./carpeta-bloque.js";
 import { el, db, datos, dia, ocupado, avisar } from "./base.js";
 import { cargando } from "./carga.js";
 import { motor, firmaDe, internet } from "./programados.js";
@@ -21,7 +22,8 @@ const EN_BOCETO = "Es un boceto: al aprobarlo, esto ya funciona.";
  * es una función que solo contesta que no.
  */
 export function serviciosDelBoceto(manifiesto, { carpeta, conInternet, alIntentar = () => {}, alEscribir = EN_BOCETO }) {
-  const s = serviciosDe({ manifiesto: { permisos: manifiesto.permisos.filter(esLectura), sitios: conInternet ? manifiesto.sitios : [] }, db, datos, dia, carpeta, puedeEscribir: async () => false, internet: internet.ultimo, periodo: periodoElegido });
+  const s = serviciosDe({ manifiesto: { permisos: manifiesto.permisos.filter(esLectura), sitios: conInternet ? manifiesto.sitios : [] }, db, datos, dia, carpeta, puedeEscribir: async () => false, internet: internet.ultimo, periodo: periodoElegido,
+    verCarpeta: carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined });
   const no = (texto, avisa) => async () => { avisa?.(); throw new ErrorDelBloque(texto); };
   for (const p of escrituras(manifiesto)) s.servicios[p] = no(alEscribir, alIntentar);
   if (!conInternet) for (const x of manifiesto.sitios) s.servicios["internet:" + x] = no("Falta que permitas recibir datos de internet.");

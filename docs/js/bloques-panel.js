@@ -5,6 +5,9 @@ import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permiti
 import { enPalabras } from "./manifiesto.js";
 import { revisarArchivo, TOPES_ARCHIVO } from "./archivos-bloque.js";
 import { PAGINAS_FIJAS, llaveDeFijos } from "./paginas-fijas.js";
+import { caminoDe } from "./pagina.js";
+import { esCarpeta } from "./piezas.js";
+import { vistaDe } from "./secciones.js";
 
 const CLASES = { gasto: "gastos", ingreso: "ingresos", transferencia: "transferencias", habito: "hábitos cumplidos", medida: "medidas", comida: "comidas", riego: "riegos", asistencia: "asistencia" };
 export const usoDe = (m) => enPalabras(m, (c, op) => (op.endsWith("registros") ? CLASES[c] ?? c : `«${datos.tipo.get(c)?.nombre ?? c}»`));
@@ -16,20 +19,21 @@ export function listaDeSitios(m) {
 }
 const boton = (textContent, onclick, className = "") => el("button", { type: "button", textContent, className, onclick: (e) => ocupado(e.currentTarget, async () => onclick(e)) });
 
-// Paso 307: poner el bloque en una página fija. Queda al final; ahí se mueve. En una de carpeta: «Editar página», «+ Bloque».
+// Paso 307: poner el bloque en una página, fija o de carpeta. Queda al final; ahí se mueve.
 function ponerEnPagina(b, alPoner) {
   const elegir = el("select", { ariaLabel: "Ponerlo en una página" }, el("option", { value: "", textContent: "Elige una página" }),
-    ...Object.entries(PAGINAS_FIJAS).filter(([k]) => k !== "servidor" || sesion.dueno).map(([value, textContent]) => el("option", { value, textContent })));
+    ...Object.entries(PAGINAS_FIJAS).filter(([k]) => k !== "servidor" || sesion.dueno).map(([value, textContent]) => el("option", { value, textContent })), ...datos.nodos.filter((n) => esCarpeta(n) && caminoDe(n.id)).map((n) => el("option", { value: n.id, textContent: n.titulo })));
   const poner = async () => {
-    const cual = elegir.value, nombre = PAGINAS_FIJAS[cual], ver = { texto: "Ver", hacer: () => irA(cual) };
+    const cual = elegir.value, carpeta = !PAGINAS_FIJAS[cual] && datos.nodo.get(cual);
+    const nombre = carpeta ? carpeta.titulo : PAGINAS_FIJAS[cual], ver = { texto: "Ver", hacer: () => (carpeta ? irA("pagina", { carpeta: cual }) : irA(cual)) };
     if (!cual) return elegir.focus();
-    const esta = (datos.disposiciones.get(llaveDeFijos(cual)) ?? []).some((s) => s?.programado === b.id) || esperanEn(cual).includes(b.id);
+    const esta = (carpeta ? vistaDe(carpeta)?.secciones ?? [] : datos.disposiciones.get(llaveDeFijos(cual)) ?? []).some((s) => s?.programado === b.id) || esperanEn(cual).includes(b.id);
     if (!esta && !(await ponerEnFija(b.id, cual))) return;
     alPoner();
     avisar(esta ? `Ya está en «${nombre}»` : `«${b.nombre}» quedó al final de «${nombre}»`, ver);
   };
   return el("div", { className: "compartir-bloque" }, el("span", { textContent: "Ponerlo en" }), elegir, boton("Poner", poner),
-    el("small", { textContent: "Al final de esa página. En una carpeta tuya: «Editar página», «+ Bloque»." }));
+    el("small", { textContent: "Queda al final de esa página." }));
 }
 
 // Paso 318: sus imágenes y letras. Una foto se achica y se guarda de nuevo antes de subirla: pesa menos y pierde los datos

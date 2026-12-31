@@ -12,6 +12,7 @@ import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permiti
 import { serviciosDe, crearInternet, CADA } from "./bloques-servicios.js";
 import { abrirBloque, propiedadesDeLaWeb, usoDe } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
+import { opcionesDeBloque, historialDe, volverAnterior, volverAlOriginal, volverAlDeLaWeb } from "./menu-bloque.js";
 import { anchoEn, filasPara } from "./grilla.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { paginaDeGaleria, dondeViven } from "./conexion-pagina.js";
@@ -237,8 +238,8 @@ const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui } = {}) => (
   }
   // Cambiar un dato desde una tabla: solo en los de la web. Lo que no se cambia en una línea, en su ficha.
   if (cual.startsWith("celda:")) {
-    const [, ref, ...clave] = cual.split(":"), n = deAqui && datos.nodo.get(cosaDe(ref));
-    if (n && !cambiarCelda(n, clave.join(":"))) formulario(n);
+    const [, ref, ...clave] = cual.split(":"), n = datos.nodo.get(cosaDe(ref));
+    if (n && !(deAqui && cambiarCelda(n, clave.join(":")))) formulario(n); // en una copia tuya, su formulario
     return;
   }
   if (!cual.startsWith("nuevo:")) { const n = datos.nodo.get(cosaDe(cual)); if (n) formulario(n); return; }
@@ -365,7 +366,7 @@ export function tarjetaProgramada(id, lugar) {
         verCarpeta: propioMio() && carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.
-      return { directo: propioMio(), nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta) : undefined };
+      return { directo: propioMio(), nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario: propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta) : undefined, foto: propioMio() && carpeta ? (ref) => fotoDe(cosaDe(ref)) : undefined };
     },
   });
   dibujo.append(pie);
@@ -393,7 +394,7 @@ export function tarjetaProgramada(id, lugar) {
   function pintar() {
     const x = b(), nombre = propio ? PROGRAMADOS[id].nombre : x?.nombre ?? "Bloque programado";
     seccion.ariaLabel = nombre;
-    titulo.replaceChildren(nombre, editando ? "" : el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Ajustar «${nombre}»`, onclick: (e) => { e.stopPropagation(); menuEn(e, opciones()); } }));
+    titulo.replaceChildren(nombre, editando ? "" : el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Opciones de «${nombre}»`, ariaHasPopup: "menu", onclick: (e) => { e.stopPropagation(); menuEn(e, opciones()); } }));
     const p = mio();
     // Al pie solo va lo que hay que hacer; qué lee y qué escribe está en «Propiedades».
     pie.textContent = propio ? ""
@@ -405,20 +406,33 @@ export function tarjetaProgramada(id, lugar) {
     }).catch(() => {});
     pintarAviso();
   }
-  // editar: cómo se editan los bloques de la página donde está (paso 329). Va también en uno que ya no existe, para poder quitarlo.
-  // cambiar: «Pedir un cambio» (paso 338), solo en los tuyos: el de otra persona lo cambia su dueño.
-  let editar = null, cambiar = null;
-  const pedirlo = () => (cambiar && b() && esMio(b()) && !b().archivado ? [{ texto: "Pedir un cambio", hacer: cambiar }] : []);
-  const propiedades = () => (propio ? [{ texto: "Propiedades", hacer: () => propiedadesDeLaWeb(PROGRAMADOS[id]) }] : b() ? [{ texto: "Propiedades", hacer: () => abrirBloque(id) }] : []);
-  seccion.delBloque = () => [...pedirlo(), ...propiedades()]; // también en el menú de una cosa del bloque (clic-derecho.js)
-  const opciones = () => [...pedirlo(), ...propiedades(), ...(!propio && b() && mio()?.encendido ? [{ texto: "Apagar este bloque", hacer: () => permitir(id, mio().version, { ...mio(), encendido: false }) }] : []), "-", editar];
+  // Lo que pone la página donde está: clave (su nombre fijo o el id de la carpeta), mover, quitar, cambiar («Pedir un
+  // cambio») y de (el bloque de la web del que es copia). Va también en uno que ya no existe, para poder quitarlo.
+  let mover = null, quitarlo = null, cambiar = null, de = null, clavePagina = null, historial = null;
+  const mioYVivo = () => !!b() && esMio(b()) && !b().archivado;
+  // Cambiar: lo tuyo y lo que viene con la web (ese primero hace tu copia, y solo Martita sabe hacerlo así).
+  const pedirlo = () => (cambiar && (mioYVivo() || (DE_LA_WEB.includes(id) && sesion.dueno === true)) ? cambiar : null);
+  const propiedades = () => (propio ? () => propiedadesDeLaWeb(PROGRAMADOS[id]) : b() ? () => abrirBloque(id) : null);
+  // «Propiedades» y «Pedir un cambio» salen también en el menú de una cosa del bloque (clic-derecho.js).
+  seccion.delBloque = () => opcionesDeBloque({ pedir: pedirlo(), propiedades: propiedades() }).filter((o) => o && o !== "-" && !("rotulo" in o));
+  const original = () => (!mioYVivo() ? null : de ? () => volverAlDeLaWeb(clavePagina, id, de) : historial?.original ? () => volverAlOriginal(id, historial.original) : null);
+  const opciones = () => opcionesDeBloque({ nombre: propio ? PROGRAMADOS[id].nombre : b()?.nombre ?? "Bloque", pedir: pedirlo(), mover, propiedades: propiedades(), quitar: quitarlo, original: original(),
+    anterior: mioYVivo() && historial?.anterior ? () => volverAnterior(id, historial.anterior) : null });
+  // Se mira al cambiar de versión, para que el menú ya lo sepa al abrirse.
+  let historiada = "";
+  function mirarHistorial() {
+    const k = mioYVivo() ? id + ":" + b().version : "";
+    if (k === historiada) return;
+    historiada = k; historial = null;
+    if (k) historialDe(id, b().version).then((h) => { if (historiada === k) historial = h; }, () => { historiada = ""; });
+  }
 
   const firmaDeAhora = () => (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
   function actualizar(con = {}) {
     if (con.carpeta !== undefined) carpeta = con.carpeta;
     if (con.editando !== undefined) editando = con.editando;
-    if (con.editar) editar = con.editar;
-    if (con.cambiar) cambiar = con.cambiar;
+    if (con.clave) ({ clave: clavePagina, mover = null, quitar: quitarlo = null, cambiar = null, de = null } = con);
+    mirarHistorial();
     const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta, ...(propio ? [] : archivosDe(id).map((a) => a.nombre + a.peso)), PROGRAMADOS[id]?.soloCarpeta && carpeta ? permisosDeCarpeta(carpeta) : null]);
     if (!corre() || editando) responder(null);
     if (nueva !== clave) { clave = nueva; clearInterval(reloj); reloj = null; version = null; dijoNo = false; responder(false); m.reabrir(); }
@@ -447,6 +461,17 @@ export function tarjetaProgramada(id, lugar) {
   return { id, seccion, actualizar, opciones,
     desmontar() { document.removeEventListener("bloques", alCambiar); responder(false); clearInterval(reloj); alMedir.disconnect(); m.desmontar(); seccion.remove(); } };
 }
+// Los que vienen con la web a los que se les puede pedir un cambio (la muestra es para probar un teléfono).
+export const DE_LA_WEB = ["habitos", ...DE_CARPETA.map(([id]) => id)];
+/** Lo que necesita «Pedir un cambio» de uno de la web para partir: su código y lo que lee aquí. */
+export async function copiaDeLaWeb(id, carpeta) {
+  const b = PROGRAMADOS[id], r = await fetch(new URL(b.archivo, import.meta.url));
+  if (!r.ok) throw new Error("No se encontró su código.");
+  return { nombre: b.nombre, para_que: b.para ?? b.paraQue ?? "", codigo: await r.text(), permisos: b.soloCarpeta ? conMarcar(id, permisosDeCarpeta(carpeta)) : b.permisos, sitios: [] };
+}
+// El contenido de una carpeta también marca y anota: su copia lo pide, y la persona lo ve antes de aprobarla.
+const conMarcar = (id, permisos) => (id !== "carpeta-contenido" ? permisos : [...permisos,
+  ...permisos.flatMap((p) => (p.startsWith("leer:nodos:") && datos.tipo.get(p.slice(11))?.estados?.includes("Hecho") ? ["cambiar:nodos:" + p.slice(11)] : p.startsWith("leer:registros:") ? ["anotar:registros:" + p.slice(15)] : []))]);
 // Los que se pueden poner en una página: los de la web, los tuyos y los que te comparten, menos los que ya están en ella.
 export const programadosQueHay = (puesto, { enCarpeta } = {}) => [...Object.entries(PROGRAMADOS).filter(([, b]) => (!b.soloDuena || sesion.dueno) && (enCarpeta || !b.soloCarpeta)).map(([id, b]) => ({ id, nombre: b.nombre, detalle: b.para ?? b.usa })),
   ...misBloques().filter((b) => !b.archivado).map((b) => ({ id: b.id, nombre: b.nombre, detalle: b.para_que || "Lo programó tu IA" })),

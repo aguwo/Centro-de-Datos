@@ -88,7 +88,9 @@ export function limpiarSecciones(x) {
   if (!Array.isArray(x)) return [];
   return x.flatMap((s) => {
     // Paso 306: un bloque programado (el id del bloque, o el nombre de uno de la web). No tiene receta: solo su lugar y tamaño.
-    if (esProgramado(s)) return [sinHuecos({ programado: s.programado, ancho: [1, 2, 3, 4].includes(s.ancho) ? s.ancho : undefined,
+    if (s?.vacia === true) return [{ vacia: true }]; // quitaste el último bloque: la vista sigue siendo tuya
+    // de: la copia de un bloque de la web (su «Volver al original» lo repone).
+    if (esProgramado(s)) return [sinHuecos({ programado: s.programado, de: typeof s.de === "string" && /^[a-z][a-z-]{1,40}$/.test(s.de) ? s.de : undefined, ancho: [1, 2, 3, 4].includes(s.ancho) ? s.ancho : undefined,
       alto: [1, 2, 3].includes(s.alto) ? s.alto : undefined, fabrica: s.fabrica === true ? true : undefined })];
     // Paso 251: la fila que se desliza ya no es una forma aparte: es tarjetas de alto 1.
     const fila = s?.como === "fila";
@@ -122,9 +124,9 @@ export function sumarNuevas(guardadas, fabrica) {
   if (!fabrica || !guardadas.some((s) => s.fabrica)) return guardadas;
   // Paso 277: «Asistencia» (esta + marcas) es la única «esta» que se suma aparte; para las demás basta con que haya una
   // «esta» (si no, cambiar la forma de Syllabus o de la cabecera haría reaparecer la de fábrica, duplicada).
-  const mismo = (a, b) => a.programado === b.programado && a.muestra === b.muestra && (b.como !== "marcas" || a.como === b.como);
+  const mismo = (a, b) => (a.de ?? a.programado) === b.programado && a.muestra === b.muestra && (b.como !== "marcas" || a.como === b.como);
   // Una vista nacida de las formas de receta no suma bloques programados, ni al revés: quedaría todo dos veces.
-  const delas4 = (s) => BLOQUES_DE_CARPETA.includes(s.programado);
+  const delas4 = (s) => BLOQUES_DE_CARPETA.includes(s.de ?? s.programado);
   const eraDeBloques = guardadas.some((s) => s.fabrica && delas4(s)), esDeBloques = fabrica.some(delas4);
   if (eraDeBloques !== esDeBloques) return guardadas;
   const nuevas = fabrica.filter((f) => !guardadas.some((s) => mismo(s, f)));

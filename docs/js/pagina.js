@@ -11,16 +11,15 @@ import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { mostrarPanel, formulario } from "./panel.js";
 import { cabe } from "./acciones.js";
-import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta, columnasDelBloque } from "./secciones.js";
-import { abrirAjustar } from "./ajustar.js";
-import { columnasDeRelacion } from "./vista-tabla.js";
-import { FORMAS, galeriaNueva } from "./galeria-formas.js";
+import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta } from "./secciones.js";
+import { FORMAS } from "./galeria-formas.js";
+import { opcionesDeBloque, paginasVivas, conCambiado } from "./menu-bloque.js";
 import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
   esProgramado, conPendientes, MARCA, conMarca, fabricaConBloques, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden, caminoDePagina } from "./vista-carpeta.js";
 import { tarjetaProgramada, ponerTarjeta, programadosQueHay, formularioNuevo } from "./programados.js";
-import { pendientesDe, yaPuesto, bloques as programadosDeTodos } from "./bloques-datos.js";
+import { pendientesDe, yaPuesto, esperanEn, yaPuestoEn, bloques as programadosDeTodos } from "./bloques-datos.js";
 import { armarBloque } from "./bloque.js";
 import { crearBloque } from "./crear-bloque.js";
 import { TOPES } from "./receta.js";
@@ -99,20 +98,6 @@ function tituloDe(m) {
   const [k, arg] = m.split(/:(.*)/);
   return MUESTRA[k]?.(arg);
 }
-// Lo que se puede elegir en esta carpeta: lo general, cada categoría que hay adentro y cada carpeta suya.
-function muestrasDe(n) {
-  const categorias = new Map(todoDentro(n.id).filter((x) => !esCarpeta(x)).map((x) => [x.tipos.clave, x.tipos.nombre]));
-  return [["carpetas", "Sus carpetas"], ["archivos", "Lo suelto"], ["todo", "Todo lo de adentro"], ["esta", "Esta carpeta (su cabecera, sus notas)"],
-    ...[...categorias].map(([k, nombre]) => ["tipo:" + k, `${nombre}: todas las de adentro`]),
-    ...carpetasDe(n.id).map((c) => ["carpeta:" + c.id, `Lo de ${c.titulo}`])];
-}
-// Paso 258: más lo que ya muestran sus bloques aunque no esté en la lista (los ramos de la Universidad, que son
-// carpetas, o una carpeta más adentro); una carpeta que ya no existe sigue saliendo «(ya no está)».
-function conLasPuestas(muestras, secciones) {
-  const existe = (m) => !m.startsWith("carpeta:") || datos.nodo.has(m.slice("carpeta:".length));
-  const puestas = [...new Set(secciones.map((s) => s.muestra))].filter((m) => typeof m === "string" && !muestras.some(([v]) => v === m) && existe(m) && tituloDe(m));
-  return [...muestras, ...puestas.map((m) => [m, tituloDe(m)])];
-}
 // Paso 248: la vista de fábrica de una carpeta, según lo que tiene adentro.
 function fabricaDe(n) {
   const cosas = todoDentro(n.id).filter((x) => !esCarpeta(x));
@@ -125,6 +110,8 @@ function fabricaDe(n) {
   const apagados = !programadosDeTodos.falta && (programadosDeTodos.apagados?.has("todos") || (!programadosDeTodos.apagados && programadosDeTodos.fallo));
   return (!apagados && conMarca(datos.disposiciones.get(llaveDePagina(arriba ?? n.id))) && fabricaConBloques(de)) || vistaDeFabrica(de);
 }
+// Los que esperan su lugar en esta carpeta: los que dejó tu IA y los que pusiste desde «Propiedades».
+const esperanAqui = (id) => [...new Set([...pendientesDe(id).map((b) => b.id), ...esperanEn(id)])];
 // Para empezar a editar una carpeta vacía.
 const DE_SIEMPRE = [{ muestra: "carpetas", como: "tarjetas" }, { muestra: "archivos", como: "tarjetas" }];
 
@@ -151,17 +138,10 @@ export function paginaCarpeta(v, ctx) {
   let enfocar = null; // el bloque (su lugar) que se queda con el teclado después de redibujar
   let secciones = []; // las del último dibujo
   let mover = () => {}, tamano = () => {}; // los pone cada dibujo (dependen de la carpeta)
-  let ajustarColumnas = () => {}; // paso 263: el panel «Ajustar» queda abierto entre dibujos; guarda con lo del último
-  let guardar = () => {}; // el guardarCambio del último dibujo
-  let abrirPanel = () => {}; // paso 265: (i, parte, foco), con las secciones del último dibujo
-  // Lo que ofrece un bloque entero: su «⋯» y el clic derecho fuera de las cosas.
-  const delBloque = (i) => esProgramado(secciones[i]) ? tarjetas.get(secciones[i].programado)?.opciones() ?? [] : [{ texto: "Ajustar la vista…", hacer: () => abrirPanel(i, "diseno") },
-    { texto: "Mostrar solo…", hacer: () => abrirPanel(i, "mostrar-solo") }, { texto: "Ordenar…", hacer: () => abrirPanel(i, "ordenar") },
-    // Paso 277: lo que se enciende o apaga en cualquier bloque.
-    ...(secciones[i] ? ["-",
-      secciones[i].como === "lista" && { texto: "Agrupar por cuándo toca", marcado: secciones[i].agrupar === "cuando", hacer: () => guardar(i, { agrupar: secciones[i].agrupar === "cuando" ? null : "cuando" }) },
-      !["numero", "anillo", "grafico", "cabecera", "notas", "marcas"].includes(secciones[i].como) && { texto: "Botón «+ Nuevo aquí»", marcado: !!secciones[i].nuevo, hacer: () => guardar(i, { nuevo: secciones[i].nuevo ? null : true }) },
-    ].filter(Boolean) : [])];
+  let empezarAEditar = () => {}, quitarYa = () => {}; // los pone cada dibujo (con las secciones y la carpeta de ese momento)
+  // Lo que ofrece un bloque entero: su «⋯», el clic derecho fuera de las cosas y el dedo apretado. El mismo menú en todos.
+  const delBloque = (i) => (esProgramado(secciones[i]) ? tarjetas.get(secciones[i].programado)?.opciones() ?? []
+    : opcionesDeBloque({ nombre: secciones[i]?.titulo ?? tituloDe(secciones[i]?.muestra) ?? "Bloque", mover: () => empezarAEditar(), quitar: () => quitarYa(i) }));
   const editando = () => !!ctx.editandoVista;
   // Paso 306: las tarjetas de los bloques programados duran entre dibujos (id del bloque -> tarjeta).
   const tarjetas = new Map();
@@ -203,9 +183,8 @@ export function paginaCarpeta(v, ctx) {
     if (editando() && cuerpo.contains(e.target)) return e.preventDefault(); // mantener el dedo levanta el bloque
     const n = nodoDe(e)?.n, i = e.target.closest(".grupo-carpeta[data-i]")?.dataset.i;
     if (!n) return i !== undefined && cuerpo.contains(e.target) ? menuEn(e, delBloque(Number(i))) : undefined;
-    // Paso 264: el menú de la cosa. Paso 265: en todo bloque, «Esta vista» (con lo de la propiedad donde se hizo clic).
-    const suyas = e.target.closest("[data-ajustable]")?.opcionesDeAjuste?.(e.target);
-    menuEn(e, opcionesDe(n, { vista: suyas?.length ? suyas : i === undefined ? undefined : [{ texto: "Ajustar la vista…", hacer: () => abrirPanel(Number(i)) }] }));
+    // Paso 264: el menú de la cosa.
+    menuEn(e, opcionesDe(n));
   };
   const movibles = hacerMovibles(cuerpo, { activo: editando, seccionDe: (i) => secciones[i],
     mover: (orden, i) => mover(orden, i), tamano: (i, cambio) => tamano(i, cambio), redibujar: () => ctx.cambiar({}) });
@@ -238,21 +217,22 @@ export function paginaCarpeta(v, ctx) {
     const guardada = vistaDe(n), fabrica = fabricaDe(n);
     const suya = guardada && { ...guardada, secciones: sumarNuevas(guardada.secciones, fabrica) };
     // Paso 306: al final, los que dejó tu IA para esta página (hasta que la guardes con ellos en su lugar).
-    const actual = conPendientes(suya?.secciones ?? fabrica, pendientesDe(n.id).map((b) => b.id));
+    const actual = conPendientes(suya?.secciones ?? fabrica, esperanAqui(n.id));
     for (const b of pendientesDe(n.id)) if (!(actual ?? []).some((s) => s.programado === b.id) && !sinLugar.has(b.id)) {
       sinLugar.add(b.id);
       avisar(`«${b.nombre}» no cabe: una página lleva hasta ${TOPES.bloques} bloques. Quita uno y aparece.`);
     }
-    secciones = ctx.editandoVista ?? actual ?? [];
+    secciones = ctx.editandoVista ?? (actual ?? []).filter((s) => !s.vacia); // «vacia»: quitaste el último bloque
     const enEdicion = editando();
     cuerpo.classList.toggle("editando-pagina", enEdicion);
 
     // Se guardó la vista: los pendientes que ya van en ella, o que quitaste, dejan de estar pendientes.
     const guardarlaEn = (de, nuevas, viejas) => {
-      const espera = pendientesDe(n.id).filter((b) => [...nuevas, ...viejas].some((s) => s.programado === b.id));
+      const va = (id) => [...nuevas, ...viejas].some((s) => s.programado === id);
+      const espera = pendientesDe(n.id).filter((b) => va(b.id)), puestos = esperanEn(n.id).filter(va);
       const r = guardarVista(n, de, nuevas);
       if (r === false) return false;
-      Promise.resolve(r).then((ok) => { if (ok) for (const b of espera) yaPuesto(b.id, n.id); });
+      Promise.resolve(r).then((ok) => { if (!ok) return; for (const b of espera) yaPuesto(b.id, n.id); if (puestos.length) yaPuestoEn(n.id, puestos); });
       return r;
     };
     const guardarQuitados = () => {
@@ -261,7 +241,7 @@ export function paginaCarpeta(v, ctx) {
       escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: lista }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(llave, lista));
       quitados = [];
     };
-    const empezar = () => { quitados = []; antes = actual ?? DE_SIEMPRE; ctx.cambiar({ editandoVista: antes }); };
+    const empezar = () => { quitados = []; antes = actual?.filter((s) => !s.vacia) ?? DE_SIEMPRE; ctx.cambiar({ editandoVista: antes }); };
     const salir = () => { antes = null; ctx.cambiar({ editandoVista: null }); };
     // «Listo» guarda solo para esta carpeta, aunque la vista venga de su categoría: para todas está «⋯». Sin bloques no
     // se guarda (una vista vacía es borrarla); para eso está «Volver a la de fábrica».
@@ -273,15 +253,50 @@ export function paginaCarpeta(v, ctx) {
       guardarQuitados();
       salir();
     };
-    const muestras = conLasPuestas(muestrasDe(n), secciones);
+    // «Quitar» del menú: se guarda al tiro en esta carpeta, queda en «Bloques quitados» y se puede deshacer.
+    const filaDeQuitados = llaveDeQuitados(n.id);
+    const anotarQuitados = (lista) => escribir(db.from("disposiciones").upsert({ apartado: filaDeQuitados, columnas: lista }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(filaDeQuitados, lista));
+    // Lo que se ve ahora (con lo nuevo de fábrica y lo que espera), leído de nuevo: pudo cambiar desde el último dibujo.
+    const loDeAhora = () => {
+      const g = vistaDe(n);
+      return (conPendientes(g ? sumarNuevas(g.secciones, fabrica) : fabrica, esperanAqui(n.id)) ?? []).filter((s) => !s.vacia);
+    };
+    const quitarAlTiro = async (i) => {
+      const fue = secciones[i];
+      if (!fue) return;
+      const nombre = nombreDelBloque(fue), viejas = sinMarca(secciones), quedan = viejas.filter((_, k) => k !== i);
+      // Uno que esperaba su lugar todavía no está en la vista guardada: «Deshacer» repone lo que se veía.
+      const habia = esperanAqui(n.id).length ? viejas : suya?.de === "carpeta" ? suya.secciones : null;
+      const nuevas = quedan.length ? quedan : [{ vacia: true }], guardado = guardarlaEn("carpeta", nuevas, viejas);
+      if (guardado === false) return;
+      const quitado = { s: sinMarca([fue])[0], cuando: new Date().toISOString() };
+      if (await guardado === false) return;
+      anotarQuitados([quitado, ...limpiarQuitados(datos.disposiciones.get(filaDeQuitados))].slice(0, 30));
+      const firma = JSON.stringify(datos.disposiciones.get("carpeta:" + n.id));
+      avisar(`Quitaste «${nombre}»`, { texto: "Deshacer", hacer: () => {
+        anotarQuitados(limpiarQuitados(datos.disposiciones.get(filaDeQuitados)).filter((q) => q.cuando !== quitado.cuando));
+        if (JSON.stringify(datos.disposiciones.get("carpeta:" + n.id)) === firma) return guardarVista(n, "carpeta", habia);
+        // Cambiaste algo más después: solo vuelve el que quitaste, a su lugar.
+        const ahora = sinMarca(loDeAhora());
+        if (!ahora.some((s) => JSON.stringify(s) === JSON.stringify(quitado.s))) guardarVista(n, "carpeta", [...ahora.slice(0, i), quitado.s, ...ahora.slice(i)]);
+      } });
+    };
+    empezarAEditar = empezar;
+    quitarYa = quitarAlTiro;
+    paginasVivas.set(n.id, async (sale, entra, soloSiEsta) => {
+      const ahora = loDeAhora(), nuevas = conCambiado(ahora, sale, entra, soloSiEsta);
+      if (!nuevas) return true;
+      const ok = guardarlaEn("carpeta", nuevas, ahora);
+      return ok !== false && await ok !== false;
+    });
     const agregar = (s) => {
       enfocar = secciones.length;
       ctx.cambiar({ editandoVista: [...secciones, s] });
     };
     const quitar = (i) => { quitados.push(secciones[i]); enfocar = Math.min(i, secciones.length - 2); ctx.cambiar({ editandoVista: secciones.filter((_, k) => k !== i) }); };
     // Los programados que se pueden poner aquí: los de la web, los tuyos y los que te comparten. Uno por página.
-    const puesto = (id) => secciones.some((s) => s.programado === id);
-    const programados = () => programadosQueHay(puesto, { enCarpeta: true });
+    const puesto = (id) => secciones.some((s) => s.programado === id || s.de === id);
+    const programados = () => programadosQueHay(() => false, { enCarpeta: true });
     const nombreDelBloque = (s) => (esProgramado(s) ? programados().find((b) => b.id === s.programado)?.nombre ?? "Bloque programado" : s.titulo ?? tituloDe(s.muestra) ?? "Bloque");
     const verQuitados = () => {
       const lista = [...quitados.map((s) => ({ s })).reverse(), ...limpiarQuitados(datos.disposiciones.get(llaveDeQuitados(n.id)))].filter(({ s }) => !esProgramado(s) || !puesto(s.programado));
@@ -310,13 +325,10 @@ export function paginaCarpeta(v, ctx) {
         el("small", { textContent: enEdicion ? "Editando: arrastra un bloque para moverlo o estíralo desde la esquina" : [n.tipos.nombre, resumen(n.id)].join(" · ") })),
       enEdicion
         ? el("div", { className: "acciones-carpeta" },
-          el("button", { textContent: "+ Bloque", disabled: secciones.length >= TOPES.bloques,
-            title: secciones.length >= TOPES.bloques ? `Una página lleva hasta ${TOPES.bloques} bloques` : "", onclick: () => galeriaNueva({ muestras, agregar, programados: programados(),
-            previa: (s) => bloqueDe(s, -1, { previa: true }) || el("p", { className: "nada-seccion", textContent: "Esto no se puede mostrar así." }) }) }),
           el("button", { textContent: "⋯", ariaLabel: "Más opciones de la vista", ariaHasPopup: "menu", onclick: masOpciones }),
           el("button", { textContent: "Volver a como estaba", onclick: salir }),
           el("button", { className: "principal", textContent: "Listo", onclick: listo, disabled: !secciones.length,
-            title: secciones.length ? "" : "Suma un bloque, o vuelve a como estaba" }))
+            title: secciones.length ? "" : "Vuelve a como estaba" }))
         : el("div", { className: "acciones-carpeta" },
           el("button", { textContent: "Editar página", onclick: empezar }),
           el("button", { textContent: "⋯", ariaLabel: "Más de esta página", ariaHasPopup: "menu",
@@ -333,31 +345,6 @@ export function paginaCarpeta(v, ctx) {
       if (guardarVista(n, suya?.de ?? "carpeta", nuevas) === false) return;
       if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: deshacerVistaDeCarpeta(n) });
     };
-    // Paso 263: el ajuste de las columnas va dentro de tabla (con el orden y los grupos). Sin nada, tabla se va.
-    ajustarColumnas = (i, columnas, mas = {}) => {
-      if (!secciones[i]) return; // una muestra de la galería no se guarda
-      const resto = { ...secciones[i].tabla };
-      delete resto.columnas;
-      for (const [k, v] of Object.entries(mas)) if (v == null) delete resto[k]; else resto[k] = v;
-      const tabla = columnas ? { ...resto, columnas } : resto;
-      guardarCambio(i, { tabla: Object.keys(tabla).length ? tabla : null });
-    };
-    abrirPanel = (i, parte, foco) => {
-      const s = secciones[i];
-      if (!s || esProgramado(s)) return;
-      // Las columnas salen de lo que muestra sin filtro ni período, para que no cambien al filtrar.
-      const info = (x) => {
-        const receta = recetaDe({ muestra: x.muestra, como: x.como, categoria: x.categoria });
-        const todas = receta ? [...armarBloque(receta, datos, { hoy: hoyTexto(), aqui: n.id }).cosas] : [];
-        const rel = x.como === "tabla" ? columnasDeRelacion(x.tabla?.rel, todas) : [];
-        return { titulo: x.titulo ?? tituloDe(x.muestra), todas, cols: [...columnasDelBloque(x.como, todas, x.calculo), ...rel] };
-      };
-      // guardarCambio es el del último dibujo: se pide de nuevo cada vez.
-      // Con el panel abierto se puede ir atrás a otra página: ahí no se guarda nada, se cierra.
-      const carpeta = n.id;
-      const d = abrirAjustar({ s, info, parte, foco, cambiar: (cambio) => (ctx.carpeta === carpeta ? guardar(i, cambio) : d.close()) });
-    };
-    guardar = guardarCambio;
     // Moverlo y estirarlo (con el puntero o el teclado) solo pasa editando: va al borrador.
     mover = (orden, i, conTeclado) => {
       const nuevas = orden.map((k) => secciones[k]);
@@ -377,22 +364,22 @@ export function paginaCarpeta(v, ctx) {
     // Paso 245: cada sección es un bloque: su receta y sus cosas.
     const hoy = hoyTexto();
     const redibujar = () => ctx.cambiar({});
-    function bloqueDe(s, i, { previa } = {}) {
-      if (esProgramado(s)) return previa || i !== secciones.findIndex((x) => x.programado === s.programado) ? null : programadoDe(s, i);
+    function bloqueDe(s, i) {
+      if (esProgramado(s)) return i !== secciones.findIndex((x) => x.programado === s.programado) ? null : programadoDe(s, i);
       const receta = recetaDe(s);
       if (!receta) return null;
       const b = armarBloque(receta, datos, { hoy, aqui: n.id });
       const sinChips = s.filtro || s.periodo ? armarBloque(recetaDe({ muestra: s.muestra, como: s.como, categoria: s.categoria }), datos, { hoy, aqui: n.id }) : b;
       const cosas = [...b.cosas].sort((x, y) => esCarpeta(y) - esCarpeta(x) || enOrden(x, y));
       const llave = `${n.id}:${i}:${s.muestra}`, cambiar = (cambio) => guardarCambio(i, cambio);
-      const barra = previa ? "" : barraDeBloque(s, { todas: sinChips.cosas, cosas, llave, cambiar,
-        editando: enEdicion && { muestras, quitar: () => quitar(i) } });
+      // Editando, cada bloque se mueve, se estira o se quita; lo que muestra se cambia pidiéndoselo a la IA.
+      const barra = !enEdicion ? barraDeBloque(s, { todas: sinChips.cosas, cosas, llave, cambiar })
+        : el("div", { className: "barra-bloque" }, el("div", { className: "chips-bloque" }), el("button", { type: "button", className: "boton-icono quitar-bloque", textContent: "×", title: "Quitar el bloque", ariaLabel: "Quitar el bloque", onclick: () => quitar(i) }));
       const bloque = seccion((s.titulo ?? tituloDe(s.muestra)), { ...b, cosas, todas: sinChips.cosas },
-        { llave, s, aqui: n.id, nuevoAqui: previa ? null : () => nuevoAqui(s, n), calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s),
-          ajustar: previa ? false : (columnas, mas) => ajustarColumnas(i, columnas, mas),
-          abrirPanel: (parte, foco) => abrirPanel(i, parte, foco), menu: previa || enEdicion ? null : (e) => menuEn(e, delBloque(i)) }, barra);
+        { llave, s, aqui: n.id, nuevoAqui: () => nuevoAqui(s, n), calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s),
+          ajustar: false, menu: enEdicion ? null : (e) => menuEn(e, delBloque(i)) }, barra);
       Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s) });
-      if (enEdicion && !previa) {
+      if (enEdicion) {
         bloque.tabIndex = 0;
         bloque.ariaLabel = `${(s.titulo ?? tituloDe(s.muestra))}, ${FORMAS[s.como]?.nombre ?? ""}. Flechas para moverlo, Mayús y flechas para cambiar su tamaño`;
         bloque.querySelector(".dibujo-bloque")?.setAttribute("inert", "");
@@ -404,7 +391,7 @@ export function paginaCarpeta(v, ctx) {
     // Paso 306: un bloque programado. Editando sigue andando, para verlo mientras cambia de tamaño, pero no se toca.
     function programadoDe(s, i) {
       const t = tarjetas.get(s.programado) ?? tarjetas.set(s.programado, tarjetaProgramada(s.programado, n.id)).get(s.programado);
-      t.actualizar({ carpeta: n.id, editando: enEdicion, editar: { texto: "Editar página", hacer: empezar }, cambiar: () => crear.cambiar(s.programado) });
+      t.actualizar({ carpeta: n.id, editando: enEdicion, clave: n.id, mover: empezar, quitar: () => quitarAlTiro(secciones.indexOf(s)), cambiar: () => crear.cambiar(s.programado), de: s.de });
       return ponerTarjeta(t, s, i, { clave: clave(s), editando: enEdicion, quitar: () => quitar(i) });
     }
 
@@ -414,7 +401,7 @@ export function paginaCarpeta(v, ctx) {
     const bloques = secciones.map((s, i) => bloqueDe(s, i)).filter(Boolean);
     soltar(new Set(secciones.map((s) => s.programado)));
     ponerSinMover(cuerpo, bloques.length ? bloques : [el("p", { className: "vacio entero",
-      textContent: enEdicion ? "Sin bloques. Suma uno con «+ Bloque»." : "Esta página está vacía. Crea lo primero con «+ Nuevo aquí»." })]);
+      textContent: enEdicion ? "Sin bloques. «Volver a como estaba» los trae de vuelta." : "Esta página está vacía. Pide un bloque con clic derecho, o crea lo primero con «+ Nuevo aquí»." })]);
     // Aquí no hay cursor de carpeta: cada cosa se alcanza con Tab (editando, los bloques mismos).
     if (!enEdicion) for (const x of cuerpo.querySelectorAll("[data-id]")) if (!x.querySelector(".abrir-forma")) x.tabIndex = 0;
     for (const x of cuerpo.querySelectorAll(".tabla-bloque")) x.scrollLeft = corridas.get(x.dataset.llave) ?? 0;

@@ -15,7 +15,7 @@ export function menuEn(e, opciones) {
   e.preventDefault();
   const pie = e.type === "contextmenu" && alPie(e);
   if (pie) opciones = [...opciones, "-", pie];
-  if (!opciones.some((o) => o && o !== "-")) return; // nada que ofrecer: ni una caja vacía
+  if (!opciones.some((o) => o && o !== "-" && !o.rotulo)) return; // nada que ofrecer: ni una caja vacía
   document.querySelector(".menu-contextual")?.remove();
   const antes = document.activeElement;
   const m = el("div", { className: "menu-contextual vidrio", role: "menu" });
@@ -38,6 +38,7 @@ export function menuEn(e, opciones) {
   // Sin rayitas al principio, al final ni dos seguidas.
   const limpias = (xs) => xs.filter(Boolean).filter((o, i, ys) => o !== "-" || (i > 0 && i < ys.length - 1 && ys[i + 1] !== "-"));
   const boton = (o, lista) => {
+    if (o.rotulo) return el("b", { className: "rotulo-menu", textContent: o.rotulo });
     const b = el("button", { type: "button", role: o.marcado === undefined ? "menuitem" : "menuitemradio", ariaChecked: o.marcado === undefined ? null : String(!!o.marcado),
       className: o.peligro ? "peligro" : o.sub ? "con-sub" : "", onclick: () => { if (o.sub) return abrirSub(o, lista); cerrar(); o.hacer(); } },
     el("span", { textContent: o.texto }), o.atajo ? el("kbd", { textContent: o.atajo }) : "");
@@ -90,7 +91,7 @@ const ESPERA = 550, TEMBLOR = 10;
 // Un data-id a secas no basta (los mensajes del chat y las listas de Ajustes también lo llevan).
 const CON_MENU = "[data-nodo], [data-registro], .cuerpo-pagina [data-id], .cuerpo-carpeta [data-id], th[data-col], td[data-col], .nombre-arbol:not(.raiz), button.nodo-grafo";
 // Paso 329: y en lo vacío de una página, para «Crear bloque» (tiene que ser el fondo mismo, no algo que va encima).
-const FONDO = "[data-menu-pagina], [data-menu-pagina] :is(.columnas, .columna, .cuerpo-pagina, .franja-bloques), .programado, .programado > :is(h4, .aviso-bloque, .dibujo-bloque), .aviso-bloque p, .programado .usa-bloque";
+const FONDO = "[data-menu-pagina], [data-menu-pagina] :is(.columnas, .columna, .cuerpo-pagina, .franja-bloques), .cuerpo-pagina > .grupo-carpeta, .cuerpo-pagina > .grupo-carpeta > :is(h4, .dibujo-bloque), .programado, .programado > :is(h4, .aviso-bloque, .dibujo-bloque), .aviso-bloque p, .programado .usa-bloque";
 // La barra (mover-paginas.js), los bloques en edición y lo que se arrastra (calendario, agenda: movimiento.js)
 // tienen su propio dedo apretado.
 const SIN_MENU = "input, select, textarea, [contenteditable], .celda-editando, .mas-cosa, #dock, .editando-pagina, .editando, .arrastrable, .caja-bloque";

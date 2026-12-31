@@ -2,14 +2,15 @@
 // las mismas tarjetas que una página de carpeta (pagina.js). Sin bloques no se ve nada y la página queda como siempre.
 // Paso 329: solo se ven los bloques. Editarlos sale con clic derecho en uno; crear otro, con clic derecho en la página (menu.js).
 // No toca las ventanas de la página ni lo que guarda «Editar apartado»: va en su propia fila (paginas-fijas.js).
-import { el, db, datos, escribir, avisar, flotante, ocupado } from "./base.js";
+import { el, db, datos, escribir, avisar, ocupado } from "./base.js";
 import { menuEn } from "./menu.js";
 import { ponerSinMover } from "./pagina.js";
 import { hacerMovibles, rejilla } from "./mover-bloques.js";
 import { medidaEn, tamanoConTecla } from "./grilla.js";
 import { limpiarSecciones, esProgramado, conPendientes, conCambio, topeDeVista } from "./vista-carpeta.js";
-import { tarjetaProgramada, ponerTarjeta, programadosQueHay } from "./programados.js";
-import { esperanEn, yaPuestoEn, guardandoFijos } from "./bloques-datos.js";
+import { tarjetaProgramada, ponerTarjeta, PROGRAMADOS } from "./programados.js";
+import { paginasVivas, conCambiado } from "./menu-bloque.js";
+import { bloques, esperanEn, yaPuestoEn, guardandoFijos } from "./bloques-datos.js";
 import { llaveDeFijos } from "./paginas-fijas.js";
 import { TOPES } from "./receta.js";
 import { escritorioActivo } from "./escritorio.js";
@@ -50,13 +51,42 @@ export function franja(a) {
     const nuevas = borrador, viejas = antes, tope = topeDeVista(nuevas);
     if (tope) return avisar(tope);
     if (JSON.stringify(nuevas) === JSON.stringify(viejas)) return salir();
-    const guardado = guardandoFijos(() => (nuevas.length
-      ? escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: nuevas }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(llave, nuevas))
-      : escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave))));
+    const guardado = guardar(nuevas);
     // Los que esperaban y ya tienen su lugar, o que quitaste, dejan de esperar. Si no se guardó, siguen.
     const listos = esperanEn(a.id).filter((id) => [...nuevas, ...viejas].some((s) => s.programado === id));
     if (await guardado) { if (listos.length) await yaPuestoEn(a.id, listos); salir(); }
   }
+  const guardar = (nuevas) => guardandoFijos(() => (nuevas.length
+    ? escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: nuevas }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(llave, nuevas))
+    : escribir(db.from("disposiciones").delete().eq("apartado", llave), () => datos.disposiciones.delete(llave))));
+  // «Quitar» del menú: se guarda al tiro y se puede deshacer (vuelve a su lugar).
+  async function quitarYa(id) {
+    const i = secciones.findIndex((s) => s.programado === id);
+    if (i < 0) return;
+    const fue = secciones[i], esperaba = esperanEn(a.id);
+    const quedan = secciones.filter((_, k) => k !== i);
+    if (!await guardar(quedan)) return;
+    await dejanDeEsperar(esperaba, [...quedan, fue]);
+    dibujar();
+    avisar(`Quitaste «${bloques.todos.get(id)?.nombre ?? PROGRAMADOS[id]?.nombre ?? "Bloque"}»`, { texto: "Deshacer", hacer: async () => {
+      const hay = guardadas();
+      if (!hay.some((s) => s.programado === id)) await guardar([...hay.slice(0, i), fue, ...hay.slice(i)]);
+      dibujar();
+    } });
+  }
+  // Deja de esperar solo lo que quedó puesto (o quitaste): con la página llena, los que no cupieron siguen esperando.
+  const dejanDeEsperar = async (esperaban, vistos) => {
+    const listos = esperaban.filter((id) => vistos.some((s) => s.programado === id));
+    if (listos.length) await yaPuestoEn(a.id, listos);
+  };
+  paginasVivas.set(a.id, async (sale, entra, soloSiEsta) => {
+    const esperaba = esperanEn(a.id), nuevas = conCambiado(conPendientes(guardadas(), esperaba) ?? [], sale, entra, soloSiEsta);
+    if (!nuevas) return true;
+    if (!await guardar(nuevas)) return false;
+    await dejanDeEsperar(esperaba, nuevas);
+    dibujar();
+    return true;
+  });
   // Si ya no quedan bloques, el teclado vuelve al título de la página.
   const titulo = () => { const t = document.getElementById(a.id + "-titulo"); if (t) t.tabIndex = -1; return t; };
   const quitar = (i) => {
@@ -64,12 +94,6 @@ export function franja(a) {
     cambiar(secciones.filter((_, k) => k !== i));
     if (!secciones.length) acciones.querySelector("button")?.focus();
   };
-  function agregar() {
-    const hay = programadosQueHay((id) => secciones.some((s) => s.programado === id));
-    const d = flotante("Poner un bloque", hay.length ? el("div", { className: "opciones-forma" }, ...hay.map((b) => el("button", { type: "button", className: "opcion-forma",
-      onclick: () => { d.close(); enfocar = secciones.length; cambiar([...secciones, { programado: b.id }]); } }, el("span", {}, el("b", { textContent: b.nombre }), el("small", { textContent: b.detalle })))))
-      : el("p", { className: "vacio", textContent: "Ya están todos en esta página. Para uno nuevo, termina de editar y haz clic derecho en la página (o deja el dedo apretado): «Crear bloque»." }));
-  }
   const mover = (orden, i, conTeclado) => {
     const nuevas = orden.map((k) => secciones[k]), j = nuevas.indexOf(secciones[i]);
     if (conTeclado) { enfocar = j; anuncio.textContent = `Bloque en el lugar ${j + 1} de ${nuevas.length}`; }
@@ -153,16 +177,15 @@ export function franja(a) {
     conSuAlto();
     seccion.toggleAttribute("data-teclas", editando); // las flechas son del bloque, no del escritorio
     cuerpo.classList.toggle("editando-pagina", editando);
-    if (editando && !acciones.firstChild) acciones.append(boton("+ Bloque", agregar), boton("Cancelar", salir), boton("Listo", (e) => ocupado(e.currentTarget, listo), { className: "principal" }));
-    if (editando) acciones.firstChild.disabled = secciones.length >= TOPES.bloques;
+    if (editando && !acciones.firstChild) acciones.append(boton("Cancelar", salir), boton("Listo", (e) => ocupado(e.currentTarget, listo), { className: "principal" }));
     for (const [id, t] of tarjetas) if (!secciones.some((s) => s.programado === id)) { t.desmontar(); tarjetas.delete(id); }
-    const bloques = secciones.map((s, i) => {
+    const tarjetasPuestas = secciones.map((s, i) => {
       const id = s.programado, t = tarjetas.get(id) ?? tarjetas.set(id, tarjetaProgramada(id, a.id)).get(id);
       if (!claves.has(id)) claves.set(id, `${a.id}-b${claves.size + 1}`);
-      t.actualizar({ carpeta: null, editando, editar: { texto: "Editar bloques", hacer: empezar }, cambiar: () => crear.cambiar(id) });
+      t.actualizar({ carpeta: null, editando, clave: a.id, mover: empezar, quitar: () => quitarYa(id), cambiar: () => crear.cambiar(id), de: s.de });
       return ponerTarjeta(t, s, i, { clave: claves.get(id), editando, quitar: () => quitar(i) });
     });
-    ponerSinMover(cuerpo, bloques.length || !editando ? bloques : [el("p", { className: "vacio entero", textContent: "Sin bloques. Suma uno con «+ Bloque», o «Listo» para dejarla como estaba." })]);
+    ponerSinMover(cuerpo, tarjetasPuestas.length || !editando ? tarjetasPuestas : [el("p", { className: "vacio entero", textContent: "Sin bloques. «Listo» para dejarla así, o «Cancelar» para dejarla como estaba." })]);
     if (enfocar !== null) cuerpo.querySelector(`:scope > [data-i="${enfocar}"]`)?.focus();
     enfocar = null;
   }
