@@ -1,3 +1,5 @@
+import { enSusLugares } from "../docs/js/vista-carpeta.js";
+import { conPestanaDeSiempre } from "../docs/js/subpaginas-datos.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { tipoDe, madreDe, subpaginasDe, caminoCon, limpiarLienzo, repartir, conLugares, verTodo, acercar, enDireccion, conPestana, deFija, fijaDe, LADO, AIRE } from "../docs/js/subpaginas-datos.js";
@@ -48,4 +50,11 @@ test("la cámara: ver todo cabe y acercar deja quieto el punto", () => {
   assert.ok(-1000 * c.z + c.x >= 0 && 2000 * c.z + c.x <= 1000);
   const d = acercar({ x: 10, y: 20, z: 1 }, 2, 110, 120);
   assert.deepEqual(d, { z: 2, x: -90, y: -80 });
+});
+
+test("editar una parte no toca las otras", () => {
+  assert.deepEqual(enSusLugares(["g1", "a1", "g2", "a2", "a3"], [4, 1, 3]), ["g1", "a3", "g2", "a1", "a2"]);
+  const de = [{ bloque: "Gastos" }, { widgets: ["a"] }, { bloque: "Ahorro" }, { widgets: ["b"] }];
+  const tuya = [{ bloque: "Gastos" }, { widgets: ["x"] }, { bloque: "Ahorro" }, { widgets: ["y"] }];
+  assert.deepEqual(conPestanaDeSiempre(tuya, de, "ahorro"), [tuya[0], tuya[1], de[2], de[3]]);
 });

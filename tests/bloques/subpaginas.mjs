@@ -81,6 +81,20 @@ await ver(p, "salud").first().click(); await p.waitForTimeout(700); await p.goBa
 await ver(p, "salud").nth(1).click(); await p.waitForTimeout(700); await p.locator("#salud .editar-apartado").click(); await p.waitForTimeout(500);
 vale((await ver(p, "salud").nth(1).getAttribute("aria-selected")) === "true", "«Editar apartado» no te cambia de pestaña"); await p.locator("#salud .editar-apartado").click(); await p.waitForTimeout(400);
 
+console.log("Editar una pestaña de una fija");
+{
+  const fila = async () => (await rest(ANA, "disposiciones?select=columnas&apartado=eq.apartado:finanzas"))[0]?.columnas;
+  const sec = p.locator("#finanzas"), editar = () => sec.locator(".editar-apartado").click(), angosta = () => sec.getByRole("button", { name: "Más ancha" }).locator("visible=true").first().click();
+  await p.evaluate(() => { location.hash = "finanzas:ahorro"; }); await p.reload(); await espera(async () => (await ver(p, "finanzas").nth(1).getAttribute("aria-selected")) === "true", "en Finanzas › Ahorro", 20_000); await p.waitForTimeout(800);
+  await editar(); await p.waitForTimeout(600);
+  vale((await ver(p, "finanzas").nth(1).getAttribute("aria-selected")) === "true" && (await sec.locator(".columnas:visible").count()) === 1, "al editar sigue en Ahorro, y solo ella");
+  await angosta(); await ver(p, "finanzas").first().click(); await p.waitForTimeout(700); await angosta(); await sec.getByRole("button", { name: "Guardar" }).click(); await espera(async () => !!(await fila()), "se guarda");
+  const antes = await fila(), tramo = (c, de, hasta) => JSON.stringify(c.slice(c.findIndex((x) => x.bloque === de), hasta ? c.findIndex((x) => x.bloque === hasta) : c.length));
+  await ver(p, "finanzas").nth(1).click(); await p.waitForTimeout(700); await editar(); await sec.getByRole("button", { name: /Volver a la de siempre/ }).click(); await p.waitForTimeout(900);
+  const c = await fila();
+  vale(!!c && tramo(c, "Gastos", "Ahorro") === tramo(antes, "Gastos", "Ahorro") && tramo(c, "Ahorro", "Suscripciones") !== tramo(antes, "Ahorro", "Suscripciones"), "«Volver a la de siempre» repone solo Ahorro: Gastos sigue como lo dejaste");
+}
+
 console.log("Las demás fijas");
 for (const [id, n] of [["proyectos", "Proyectos"], ["universidad", "Universidad"], ["finanzas", null], ["historial", "Historial"]]) {
   await p.evaluate((x) => { location.hash = x; }, id); await p.waitForTimeout(700);
