@@ -651,6 +651,8 @@ export function marco(T, afuera) {
       if (m.t === "ve") { seVe = m.ve; movimiento(); if (seVe) mirarFluidez(); return; }
       if (m.t === "codigo") { cambiarCodigo(m.codigo); return puerto.postMessage({ t: "cambiado" }); } // lo dibujado desde aquí ya es del nuevo
       if (m.t === "senalar") return senalar(m.si);
+      // Un botón que el bloque puso en la cabeza de la ventana: le llega como los de adentro.
+      if (m.t === "tocar") return void w?.postMessage({ t: "toque", accion: m.accion, valor: m.valor ?? null, campos: campos() });
       if (m.t === "respuesta") { const id = pedidos.get(m.id); if (id === undefined) return; pedidos.delete(m.id); m.id = id; }
       if (!cerrado) w.postMessage(m);
     };
@@ -664,7 +666,8 @@ export function marco(T, afuera) {
   // Con el dedo apretado, lo mismo que menu.js: si el navegador no manda su clic derecho, se manda aquí, y sale una sola vez.
   const parte = (x) => Math.min(1, Math.max(0, x)), menu = (e, blanco = e.target) => {
     const r = afuera ? D.host.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
-    puerto?.postMessage({ t: "menu", x: parte((e.clientX - r.left) / r.width), y: parte((e.clientY - r.top) / r.height), cosa: blanco.closest?.("[data-cosa]")?.dataset.cosa });
+    const de = blanco.closest?.("[data-cosa]")?.dataset;
+    puerto?.postMessage({ t: "menu", x: parte((e.clientX - r.left) / r.width), y: parte((e.clientY - r.top) / r.height), cosa: de?.cosa, dia: de?.dia });
   };
   let dedo = null, tragar = 0;
   const soltar = () => { clearTimeout(dedo?.reloj); dedo = null; };
@@ -707,6 +710,13 @@ export function marco(T, afuera) {
     if (deTexto(x)) hayEscrito(true);
     if (x.dataset.campo) w.postMessage({ t: "escribe", campo: x.dataset.campo.slice(0, 40), valor: x.type === "checkbox" ? x.checked : x.value.slice(0, LARGO), campos: campos() });
   });
+  // Un campo con data-formulario: al terminar de cambiarlo, la web recibe «<data-formulario>:<lo escrito>».
+  raiz.addEventListener("change", (e) => {
+    const x = e.target;
+    if (cerrado || !e.isTrusted || !x.matches("input[data-formulario]")) return;
+    hayEscrito(false);
+    puerto.postMessage({ t: "formulario", cual: `${x.dataset.formulario}:${x.value.slice(0, 20)}` });
+  });
   raiz.addEventListener("keydown", (e) => {
     if (e.isComposing || senalando) return;
     // Un dibujo que hace de botón (una parte de una dona) se toca con el teclado igual que uno de verdad.
@@ -721,7 +731,8 @@ export function marco(T, afuera) {
     if (enlace) { e.preventDefault(); if (e.isTrusted && !cerrado) puerto.postMessage({ t: "enlace", url: enlace.dataset.enlace }); return; }
     // Pide el formulario de la web (nueva cosa o editar una). Solo con un toque de verdad; lo abre y lo guarda la web.
     const form = e.target.closest("[data-formulario]");
-    if (form) { e.preventDefault(); if (e.isTrusted && !cerrado && !form.disabled) puerto.postMessage({ t: "formulario", cual: form.dataset.formulario }); return; }
+    if (form && !form.matches(ES_CAMPO)) { e.preventDefault(); if (e.isTrusted && !cerrado && !form.disabled) puerto.postMessage({ t: "formulario", cual: form.dataset.formulario });
+      if (!form.dataset.accion) return; } // con data-accion además se le avisa al bloque
     const x = e.target.closest("[data-accion]"), campo = e.target.closest(ES_CAMPO);
     // Un campo de texto se toca para escribir (envía con Enter); y el toque de un <label> llega otra vez desde su casilla.
     if (!x || (campo && deTexto(campo)) || (e.target.closest("label")?.control && !e.target.matches(ES_CAMPO))) return;

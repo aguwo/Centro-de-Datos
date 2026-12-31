@@ -46,7 +46,7 @@ const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscur
  * @returns {{ escrito(): boolean, codigo(o: { codigo: string, permisos: string[], servicios: object }): void, senalar(si: boolean): void, estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
  */
 export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {}, alEnlace = () => {}, alMudar = () => {}, cosaDe, registroDe, alFormulario, alTitular }, directo = null) {
-  if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { escrito: () => false, codigo() {}, senalar() {}, estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
+  if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { escrito: () => false, tocar() {}, codigo() {}, senalar() {}, estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
   let atender = crearPortero({ permisos, servicios, sinTopes: !!directo });
   const { port1: puerto, port2: suyo } = new MessageChannel();
   const f = directo ? directo.crear(estilo) : document.createElement("iframe");
@@ -115,8 +115,10 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
       const r = f.getBoundingClientRect(), deRegistro = m.cosa?.[0] === "r", id = m.cosa && (deRegistro ? registroDe : cosaDe)?.(m.cosa), que = deRegistro ? "registro" : "nodo";
       // Sobre una cosa suya sale el menú de esa cosa. El iframe la lleva solo mientras dura el evento.
       if (id) f.dataset[que] = id;
+      if (id && m.dia) f.dataset.dia = m.dia;
       f.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + m.x * r.width, clientY: r.top + m.y * r.height, button: 2 }));
       delete f.dataset[que];
+      delete f.dataset.dia;
     }
     else mandar(await atender(m));
   };
@@ -143,5 +145,5 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     cambiando++; // un «dibujado» que venía en camino es del código anterior
     mandar({ t: "codigo", codigo: o.codigo });
   };
-  return { directo: !!directo, escrito: () => sinEnviar, codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), ve: (si) => { seVe = si; mandar({ t: "ve", ve: si }); }, cerrar };
+  return { directo: !!directo, escrito: () => sinEnviar, codigo: otroCodigo, senalar: (si) => mandar({ t: "senalar", si }), estilo: (e) => mandar({ t: "estilo", estilo: e }), letra: (nom, bytes) => mandar({ t: "letra", nombre: nom, bytes }), cambio: () => mandar({ t: "cambio" }), tocar: (accion, valor) => mandar({ t: "tocar", accion, valor }), ve: (si) => { seVe = si; mandar({ t: "ve", ve: si }); }, cerrar };
 }
