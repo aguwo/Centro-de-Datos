@@ -9,9 +9,11 @@ import { originalDe } from "./galeria-versiones.js";
 
 /** Cada opción va si trae qué hacer. «Propiedades» no está en el boceto: se pidió después (30-dic) y se queda. */
 // libre: lo de los bloques libres (Apariencia, Duplicar…), solo en una página Normal.
+/** El clic derecho en un bloque: lo único que ofrece es entrar a editar, con ese bloque elegido. Lo demás está ahí. */
+export const editarBloques = (hacer) => [{ texto: "Editar bloques", icono: "mover", hacer }];
 export function opcionesDeBloque({ nombre, pedir, mover, anterior, original, propiedades, quitar, libre = [] }) {
   const una = (texto, icono, hacer, mas) => hacer && { texto, icono, hacer, ...mas };
-  return [{ rotulo: nombre }, una("Pedir un cambio", "pedir", pedir), una("Mover y estirar", "mover", mover), ...libre, una("Volver a la versión anterior", "historial", anterior),
+  return [{ rotulo: nombre }, una("Pedir un cambio", "pedir", pedir), una("Editar bloques", "mover", mover), ...libre, una("Volver a la versión anterior", "historial", anterior),
     una("Volver al original", "original", original), una("Propiedades", "info", propiedades), "-", una("Quitar", "quitar", quitar, { peligro: true })];
 }
 

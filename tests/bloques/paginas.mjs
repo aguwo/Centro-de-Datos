@@ -13,7 +13,7 @@ console.log("La galería de páginas");
 const abrirPags = async (p) => { await p.locator("#dock").getByRole("button", { name: "Agregar página" }).click(); return p.locator("dialog.galeria-paginas"); };
 const cabe = (p) => p.evaluate(() => { const d = document.querySelector("dialog.galeria-paginas"); return document.documentElement.scrollWidth <= innerWidth && d.scrollWidth <= d.clientWidth + 1; });
 // En cada ficha, el primero (el segundo apenas se asoma). cuantos: en el celular, solo los primeros (los que no se ven todavía no parten).
-const corre = (d, caja, cuantos) => async () => { const xs = await d.locator(caja + " section:not([hidden])").all(); if (cuantos) xs.splice(cuantos); else if (caja === ".fichas-paginas") xs.splice(0, xs.length, ...xs.filter((_, i) => i % 2 === 0)); for (const x of xs) if ((await x.locator(".caja-bloque body").innerText({ timeout: 1000 })).length < 5) return false; return xs.length > 0; };
+const corre = (d, caja, cuantos) => async () => { const xs = await d.locator(caja + " section:not([hidden], .bloque-selector)").all(); if (cuantos) xs.splice(cuantos); else if (caja === ".fichas-paginas") xs.splice(0, xs.length, ...xs.filter((_, i) => i % 2 === 0)); for (const x of xs) if ((await x.locator(".caja-bloque body").innerText({ timeout: 1000 })).length < 5) return false; return xs.length > 0; };
 const paginasDe = async (n) => rest(ANA, `nodos?select=id,titulo,archivado&titulo=like.${n}*&archivado=is.false&order=titulo`);
 const filas = async (id) => rest(ANA, `disposiciones?select=apartado,columnas&apartado=in.(pagina:${id},carpeta:${id})`);
 await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina", { timeout: 30_000 });

@@ -9,7 +9,7 @@ import { icono } from "./dibujos.js";
 import { menuEn } from "./menu.js";
 import { dibujoDe } from "./galeria-formas.js";
 import { deslizable } from "./mover-bloques.js";
-import { medidaEn } from "./grilla.js";
+import { medidaEn, filasPara } from "./grilla.js";
 import { COLORES, FONDOS, MINIMO_H, ENTRE_CELULAR, IMAN, entre, enPx, aLugar, lugaresDe, encimaDe, conCapa, hueco, movido, estirado,
   ordenCelular, ordenAlSoltar, vaLibre, copiaPara } from "./libre-datos.js";
 
@@ -44,6 +44,9 @@ export function bloquesLibres(cuerpo, o) {
   const extras = () => (o.editando() ? [guiaV, guiaH, medida, iconos] : []);
 
   // ---------- Dibujar ----------
+  // Los que no tienen lugar van como en la grilla: con las filas que pide su contenido.
+  const filasDeVerdad = (s, x) => (s.lugar || !s.programado || !(x?.altoDelContenido?.() > 24) ? undefined : filasPara(x.altoDelContenido(), { fila: 120, gap: 12, minimo: medidaEn(4, s).h }));
+  const lugaresAhora = (secs, ids) => lugaresDe(secs, secs.map((s, j) => filasDeVerdad(s, nodo(ids[j]))));
   function altoCelular(s, x) {
     if (s.cel?.alto) return s.cel.alto;
     const suyo = x.altoDelContenido?.();
@@ -61,7 +64,7 @@ export function bloquesLibres(cuerpo, o) {
   function mapa() {
     const cel = celular(), ids = vistos(), secs = ids.map((i) => S()[i]);
     if (!cel) {
-      const l = lugaresDe(secs), rects = l.map((x) => enPx(x, ancho()));
+      const l = lugaresAhora(secs, ids), rects = l.map((x) => enPx(x, ancho()));
       if (g?.r && g.k >= 0 && !g.cel) rects[g.k] = g.r;
       return { cel, ids, secs, lugares: l, rects };
     }
@@ -118,11 +121,12 @@ export function bloquesLibres(cuerpo, o) {
   }
   // Todo lo que se puede hacer con un bloque: sale como íconos (elegido) y con su nombre en el clic derecho.
   function acciones(i) {
-    const { pedir, propiedades } = o.acciones(i), s = S()[i], cel = celular(), m = mapa(), j = m.ids.indexOf(i), clave = o.clave(s);
+    const { pedir, propiedades, anterior, original, unico } = o.acciones(i), s = S()[i], cel = celular(), m = mapa(), j = m.ids.indexOf(i), clave = o.clave(s);
     const una = (texto, icono, hacer, mas) => hacer && { texto, icono, hacer, ...mas };
-    return [una("Pedir un cambio", "pedir", pedir), una("Apariencia", "pincel", () => apariencia(clave)), una("Duplicar", "duplicar", () => duplicar(clave)),
+    return [una("Pedir un cambio", "pedir", pedir), una("Apariencia", "pincel", () => apariencia(clave)), !unico && una("Duplicar", "duplicar", () => duplicar(clave)),
       ...(cel ? [una("Subir", "subir", () => correr(clave, -1), { apagado: m.orden[0] === j }), una("Bajar", "bajar", () => correr(clave, 1), { apagado: m.orden.at(-1) === j })]
         : [una("Traer al frente", "frente", () => capa(clave, true)), una("Enviar atrás", "atras", () => capa(clave, false))]),
+      una("Volver a la versión anterior", "historial", anterior), una("Volver al original", "original", original),
       una("Propiedades", "info", propiedades), "-", una("Quitar", "quitar", () => quitar(clave), { peligro: true })].filter(Boolean);
   }
   function dibujarIconos() {
@@ -165,7 +169,7 @@ export function bloquesLibres(cuerpo, o) {
   function cambiar(f, { junto, foco = true } = {}) {
     const antes = S(), ids = vistos(), secs = ids.map((i) => antes[i]), con = {};
     if (celular()) ordenCelular(secs).forEach((j, orden) => { con[j] = o.heredar({ ...secs[j], cel: { ...secs[j].cel, orden } }, secs[j]); });
-    else lugaresDe(secs).forEach((lugar, j) => { con[j] = o.heredar({ ...secs[j], lugar }, secs[j]); });
+    else lugaresAhora(secs, ids).forEach((lugar, j) => { con[j] = o.heredar({ ...secs[j], lugar }, secs[j]); });
     const listas = secs.map((s, j) => (igual(con[j], s) ? s : con[j])), quedan = f(listas);
     if (!quedan || (quedan.length === listas.length && quedan.every((s, j) => igual(s, listas[j])))) return false;
     const vivas = new Map(quedan.map((s) => [o.clave(s), s])), de = new Set(ids);
@@ -213,7 +217,7 @@ export function bloquesLibres(cuerpo, o) {
   }
   const cabe = () => S().length < o.tope || (avisar(`Una página lleva hasta ${o.tope} bloques. Quita uno y prueba de nuevo.`), false);
   function duplicar(clave) {
-    if (!cabe()) return;
+    if (o.acciones(indice(clave)).unico || !cabe()) return;
     let nueva;
     cambiar((l) => {
       const j = l.findIndex((s) => o.clave(s) === clave), s = l[j], W = ancho();
@@ -540,7 +544,7 @@ export function bloquesLibres(cuerpo, o) {
   cuerpo.addEventListener("click", (e) => { if (activo && !sordo && !e.composedPath().includes(iconos)) { const x = e.target.closest(".grupo-carpeta"); elegir(x?.parentElement === cuerpo ? o.clave(S()[x.dataset.i]) : null); } });
   cuerpo.addEventListener("focusin", (e) => { if (activo && !g && e.target.parentElement === cuerpo && e.target.matches(".grupo-carpeta:focus-visible")) elegir(o.clave(S()[e.target.dataset.i])); });
   let espera = 0;
-  cuerpo.addEventListener("alto-de-bloque", () => { if (!celular() || g || espera) return; espera = requestAnimationFrame(() => { espera = 0; if (!g) colocar(); }); });
+  cuerpo.addEventListener("alto-de-bloque", () => { if ((!celular() && S().every((s) => s.lugar)) || g || espera) return; espera = requestAnimationFrame(() => { espera = 0; if (!g) colocar(); }); });
   new ResizeObserver(() => {
     if (!cuerpo.classList.contains("libre") || !ancho() || ancho() === ultimoAncho) return;
     if (g) soltar(true);

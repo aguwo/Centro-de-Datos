@@ -14,7 +14,7 @@ import { abrirBloque, propiedadesDeLaWeb, usoDe } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
 import { deSalud, ES_DE_SALUD, temaDe, areaDeSalud, dietaDe, dietaElegida } from "./salud.js";
 import { icono } from "./dibujos.js";
-import { opcionesDeBloque, historialDe, volverAnterior, volverAlOriginal, volverAlDeLaWeb } from "./menu-bloque.js";
+import { opcionesDeBloque, editarBloques, historialDe, volverAnterior, volverAlOriginal, volverAlDeLaWeb } from "./menu-bloque.js";
 import { anchoEn, filasPara } from "./grilla.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { paginaDeGaleria, dondeViven } from "./conexion-pagina.js";
@@ -265,7 +265,7 @@ const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe 
   const [, tipo, deCual] = cual.split(":"), cobro = tipo === "suscripcion" && deCual ? elRegistro(deCual) : null;
   if (permisos.includes(`leer:nodos:${tipo}`) && datos.tipo.has(tipo)) formularioNuevo(tipo, carpeta, cobro && suscripcionDe(cobro));
 };
-const deLaWeb = (cual) => async () => {
+export const deLaWeb = (cual) => async () => {
   const b = PROGRAMADOS[cual], r = await fetch(new URL(b.archivo, import.meta.url));
   if (!r.ok) throw new Error("No se encontró su código.");
   return { directo: true, nombre: b.nombre, codigo: await r.text(), permisos: b.permisos, servicios: SERVICIOS, archivos: { lista: b.archivos ?? [], leer: async (nombre) => {
@@ -456,7 +456,10 @@ export function tarjetaProgramada(id, lugar, con = null) {
   const pedirlo = () => (cambiar && (mioYVivo() || (DE_LA_WEB.includes(id) && sesion.dueno === true)) ? cambiar : null);
   const propiedades = () => (propio ? () => propiedadesDeLaWeb(PROGRAMADOS[id]) : b() ? () => abrirBloque(id) : null);
   // «Propiedades» y «Pedir un cambio» salen también en el menú de una cosa del bloque (clic-derecho.js).
-  seccion.delBloque = () => opcionesDeBloque({ pedir: pedirlo(), propiedades: propiedades() }).filter((o) => o && o !== "-" && !("rotulo" in o));
+  const sueltas = (x) => opcionesDeBloque(x).filter((o) => o && o !== "-" && !("rotulo" in o));
+  seccion.delBloque = () => (mover ? editarBloques(mover) : sueltas({ pedir: pedirlo(), propiedades: propiedades() }));
+  // Lo que va entre los íconos del bloque al editar (libre.js), además de moverlo y vestirlo.
+  const acciones = () => ({ pedir: pedirlo(), propiedades: propiedades(), original: original(), anterior: mioYVivo() && historial?.anterior ? () => volverAnterior(id, historial.anterior) : null });
   const original = () => (!mioYVivo() ? null : de ? () => volverAlDeLaWeb(clavePagina, id, de) : historial?.original ? () => volverAlOriginal(id, historial.original) : null);
   const opciones = () => opcionesDeBloque({ nombre: suNombre(), pedir: pedirlo(), mover, libre: libre?.(), propiedades: propiedades(), quitar: quitarlo, original: original(),
     anterior: mioYVivo() && historial?.anterior ? () => volverAnterior(id, historial.anterior) : null });
@@ -506,7 +509,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
   for (const x of [dibujo.querySelector(".lugar-caja"), pie, aviso]) alMedir.observe(x);
   const alCambiar = () => actualizar();
   document.addEventListener("bloques", alCambiar);
-  return { id, seccion, actualizar, opciones, corre,
+  return { id, seccion, actualizar, opciones, acciones, corre, alClicDerecho: (e) => (mover ? menuEn(e, editarBloques(mover), { sinPie: true }) : menuEn(e, opciones())),
     desmontar() { document.removeEventListener("bloques", alCambiar); responder(false); clearInterval(reloj); alMedir.disconnect(); m.desmontar(); seccion.remove(); } };
 }
 // Los que vienen con la web a los que se les puede pedir un cambio (la muestra es para probar un teléfono).

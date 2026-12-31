@@ -13,14 +13,14 @@ const cajaDe = (x, sec, k) => x.locator(`#${sec} .marco-pagina [data-pieza="${k}
 const filas = (como) => rest(ANA, `disposiciones?apartado=like.${como}*&select=apartado,columnas`);
 
 console.log("Una página tuya");
-vale(await p.evaluate(() => !document.querySelector(".marco-pagina") && !document.querySelector("#pagina").dataset.tipo && document.querySelector("#pagina .partes-pagina").hidden), "la que ya existía sigue normal, sin selector ni marco");
-const antes = await p.locator("#pagina .cuerpo-pagina > .grupo-carpeta").count();
+vale(await p.evaluate(() => !document.querySelector(".marco-pagina") && !document.querySelector("#pagina").dataset.tipo && !document.querySelector("#pagina .bloque-selector")), "la que ya existía sigue normal, sin selector ni marco");
+const antes = await p.locator("#pagina .cuerpo-pagina > .grupo-carpeta:not(.bloque-selector)").count();
 await foto(p, "normal");
 await p.locator("#pagina .controles-pagina button").first().click(); await foto(p, "crear"); await crear(p, "Cocina");
 await espera(async () => (await nombres(p, "pagina")) === "Casa,Cocina", "«Cocina» queda como subpágina, con su selector");
 vale(await p.locator("#dock [data-pagina]").count() === 1 && await p.locator("#dock [data-pagina][aria-current=page]").count() === 1, "no sale en la barra: ahí queda marcada Casa");
 const cocina = (await hash()).split(":")[1];
-await ver(p, "pagina").first().click(); await espera(async () => (await hash()) === "#pagina:" + CASA && (await p.locator("#pagina .cuerpo-pagina > .grupo-carpeta").count()) === antes, "se vuelve a Casa, con todos sus bloques");
+await ver(p, "pagina").first().click(); await espera(async () => (await hash()) === "#pagina:" + CASA && (await p.locator("#pagina .cuerpo-pagina > .grupo-carpeta:not(.bloque-selector)").count()) === antes, "se vuelve a Casa, con todos sus bloques");
 await p.goBack(); await espera(async () => (await hash()) === "#pagina:" + cocina, "atrás del navegador vuelve a Cocina");
 await p.locator("#pagina .controles-pagina button").first().click(); await crear(p, "Estante", "Lienzo infinito");
 await espera(async () => (await nombres(p, "pagina")) === "Cocina,Estante" && await p.locator("#pagina .migas-pagina").innerText().then((t) => /Casa[\s\S]*Cocina[\s\S]*Estante/.test(t)), "una subpágina también puede tener la suya");
@@ -30,7 +30,7 @@ await p.evaluate((c) => { location.hash = "pagina:" + c; }, CASA); await p.waitF
 await ponerTipo(p, "pagina", "Fija"); await p.waitForTimeout(1500); await foto(p, "fija");
 vale(await sinScroll(p, "pagina"), "no se desliza hacia abajo");
 vale(await p.evaluate(() => { const m = document.querySelector("#pagina .marco-pagina").getBoundingClientRect(); return [...document.querySelectorAll("#pagina .marco-pagina .grupo-carpeta")].every((x) => { const r = x.getBoundingClientRect(); return r.height > 50 && r.bottom <= m.bottom + 2 && r.top >= m.top - 2; }); }), "todos sus bloques quedan a la vista");
-vale((await p.locator("#pagina .cuerpo-pagina > .grupo-carpeta").count()) === antes, "y son los mismos");
+vale((await p.locator("#pagina .cuerpo-pagina > .grupo-carpeta:not(.bloque-selector)").count()) === antes, "y son los mismos");
 await p.reload(); await espera(async () => (await p.locator("#pagina[data-tipo=fija] .marco-pagina .grupo-carpeta").count()) === antes, "sigue fija al recargar", 20_000);
 await p.getByRole("button", { name: "Editar página" }).click(); vale(await p.locator("#pagina .marco-pagina").count() === 0, "editando se ordena en la grilla de siempre");
 await p.getByRole("button", { name: "Volver a como estaba" }).click(); await espera(async () => (await p.locator("#pagina[data-tipo=fija]").count()) === 1, "y al salir vuelve a ser fija");
@@ -54,7 +54,7 @@ await p.getByRole("button", { name: "Ver todo" }).click(); d = await cajaDe(p, "
 await p.reload(); await p.waitForSelector("#pagina[data-tipo=lienzo] .grupo-carpeta", { timeout: 20_000 }); await p.waitForTimeout(1500); let e = await cajaDe(p, "pagina", k);
 vale(Math.abs(e.x - d.x) < 3 && Math.abs(e.y - d.y) < 3, "al recargar, cada cosa sigue en su lugar");
 await ponerTipo(p, "pagina", "Normal"); await p.waitForTimeout(500);
-vale(await p.evaluate(() => !document.querySelector(".marco-pagina, #pagina .asas-lienzo") && [...document.querySelectorAll("#pagina .cuerpo-pagina > .grupo-carpeta")].every((x) => !x.style.left && !x.style.width && !x.style.zIndex)) && (await p.locator("#pagina .cuerpo-pagina > .grupo-carpeta").count()) === antes, "de vuelta a normal, igual que antes");
+vale(await p.evaluate(() => !document.querySelector(".marco-pagina, #pagina .asas-lienzo") && [...document.querySelectorAll("#pagina .cuerpo-pagina > .grupo-carpeta:not(.bloque-selector)")].every((x) => !x.style.left && !x.style.width && !x.style.zIndex)) && (await p.locator("#pagina .cuerpo-pagina > .grupo-carpeta:not(.bloque-selector)").count()) === antes, "de vuelta a normal, igual que antes");
 await ponerTipo(p, "pagina", "Lienzo infinito"); await espera(async () => JSON.stringify((await filas("lienzo:"))[0].columnas.map((l) => l.k)).includes(k), "y los lugares del lienzo no se pierden");
 
 console.log("Las fijas: Salud y sus pestañas");
@@ -110,7 +110,7 @@ await espera(async () => (await p.locator("#pastillas [data-subpagina]").count()
 
 console.log("En otro aparato: el celular");
 const ir = async (x) => { await cel.goto("http://127.0.0.1:8080/#" + x); await cel.reload(); await cel.waitForTimeout(3000); await cel.evaluate(() => { for (const y of document.querySelectorAll("dialog[open]")) y.close(); }); };
-await ir("pagina:" + CASA); vale(!(await cel.locator(".marco-pagina").count()) && (await cel.locator("#pagina .cuerpo-pagina > .grupo-carpeta").count()) === antes && /Lienzo infinito/.test(await cel.locator("#pagina .tipo-pagina").getAttribute("aria-label")), "el lienzo se ve como lista, con todo"); await foto(cel, "cel-lienzo");
+await ir("pagina:" + CASA); vale(!(await cel.locator(".marco-pagina").count()) && (await cel.locator("#pagina .cuerpo-pagina > .grupo-carpeta:not(.bloque-selector)").count()) === antes && /Lienzo infinito/.test(await cel.locator("#pagina .tipo-pagina").getAttribute("aria-label")), "el lienzo se ve como lista, con todo"); await foto(cel, "cel-lienzo");
 await ir("salud:ejercicio"); vale(await sinScroll(cel, "salud") && (await nombres(cel, "salud")) === "Ejercicio,Hábitos,Dieta,Mis metas", "la fija no se desliza hacia abajo, y están las mismas subpáginas"); await foto(cel, "cel-fija");
 const lado = await cel.evaluate(() => { const y = document.querySelector("#salud .mundo-pagina"), v = [...y.querySelectorAll(".ventana")].filter((x) => x.checkVisibility()); y.scrollLeft = 1e5; return { n: v.length, corre: y.scrollLeft > 300, alto: v.every((x) => x.getBoundingClientRect().height <= y.clientHeight + 1) }; });
 vale(lado.n === 4 && lado.corre && lado.alto, "sus ventanas van de a una, deslizando de lado " + JSON.stringify(lado));

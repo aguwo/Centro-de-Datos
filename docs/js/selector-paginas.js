@@ -7,15 +7,15 @@
 //   selector:<página>  [{ programado, de }]   la copia que se cambió con la IA; sin fila, el de la web
 import { el, db, datos, escribir } from "./base.js";
 import { icono } from "./dibujos.js";
-import { menuEn } from "./menu.js";
 import { ponerAntes } from "./mover-bloques.js";
 import { selectorDeBloques, SUAVE, quieto } from "./bloques.js";
-import { tarjetaProgramada } from "./programados.js";
+import { tarjetaProgramada, PROGRAMADOS, deLaWeb } from "./programados.js";
+import { SELECTOR } from "./vista-carpeta.js";
+import { filasPara } from "./grilla.js";
 import { bloques } from "./bloques-datos.js";
 import { cambiadores } from "./menu-bloque.js";
 import { raizDe } from "./subpaginas.js";
 
-export const SELECTOR = "selector-paginas";
 const llaveDe = (raiz) => "selector:" + raiz;
 const elegido = (raiz) => {
   const id = datos.disposiciones.get(llaveDe(raiz))?.[0]?.programado, b = bloques.todos.get(id);
@@ -35,7 +35,11 @@ cambiadores.push((clave, sale, entra) => {
 const salir = (xs, lado) => xs.map((x) => x.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-lado * 32}px)` }], { duration: 140, easing: "ease-in", fill: "forwards" }));
 export function entrar(xs, lado) {
   if (quieto()) return;
+  // Los bloques de una página, uno tras otro (el selector no entra: se queda en su lugar).
+  const sueltos = xs.filter((x) => x.matches(".grupo-carpeta"));
+  sueltos.forEach((x, n) => x.animate([{ opacity: 0, transform: `translate(${lado * 48}px, 14px) scale(.985)` }, { opacity: 1, transform: "none" }], { duration: 460, delay: 40 + n * 45, easing: SUAVE, fill: "backwards" }));
   for (const x of xs) {
+    if (sueltos.includes(x)) continue;
     x.animate([{ opacity: 0, transform: `translateX(${lado * 48}px)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: SUAVE });
     [...x.querySelectorAll(".ventana, .grupo-carpeta")].filter((v) => v.offsetWidth).forEach((v, n) =>
       v.animate([{ opacity: 0, transform: "translateY(14px) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 460, delay: 40 + n * 45, easing: SUAVE, fill: "backwards" }));
@@ -52,6 +56,17 @@ export function cambiarDeLado(xs, lado, hacer) {
 const vistas = new Map(), instancias = new Set();
 let ultima = null; // la que está a la vista: la usa también el boceto de un cambio
 const deColor = (c) => { const v = /^var\((--[\w-]+)\)$/.exec(c ?? "")?.[1]; return v ? getComputedStyle(document.documentElement).getPropertyValue(v).trim() : c ?? null; };
+function comoPaginas(grupos, marcada, refDe) {
+  const iconos = {};
+  return { paginas: grupos.map(({ clave, b }) => {
+    const r = b.resumen?.() ?? {};
+    if (b.icono) iconos[b.icono] ??= icono(b.icono).innerHTML;
+    return { ref: refDe(clave), nombre: b.bloque, icono: b.icono ?? null, color: deColor(b.color), dato: r.dato ?? "", detalle: r.detalle ?? "", avance: r.avance ?? null, aqui: clave === marcada };
+  }), iconos };
+}
+/** El mismo bloque, solo para mirarlo (la galería de páginas): cuales() da las marcas de sus partes, la primera elegida. */
+export const fuenteDeMuestra = (cuales) => async () => ({ ...await deLaWeb(SELECTOR)(), permisos: ["leer:paginas"], alFormulario() {},
+  servicios: { "leer:paginas": async () => { const bs = cuales(); return comoPaginas(bs.map((b, i) => ({ clave: i, b })), 0, (i) => "p" + (i + 1)); } } });
 function crearVista(raiz) {
   const nodo = el("div", { className: "selector-vivo" }), refs = new Map();
   let tarjeta = null, listo = false;
@@ -59,14 +74,7 @@ function crearVista(raiz) {
   const sombra = () => nodo.querySelector(".caja-bloque")?.shadowRoot;
   const v = { nodo, raiz, grupos: [], marcada: null, mostrada: null, y: null, yo: null,
     /** Lo que recibe el bloque con centro.paginas(). */
-    dar() {
-      const iconos = {};
-      return { paginas: v.grupos.map(({ clave, b }) => {
-        const r = b.resumen?.() ?? {};
-        if (b.icono) iconos[b.icono] ??= icono(b.icono).innerHTML;
-        return { ref: refDe(clave), nombre: b.bloque, icono: b.icono ?? null, color: deColor(b.color), dato: r.dato ?? "", detalle: r.detalle ?? "", avance: r.avance ?? null, aqui: clave === v.marcada };
-      }), iconos };
-    },
+    dar: () => comoPaginas(v.grupos, v.marcada, refDe),
     // El orden es el que se ve: si la IA lo cambió o dejó algunas afuera, el dedo y las flechas lo siguen.
     orden() {
       const claves = new Map([...refs].map(([clave, ref]) => ["ir:" + ref, clave]));
@@ -78,20 +86,23 @@ function crearVista(raiz) {
     pintar() { nodo.parentElement?.classList.toggle("con-bloque", listo); },
     enfocada: () => !!sombra()?.activeElement,
     enfocar() { sombra()?.querySelector(`[data-formulario="ir:${refDe(v.marcada)}"]`)?.focus({ preventScroll: true }); },
-    poner({ cambiar }) {
+    poner({ cambiar, bloque }) {
       const id = elegido(raiz);
       if (tarjeta?.id !== id) {
         tarjeta?.desmontar();
         listo = false;
         tarjeta = tarjetaProgramada(id, "selector:" + raiz, { verPaginas: v.dar, irA: (ref) => v.yo?.elegir([...refs].find(([, r]) => r === ref)?.[0]),
           alMostrar: () => { listo = true; v.pintar(); }, alFallar: () => { listo = false; v.pintar(); } });
+        tarjeta.seccion.classList.remove("grupo-carpeta"); // en una página, el bloque es el de afuera (bloqueSelector)
         nodo.replaceChildren(tarjeta.seccion);
       }
-      tarjeta.actualizar({ carpeta: datos.nodo.has(raiz) ? raiz : null, clave: raiz, cambiar: cambiar ? () => cambiar(id) : null, de: id === SELECTOR ? null : SELECTOR });
+      tarjeta.actualizar({ carpeta: datos.nodo.has(raiz) ? raiz : null, clave: raiz, cambiar: cambiar ? () => cambiar(id) : null, de: id === SELECTOR ? null : SELECTOR, ...bloque });
       if (!tarjeta.corre()) listo = false; // apagado: las de siempre
       v.pintar();
     },
     opciones: () => tarjeta?.opciones() ?? [],
+    acciones: () => tarjeta?.acciones() ?? {},
+    clicDerecho: (e) => tarjeta?.alClicDerecho(e),
     // Se cerró la sesión: nada de esa cuenta queda dibujado.
     soltar() { tarjeta?.desmontar(); tarjeta = null; listo = false; v.pintar(); Object.assign(v, { grupos: [], marcada: null, mostrada: null }); },
   };
@@ -108,16 +119,16 @@ document.addEventListener("bloques", () => { for (const i of instancias) if (seV
 
 /**
  * Lo mismo que selectorDeBloques (bloques.js), con el bloque a la vista. grupos: [{ clave, b, grilla o ir }].
- * contenido(): lo que se mueve de lado al pasar a otra página. cambiar(id): abre «Pedir un cambio» de ese bloque.
+ * bloque: { mover, quitar }, lo que se le puede hacer si es un bloque de la página. contenido(): lo que se mueve de lado al pasar a otra página. cambiar(id): abre «Pedir un cambio» de ese bloque.
  */
-export function selectorDePaginas(id, grupos, { raiz, alElegir, pedida, nombre, contenido = () => [], cambiar } = {}) {
+export function selectorDePaginas(id, grupos, { raiz, alElegir, pedida, nombre, contenido = () => [], cambiar, bloque } = {}) {
   const vista = vistas.get(raiz) ?? vistas.set(raiz, crearVista(raiz)).get(raiz);
   let turno = 0, pendiente = false;
   const indice = (clave) => grupos.findIndex((g) => g.clave === clave), aLaVista = () => contenido().filter((x) => x?.offsetWidth);
   const base = selectorDeBloques(id, grupos, { pedida, nombre, alIr: (g) => aOtraPagina(g), alDedo: (paso) => vecino(paso),
     alElegir: (i, lado, solo) => { vista.mostrada = grupos[i].clave; vista.marcar(grupos[i].clave); alElegir?.(i, lado, solo); } });
   const hueco = el("div", { className: "hueco-selector" }, base.selector);
-  hueco.addEventListener("contextmenu", (e) => { e.stopPropagation(); menuEn(e, vista.opciones()); });
+  hueco.addEventListener("contextmenu", (e) => { e.stopPropagation(); vista.clicDerecho(e); });
 
   function aOtraPagina(g) {
     const mio = ++turno, estaba = location.hash, lado = vista.lado(vista.mostrada, g.clave);
@@ -125,7 +136,9 @@ export function selectorDePaginas(id, grupos, { raiz, alElegir, pedida, nombre, 
     vista.marcar(g.clave); // el fondo parte al tiro, mientras el contenido sale
     cambiarDeLado(aLaVista(), lado, () => { if (mio === turno && location.hash === estaba) g.ir(); }); // si entretanto fuiste a otra parte, manda eso
   }
-  const vecino = (paso) => { const o = vista.orden(), clave = o[o.indexOf(vista.marcada) + paso]; if (clave && vista.yo === yo) yo.elegir(clave); };
+  const vecino = (paso) => {
+    if (!hueco.isConnected) { const i = base.actual() + paso; if (grupos[i]) base.ir(i); return; } // lo quitaste de la página: el dedo sigue sirviendo
+    const o = vista.orden(), clave = o[o.indexOf(vista.marcada) + paso]; if (clave && vista.yo === yo) yo.elegir(clave); };
   const yo = { hueco, tomar,
     elegir(clave) {
       const i = indice(clave);
@@ -149,7 +162,7 @@ export function selectorDePaginas(id, grupos, { raiz, alElegir, pedida, nombre, 
     }
     Object.assign(vista, { grupos, yo, marcada: clave });
     ultima = vista;
-    vista.poner({ cambiar });
+    vista.poner({ cambiar, bloque });
     if (foco) vista.enfocar();
     if (!viene || viene === clave || !vista.grupos.some((g) => g.clave === viene)) { vista.mostrada = clave; vista.y = null; return; }
     const dy = vista.y === null ? 0 : vista.y - hueco.getBoundingClientRect().top;
@@ -158,9 +171,63 @@ export function selectorDePaginas(id, grupos, { raiz, alElegir, pedida, nombre, 
     vista.mostrada = clave; vista.y = null;
   }
   instancias.add(yo);
-  return { ...base, selector: hueco,
+  return { ...base, selector: hueco, opciones: vista.opciones, acciones: vista.acciones,
     redibujar() { base.redibujar(); tomar(); },
     vecino,
     abrir(cual) { base.abrir(cual, (clave) => (vista.mostrada && vista.mostrada !== clave ? vista.lado(vista.mostrada, clave) : undefined)); tomar(); },
   };
+}
+
+/**
+ * El selector como un bloque más de la página: la tarjeta que se mueve, se estira, se viste y se quita. Por dentro lleva el de
+ * la familia, que viaja de una página a otra. Tiene lo mismo que una tarjetaProgramada (programados.js).
+ */
+export function bloqueSelector() {
+  const titulo = el("h4"), dibujo = el("div", { className: "dibujo-bloque" }), seccion = el("section", { className: "grupo-carpeta programado bloque-selector" }, titulo, dibujo);
+  let selector = null, minimo = 1;
+  const px = (x) => parseFloat(x) || 0;
+  // Lo que mide por su contenido: sin el alto que le diste, que las tarjetas llenan (--alto-bloque).
+  const natural = () => {
+    const c = getComputedStyle(seccion), puesto = seccion.style.getPropertyValue("--alto-bloque");
+    seccion.style.removeProperty("--alto-bloque");
+    const alto = dibujo.firstElementChild?.offsetHeight ?? 0;
+    if (puesto) seccion.style.setProperty("--alto-bloque", puesto);
+    const h = getComputedStyle(titulo), conTitulo = h.display !== "none" && h.position !== "absolute" ? titulo.offsetHeight + px(c.rowGap) : 0;
+    return alto + conTitulo + px(c.paddingTop) + px(c.paddingBottom) + px(c.borderTopWidth) + px(c.borderBottomWidth);
+  };
+  function llenar() {
+    const estirado = seccion.parentElement?.matches(".libre") || minimo > 1;
+    seccion.classList.toggle("apretado", !!seccion.offsetHeight && natural() > seccion.offsetHeight + 1);
+    estirado && dibujo.clientHeight ? seccion.style.setProperty("--alto-bloque", dibujo.clientHeight + "px") : seccion.style.removeProperty("--alto-bloque");
+  }
+  Object.assign(seccion, {
+    altoDelContenido: natural,
+    acomodar(alMenos = minimo) {
+      const grilla = seccion.parentElement;
+      seccion.classList.remove("arriba");
+      if (grilla?.matches(".libre")) { llenar(); return void grilla.dispatchEvent(new CustomEvent("alto-de-bloque")); }
+      if (!grilla?.matches(".cuerpo-pagina") || !seccion.offsetHeight) return;
+      const g = getComputedStyle(grilla), alto = natural();
+      seccion.filas = filasPara(alto, { fila: px(g.gridAutoRows) || 120, gap: px(g.rowGap), minimo: alMenos });
+      // Arriba y a todo el ancho mide justo lo suyo, sin el aire que sobra de la fila.
+      const justo = alMenos <= 1 && seccion === grilla.firstElementChild && seccion.dataset.ancho === "4" && !grilla.matches(".editando-pagina");
+      seccion.classList.toggle("arriba", justo);
+      seccion.style.gridRow = `span ${justo ? 1 : seccion.filas}`;
+      llenar();
+    },
+    conMinimo(n) { minimo = n; seccion.style.gridColumn = ""; seccion.acomodar(); },
+    delBloque: () => [],
+  });
+  // En el cuadro que sigue: acomodar cambia lo mismo que se está midiendo.
+  let espera = 0;
+  const mide = new ResizeObserver(() => { espera ||= requestAnimationFrame(() => { espera = 0; if (seccion.isConnected) seccion.acomodar(seccion.classList.contains("estirando") ? seccion.alEstirar : undefined); }); });
+  mide.observe(dibujo); mide.observe(seccion);
+  return { id: SELECTOR, seccion, opciones: () => selector?.opciones() ?? [], acciones: () => ({ ...selector?.acciones(), unico: true }),
+    actualizar({ de, apodo }) {
+      selector = de;
+      if (dibujo.firstChild !== de.selector) { dibujo.replaceChildren(de.selector); mide.observe(de.selector); }
+      const nombre = apodo ?? PROGRAMADOS[SELECTOR].nombre;
+      if (titulo.textContent !== nombre) titulo.textContent = seccion.ariaLabel = nombre;
+    },
+    desmontar() { mide.disconnect(); seccion.remove(); } };
 }

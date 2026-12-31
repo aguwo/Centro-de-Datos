@@ -43,7 +43,7 @@ const cel = await entrar(ANA, pocas, { celular: true });
 // «Propiedades» (clic derecho), en oscuro y del tamaño de un PC chico y de un S21.
 const props = async (q, nombre, archivo) => {
   await q.evaluate(() => { document.documentElement.dataset.tema = "oscuro"; });
-  await tarjeta(q, nombre).scrollIntoViewIfNeeded(); await tarjeta(q, nombre).locator("h4").click({ button: "right" });
+  await tarjeta(q, nombre).scrollIntoViewIfNeeded(); await tarjeta(q, nombre).getByRole("button", { name: /^Opciones de/ }).click();
   await q.getByRole("menuitem", { name: "Propiedades" }).click(); await q.locator(".datos-bloque").waitFor(); await q.waitForTimeout(700);
   await q.screenshot({ path: `/fotos/${archivo}.png` });
   const texto = await q.locator(".datos-bloque").innerText();

@@ -11,13 +11,13 @@ function repartos(n) {
   return van;
 }
 const CSS = `
-.selector{margin:8px var(--aire,12px) 44px;position:relative;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:1fr;gap:var(--g);--g:${GAP}px;--cols:1;--filas:1;--x:0;--y:0}
+.selector{margin:8px var(--aire,12px) 44px;position:relative;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-auto-rows:1fr;min-height:var(--alto-bloque,0px);gap:var(--g);--g:${GAP}px;--cols:1;--filas:1;--x:0;--y:0}
 .fondo,.tarjeta{border-radius:calc(var(--radio) + 2px)}
 .fondo{position:absolute;top:0;left:0;z-index:0;pointer-events:none;width:calc((100% - (var(--cols) - 1)*var(--g))/var(--cols));height:calc((100% - (var(--filas) - 1)*var(--g))/var(--filas));
 transform:translate(calc(var(--x)*(100% + var(--g))),calc(var(--y)*(100% + var(--g))));background:color-mix(in srgb,var(--c) 16%,var(--vidrio));backdrop-filter:blur(var(--desenfoque)) saturate(170%);
 border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);box-shadow:var(--borde-luz),var(--sombra-l);
 transition:transform var(--lento) var(--curva),width var(--lento) var(--curva),background-color var(--lento),border-color var(--lento),box-shadow var(--lento)}
-.tarjeta{position:relative;z-index:1;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px 18px;min-height:92px;text-align:left;border:1px solid var(--borde);
+.tarjeta{position:relative;z-index:1;overflow:hidden;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:16px 18px;min-height:min(92px,var(--alto-bloque,92px));text-align:left;border:1px solid var(--borde);
 background:var(--vidrio);backdrop-filter:blur(var(--desenfoque)) saturate(170%);color:var(--texto);font:inherit;cursor:pointer;box-shadow:var(--borde-luz);
 transition:transform var(--pausado) var(--curva),background-color var(--pausado),border-color var(--pausado),box-shadow var(--pausado)}
 @media (hover:hover){.tarjeta:hover{transform:translateY(-2px);box-shadow:var(--borde-luz),var(--sombra-l)}}
