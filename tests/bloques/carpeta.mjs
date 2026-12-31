@@ -40,6 +40,20 @@ vale(await espera(async () => (await rest(ANA, "nodos?select=estado&titulo=eq.Co
 vale(!p.errores.length, "sin errores " + p.errores.join(" / "));
 
 const cel = await entrar(ANA, pocas, { celular: true });
+// «Propiedades» (clic derecho), en oscuro y del tamaño de un PC chico y de un S21.
+const props = async (q, nombre, archivo) => {
+  await q.evaluate(() => { document.documentElement.dataset.tema = "oscuro"; });
+  await tarjeta(q, nombre).scrollIntoViewIfNeeded(); await tarjeta(q, nombre).locator("h4").click({ button: "right" });
+  await q.getByRole("menuitem", { name: "Propiedades" }).click(); await q.locator(".datos-bloque").waitFor(); await q.waitForTimeout(700);
+  await q.screenshot({ path: `/fotos/${archivo}.png` });
+  const texto = await q.locator(".datos-bloque").innerText();
+  await q.locator("dialog[open] .cerrar").click();
+  return texto;
+};
+await p.setViewportSize({ width: 1280, height: 585 });
+vale(/cambiar datos/.test(await props(p, "Contenido de la carpeta", "propiedades-oscuro-pc")), "Propiedades de un bloque de carpeta dice lo que escribe");
+await cel.setViewportSize({ width: 360, height: 780 });
+vale(/Nada/.test(await props(cel, "Resumen", "propiedades-oscuro-s21")), "y el que solo muestra dice que no escribe");
 await cel.setViewportSize({ width: 360, height: 800 });
 await ver(cel, "Contenido de la carpeta", "Cosa de ejemplo 3"); await foto(cel, "pocas-360-claro");
 vale(await cel.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "en 360 no se sale de lado");

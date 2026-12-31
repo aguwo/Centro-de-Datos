@@ -29,10 +29,11 @@ export const PROGRAMADOS = {
     archivos: [{ nombre: "cerros", tipo: "image/webp", ruta: "../bloques/muestra/cerros.webp" }, { nombre: "gloock", tipo: "font/woff2", ruta: "../bloques/muestra/gloock.woff2" }] },
 };
 
+const ESCRIBEN = { "carpeta-contenido": "Marcar, anotar y cambiar datos, solo cuando tú lo tocas", "carpeta-cabecera": "Editar la carpeta, solo cuando tú guardas", "carpeta-notas": "Editar el texto, solo cuando tú guardas" };
 // Los que muestran la carpeta de la página (reemplazan a las formas de receta). Solo leen, y solo van en páginas de carpeta.
 const DE_CARPETA = [["carpeta-contenido", "Contenido de la carpeta", "Sus carpetas y todo lo que tiene adentro"], ["carpeta-cabecera", "Cabecera", "Sus datos, con su color"],
   ["carpeta-notas", "Notas", "Su texto"], ["carpeta-resumen", "Resumen", "Cuántas cosas tiene, cuánto va hecho y de qué son"]];
-for (const [id, nombre, para] of DE_CARPETA) PROGRAMADOS[id] = { nombre, para, lee: "Lee lo que hay en la carpeta de esta página", escribe: id === "carpeta-contenido" ? "Marcar hecha, solo cuando tú lo tocas" : "", alto: 1, usa: "", permisos: [], soloCarpeta: true, archivo: `../bloques/carpeta/${id.slice(8)}.js` };
+for (const [id, nombre, para] of DE_CARPETA) PROGRAMADOS[id] = { nombre, para, lee: "Lee lo que hay en la carpeta de esta página", escribe: ESCRIBEN[id], alto: 1, usa: "", permisos: [], soloCarpeta: true, archivo: `../bloques/carpeta/${id.slice(8)}.js` };
 
 // Lo que la web sabe entregar. Cada servicio arma su consulta entera: del bloque no llega ningún filtro.
 const SERVICIOS = { "leer:registros:habito": leerHabitos };
