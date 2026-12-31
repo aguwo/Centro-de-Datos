@@ -86,7 +86,7 @@ export const esProgramado = (s) => typeof s?.programado === "string" && /^[a-z0-
 export function conPendientes(secciones, ids) {
   const faltan = ids.filter((id) => !(secciones ?? []).some((s) => s.programado === id));
   // Hasta el tope de la página: si no caben quedan esperando (la página lo avisa), porque pasada del tope no se guarda nada.
-  const caben = faltan.slice(0, Math.max(0, TOPES.bloques - (secciones?.length ?? 0)));
+  const caben = faltan.slice(0, Math.max(0, TOPES.bloques - (secciones ?? []).filter((s) => !esSelector(s)).length));
   return caben.length ? [...(secciones ?? []), ...caben.map((programado) => ({ programado }))] : secciones;
 }
 // Paso 306: los bloques que se quitan de una página no se pierden: quedan en la fila quitados:<id>, los últimos 30.

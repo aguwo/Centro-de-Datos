@@ -67,7 +67,7 @@ async function volverAPoner(p, hay) {
   const { vista, quitados } = await filasDe(hay.id), suyos = await losDe(hay.id, vista, quitados);
   const faltan = p.bloques.filter(([id]) => !suyos.puestos.has(id)), nuevos = faltan.filter(([id]) => !suyos.quitados.has(id));
   if (misBloques().length + nuevos.length > 200) throw new Error(NO_CABEN);
-  if (vista.length + pendientesDe(hay.id).length + faltan.length + (vista.length ? 0 : 1) > TOPES.bloques) throw new Error(`No caben: una página lleva hasta ${TOPES.bloques} bloques.`);
+  if (vista.filter((s) => s?.programado !== SELECTOR).length + pendientesDe(hay.id).length + faltan.length + (vista.length ? 0 : 1) > TOPES.bloques) throw new Error(`No caben: una página lleva hasta ${TOPES.bloques} bloques.`);
   const copias = [], recuperados = [], secciones = [];
   let sinAceptar = false, guardada = false, eraPropia = false;
   try {

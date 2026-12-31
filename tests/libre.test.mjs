@@ -94,3 +94,9 @@ test("el selector es uno para todas las subpáginas: donde lo dejes, las demás 
   const [s, x] = lugaresDe([{ ...sel, lugar: l(0, 0, 1, 300) }, { programado: "c", ancho: 2, alto: 1 }]);
   assert.equal(s.y, 0); assert.equal(x.y, 320);
 });
+
+test("con el selector movido, lo que va en todas las partes sigue arriba", () => {
+  const sel = { programado: "selector-paginas", lugar: { x: 0, y: 0, w: 1, h: 120, z: 1 } };
+  const l = lugaresDe([sel, { programado: "comun", ancho: 4, alto: 1 }, { programado: "a", parte: "gastos", lugar: { x: 0, y: 132, w: 1, h: 200, z: 2 } }]);
+  assert.deepEqual(l.map((x) => x.y), [0, 132, 264]);
+});

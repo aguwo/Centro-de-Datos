@@ -7,6 +7,7 @@
 //   selector:<página>  [{ programado, de }]   la copia que se cambió con la IA; sin fila, el de la web
 import { el, db, datos, escribir } from "./base.js";
 import { icono } from "./dibujos.js";
+import { menuEn } from "./menu.js";
 import { ponerAntes } from "./mover-bloques.js";
 import { selectorDeBloques, SUAVE, quieto } from "./bloques.js";
 import { tarjetaProgramada, PROGRAMADOS, deLaWeb } from "./programados.js";
@@ -102,7 +103,8 @@ function crearVista(raiz) {
     },
     opciones: () => tarjeta?.opciones() ?? [],
     acciones: () => tarjeta?.acciones() ?? {},
-    clicDerecho: (e) => tarjeta?.alClicDerecho(e),
+    // Fija o Lienzo: ahí no se edita con íconos, así que el menú va entero.
+    clicDerecho: (e, entero) => (entero ? menuEn(e, tarjeta?.opciones() ?? []) : tarjeta?.alClicDerecho(e)),
     // Se cerró la sesión: nada de esa cuenta queda dibujado.
     soltar() { tarjeta?.desmontar(); tarjeta = null; listo = false; v.pintar(); Object.assign(v, { grupos: [], marcada: null, mostrada: null }); },
   };
@@ -128,7 +130,7 @@ export function selectorDePaginas(id, grupos, { raiz, alElegir, pedida, nombre, 
   const base = selectorDeBloques(id, grupos, { pedida, nombre, alIr: (g) => aOtraPagina(g), alDedo: (paso) => vecino(paso),
     alElegir: (i, lado, solo) => { vista.mostrada = grupos[i].clave; vista.marcar(grupos[i].clave); alElegir?.(i, lado, solo); } });
   const hueco = el("div", { className: "hueco-selector" }, base.selector);
-  hueco.addEventListener("contextmenu", (e) => { e.stopPropagation(); vista.clicDerecho(e); });
+  hueco.addEventListener("contextmenu", (e) => { e.stopPropagation(); vista.clicDerecho(e, bloque?.entero()); });
 
   function aOtraPagina(g) {
     const mio = ++turno, estaba = location.hash, lado = vista.lado(vista.mostrada, g.clave);
@@ -172,6 +174,8 @@ export function selectorDePaginas(id, grupos, { raiz, alElegir, pedida, nombre, 
   }
   instancias.add(yo);
   return { ...base, selector: hueco, opciones: vista.opciones, acciones: vista.acciones,
+    /** Las mismas tarjetas como un menú, para cuando el selector no está en la página. */
+    menu: () => grupos.map((g, i) => ({ texto: g.b.bloque, marcado: i === base.actual(), hacer: () => base.ir(i) })),
     redibujar() { base.redibujar(); tomar(); },
     vecino,
     abrir(cual) { base.abrir(cual, (clave) => (vista.mostrada && vista.mostrada !== clave ? vista.lado(vista.mostrada, clave) : undefined)); tomar(); },

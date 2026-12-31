@@ -168,6 +168,7 @@ export function paginaCarpeta(v, ctx) {
     const x = tarjetas.get(SELECTOR)?.seccion, va = x && enMarco();
     if (x && va !== (x.parentElement === partes)) {
       if (va) ponerAntes(partes, x, null); else ponerAntes(cuerpo, x, [...cuerpo.children].find((y) => Number(y.dataset.i) > Number(x.dataset.i)) ?? null);
+      if (va) { x.classList.remove("mini", "micro", "apretado"); for (const p of ["translate", "width", "height", "z-index", "--alto-bloque"]) x.style.removeProperty(p); } // lo que le puso la página libre
       x.acomodar();
     }
     partes.hidden = !partes.childElementCount;
@@ -184,7 +185,7 @@ export function paginaCarpeta(v, ctx) {
     const llave = familia?.firma ?? "";
     if (!enEdicion && llave !== llaveDePartes) {
       llaveDePartes = llave;
-      selector = familia ? familia.armar({ contenido: () => [...losDeAqui(), archivos.nodo], cambiar: (id) => crear.cambiar(id), bloque: { mover: () => editarBloque(SELECTOR), quitar: () => quitarYa(secciones.findIndex(esSelector)) }, pedida: ctx.pedida, alElegir: (_, lado, solo) => {
+      selector = familia ? familia.armar({ contenido: () => [...losDeAqui(), archivos.nodo], cambiar: (id) => crear.cambiar(id), bloque: { entero: () => enMarco(), mover: () => editarBloque(SELECTOR), quitar: () => quitarYa(secciones.findIndex(esSelector)) }, pedida: ctx.pedida, alElegir: (_, lado, solo) => {
         ctx.pedida = null;
         cambiarDeLado(losDeAqui(), lado, () => { verParte(lista, lado); ponerTipo(); });
         if (!solo) history.pushState(null, "", `#pagina:${n.id}:${selector.pestana()}`);
@@ -300,7 +301,8 @@ export function paginaCarpeta(v, ctx) {
     // Paso 306: al final, los que dejó tu IA para esta página (hasta que la guardes con ellos en su lugar).
     const suyas = conPendientes(suya?.secciones ?? fabrica, esperanAqui(n.id));
     armarSelector(n, (ctx.editandoVista ?? suyas ?? []).filter((s) => !s.vacia), editando());
-    const conCual = !!selector, actual = conSelector(suyas, conCual);
+    const conCual = !!selector, actual = conSelector(suyas, conCual), conMarca = conCual || !!suyas?.some((s) => s.quitado);
+    const sinSelector = conCual && !(actual ?? []).some(esSelector); // lo quitaste: a las demás se va desde el «⋯»
     for (const b of pendientesDe(n.id)) if (!(actual ?? []).some((s) => s.programado === b.id) && !sinLugar.has(b.id)) {
       sinLugar.add(b.id);
       avisar(`«${b.nombre}» no cabe: una página lleva hasta ${TOPES.bloques} bloques. Quita uno y aparece.`);
@@ -313,7 +315,7 @@ export function paginaCarpeta(v, ctx) {
     const guardarlaEn = (de, nuevas, viejas) => {
       const va = (id) => [...nuevas, ...viejas].some((s) => s.programado === id);
       const espera = pendientesDe(n.id).filter((b) => va(b.id)), puestos = esperanEn(n.id).filter(va);
-      const r = guardarVista(n, de, conSuQuitado(nuevas, conCual));
+      const r = guardarVista(n, de, conSuQuitado(nuevas, conMarca));
       if (r === false) return false;
       Promise.resolve(r).then((ok) => { if (!ok) return; for (const b of espera) yaPuesto(b.id, n.id); if (puestos.length) yaPuestoEn(n.id, puestos); });
       return r;
@@ -336,12 +338,14 @@ export function paginaCarpeta(v, ctx) {
     const salir = () => { antes = null; ctx.cambiar({ editandoVista: null }); };
     // «Listo» guarda solo para esta carpeta, aunque la vista venga de su categoría: para todas está «⋯». Sin bloques no
     // se guarda (una vista vacía es borrarla); para eso está «Volver a la de fábrica».
+    // Si moviste el selector, las otras partes le hacen espacio.
+    const conEspacio = (borrador) => correrPartes(sinMarca(borrador), actual ?? [], parteEditada, tarjetas.get(SELECTOR)?.seccion.filas);
     const listo = () => {
       const borrador = ctx.editandoVista;
       if (!borrador.length && !(esNormal() && !antes.length)) return false; // una página que ya estaba vacía se puede dejar así
       if (esNormal()) { const quedan = new Set(borrador.map(clave)); quitados = antes.filter((s) => !quedan.has(clave(s)) && !(s.copia && borrador.some((x) => x.programado === s.programado))); } // con deshacer, lo que cuenta es cómo quedó
       // Si no se pudo guardar (un tope), se sigue editando: el borrador no se pierde.
-      if (JSON.stringify(borrador) !== JSON.stringify(antes) && guardarlaEn("carpeta", correrPartes(sinMarca(borrador), actual ?? [], parteEditada, tarjetas.get(SELECTOR)?.seccion.filas), antes) === false) return false;
+      if (JSON.stringify(borrador) !== JSON.stringify(antes) && guardarlaEn("carpeta", conEspacio(borrador), antes) === false) return false;
       guardarQuitados();
       salir();
     };
@@ -358,7 +362,7 @@ export function paginaCarpeta(v, ctx) {
       if (!fue) return;
       const nombre = nombreDelBloque(fue), viejas = sinMarca(secciones), quedan = viejas.filter((_, k) => k !== i);
       // Uno que esperaba su lugar todavía no está en la vista guardada: «Deshacer» repone lo que se veía.
-      const habia = esperanAqui(n.id).length ? viejas : suya?.de === "carpeta" ? suya.secciones : null;
+      const habia = esperanAqui(n.id).length ? conSuQuitado(viejas, conMarca) : suya?.de === "carpeta" ? suya.secciones : null;
       const nuevas = quedan.length ? quedan : [{ vacia: true }], guardado = guardarlaEn("carpeta", nuevas, viejas);
       if (guardado === false) return;
       const quitado = { s: sinMarca([fue])[0], cuando: new Date().toISOString() };
@@ -370,7 +374,7 @@ export function paginaCarpeta(v, ctx) {
         if (JSON.stringify(datos.disposiciones.get("carpeta:" + n.id)) === firma) return guardarVista(n, "carpeta", habia);
         // Cambiaste algo más después: solo vuelve el que quitaste, a su lugar.
         const ahora = sinMarca(loDeAhora());
-        if (!ahora.some((s) => JSON.stringify(s) === JSON.stringify(quitado.s))) guardarVista(n, "carpeta", conSuQuitado([...ahora.slice(0, i), quitado.s, ...ahora.slice(i)], conCual));
+        if (!ahora.some((s) => JSON.stringify(s) === JSON.stringify(quitado.s))) guardarVista(n, "carpeta", conSuQuitado([...ahora.slice(0, i), quitado.s, ...ahora.slice(i)], conMarca));
       } });
     };
     empezarAEditar = empezar;
@@ -424,15 +428,15 @@ export function paginaCarpeta(v, ctx) {
       const lista = [...quitados.map((s) => ({ s })).reverse(), ...limpiarQuitados(datos.disposiciones.get(llaveDeQuitados(n.id)))].filter(({ s }) => !s.parte || aqui(s) || !secciones.some((x) => x.parte === s.parte)).filter(({ s }) => !esProgramado(s) || !secciones.some((x) => idDe(x) === idDe(s) || x.de === s.programado));
       const d = flotante("Bloques quitados", lista.length ? el("ul", { className: "lista-quitados" }, ...lista.map(({ s, cuando }) => el("li", {},
         el("span", {}, el("b", { textContent: nombreDelBloque(s) }), el("small", { textContent: [FORMAS[s.como]?.nombre ?? "Programado", cuando ? cuando.slice(0, 10) : "recién"].join(" · ") })),
-        el("button", { type: "button", textContent: "Volver a ponerlo", disabled: secciones.length >= TOPES.bloques, onclick: () => { d.close(); quitados = quitados.filter((x) => x !== s); agregar(s); if (s.parte && !aqui(s)) avisar(`Vuelve a «${PARTES[s.parte]?.bloque ?? s.parte}» al tocar «Listo»`); } }))))
+        el("button", { type: "button", textContent: "Volver a ponerlo", disabled: !esSelector(s) && secciones.filter((x) => !esSelector(x)).length >= TOPES.bloques, onclick: () => { d.close(); quitados = quitados.filter((x) => x !== s); agregar(s); if (s.parte && !aqui(s)) avisar(`Vuelve a «${PARTES[s.parte]?.bloque ?? s.parte}» al tocar «Listo»`); } }))))
         : el("p", { className: "vacio", textContent: "No has quitado ningún bloque de esta página." }));
     };
     const masOpciones = (e) => menuEn(e, [
       { texto: "Bloques quitados…", hacer: verQuitados },
-      secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { if (guardarlaEn("tipo", sinMarca(ctx.editandoVista), antes) === false) return; guardarQuitados(); salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
+      secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { if (guardarlaEn("tipo", conEspacio(ctx.editandoVista), antes) === false) return; guardarQuitados(); salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
       suya && !parteEditada && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", 
         // Lo que no trae la de fábrica no se pierde: queda en «Bloques quitados».
-        hacer: () => { quitados = suya.secciones.filter((s) => !(fabrica ?? []).some((f) => f.programado === s.programado && f.muestra === s.muestra && f.como === s.como)); guardarVista(n, suya.de, null); guardarQuitados(); salir(); } },
+        hacer: () => { quitados = suya.secciones.filter((s) => !s.quitado && !(fabrica ?? []).some((f) => f.programado === s.programado && f.muestra === s.muestra && f.como === s.como)); guardarVista(n, suya.de, null); guardarQuitados(); salir(); } },
     ].filter(Boolean));
     // Paso 259: en una subpágina, arriba «← Volver» y el camino desde la página (cada una se puede tocar). Editando
     // quedan apagados: salir de la página bota el borrador sin preguntar.
@@ -455,7 +459,7 @@ export function paginaCarpeta(v, ctx) {
         : el("div", { className: "acciones-carpeta" }, controles.nodo,
           el("button", { textContent: "Editar página", onclick: empezar }),
           el("button", { textContent: "⋯", ariaLabel: "Más de esta página", ariaHasPopup: "menu",
-            onclick: (e) => menuEn(e, opcionesDe(n)) }),
+            onclick: (e) => menuEn(e, [...(sinSelector ? [{ texto: "Ir a otra subpágina", sub: selector.menu() }, "-"] : []), ...opcionesDe(n)]) }),
           el("button", { className: "principal", textContent: "+ Nuevo aquí", onclick: () => nuevoEn(n) })));
 
     // Paso 248: lo que tocas en un bloque se guarda donde vive la vista (esta carpeta o su categoría). Editando, va al
@@ -465,7 +469,7 @@ export function paginaCarpeta(v, ctx) {
       const nuevas = conCambio(suya || enEdicion ? secciones : secciones.map((s) => ({ ...s, fabrica: true })), i, cambio);
       if (enEdicion) return ctx.cambiar({ editandoVista: nuevas });
       // Con guardarVista y no guardarlaEn: el pendiente sigue anotado, así «Deshacer» no lo pierde.
-      if (guardarVista(n, suya?.de ?? "carpeta", conSuQuitado(nuevas, conCual)) === false) return;
+      if (guardarVista(n, suya?.de ?? "carpeta", conSuQuitado(nuevas, conMarca)) === false) return;
       if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: deshacerVistaDeCarpeta(n) });
     };
     // Moverlo y estirarlo (con el puntero o el teclado) solo pasa editando: va al borrador.

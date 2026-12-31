@@ -10,6 +10,7 @@ import { menuEn } from "./menu.js";
 import { dibujoDe } from "./galeria-formas.js";
 import { deslizable } from "./mover-bloques.js";
 import { medidaEn, filasPara } from "./grilla.js";
+import { SELECTOR } from "./vista-carpeta.js";
 import { COLORES, FONDOS, MINIMO_H, ENTRE_CELULAR, IMAN, entre, enPx, aLugar, lugaresDe, encimaDe, conCapa, hueco, movido, estirado,
   ordenCelular, ordenAlSoltar, vaLibre, copiaPara } from "./libre-datos.js";
 
@@ -215,7 +216,7 @@ export function bloquesLibres(cuerpo, o) {
       return conOrden(l, orden);
     });
   }
-  const cabe = () => S().length < o.tope || (avisar(`Una página lleva hasta ${o.tope} bloques. Quita uno y prueba de nuevo.`), false);
+  const cabe = () => S().filter((s) => s.programado !== SELECTOR).length < o.tope || (avisar(`Una página lleva hasta ${o.tope} bloques. Quita uno y prueba de nuevo.`), false);
   function duplicar(clave) {
     if (o.acciones(indice(clave)).unico || !cabe()) return;
     let nueva;
@@ -248,7 +249,7 @@ export function bloquesLibres(cuerpo, o) {
   }
   // Uno nuevo: donde lo soltaste (rect), o en el primer espacio libre.
   async function agregar(cual, rect) {
-    if (!cabe()) return;
+    if (cual.id !== SELECTOR && !cabe()) return; // el selector no cuenta
     let id;
     try { id = await cual.tomar(); } catch (e) { return avisarError(e.message); }
     if (!activo) return;
@@ -575,13 +576,14 @@ export function bloquesLibres(cuerpo, o) {
       const R = cuerpo.getBoundingClientRect(), e = R.width / cuerpo.offsetWidth || 1;
       let z = 0;
       // Con partes, lo que va en todas no se edita aquí (queda arriba, libre-datos.js): los de esta parte se miden desde su primero.
-      const tops = secciones.flatMap((s, i) => { const x = nodo(i); return x && !x.hidden && aqui(s) && x.offsetHeight ? [x.getBoundingClientRect().top] : []; });
-      const desde = secciones.some((s, i) => !aqui(s) && nodo(i) && !nodo(i).hidden) && tops.length ? Math.min(...tops) : R.top;
+      const tops = secciones.flatMap((s, i) => { const x = nodo(i); return x && !x.hidden && aqui(s) && s.programado !== SELECTOR && x.offsetHeight ? [x.getBoundingClientRect().top] : []; });
+      const desde = secciones.some((s, i) => !aqui(s) && nodo(i) && !nodo(i).hidden) && tops.length ? Math.min(...tops) : null, sel = nodo(secciones.findIndex((s) => s.programado === SELECTOR))?.getBoundingClientRect();
+      const y = (s, top) => (desde === null || s.programado === SELECTOR ? top - R.top : top - desde + (sel && sel.top < desde ? sel.bottom - R.top + ENTRE_CELULAR * e : 0)) / e;
       return secciones.map((s, i) => {
         const x = nodo(i);
         if (!x || x.hidden || !aqui(s) || !x.offsetHeight) return s;
         const r = x.getBoundingClientRect();
-        return o.heredar({ ...s, lugar: aLugar({ x: (r.left - R.left) / e, y: (r.top - desde) / e, w: r.width / e, h: r.height / e }, W, ++z) }, s);
+        return o.heredar({ ...s, lugar: aLugar({ x: (r.left - R.left) / e, y: y(s, r.top), w: r.width / e, h: r.height / e }, W, ++z) }, s);
       });
     },
     // Lo que se le hace a un bloque desde fuera de la edición: entra a editar con él elegido.

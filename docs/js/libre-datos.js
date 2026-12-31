@@ -62,12 +62,15 @@ export function lugaresDe(secciones, filas = []) {
     const sel = secciones[elegido].lugar, resto = secciones.filter((_, i) => i !== elegido), van = hacerLugar(lugaresDe(resto, resto.map((s) => deFilas.get(s))), sel);
     return secciones.map((s, i) => (i === elegido ? sel : { ...van.shift() }));
   }
-  const primera = secciones.findIndex((s) => s.lugar), con = secciones.map((s) => s.lugar).filter(Boolean);
+  const primera = secciones.findIndex((s) => s.lugar && !esSelector(s)), con = secciones.map((s) => s.lugar).filter(Boolean);
   let z = Math.max(0, ...con.map((l) => l.z));
   const enGrilla = (sin, y) => acomodar(sin.map((s) => { const m = medidaEn(4, s); return { w: m.w, h: deFilas.get(s) ?? m.h }; }), 4).map((c) => ({ x: c.x / 4, y: y + c.y * (FILA + ENTRE), w: parte(c.w / 4 - (c.x + c.w < 4 ? 0.01 : 0)), h: c.h * FILA + (c.h - 1) * ENTRE, z: ++z }));
-  const arriba = primera > 0 ? enGrilla(secciones.slice(0, primera), 0) : [], baja = arriba.length ? finDe(arriba) + ENTRE : 0;
+  // Si el selector va sobre todo lo que tiene lugar, lo de todas las partes queda entre él y lo demás.
+  const sel = secciones.find((s) => s.lugar && esSelector(s))?.lugar, encabeza = sel && secciones.every((s) => !s.lugar || esSelector(s) || s.lugar.y >= sel.y + sel.h);
+  const parten = encabeza ? sel.y + sel.h + ENTRE : 0, sinLugar = (s, i) => !s.lugar && i < primera;
+  const arriba = primera > 0 ? enGrilla(secciones.filter(sinLugar), parten) : [], baja = arriba.length ? finDe(arriba) + ENTRE - parten : 0;
   const abajo = enGrilla(secciones.filter((s, i) => !s.lugar && i >= primera), con.length ? baja + finDe(con) + SEPARACION : 0);
-  return secciones.map((s, i) => (s.lugar ? (baja ? { ...s.lugar, y: s.lugar.y + baja } : s.lugar) : i < primera ? arriba[i] : abajo.shift()));
+  return secciones.map((s, i) => (s.lugar ? (baja && !(encabeza && esSelector(s)) ? { ...s.lugar, y: s.lugar.y + baja } : s.lugar) : sinLugar(s, i) ? arriba.shift() : abajo.shift()));
 }
 /** Esos lugares sin quedar debajo del selector: si alguno lo topa, baja todo lo que está a su altura o más abajo. */
 export function hacerLugar(lugares, sel) {
