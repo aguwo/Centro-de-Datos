@@ -12,7 +12,7 @@ import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permiti
 import { serviciosDe, crearInternet, CADA } from "./bloques-servicios.js";
 import { abrirBloque, propiedadesDeLaWeb, usoDe } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
-import { deSalud, ES_DE_SALUD, temaDe, areaDeSalud } from "./salud.js";
+import { deSalud, ES_DE_SALUD, temaDe, areaDeSalud, dietaDe, dietaElegida } from "./salud.js";
 import { icono } from "./dibujos.js";
 import { opcionesDeBloque, historialDe, volverAnterior, volverAlOriginal, volverAlDeLaWeb } from "./menu-bloque.js";
 import { anchoEn, filasPara } from "./grilla.js";
@@ -238,7 +238,7 @@ const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe 
   if (cual.startsWith("categoria:")) { const [, ref, cat] = cual.split(":"), r = elRegistro(ref); if (r && permisos.includes("anotar:registros:gasto")) ponerCategoria(r, cosaDe(cat)); return; }
   if (/^(objetivo-ahorro|crear-cuenta:|apartar:|usar-ahorro:)/.test(cual)) { delAhorro(cual, { cosaDe, permisos, carpeta }); return; }
   // Al terminar de guardar se le avisa: una copia en una página lee de la base, y antes pudo leer lo viejo.
-  if (ES_DE_SALUD.test(cual)) { Promise.resolve(deSalud(cual, { cosaDe, registroDe, permisos })).then(() => alGuardar?.()); return; }
+  if (ES_DE_SALUD.test(cual)) { Promise.resolve(deSalud(cual, { cosaDe, registroDe, permisos, ctx, carpeta, alCambiar: alGuardar })).then(() => alGuardar?.()); return; }
   if (cual.startsWith("no-es:")) { const r = elRegistro(cual.slice(6)); if (r) descartarCobro(r, ctx); return; }
   if (cual.startsWith("anotar:")) { const clase = cual.slice(7); if (permisos.includes(`leer:registros:${clase}`)) anotar(clase); return; }
   // Abrir una cosa: su ficha, o su página si es una carpeta.
@@ -288,7 +288,7 @@ const firmaDeHabitos = () => datos.registros.filter((r) => r.clase === "habito")
 
 // Lo que un bloque tuyo pone junto a su título: textos y botones que abren un formulario de la web. Los dibuja la web.
 const alLado = ({ lado }, alFormulario, alTocar) => [...conSegmento(lado.filter((x) => x.accion), alTocar), ...lado.filter((x) => !x.accion).map((x) => (x.formulario ? el("button", { type: "button", className: "enlace", textContent: x.texto, ...(x.formulario.startsWith("anotar:") && { ariaHasPopup: "dialog" }), onclick: () => alFormulario(x.formulario) })
-  : x.aviso ? el("span", { className: "etiqueta-dieta", textContent: x.texto }) : x.texto))];
+  : x.aviso ? el("span", { className: "etiqueta-dieta" + (x.bien ? " bien" : ""), textContent: x.texto }) : x.texto))];
 // Los botones con «accion» van juntos, como «30 días | 90 días»: al tocar uno, le llega al bloque.
 const conSegmento = (xs, alTocar) => (xs.length ? [el("span", { className: "segmento", role: "group" }, ...xs.map((x) =>
   el("button", { type: "button", textContent: x.texto, ariaPressed: String(!!x.marcado), onclick: () => alTocar?.(x.accion, x.valor) })))] : []);
@@ -314,12 +314,12 @@ export function habitosProgramado(v, ctx) {
 export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, periodo = periodoElegido, ctx }) {
   // Las mismas cosas que veía la ventana fija, siempre las de ahora (datos las reemplaza en cada carga).
   const vista = { get yo() { return datos.yo; }, get todos() { return datos.nodos; }, get nodo() { return datos.nodo; }, get tipo() { return datos.tipo; },
-    get registros() { return datos.registros; }, get registrosDeSiempre() { return datos.registrosDeSiempre && [...datos.registrosDeSiempre, "habito", "medida"]; } };
+    get registros() { return datos.registros; }, get registrosDeSiempre() { return datos.registrosDeSiempre && [...datos.registrosDeSiempre, "habito", "medida", "comida"]; } };
   const dibujo = el("div", { className: "dibujo-bloque" });
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, desdeElInicio: true, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
-    const suyo = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, deMas: deMasDelRegistro, adorno: dibujoDe });
+    const suyo = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, dieta: () => dietaElegida(ctx), deMas: deMasDelRegistro, adorno: dibujoDe });
     const alFormulario = conFormulario(suyo.cosaDe, permisos, undefined, { registroDe: suyo.registroDe, ctx });
     dicho = "";
     return { directo: true, nombre, codigo: await r.text(), ...suyo, alFormulario, alTitular: (t) => {
@@ -342,7 +342,7 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, period
       return m.revisar();
     }
     if (dibujo.parentElement !== v) { antes = null; poner(dibujo); }
-    const firma = new Date().toDateString() + JSON.stringify(periodo()) + firmaDe(permisos); // con el día: pasada la medianoche «hoy» es otro
+    const firma = new Date().toDateString() + JSON.stringify(periodo()) + firmaDe(permisos) + firmaDeDieta(permisos, ctx); // con el día: pasada la medianoche «hoy» es otro
     if (firma !== vieja) { if (vieja) m.cambio(); vieja = firma; }
     m.revisar();
   };
@@ -403,7 +403,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
       if (manifiesto.sitios.length) { bajado = Date.now(); internet.bajarTodos(manifiesto.sitios); } // también si se abre antes de verse
       m.revisar(); // ya se sabe de qué sitios baja
       vieja = firmaDeAhora(); // parte con lo de ahora: si no, el primer cambio después de abrirse no se le avisaría
-      const { cosaDe, registroDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido, deMas: propioMio() ? deMasDelRegistro : undefined, adorno: propioMio() ? dibujoDe : undefined,
+      const { cosaDe, registroDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido, dieta: propioMio() ? () => dietaElegida() : undefined, deMas: propioMio() ? deMasDelRegistro : undefined, adorno: propioMio() ? dibujoDe : undefined,
         verCarpeta: propioMio() && carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.
@@ -469,7 +469,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
     if (k) historialDe(id, b().version).then((h) => { if (historiada === k) historial = h; }, () => { historiada = ""; });
   }
 
-  const firmaDeAhora = () => (con ? JSON.stringify(con.verPaginas()) : "") + (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
+  const firmaDeAhora = () => (con ? JSON.stringify(con.verPaginas()) : "") + (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + firmaDe(version.manifiesto.permisos) + firmaDeDieta(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
   function actualizar(nuevo = {}) {
     if (nuevo.carpeta !== undefined) carpeta = nuevo.carpeta;
     if (nuevo.editando !== undefined) editando = nuevo.editando;
@@ -540,9 +540,11 @@ export function ponerTarjeta(t, s, i, { clave, editando, quitar, libre }) {
   x.conMinimo(s.alto ?? PROGRAMADOS[s.programado]?.alto ?? 1);
   return x;
 }
+// El día que se mira y las metas: solo a quien lee comidas.
+const firmaDeDieta = (permisos, ctx) => (permisos.includes("leer:registros:comida") ? JSON.stringify(dietaDe(ctx)) : "");
 export function firmaDe(permisos) {
   const lee = (que) => new Set(permisos.filter((p) => p.startsWith(`leer:${que}:`)).map((p) => p.split(":")[2]));
   const tipos = lee("nodos"), clases = lee("registros");
   return JSON.stringify([datos.todos.filter((n) => tipos.has(n.tipos.clave)).map((n) => [n.id, n.actualizado_en, n.titulo, n.estado, n.fecha]),
-    datos.registros.filter((r) => clases.has(r.clase)).map((r) => [r.id, r.fecha, r.valor, r.titulo, r.nodo_id, r.otro_id, r.props?.notas]), clases.has("gasto") && descartados()]);
+    datos.registros.filter((r) => clases.has(r.clase)).map((r) => [r.id, r.fecha, r.valor, r.titulo, r.nodo_id, r.otro_id, r.props?.notas, r.unidad, r.props?.comida]), clases.has("gasto") && descartados()]);
 }

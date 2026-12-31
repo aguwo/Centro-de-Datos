@@ -11,11 +11,12 @@ const r = (clase, nodo_id, d, o = {}) => ({ owner_id: ANA, clase, titulo: "x", v
 const registros = (clase, id) => rest(ANA, `registros?clase=eq.${clase}&nodo_id=eq.${id}&select=valor,unidad,titulo,props,fecha&order=creado_en`);
 
 const VENTANAS = [["semana-entreno", "semanaEntreno", "Esta semana", "Ejercicio"], ["constancia-entreno", "constanciaEntreno", "Constancia", "Ejercicio"], ["rutina", "rutina", "Rutina", "Ejercicio"], ["peso", "peso", "", "Ejercicio"],
-  ["habitos-hoy", "habitosHoy", "Hábitos de hoy", "Hábitos"], ["cada-habito", "cadaHabito", "Cada hábito", "Hábitos"], ["por-dia", "porDiaDeSemana", "Por día de la semana", "Hábitos"]];
+  ["habitos-hoy", "habitosHoy", "Hábitos de hoy", "Hábitos"], ["cada-habito", "cadaHabito", "Cada hábito", "Hábitos"], ["por-dia", "porDiaDeSemana", "Por día de la semana", "Hábitos"],
+  ["calorias-dia", "caloriasDia", "", "Dieta"], ["comidas-dia", "comidasDia", "Comidas del día", "Dieta"], ["equilibrio", "equilibrio", "Equilibrio de nutrientes", "Dieta"], ["semana-comida", "semanaComida", "Tendencia de la semana", "Dieta"], ["despensa", "despensa", "Despensa", "Dieta"]];
 // Lo que se lee y lo que se dibuja: textos, puntos de los gráficos, rayas, cuadritos, casillas y campos.
 const retrato = `(x) => { const t = []; const anda = (y) => { for (const z of y.childNodes) { if (z.nodeType === 3 && z.data.trim()) t.push(z.data.trim()); else if (z.nodeType === 1 && !["style", "STYLE", "svg"].includes(z.localName)) anda(z); } }; anda(x);
   const q = (s, f) => [...x.querySelectorAll(s)].map(f).join(",");
-  return [t.join(" ").replace(/\\s+/g, ""), q("polyline", (e) => e.getAttribute("points")), q(".rayas i", (e) => e.className[0] ?? "-"), q(".celda", (e) => e.className), q(".barra-dia i", (e) => e.style.height), q("input", (e) => e.type === "checkbox" ? e.checked : e.value), q('[aria-pressed="true"]', (e) => e.textContent.trim()), q(".check", (e) => e.textContent)].join("§"); }`;
+  return [t.join(" ").replace(/\\s+/g, ""), q("polyline", (e) => e.getAttribute("points")), q(".rayas i", (e) => e.className[0] ?? "-"), q(".celda", (e) => e.className), q(".barra-dia i", (e) => e.style.height), q("input", (e) => e.type === "checkbox" ? e.checked : e.value), q('[aria-pressed="true"]', (e) => e.textContent.trim()), q(".check", (e) => e.textContent), q(".barra-dieta i", (e) => e.style.width), q(".dia-barra i", (e) => e.style.height), q(".dia-barra.elegido span", (e) => e.textContent), q(".etiqueta-dieta", (e) => e.className), q(".alimento-salud", (e) => e.className), q(".momento button", (e) => e.disabled), q(".barra-dieta.pasada, b.pasada", (e) => e.className)].join("§"); }`;
 const comparar = (p, w, fn, titulo, dejar = false) => p.evaluate(`(async () => {
   const f = await import("/js/salud.js"), retrato = ${retrato}, v = document.querySelector("#salud .w-${w}"), raiz = v.querySelector(".caja-bloque")?.shadowRoot.getElementById("bloque");
   if (!raiz) return ["sin bloque", ""];
@@ -71,6 +72,14 @@ for (let k = 0; k < 3; k++) filas.push(r("habito", agua, hoy));
 for (const [d, kg] of [[-40, 56], [-20, 57.5], [-6, 58]]) filas.push(r("medida", meta, mas(d), { valor: kg, unidad: "kg", titulo: "Peso" }));
 for (const [d, kg] of [[-9, 35], [-2, 40]]) filas.push(r("medida", sentadilla, mas(d), { valor: kg, unidad: "kg", titulo: "Sentadilla" }));
 await anotar(filas);
+const arroz = await nodo("alimento", "Arroz blanco — estimación casera", { kcal_100g: 130, prot_100g: 2.7, carb_100g: 28, grasa_100g: 0.3, macro: "Carbohidrato", despensa: "Agotado", cantidad_compra: "1 kg" });
+const pollo = await nodo("alimento", "Pollo <cocido>", { kcal_100g: 165, prot_100g: 31, carb_100g: 0, grasa_100g: 3.6, macro: "Proteína", despensa: "Bajo" });
+const huevo = await nodo("alimento", "Huevo", { kcal_100g: 155, prot_100g: 13, carb_100g: 1.1, grasa_100g: 11, porcion_g: 50, despensa: "Suficiente" });
+const budin = await nodo("receta", "Budín", { comida: "Cena" }), ido = await nodo("alimento", "Borrado", { kcal_100g: 100 });
+const come = (id, d, valor, momento, unidad = "g") => r("comida", id, d, { valor, unidad, props: momento ? { comida: momento } : {} });
+await anotar([come(huevo, hoy, 2, "Desayuno", "porciones"), come(arroz, hoy, 300, "Almuerzo"), come(pollo, hoy, 200, "Almuerzo"), come(budin, hoy, 100, "Cena"), come(ido, hoy, 50, "Merienda"), come(pollo, hoy, 40),
+  come(arroz, mas(-1), 250, "Cena"), come(arroz, mas(-3), 2400, "Almuerzo"), come(huevo, mas(-5), 120, "Desayuno")]);
+await rest(ANA, `nodos?id=eq.${ido}`, { method: "PATCH", body: JSON.stringify({ archivado: true }) });
 await todas(pc, "con datos");
 await todas(cel, "celular");
 await fotos(pc, "PC"); await fotos(cel, "celular");
@@ -130,6 +139,81 @@ await abrirPesadas(pc);
 const cuantas = (await registros("medida", meta)).length;
 await pesa.locator(".pesada").first().getByRole("button").click(); await espera(async () => (await registros("medida", meta)).length === cuantas - 1, "borra una pesada");
 await todas(pc, "después de usarlas");
+
+console.log("La Dieta");
+const afuera = [{ codigo: "780", nombre: "Galletas de prueba", marca: "Marca", kcal_100g: 450, prot_100g: 7, carb_100g: 70, grasa_100g: 16, porcion_g: 30 }];
+await pc.context().route("**/functions/v1/alimentos", (x) => x.request().method() === "OPTIONS" ? x.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }) : x.fulfill({ json: afuera, headers: { "access-control-allow-origin": "*" } }));
+await abrir(pc); await parte(pc, "Dieta");
+const comidas = () => rest(ANA, "registros?clase=eq.comida&select=id,nodo_id,valor,props,fecha&order=creado_en");
+const metasGuardadas = async () => (await rest(ANA, "preferencias?clave=eq.salud&select=valor"))[0]?.valor;
+const cal = en(pc, "calorias-dia"), com = en(pc, "comidas-dia"), sem = en(pc, "semana-comida");
+await cal.getByRole("button", { name: "Cambiar metas" }).click();
+const campo = cal.getByRole("spinbutton").first(); await campo.fill(""); await campo.pressSequentially("2500", { delay: 100 }); await pc.waitForTimeout(400);
+vale((await campo.inputValue()) === "2500", "la meta se escribe tecla a tecla");
+await campo.fill("2400"); await pc.waitForTimeout(400); await campo.fill("2500"); await campo.press("Enter"); // sin esperar: Enter justo al escribir guarda lo nuevo
+await espera(async () => (await metasGuardadas())?.kcal === 2500 && (await cal.locator("#bloque").innerText()).includes("2.500 kcal") && (await cal.getByRole("spinbutton").count()) === 0, "Enter guarda las metas");
+await cal.getByRole("button", { name: "Cambiar metas" }).click(); await cal.getByRole("spinbutton").nth(1).fill("140"); await cal.getByRole("button", { name: "Guardar" }).click();
+await espera(async () => (await metasGuardadas())?.proteina === 140 && (await metasGuardadas())?.kcal === 2500, "y el botón también");
+await todas(pc, "con metas guardadas");
+await abrir(pc); await parte(pc, "Dieta");
+await cal.getByRole("button", { name: "Día anterior" }).click();
+await espera(async () => (await cal.locator("#bloque").innerText()).includes("Ayer") && (await com.locator(".momento", { hasText: "Cena" }).innerText()).includes("1 alimento") && (await com.locator(".momento", { hasText: "Desayuno" }).innerText()).includes("sin registro") && (await sem.locator(".dia-barra.elegido span").innerText()).includes(String(Number(mas(-1).slice(8)))), "cambiar el día en Calorías lo siguen Comidas y la semana");
+await sem.locator(`.dia-barra[data-clave="${mas(-3)}"]`).click();
+await espera(async () => (await cal.locator("#bloque").innerText()).includes("Te pasaste por") && (await com.locator(".momento", { hasText: "Almuerzo" }).innerText()).includes("3.120 kcal"), "tocar una barra de la semana cambia el día en los demás");
+await sem.locator(`.dia-barra`).last().click().catch(() => {});
+await abrir(pc); await parte(pc, "Dieta");
+await espera(async () => (await cal.locator("#bloque").innerText()).includes("Hoy"), "al recargar se mira hoy");
+const n1 = (await comidas()).length, h1 = (await registros("habito", (await rest(ANA, "nodos?titulo=eq.Contar%20calor%C3%ADas&select=id"))[0].id));
+await com.getByRole("button", { name: "Agregar a la merienda" }).click();
+const d = pc.locator("dialog.flotante"); await d.getByRole("searchbox", { name: "Buscar alimento" }).fill("pol");
+await d.getByRole("button", { name: "Agregar Pollo <cocido>" }).click();
+await espera(async () => (await comidas()).length === n1 + 1 && (await comidas()).at(-1).props.comida === "Merienda" && (await comidas()).at(-1).nodo_id === pollo, "el + abre el buscador de siempre y anota en esa comida");
+await d.getByRole("searchbox", { name: "Buscar alimento" }).fill("gall"); await d.getByRole("button", { name: "Agregar Galletas de prueba" }).click();
+await espera(async () => (await comidas()).length === n1 + 2 && (await rest(ANA, "nodos?titulo=eq.Galletas%20de%20prueba%20(Marca)&select=props"))[0]?.props.off === "780", "uno de Open Food Facts se guarda como tuyo y queda anotado");
+const calorias = (await rest(ANA, "nodos?titulo=eq.Contar%20calor%C3%ADas&select=id"))[0].id;
+vale((await registros("habito", calorias)).length === h1.length + 1, "cumple el hábito de calorías una sola vez");
+await d.getByRole("button", { name: "Cerrar" }).click();
+await espera(async () => (await com.locator(".momento.abierta", { hasText: "Merienda" }).count()) === 1 && (await com.locator(".momento.abierta li").count()) === 3, "la comida queda abierta con lo agregado");
+const n2 = (await comidas()).length;
+await com.locator(".momento.abierta li", { hasText: "Galletas" }).hover(); await com.locator(".momento.abierta li", { hasText: "Galletas" }).getByRole("button").click();
+await espera(async () => (await comidas()).length === n2 - 1, "× borra esa comida");
+const des = en(pc, "despensa");
+await des.locator(".alimento-salud", { hasText: "Pollo" }).click(); await pc.waitForTimeout(3000);
+await espera(async () => (await rest(ANA, `nodos?id=eq.${pollo}&select=props`))[0].props.despensa === "Suficiente" && (await des.locator(".alimento-salud").count()) === 1, "tocar en la despensa sube su nivel");
+await todas(pc, "tras usar la Dieta");
+
+console.log("La página Salud");
+const q = pc; await abrir(q); await q.locator("#dock").getByRole("button", { name: "Agregar página" }).click();
+const gp = q.locator("dialog.galeria-paginas");
+vale((await gp.locator("[data-id=salud] .subpaginas-ficha").innerText()) === "Subpáginas: Ejercicio · Hábitos · Dieta", "la ficha dice qué subpáginas trae");
+await gp.locator("[data-id=salud]").click();
+const parteDe = (n) => gp.locator(".previa-parte[aria-label='" + n + "']");
+await espera(async () => (await parteDe("Ejercicio").locator("section.programado").count()) === 4 && (await parteDe("Hábitos").locator("section.programado").count()) === 3 && (await parteDe("Dieta").locator("section.programado").count()) === 5, "vista grande: cada subpágina con sus bloques");
+vale((await gp.locator(".lado-pagina [role=group][aria-label=Dieta] input").count()) === 5, "y las casillas van por subpágina");
+await gp.getByRole("checkbox", { name: "Despensa" }).uncheck(); vale((await parteDe("Dieta").locator("h3 small").innerText()) === "4 bloques", "al desmarcar uno, la subpágina cuenta 4");
+await gp.getByRole("checkbox", { name: "Despensa" }).check();
+await gp.screenshot({ path: "/fotos/previa-arriba.png" });
+
+await q.waitForTimeout(4000); await gp.getByText("Despensa", { exact: true }).last().scrollIntoViewIfNeeded(); for (let i = 0; i < 6; i++) { await q.mouse.move(500, 500); await q.mouse.wheel(0, 900); await q.waitForTimeout(400); } await q.waitForTimeout(4000); await q.screenshot({ path: "/fotos/previa.png" });
+await gp.getByRole("button", { name: "Agregar a mi web" }).click();
+const tarjetas = q.locator(".partes-pagina .con-bloque .tarjeta");
+await espera(async () => (await tarjetas.count()) === 3, "tiene Ejercicio, Hábitos y Dieta", 30_000);
+const puestos = q.locator(".cuerpo-pagina:visible section.programado:visible");
+await q.locator(".partes-pagina .con-bloque .tarjeta", { hasText: "Dieta" }).click();
+await espera(async () => (await puestos.count()) === 5, "Dieta: cinco bloques");
+const pg = (t) => q.locator(".cuerpo-pagina section.programado", { hasText: t }).first().locator(".caja-bloque");
+const pcal = q.locator(".cuerpo-pagina section.programado[aria-label='Calorías del día'] .caja-bloque"), pcom = q.locator(".cuerpo-pagina section.programado[aria-label='Comidas del día'] .caja-bloque");
+await espera(async () => (await pcal.locator("#bloque").innerText()).includes("2.500 kcal"), "usa tus metas");
+await pcal.getByRole("button", { name: "Día anterior" }).click();
+await espera(async () => (await pcom.locator(".momento", { hasText: "Cena" }).innerText()).includes("1 alimento") && (await pcom.locator(".momento", { hasText: "Desayuno" }).innerText()).includes("sin registro"), "en la página los bloques también comparten el día");
+await pcal.getByRole("button", { name: "Día siguiente" }).click();
+await espera(async () => (await pcom.locator(".momento", { hasText: "Desayuno" }).innerText()).includes("1 alimento"), "y vuelven a hoy");
+const n3 = (await comidas()).length;
+await pcom.getByRole("button", { name: "Agregar al desayuno" }).click(); await d.getByRole("searchbox", { name: "Buscar alimento" }).fill("huevo"); await d.getByRole("button", { name: "Agregar Huevo" }).click();
+await espera(async () => (await comidas()).length === n3 + 1, "anota desde la página"); await d.getByRole("button", { name: "Cerrar" }).click();
+await espera(async () => (await pcom.locator(".momento", { hasText: "Desayuno" }).innerText()).includes("2 alimentos"), "y el bloque lo muestra");
+await q.screenshot({ path: "/fotos/pagina-salud-dieta.png", fullPage: true });
+vale(!q.errores.length, "sin errores en la página: " + q.errores.slice(0, 3).join(" | "));
 
 await nav.close();
 const [bien, mal] = resultado();

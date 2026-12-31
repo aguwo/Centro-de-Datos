@@ -28,6 +28,11 @@ export const GALERIA = [
   { id: "constancia-de-entreno", nombre: "Constancia de entreno", para_que: "13 semanas de entrenos y tus rachas", dibujo: "grafico", permisos: ["leer:nodos:habito", "leer:registros:habito"] },
   { id: "rutina", nombre: "Rutina", para_que: "Los ejercicios del próximo entreno, con sus kilos y cómo subes", dibujo: "lista", permisos: ["leer:nodos:rutina", "leer:nodos:habito", "leer:registros:habito", "leer:nodos:ejercicio", "leer:registros:medida", "anotar:registros:medida", "anotar:registros:habito"] },
   { id: "peso", nombre: "Peso", para_que: "El camino a tu meta de peso y tus pesadas", dibujo: "grafico", permisos: ["leer:nodos:objetivo", "leer:registros:medida", "anotar:registros:medida"] },
+  { id: "calorias-del-dia", nombre: "Calorías del día", para_que: "Lo que llevas comido contra tu meta, con las metas a mano", dibujo: "grafico", permisos: ["leer:registros:comida", "leer:nodos:alimento", "leer:nodos:receta", "anotar:registros:comida"] },
+  { id: "comidas-del-dia", nombre: "Comidas del día", para_que: "Desayuno, almuerzo, merienda y cena, con el buscador de alimentos", dibujo: "lista", permisos: ["leer:registros:comida", "leer:nodos:alimento", "leer:nodos:receta", "anotar:registros:comida", "anotar:registros:habito"] },
+  { id: "equilibrio", nombre: "Equilibrio de nutrientes", para_que: "De dónde vienen tus calorías, contra lo recomendado", dibujo: "grafico", permisos: ["leer:registros:comida", "leer:nodos:alimento", "leer:nodos:receta"] },
+  { id: "semana-de-comida", nombre: "Tendencia de la semana", para_que: "Las calorías de los últimos 7 días contra tu meta", dibujo: "grafico", permisos: ["leer:registros:comida", "leer:nodos:alimento", "leer:nodos:receta"] },
+  { id: "despensa", nombre: "Despensa", para_que: "Lo que se acabó o queda poco, para marcarlo cuando compres", dibujo: "lista", permisos: ["leer:nodos:alimento", "cambiar:nodos:alimento"] },
   { id: "lo-que-viene", nombre: "Lo que viene", para_que: "Cuántos días faltan para tus eventos y tareas", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea"] },
 ];
 export const manifiestoDe = (b) => ({ permisos: b.permisos, sitios: [] });

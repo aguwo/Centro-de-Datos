@@ -15,8 +15,7 @@ import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta }
 import { FORMAS } from "./galeria-formas.js";
 import { opcionesDeBloque, paginasVivas, conCambiado } from "./menu-bloque.js";
 import { alDeslizar } from "./bloques.js";
-import { BLOQUES as PARTES } from "./finanzas.js"; // las partes que puede tener una página, con su tarjeta
-import { familiaDe, partesDe, paginaDe, tipoDePagina, controlesDePagina } from "./subpaginas.js";
+import { PARTES, familiaDe, partesDe, paginaDe, tipoDePagina, controlesDePagina } from "./subpaginas.js";
 import { caminoCon, madreDe, fijaDe, conPestana } from "./subpaginas-datos.js";
 import { cambiarDeLado, entrar } from "./selector-paginas.js";
 import { escenario } from "./tipo-pagina.js";

@@ -5,6 +5,7 @@ import { verCarpeta } from "./carpeta-bloque.js";
 import { el, db, datos, dia, ocupado, avisar } from "./base.js";
 import { cargando } from "./carga.js";
 import { motor, firmaDe, internet } from "./programados.js";
+import { dietaElegida } from "./salud.js";
 import { periodoElegido, deMasDelRegistro } from "./finanzas.js";
 import { serviciosDe } from "./bloques-servicios.js";
 import { ErrorDelBloque } from "./caja-reglas.js";
@@ -23,7 +24,7 @@ const EN_BOCETO = "Es un boceto: al aprobarlo, esto ya funciona.";
  * es una función que solo contesta que no.
  */
 export function serviciosDelBoceto(manifiesto, { carpeta, conInternet, verPaginas, alIntentar = () => {}, alEscribir = EN_BOCETO }) {
-  const s = serviciosDe({ manifiesto: { permisos: manifiesto.permisos.filter(esLectura), sitios: conInternet ? manifiesto.sitios : [] }, db, datos, dia, carpeta, puedeEscribir: async () => false, internet: internet.ultimo, periodo: periodoElegido, deMas: deMasDelRegistro,
+  const s = serviciosDe({ manifiesto: { permisos: manifiesto.permisos.filter(esLectura), sitios: conInternet ? manifiesto.sitios : [] }, db, datos, dia, carpeta, puedeEscribir: async () => false, internet: internet.ultimo, periodo: periodoElegido, dieta: () => dietaElegida(), deMas: deMasDelRegistro,
     verCarpeta: carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined, verPaginas });
   const no = (texto, avisa) => async () => { avisa?.(); throw new ErrorDelBloque(texto); };
   for (const p of escrituras(manifiesto)) s.servicios[p] = no(alEscribir, alIntentar);

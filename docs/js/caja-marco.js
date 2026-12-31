@@ -73,6 +73,7 @@ export function hilo(colores, menos, propio) {
       if (p) m.ok ? p.bien(m.datos) : p.mal(yo.suyo?.(new Error(m.error)) ?? new Error(m.error));
     } else if (m.t === "toque") for (const f of oyentes.toque) f(m.accion, m.valor, m.campos);
     else if (m.t === "escribe") for (const f of oyentes.escribe) f(m.campo, m.valor, m.campos);
+    else if (m.t === "eco") mandar({ t: "eco" }); // ya leyó todo lo escrito (y dibujó lo que iba a dibujar)
     else if (m.t === "cambio") for (const f of oyentes.cambio) f();
     else if (m.t === "lienzo") { vivos.set(m.nombre, { lienzo: new OffscreenCanvas(1, 1), ancho: m.ancho, alto: m.alto, densidad: m.densidad, sucio: true }); programar(); }
     else if (m.t === "mide") { const v = vivos.get(m.nombre); if (v && (v.ancho !== m.ancho || v.alto !== m.alto || v.densidad !== m.densidad)) { Object.assign(v, { ancho: m.ancho, alto: m.alto, densidad: m.densidad, sucio: true }); programar(); } }
@@ -98,6 +99,8 @@ export function hilo(colores, menos, propio) {
     leer: (que, datos) => pedir("leer", que, datos),
     /** El período elegido en Finanzas: { tipo: "semana"|"mes"|"ano", desde, hasta, actual }. Si cambia, se avisa con alCambiar. */
     periodo: () => pedir("leer", "periodo"),
+    /** El día que se mira en la Dieta y las metas diarias: { dia, metas: { kcal, proteina, carbos, grasa, sugeridas } }. */
+    dieta: () => pedir("leer", "dieta"),
     /** La carpeta de la página y lo que tiene adentro, solo de los tipos que el bloque lee. */
     carpeta: () => pedir("leer", "carpeta"),
     /** En el selector de una página: sus pestañas y subpáginas, con su dato. Cuál está elegida cambia con alCambiar. */
@@ -507,7 +510,7 @@ export function marco(T, afuera) {
     if (c) w.postMessage({ t: "puesto", nombre });
   }
 
-  let porDibujar = null, esperando = false, costo = 0, conEfectos = false;
+  let porDibujar = null, esperando = false, costo = 0, conEfectos = false, alEco = null;
   const pronto = () => { if (!esperando) { esperando = true; setTimeout(afuera ? () => afuera.cuidar(dibujar) : dibujar, Math.max(16, costo * 5)); } }; // lo caro se dibuja menos seguido
   function dibujar() {
     esperando = false;
@@ -566,6 +569,10 @@ export function marco(T, afuera) {
     } else if (m?.t === "titulo") {
       if (!Array.isArray(m.lado) || m.lado.length > 24 || JSON.stringify(m).length > 5000) return cerrar("El bloque hizo un pedido que no se entiende.");
       puerto.postMessage({ t: "titulo", texto: m.texto, lado: m.lado });
+    } else if (m?.t === "eco") {
+      const f = alEco;
+      alEco = null;
+      if (f) { if (afuera) afuera.cuidar(dibujar); else dibujar(); f(); } // con lo escrito ya dibujado
     } else if (m?.t === "pendiente") {
       puerto.postMessage({ t: "pendiente", hay: m.hay === true });
     } else if (["pide", "pong", "error"].includes(m?.t)) {
@@ -739,7 +746,18 @@ export function marco(T, afuera) {
     if (["Enter", " "].includes(e.key) && e.target.matches('[data-accion][role="button"]:not(button)')) { e.preventDefault(); return tocar(e.target); }
     if (e.key !== "Enter") return;
     if (e.target.matches("a[data-enlace]")) { e.preventDefault(); if (e.isTrusted) puerto.postMessage({ t: "enlace", url: e.target.dataset.enlace }); }
-    else if (e.target.matches("input[data-accion]") && deTexto(e.target)) { e.preventDefault(); tocar(e.target); }
+    // Enter en un campo de un formulario de varios: como tocar el botón que lo guarda (data-enter dice su data-clave).
+    else if (e.target.matches("input[data-enter]")) {
+      e.preventDefault();
+      if (!e.isTrusted || cerrado) return;
+      // El bloque redibuja en su hilo: se espera a que haya leído lo escrito antes de mirar qué dice el botón.
+      const clave = e.target.dataset.enter;
+      alEco = () => {
+        const boton = [...raiz.querySelectorAll("button[data-formulario]")].find((b) => b.dataset.clave === clave);
+        if (boton && !boton.disabled) { puerto.postMessage({ t: "formulario", cual: boton.dataset.formulario }); if (boton.dataset.accion) tocar(boton); }
+      };
+      w.postMessage({ t: "eco" });
+    } else if (e.target.matches("input[data-accion]") && deTexto(e.target)) { e.preventDefault(); tocar(e.target); }
   });
   raiz.addEventListener("click", (e) => {
     const enlace = e.target.closest("[data-enlace]");
