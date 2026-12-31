@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.164",
+    "fecha": "2026-12-31",
+    "titulo": "Finanzas: las ventanas de gastos son bloques",
+    "texto": "Las ventanas de gastos de Finanzas ahora son bloques: se ven y funcionan igual, y puedes ponerlas en tus páginas desde la galería.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.163",
     "fecha": "2026-12-31",
     "titulo": "Un solo menú para todo bloque",

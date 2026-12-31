@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 404, desde el 8 de diciembre de 2026.
+Pasos 242 a 405, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.164 · 31 de diciembre de 2026 · Finanzas: las ventanas de gastos son bloques
+
+- En Finanzas, Gasto por semana, mes o año, Movimientos, ¿En qué gastas?, Presupuesto por categoría, Últimas semanas de gasto y ¿Son suscripciones? son bloques programados, con las mismas cifras y las mismas acciones que antes. Si los bloques están apagados, vuelven las ventanas de siempre.
+- Los seis están en la galería y se pueden poner en cualquier página.
+- Un bloque propio puede elegir el período, abrir el menú de un registro (editar, copiar, borrar), ponerle categoría a un gasto que no tiene y poner textos y botones junto a su nombre. Lo compartido no puede.
 
 ### v0.13.163 · 31 de diciembre de 2026 · Un solo menú para todo bloque
 
