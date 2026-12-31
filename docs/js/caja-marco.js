@@ -98,6 +98,8 @@ export function hilo(colores, menos, propio) {
     leer: (que, datos) => pedir("leer", que, datos),
     /** El período elegido en Finanzas: { tipo: "semana"|"mes"|"ano", desde, hasta, actual }. Si cambia, se avisa con alCambiar. */
     periodo: () => pedir("leer", "periodo"),
+    /** El día que se mira en la Dieta y las metas diarias: { dia, metas: { kcal, proteina, carbos, grasa, sugeridas } }. */
+    dieta: () => pedir("leer", "dieta"),
     /** La carpeta de la página y lo que tiene adentro, solo de los tipos que el bloque lee. */
     carpeta: () => pedir("leer", "carpeta"),
     /** En el selector de una página: sus pestañas y subpáginas, con su dato. Cuál está elegida cambia con alCambiar. */
@@ -739,7 +741,12 @@ export function marco(T, afuera) {
     if (["Enter", " "].includes(e.key) && e.target.matches('[data-accion][role="button"]:not(button)')) { e.preventDefault(); return tocar(e.target); }
     if (e.key !== "Enter") return;
     if (e.target.matches("a[data-enlace]")) { e.preventDefault(); if (e.isTrusted) puerto.postMessage({ t: "enlace", url: e.target.dataset.enlace }); }
-    else if (e.target.matches("input[data-accion]") && deTexto(e.target)) { e.preventDefault(); tocar(e.target); }
+    // Enter en un campo de un formulario de varios: como tocar el botón que lo guarda (data-enter dice su data-clave).
+    else if (e.target.matches("input[data-enter]")) {
+      const boton = [...raiz.querySelectorAll("button[data-formulario]")].find((b) => b.dataset.clave === e.target.dataset.enter);
+      e.preventDefault();
+      if (boton && e.isTrusted && !cerrado && !boton.disabled) { puerto.postMessage({ t: "formulario", cual: boton.dataset.formulario }); if (boton.dataset.accion) tocar(boton); }
+    } else if (e.target.matches("input[data-accion]") && deTexto(e.target)) { e.preventDefault(); tocar(e.target); }
   });
   raiz.addEventListener("click", (e) => {
     const enlace = e.target.closest("[data-enlace]");

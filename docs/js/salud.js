@@ -82,7 +82,8 @@ export const comidaDe = (d) => sumar(comidasDe(d));
 let metasGuardadas = null, cargando = null;
 function cargarMetas(alLlegar) {
   cargando ??= db.from("preferencias").select("valor").eq("clave", "salud").maybeSingle()
-    .then(({ data }) => { metasGuardadas = data?.valor ?? {}; alLlegar(); });
+    .then(({ data }) => { metasGuardadas = data?.valor ?? {}; });
+  if (!metasGuardadas) cargando.then(alLlegar); // ya cargadas no avisa: redibujar de nuevo sería un ciclo
 }
 export function metas() {
   const o = objetivoDePeso(), kg = o ? pesoActual(o).v : 60;
@@ -481,10 +482,32 @@ function progresoDe(ejercicios, ctx) {
 // Lo que tocan los bloques de Ejercicio y Hábitos (bloques/galeria). Escriben con las mismas funciones que las ventanas, y
 // cada cosa pide el permiso que el bloque declaró. Borrar un check o una pesada solo pasa con el toque de la persona.
 // cosaDe y registroDe traducen lo que el bloque leyó; devuelve false si el pedido no es de Salud.
-export const ES_DE_SALUD = /^(marcar|entreno|terminar|pesada|borrar-pesada|nuevo-ejercicio):|^objetivo-peso$/;
-export function deSalud(cual, { cosaDe, registroDe, permisos }) {
+export const ES_DE_SALUD = /^(marcar|entreno|terminar|pesada|borrar-pesada|nuevo-ejercicio|dia|metas|comer|borrar-comida|comprar):|^objetivo-peso$/;
+export function deSalud(cual, { cosaDe, registroDe, permisos, ctx, carpeta, alCambiar }) {
   const puede = (p) => permisos.includes(p), nodo = (ref, tipo) => { const n = datos.nodo.get(cosaDe(ref)); return n?.tipos.clave === tipo ? n : null; };
   const [accion, ...resto] = cual.split(":");
+  if (accion === "dia") return puede("leer:registros:comida") && resto[0] <= hoyTexto() ? elegirDia(resto[0], ctx) : undefined;
+  if (accion === "metas") {
+    if (!puede("anotar:registros:comida")) return;
+    const [kcal, proteina, carbos, grasa] = resto[0].split(",").map(Number);
+    const listo = guardarMetas({ kcal, proteina, carbos, grasa });
+    if (ctx) ctx.cambiar({}); else redibujarBloques();
+    return listo;
+  }
+  // El buscador de siempre, para el día que se mira. Lo que se anota redibuja la web y con ella los bloques.
+  if (accion === "comer") {
+    const m = MOMENTOS.find(([n]) => n === resto[0]);
+    if (m && puede("anotar:registros:comida")) agregarA(m[0], m[2], { dia: dietaDe(ctx).dia, carpeta, cambiar() {} }).addEventListener("close", () => alCambiar?.());
+    return;
+  }
+  if (accion === "borrar-comida") {
+    const id = registroDe(resto[0]), r = datos.registros.find((x) => x.id === id && x.clase === "comida") ?? (id && { id });
+    return r && puede("anotar:registros:comida") ? escribir(db.from("registros").delete().eq("id", r.id).eq("clase", "comida")) : undefined;
+  }
+  if (accion === "comprar") {
+    const a = nodo(resto[0], "alimento"), nivel = NIVELES.indexOf(a?.props?.despensa);
+    return a && nivel >= 0 && nivel < 2 && puede("cambiar:nodos:alimento") ? cambiarProps(a, { despensa: NIVELES[nivel + 1] }) : undefined;
+  }
   if (accion === "marcar") { const h = nodo(resto[0], "habito"); if (h && puede("anotar:registros:habito") && resto[1] <= hoyTexto()) return tocarHabito(h, resto[1]); }
   else if (accion === "entreno") { const h = nodo(resto[0], "habito"); if (h && puede("anotar:registros:habito")) return alternarRegistro("habito", h, entrenoDel(hoyTexto())); }
   else if (accion === "terminar") {
@@ -523,6 +546,22 @@ export function despensa(v) {
 // Toda la vista mira un día (ctx.dia; sin nada, hoy). Paso 69: solo las cuatro comidas, y se agrega con el + de cada una.
 export const MOMENTOS = [["Desayuno", "taza", "al desayuno"], ["Almuerzo", "plato", "al almuerzo"], ["Merienda", "manzana", "a la merienda"], ["Cena", "luna", "a la cena"]];
 const diaDe = (ctx) => ctx.dia ?? hoyTexto();
+// El día que miran los bloques programados de la Dieta: el del apartado Salud o, en una página, el último que elegiste en
+// cualquiera de ellos. Se comparte, como las ventanas, que miran todas ctx.dia.
+let diaMirado = null;
+export const dietaDe = (ctx) => ({ dia: (ctx ? ctx.dia : diaMirado) ?? hoyTexto(), metas: metas() });
+/** Lo que lee un bloque de la Dieta, con las metas ya cargadas. */
+export async function dietaElegida(ctx) {
+  cargarMetas(() => {});
+  await cargando;
+  return dietaDe(ctx);
+}
+const redibujarBloques = () => document.dispatchEvent(new CustomEvent("bloques")); // los de una página vuelven a mirar
+function elegirDia(d, ctx) {
+  diaMirado = d >= hoyTexto() ? null : d;
+  if (ctx) ctx.cambiar({ dia: diaMirado });
+  else redibujarBloques();
+}
 // El hábito de Dieta que se cumple solo: registrar calorías (al anotar comida).
 const habitoDe = (palabras) => habitos("dieta").find((h) => palabras.test(h.titulo));
 const REGISTRAR = /calor[ií]as|kcal/i;
@@ -660,7 +699,7 @@ function buscador(momento, ctx, alAgregar) {
       if (campo.value.trim() !== ctx.texto?.trim()) return; // ya escribiste otra cosa
       const nuevos = hallados.filter((x) => !alimentos.some((a) => a.props?.off === x.codigo));
       deAfuera.replaceChildren(el("small", { className: "titulo-afuera", textContent: nuevos.length ? "En Open Food Facts" : "Nada más en Open Food Facts." }),
-        ...nuevos.map((x) => filaParaAgregar(x.nombre, x.marca ?? "", x, x.porcion_g ?? 100, (g) => guardarDeAfuera(x).then((a) => a && anotar(a, g)))));
+        ...nuevos.map((x) => filaParaAgregar(x.nombre, x.marca ?? "", x, x.porcion_g ?? 100, (g) => guardarDeAfuera(x, ctx.carpeta).then((a) => a && anotar(a, g)))));
     }, () => deAfuera.replaceChildren(el("small", { className: "titulo-afuera", textContent: "No se pudo buscar en Open Food Facts." }))), 400);
   };
   mostrar();
@@ -685,8 +724,8 @@ function buscarAfuera(q) {
   return buscados.get(q);
 }
 // Guardar un alimento de Open Food Facts como tuyo, en la misma área que tus otros alimentos. Devuelve el nodo.
-async function guardarDeAfuera(x) {
-  const otro = datos.nodos.find((n) => n.tipos.clave === "alimento"), area = otro ? areaDe(otro.id) : areaDeSalud();
+async function guardarDeAfuera(x, carpeta) {
+  const otro = datos.nodos.find((n) => n.tipos.clave === "alimento"), area = otro ? areaDe(otro.id) : carpeta ?? areaDeSalud();
   const props = { kcal_100g: x.kcal_100g, prot_100g: x.prot_100g, carb_100g: x.carb_100g, grasa_100g: x.grasa_100g, off: x.codigo, ...(x.porcion_g ? { porcion_g: x.porcion_g } : {}) };
   const id = await crear("alimento", { titulo: x.marca ? `${x.nombre} (${x.marca})` : x.nombre, props }, { enfocar: false, dentro: area });
   return id && datos.nodo.get(id);

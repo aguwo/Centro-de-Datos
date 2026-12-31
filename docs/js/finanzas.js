@@ -711,7 +711,7 @@ const olvidadas = () => { try { return JSON.parse(localStorage.getItem(OLVIDADAS
 const nombreDe = (r) => (r.titulo ?? "").replace(/^(compra|pago|cargo)\s+/i, "").replace(/^(dl|ks|flow)\*\s*/i, "").trim();
 const claveDeCobro = (r) => sinTildes(nombreDe(r)).split(/\s+/).slice(0, 2).join(" ");
 /** Lo que un bloque tuyo sabe además de un registro: sus notas y, si es un gasto, si dijiste que no es una suscripción. */
-export const deMasDelRegistro = (r) => ({ notas: r.props?.notas ?? null, ...(r.clase === "gasto" && { descartado: olvidadas().includes(claveDeCobro(r)) }) });
+export const deMasDelRegistro = (r) => ({ notas: r.props?.notas ?? null, ...(r.clase === "comida" && { momento: r.props?.comida ?? null }), ...(r.clase === "gasto" && { descartado: olvidadas().includes(claveDeCobro(r)) }) });
 export const descartados = () => olvidadas().join("\n");
 /** «No es»: ese cobro no se vuelve a proponer (en este navegador). */
 export function descartarCobro(r, ctx) {

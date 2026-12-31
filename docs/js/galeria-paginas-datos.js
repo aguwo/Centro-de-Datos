@@ -25,6 +25,13 @@ export const PAGINAS = [
     bloques: [["semana-de-gasto", 2, 3, "gastos"], ["en-que-gastas", 2, 2, "gastos"], ["movimientos", 2, 3, "gastos"], ["por-categoria", 2, 2, "gastos"], ["semanas-de-gasto", 2, 2, "gastos"], ["lo-que-entro-y-salio", 2, 2, "gastos"],
       ["tus-cuentas", 2, 2, "ahorro"], ["objetivo-de-ahorro", 2, 2, "ahorro"], ["apartar-plata", 2, 2, "ahorro"], ["historial-de-ahorro", 2, 2, "ahorro"],
       ["suscripciones-del-mes", 2, 2, "suscripciones"], ["suscripciones-detectadas", 2, 2, "suscripciones"], ["suscripciones-activas", 2, 2, "suscripciones"], ["suscripciones-en-un-ano", 2, 2, "suscripciones"], ["suscripciones-pausadas", 2, 2, "suscripciones"]] },
+  // La Salud de siempre, con sus tres partes.
+  { id: "salud", nombre: "Salud", categoria: "Salud", para_que: "Tu ejercicio, tus hábitos y lo que comes, cada parte en su lugar", icono: "salud", sinAntiguas: true,
+    muestra: ["habito", "rutina", "ejercicio", "objetivo", "alimento", "receta", "comida", "medida"], anota: ["habito", "medida", "comida", "alimento"], guarda: ["habito", "rutina", "ejercicio", "objetivo", "alimento"],
+    necesita: [{ alguno: ["habito", "rutina", "alimento", "objetivo"], texto: "Todavía no tienes hábitos, rutinas ni alimentos. Crea tu primer hábito, como «Entrenar», y aquí verás cómo vas.", boton: "Crear un hábito" }],
+    bloques: [["rutina", 2, 3, "ejercicio"], ["peso", 2, 3, "ejercicio"], ["semana-de-entreno", 2, 2, "ejercicio"], ["constancia-de-entreno", 2, 2, "ejercicio"],
+      ["habitos-de-hoy", 2, 3, "habitos"], ["cada-habito", 2, 3, "habitos"], ["por-dia", 4, 2, "habitos"],
+      ["calorias-del-dia", 2, 2, "dieta"], ["equilibrio", 2, 2, "dieta"], ["comidas-del-dia", 2, 2, "dieta"], ["semana-de-comida", 2, 2, "dieta"], ["despensa", 4, 2, "dieta"]] },
   { id: "mi-semana", nombre: "Mi semana", categoria: "Organización", para_que: "Las tareas, lo que viene y tus hábitos", icono: "calendario",
     muestra: ["tarea", "evento", "habito"], anota: ["tarea", "habito"], guarda: ["tarea"],
     necesita: [{ alguno: ["tarea", "evento", "habito"], texto: "Todavía no tienes tareas, eventos ni hábitos. Crea una tarea y aparece aquí.", boton: "Crear una tarea" }],
