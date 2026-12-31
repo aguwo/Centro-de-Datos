@@ -17,6 +17,10 @@ export const GALERIA = [
   { id: "por-categoria", nombre: "Presupuesto por categoría", para_que: "Cuánto llevas gastado y cuánto te queda en cada categoría", dibujo: "grafico", permisos: ["leer:registros:gasto", "leer:nodos:categoria"] },
   { id: "semanas-de-gasto", nombre: "Últimas semanas de gasto", para_que: "Las últimas 8 semanas u 8 meses contra el presupuesto; al tocar una, la eliges", dibujo: "grafico", permisos: ["leer:registros:gasto", "leer:nodos:categoria"] },
   { id: "suscripciones-detectadas", nombre: "¿Son suscripciones?", para_que: "Cobros que se repiten y no están en tu lista, para agregarlos", dibujo: "lista", permisos: ["leer:registros:gasto", "leer:nodos:suscripcion", "leer:nodos:categoria"] },
+  { id: "tus-cuentas", nombre: "Tus cuentas", para_que: "Cada cuenta con su saldo, para ajustarlo con lo que dice el banco", dibujo: "lista", permisos: ["leer:registros:gasto", "leer:registros:ingreso", "leer:registros:transferencia", "leer:nodos:cuenta", "cambiar:nodos:cuenta", "crear:nodos:cuenta"] },
+  { id: "apartar-plata", nombre: "Apartar plata", para_que: "Pasar plata a tu ahorro con un toque", dibujo: "lista", permisos: ["leer:registros:gasto", "leer:registros:ingreso", "leer:registros:transferencia", "leer:nodos:cuenta", "leer:nodos:objetivo", "anotar:registros:transferencia", "cambiar:nodos:objetivo", "crear:nodos:cuenta"] },
+  { id: "objetivo-de-ahorro", nombre: "Tu objetivo", para_que: "Cuánto llevas juntado y cuánto apartar para llegar", dibujo: "grafico", permisos: ["leer:nodos:objetivo", "cambiar:nodos:objetivo", "crear:nodos:objetivo", "anotar:registros:transferencia"] },
+  { id: "historial-de-ahorro", nombre: "Lo que entró y salió del ahorro", para_que: "Lo último que apartaste y sacaste de tu ahorro", dibujo: "lista", permisos: ["leer:registros:transferencia", "leer:registros:ingreso", "leer:registros:gasto", "leer:nodos:cuenta"] },
   { id: "lo-que-viene", nombre: "Lo que viene", para_que: "Cuántos días faltan para tus eventos y tareas", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea"] },
 ];
 export const manifiestoDe = (b) => ({ permisos: b.permisos, sitios: [] });

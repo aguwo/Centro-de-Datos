@@ -1,0 +1,11 @@
+{
+  "titulo": "Finanzas: el ahorro en bloques y la página Finanzas en la galería",
+  "cambios": [
+    "En Finanzas, Tus cuentas, Apartar plata, Tu objetivo y Lo que entró y salió del ahorro son bloques programados, con las mismas cifras y las mismas acciones que antes. Si los bloques están apagados, vuelven las ventanas de siempre.",
+    "La galería tiene la página «Finanzas», con sus tres partes: Gastos, Ahorro y Suscripciones. La Finanzas de siempre sigue igual.",
+    "Una página puede tener partes: se ve una a la vez y se cambia con las tarjetas de arriba; al editarla se ven todas.",
+    "Un bloque propio puede crear la cuenta que falta, apartar plata al ahorro, crear un objetivo en pesos y usar lo juntado. Lo compartido no puede."
+  ],
+  "novedad": "Las ventanas de ahorro de Finanzas ahora son bloques, y en «Agregar página» está Finanzas completa, con Gastos, Ahorro y Suscripciones.",
+  "importancia": "normal"
+}

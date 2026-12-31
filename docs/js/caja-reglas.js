@@ -46,7 +46,8 @@ export function leerMensaje(m) {
   if (m.t === "menu") return [m.x, m.y].every((k) => Number.isFinite(k) && k >= 0 && k <= 1) ? { t: "menu", x: m.x, y: m.y, ...(typeof m.cosa === "string" && /^[cr][1-9]\d{0,5}$/.test(m.cosa) && { cosa: m.cosa }) } : null;
   // El formulario de la web: de una cosa que leyó (c1) o para una nueva de un tipo (nuevo:suscripcion, o con los datos de un
   // registro: nuevo:suscripcion:r1). Y lo que hace la web al tocarlo: elegir el período, la categoría de un gasto o descartar un cobro.
-  if (m.t === "formulario") return typeof m.cual === "string" && /^((abrir:|hecha:|registro:)?c[1-9]\d{0,5}|celda:c[1-9]\d{0,5}:[A-Za-z0-9_ áéíóúñÁÉÍÓÚÑ-]{1,60}|nuevo:[a-z][a-z0-9_]{0,39}(:r[1-9]\d{0,5})?|anotar:(gasto|ingreso)|periodo:(semana|mes|ano)(:\d{4}-\d{2}-\d{2})?|categoria:r[1-9]\d{0,5}:c[1-9]\d{0,5}|no-es:r[1-9]\d{0,5})$/.test(m.cual) ? { t: "formulario", cual: m.cual } : null;
+  // Y lo del ahorro: un objetivo nuevo, crear la cuenta que falta, apartar y usar la plata de un objetivo cumplido.
+  if (m.t === "formulario") return typeof m.cual === "string" && /^((abrir:|hecha:|registro:)?c[1-9]\d{0,5}|celda:c[1-9]\d{0,5}:[A-Za-z0-9_ áéíóúñÁÉÍÓÚÑ-]{1,60}|nuevo:[a-z][a-z0-9_]{0,39}(:r[1-9]\d{0,5})?|anotar:(gasto|ingreso)|periodo:(semana|mes|ano)(:\d{4}-\d{2}-\d{2})?|categoria:r[1-9]\d{0,5}:c[1-9]\d{0,5}|no-es:r[1-9]\d{0,5}|objetivo-ahorro|crear-cuenta:(ahorro|principal)|apartar:c[1-9]\d{0,5}:[1-9]\d{0,11}|usar-ahorro:c[1-9]\d{0,5})$/.test(m.cual) ? { t: "formulario", cual: m.cual } : null;
   // Lo que va en la cabeza de la ventana, fuera del dibujo: solo textos y botones de formulario. Los dibuja la web.
   if (m.t === "titulo") {
     const lado = (Array.isArray(m.lado) ? m.lado : []).slice(0, 4).map((x) => {

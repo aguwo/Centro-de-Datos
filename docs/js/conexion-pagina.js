@@ -13,7 +13,7 @@ export function paginaDeGaleria(disposiciones, carpeta) {
   return null;
 }
 /** Las que se agregaron antes de que existiera la marca: tuyas, con el nombre y el ícono de la página y con bloques puestos. */
-export const sinMarcar = (p, { nodos, disposiciones, yo }) => nodos.filter((n) => n.owner_id === yo && n.tipos.clave === "area" && n.props?.icono === p.icono
+export const sinMarcar = (p, { nodos, disposiciones, yo }) => (p.sinAntiguas ? [] : nodos).filter((n) => n.owner_id === yo && n.tipos.clave === "area" && n.props?.icono === p.icono
   && (n.titulo === p.nombre || (n.titulo.startsWith(p.nombre + " ") && /^\d+$/.test(n.titulo.slice(p.nombre.length + 1))))
   && !paginaDeGaleria(disposiciones, n.id) && (disposiciones.get("carpeta:" + n.id) ?? disposiciones.get("tipo:area") ?? []).some(esProgramado))
   .sort((a, b) => disposiciones.has("pagina:" + b.id) - disposiciones.has("pagina:" + a.id) || a.titulo.localeCompare(b.titulo))[0]?.id ?? null;
@@ -40,7 +40,7 @@ export function dondeViven(tipo, { nodos, nodo, tipos, conexiones = [], yo }) {
   return n > total / 2 ? id : null;
 }
 
-const NOMBRES = { cuenta: ["cuenta", "cuentas"], categoria: ["categoría", "categorías"], suscripcion: ["suscripción", "suscripciones"], tarea: ["tarea", "tareas"], evento: ["evento", "eventos"], habito: ["hábito", "hábitos"] };
+const NOMBRES = { cuenta: ["cuenta", "cuentas"], categoria: ["categoría", "categorías"], suscripcion: ["suscripción", "suscripciones"], tarea: ["tarea", "tareas"], evento: ["evento", "eventos"], habito: ["hábito", "hábitos"], objetivo: ["objetivo", "objetivos"] };
 /** «2 cuentas, 5 categorías»: lo que la página ya reconoce en tu centro. Vacío si no hay nada. */
 export function loQueReconoce(p, nodos) {
   const tipos = [...new Set([...p.necesita.flatMap((x) => x.alguno), ...p.muestra])].filter((t) => NOMBRES[t]);

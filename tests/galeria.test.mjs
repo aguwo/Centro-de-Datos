@@ -17,6 +17,9 @@ test("cada bloque de la galería se puede guardar y pide justo lo que usa", () =
     const usa = [...codigo.matchAll(/centro\.(leer|cambiar|anotar)\("(nodos:|registros:)?(\w+)"/g)]
       .map(([, op, que, cual]) => (op === "leer" ? `leer:${que}${cual}` : `${op}:${op === "anotar" ? "registros" : "nodos"}:${cual}`));
     if (codigo.includes('data-formulario="categoria:$')) usa.push("anotar:registros:gasto"); // ponerle categoría a un gasto pide lo mismo que anotarlo
+    // Lo que la web hace por el bloque con un botón: cada uno pide lo mismo que escribirlo.
+    for (const [boton, ...pide] of [["crear-cuenta:", "crear:nodos:cuenta"], ["apartar:", "anotar:registros:transferencia", "cambiar:nodos:objetivo"], ["usar-ahorro:", "anotar:registros:transferencia", "cambiar:nodos:objetivo"], ["objetivo-ahorro", "crear:nodos:objetivo"]])
+      if (codigo.includes(`data-formulario="${boton}`) || codigo.includes(`formulario: "${boton}`)) usa.push(...pide);
     assert.deepEqual([...new Set(usa)].sort(), [...b.permisos].sort(), b.id);
   }
 });

@@ -90,7 +90,8 @@ export function limpiarSecciones(x) {
     // Paso 306: un bloque programado (el id del bloque, o el nombre de uno de la web). No tiene receta: solo su lugar y tamaño.
     if (s?.vacia === true) return [{ vacia: true }]; // quitaste el último bloque: la vista sigue siendo tuya
     // de: la copia de un bloque de la web (su «Volver al original» lo repone).
-    if (esProgramado(s)) return [sinHuecos({ programado: s.programado, de: typeof s.de === "string" && /^[a-z][a-z-]{1,40}$/.test(s.de) ? s.de : undefined, ancho: [1, 2, 3, 4].includes(s.ancho) ? s.ancho : undefined,
+    // parte: en qué parte de la página va (pagina.js las muestra de a una).
+    if (esProgramado(s)) return [sinHuecos({ programado: s.programado, parte: typeof s.parte === "string" && /^[a-z]{1,20}$/.test(s.parte) ? s.parte : undefined, de: typeof s.de === "string" && /^[a-z][a-z-]{1,40}$/.test(s.de) ? s.de : undefined, ancho: [1, 2, 3, 4].includes(s.ancho) ? s.ancho : undefined,
       alto: [1, 2, 3].includes(s.alto) ? s.alto : undefined, fabrica: s.fabrica === true ? true : undefined })];
     // Paso 251: la fila que se desliza ya no es una forma aparte: es tarjetas de alto 1.
     const fila = s?.como === "fila";

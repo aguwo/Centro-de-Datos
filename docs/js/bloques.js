@@ -11,7 +11,19 @@ import { icono, anillo } from "./dibujos.js";
 const SUAVE = "cubic-bezier(.22, 1, .36, 1)";
 const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-export function selectorDeBloques(id, grupos) {
+/** f(1 o -1) al deslizar el dedo de lado sobre x. */
+export function alDeslizar(x, f) {
+  let x0 = null, y0 = null;
+  x.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  x.addEventListener("touchend", (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) f(-Math.sign(dx));
+  });
+}
+// alElegir(i, lado): para quien no usa las grillas (una página con partes).
+export function selectorDeBloques(id, grupos, { alElegir } = {}) {
   const guardado = "bloque:" + id;
   const leer = () => { try { return localStorage.getItem(guardado); } catch { return null; } };
   let actual = Math.max(0, grupos.findIndex((g) => g.b.bloque === leer()));
@@ -46,6 +58,7 @@ export function selectorDeBloques(id, grupos) {
     actual = i;
     try { localStorage.setItem(guardado, grupos[i].b.bloque); } catch {}
     marcar();
+    alElegir?.(i, lado);
     if (enfocar) tarjetas[i].focus();
     if (quieto()) { viejo.hidden = true; nuevo.hidden = false; return; }
     // El viejo sale rápido hacia el lado contrario; el nuevo entra deslizándose y sus ventanas suben una tras otra.
@@ -62,14 +75,8 @@ export function selectorDeBloques(id, grupos) {
   }
 
   // Deslizar el dedo de lado (en el teléfono) pasa al bloque de al lado.
-  let x0 = null, y0 = null;
-  escena.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-  escena.addEventListener("touchend", (e) => {
-    if (x0 === null) return;
-    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-    x0 = null;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) ir(Math.min(grupos.length - 1, Math.max(0, actual - Math.sign(dx))));
-  });
+  const vecino = (paso) => ir(Math.min(grupos.length - 1, Math.max(0, actual + paso)));
+  alDeslizar(escena, vecino);
 
   // El bloque elegido le da su color a todo lo de adentro (--color-bloque; estilos.css lo aclara en modo oscuro).
   function marcar() {
@@ -83,7 +90,7 @@ export function selectorDeBloques(id, grupos) {
     grupos.forEach((g, i) => tarjetas[i].replaceChildren(...contenidoDeTarjeta(g.b)));
     marcar();
   }
-  return { selector, escena, redibujar };
+  return { selector, escena, redibujar, actual: () => actual, vecino };
 }
 
 // Lo que va dentro de la tarjeta de un bloque: marca de agua, insignia, nombre, dato, detalle y anillo.

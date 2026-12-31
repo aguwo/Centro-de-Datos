@@ -35,7 +35,7 @@
 //                       desde su último cobro en tus gastos (un gasto cuyo título la nombra)
 import { faltaEnRegistro } from "./revisar.js";
 import { ultimosUsados } from "./revisar-web.js";
-import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo, conRegistro, ocupado } from "./base.js";
+import { el, db, datos, dia, escribir, areaDe, flotante, sinTildes, conNodo, conRegistro, ocupado, avisar } from "./base.js";
 import { hoyTexto, sumarDias, diasEntre, lunes, conHoraISO } from "./fechas.js";
 import { icono, elegir } from "./dibujos.js";
 import { cambiar, cambiarProps, crear } from "./acciones.js";
@@ -401,12 +401,46 @@ function montosRapidos() {
   return [...new Set([0.05, 0.1, 0.2].map((f) => redondo(mensual * f)))];
 }
 const objetivoAbierto = () => { const o = objetivoDeAhorro(); return o && vaEn(o) < Number(o.props.meta) ? o : null; }; // uno ya cumplido no suma más
-async function moverAAhorro(monto, desde, fecha) {
+export async function moverAAhorro(monto, desde, fecha) {
   const o = objetivoAbierto();
   const ok = await escribir(db.from("registros").insert({ clase: "transferencia", titulo: o ? "Apartado para " + o.titulo : "Apartado", valor: monto, unidad: "CLP",
     nodo_id: desde.id, otro_id: cuentaDeAhorro().id, props: o ? { objetivo: o.id } : {}, ...(fecha && { fecha }) }));
   if (ok && o) cambiarProps(o, { actual: vaEn(o) + monto });
   return ok;
+}
+// La plata sale de la cuenta de ahorro (una transferencia sin destino) y el objetivo queda Hecho, no se borra.
+async function usarAhorro(o) {
+  const ahorro = cuentaDeAhorro();
+  const ok = !ahorro || await escribir(db.from("registros").insert({ clase: "transferencia", titulo: "Usé: " + o.titulo, valor: vaEn(o), unidad: "CLP", nodo_id: ahorro.id, props: { objetivo: o.id } }));
+  if (ok) cambiar(o, { estado: "Hecho" });
+}
+// Lo del ahorro que la web hace por un bloque tuyo (programados.js). Se revisa aquí que la cosa siga siendo la que dice.
+const haciendo = new Set(); // un toque doble no anota dos veces
+export async function delAhorro(cual, { cosaDe, permisos, carpeta }) {
+  const [que, a, b] = cual.split(":"), puede = (...p) => p.every((x) => permisos.includes(x));
+  // Nada de lo compartido: ni lo que nombra el bloque ni el ahorro, el objetivo o la carpeta que elige la web.
+  const mio = (n) => (n?.owner_id === datos.yo && !n.compartido_en ? n : null);
+  const mia = (ref, tipo) => { const n = datos.nodo.get(cosaDe(ref)); return n?.tipos.clave === tipo ? mio(n) : null; };
+  const donde = () => mio(datos.nodo.get(areaDeFinanzas()))?.id ?? carpeta;
+  const compartido = () => avisar("Eso está en algo compartido: hazlo desde Finanzas.");
+  if (haciendo.has(que)) return;
+  haciendo.add(que);
+  try {
+    if (que === "objetivo-ahorro" && puede("crear:nodos:objetivo")) crearObjetivo(carpeta, donde());
+    else if (que === "crear-cuenta" && puede("crear:nodos:cuenta")) {
+      const titulo = a === "ahorro" ? "Ahorro" : "Cuenta principal";
+      if (!deTipo("cuenta").some((c) => c.titulo === titulo)) await crear("cuenta", { titulo }, { dentro: donde(), enfocar: false });
+    } else if (que === "apartar" && puede("anotar:registros:transferencia", "cambiar:nodos:objetivo")) {
+      const desde = mia(a, "cuenta");
+      const hacia = cuentaDeAhorro(), o = objetivoAbierto();
+      if (!desde || !mio(hacia) || (o && !mio(o))) return compartido();
+      if (!esAhorro(desde)) await moverAAhorro(Number(b), desde);
+    } else if (que === "usar-ahorro" && puede("anotar:registros:transferencia", "cambiar:nodos:objetivo")) {
+      const o = mia(a, "objetivo");
+      if (!o || (cuentaDeAhorro() && !mio(cuentaDeAhorro()))) return compartido();
+      if (o.estado !== "Hecho") await usarAhorro(o);
+    }
+  } finally { haciendo.delete(que); }
 }
 // Apartar: una transferencia de una de tus cuentas (la del día a día, si no eliges otra) a la de ahorro.
 export function apartar(v, ctx) {
@@ -442,9 +476,9 @@ export function apartar(v, ctx) {
 // Abajo, los que ya lograste.
 const vaEn = (o) => Number(o.props?.actual ?? o.props?.inicio) || 0;
 const enPesos = (n) => n.tipos.clave === "objetivo" && /^(clp|\$|pesos?)$/i.test((n.props?.unidad ?? "").trim());
-const nuevoObjetivo = (texto) => el("button", { className: "enlace", textContent: texto, onclick: () => {
-  formulario(null, { tipo: "objetivo", valores: { unidad: "CLP" }, dentro: areaDeFinanzas() });
-} });
+// El objetivo nuevo va en pesos y donde están tus cuentas. carpeta: la de la página, si todavía no hay ninguna.
+const crearObjetivo = (carpeta, dentro = areaDeFinanzas() ?? carpeta) => formulario(null, { tipo: "objetivo", valores: { unidad: "CLP" }, dentro });
+const nuevoObjetivo = (texto) => el("button", { className: "enlace", textContent: texto, onclick: () => crearObjetivo() });
 // Cuánto llevas de un objetivo, cuánto falta y cuántos días quedan hasta su fecha (null si no tiene).
 function paraLlegar(o) {
   const meta = Number(o.props.meta) || 0, va = vaEn(o), tope = o.fecha && dia(o.fecha);
@@ -466,18 +500,13 @@ export function objetivoAhorro(v) {
     if (!o) return v.replaceChildren(v.firstChild, el("p", { className: "vacio", textContent: "No tienes un objetivo de ahorro. Crea uno con «+ Objetivo de ahorro»: cuánto quieres juntar y para cuándo." }), lista);
     const { meta, va, falta, tope, dias } = paraLlegar(o), logrado = falta <= 0;
     const fila = (nombre, x) => el("div", { className: "pie-kcal" }, el("span", { textContent: nombre }), el("b", { textContent: x }));
-    const ahorro = cuentaDeAhorro();
     v.replaceChildren(v.firstChild,
       conNodo(el("h4", { className: "titulo-objetivo" }, o.titulo, tope ? el("small", { textContent: " · hasta el " + new Date(tope + "T12:00").toLocaleDateString("es-CL", { day: "numeric", month: "long", year: tope.slice(0, 4) === hoyTexto().slice(0, 4) ? undefined : "numeric" }) }) : ""), o),
       el("div", { className: "kcal-grande" }, el("b", { textContent: plata(va) }), el("span", { textContent: "de " + plata(meta) })),
       barra(va / (meta || 1)),
       ...(logrado ? [el("p", { className: "frase-finanzas" }, `¡Lo lograste! Juntaste ${plata(va)}.`),
         el("div", { className: "botones" },
-          el("button", { className: "principal", textContent: "Usar la plata", onclick: async () => {
-            // La plata sale de la cuenta de ahorro (una transferencia sin destino) y el objetivo queda Hecho, no se borra.
-            const ok = !ahorro || await escribir(db.from("registros").insert({ clase: "transferencia", titulo: "Usé: " + o.titulo, valor: va, unidad: "CLP", nodo_id: ahorro.id, props: { objetivo: o.id } }));
-            if (ok) cambiar(o, { estado: "Hecho" });
-          } }),
+          el("button", { className: "principal", textContent: "Usar la plata", onclick: () => usarAhorro(o) }),
           el("button", { textContent: "Ya está, sin usarla", onclick: () => cambiar(o, { estado: "Hecho" }) }))]
         : [fila("Te faltan", plata(falta)),
           dias === null ? el("p", { className: "vacio", textContent: "Ponle una fecha para saber cuánto apartar." })
