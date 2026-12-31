@@ -5,7 +5,6 @@
 // (carpeta:<id> y tipo:<clave>, secciones.js), así que lo que ya habías armado aparece aquí. Quitar la página no la borra.
 import { el, datos, db, escribir, avisar, irA, flotante } from "./base.js";
 import { hoyTexto } from "./fechas.js";
-import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { mostrarPanel, formulario } from "./panel.js";
@@ -35,7 +34,7 @@ import { anchoDe, altoDe } from "./resumenes.js";
 import { bloqueArchivos } from "./archivos-carpeta.js";
 import { paginaDeGaleria, loQueFalta } from "./conexion-pagina.js";
 import { PAGINAS } from "./galeria-paginas-datos.js";
-import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta } from "./piezas.js";
+import { esCarpeta, enOrden, carpetasDe, todoDentro } from "./piezas.js";
 
 // ---------- Cuáles son páginas ----------
 export const esPagina = (id) => datos.disposiciones.has(llaveDePagina(id));

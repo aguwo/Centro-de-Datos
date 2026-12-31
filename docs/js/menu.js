@@ -93,7 +93,7 @@ const ESPERA = 550, TEMBLOR = 10;
 // Un data-id a secas no basta (los mensajes del chat y las listas de Ajustes también lo llevan).
 const CON_MENU = "[data-nodo], [data-registro], .cuerpo-pagina [data-id], .cuerpo-carpeta [data-id], th[data-col], td[data-col], .nombre-arbol:not(.raiz), button.nodo-grafo";
 // Paso 329: y en lo vacío de una página, para «Crear bloque» (tiene que ser el fondo mismo, no algo que va encima).
-const FONDO = "[data-menu-pagina], [data-menu-pagina] :is(.columnas, .columna, .cuerpo-pagina, .franja-bloques), .cuerpo-pagina > .grupo-carpeta, .cuerpo-pagina > .grupo-carpeta > :is(h4, .dibujo-bloque), .programado, .programado > :is(h4, .aviso-bloque, .dibujo-bloque), .aviso-bloque p, .programado .usa-bloque";
+const FONDO = "[data-menu-pagina], .apartado:has([data-menu-pagina]), .marco-pagina, .mundo-pagina, .cuerpo-pagina > .vacio.entero, [data-menu-pagina] :is(.columnas, .columna, .cuerpo-pagina, .franja-bloques), .cuerpo-pagina > .grupo-carpeta, .cuerpo-pagina > .grupo-carpeta > :is(h4, .dibujo-bloque), .programado, .programado > :is(h4, .aviso-bloque, .dibujo-bloque), .aviso-bloque p, .programado .usa-bloque";
 // La barra (mover-paginas.js), los bloques en edición y lo que se arrastra (calendario, agenda: movimiento.js)
 // tienen su propio dedo apretado.
 const SIN_MENU = "input, select, textarea, [contenteditable], .celda-editando, .mas-cosa, #dock, .editando-pagina, .editando, .arrastrable, .caja-bloque";
@@ -136,7 +136,8 @@ if (typeof document !== "undefined") {
 
 // Paso 106: clic derecho en cualquier parte que no tenga su propio menú: el zoom de toda la web. Paso 329: en una página, antes
 // va lo suyo («Crear bloque»): lo entrega opcionesDePagina de su [data-menu-pagina]. Con el escritorio de lejos, no.
-const dePagina = (x) => (x.closest(".escritorio.lejos") ? null : x.closest("[data-menu-pagina]") ?? x.closest(".apartado")?.querySelector("[data-menu-pagina]"))?.opcionesDePagina?.() ?? [];
+// Con la tecla Menú y nada elegido, el clic llega a <body>: cuenta la página que se ve.
+const dePagina = (x) => (x.closest(".escritorio.lejos") ? null : x.closest("[data-menu-pagina]") ?? (x === document.body ? document.querySelector("#pagina:not(.oculto)") : x.closest(".apartado"))?.querySelector("[data-menu-pagina]"))?.opcionesDePagina?.() ?? [];
 // Donde sirve el menú del navegador (escribir, un enlace, una imagen o con texto pintado para copiar) se deja ese.
 const zoomA = (z) => `${Math.round(z * 100)} %`;
 addEventListener("contextmenu", (e) => {
