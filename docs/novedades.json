@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.165",
+    "fecha": "2026-12-31",
+    "titulo": "Finanzas: el ahorro en bloques y la página Finanzas en la galería",
+    "texto": "Las ventanas de ahorro de Finanzas ahora son bloques, y en «Agregar página» está Finanzas completa, con Gastos, Ahorro y Suscripciones.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.164",
     "fecha": "2026-12-31",
     "titulo": "Finanzas: las ventanas de gastos son bloques",

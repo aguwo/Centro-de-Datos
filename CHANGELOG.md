@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 405, desde el 8 de diciembre de 2026.
+Pasos 242 a 406, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.165 · 31 de diciembre de 2026 · Finanzas: el ahorro en bloques y la página Finanzas en la galería
+
+- En Finanzas, Tus cuentas, Apartar plata, Tu objetivo y Lo que entró y salió del ahorro son bloques programados, con las mismas cifras y las mismas acciones que antes. Si los bloques están apagados, vuelven las ventanas de siempre.
+- La galería tiene la página «Finanzas», con sus tres partes: Gastos, Ahorro y Suscripciones. La Finanzas de siempre sigue igual.
+- Una página puede tener partes: se ve una a la vez y se cambia con las tarjetas de arriba; al editarla se ven todas.
+- Un bloque propio puede crear la cuenta que falta, apartar plata al ahorro, crear un objetivo en pesos y usar lo juntado. Lo compartido no puede.
 
 ### v0.13.164 · 31 de diciembre de 2026 · Finanzas: las ventanas de gastos son bloques
 
