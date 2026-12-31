@@ -1,0 +1,10 @@
+{
+  "titulo": "Las páginas, sin título ni botones arriba",
+  "cambios": [
+    "Las páginas ya no llevan arriba su ícono, su nombre ni los botones «Subpágina», tipo de página, «Editar página», «⋯» y «+ Nuevo aquí»",
+    "Todo eso está en el menú de la página: clic derecho en lo vacío o, en el celular, el dedo apretado",
+    "En una subpágina se queda «← Volver» con su camino"
+  ],
+  "novedad": "Tus páginas parten directo en los bloques, sin título ni botones arriba. Para editar la página, crear algo o agregar una subpágina, haz clic derecho en un espacio vacío (o deja el dedo apretado en el celular).",
+  "importancia": "normal"
+}

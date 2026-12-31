@@ -136,7 +136,7 @@ export function crearBloque({ alCambiar = () => {} } = {}) {
     abierto = detalle.open = false; detalle.hidden = true;
     estado.replaceChildren();
     pintar(); alCambiar();
-    const t = [...caja.closest(".apartado")?.querySelectorAll("h2, h3") ?? []].find((x) => x.checkVisibility()); // el teclado vuelve al título de la página
+    const pagina = caja.closest(".apartado"), t = [...pagina?.querySelectorAll("h2, h3, h4") ?? []].find((x) => x.checkVisibility()) ?? pagina; // el teclado vuelve al título de la página o, si no lleva, al de su primer bloque
     if (t) { t.tabIndex = -1; t.focus({ preventScroll: true }); }
   }
   cuadro.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cerrar(); } };

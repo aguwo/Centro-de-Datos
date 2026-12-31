@@ -74,7 +74,7 @@ export const resultado = () => [bien, mal];
 // Paso 329: clic derecho de verdad en lo vacío de una página (el fondo, no algo que va encima) y lo que ofrece su menú.
 export async function menuDePagina(p, a) {
   const punto = await p.evaluate((x) => {
-    const s = document.getElementById(x), r = s.getBoundingClientRect(), fondo = ":is(.apartado, .columnas, .columna, .cuerpo-pagina, .franja-bloques, .grupos-widgets, [data-menu-pagina])";
+    const s = document.getElementById(x), r = s.getBoundingClientRect(), fondo = ":is(.apartado, .columnas, .columna, .cuerpo-pagina, .franja-bloques, .grupos-widgets, .marco-pagina, .mundo-pagina, [data-menu-pagina])";
     for (let y = Math.min(innerHeight, r.bottom) - 3; y > Math.max(0, r.top); y -= 6) for (let i = Math.max(0, r.left) + 3; i < Math.min(innerWidth, r.right); i += 6) {
       const e = document.elementFromPoint(i, y);
       if (e && s.contains(e) && e.matches(fondo)) return [i, y];
@@ -86,3 +86,11 @@ export async function menuDePagina(p, a) {
   return p.locator(".menu-contextual");
 }
 export const crearEn = async (p, a) => (await menuDePagina(p, a)).getByText("Crear bloque", { exact: true }).click();
+
+// Lo que se hace con la página está en su menú (no hay botones arriba): cada texto es una opción; con varios, se entra en su sublista.
+// El menú se pide directo a la página (con la página llena no siempre hay fondo a la vista); el clic de verdad lo prueba menuDePagina.
+export async function enPagina(p, ...textos) {
+  await p.locator("#pagina .w-pagina-carpeta").evaluate((x) => x.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 200, clientY: 200, button: 2 })));
+  for (const t of textos) await p.locator(".menu-contextual button", { has: p.getByText(t, { exact: true }) }).click();
+}
+export const editarPagina = (p) => enPagina(p, "Editar página");
