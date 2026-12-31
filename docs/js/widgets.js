@@ -306,7 +306,7 @@ export function montar(a, extra) {
   let armada = { clave: null, grilla: null, redibujar: [] };
   const bloques = Object.hasOwn(PAGINAS_FIJAS, a.id) ? franja(a) : null; // paso 307: tus bloques programados, al final
   // En el marco va lo que cambia de lugar: la grilla (o las pestañas, sin su selector) y tus bloques del final.
-  const escena = controles && escenario({ pagina: () => seccion, hijos: () => [armada.grilla.querySelector(":scope > .escena-bloques") ?? armada.grilla, bloques?.seccion.isConnected && bloques.seccion] });
+  const escena = controles && escenario({ redibujar: () => dibujar(), pagina: () => seccion, hijos: () => [armada.grilla.querySelector(":scope > .escena-bloques") ?? armada.grilla, bloques?.seccion.isConnected && bloques.seccion] });
   const claveDeAhora = () => conPestana(clavePagina, ctx.pestana());
   const ponerTipo = () => { if (!controles) return; controles.poner(claveDeAhora()); escena.poner(ctx.editando || bloques?.editando() ? "normal" : tipoDePagina(claveDeAhora()), claveDeAhora()); };
   if (controles) {
@@ -409,6 +409,7 @@ export function montar(a, extra) {
       redibujar.push(opciones);
     } else if (grupos.length > 1 && grupos.every((g) => g.b)) {
       selector = familiaDe(clavePagina, grupos.map(({ b, cols }) => ({ b, grilla: grillaDe(cols) }))).armar({ pedida: ctx.pedida, alElegir: (_, lado, solo) => {
+        ctx.pedida = null;
         if (!solo && !seccion.classList.contains("oculto")) history.pushState(null, "", `#${a.id}:${selector.pestana()}`);
         ponerTipo();
       } });

@@ -3868,7 +3868,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 :root[data-estilo="libreta"] .columna > h2 { color: var(--suave); font-size: var(--letra-s); font-weight: 500; }
 /* La letra: los títulos de página en la serif, en 400; los demás títulos en 500 (la jerarquía va por tamaño, no por peso). */
 :root[data-estilo="libreta"] :is(.cabeza-apartado > h2, .apartado > h2.sobre-foto, .titulo-pagina, .saludo h1, .titulo-bloque) { font-family: var(--serif); font-weight: 400; letter-spacing: 0; }
-:root[data-estilo="libreta"] .cabeza-apartado > h2 { font-size: var(--letra-4xl); }
+:root[data-estilo="libreta"] .cabeza-apartado:has(> .vistas, > .abrir-apartado) > h2 { font-size: var(--letra-4xl); }
 :root[data-estilo="libreta"] :is(h1, h2, h3, h4, h5, h6, th, .ventana > h3, button.principal) { font-weight: 500; }
 /* Rótulos en minúscula normal: sin MAYÚSCULAS ni letras separadas (--interletra-rotulo es 0 arriba). */
 :root[data-estilo="libreta"] :is(.columna > h2, .grupos h4, .hechas summary, .cal-lado h3, #panel h3, .proyectos .sueltos, .rotulo, .pieza h4,
@@ -4919,7 +4919,7 @@ img.fotos-rota { visibility: hidden; }
 .selector-bloques.muchas { grid-auto-columns: minmax(170px, 1fr); overflow-x: auto; scrollbar-width: thin; }
 .controles-pagina { display: flex; gap: var(--espacio-2); }
 .cabeza-apartado > .controles-pagina { margin-left: auto; }
-.controles-pagina > button { display: inline-flex; align-items: center; gap: var(--espacio-2); min-height: 36px; background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--borde-luz), var(--sombra); }
+.controles-pagina > button { display: inline-flex; align-items: center; gap: var(--espacio-2); background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--borde-luz), var(--sombra); }
 .controles-pagina .icono { width: 16px; height: 16px; }
 .apartado:has(> .editar-apartado) > .cabeza-apartado:has(> .controles-pagina) { padding-right: var(--espacio-8); }
 .editando > .cabeza-apartado > .controles-pagina { display: none; }
@@ -4974,15 +4974,15 @@ img.fotos-rota { visibility: hidden; }
 .asas-lienzo > button { position: absolute; padding: 0; border: 0; background: none; box-shadow: none; opacity: 0; pointer-events: auto; touch-action: none; transition: opacity var(--rapido); }
 .asas-lienzo.aqui > button, .asas-lienzo > button:focus-visible { opacity: 1; }
 @media (hover: none) { .asas-lienzo > button { opacity: 1; } }
-.asa-mover { left: calc(50% - 32px); top: -12px; width: 64px; height: 24px; cursor: grab; }
+.asa-mover { left: calc(50% - 32px); top: -12px; width: 64px; height: 24px; min-height: 0; cursor: grab; }
 .asa-mover::before { content: ""; position: absolute; inset: 7px 8px; border-radius: var(--pildora); background: var(--acento); }
-.asa-tamano { right: -6px; bottom: -6px; width: 28px; height: 28px; cursor: nwse-resize; }
+.asa-tamano { right: -6px; bottom: -6px; width: 28px; height: 28px; min-height: 0; cursor: nwse-resize; }
 .asa-tamano::before { content: ""; position: absolute; right: 8px; bottom: 8px; width: 12px; height: 12px; border-right: 3px solid var(--acento); border-bottom: 3px solid var(--acento); border-radius: 0 0 var(--radio-s) 0; }
 .mandos-lienzo { position: absolute; left: var(--espacio-5); bottom: var(--espacio-5); z-index: var(--capa-botones); display: flex; gap: var(--espacio-1); padding: var(--espacio-1); border-radius: var(--radio-m); cursor: auto; }
-.mandos-lienzo > button { min-width: 36px; min-height: 36px; padding: 0 var(--espacio-2); border: 0; background: none; font-variant-numeric: tabular-nums; }
+.mandos-lienzo > button { min-width: var(--alto-control); padding: 0 var(--espacio-2); border: 0; background: none; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .asas-lienzo > button { transition: none; } }
 @media (max-width: 700px) {
-  .controles-pagina > button { min-height: 40px; }
   .cabeza-apartado > .controles-pagina { margin-left: 0; }
+  .cabeza-apartado:not(:has(> .vistas, > .abrir-apartado)) > h2 { font-size: var(--letra-2xl); }
   .selector-bloques.muchas { grid-auto-columns: minmax(104px, 1fr); }
 }

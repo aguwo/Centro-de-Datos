@@ -58,11 +58,11 @@ export const abrirPagina = (id) => irA("pagina", { carpeta: id });
 export const caminoDe = (id) => caminoCon(id, { disposiciones: datos.disposiciones, padreDe: (x) => datos.padre.get(x) ?? null, esPagina });
 export function abrirSubpagina(id) {
   const desde = location.hash.slice(1);
-  if (desde !== "pagina:" + id) history.pushState({ desde }, "", "#pagina:" + id);
+  if (desde.split(":")[1] !== id) history.pushState({ desde }, "", "#pagina:" + id);
   abrirPagina(id);
 }
 // «← Volver»: si llegaste desde la de arriba, es atrás del navegador; si no (un enlace, recargar), ir a ella.
-const volverA = (id) => (history.state?.desde === "pagina:" + id ? history.back() : abrirSubpagina(id));
+const volverA = (id) => (history.state?.desde?.split(":")[1] === id ? history.back() : abrirSubpagina(id));
 export const verEnArchivos = (id) => irA("archivos", { carpeta: id, buscar: "", elegidos: new Set() });
 function ponerPagina(n, columnas = []) {
   const llave = llaveDePagina(n.id);
@@ -142,7 +142,7 @@ export function paginaCarpeta(v, ctx) {
   let armada; // la carpeta que se dibujó la vez anterior
   let selector = null, llaveDePartes = "", partesDeAhora = [];
   const controles = controlesDePagina();
-  const escena = escenario({ hijos: () => [cuerpo, archivos.nodo], pagina: () => v.closest(".con-widgets") });
+  const escena = escenario({ redibujar: () => dibujar(), hijos: () => [cuerpo, archivos.nodo], pagina: () => v.closest(".con-widgets") });
   // La dirección dice en qué pestaña estás (carcasa.js): la lee de aquí y, al volver atrás, la pide.
   ctx.pestana = () => (partesDeAhora.length && selector ? selector.pestana() : null);
   ctx.abrirPestana = (p) => selector?.abrir(p);
@@ -164,6 +164,7 @@ export function paginaCarpeta(v, ctx) {
     if (llave !== llaveDePartes) {
       llaveDePartes = llave;
       selector = familia ? familia.armar({ pedida: ctx.pedida, alElegir: (_, lado, solo) => {
+        ctx.pedida = null;
         verParte(lista, lado);
         if (!solo) history.pushState(null, "", `#pagina:${n.id}:${selector.pestana()}`);
         ponerTipo();
@@ -423,7 +424,7 @@ export function paginaCarpeta(v, ctx) {
       const bloque = seccion((s.titulo ?? tituloDe(s.muestra)), { ...b, cosas, todas: sinChips.cosas },
         { llave, s, aqui: n.id, nuevoAqui: () => nuevoAqui(s, n), calculo: receta.calcular, estado: s.tabla, elegir: (tabla) => cambiar({ tabla }), redibujar, ancho: anchoDe(s), alto: altoDe(s),
           ajustar: false, menu: enEdicion ? null : (e) => menuEn(e, delBloque(i)) }, barra);
-      Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s), pieza: `${s.muestra}|${s.como}` });
+      Object.assign(bloque.dataset, { ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe(s), i, clave: clave(s), pieza: [s.muestra, s.como, s.titulo, s.categoria].filter(Boolean).join("|") });
       if (enEdicion) {
         bloque.tabIndex = 0;
         bloque.ariaLabel = `${(s.titulo ?? tituloDe(s.muestra))}, ${FORMAS[s.como]?.nombre ?? ""}. Flechas para moverlo, Mayús y flechas para cambiar su tamaño`;

@@ -40,7 +40,11 @@ export function selectorDeBloques(id, grupos, { alElegir, pedida = null, nombre 
   });
   const fondo = el("span", { className: "fondo-bloque", ariaHidden: "true" });
   const selector = el("div", { className: "selector-bloques", role: "tablist", ariaLabel: nombre,
-    onkeydown: (e) => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (n) { e.preventDefault(); ir((actual + n + grupos.length) % grupos.length, true); } } },
+    onkeydown: (e) => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!n) return;
+      e.preventDefault();
+      const desde = tarjetas.indexOf(document.activeElement), i = ((desde < 0 ? actual : desde) + n + grupos.length) % grupos.length;
+      if (grupos[i].ir || i === actual) tarjetas[i].focus(); else ir(i, true); // a otra página se va con Enter, no de pasada
+    } },
   fondo, ...tarjetas);
   selector.classList.toggle("muchas", grupos.length > 4);
   const escena = el("div", { className: "escena-bloques" }, ...grupos.filter((g) => !g.ir).map((g) => g.grilla));

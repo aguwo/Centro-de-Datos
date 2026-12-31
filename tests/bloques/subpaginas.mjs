@@ -1,6 +1,6 @@
 // Subpáginas y tipos de página: crear una en una página tuya y en una fija, pasar de una a otra, y que el tipo y los lugares del
 // lienzo sigan al recargar y en otro aparato. Datos inventados. Ver correr.sh.
-import { vale, espera, ANA, CASA, rest, nav, entrar, resultado } from "./comun.mjs";
+import { vale, espera, ANA, CASA, rest, nav, entrar, ajeno, resultado } from "./comun.mjs";
 
 const p = await entrar(ANA, CASA), cel = await entrar(ANA, CASA, { celular: true });
 const hash = (x = p) => x.evaluate(() => location.hash), foto = (x, n) => x.screenshot({ path: `/fotos/${n}.png` });
@@ -69,6 +69,17 @@ await espera(async () => (await nombres(p, "pagina")) === "Ejercicio,Hábitos,Di
 vale(await p.locator('#dock [data-apartado="salud"][aria-current=page]').count() === 1, "en la barra sigue marcada Salud"); await foto(p, "sub-de-salud");
 await p.reload(); await espera(async () => (await p.locator("#pagina[data-tipo=fija]").count()) === 1 && /Mis metas/.test(await nombres(p, "pagina")), "al recargar sigue ahí, fija", 20_000);
 await ver(p, "pagina").nth(2).click(); await espera(async () => (await hash()) === "#salud:dieta" && (await p.locator("#salud .marco-pagina.lienzo").count()) === 1 && /Mis metas/.test(await nombres(p, "salud")), "y se vuelve a Dieta, que sigue lienzo");
+
+await ver(p, "salud").nth(2).focus(); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(300); vale((await hash()) === "#salud:dieta" && /Mis metas/.test(await p.evaluate(() => document.activeElement.textContent)), "con las flechas se llega a una subpágina sin irse a ella");
+{ // lo que llega mientras arrastras el fondo se dibuja al soltar
+  const r = await p.locator("#salud .marco-pagina").boundingBox(), dice = () => p.locator("#salud .cabeza-apartado > h2").innerText();
+  await p.mouse.move(r.x + r.width - 6, r.y + 6); await p.mouse.down(); await p.mouse.move(r.x + r.width - 60, r.y + 30);
+  await p.evaluate(() => { document.querySelector("#salud .cabeza-apartado > h2").textContent = "viejo"; }); await ajeno(p); await p.waitForTimeout(300);
+  const durante = await dice(); await p.mouse.up(); await p.waitForTimeout(300); vale(durante === "Viejo" && (await dice()) === "Salud", "lo que llega mientras arrastras el fondo se dibuja al soltar");
+}
+await ver(p, "salud").first().click(); await p.waitForTimeout(700); await p.goBack(); await espera(async () => (await hash()) === "#salud:dieta", "atrás vuelve a Dieta"); await p.waitForTimeout(700);
+await ver(p, "salud").nth(1).click(); await p.waitForTimeout(700); await p.locator("#salud .editar-apartado").click(); await p.waitForTimeout(500);
+vale((await ver(p, "salud").nth(1).getAttribute("aria-selected")) === "true", "«Editar apartado» no te cambia de pestaña"); await p.locator("#salud .editar-apartado").click(); await p.waitForTimeout(400);
 
 console.log("Las demás fijas");
 for (const [id, n] of [["proyectos", "Proyectos"], ["universidad", "Universidad"], ["finanzas", null], ["historial", "Historial"]]) {

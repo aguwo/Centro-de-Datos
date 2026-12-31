@@ -13,10 +13,10 @@ const ancha = matchMedia("(min-width: 900px)"); // la misma del Escritorio
 const NIVELES = [1, 0.95, 0.9, 0.85, 0.8, 0.75, 0.7];
 const avisadas = new Set();
 
-/** hijos(): lo que va en el marco, en orden (cada uno vuelve a su lugar al salir). pagina(): la sección que se desliza. */
-export function escenario({ hijos, pagina }) {
+/** redibujar(): dibuja la página; se llama al soltar si algo llegó mientras se arrastraba (ocupado() lo anota). hijos(): lo que va en el marco, en orden (cada uno vuelve a su lugar al salir). pagina(): la sección que se desliza. */
+export function escenario({ hijos, pagina, redibujar }) {
   const mundo = el("div", { className: "mundo-pagina" }), marco = el("div", { className: "marco-pagina" }, mundo);
-  let sitios = [], vistas = "", modo = "normal", clave = null, pedido = "normal", soltarModo = null, refrescarModo = null, arrastrando = false;
+  let sitios = [], vistas = "", modo = "normal", clave = null, pedido = "normal", soltarModo = null, refrescarModo = null, arrastrando = false, saltado = false;
   // Las ventanas y bloques que se ven, cada uno con una clave que dura entre visitas.
   function cosas() {
     const veces = new Map();
@@ -206,7 +206,7 @@ export function escenario({ hijos, pagina }) {
         arrastrando = false;
         marco.classList.remove("arrastrando");
         if (agarra && m.type === "pointerup" && JSON.stringify(l) !== JSON.stringify(l0)) guardar(l); else acomodar();
-        if (agarra) document.dispatchEvent(new CustomEvent("bloques")); // lo que llegó mientras tanto
+        if (saltado) { saltado = false; redibujar(); } // lo que llegó mientras tanto
       };
       marco.addEventListener("pointermove", seguir);
       marco.addEventListener("pointerup", terminar);
@@ -255,5 +255,5 @@ export function escenario({ hijos, pagina }) {
       for (const [x, alto] of altos) Object.assign(x.style, { left: "", top: "", width: "", height: alto, zIndex: "" });
     }];
   }
-  return { poner, quitar, ocupado: () => arrastrando, modo: () => modo };
+  return { poner, quitar, ocupado: () => arrastrando && (saltado = true), modo: () => modo };
 }

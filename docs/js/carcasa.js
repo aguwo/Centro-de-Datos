@@ -67,14 +67,17 @@ export function ir(destino) {
   pastillas();
   document.title = ((actual.id === "pagina" && datos.nodo.get(pagina.carpeta)?.titulo) || actual.nombre) + " · Martita";
   ponerAtrasados();
-  if (pestana) suyo?.abrirPestana?.(pestana);
-  // La dirección no se toca si trae la respuesta del inicio de sesión (#access_token=...): la lee Supabase.
-  const abierta = contextos.get(actual.id)?.pestana?.() ?? (datos.cargado || actual.id !== id ? null : pestana);
-  const direccion = [actual.id, actual.id === "pagina" && pagina.carpeta, abierta].filter(Boolean).join(":");
-  if (location.hash.slice(1) !== direccion && !location.hash.includes("=")) history.replaceState(null, "", "#" + direccion);
+  if (pestana && suyo?.abrirPestana) { suyo.abrirPestana(pestana); if (datos.cargado) suyo.pedida = null; } // ya se abrió: no vuelve a mandar
+  ponerDireccion(id, pestana);
   if (juntos) mirar(actual.id);
   actual.alMostrar?.();
   abrirLoDelEnlace();
+}
+function ponerDireccion(id, pestana) {
+  // La dirección no se toca si trae la respuesta del inicio de sesión (#access_token=...): la lee Supabase.
+  const abierta = contextos.get(actual.id)?.pestana?.() ?? (datos.cargado || actual.id !== id ? null : pestana);
+  const direccion = [actual.id, actual.id === "pagina" && contextos.get("pagina").carpeta, abierta].filter(Boolean).join(":");
+  if (location.hash.slice(1) !== direccion && !location.hash.includes("=")) history.replaceState(history.state, "", "#" + direccion);
 }
 
 // En la barra: cuál es el apartado donde estás y qué cajón está abierto.
@@ -124,10 +127,14 @@ function botonAbrir(id) {
 // ---------- En el teléfono, el escritorio son sus secciones una al lado de la otra ----------
 // Arriba, una pastilla por sección (la elegida, marcada); deslizar el dedo de lado pasa a la de al lado.
 const secciones = APARTADOS.filter((a) => a.lugar);
-function pastillas() {
+let enPastillas = "";
+function pastillas(medir) {
   const p = $("pastillas"), ver = !!actual.lugar && !escritorioActivo();
   // El Escritorio y el Mapa ocupan toda la pantalla: sus subpáginas van aquí arriba.
   const subs = actual.lugar ? subpaginas(deFija("escritorio")) : actual.id === "mapa" ? subpaginas(deFija("mapa")) : [];
+  const ahora = JSON.stringify([actual.id, ver, subs.map((n) => [n.id, n.titulo])]);
+  if (ahora === enPastillas && medir !== true && !p.hidden) return; // solo si cambió: no pierde el foco ni se corre bajo el dedo
+  enPastillas = ahora;
   for (const b of p.children) if (b.dataset.seccion) b.hidden = !ver;
   for (const b of p.querySelectorAll("[data-subpagina]")) b.remove();
   p.append(...subs.map((n) => { const b = el("button", { textContent: n.titulo, onclick: () => abrirSubpagina(n.id) }); b.dataset.subpagina = n.id; return b; }));
@@ -453,14 +460,14 @@ export function iniciarCarcasa() {
   ordenarLaBarra();
   armarPastillas();
   alCambiarDeModo(pastillas); // se ven solo en el teléfono
-  new ResizeObserver(pastillas).observe($("pastillas")); // al aparecer la app (entraste) o girar el teléfono, la elegida vuelve al medio
+  new ResizeObserver(() => pastillas(true)).observe($("pastillas")); // al aparecer la app (entraste) o girar el teléfono, la elegida vuelve al medio
   deslizar();
   document.addEventListener("barra", armarDock); // cambiaste la barra en Ajustes (apariencia.js avisa)
   document.addEventListener("dueno", () => { armarDock(); if (ajeno(actual)) ir(APARTADOS[0].id); }); // paso 143
   document.addEventListener("asistente", armarDock); // paso 145: cambiaste su nombre o su logo
   document.addEventListener("datos", () => { if (firma() !== firmaDeLaBarra) armarDock(); });
   document.addEventListener("datos", insignias);
-  document.addEventListener("datos", () => { marcar(); pastillas(); }); // una subpágina recién creada o que se fue
+  document.addEventListener("datos", () => { marcar(); pastillas(); if (datos.cargado) ponerDireccion(actual.id); }); // una subpágina recién creada o que se fue
   document.addEventListener("insignias", insignias); // paso 137: lo que cambia sin recargar datos (el servidor dejó de responder)
   setInterval(insignias, 10 * 60e3);
   addEventListener("resize", desvanecer);
