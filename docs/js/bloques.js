@@ -7,6 +7,7 @@
 // La marca (apartados.js) es { bloque, icono, color, resumen }; resumen() devuelve { dato, detalle, avance (0 a 1) }.
 import { el } from "./base.js";
 import { icono, anillo } from "./dibujos.js";
+import { enDireccion } from "./subpaginas-datos.js";
 
 const SUAVE = "cubic-bezier(.22, 1, .36, 1)";
 const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -14,7 +15,8 @@ const quieto = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** f(1 o -1) al deslizar el dedo de lado sobre x. */
 export function alDeslizar(x, f) {
   let x0 = null, y0 = null;
-  x.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+  // En una página fija del celular, deslizar de lado pasa de ventana, no de pestaña.
+  x.addEventListener("touchstart", (e) => { if (x.closest('[data-tipo="fija"]')) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   x.addEventListener("touchend", (e) => {
     if (x0 === null) return;
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
@@ -22,11 +24,14 @@ export function alDeslizar(x, f) {
     if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) f(-Math.sign(dx));
   });
 }
-// alElegir(i, lado): para quien no usa las grillas (una página con partes).
-export function selectorDeBloques(id, grupos, { alElegir } = {}) {
+// alElegir(i, lado, solo): para quien no usa las grillas (una página con partes) o quiere saberlo; solo: no la tocó nadie, la pidió la dirección.
+// Un grupo con ir() es otra página (una subpágina): su tarjeta lleva a ella. pedida: el nombre de la que pide la dirección, que manda
+// sobre la última que miraste.
+export function selectorDeBloques(id, grupos, { alElegir, pedida = null, nombre = "Bloques" } = {}) {
   const guardado = "bloque:" + id;
   const leer = () => { try { return localStorage.getItem(guardado); } catch { return null; } };
-  let actual = Math.max(0, grupos.findIndex((g) => g.b.bloque === leer()));
+  const aqui = (f) => grupos.findIndex((g) => !g.ir && f(g.b)), primera = Math.max(0, aqui(() => true));
+  let actual = [aqui((b) => pedida && enDireccion(b.bloque) === pedida), aqui((b) => b.bloque === leer())].find((i) => i >= 0) ?? primera;
 
   const tarjetas = grupos.map((g, i) => {
     const t = el("button", { className: "tarjeta-bloque", role: "tab", onclick: () => ir(i) });
@@ -34,11 +39,16 @@ export function selectorDeBloques(id, grupos, { alElegir } = {}) {
     return t;
   });
   const fondo = el("span", { className: "fondo-bloque", ariaHidden: "true" });
-  const selector = el("div", { className: "selector-bloques", role: "tablist", ariaLabel: "Bloques",
-    onkeydown: (e) => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (n) { e.preventDefault(); ir((actual + n + grupos.length) % grupos.length, true); } } },
+  const selector = el("div", { className: "selector-bloques", role: "tablist", ariaLabel: nombre,
+    onkeydown: (e) => { const n = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!n) return;
+      e.preventDefault();
+      const desde = tarjetas.indexOf(document.activeElement), i = ((desde < 0 ? actual : desde) + n + grupos.length) % grupos.length;
+      if (grupos[i].ir || i === actual) tarjetas[i].focus(); else ir(i, true); // a otra página se va con Enter, no de pasada
+    } },
   fondo, ...tarjetas);
-  const escena = el("div", { className: "escena-bloques" }, ...grupos.map((g) => g.grilla));
-  grupos.forEach((g, i) => { g.grilla.hidden = i !== actual; });
+  selector.classList.toggle("muchas", grupos.length > 4);
+  const escena = el("div", { className: "escena-bloques" }, ...grupos.filter((g) => !g.ir).map((g) => g.grilla));
+  grupos.forEach((g, i) => { if (g.grilla) g.grilla.hidden = i !== actual; });
 
   // El fondo de la tarjeta marcada viaja hasta la nueva (se mide al dibujar, porque el ancho cambia con la ventana).
   const moverFondo = () => {
@@ -52,13 +62,14 @@ export function selectorDeBloques(id, grupos, { alElegir } = {}) {
   new ResizeObserver(moverFondo).observe(selector);
   marcar();
 
-  function ir(i, enfocar) {
+  function ir(i, enfocar, solo = false) {
     if (i === actual) return;
+    if (grupos[i].ir) return grupos[i].ir();
     const viejo = grupos[actual].grilla, nuevo = grupos[i].grilla, lado = i > actual ? 1 : -1;
     actual = i;
     try { localStorage.setItem(guardado, grupos[i].b.bloque); } catch {}
     marcar();
-    alElegir?.(i, lado);
+    alElegir?.(i, lado, solo);
     if (enfocar) tarjetas[i].focus();
     if (quieto()) { viejo.hidden = true; nuevo.hidden = false; return; }
     // El viejo sale rápido hacia el lado contrario; el nuevo entra deslizándose y sus ventanas suben una tras otra.
@@ -67,7 +78,7 @@ export function selectorDeBloques(id, grupos, { alElegir } = {}) {
       .finished.then(() => { if (grupos[actual].grilla !== viejo) viejo.hidden = true; });
     setTimeout(() => {
       if (grupos[actual].grilla !== nuevo) return;
-      grupos.forEach((g) => { g.grilla.hidden = g.grilla !== nuevo; });
+      grupos.forEach((g) => { if (g.grilla) g.grilla.hidden = g.grilla !== nuevo; });
       nuevo.animate([{ opacity: 0, transform: `translateX(${lado * 48}px)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: SUAVE });
       nuevo.querySelectorAll(".ventana").forEach((v, n) =>
         v.animate([{ opacity: 0, transform: "translateY(14px) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 460, delay: 40 + n * 45, easing: SUAVE, fill: "backwards" }));
@@ -75,7 +86,7 @@ export function selectorDeBloques(id, grupos, { alElegir } = {}) {
   }
 
   // Deslizar el dedo de lado (en el teléfono) pasa al bloque de al lado.
-  const vecino = (paso) => ir(Math.min(grupos.length - 1, Math.max(0, actual + paso)));
+  const vecino = (paso) => { const i = actual + paso; if (grupos[i] && !grupos[i].ir) ir(i); };
   alDeslizar(escena, vecino);
 
   // El bloque elegido le da su color a todo lo de adentro (--color-bloque; estilos.css lo aclara en modo oscuro).
@@ -90,7 +101,9 @@ export function selectorDeBloques(id, grupos, { alElegir } = {}) {
     grupos.forEach((g, i) => tarjetas[i].replaceChildren(...contenidoDeTarjeta(g.b)));
     marcar();
   }
-  return { selector, escena, redibujar, actual: () => actual, vecino };
+  const pestana = () => enDireccion(grupos[actual].b.bloque);
+  const abrir = (cual) => { const i = aqui((b) => enDireccion(b.bloque) === cual); if (i >= 0) ir(i, false, true); };
+  return { selector, escena, redibujar, actual: () => actual, vecino, pestana, abrir };
 }
 
 // Lo que va dentro de la tarjeta de un bloque: marca de agua, insignia, nombre, dato, detalle y anillo.

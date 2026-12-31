@@ -45,7 +45,7 @@ sumarAlMenu((e) => {
 });
 
 function contexto(cosa) {
-  const pagina = /^#pagina:(.+)$/.exec(location.hash)?.[1];
+  const pagina = /^#pagina:([^:]+)/.exec(location.hash)?.[1];
   return {
     ...(cosa && { cosa }),
     ...(pagina && datos.nodo.get(pagina) && !datos.nodo.get(pagina).compartido_en && { pagina: resumenDe(datos.nodo.get(pagina).titulo, 80) }),

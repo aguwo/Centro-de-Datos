@@ -132,7 +132,7 @@ export function franja(a) {
   let mira = null, medida = null;
   const medidor = { leer() {
     const pagina = seccion.parentElement, g = pagina.querySelector(":scope > .columnas"), hay = !seccion.hidden;
-    const fijo = g && hay && escritorioActivo();
+    const fijo = g && hay && escritorioActivo() && !pagina.matches(".mundo-pagina"); // en una página fija o un lienzo, el alto lo pone tipo-pagina.js
     if (!fijo) { // sin franja (o en el celular) no hay nada que medir
       if (g?.style.height) g.style.height = "";
       pagina.classList.toggle("con-franja", hay);
@@ -188,7 +188,9 @@ export function franja(a) {
     ponerSinMover(cuerpo, tarjetasPuestas.length || !editando ? tarjetasPuestas : [el("p", { className: "vacio entero", textContent: "Sin bloques. «Listo» para dejarla así, o «Cancelar» para dejarla como estaba." })]);
     if (enfocar !== null) cuerpo.querySelector(`:scope > [data-i="${enfocar}"]`)?.focus();
     enfocar = null;
+    suya.alDibujar?.(); // en una página fija o un lienzo, ordenar los bloques se hace en la grilla de siempre
   }
   document.addEventListener("bloques", dibujar); // llegó uno nuevo, o cambió lo que espera
-  return { seccion, dibujar, opcionesDePagina: () => (borrador ? [] : crear.opciones()) };
+  const suya = { seccion, dibujar, editando: () => !!borrador, alDibujar: null, opcionesDePagina: () => (borrador ? [] : crear.opciones()) };
+  return suya;
 }

@@ -40,7 +40,10 @@ import { cabeceraServidor, medidoresServidor, historiaServidor, serviciosServido
 import { galeriaDeFotos } from "./fotos.js";
 import { icono } from "./dibujos.js";
 import { guardarVista, vistaGuardada } from "./vistas.js";
-import { selectorDeBloques, menuDeBloques } from "./bloques.js";
+import { menuDeBloques } from "./bloques.js";
+import { familiaDe, tipoDePagina, controlesDePagina } from "./subpaginas.js";
+import { deFija, conPestana } from "./subpaginas-datos.js";
+import { escenario } from "./tipo-pagina.js";
 import { modo, fondo, barra, vistas, ventanas, cuenta, tuIA } from "./ajustes.js";
 import { novedades } from "./novedades.js";
 import { reportes } from "./reportes.js";
@@ -282,17 +285,35 @@ function bordes(id, g) {
 // es el borrador de sus columnas: se dibuja ese, con los controles de editar.js sobre cada pieza y cada columna.
 // Paso 118: ctx.antes y ctx.despues guardan los borradores para deshacer y rehacer; la barra de arriba y el panel
 // «Agregar» se arman una vez al entrar a editar y se quitan al salir.
+/** Las pestañas de un apartado, si se ve un bloque a la vez: sus marcas ({ bloque, icono, color, resumen }). */
+export function pestanasDe(a) {
+  const cols = a.menu || a.lugar || !(a.columnas || a.vistas) ? [] : disposicionDe(a), marcas = cols.filter((c) => c.bloque);
+  return marcas.length > 1 && cols.find((c) => !c.costado)?.bloque ? marcas : [];
+}
 export function montar(a, extra) {
   const titulo = el("h2", { className: "sobre-foto", id: a.id + "-titulo" });
   // La barra: una fila bajo el título, a todo el ancho, para pastillas o avisos de un widget (vacía no se ve).
   const barra = el("div", { className: "barra-apartado" });
   const vistas = a.vistas?.length > 1 && !a.lugar ? selectorDeVistas(a, () => dibujar()) : null;
-  const cabeza = vistas || extra ? el("div", { className: "cabeza-apartado" }, titulo, vistas ?? "", extra ?? "") : titulo;
+  // Las páginas fijas (no las secciones del Escritorio ni las herramientas) tienen subpáginas y tipo, como las tuyas.
+  const controles = !a.lugar && !a.abajo && a.id !== "pagina" ? controlesDePagina() : null, clavePagina = deFija(a.id);
+  const tira = el("div", { className: "partes-pagina", hidden: true }); // el selector, si no tiene pestañas suyas
+  let selector = null, familia = null;
+  const cabeza = vistas || extra || controles ? el("div", { className: "cabeza-apartado" }, titulo, vistas ?? "", extra ?? "", controles?.nodo ?? "") : titulo;
   const seccion = el("section", { id: a.id, className: "apartado con-widgets oculto" }, cabeza, barra);
   const ctx = { barra, apartado: a.id, cambiar(campos) { Object.assign(ctx, campos); dibujar(); } };
   if (a.id === "finanzas") document.addEventListener("periodo", ({ detail }) => ctx.cambiar(detail)); // elegido desde un bloque de una página
   let armada = { clave: null, grilla: null, redibujar: [] };
   const bloques = Object.hasOwn(PAGINAS_FIJAS, a.id) ? franja(a) : null; // paso 307: tus bloques programados, al final
+  // En el marco va lo que cambia de lugar: la grilla (o las pestañas, sin su selector) y tus bloques del final.
+  const escena = controles && escenario({ redibujar: () => dibujar(), pagina: () => seccion, hijos: () => [armada.grilla.querySelector(":scope > .escena-bloques") ?? armada.grilla, bloques?.seccion.isConnected && bloques.seccion] });
+  const claveDeAhora = () => conPestana(clavePagina, ctx.pestana());
+  const ponerTipo = () => { if (!controles) return; controles.poner(claveDeAhora()); escena.poner(ctx.editando || bloques?.editando() ? "normal" : tipoDePagina(claveDeAhora()), claveDeAhora()); };
+  if (controles) {
+    if (bloques) bloques.alDibujar = () => { if (armada.grilla) ponerTipo(); };
+    ctx.pestana = () => (pestanasDe(a).length && selector ? selector.pestana() : null);
+    ctx.abrirPestana = (p) => selector?.abrir(p);
+  }
   if (bloques) { seccion.dataset.menuPagina = ""; seccion.opcionesDePagina = () => (ctx.editando ? [] : bloques.opcionesDePagina()); } // paso 329: menu.js
   const editable = !a.lugar && a.editable !== false;
   if (editable) seccion.append(el("button", { className: "boton-icono editar-apartado", title: "Editar apartado", ariaLabel: "Editar apartado",
@@ -329,6 +350,8 @@ export function montar(a, extra) {
     ver: (celular) => conViaje(seccion, () => seccion.classList.toggle("vista-celular", celular)) });
 
   function armar(columnas) {
+    escena?.quitar();
+    selector = null;
     for (const cerrar of ctx.alDesarmar?.splice(0) ?? []) cerrar();
     ctx.puestos = 0;
     const redibujar = [];
@@ -337,6 +360,7 @@ export function montar(a, extra) {
       const v = el("div", { className: ["ventana vidrio", "w-" + id, w.crece && "crece", w.filtra && "filtra"].filter(Boolean).join(" ") },
         w.titulo ? el("h3", {}, w.titulo, sub) : "");
       v.sub = sub;
+      v.dataset.pieza = id;
       // Paso 238: antes de que lleguen los datos la primera vez no se ve ninguna ventana (el saludo de carga.js las
       // tapa y después aparecen todas juntas): ya no hace falta un esqueleto en vez de su vacío.
       // Paso 117: una pieza puesta fuera de su apartado puede no tener lo que necesita; si falla, avisa y no tumba el resto.
@@ -384,9 +408,14 @@ export function montar(a, extra) {
       grilla = menu;
       redibujar.push(opciones);
     } else if (grupos.length > 1 && grupos.every((g) => g.b)) {
-      const { selector, escena, redibujar: tarjetas } = selectorDeBloques(a.id, grupos.map(({ b, cols }) => ({ b, grilla: grillaDe(cols) })));
-      grilla = el("div", { className: "grupos-widgets" }, selector, escena);
-      redibujar.push(tarjetas);
+      selector = familiaDe(clavePagina, grupos.map(({ b, cols }) => ({ b, grilla: grillaDe(cols) }))).armar({ pedida: ctx.pedida, alElegir: (_, lado, solo) => {
+        ctx.pedida = null;
+        if (!solo && !seccion.classList.contains("oculto")) history.pushState(null, "", `#${a.id}:${selector.pestana()}`);
+        ponerTipo();
+      } });
+      ctx.pedida = null;
+      grilla = el("div", { className: "grupos-widgets" }, selector.selector, selector.escena);
+      redibujar.push(selector.redibujar);
     } else grilla = grupos.length === 1 && !grupos[0].b ? grillaDe(grupos[0].cols)
       : el("div", { className: "grupos-widgets" }, ...grupos.map(({ b, cols }) => el("div", { className: "grupo-widgets" },
         b ? el("h2", { className: "titulo-bloque sobre-foto" }, b.icono ? icono(b.icono) : "", b.bloque) : "", grillaDe(cols))));
@@ -402,7 +431,7 @@ export function montar(a, extra) {
     else seccion.append(grilla);
     if (costado) cabeza.after(costado);
     seccion.classList.toggle("con-costado", !!costado);
-    armada = { clave: JSON.stringify([columnas, !!b]), grilla, costado, redibujar };
+    armada = { clave: claveArmada(columnas), grilla, costado, redibujar };
   }
 
   const guardado = "costado-cerrado:" + a.id;
@@ -420,10 +449,23 @@ export function montar(a, extra) {
     return b;
   }
 
+  // Con pestañas, sus tarjetas van con las de sus subpáginas: si cambian, se arma de nuevo.
+  const claveArmada = (columnas) => JSON.stringify([columnas, !!ctx.editando, ...(controles && pestanasDe(a).length ? [familiaDe(clavePagina, [{ b: { bloque: "" } }])?.firma] : [])]);
+  // Sin pestañas, el selector sale solo si tiene subpáginas.
+  function ponerTira() {
+    if (!controles || pestanasDe(a).length) { tira.hidden = true; familia = null; return; }
+    const suya = familiaDe(clavePagina), firma = suya?.firma ?? null;
+    if (firma !== familia) { familia = firma; selector = suya?.armar() ?? null; tira.replaceChildren(...(suya ? [selector.selector] : [])); }
+    if (!tira.isConnected) barra.before(tira);
+    tira.hidden = !suya || !!ctx.editando;
+    selector?.redibujar();
+  }
   // cambios (datos-vivos.js): qué cambió; se saltan las ventanas que no lo usan. Sin decirlo, o recién armada, todas.
   function dibujar(cambios) {
     const columnas = ctx.editando ?? disposicionDe(a), antes = armada;
-    if (JSON.stringify([columnas, !!ctx.editando]) !== armada.clave) armar(columnas);
+    if (escena?.ocupado()) return; // moviendo algo en el lienzo: al soltar se dibuja
+    if (claveArmada(columnas) !== armada.clave) armar(columnas);
+    ponerTira();
     vistas?.marcar(columnas);
     // Paso 99: en el escritorio, de cuándo habla la sección («Esta semana») va chico arriba del nombre.
     titulo.replaceChildren(a.momento ? el("small", { className: "sobre-titulo", textContent: a.momento }) : "", a.titulo?.() ?? a.nombre);
@@ -431,6 +473,7 @@ export function montar(a, extra) {
     // Después de la grilla y fuera de ella: si se moviera con cada cambio, sus cajas se recargarían.
     if (bloques && !bloques.seccion.isConnected) armada.grilla.after(bloques.seccion);
     if (bloques) seguro(bloques.dibujar)();
+    ponerTipo();
   }
   return { seccion, dibujar, ctx };
 }
