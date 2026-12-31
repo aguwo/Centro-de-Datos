@@ -43,19 +43,20 @@ for (const [que, celular] of [["pc", false], ["celular", true]]) {
   vale(await p.locator(".cuerpo-pagina > .programado .caja-bloque").count() === 6, "editando se siguen viendo");
   const t = tarjeta(p, "Cajas"), marco = await t.locator(".caja-bloque p").first().elementHandle();
   await marco.evaluate((x) => { x.soyElMismo = true; });
-  await t.scrollIntoViewIfNeeded(); await t.locator(".esquina-bloque").scrollIntoViewIfNeeded();
-  const e = await t.locator(".esquina-bloque").boundingBox(), paso = m.Cajas.ancho / (celular ? 2 : 4);
-  await p.mouse.move(e.x + 30, e.y + 30); await p.mouse.down(); await p.mouse.move(e.x + 30 - paso * (celular ? 1 : 3), e.y + 30, { steps: 8 }); await p.waitForTimeout(500);
+  // Libre: en el computador se angosta y el alto queda como lo dejaste (lo de adentro se desliza); en el celular se estira desde abajo.
+  await t.click({ position: { x: 90, y: 14 } }); await p.waitForTimeout(400);
+  const e = await t.locator(celular ? ".t-s" : ".t-e").boundingBox(), dx = celular ? 0 : -m.Cajas.ancho / 2, dy = celular ? 60 : 0;
+  await p.mouse.move(e.x + e.width / 2, e.y + e.height / 2); await p.mouse.down(); await p.mouse.move(e.x + e.width / 2 + dx, e.y + e.height / 2 + dy, { steps: 8 }); await p.waitForTimeout(500);
   const durante = await mide(p, "Cajas");
   await p.screenshot({ path: `/fotos/${que}-estirando.png` });
-  vale(durante.ancho < m.Cajas.ancho && (celular ? durante.filas >= m.Cajas.filas : durante.filas > m.Cajas.filas) && !durante.barra, "al angostarlo crece solo, y se ve mientras tanto " + JSON.stringify(durante));
-  await p.mouse.up(); await p.waitForTimeout(400);
+  vale(celular ? durante.alto > m.Cajas.alto : durante.ancho < m.Cajas.ancho * 0.6 && durante.alto === m.Cajas.alto && durante.barra, "se estira a la vista " + JSON.stringify([m.Cajas, durante]));
+  await p.mouse.up(); await p.waitForTimeout(500);
   vale(await marco.evaluate((x) => x.isConnected && x.soyElMismo).catch(() => false), "y no se recargó");
-  // Moverlo tampoco lo recarga (moveBefore).
   await tarjeta(p, "Cajas").focus(); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(500);
   vale(await marco.evaluate((x) => x.isConnected && x.soyElMismo).catch(() => false), "moverlo tampoco lo recarga");
-  await p.getByRole("button", { name: "Volver a como estaba" }).click(); await p.waitForTimeout(600);
-  vale(!(await mide(p, "Cajas")).barra && (await mide(p, "Cajas")).filas === m.Cajas.filas && (await mide(p, "Cajas")).ancho === m.Cajas.ancho, "al descartar vuelve a su tamaño");
+  if (celular) await p.getByRole("button", { name: "Bloques de esta página" }).click();
+  await p.getByRole("button", { name: "Volver a como estaba" }).click(); await p.waitForTimeout(500); await p.getByRole("button", { name: "Listo" }).click(); await p.waitForTimeout(700);
+  vale(!(await mide(p, "Cajas")).barra && (await mide(p, "Cajas")).filas === m.Cajas.filas && (await mide(p, "Cajas")).ancho === m.Cajas.ancho, "al descartar vuelve a su tamaño, en la grilla");
   // Donde no hay moveBefore un iframe se recargaba; uno directo sigue como estaba.
   await p.evaluate(() => { const c = document.querySelector(".cuerpo-pagina"); c.append(c.querySelector(".programado")); });
   await p.waitForTimeout(2500);
