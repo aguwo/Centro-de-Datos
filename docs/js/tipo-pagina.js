@@ -137,7 +137,7 @@ export function escenario({ hijos, pagina }) {
       const a = capa.get(l.k);
       Object.assign(a.style, { left: l.x + "px", top: l.y + "px", width: l.w + "px", height: l.h + "px", zIndex: 2 * i + 1 });
     }
-    function acomodar() {
+    function acomodar(verlo = false) {
       if (arrastrando) return;
       const hay = cosas(), guardado = dondeEstan(), con = new Set(guardado.map((l) => l.k));
       for (const { x } of puestas) if (!hay.some((c) => c.x === x)) ojo.unobserve(x);
@@ -161,13 +161,12 @@ export function escenario({ hijos, pagina }) {
         }
         ubicar(x, lugares[i], encima.get(k) ?? 0, !con.has(k));
       });
-      if (!cam && marco.clientWidth) mover(leer() ?? verTodo(lugares, marco.clientWidth, marco.clientHeight), false);
+      if ((!cam || verlo === true) && marco.clientWidth) mover(leer() ?? verTodo(lugares, marco.clientWidth, marco.clientHeight), false);
     }
     const ojo = new ResizeObserver(() => { cancelAnimationFrame(alAcomodar); alAcomodar = requestAnimationFrame(() => {
       // Mientras no la hayas movido nunca, la cámara sigue mostrando todo (los bloques crecen al llegar sus datos).
       const deFabrica = !dondeEstan().length && !leer();
-      if (deFabrica) cam = null;
-      acomodar();
+      acomodar(deFabrica);
     }); });
     ojo.observe(marco);
     function guardar(l) {

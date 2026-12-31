@@ -79,11 +79,11 @@ export function ir(destino) {
 
 // En la barra: cuál es el apartado donde estás y qué cajón está abierto.
 function marcar() {
-  for (const b of $("dock").querySelectorAll("[data-apartado]")) b.setAttribute("aria-current", b.dataset.apartado === actual.id || (fija && b.dataset.apartado === fija) ? "page" : "false");
   for (const b of $("pastillas").children) b.setAttribute("aria-current", b.dataset.seccion === actual.id ? "page" : "false");
   // Paso 259: en una subpágina, la marcada es la página de la que cuelga.
   const carpeta = actual.id === "pagina" && contextos.get("pagina").carpeta;
   const abierta = carpeta && (caminoDe(carpeta)?.[0] ?? carpeta), fija = fijaDe(madreDe(datos.disposiciones, abierta)); // la de una fija marca la fija
+  for (const b of $("dock").querySelectorAll("[data-apartado]")) b.setAttribute("aria-current", b.dataset.apartado === actual.id || (fija && b.dataset.apartado === fija) ? "page" : "false");
   for (const b of $("dock").querySelectorAll("[data-pagina]")) b.setAttribute("aria-current", b.dataset.pagina === abierta ? "page" : "false");
   $("dock").querySelector("[data-escritorio]")?.setAttribute("aria-current", actual.lugar || fija === "escritorio" ? "page" : "false");
   for (const b of document.querySelectorAll("[data-cajon]")) b.setAttribute("aria-expanded", $(b.dataset.cajon).classList.contains("abierto"));

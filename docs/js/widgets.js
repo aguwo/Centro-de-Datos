@@ -304,6 +304,7 @@ export function montar(a, extra) {
   const ctx = { barra, apartado: a.id, cambiar(campos) { Object.assign(ctx, campos); dibujar(); } };
   if (a.id === "finanzas") document.addEventListener("periodo", ({ detail }) => ctx.cambiar(detail)); // elegido desde un bloque de una página
   let armada = { clave: null, grilla: null, redibujar: [] };
+  const bloques = Object.hasOwn(PAGINAS_FIJAS, a.id) ? franja(a) : null; // paso 307: tus bloques programados, al final
   // En el marco va lo que cambia de lugar: la grilla (o las pestañas, sin su selector) y tus bloques del final.
   const escena = controles && escenario({ pagina: () => seccion, hijos: () => [armada.grilla.querySelector(":scope > .escena-bloques") ?? armada.grilla, bloques?.seccion.isConnected && bloques.seccion] });
   const claveDeAhora = () => conPestana(clavePagina, ctx.pestana());
@@ -313,7 +314,6 @@ export function montar(a, extra) {
     ctx.pestana = () => (pestanasDe(a).length && selector ? selector.pestana() : null);
     ctx.abrirPestana = (p) => selector?.abrir(p);
   }
-  const bloques = Object.hasOwn(PAGINAS_FIJAS, a.id) ? franja(a) : null; // paso 307: tus bloques programados, al final
   if (bloques) { seccion.dataset.menuPagina = ""; seccion.opcionesDePagina = () => (ctx.editando ? [] : bloques.opcionesDePagina()); } // paso 329: menu.js
   const editable = !a.lugar && a.editable !== false;
   if (editable) seccion.append(el("button", { className: "boton-icono editar-apartado", title: "Editar apartado", ariaLabel: "Editar apartado",

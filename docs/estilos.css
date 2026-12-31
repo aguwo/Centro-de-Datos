@@ -4946,6 +4946,7 @@ img.fotos-rota { visibility: hidden; }
 .marco-pagina.fija :is(.escena-bloques, .escena-bloques > .columnas, .mundo-pagina > .columnas, .mundo-pagina > .grupos-widgets, .cuerpo-pagina) { flex: 1; min-height: 0; }
 .marco-pagina.fija .escena-bloques { display: flex; flex-direction: column; }
 .marco-pagina.fija :is(.columna, .mundo-pagina > .grupos-widgets, .mundo-pagina > .cuerpo-pagina) { overflow: hidden auto; }
+.marco-pagina.fija .columna > .crece { min-height: 160px; }
 .marco-pagina.fija .franja-bloques { max-height: 50%; overflow: hidden auto; }
 .marco-pagina.fija .franja-bloques .cuerpo-pagina { flex: none; }
 .marco-pagina.fija > .mundo-pagina > .bloque-archivos { flex: none; max-height: 220px; overflow-y: auto; }
