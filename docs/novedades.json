@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.167",
+    "fecha": "2026-12-31",
+    "titulo": "Editar una subpágina cambia solo esa",
+    "texto": "Al editar una subpágina ahora ves y cambias solo esa: ya no se juntan los bloques de todas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.166",
     "fecha": "2026-12-31",
     "titulo": "Subpáginas y tres tipos de página",

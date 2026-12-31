@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 407, desde el 8 de diciembre de 2026.
+Pasos 242 a 408, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.167 · 31 de diciembre de 2026 · Editar una subpágina cambia solo esa
+
+- En una página con subpáginas propias como Finanzas, «Editar página» muestra y cambia solo la que estás mirando: antes juntaba los bloques de todas
+- Al arrastrar, mover con las flechas o quitar, las demás subpáginas quedan igual, y un bloque nuevo va en la que estás mirando
+- En Finanzas y Salud de la barra, «Volver a la de siempre» repone solo la pestaña abierta, y al editar o cancelar sigues en ella
 
 ### v0.13.166 · 31 de diciembre de 2026 · Subpáginas y tres tipos de página
 
