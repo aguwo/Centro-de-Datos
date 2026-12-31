@@ -238,8 +238,8 @@ const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui } = {}) => (
   }
   // Cambiar un dato desde una tabla: solo en los de la web. Lo que no se cambia en una línea, en su ficha.
   if (cual.startsWith("celda:")) {
-    const [, ref, ...clave] = cual.split(":"), n = deAqui && datos.nodo.get(cosaDe(ref));
-    if (n && !cambiarCelda(n, clave.join(":"))) formulario(n);
+    const [, ref, ...clave] = cual.split(":"), n = datos.nodo.get(cosaDe(ref));
+    if (n && !(deAqui && cambiarCelda(n, clave.join(":")))) formulario(n); // en una copia tuya, su formulario
     return;
   }
   if (!cual.startsWith("nuevo:")) { const n = datos.nodo.get(cosaDe(cual)); if (n) formulario(n); return; }
@@ -467,8 +467,11 @@ export const DE_LA_WEB = ["habitos", ...DE_CARPETA.map(([id]) => id)];
 export async function copiaDeLaWeb(id, carpeta) {
   const b = PROGRAMADOS[id], r = await fetch(new URL(b.archivo, import.meta.url));
   if (!r.ok) throw new Error("No se encontró su código.");
-  return { nombre: b.nombre, para_que: b.para ?? b.paraQue ?? "", codigo: await r.text(), permisos: b.soloCarpeta ? permisosDeCarpeta(carpeta) : b.permisos, sitios: [] };
+  return { nombre: b.nombre, para_que: b.para ?? b.paraQue ?? "", codigo: await r.text(), permisos: b.soloCarpeta ? conMarcar(id, permisosDeCarpeta(carpeta)) : b.permisos, sitios: [] };
 }
+// El contenido de una carpeta también marca y anota: su copia lo pide, y la persona lo ve antes de aprobarla.
+const conMarcar = (id, permisos) => (id !== "carpeta-contenido" ? permisos : [...permisos,
+  ...permisos.flatMap((p) => (p.startsWith("leer:nodos:") && datos.tipo.get(p.slice(11))?.estados?.includes("Hecho") ? ["cambiar:nodos:" + p.slice(11)] : p.startsWith("leer:registros:") ? ["anotar:registros:" + p.slice(15)] : []))]);
 // Los que se pueden poner en una página: los de la web, los tuyos y los que te comparten, menos los que ya están en ella.
 export const programadosQueHay = (puesto, { enCarpeta } = {}) => [...Object.entries(PROGRAMADOS).filter(([, b]) => (!b.soloDuena || sesion.dueno) && (enCarpeta || !b.soloCarpeta)).map(([id, b]) => ({ id, nombre: b.nombre, detalle: b.para ?? b.usa })),
   ...misBloques().filter((b) => !b.archivado).map((b) => ({ id: b.id, nombre: b.nombre, detalle: b.para_que || "Lo programó tu IA" })),

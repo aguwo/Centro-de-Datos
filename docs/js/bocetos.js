@@ -103,6 +103,8 @@ export async function descartar(b) {
   // Un cambio nunca archiva: el bloque ya era de la persona. Si una aprobación quedó a medias, vuelve su código de antes.
   // La copia de uno de la web sí se archiva: se hizo para este cambio.
   if (b.bloque?.id ? !await reponer(b, g) : g && !await archivarBloque(g.id, true)) return false;
+  // Si la copia ya había tomado su lugar, vuelve el de la web.
+  if (g && b.bloque?.deLaWeb) await cambiarEnPagina(b.clave, g.id, { programado: b.bloque.deLaWeb }, { soloSiEsta: true });
   return cerrar(b, "descartado");
 }
 // El bloque como está en la base: { version, archivado }, o {} si ya no está; null si no se pudo leer.
@@ -180,6 +182,9 @@ export async function aprobar(b, version, pagina, { internet = false } = {}) {
       const primera = await guardar(null, await versionDeBoceto(b.base), null);
       if (!primera) return false;
       nuevo = primera.id;
+      // Anotada al tiro: si algo falla desde aquí, reintentar sigue con esta copia y descartar la archiva.
+      g = { id: nuevo, version: primera.version, de: b.base };
+      if (!await poner({ conversacion: b.conversacion, texto: "Guardado.", estado: "listo", datos: { boceto: { guardado: g } } })) { await archivarBloque(nuevo, true); return false; }
     }
     x ??= await guardar(nuevo, v, b.bloque ? null : pagina.carpeta ?? null);
     if (!x) return false;

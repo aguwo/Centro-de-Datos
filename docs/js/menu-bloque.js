@@ -1,7 +1,7 @@
 // El menú de un bloque: el mismo en todos, en todas las páginas (clic derecho, dedo apretado o «⋯»). Aquí están sus
 // opciones y lo que hacen «Volver a la versión anterior» y «Volver al original». Las versiones de un bloque no se borran:
 // volver es guardar el código de antes como una versión nueva.
-import { db, avisar, avisarError } from "./base.js";
+import { db, datos, avisar, avisarError } from "./base.js";
 import { bloques, versionDe, recargarBloques, archivarBloque } from "./bloques-datos.js";
 import { bocetos } from "./bocetos.js";
 import { GALERIA, manifiestoDe } from "./galeria-datos.js";
@@ -16,10 +16,16 @@ export function opcionesDeBloque({ nombre, pedir, mover, anterior, original, pro
 
 // Cada página dibujada deja cómo cambiar un bloque suyo por otro en el mismo lugar: clave -> (id que sale, sección nueva).
 export const paginasVivas = new Map();
-export async function cambiarEnPagina(clave, sale, entra) {
+export async function cambiarEnPagina(clave, sale, entra, { soloSiEsta = false } = {}) {
   const f = paginasVivas.get(clave);
-  if (!f) { avisarError("Esa página ya no está a la vista: ábrela y prueba de nuevo."); return false; }
-  return f(sale, entra);
+  if (f) return f(sale, entra, soloSiEsta);
+  if (!soloSiEsta) avisarError("Esa página ya no está a la vista: ábrela y prueba de nuevo.");
+  return false;
+}
+// Las secciones con el cambio, o null si no hay nada que guardar (ya está puesto, o solo se cambiaba si estaba).
+export function conCambiado(secciones, sale, entra, soloSiEsta) {
+  if (secciones.some((s) => s.programado === sale)) return conOtro(secciones, sale, entra);
+  return soloSiEsta || secciones.some((s) => s.programado === entra.programado) ? null : [...secciones, entra];
 }
 // La sección que sale deja su tamaño a la que entra.
 export const conOtro = (secciones, sale, entra) => secciones.map((s) => {
@@ -81,6 +87,8 @@ export async function volverAlOriginal(id, galeria) {
 // Una copia de un bloque de la web: vuelve el de la web a su lugar y la copia se archiva (se recupera).
 export async function volverAlDeLaWeb(clave, id, de) {
   if (!await cambiarEnPagina(clave, id, { programado: de })) return;
-  await archivarBloque(id, true);
-  avisar("Volvió al original", { texto: "Deshacer", hacer: async () => { if (await archivarBloque(id, false)) await cambiarEnPagina(clave, de, { programado: id, de }); } });
+  // Puesta también en otra página, ahí sigue. La fila de «quitados» no cuenta.
+  const enOtra = [...datos.disposiciones].some(([k, v]) => !k.startsWith("quitados:") && !k.endsWith(clave) && Array.isArray(v) && v.some((s) => s?.programado === id));
+  const archivada = !enOtra && await archivarBloque(id, true);
+  avisar("Volvió al original", { texto: "Deshacer", hacer: async () => { if (!archivada || await archivarBloque(id, false)) await cambiarEnPagina(clave, de, { programado: id, de }); } });
 }

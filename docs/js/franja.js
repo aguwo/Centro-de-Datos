@@ -9,7 +9,7 @@ import { hacerMovibles, rejilla } from "./mover-bloques.js";
 import { medidaEn, tamanoConTecla } from "./grilla.js";
 import { limpiarSecciones, esProgramado, conPendientes, conCambio, topeDeVista } from "./vista-carpeta.js";
 import { tarjetaProgramada, ponerTarjeta, PROGRAMADOS } from "./programados.js";
-import { paginasVivas, conOtro } from "./menu-bloque.js";
+import { paginasVivas, conCambiado } from "./menu-bloque.js";
 import { bloques, esperanEn, yaPuestoEn, guardandoFijos } from "./bloques-datos.js";
 import { llaveDeFijos } from "./paginas-fijas.js";
 import { TOPES } from "./receta.js";
@@ -64,8 +64,9 @@ export function franja(a) {
     const i = secciones.findIndex((s) => s.programado === id);
     if (i < 0) return;
     const fue = secciones[i], esperaba = esperanEn(a.id);
-    if (!await guardar(secciones.filter((_, k) => k !== i))) return;
-    if (esperaba.length) await yaPuestoEn(a.id, esperaba);
+    const quedan = secciones.filter((_, k) => k !== i);
+    if (!await guardar(quedan)) return;
+    await dejanDeEsperar(esperaba, [...quedan, fue]);
     dibujar();
     avisar(`Quitaste «${bloques.todos.get(id)?.nombre ?? PROGRAMADOS[id]?.nombre ?? "Bloque"}»`, { texto: "Deshacer", hacer: async () => {
       const hay = guardadas();
@@ -73,10 +74,16 @@ export function franja(a) {
       dibujar();
     } });
   }
-  paginasVivas.set(a.id, async (sale, entra) => {
-    const hay = conPendientes(guardadas(), esperanEn(a.id)) ?? [], esperaba = esperanEn(a.id);
-    if (!await guardar(conOtro(hay.some((s) => s.programado === sale) ? hay : [...hay, { programado: sale }], sale, entra))) return false;
-    if (esperaba.length) await yaPuestoEn(a.id, esperaba);
+  // Deja de esperar solo lo que quedó puesto (o quitaste): con la página llena, los que no cupieron siguen esperando.
+  const dejanDeEsperar = async (esperaban, vistos) => {
+    const listos = esperaban.filter((id) => vistos.some((s) => s.programado === id));
+    if (listos.length) await yaPuestoEn(a.id, listos);
+  };
+  paginasVivas.set(a.id, async (sale, entra, soloSiEsta) => {
+    const esperaba = esperanEn(a.id), nuevas = conCambiado(conPendientes(guardadas(), esperaba) ?? [], sale, entra, soloSiEsta);
+    if (!nuevas) return true;
+    if (!await guardar(nuevas)) return false;
+    await dejanDeEsperar(esperaba, nuevas);
     dibujar();
     return true;
   });

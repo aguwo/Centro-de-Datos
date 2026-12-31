@@ -13,7 +13,7 @@ import { mostrarPanel, formulario } from "./panel.js";
 import { cabe } from "./acciones.js";
 import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta } from "./secciones.js";
 import { FORMAS } from "./galeria-formas.js";
-import { opcionesDeBloque, paginasVivas, conOtro } from "./menu-bloque.js";
+import { opcionesDeBloque, paginasVivas, conCambiado } from "./menu-bloque.js";
 import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
@@ -256,22 +256,36 @@ export function paginaCarpeta(v, ctx) {
     // «Quitar» del menú: se guarda al tiro en esta carpeta, queda en «Bloques quitados» y se puede deshacer.
     const filaDeQuitados = llaveDeQuitados(n.id);
     const anotarQuitados = (lista) => escribir(db.from("disposiciones").upsert({ apartado: filaDeQuitados, columnas: lista }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(filaDeQuitados, lista));
-    const quitarAlTiro = (i) => {
+    // Lo que se ve ahora (con lo nuevo de fábrica y lo que espera), leído de nuevo: pudo cambiar desde el último dibujo.
+    const loDeAhora = () => {
+      const g = vistaDe(n);
+      return (conPendientes(g ? sumarNuevas(g.secciones, fabrica) : fabrica, esperanAqui(n.id)) ?? []).filter((s) => !s.vacia);
+    };
+    const quitarAlTiro = async (i) => {
       const fue = secciones[i];
       if (!fue) return;
       const nombre = nombreDelBloque(fue), viejas = sinMarca(secciones), quedan = viejas.filter((_, k) => k !== i);
       // Uno que esperaba su lugar todavía no está en la vista guardada: «Deshacer» repone lo que se veía.
       const habia = esperanAqui(n.id).length ? viejas : suya?.de === "carpeta" ? suya.secciones : null;
-      const listaAntes = limpiarQuitados(datos.disposiciones.get(filaDeQuitados));
-      if (guardarlaEn("carpeta", quedan.length ? quedan : [{ vacia: true }], viejas) === false) return;
-      anotarQuitados(conQuitados(listaAntes, sinMarca([fue]), new Date().toISOString()));
-      avisar(`Quitaste «${nombre}»`, { texto: "Deshacer", hacer: () => { guardarVista(n, "carpeta", habia); anotarQuitados(listaAntes); } });
+      const nuevas = quedan.length ? quedan : [{ vacia: true }], guardado = guardarlaEn("carpeta", nuevas, viejas);
+      if (guardado === false) return;
+      const quitado = { s: sinMarca([fue])[0], cuando: new Date().toISOString() };
+      if (await guardado === false) return;
+      anotarQuitados([quitado, ...limpiarQuitados(datos.disposiciones.get(filaDeQuitados))].slice(0, 30));
+      const firma = JSON.stringify(datos.disposiciones.get("carpeta:" + n.id));
+      avisar(`Quitaste «${nombre}»`, { texto: "Deshacer", hacer: () => {
+        anotarQuitados(limpiarQuitados(datos.disposiciones.get(filaDeQuitados)).filter((q) => q.cuando !== quitado.cuando));
+        if (JSON.stringify(datos.disposiciones.get("carpeta:" + n.id)) === firma) return guardarVista(n, "carpeta", habia);
+        // Cambiaste algo más después: solo vuelve el que quitaste, a su lugar.
+        const ahora = sinMarca(loDeAhora());
+        if (!ahora.some((s) => JSON.stringify(s) === JSON.stringify(quitado.s))) guardarVista(n, "carpeta", [...ahora.slice(0, i), quitado.s, ...ahora.slice(i)]);
+      } });
     };
     empezarAEditar = empezar;
     quitarYa = quitarAlTiro;
-    paginasVivas.set(n.id, async (sale, entra) => {
-      const ahora = conPendientes(vistaDe(n)?.secciones ?? fabrica, esperanAqui(n.id)) ?? [];
-      const nuevas = conOtro(sinMarca(ahora.some((s) => s.programado === sale) ? ahora : [...ahora, { programado: sale }]), sale, entra);
+    paginasVivas.set(n.id, async (sale, entra, soloSiEsta) => {
+      const ahora = loDeAhora(), nuevas = conCambiado(ahora, sale, entra, soloSiEsta);
+      if (!nuevas) return true;
       const ok = guardarlaEn("carpeta", nuevas, ahora);
       return ok !== false && await ok !== false;
     });

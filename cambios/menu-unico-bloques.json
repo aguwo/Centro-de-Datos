@@ -2,8 +2,8 @@
   "titulo": "Un solo menú para todo bloque",
   "cambios": [
     "Todo bloque de una página tiene el mismo menú (clic derecho, dedo apretado o «⋯»): Pedir un cambio, Mover y estirar, Volver a la versión anterior, Volver al original, Propiedades y Quitar, con «Deshacer».",
-    "«Pedir un cambio» sirve también en los bloques que vienen con la web: al aprobar queda una copia tuya en el mismo lugar.",
-    "Ya no están «+ Bloque», la galería de bloques sueltos ni los ajustes de cada bloque. Un bloque de otra persona, o uno tuyo que ya tenías, se pone en una página desde sus «Propiedades»."
+    "En la cuenta dueña, «Pedir un cambio» sirve también en los bloques que vienen con la web: al aprobar queda una copia tuya en el mismo lugar.",
+    "Ya no están «+ Bloque», la galería de bloques sueltos ni los ajustes de cada bloque (los bloques de carpeta de antes solo se mueven o se quitan). Un bloque de otra persona, o uno tuyo que ya tenías, se pone en una página desde sus «Propiedades»."
   ],
   "novedad": "Los bloques se manejan todos igual: clic derecho o dedo apretado. Para cambiar lo que muestra uno, se lo pides a tu IA; y si no te gusta, vuelves atrás.",
   "importancia": "normal"

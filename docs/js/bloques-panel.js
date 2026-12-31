@@ -5,7 +5,8 @@ import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permiti
 import { enPalabras } from "./manifiesto.js";
 import { revisarArchivo, TOPES_ARCHIVO } from "./archivos-bloque.js";
 import { PAGINAS_FIJAS, llaveDeFijos } from "./paginas-fijas.js";
-import { paginas } from "./pagina.js";
+import { caminoDe } from "./pagina.js";
+import { esCarpeta } from "./piezas.js";
 import { vistaDe } from "./secciones.js";
 
 const CLASES = { gasto: "gastos", ingreso: "ingresos", transferencia: "transferencias", habito: "hábitos cumplidos", medida: "medidas", comida: "comidas", riego: "riegos", asistencia: "asistencia" };
@@ -21,7 +22,7 @@ const boton = (textContent, onclick, className = "") => el("button", { type: "bu
 // Paso 307: poner el bloque en una página, fija o de carpeta. Queda al final; ahí se mueve.
 function ponerEnPagina(b, alPoner) {
   const elegir = el("select", { ariaLabel: "Ponerlo en una página" }, el("option", { value: "", textContent: "Elige una página" }),
-    ...Object.entries(PAGINAS_FIJAS).filter(([k]) => k !== "servidor" || sesion.dueno).map(([value, textContent]) => el("option", { value, textContent })), ...paginas().map((n) => el("option", { value: n.id, textContent: n.titulo })));
+    ...Object.entries(PAGINAS_FIJAS).filter(([k]) => k !== "servidor" || sesion.dueno).map(([value, textContent]) => el("option", { value, textContent })), ...datos.nodos.filter((n) => esCarpeta(n) && caminoDe(n.id)).map((n) => el("option", { value: n.id, textContent: n.titulo })));
   const poner = async () => {
     const cual = elegir.value, carpeta = !PAGINAS_FIJAS[cual] && datos.nodo.get(cual);
     const nombre = carpeta ? carpeta.titulo : PAGINAS_FIJAS[cual], ver = { texto: "Ver", hacer: () => (carpeta ? irA("pagina", { carpeta: cual }) : irA(cual)) };
