@@ -46,8 +46,13 @@ test("los mensajes raros se botan y lo demás llega recortado", () => {
   for (const nombre of [undefined, 1, "", "a", "../x", "https://x", "A", "x".repeat(41)]) assert.equal(leerMensaje({ t: "archivo", nombre }), null);
   for (const m of [{ x: 2, y: 0 }, { x: -1, y: 0 }, { x: NaN, y: 0 }, { x: "0", y: 0 }, { x: 0 }]) assert.equal(leerMensaje({ t: "menu", ...m }), null); // paso 329
   assert.deepEqual(leerMensaje({ t: "menu", x: 0.5, y: 1, otra: 1 }), { t: "menu", x: 0.5, y: 1 });
-  for (const cual of ["c3", "nuevo:suscripcion", "anotar:gasto", "anotar:ingreso"]) assert.deepEqual(leerMensaje({ t: "formulario", cual, valores: { x: 1 } }), { t: "formulario", cual });
-  for (const cual of ["c0", "nuevo:", "anotar:transferencia", "nuevo:A b", "a0000000-0000-0000-0000-000000000002", 3]) assert.equal(leerMensaje({ t: "formulario", cual }), null);
+  for (const cual of ["c3", "nuevo:suscripcion", "anotar:gasto", "anotar:ingreso", "nuevo:suscripcion:r1", "periodo:mes", "periodo:ano:2026-01-01", "categoria:r1:c2", "no-es:r3"]) assert.deepEqual(leerMensaje({ t: "formulario", cual, valores: { x: 1 } }), { t: "formulario", cual });
+  for (const cual of ["c0", "r1", "periodo:dia", "periodo:mes:ayer", "categoria:c1:c2", "categoria:r1:r2", "no-es:c1", "nuevo:suscripcion:c1", "nuevo:", "anotar:transferencia", "nuevo:A b", "a0000000-0000-0000-0000-000000000002", 3]) assert.equal(leerMensaje({ t: "formulario", cual }), null);
+  // Lo que va junto al título: textos cortos y formularios que existen; lo demás no pasa.
+  assert.deepEqual(leerMensaje({ t: "titulo", texto: "x".repeat(200), lado: [{ texto: "a", formulario: "anotar:gasto", onclick: "x" }, { texto: "b", formulario: "borrar:r1" }, { texto: 3 }, null, { texto: "fuera" }] }),
+    { t: "titulo", texto: "x".repeat(80), lado: [{ texto: "a", formulario: "anotar:gasto" }] });
+  assert.deepEqual(leerMensaje({ t: "titulo", texto: " ", lado: "no" }), { t: "titulo", texto: null, lado: [] });
+  assert.equal(leerMensaje({ t: "menu", x: 1, y: 1, cosa: "r1" })?.cosa, "r1");
   assert.equal(leerMensaje({ t: "menu", x: 0, y: 0, cosa: "c12" }).cosa, "c12");
   for (const cosa of ["12", "c0", "a0000000-0000-0000-0000-000000000002", "c1 ", 7, null]) assert.deepEqual(leerMensaje({ t: "menu", x: 0, y: 0, cosa }), { t: "menu", x: 0, y: 0 });
   assert.deepEqual(leerMensaje({ t: "archivo", nombre: "foto", bloque: "otro" }), { t: "archivo", nombre: "foto" });

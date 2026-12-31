@@ -13,6 +13,12 @@ export const HUELLAS = {
   "suscripciones-en-un-ano": ["040c801e8638f9ce"],
   "suscripciones-pausadas": ["6c3ec94aae56ffda"],
   "tareas-de-la-semana": ["fff129335d541a5b"],
+  "semana-de-gasto": ["2a8d1eb6d912f2e9"],
+  "movimientos": ["9c8c14debb7420b4"],
+  "por-categoria": ["33a79e759a8377d3"],
+  "semanas-de-gasto": ["2f8075fbc3d92a37"],
+  "en-que-gastas": ["5bc78bfc2bfd42e1"],
+  "suscripciones-detectadas": ["28488dc15f274b86"],
 };
 export async function huellaDe(codigo) {
   const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(codigo)));

@@ -11,6 +11,12 @@ export const GALERIA = [
   { id: "suscripciones-pausadas", nombre: "Suscripciones pausadas", para_que: "Las que no cobran ahora, para activarlas ahí mismo", dibujo: "lista", permisos: ["leer:nodos:suscripcion", "cambiar:nodos:suscripcion"] },
   { id: "suscripciones-activas", nombre: "Suscripciones activas", para_que: "Cuánto cuesta cada una y cuándo cobra, para editarlas o pausarlas", dibujo: "lista", permisos: ["leer:nodos:suscripcion", "leer:registros:gasto", "cambiar:nodos:suscripcion"] },
   { id: "lo-que-entro-y-salio", nombre: "Lo que entró y salió", para_que: "Lo que entró, lo que salió y lo que apartaste en la semana, el mes o el año", dibujo: "grafico", permisos: ["leer:registros:ingreso", "leer:registros:gasto", "leer:registros:transferencia", "leer:nodos:cuenta"] },
+  { id: "semana-de-gasto", nombre: "Gasto por semana, mes o año", para_que: "Cuánta plata tienes, cómo te fue y si vas bien con el presupuesto", dibujo: "grafico", permisos: ["leer:registros:gasto", "leer:registros:ingreso", "leer:registros:transferencia", "leer:nodos:cuenta", "leer:nodos:categoria"] },
+  { id: "movimientos", nombre: "Movimientos", para_que: "Lo que gastaste y te entró, para editarlo, borrarlo o ponerle categoría", dibujo: "lista", permisos: ["leer:registros:gasto", "leer:registros:ingreso", "leer:nodos:cuenta", "leer:nodos:categoria", "anotar:registros:gasto"] },
+  { id: "en-que-gastas", nombre: "¿En qué gastas?", para_que: "Qué parte de tus gastos se va en cada categoría", dibujo: "grafico", permisos: ["leer:registros:gasto", "leer:nodos:categoria"] },
+  { id: "por-categoria", nombre: "Presupuesto por categoría", para_que: "Cuánto llevas gastado y cuánto te queda en cada categoría", dibujo: "grafico", permisos: ["leer:registros:gasto", "leer:nodos:categoria"] },
+  { id: "semanas-de-gasto", nombre: "Últimas semanas de gasto", para_que: "Las últimas 8 semanas u 8 meses contra el presupuesto; al tocar una, la eliges", dibujo: "grafico", permisos: ["leer:registros:gasto", "leer:nodos:categoria"] },
+  { id: "suscripciones-detectadas", nombre: "¿Son suscripciones?", para_que: "Cobros que se repiten y no están en tu lista, para agregarlos", dibujo: "lista", permisos: ["leer:registros:gasto", "leer:nodos:suscripcion", "leer:nodos:categoria"] },
   { id: "lo-que-viene", nombre: "Lo que viene", para_que: "Cuántos días faltan para tus eventos y tareas", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea"] },
 ];
 export const manifiestoDe = (b) => ({ permisos: b.permisos, sitios: [] });

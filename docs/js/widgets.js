@@ -62,9 +62,10 @@ import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeC
 // ctx.alDesarmar: al rearmar el apartado hay que cerrar la caja anterior antes de abrir la nueva.
 function programado(bloque, deAntes) {
   return (v, ctx) => {
+    if (ctx.apartado === "finanzas-hoy") return deAntes(v, ctx); // la del escritorio sigue siendo la de siempre
     const b = GALERIA.find((x) => x.id === bloque);
     ctx.puestos = (ctx.puestos ?? 0) + 1;
-    const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx), periodo: () => periodoElegido(ctx) });
+    const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx), periodo: () => periodoElegido(ctx), ctx });
     (ctx.alDesarmar ??= []).push(f.cerrar);
     return f.dibujar;
   };
@@ -104,10 +105,10 @@ export const WIDGETS = {
   "medidor-peso":  { titulo: "Peso", crear: medidorPeso },
   "anillos-salud": { nombre: "Anillos de salud", crear: anillosSalud },
   "macros-hoy":    { titulo: "Macros", crear: macrosHoy },
-  "semana-gasto":  { nombre: "Gasto por semana, mes o año", crear: semanaGasto },
-  "movimientos":   { titulo: "Movimientos", crece: true, crear: movimientos },
-  "por-categoria": { titulo: "Presupuesto por categoría", crear: porCategoria },
-  "semanas-gasto": { titulo: "Últimas 8 semanas", crear: semanasGasto },
+  "semana-gasto":  { nombre: "Gasto por semana, mes o año", crear: programado("semana-de-gasto", semanaGasto) },
+  "movimientos":   { titulo: "Movimientos", crece: true, crear: programado("movimientos", movimientos) },
+  "por-categoria": { titulo: "Presupuesto por categoría", crear: programado("por-categoria", porCategoria) },
+  "semanas-gasto": { titulo: "Últimas 8 semanas", crear: programado("semanas-de-gasto", semanasGasto) },
   "entra-sale":    { titulo: "Lo que entró y salió", crear: programado("lo-que-entro-y-salio", entraSale) },
   "cuentas":       { titulo: "Tus cuentas", crear: cuentas },
   "apartar":       { titulo: "Apartar plata", crear: apartar },
@@ -115,11 +116,11 @@ export const WIDGETS = {
   "historial-ahorro": { titulo: "Lo que entró y salió del ahorro", crece: true, crear: historialAhorro },
   "este-mes":      { nombre: "Suscripciones este mes", crear: programado("suscripciones-del-mes", esteMes) }, // paso 360
   "suscripciones": { titulo: "Activas", crece: true, crear: programado("suscripciones-activas", suscripciones) },
-  "detectadas":    { titulo: "¿Son suscripciones?", crear: suscripcionesDetectadas },
+  "detectadas":    { titulo: "¿Son suscripciones?", crear: programado("suscripciones-detectadas", suscripcionesDetectadas) },
   "en-un-ano":     { titulo: "En un año", crear: programado("suscripciones-en-un-ano", enUnAno) },
   "pausadas":      { titulo: "Pausadas", crear: programado("suscripciones-pausadas", suscripcionesPausadas) },
   "finanzas-semana": { titulo: "Gastos", crear: finanzasSemana },
-  "en-que-gastas": { titulo: "¿En qué gastas?", crear: enQueGastas },
+  "en-que-gastas": { titulo: "¿En qué gastas?", crear: programado("en-que-gastas", enQueGastas) },
   "plantas":       { titulo: "Plantas con sed", crear: plantasConSed },
   "arbol-carpetas": { nombre: "Árbol de carpetas", crear: arbolDeCarpetas },
   "carpeta":       { nombre: "Carpeta abierta", crece: true, crear: carpetaAbierta },
@@ -289,6 +290,7 @@ export function montar(a, extra) {
   const cabeza = vistas || extra ? el("div", { className: "cabeza-apartado" }, titulo, vistas ?? "", extra ?? "") : titulo;
   const seccion = el("section", { id: a.id, className: "apartado con-widgets oculto" }, cabeza, barra);
   const ctx = { barra, apartado: a.id, cambiar(campos) { Object.assign(ctx, campos); dibujar(); } };
+  if (a.id === "finanzas") document.addEventListener("periodo", ({ detail }) => ctx.cambiar(detail)); // elegido desde un bloque de una página
   let armada = { clave: null, grilla: null, redibujar: [] };
   const bloques = Object.hasOwn(PAGINAS_FIJAS, a.id) ? franja(a) : null; // paso 307: tus bloques programados, al final
   if (bloques) { seccion.dataset.menuPagina = ""; seccion.opcionesDePagina = () => (ctx.editando ? [] : bloques.opcionesDePagina()); } // paso 329: menu.js

@@ -43,9 +43,19 @@ export function leerMensaje(m) {
   // Paso 324: la parte que la persona señaló. Sale de lo que dibujó el bloque: es un dato para mostrar y citar, nada más.
   if (m.t === "senalado") return ["texto", "camino", "html"].every((k) => typeof m[k] === "string") ? { t: "senalado", texto: m.texto.slice(0, 120), camino: m.camino.slice(0, 300), html: m.html.slice(0, 500) } : null;
   // Paso 329: clic derecho dentro del bloque. x, y: en qué parte de la caja, de 0 a 1.
-  if (m.t === "menu") return [m.x, m.y].every((k) => Number.isFinite(k) && k >= 0 && k <= 1) ? { t: "menu", x: m.x, y: m.y, ...(typeof m.cosa === "string" && /^c[1-9]\d{0,5}$/.test(m.cosa) && { cosa: m.cosa }) } : null;
-  // El formulario de la web: de una cosa que leyó (c1) o para una nueva de un tipo (nuevo:suscripcion).
-  if (m.t === "formulario") return typeof m.cual === "string" && /^((abrir:|hecha:|registro:)?c[1-9]\d{0,5}|celda:c[1-9]\d{0,5}:[A-Za-z0-9_ áéíóúñÁÉÍÓÚÑ-]{1,60}|nuevo:[a-z][a-z0-9_]{0,39}|anotar:(gasto|ingreso))$/.test(m.cual) ? { t: "formulario", cual: m.cual } : null;
+  if (m.t === "menu") return [m.x, m.y].every((k) => Number.isFinite(k) && k >= 0 && k <= 1) ? { t: "menu", x: m.x, y: m.y, ...(typeof m.cosa === "string" && /^[cr][1-9]\d{0,5}$/.test(m.cosa) && { cosa: m.cosa }) } : null;
+  // El formulario de la web: de una cosa que leyó (c1) o para una nueva de un tipo (nuevo:suscripcion, o con los datos de un
+  // registro: nuevo:suscripcion:r1). Y lo que hace la web al tocarlo: elegir el período, la categoría de un gasto o descartar un cobro.
+  if (m.t === "formulario") return typeof m.cual === "string" && /^((abrir:|hecha:|registro:)?c[1-9]\d{0,5}|celda:c[1-9]\d{0,5}:[A-Za-z0-9_ áéíóúñÁÉÍÓÚÑ-]{1,60}|nuevo:[a-z][a-z0-9_]{0,39}(:r[1-9]\d{0,5})?|anotar:(gasto|ingreso)|periodo:(semana|mes|ano)(:\d{4}-\d{2}-\d{2})?|categoria:r[1-9]\d{0,5}:c[1-9]\d{0,5}|no-es:r[1-9]\d{0,5})$/.test(m.cual) ? { t: "formulario", cual: m.cual } : null;
+  // Lo que va en la cabeza de la ventana, fuera del dibujo: solo textos y botones de formulario. Los dibuja la web.
+  if (m.t === "titulo") {
+    const lado = (Array.isArray(m.lado) ? m.lado : []).slice(0, 4).map((x) => {
+      if (typeof x?.texto !== "string") return null;
+      const cual = x.formulario === undefined ? null : leerMensaje({ t: "formulario", cual: x.formulario });
+      return x.formulario !== undefined && !cual ? null : { texto: x.texto.slice(0, 80), ...(cual && { formulario: cual.cual }), ...(x.aviso === true && { aviso: true }) };
+    }).filter(Boolean);
+    return { t: "titulo", texto: typeof m.texto === "string" && m.texto.trim() ? m.texto.slice(0, 80) : null, lado };
+  }
   // Paso 358: hay algo escrito sin enviar (la web no cierra el bloque al tiro al salir de la vista).
   if (m.t === "escrito") return { t: "escrito", hay: m.hay === true };
   // Paso 358: un enlace que la persona tocó. Solo https, completo y sin usuario ni contraseña.

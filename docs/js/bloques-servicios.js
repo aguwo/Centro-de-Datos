@@ -23,15 +23,18 @@ const soloEstas = (o, claves) => { const otra = Object.keys(o).find((k) => !clav
  *   dondeVa?: (tipo: string) => string | null,  // en una página de la galería: la carpeta donde ya viven las cosas de ese tipo
  *   puedeEscribir: () => Promise<boolean>,      // pregunta la primera vez (fuera de la caja) y revisa que no lo hayan apagado
  *   internet: (sitio: string) => unknown,       // lo último que se bajó de ese sitio (ver crearInternet)
+ *   deMas?: (registro: any) => object,          // solo en lo propio: lo que se le suma a cada registro (sus notas; con esto van también la hora y otraRef)
  *   alEscribir?: () => void }} o
  * @returns {{ permisos: string[], servicios: Record<string, (d?: unknown) => Promise<unknown>> }}
  */
-export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () => null, puedeEscribir, internet, alEscribir = () => {}, periodo, verCarpeta, alParecido = () => {} }) {
+export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () => null, puedeEscribir, internet, alEscribir = () => {}, periodo, verCarpeta, alParecido = () => {}, deMas = null }) {
   // El bloque no recibe ids: recibe un nombre corto por cosa, y solo puede nombrar lo que ya recibió.
   const refs = new Map(), ids = new Map();
   let escritos = 0;
   const refDe = (id) => { if (!id) return null; if (!refs.has(id)) { refs.set(id, "c" + (refs.size + 1)); ids.set(refs.get(id), id); } return refs.get(id); };
   const idDe = (ref) => ids.get(ref) ?? no("Esa cosa no existe o el bloque no la ha leído.");
+  const registros = new Map(), idsDeRegistros = new Map(); // los registros llevan su propio nombre: r1, r2…
+  const refDeRegistro = (id) => { if (!registros.has(id)) { registros.set(id, "r" + (registros.size + 1)); idsDeRegistros.set(registros.get(id), id); } return registros.get(id); };
   const nodoDe = (ref, tipo) => { const n = datos.nodo.get(idDe(ref)); return n && (!tipo || n.tipos.clave === tipo) ? n : no("Esa cosa ya no está."); };
   const propsDe = (tipo) => (datos.tipo.get(tipo)?.propiedades ?? []).filter((p) => p.clave !== "estado" && p.clave !== "fecha");
 
@@ -45,11 +48,16 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
     carpeta: datos.nodo.get(n.padre_id)?.titulo ?? null, compartido: !!n.compartido_en,
   }));
   const leerContenido = (tipo) => async (d) => String(nodoDe(d?.ref, tipo).contenido ?? "");
+  const recienEscrito = new Map(); // clase -> los registros que tenía la web cuando el bloque anotó
   const leerRegistros = (clase) => async (d) => {
     for (const k of ["desde", "hasta"]) if (d?.[k] !== undefined && !(typeof d[k] === "string" && DIA.test(d[k]) && !Number.isNaN(Date.parse(d[k])))) no(`${k} va como AAAA-MM-DD.`);
-    const filas = [];
-    for (let i = 0; i <= TOPES.filas; i += 1000) {
-      let q = db.from("registros").select("id, fecha, titulo, valor, unidad, nodo_id, nodo:nodos!registros_nodo_id_fkey(titulo), otro:nodos!registros_otro_id_fkey(titulo)")
+    // Las clases que la web ya tiene enteras (la plata) salen de ahí: es lo mismo que ven sus ventanas, al momento y también
+    // justo después de editar. Antes de la primera carga, de la base; y también si el
+    // bloque acaba de anotar y la web todavía no vuelve a cargar.
+    const enMemoria = datos.registrosDeSiempre?.includes(clase) && recienEscrito.get(clase) !== datos.registros ? datos.registros.filter((r) => r.clase === clase) : null;
+    const filas = enMemoria ? await conNombres(enMemoria) : [];
+    if (!enMemoria) for (let i = 0; i <= TOPES.filas; i += 1000) {
+      let q = db.from("registros").select("id, fecha, titulo, valor, unidad, nodo_id, otro_id, props, nodo:nodos!registros_nodo_id_fkey(titulo), otro:nodos!registros_otro_id_fkey(titulo)")
         .eq("clase", clase).eq("owner_id", datos.yo);
       // Con un día de más por lado: el día es el de aquí, no el de UTC, y se corta abajo.
       if (d?.desde) q = q.gte("fecha", correr(d.desde, -1));
@@ -60,8 +68,20 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
       if (data.length < 1000) break;
     }
     return filas.map((r) => ({ ...r, dia: dia(r.fecha) })).filter((r) => (!d?.desde || r.dia >= d.desde) && (!d?.hasta || r.dia <= d.hasta)).map((r) => ({ dia: r.dia, titulo: r.titulo, valor: r.valor === null ? null : Number(r.valor), unidad: r.unidad,
-      cosa: r.nodo?.titulo ?? null, otra: r.otro?.titulo ?? null, ref: refDe(r.nodo_id) }));
+      cosa: r.nodo?.titulo ?? null, otra: r.otro?.titulo ?? null, ref: refDe(r.nodo_id), registro: refDeRegistro(r.id), ...(deMas && { fecha: r.fecha, otraRef: refDe(r.otro_id), ...deMas(r) }) }));
   };
+  // Los nombres de lo que un registro nombra. Lo archivado no está en la memoria de la web: se pide una vez.
+  const nombres = new Map();
+  async function conNombres(filas) {
+    const titulo = (id) => datos.nodo.get(id)?.titulo ?? nombres.get(id);
+    const faltan = [...new Set(filas.flatMap((r) => [r.nodo_id, r.otro_id]))].filter((id) => id && titulo(id) === undefined);
+    for (let i = 0; i < faltan.length; i += 100) {
+      const { data, error } = await db.from("nodos").select("id, titulo").in("id", faltan.slice(i, i + 100));
+      if (error) throw error;
+      for (const id of faltan.slice(i, i + 100)) nombres.set(id, data.find((n) => n.id === id)?.titulo ?? null);
+    }
+    return filas.map((r) => ({ ...r, nodo: { titulo: titulo(r.nodo_id) }, otro: { titulo: titulo(r.otro_id) } }));
+  }
 
   // Los campos de una cosa, revisados. Una propiedad vale solo si su tipo la tiene, y nunca un enlace ni una imagen: la web
   // las abre sola, y con eso saldrían datos.
@@ -152,7 +172,7 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
     const tipoDe = (id) => datos.nodo.get(id)?.tipos.clave;
     const faltan = faltaEnRegistro(clase, tipoDe(f.nodo_id), tipoDe(f.otro_id));
     if (faltan.length) no(`A este ${clase} le falta ${faltan.map((x) => (x === "cuenta" ? "la cuenta (ref)" : "la categoría (otra)")).join(" y ")}.`);
-    return () => db.from("registros").insert(f).select("id");
+    return () => { recienEscrito.set(clase, datos.registros); return db.from("registros").insert(f).select("id"); };
   });
 
   const HACER = { "leer:nodos": leerNodos, "leer:contenido": leerContenido, "leer:registros": leerRegistros,
@@ -167,7 +187,7 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
   // La carpeta de la página. Sin permiso propio: solo trae los tipos que el bloque ya puede leer.
   if (verCarpeta) servicios["leer:carpeta"] = async () => verCarpeta(manifiesto.permisos, refDe);
   for (const s of manifiesto.sitios) servicios["internet:" + s] = async () => internet(s);
-  return { cosaDe: (ref) => (datos.nodo.has(ids.get(ref)) ? ids.get(ref) : null), permisos: Object.keys(servicios), servicios };
+  return { cosaDe: (ref) => (datos.nodo.has(ids.get(ref)) ? ids.get(ref) : null), registroDe: (ref) => idsDeRegistros.get(ref) ?? null, permisos: Object.keys(servicios), servicios };
 }
 
 /**
