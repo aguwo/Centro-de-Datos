@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 403, desde el 8 de diciembre de 2026.
+Pasos 242 a 404, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.163 · 31 de diciembre de 2026 · Un solo menú para todo bloque
+
+- Todo bloque de una página tiene el mismo menú (clic derecho, dedo apretado o «⋯»): Pedir un cambio, Mover y estirar, Volver a la versión anterior, Volver al original, Propiedades y Quitar, con «Deshacer».
+- En la cuenta dueña, «Pedir un cambio» sirve también en los bloques que vienen con la web: al aprobar queda una copia tuya en el mismo lugar.
+- Ya no están «+ Bloque», la galería de bloques sueltos ni los ajustes de cada bloque (los bloques de carpeta de antes solo se mueven o se quitan). Un bloque de otra persona, o uno tuyo que ya tenías, se pone en una página desde sus «Propiedades».
 
 ### v0.13.162 · 30 de diciembre de 2026 · Propiedades de los bloques con clic derecho
 

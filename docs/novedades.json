@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.163",
+    "fecha": "2026-12-31",
+    "titulo": "Un solo menú para todo bloque",
+    "texto": "Los bloques se manejan todos igual: clic derecho o dedo apretado. Para cambiar lo que muestra uno, se lo pides a tu IA; y si no te gusta, vuelves atrás.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.162",
     "fecha": "2026-12-30",
     "titulo": "Propiedades de los bloques con clic derecho",
