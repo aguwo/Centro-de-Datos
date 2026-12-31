@@ -149,5 +149,12 @@ console.log("Fuera de Finanzas");
   await p.screenshot({ path: "/fotos/pagina.png" });
   await p.evaluate(() => { location.hash = "finanzas"; }); await espera(async () => (await en(p, "semana-gasto").locator(".cambiar-dia").innerText()).includes("Este año"), "y también Finanzas");
 }
+console.log("Con cientos sin categoría");
+{
+  const p = pc; await rest(ANA, "registros", { method: "POST", body: JSON.stringify(Array.from({ length: 600 }, (_, i) => r("gasto", "Del banco " + i, 1000 + i, hoy, debito, null, "06:00:00"))) });
+  await abrir(p); await en(p, "semana-gasto").getByRole("button", { name: "Semana", exact: true }).click(); const mov = en(p, "movimientos");
+  await espera(async () => (await mov.locator("li").count()) > 200 && /Y \d+ más/.test(await mov.locator(".vacio").innerText()), "Movimientos sigue en pie y dice cuántos faltan", 20_000);
+  vale((await mov.locator(".elegir-categoria").count()) > 50, "y los primeros traen sus botones"); console.log("     filas: " + await mov.locator("li").count() + ", con botones: " + await mov.locator(".elegir-categoria").count());
+}
 for (const p of [pc, cel]) vale(!p.errores.length, "sin errores en la página" + (p.errores.length ? ": " + p.errores.join(" / ") : ""));
 await nav.close(); const [bien, mal] = resultado(); console.log(`${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

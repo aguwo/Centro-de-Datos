@@ -31,6 +31,7 @@ const TRAZOS = {
 };
 const icono = (n, mas = "") => `<svg class="icono" viewBox="0 0 24 24" aria-hidden="true"${mas}>${TRAZOS[n]}</svg>`;
 const MAXIMO = 40; // en un mes o un año la lista se corta aquí
+const CABEN = 3000; // elementos: un bloque tiene un tope, y con cientos de gastos sin categoría se pasaría
 
 const CSS = `
 b{font-weight:600}
@@ -64,13 +65,21 @@ async function pintar() {
   const lista = [...gastos, ...ingresos].sort((a, b) => b.fecha.localeCompare(a.fecha));
   if (!lista.length) return centro.dibujar(`<div class="todo"><p class="vacio">Nada anotado ${enEl(p)}.</p></div>`, CSS);
   // Los por revisar van siempre (aunque la lista se corte), para poder ordenarlos.
-  const mostrar = lista.filter((r, i) => i < MAXIMO || revisar(r));
+  // Si son cientos, los botones van solo en los primeros: al ordenar uno, le salen al que sigue.
+  const conBotones = new Set();
+  let van = 0;
+  const mostrar = lista.filter((r, i) => {
+    if (i >= MAXIMO && (!revisar(r) || van > CABEN)) return false;
+    van += 9;
+    if (revisar(r) && categorias.length && van + categorias.length < CABEN / 2) { conBotones.add(r); van += categorias.length + 1; }
+    return true;
+  });
   const fila = (r) => {
     const e = entra.has(r), c = e ? null : cats.get(r.otraRef);
     const detalle = [diaCorto(r.dia) + (p.tipo === "semana" ? "" : " " + mesCorto(r.dia)), e ? "entró" : c?.titulo ?? "sin categoría", cuentas.get(r.ref)?.titulo ?? "sin cuenta"].join(" · ");
     return `<li class="movimiento${revisar(r) ? " por-revisar" : ""}${e ? " entra" : ""}" data-cosa="${r.registro}" data-clave="${r.registro}"><span class="insignia">${icono(e ? "flecha" : c ? iconoDe(c) : "alerta")}</span>
       <span><b>${limpio(r.titulo || (e ? "Ingreso" : "Gasto"))}</b><small>${limpio(detalle)}</small></span><b class="monto">${e ? "+" : "−"}${plata(valor(r))}</b>${
-      revisar(r) && categorias.length ? `<div class="elegir-categoria" role="group" aria-label="Elegir categoría">${categorias.map((x) => `<button data-formulario="categoria:${r.registro}:${x.ref}">${limpio(x.titulo)}</button>`).join("")}</div>` : ""}</li>`;
+      conBotones.has(r) ? `<div class="elegir-categoria" role="group" aria-label="Elegir categoría">${categorias.map((x) => `<button data-formulario="categoria:${r.registro}:${x.ref}">${limpio(x.titulo)}</button>`).join("")}</div>` : ""}</li>`;
   };
   centro.dibujar(`<div class="todo"><ul>${mostrar.map(fila).join("")}</ul>${lista.length > mostrar.length ? `<p class="vacio">Y ${lista.length - mostrar.length} más, más antiguos.</p>` : ""}</div>`, CSS);
 }

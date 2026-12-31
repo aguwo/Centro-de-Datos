@@ -23,7 +23,7 @@ const soloEstas = (o, claves) => { const otra = Object.keys(o).find((k) => !clav
  *   dondeVa?: (tipo: string) => string | null,  // en una página de la galería: la carpeta donde ya viven las cosas de ese tipo
  *   puedeEscribir: () => Promise<boolean>,      // pregunta la primera vez (fuera de la caja) y revisa que no lo hayan apagado
  *   internet: (sitio: string) => unknown,       // lo último que se bajó de ese sitio (ver crearInternet)
- *   deMas?: (registro: any) => object,          // solo en lo propio: lo que se le suma a cada registro (sus notas)
+ *   deMas?: (registro: any) => object,          // solo en lo propio: lo que se le suma a cada registro (sus notas; con esto van también la hora y otraRef)
  *   alEscribir?: () => void }} o
  * @returns {{ permisos: string[], servicios: Record<string, (d?: unknown) => Promise<unknown>> }}
  */
@@ -48,11 +48,13 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
     carpeta: datos.nodo.get(n.padre_id)?.titulo ?? null, compartido: !!n.compartido_en,
   }));
   const leerContenido = (tipo) => async (d) => String(nodoDe(d?.ref, tipo).contenido ?? "");
+  const recienEscrito = new Map(); // clase -> los registros que tenía la web cuando el bloque anotó
   const leerRegistros = (clase) => async (d) => {
     for (const k of ["desde", "hasta"]) if (d?.[k] !== undefined && !(typeof d[k] === "string" && DIA.test(d[k]) && !Number.isNaN(Date.parse(d[k])))) no(`${k} va como AAAA-MM-DD.`);
     // Las clases que la web ya tiene enteras (la plata) salen de ahí: es lo mismo que ven sus ventanas, al momento y también
-    // justo después de editar. Antes de la primera carga, de la base.
-    const enMemoria = datos.registrosDeSiempre?.includes(clase) ? datos.registros.filter((r) => r.clase === clase) : null;
+    // justo después de editar. Antes de la primera carga, de la base; y también si el
+    // bloque acaba de anotar y la web todavía no vuelve a cargar.
+    const enMemoria = datos.registrosDeSiempre?.includes(clase) && recienEscrito.get(clase) !== datos.registros ? datos.registros.filter((r) => r.clase === clase) : null;
     const filas = enMemoria ? await conNombres(enMemoria) : [];
     if (!enMemoria) for (let i = 0; i <= TOPES.filas; i += 1000) {
       let q = db.from("registros").select("id, fecha, titulo, valor, unidad, nodo_id, otro_id, props, nodo:nodos!registros_nodo_id_fkey(titulo), otro:nodos!registros_otro_id_fkey(titulo)")
@@ -66,7 +68,7 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
       if (data.length < 1000) break;
     }
     return filas.map((r) => ({ ...r, dia: dia(r.fecha) })).filter((r) => (!d?.desde || r.dia >= d.desde) && (!d?.hasta || r.dia <= d.hasta)).map((r) => ({ dia: r.dia, titulo: r.titulo, valor: r.valor === null ? null : Number(r.valor), unidad: r.unidad,
-      cosa: r.nodo?.titulo ?? null, otra: r.otro?.titulo ?? null, ref: refDe(r.nodo_id), otraRef: refDe(r.otro_id), registro: refDeRegistro(r.id), fecha: r.fecha, ...deMas?.(r) }));
+      cosa: r.nodo?.titulo ?? null, otra: r.otro?.titulo ?? null, ref: refDe(r.nodo_id), registro: refDeRegistro(r.id), ...(deMas && { fecha: r.fecha, otraRef: refDe(r.otro_id), ...deMas(r) }) }));
   };
   // Los nombres de lo que un registro nombra. Lo archivado no está en la memoria de la web: se pide una vez.
   const nombres = new Map();
@@ -170,7 +172,7 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
     const tipoDe = (id) => datos.nodo.get(id)?.tipos.clave;
     const faltan = faltaEnRegistro(clase, tipoDe(f.nodo_id), tipoDe(f.otro_id));
     if (faltan.length) no(`A este ${clase} le falta ${faltan.map((x) => (x === "cuenta" ? "la cuenta (ref)" : "la categoría (otra)")).join(" y ")}.`);
-    return () => db.from("registros").insert(f).select("id");
+    return () => { recienEscrito.set(clase, datos.registros); return db.from("registros").insert(f).select("id"); };
   });
 
   const HACER = { "leer:nodos": leerNodos, "leer:contenido": leerContenido, "leer:registros": leerRegistros,

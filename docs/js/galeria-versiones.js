@@ -14,7 +14,7 @@ export const HUELLAS = {
   "suscripciones-pausadas": ["6c3ec94aae56ffda"],
   "tareas-de-la-semana": ["fff129335d541a5b"],
   "semana-de-gasto": ["2a8d1eb6d912f2e9"],
-  "movimientos": ["8d0341e28984ada9"],
+  "movimientos": ["9c8c14debb7420b4"],
   "por-categoria": ["33a79e759a8377d3"],
   "semanas-de-gasto": ["2f8075fbc3d92a37"],
   "en-que-gastas": ["5bc78bfc2bfd42e1"],
