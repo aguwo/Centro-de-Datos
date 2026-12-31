@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.171",
+    "fecha": "2026-12-31",
+    "titulo": "Salud: la dieta en bloques y la página Salud en la galería",
+    "texto": "La galería tiene la página Salud: ejercicio, hábitos y lo que comes, con bloques que puedes cambiar pidiéndoselo a tu IA.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.170",
     "fecha": "2026-12-31",
     "titulo": "Bloques libres: donde quieras y del tamaño que quieras",

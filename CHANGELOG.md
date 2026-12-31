@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 411, desde el 8 de diciembre de 2026.
+Pasos 242 a 412, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.171 · 31 de diciembre de 2026 · Salud: la dieta en bloques y la página Salud en la galería
+
+- Calorías del día, Comidas del día, Equilibrio, Tendencia de la semana y Despensa son bloques programados, con el mismo aspecto y el mismo buscador de alimentos; la ventana de antes queda de respaldo.
+- Los bloques de la Dieta comparten el día que miras y las metas.
+- La galería de páginas suma Salud, con Ejercicio, Hábitos y Dieta.
+- En la galería de páginas, las que tienen subpáginas lo dicen en su ficha y al abrirlas se ven separadas, cada una con sus bloques.
 
 ### v0.13.170 · 31 de diciembre de 2026 · Bloques libres: donde quieras y del tamaño que quieras
 
