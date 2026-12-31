@@ -1,8 +1,10 @@
 {
   "titulo": "Subpáginas y tres tipos de página",
   "cambios": [
-    "TODO(paso): qué cambió, para el CHANGELOG"
+    "Cualquier página, tuya o fija, puede tener subpáginas: se crean con «+ Subpágina» o con clic derecho en la barra, y se pasa de una a otra con las tarjetas de arriba",
+    "Las pestañas de Salud y Finanzas ahora son subpáginas: cada una tiene su dirección (atrás del navegador vuelve a la anterior) y su propio tipo",
+    "Cada página y subpágina puede ser Fija (justa en la pantalla), Normal (como siempre) o Lienzo infinito (cada cosa donde quieras, con su lugar guardado)"
   ],
-  "novedad": "TODO(paso): la novedad en simple, para quien usa la web",
+  "novedad": "Ahora cualquier página puede tener subpáginas, y tú eliges cómo es cada una: fija, para verla justa en la pantalla sin deslizar; normal, como siempre; o un lienzo infinito donde pones cada cosa donde quieras.",
   "importancia": "normal"
 }
