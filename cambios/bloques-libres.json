@@ -1,0 +1,11 @@
+{
+  "titulo": "Bloques libres: donde quieras y del tamaño que quieras",
+  "cambios": [
+    "En una página Normal los bloques van libres: se mueven a cualquier lugar, se estiran desde sus ocho bordes y se pueden encimar, con guías para alinear. Reemplaza la grilla; una página que no tocas sigue igual, y Fija y Lienzo no cambian.",
+    "Lo que se hace con el bloque elegido sale en íconos sobre él: pedir un cambio, apariencia, duplicar, traer al frente, enviar atrás, propiedades y quitar. El menú «⋯» lleva los mismos íconos.",
+    "Apariencia de cada bloque: nombre, color, fondo, borde y si muestra el título. Al editar, abajo: agregar un bloque, la lista de bloques, guías, deshacer y rehacer.",
+    "El celular tiene su propio orden y alto, en una columna: lo que cambias ahí no toca el computador."
+  ],
+  "novedad": "Ahora puedes poner cada bloque donde quieras y del tamaño que quieras. Toca «Editar página», arrástralo o estíralo desde sus bordes, y usa los íconos que salen sobre él para cambiar su apariencia, duplicarlo o quitarlo. En el celular ordenas aparte, sin mover lo del computador.",
+  "importancia": "normal"
+}

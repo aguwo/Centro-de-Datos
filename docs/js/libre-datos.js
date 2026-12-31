@@ -47,13 +47,17 @@ export const copiaPara = (secciones, id) => Math.max(1, ...secciones.filter((s) 
 export const enPx = (l, ancho) => ({ x: l.x * ancho, y: l.y, w: l.w * ancho, h: l.h });
 export const aLugar = (r, ancho, z = 1) => lugarLimpio({ x: r.x / ancho, y: r.y, w: r.w / ancho, h: r.h, z });
 export const finDe = (lugares) => Math.max(0, ...lugares.map((l) => l.y + l.h));
-/** Los lugares de esas secciones, en su orden. Las que no tienen van como en la grilla, debajo de las que sí. */
+/**
+ * Los lugares de esas secciones, en su orden. Las que no tienen van como en la grilla: debajo de las que sí (lo recién
+ * llegado) o, si están antes que todas en la lista, arriba (lo que va en todas las partes de una página).
+ */
 export function lugaresDe(secciones) {
-  const con = secciones.map((s) => s.lugar).filter(Boolean), sin = secciones.filter((s) => !s.lugar);
-  const arriba = con.length ? finDe(con) + SEPARACION : 0;
+  const primera = secciones.findIndex((s) => s.lugar), con = secciones.map((s) => s.lugar).filter(Boolean);
   let z = Math.max(0, ...con.map((l) => l.z));
-  const nuevos = acomodar(sin.map((s) => medidaEn(4, s)), 4).map((c) => ({ x: c.x / 4, y: arriba + c.y * (FILA + ENTRE), w: parte(c.w / 4 - (c.x + c.w < 4 ? 0.01 : 0)), h: c.h * FILA + (c.h - 1) * ENTRE, z: ++z }));
-  return secciones.map((s) => s.lugar ?? nuevos.shift());
+  const enGrilla = (sin, y) => acomodar(sin.map((s) => medidaEn(4, s)), 4).map((c) => ({ x: c.x / 4, y: y + c.y * (FILA + ENTRE), w: parte(c.w / 4 - (c.x + c.w < 4 ? 0.01 : 0)), h: c.h * FILA + (c.h - 1) * ENTRE, z: ++z }));
+  const arriba = primera > 0 ? enGrilla(secciones.slice(0, primera), 0) : [], baja = arriba.length ? finDe(arriba) + ENTRE : 0;
+  const abajo = enGrilla(secciones.filter((s, i) => !s.lugar && i >= primera), con.length ? baja + finDe(con) + SEPARACION : 0);
+  return secciones.map((s, i) => (s.lugar ? (baja ? { ...s.lugar, y: s.lugar.y + baja } : s.lugar) : i < primera ? arriba[i] : abajo.shift()));
 }
 /** Qué parte de «a» queda debajo de «b» (0 a 1). */
 export function tapado(a, b) {

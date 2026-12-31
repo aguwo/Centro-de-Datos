@@ -45,11 +45,12 @@ for (const [que, celular] of [["pc", false], ["celular", true]]) {
   await marco.evaluate((x) => { x.soyElMismo = true; });
   // Libre: en el computador se angosta y el alto queda como lo dejaste (lo de adentro se desliza); en el celular se estira desde abajo.
   await t.click({ position: { x: 90, y: 14 } }); await p.waitForTimeout(400);
+  if (celular) await t.locator(".t-s").evaluate((x) => x.scrollIntoView({ block: "center" })); await p.waitForTimeout(300); const alto0 = (await mide(p, "Cajas")).alto;
   const e = await t.locator(celular ? ".t-s" : ".t-e").boundingBox(), dx = celular ? 0 : -m.Cajas.ancho / 2, dy = celular ? 60 : 0;
   await p.mouse.move(e.x + e.width / 2, e.y + e.height / 2); await p.mouse.down(); await p.mouse.move(e.x + e.width / 2 + dx, e.y + e.height / 2 + dy, { steps: 8 }); await p.waitForTimeout(500);
   const durante = await mide(p, "Cajas");
   await p.screenshot({ path: `/fotos/${que}-estirando.png` });
-  vale(celular ? durante.alto > m.Cajas.alto : durante.ancho < m.Cajas.ancho * 0.6 && durante.alto === m.Cajas.alto && durante.barra, "se estira a la vista " + JSON.stringify([m.Cajas, durante]));
+  vale(celular ? Math.abs(durante.alto - alto0 - 60) < 4 : durante.ancho < m.Cajas.ancho * 0.6 && durante.alto === m.Cajas.alto && durante.barra, "se estira a la vista " + JSON.stringify([m.Cajas, durante]));
   await p.mouse.up(); await p.waitForTimeout(500);
   vale(await marco.evaluate((x) => x.isConnected && x.soyElMismo).catch(() => false), "y no se recargó");
   await tarjeta(p, "Cajas").focus(); await p.keyboard.press("ArrowUp"); await p.waitForTimeout(500);
