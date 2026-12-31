@@ -10,9 +10,17 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 409, desde el 8 de diciembre de 2026.
+Pasos 242 a 410, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.169 · 31 de diciembre de 2026 · El selector de subpáginas es un bloque, y las tuyas se portan como las demás
+
+- El selector de pestañas y subpáginas (Finanzas, Salud y tus páginas) es un bloque programado: se ve y se mueve igual, y se cambia con clic derecho, «Pedir un cambio»
+- Una subpágina tuya se porta como una pestaña: el fondo viaja a ella, el contenido entra de lado y se llega con el dedo y con las flechas
+- Su tarjeta muestra un dato vivo (tareas por hacer, con su anillo, o cuántas cosas tiene) en vez del tipo de página
+- Con varias subpáginas, las tarjetas se reparten en filas parejas en vez de apretarse
+- En páginas y subpáginas ya no se dice de qué tipo son
 
 ### v0.13.168 · 31 de diciembre de 2026 · Salud: ejercicio y hábitos en bloques
 

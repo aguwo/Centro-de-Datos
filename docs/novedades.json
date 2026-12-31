@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.169",
+    "fecha": "2026-12-31",
+    "titulo": "El selector de subpáginas es un bloque, y las tuyas se portan como las demás",
+    "texto": "Agregar una subpágina en Finanzas, Salud o una página tuya ahora queda igual que las demás: mismo movimiento, su propio dato y espacio para varias. Y el selector se puede cambiar: clic derecho, «Pedir un cambio».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.168",
     "fecha": "2026-12-31",
     "titulo": "Salud: ejercicio y hábitos en bloques",
