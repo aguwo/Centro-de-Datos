@@ -12,9 +12,10 @@ import { preferencia, cambiar, ZOOMS } from "./apariencia.js";
 let alPie = () => null;
 export const sumarAlMenu = (f) => { alPie = f; };
 
-export function menuEn(e, opciones) {
+// sinPie: solo esas opciones, sin «Reportar esto».
+export function menuEn(e, opciones, { sinPie = false } = {}) {
   e.preventDefault();
-  const pie = e.type === "contextmenu" && alPie(e);
+  const pie = !sinPie && e.type === "contextmenu" && alPie(e);
   if (pie) opciones = [...opciones, "-", pie];
   if (!opciones.some((o) => o && o !== "-" && !o.rotulo)) return; // nada que ofrecer: ni una caja vacía
   document.querySelector(".menu-contextual")?.remove();

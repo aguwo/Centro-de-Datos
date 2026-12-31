@@ -8,6 +8,8 @@
 // Una sección sin nada de eso se ve en la grilla de siempre (grilla.js): las páginas no cambian hasta que muevas algo.
 import { acomodar, medidaEn } from "./grilla.js";
 
+const esSelector = (s) => s?.programado === "selector-paginas"; // vista-carpeta.js, que lee de aquí
+
 export const MINIMO_W = 72, MINIMO_H = 48, SEPARACION = 20, IMAN = 6, ENTRE_CELULAR = 12;
 const FILA = 120, ENTRE = 12; // la grilla de siempre (--fila-bloque y su separación)
 export const COLORES = { azul: "Azul", naranja: "Naranja", turquesa: "Turquesa", violeta: "Violeta", rosa: "Rosa", verde: "Verde" };
@@ -51,13 +53,47 @@ export const finDe = (lugares) => Math.max(0, ...lugares.map((l) => l.y + l.h));
  * Los lugares de esas secciones, en su orden. Las que no tienen van como en la grilla: debajo de las que sí (lo recién
  * llegado) o, si están antes que todas en la lista, arriba (lo que va en todas las partes de una página).
  */
-export function lugaresDe(secciones) {
-  const primera = secciones.findIndex((s) => s.lugar), con = secciones.map((s) => s.lugar).filter(Boolean);
+// filas: cuántas ocupa de verdad cada una por su contenido (si no se sabe, su alto guardado).
+export function lugaresDe(secciones, filas = []) {
+  const deFilas = new Map(secciones.map((s, i) => [s, filas[i]]));
+  // Solo tiene lugar el selector (lo moviste en otra subpágina): lo demás va en la grilla y le hace espacio.
+  const elegido = secciones.findIndex((s) => s.lugar && esSelector(s));
+  if (elegido >= 0 && secciones.every((s, i) => i === elegido || !s.lugar) && secciones.length > 1) {
+    const sel = secciones[elegido].lugar, resto = secciones.filter((_, i) => i !== elegido), van = hacerLugar(lugaresDe(resto, resto.map((s) => deFilas.get(s))), sel);
+    return secciones.map((s, i) => (i === elegido ? sel : { ...van.shift() }));
+  }
+  const primera = secciones.findIndex((s) => s.lugar && !esSelector(s)), con = secciones.map((s) => s.lugar).filter(Boolean);
   let z = Math.max(0, ...con.map((l) => l.z));
-  const enGrilla = (sin, y) => acomodar(sin.map((s) => medidaEn(4, s)), 4).map((c) => ({ x: c.x / 4, y: y + c.y * (FILA + ENTRE), w: parte(c.w / 4 - (c.x + c.w < 4 ? 0.01 : 0)), h: c.h * FILA + (c.h - 1) * ENTRE, z: ++z }));
-  const arriba = primera > 0 ? enGrilla(secciones.slice(0, primera), 0) : [], baja = arriba.length ? finDe(arriba) + ENTRE : 0;
+  const enGrilla = (sin, y) => acomodar(sin.map((s) => { const m = medidaEn(4, s); return { w: m.w, h: deFilas.get(s) ?? m.h }; }), 4).map((c) => ({ x: c.x / 4, y: y + c.y * (FILA + ENTRE), w: parte(c.w / 4 - (c.x + c.w < 4 ? 0.01 : 0)), h: c.h * FILA + (c.h - 1) * ENTRE, z: ++z }));
+  // Si el selector va sobre todo lo que tiene lugar, lo de todas las partes queda entre él y lo demás.
+  const sel = secciones.find((s) => s.lugar && esSelector(s))?.lugar, encabeza = sel && secciones.every((s) => !s.lugar || esSelector(s) || s.lugar.y >= sel.y + sel.h);
+  const parten = encabeza ? sel.y + sel.h + ENTRE : 0, sinLugar = (s, i) => !s.lugar && i < primera;
+  const arriba = primera > 0 ? enGrilla(secciones.filter(sinLugar), parten) : [], baja = arriba.length ? finDe(arriba) + ENTRE - parten : 0;
   const abajo = enGrilla(secciones.filter((s, i) => !s.lugar && i >= primera), con.length ? baja + finDe(con) + SEPARACION : 0);
-  return secciones.map((s, i) => (s.lugar ? (baja ? { ...s.lugar, y: s.lugar.y + baja } : s.lugar) : i < primera ? arriba[i] : abajo.shift()));
+  return secciones.map((s, i) => (s.lugar ? (baja && !(encabeza && esSelector(s)) ? { ...s.lugar, y: s.lugar.y + baja } : s.lugar) : sinLugar(s, i) ? arriba.shift() : abajo.shift()));
+}
+/** Esos lugares sin quedar debajo del selector: si alguno lo topa, baja todo lo que está a su altura o más abajo. */
+export function hacerLugar(lugares, sel) {
+  if (!lugares.some((l) => tapado(l, sel) > 0)) return lugares;
+  const baja = (l) => l.y + l.h > sel.y, cuanto = sel.y + sel.h + SEPARACION - Math.min(...lugares.filter(baja).map((l) => l.y));
+  return cuanto > 0 ? lugares.map((l) => (baja(l) ? { ...l, y: l.y + cuanto } : l)) : lugares;
+}
+/**
+ * El selector es uno para todas las subpáginas de la página, y cada una guarda sus propios lugares. Al moverlo o estirarlo en una
+ * (editada), las demás le hacen espacio, o suben si se achicó, para que nunca quede encima de otro bloque.
+ */
+export function correrPartes(nuevas, viejas, editada, filas) {
+  const ahora = nuevas.find(esSelector)?.lugar;
+  if (!ahora || !editada) return nuevas;
+  const partes = new Set(nuevas.filter((s) => s.parte && s.parte !== editada && s.lugar).map((s) => s.parte)), cambios = new Map();
+  for (const parte of partes) {
+    const suyas = nuevas.filter((s) => s.parte === parte && s.lugar), viejo = viejas.find(esSelector);
+    // Como se veían: sin lugar propio, el selector iba arriba y las bajaba.
+    const antes = viejo ? lugaresDe([viejo, ...suyas], [filas]) : [null, ...suyas.map((s) => s.lugar)], sel = antes.shift(), fin = sel && sel.y + sel.h, sube = sel && sel.y === ahora.y ? fin - ahora.y - ahora.h : 0;
+    const lugares = hacerLugar(sube > 0 ? antes.map((l) => (l.y >= fin ? { ...l, y: l.y - sube } : l)) : antes, ahora);
+    suyas.forEach((s, i) => cambios.set(s, { ...s, lugar: { ...lugares[i], z: s.lugar.z } }));
+  }
+  return nuevas.map((s) => cambios.get(s) ?? s);
 }
 /** Qué parte de «a» queda debajo de «b» (0 a 1). */
 export function tapado(a, b) {

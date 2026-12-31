@@ -68,12 +68,25 @@ function tablaLimpia(t) {
   return Object.keys(limpia).length ? limpia : undefined;
 }
 
+// El selector de subpáginas es una sección más. Sale solo en una página que tiene entre qué elegir, sin guardar nada, hasta que
+// la edites; si lo quitas, queda anotado con «quitado» para que no vuelva solo.
+export const SELECTOR = "selector-paginas";
+export const esSelector = (s) => s?.programado === SELECTOR;
+export const selectorNuevo = () => ({ programado: SELECTOR, ancho: 4, alto: 1, apariencia: { fondo: "nada", titulo: false } });
+/** Lo que se dibuja: con su selector (hay: la página tiene subpáginas), salvo que lo hayas quitado. */
+export function conSelector(secciones, hay) {
+  const suyo = (secciones ?? []).find(esSelector);
+  if (!suyo) return hay ? [selectorNuevo(), ...(secciones ?? [])] : secciones;
+  return suyo.quitado ? secciones.filter((s) => !esSelector(s)) : secciones;
+}
+/** Lo que se guarda: si había selector y ya no va, queda anotado. */
+export const conSuQuitado = (secciones, hay) => (hay && !secciones.some(esSelector) ? [...secciones, { programado: SELECTOR, quitado: true }] : secciones);
 export const esProgramado = (s) => typeof s?.programado === "string" && /^[a-z0-9-]{1,40}$/.test(s.programado);
 // Los que dejó la IA para esta página y no están puestos todavía: van al final. Sin ninguna vista (ni de fábrica), solo ellos.
 export function conPendientes(secciones, ids) {
   const faltan = ids.filter((id) => !(secciones ?? []).some((s) => s.programado === id));
   // Hasta el tope de la página: si no caben quedan esperando (la página lo avisa), porque pasada del tope no se guarda nada.
-  const caben = faltan.slice(0, Math.max(0, TOPES.bloques - (secciones?.length ?? 0)));
+  const caben = faltan.slice(0, Math.max(0, TOPES.bloques - (secciones ?? []).filter((s) => !esSelector(s)).length));
   return caben.length ? [...(secciones ?? []), ...caben.map((programado) => ({ programado }))] : secciones;
 }
 // Paso 306: los bloques que se quitan de una página no se pierden: quedan en la fila quitados:<id>, los últimos 30.
@@ -92,6 +105,7 @@ export function limpiarSecciones(x) {
     if (s?.vacia === true) return [{ vacia: true }]; // quitaste el último bloque: la vista sigue siendo tuya
     // de: la copia de un bloque de la web (su «Volver al original» lo repone).
     // parte: en qué parte de la página va (pagina.js las muestra de a una).
+    if (esSelector(s) && s.quitado === true) return [{ programado: SELECTOR, quitado: true }];
     if (esProgramado(s)) return [sinHuecos({ programado: s.programado, parte: typeof s.parte === "string" && /^[a-z]{1,20}$/.test(s.parte) ? s.parte : undefined, de: typeof s.de === "string" && /^[a-z][a-z-]{1,40}$/.test(s.de) ? s.de : undefined, ancho: [1, 2, 3, 4].includes(s.ancho) ? s.ancho : undefined,
       alto: [1, 2, 3].includes(s.alto) ? s.alto : undefined, copia: Number.isInteger(s.copia) && s.copia > 1 && s.copia < 1000 ? s.copia : undefined, ...libreLimpio(s), fabrica: s.fabrica === true ? true : undefined })];
     // Paso 251: la fila que se desliza ya no es una forma aparte: es tarjetas de alto 1.
@@ -253,7 +267,8 @@ export function ordenNuevo(orden, visibles) {
 
 // ---------- Los topes de una página (paso 252) ----------
 // Los mismos de la receta (receta.js TOPES), contados sobre lo que se guarda. Nada se recorta solo: no se guarda.
-export function topeDeVista(secciones) {
+export function topeDeVista(todas) {
+  const secciones = todas.filter((s) => !esSelector(s)); // el selector viene con la página: no le quita el lugar a otro
   const sobran = secciones.length - TOPES.bloques;
   if (sobran > 0) return `Una página lleva hasta ${TOPES.bloques} bloques y esta tiene ${secciones.length}. Quita ${sobran} para guardarla.`;
   const peso = new TextEncoder().encode(JSON.stringify(secciones)).length;

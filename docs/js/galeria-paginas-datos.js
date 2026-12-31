@@ -1,6 +1,7 @@
 // La galería de páginas: cada una es una carpeta nueva con sus bloques de la galería (galeria-datos.js) ya puestos en orden y,
 // al final, lo que guardes dentro de ella. Sin DOM: tests/galeria.test.mjs revisa que todo exista y quepa.
 import { GALERIA, nombreLibre } from "./galeria-datos.js";
+import { SELECTOR } from "./vista-carpeta.js";
 
 // Los bloques leen todo tu centro; esta sección muestra lo de adentro de la página, para que lo que crees ahí no quede escondido.
 export const PROPIO = { muestra: "todo", como: "lista", titulo: "Guardado en esta página", nuevo: true };
@@ -51,6 +52,6 @@ export function conSolo(p, ids) {
   return { ...p, bloques: van };
 }
 export const bloquesDe = (p) => p.bloques.map(([id]) => GALERIA.find((b) => b.id === id));
-/** La vista de la página: las copias (ids, en el mismo orden que p.bloques) y la sección de lo que guardes ahí. */
-export const vistaDePagina = (p, ids) => [...p.bloques.map(([, ancho, alto, parte], i) => ({ programado: ids[i], ancho, alto, ...(parte && { parte }) })), { ...PROPIO }];
+/** La vista de la página: las copias (ids, en el mismo orden que p.bloques) y la sección de lo que guardes ahí. sinSelector: no quisiste traerlo. */
+export const vistaDePagina = (p, ids) => [...(p.sinSelector ? [{ programado: SELECTOR, quitado: true }] : []), ...p.bloques.map(([, ancho, alto, parte], i) => ({ programado: ids[i], ancho, alto, ...(parte && { parte }) })), { ...PROPIO }];
 export { nombreLibre };

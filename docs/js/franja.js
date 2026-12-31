@@ -123,8 +123,8 @@ export function franja(a) {
   cuerpo.oncontextmenu = (e) => {
     if (borrador) return e.preventDefault(); // mantener el dedo levanta el bloque
     if (e.target.matches(".caja-bloque:is([data-nodo], [data-registro])")) return; // una cosa dentro del bloque: su menú (clic-derecho.js)
-    const opciones = tarjetas.get(secciones[e.target.closest(".grupo-carpeta")?.dataset.i]?.programado)?.opciones().filter(Boolean);
-    if (opciones?.length) menuEn(e, opciones);
+    const suya = tarjetas.get(secciones[e.target.closest(".grupo-carpeta")?.dataset.i]?.programado);
+    suya?.alClicDerecho(e);
   };
   // Las ventanas de la página conservan el alto que tienen sin franja (sus listas se deslizan por dentro igual que siempre); si
   // no les alcanza, el de su contenido. En el celular cada una ya mide lo suyo. El alto nunca se suelta para medir: las

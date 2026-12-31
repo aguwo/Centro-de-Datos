@@ -196,10 +196,10 @@ await gp.screenshot({ path: "/fotos/previa-arriba.png" });
 
 await q.waitForTimeout(4000); await gp.getByText("Despensa", { exact: true }).last().scrollIntoViewIfNeeded(); for (let i = 0; i < 6; i++) { await q.mouse.move(500, 500); await q.mouse.wheel(0, 900); await q.waitForTimeout(400); } await q.waitForTimeout(4000); await q.screenshot({ path: "/fotos/previa.png" });
 await gp.getByRole("button", { name: "Agregar a mi web" }).click();
-const tarjetas = q.locator(".partes-pagina .con-bloque .tarjeta");
+const tarjetas = q.locator("#pagina .con-bloque .tarjeta");
 await espera(async () => (await tarjetas.count()) === 3, "tiene Ejercicio, Hábitos y Dieta", 30_000);
-const puestos = q.locator(".cuerpo-pagina:visible section.programado:visible");
-await q.locator(".partes-pagina .con-bloque .tarjeta", { hasText: "Dieta" }).click();
+const puestos = q.locator(".cuerpo-pagina:visible > section.programado:not(.bloque-selector):visible");
+await q.locator("#pagina .con-bloque .tarjeta", { hasText: "Dieta" }).click();
 await espera(async () => (await puestos.count()) === 5, "Dieta: cinco bloques");
 const pg = (t) => q.locator(".cuerpo-pagina section.programado", { hasText: t }).first().locator(".caja-bloque");
 const pcal = q.locator(".cuerpo-pagina section.programado[aria-label='Calorías del día'] .caja-bloque"), pcom = q.locator(".cuerpo-pagina section.programado[aria-label='Comidas del día'] .caja-bloque");

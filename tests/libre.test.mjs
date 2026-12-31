@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { limpiarSecciones, conCambio } from "../docs/js/vista-carpeta.js";
-import { lugaresDe, movido, estirado, conCapa, encimaDe, hueco, ordenCelular, ordenAlSoltar, vaLibre, aLugar, enPx, idDe, copiaPara } from "../docs/js/libre-datos.js";
+import { correrPartes, lugaresDe, movido, estirado, conCapa, encimaDe, hueco, ordenCelular, ordenAlSoltar, vaLibre, aLugar, enPx, idDe, copiaPara } from "../docs/js/libre-datos.js";
 
 const L = (x, y, w, h, z = 1) => ({ x, y, w, h, z });
 
@@ -80,4 +80,23 @@ test("guardar en partes del ancho no corre el bloque, y duplicar da otra copia",
   assert.equal(copiaPara(s, "a"), 3);
   assert.notEqual(idDe(s[0]), idDe(s[1]));
   assert.deepEqual(conCambio([{ programado: "a", apariencia: {} }], 0, { apariencia: null }), [{ programado: "a" }]);
+});
+
+test("el selector es uno para todas las subpáginas: donde lo dejes, las demás le hacen espacio", () => {
+  const sel = { programado: "selector-paginas", ancho: 4, alto: 1 }, l = (x, y, w, h) => ({ x, y, w, h, z: 1 });
+  const viejas = [sel, { programado: "a", parte: "gastos", lugar: l(0, 0, 1, 200) }, { programado: "b", parte: "ahorro", lugar: l(0, 0, 1, 200) }];
+  const con = (lugar) => correrPartes([{ ...sel, lugar }, ...viejas.slice(1)], viejas, "gastos", 1)[2].lugar.y;
+  assert.equal(con(l(0, 0, 1, 120)), 132); // como se veía
+  assert.equal(con(l(0, 0, 1, 300)), 320); // más alto: baja
+  assert.equal(con(l(0, 0, 1, 60)), 72); // más bajo: sube
+  assert.equal(con(l(0, 900, 1, 120)), 132); // abajo de todo: no lo topa
+  // Solo el selector tiene lugar: los demás van en la grilla, sin quedar debajo.
+  const [s, x] = lugaresDe([{ ...sel, lugar: l(0, 0, 1, 300) }, { programado: "c", ancho: 2, alto: 1 }]);
+  assert.equal(s.y, 0); assert.equal(x.y, 320);
+});
+
+test("con el selector movido, lo que va en todas las partes sigue arriba", () => {
+  const sel = { programado: "selector-paginas", lugar: { x: 0, y: 0, w: 1, h: 120, z: 1 } };
+  const l = lugaresDe([sel, { programado: "comun", ancho: 4, alto: 1 }, { programado: "a", parte: "gastos", lugar: { x: 0, y: 132, w: 1, h: 200, z: 2 } }]);
+  assert.deepEqual(l.map((x) => x.y), [0, 132, 264]);
 });

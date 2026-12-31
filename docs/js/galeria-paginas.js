@@ -3,7 +3,8 @@
 // tocarla para verla grande y elegir qué bloques traer, y «Página en blanco». Todo se ve con tus datos y sin poder escribir.
 // Agregar crea una carpeta con copias tuyas de sus bloques; si ya la tenías, vuelve la misma.
 import { el, db, datos, avisar, flotante, ocupado, recargar, sinTildes } from "./base.js";
-import { motor, firmaDe } from "./programados.js";
+import { motor, firmaDe, PROGRAMADOS } from "./programados.js";
+import { fuenteDeMuestra } from "./selector-paginas.js";
 import { serviciosDelBoceto } from "./boceto.js";
 import { anchoEn } from "./grilla.js";
 import { bloques, misBloques, archivarBloque, recargarBloques, yaPuesto, pendientesDe } from "./bloques-datos.js";
@@ -15,7 +16,7 @@ import { icono } from "./dibujos.js";
 import { hacerLlevable, galeriaConDedo, volverATarjeta } from "./mover-paginas.js";
 import { PAGINAS, PROPIO, bloquesDe, conSolo, vistaDePagina, nombreLibre } from "./galeria-paginas-datos.js";
 import { llaveDeGaleria, carpetaMarcada, sinMarcar, sumarBloques, loQueReconoce } from "./conexion-pagina.js";
-import { esProgramado, limpiarQuitados, llaveDeQuitados } from "./vista-carpeta.js";
+import { SELECTOR, esProgramado, limpiarQuitados, llaveDeQuitados } from "./vista-carpeta.js";
 import { TOPES } from "./receta.js";
 import { PARTES } from "./subpaginas.js";
 
@@ -66,7 +67,7 @@ async function volverAPoner(p, hay) {
   const { vista, quitados } = await filasDe(hay.id), suyos = await losDe(hay.id, vista, quitados);
   const faltan = p.bloques.filter(([id]) => !suyos.puestos.has(id)), nuevos = faltan.filter(([id]) => !suyos.quitados.has(id));
   if (misBloques().length + nuevos.length > 200) throw new Error(NO_CABEN);
-  if (vista.length + pendientesDe(hay.id).length + faltan.length + (vista.length ? 0 : 1) > TOPES.bloques) throw new Error(`No caben: una página lleva hasta ${TOPES.bloques} bloques.`);
+  if (vista.filter((s) => s?.programado !== SELECTOR).length + pendientesDe(hay.id).length + faltan.length + (vista.length ? 0 : 1) > TOPES.bloques) throw new Error(`No caben: una página lleva hasta ${TOPES.bloques} bloques.`);
   const copias = [], recuperados = [], secciones = [];
   let sinAceptar = false, guardada = false, eraPropia = false;
   try {
@@ -218,10 +219,21 @@ export function abrirGaleriaDePaginas({ categoria = "Todas", buscado = "", alto 
       motores.push({ motor: m, permisos: b.permisos, firma: firmaDe(b.permisos) });
       return seccion;
     });
+    // El selector de sus subpáginas es un bloque más: el mismo, con tus datos y la primera elegida.
+    let selector = "";
+    if (partesDeGaleria(p).length) {
+      const dibujo = el("div", { className: "dibujo-bloque selector-vivo" });
+      selector = el("section", { className: "grupo-carpeta programado bloque-selector" }, dibujo);
+      selector.dataset.ancho = 4; selector.dataset.anchoCelular = 2;
+      selector.van = partesDeGaleria(p);
+      const m = motor(dibujo, { cual: `galeria-pagina:${lugar}:${p.id}:selector`, tarjeta: selector, puede: () => !!bloques.apagados && !bloques.apagados.has("todos"), fuente: fuenteDeMuestra(() => selector.van.map((k) => PARTES[k])) }), permisos = bloquesDe(p).flatMap((b) => b.permisos);
+      motores.push({ motor: m, permisos, firma: firmaDe(permisos) });
+      selector.cambio = () => m.cambio();
+    }
     // Vista grande de una página con subpáginas: cada una con su nombre y sus bloques, como van a quedar.
     const partes = lugar === "mini" ? [] : partesDeGaleria(p);
-    const caja = !partes.length ? el("div", { className: "previa-pagina", inert: true }, ...secciones)
-      : el("div", { className: "previa-partes", inert: true }, ...partes.map((parte) => {
+    const caja = !partes.length ? el("div", { className: "previa-pagina", inert: true }, selector, ...secciones)
+      : el("div", { className: "previa-partes", inert: true }, el("div", { className: "previa-pagina de-selector" }, selector), ...partes.map((parte) => {
         const x = el("section", { className: "previa-parte", ariaLabel: PARTES[parte].bloque }, el("h3", {}, icono(PARTES[parte].icono), PARTES[parte].bloque, el("small")),
           el("div", { className: "previa-pagina" }, ...secciones.filter((s) => p.bloques.find(([id]) => id === s.dataset.bloque)?.[3] === parte)));
         x.dataset.parte = parte;
@@ -232,10 +244,15 @@ export function abrirGaleriaDePaginas({ categoria = "Todas", buscado = "", alto 
   }
   // Cada bloque en el lugar que tendrá; los que no van, se esconden.
   function acomodar(caja, p) {
-    for (const x of caja.querySelectorAll("section.programado")) {
+    for (const x of caja.querySelectorAll("section.programado:not(.bloque-selector)")) {
       const [, ancho, alto] = p.bloques.find(([id]) => id === x.dataset.bloque) ?? [];
       x.hidden = !ancho;
       if (ancho) Object.assign(x.dataset, { ancho, anchoCelular: anchoEn(2, { ancho, programado: true }), alto });
+    }
+    const selector = caja.querySelector(".bloque-selector"), van = partesDeGaleria(p);
+    if (selector) {
+      selector.hidden = !van.length || !!p.sinSelector;
+      if (van.length && van.join() !== selector.van.join()) { selector.van = van; selector.cambio(); }
     }
     for (const x of caja.querySelectorAll(".previa-parte")) {
       const van = p.bloques.filter((b) => b[3] === x.dataset.parte).length;
@@ -295,7 +312,8 @@ export function abrirGaleriaDePaginas({ categoria = "Todas", buscado = "", alto 
     if (creando) return avisar("Todavía se está creando la página anterior.");
     soltar();
     const caja = porDentro(p, "grande"), casillas = bloquesDe(p).map((b) => el("input", { type: "checkbox", checked: true, value: b.id, onchange: () => { acomodar(caja, elegida()); rotular(); } }));
-    const elegida = () => conSolo(p, casillas.filter((x) => x.checked).map((x) => x.value));
+    const conSelector = partesDeGaleria(p).length ? el("input", { type: "checkbox", checked: true, value: SELECTOR, onchange: () => acomodar(caja, elegida()) }) : null;
+    const elegida = () => ({ ...conSolo(p, casillas.filter((x) => x.checked).map((x) => x.value)), ...(conSelector && !conSelector.checked && { sinSelector: true }) });
     const agrega = el("button", { type: "button", className: "principal", textContent: "Agregar a mi web", disabled: true, onclick: (e) => ocupado(e.currentTarget, async () => {
       if (creando) return;
       if (bloques.apagados?.has("todos")) return decir(APAGADOS);
@@ -318,14 +336,16 @@ export function abrirGaleriaDePaginas({ categoria = "Todas", buscado = "", alto 
         + "Queda como tuya: cámbiala o quítala cuando quieras. Los bloques que no cambies reciben solos las mejoras.";
     };
     rotular(); agrega.disabled = true; // hasta saber si ya la tienes
-    for (const x of casillas) x.disabled = true;
+    for (const x of [...casillas, conSelector]) if (x) x.disabled = true;
     (async () => {
       const hay = await laQueHay(p);
       if (hay) {
         const { vista, quitados } = await filasDe(hay.id), { puestos } = await losDe(hay.id, vista, quitados);
         for (const x of casillas) x.checked = x.disabled = puestos.has(x.value);
         tuya = hay;
-      } else for (const x of casillas) x.disabled = false;
+        // El selector se pone y se quita en la página.
+        if (conSelector) conSelector.checked = !vista.some((s) => s?.programado === SELECTOR && s.quitado);
+      } else for (const x of [...casillas, conSelector]) if (x) x.disabled = false;
       acomodar(caja, elegida()); rotular();
     })().catch(() => { nota.textContent = "No se pudo revisar si ya la tienes. Vuelve atrás y entra de nuevo."; }); // sin saberlo no se agrega
     titulo.textContent = p.nombre;
@@ -334,7 +354,7 @@ export function abrirGaleriaDePaginas({ categoria = "Todas", buscado = "", alto 
     cuerpo.replaceChildren(cabeza, aviso, el("div", { className: "ver-pagina" },
       el("div", { className: "pagina-grande", role: "region", ariaLabel: `Así se ve «${p.nombre}» con tus datos`, tabIndex: 0 }, caja),
       el("div", { className: "lado-pagina" }, el("p", { textContent: p.para_que + "." }), el("b", { textContent: "Qué bloques traer" }),
-        el("div", { role: "group", ariaLabel: "Qué bloques traer" }, ...casillasPorParte(p, casillas)), agrega,
+        el("div", { role: "group", ariaLabel: "Qué bloques traer" }, ...(conSelector ? [el("label", {}, conSelector, PROGRAMADOS[SELECTOR].nombre)] : []), ...casillasPorParte(p, casillas)), agrega,
         nota)));
     volver.focus(); // no «Agregar»: con Enter apretado se agregaría sin mirar
   }
