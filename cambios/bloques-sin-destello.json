@@ -1,0 +1,8 @@
+{
+  "titulo": "El vidrio de los bloques, bien desde el primer instante",
+  "cambios": [
+    "Al cargar una página o cambiar de subpágina o de pestaña, los bloques de vidrio ya no muestran la foto nítida detrás para después saltar a desenfocada: el fundido va en cada bloque y no en lo que los envuelve."
+  ],
+  "novedad": "Los bloques transparentes aparecen con su vidrio desenfocado desde el primer instante, sin el salto que se veía al cargar.",
+  "importancia": "normal"
+}
