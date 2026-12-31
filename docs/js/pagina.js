@@ -157,7 +157,8 @@ export function paginaCarpeta(v, ctx) {
   const parteVista = () => (selector && !partes.hidden ? partesDeAhora[selector.actual()] ?? null : null);
   const verParte = (lista, lado) => {
     const parte = editando() ? parteEditada : parteVista();
-    for (const x of cuerpo.children) x.hidden = !!parte && !!x.dataset.parte && x.dataset.parte !== parte;
+    // Lo que no es de ninguna parte (va en todas) se ve al mirar, pero no al editar una: moverlo o quitarlo cambiaría las demás.
+    for (const x of cuerpo.children) x.hidden = !!parte && (editando() || !!x.dataset.parte) && x.dataset.parte !== parte;
     if (lado && !matchMedia("(prefers-reduced-motion: reduce)").matches) cuerpo.animate([{ opacity: 0, transform: `translateX(${lado * 32}px)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22, 1, .36, 1)" });
   };
   function ponerPartes(n, enEdicion) {
@@ -284,7 +285,13 @@ export function paginaCarpeta(v, ctx) {
       escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: lista }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(llave, lista));
       quitados = [];
     };
-    const empezar = () => { parteEditada = parteVista(); quitados = []; antes = actual?.filter((s) => !s.vacia) ?? DE_SIEMPRE; ctx.cambiar({ editandoVista: antes }); };
+    const empezar = () => {
+      parteEditada = parteVista(); quitados = [];
+      // Uno recién pedido, que aún no tiene lugar guardado, es de la parte que estás mirando.
+      const nuevos = new Set(parteEditada ? esperanAqui(n.id) : []);
+      antes = (actual?.filter((s) => !s.vacia) ?? DE_SIEMPRE).map((s) => (nuevos.has(s.programado) && !s.parte ? { ...s, parte: parteEditada } : s));
+      ctx.cambiar({ editandoVista: antes });
+    };
     const salir = () => { antes = null; ctx.cambiar({ editandoVista: null }); };
     // «Listo» guarda solo para esta carpeta, aunque la vista venga de su categoría: para todas está «⋯». Sin bloques no
     // se guarda (una vista vacía es borrarla); para eso está «Volver a la de fábrica».
@@ -338,7 +345,7 @@ export function paginaCarpeta(v, ctx) {
       enfocar = secciones.length;
       ctx.cambiar({ editandoVista: [...secciones, parteEditada && !s.parte ? { ...s, parte: parteEditada } : s] });
     };
-    const aqui = (s) => !parteEditada || !s.parte || s.parte === parteEditada;
+    const aqui = (s) => !parteEditada || s.parte === parteEditada;
     const quitar = (i) => {
       const quedan = secciones.filter((_, k) => k !== i), vecinos = quedan.flatMap((s, k) => (aqui(s) ? [k] : []));
       quitados.push(secciones[i]);
@@ -357,10 +364,10 @@ export function paginaCarpeta(v, ctx) {
     const programados = () => programadosQueHay(() => false, { enCarpeta: true });
     const nombreDelBloque = (s) => (esProgramado(s) ? programados().find((b) => b.id === s.programado)?.nombre ?? "Bloque programado" : s.titulo ?? tituloDe(s.muestra) ?? "Bloque");
     const verQuitados = () => {
-      const lista = [...quitados.map((s) => ({ s })).reverse(), ...limpiarQuitados(datos.disposiciones.get(llaveDeQuitados(n.id)))].filter(({ s }) => aqui(s)).filter(({ s }) => !esProgramado(s) || !puesto(s.programado));
+      const lista = [...quitados.map((s) => ({ s })).reverse(), ...limpiarQuitados(datos.disposiciones.get(llaveDeQuitados(n.id)))].filter(({ s }) => !s.parte || aqui(s) || !secciones.some((x) => x.parte === s.parte)).filter(({ s }) => !esProgramado(s) || !puesto(s.programado));
       const d = flotante("Bloques quitados", lista.length ? el("ul", { className: "lista-quitados" }, ...lista.map(({ s, cuando }) => el("li", {},
         el("span", {}, el("b", { textContent: nombreDelBloque(s) }), el("small", { textContent: [FORMAS[s.como]?.nombre ?? "Programado", cuando ? cuando.slice(0, 10) : "recién"].join(" · ") })),
-        el("button", { type: "button", textContent: "Volver a ponerlo", disabled: secciones.length >= TOPES.bloques, onclick: () => { d.close(); quitados = quitados.filter((x) => x !== s); agregar(s); } }))))
+        el("button", { type: "button", textContent: "Volver a ponerlo", disabled: secciones.length >= TOPES.bloques, onclick: () => { d.close(); quitados = quitados.filter((x) => x !== s); agregar(s); if (s.parte && !aqui(s)) avisar(`Vuelve a «${PARTES[s.parte]?.bloque ?? s.parte}» al tocar «Listo»`); } }))))
         : el("p", { className: "vacio", textContent: "No has quitado ningún bloque de esta página." }));
     };
     const masOpciones = (e) => menuEn(e, [
