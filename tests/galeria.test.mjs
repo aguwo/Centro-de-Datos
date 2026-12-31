@@ -16,6 +16,7 @@ test("cada bloque de la galería se puede guardar y pide justo lo que usa", () =
     assert.ok(Buffer.byteLength(codigo) <= LIMITES.codigo, b.id);
     const usa = [...codigo.matchAll(/centro\.(leer|cambiar|anotar)\("(nodos:|registros:)?(\w+)"/g)]
       .map(([, op, que, cual]) => (op === "leer" ? `leer:${que}${cual}` : `${op}:${op === "anotar" ? "registros" : "nodos"}:${cual}`));
+    if (codigo.includes('data-formulario="categoria:$')) usa.push("anotar:registros:gasto"); // ponerle categoría a un gasto pide lo mismo que anotarlo
     assert.deepEqual([...new Set(usa)].sort(), [...b.permisos].sort(), b.id);
   }
 });

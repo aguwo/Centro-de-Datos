@@ -110,6 +110,9 @@ export function hilo(colores, menos, propio) {
     /** Dibuja el bloque. Se manda entero y la caja cambia solo lo distinto: lo demás sigue como estaba, con sus animaciones.
      *  Lo que se toca lleva data-accion (y si quieres data-valor). En una lista, data-clave dice cuál es cuál. */
     dibujar: (html, css = "") => mandar({ t: "dibuja", html: String(html), css: String(css) }),
+    /** Lo que va al lado del título de la ventana: { texto, lado: [{ texto, formulario, aviso }] }. texto cambia el título en una
+     *  ventana fija; formulario, lo mismo que data-formulario, lo hace un botón. Solo en los bloques propios. */
+    titulo: ({ texto = null, lado = [] } = {}) => mandar({ t: "titulo", texto: texto === null ? null : String(texto), lado: JSON.parse(JSON.stringify(lado)) }),
     /** f(accion, valor, campos) cuando se toca algo con data-accion. campos: { nombre: valor } de los que llevan data-campo. */
     alTocar: (f) => { oyentes.toque.push(f); },
     /** f(campo, valor, campos) mientras la persona escribe o elige en un campo con data-campo. */
@@ -556,6 +559,9 @@ export function marco(T, afuera) {
       if (!Number.isInteger(m.id) || typeof m.nombre !== "string" || m.nombre.length > 40) return cerrar("El bloque hizo un pedido que no se entiende.");
       const suyo = w;
       pedirArchivo(m.nombre).then((a) => { if (!cerrado) suyo.postMessage(a.error ? { t: "respuesta", id: m.id, ok: false, error: a.error } : { t: "respuesta", id: m.id, ok: true, datos: { tipo: a.tipo, bytes: a.bytes } }); });
+    } else if (m?.t === "titulo") {
+      if (!Array.isArray(m.lado) || m.lado.length > 10 || JSON.stringify(m).length > 5000) return cerrar("El bloque hizo un pedido que no se entiende.");
+      puerto.postMessage({ t: "titulo", texto: m.texto, lado: m.lado });
     } else if (["pide", "pong", "error"].includes(m?.t)) {
       // Se mira antes de pasarlo: reenviar un texto de cientos de MB, una y otra vez, bota la pestaña.
       if (m.t === "error") return cerrar(typeof m.texto === "string" ? m.texto.slice(0, 300) : "El bloque falló.");
@@ -702,7 +708,10 @@ export function marco(T, afuera) {
     if (x.dataset.campo) w.postMessage({ t: "escribe", campo: x.dataset.campo.slice(0, 40), valor: x.type === "checkbox" ? x.checked : x.value.slice(0, LARGO), campos: campos() });
   });
   raiz.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" || e.isComposing || senalando) return;
+    if (e.isComposing || senalando) return;
+    // Un dibujo que hace de botón (una parte de una dona) se toca con el teclado igual que uno de verdad.
+    if (["Enter", " "].includes(e.key) && e.target.matches('[data-accion][role="button"]:not(button)')) { e.preventDefault(); return tocar(e.target); }
+    if (e.key !== "Enter") return;
     if (e.target.matches("a[data-enlace]")) { e.preventDefault(); if (e.isTrusted) puerto.postMessage({ t: "enlace", url: e.target.dataset.enlace }); }
     else if (e.target.matches("input[data-accion]") && deTexto(e.target)) { e.preventDefault(); tocar(e.target); }
   });

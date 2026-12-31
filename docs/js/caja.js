@@ -45,7 +45,7 @@ const paginaDeLaCaja = (nonce, oscuro) => `<!doctype html><html lang="es"${oscur
  *   alSenalar?: (parte: { texto: string, camino: string, html: string }) => void, alEnlace?: (url: string) => void, alMudar?: () => void }} o
  * @returns {{ escrito(): boolean, codigo(o: { codigo: string, permisos: string[], servicios: object }): void, senalar(si: boolean): void, estilo(e): void, letra(nombre: string, bytes: ArrayBuffer): void, cambio(): void, ve(si: boolean): void, cerrar(): void }}
  */
-export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {}, alEnlace = () => {}, alMudar = () => {}, cosaDe, alFormulario }, directo = null) {
+export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, archivos = { lista: [], leer: null }, alDibujar = () => {}, alFallar = () => {}, alSenalar = () => {}, alEnlace = () => {}, alMudar = () => {}, cosaDe, registroDe, alFormulario, alTitular }, directo = null) {
   if (codigo.length > TOPES.codigo) { alFallar("El código del bloque es demasiado largo."); return { escrito: () => false, codigo() {}, senalar() {}, estilo() {}, letra() {}, cambio() {}, ve() {}, cerrar() {} }; }
   let atender = crearPortero({ permisos, servicios, sinTopes: !!directo });
   const { port1: puerto, port2: suyo } = new MessageChannel();
@@ -106,16 +106,17 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     else if (m.t === "error") fallar(m.texto || "El bloque falló.");
     else if (m.t === "archivo") darArchivo(m.nombre);
     else if (m.t === "senalado") alSenalar(m);
+    else if (m.t === "titulo") alTitular?.(m);
     else if (m.t === "escrito") sinEnviar = m.hay;
     // El toque dentro de la caja también activa esta página: sin uno reciente no se abre nada.
     else if (m.t === "enlace") { if (navigator.userActivation?.isActive !== false) alEnlace(m.url); }
     else if (m.t === "formulario") { if (navigator.userActivation?.isActive !== false) alFormulario?.(m.cual); }
     else if (m.t === "menu") { // paso 329: el clic derecho no sale solo del iframe; se repite sobre él y sigue como en cualquier parte
-      const r = f.getBoundingClientRect(), id = m.cosa && cosaDe?.(m.cosa);
+      const r = f.getBoundingClientRect(), deRegistro = m.cosa?.[0] === "r", id = m.cosa && (deRegistro ? registroDe : cosaDe)?.(m.cosa), que = deRegistro ? "registro" : "nodo";
       // Sobre una cosa suya sale el menú de esa cosa. El iframe la lleva solo mientras dura el evento.
-      if (id) f.dataset.nodo = id;
+      if (id) f.dataset[que] = id;
       f.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: r.left + m.x * r.width, clientY: r.top + m.y * r.height, button: 2 }));
-      delete f.dataset.nodo;
+      delete f.dataset[que];
     }
     else mandar(await atender(m));
   };
@@ -136,6 +137,8 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     atender = crearPortero({ ...o, sinTopes: !!directo });
     cosaDe = o.cosaDe;
     alFormulario = o.alFormulario;
+    registroDe = o.registroDe;
+    alTitular = o.alTitular;
     espera = dibujo = sinEnviar = false; faltas = latidos = 0;
     cambiando++; // un «dibujado» que venía en camino es del código anterior
     mandar({ t: "codigo", codigo: o.codigo });

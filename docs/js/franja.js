@@ -122,7 +122,7 @@ export function franja(a) {
   for (const t of ["touchstart", "touchend"]) seccion.addEventListener(t, (e) => { if (borrador) e.stopPropagation(); }, { passive: true });
   cuerpo.oncontextmenu = (e) => {
     if (borrador) return e.preventDefault(); // mantener el dedo levanta el bloque
-    if (e.target.matches(".caja-bloque[data-nodo]")) return; // una cosa dentro del bloque: su menú (clic-derecho.js)
+    if (e.target.matches(".caja-bloque:is([data-nodo], [data-registro])")) return; // una cosa dentro del bloque: su menú (clic-derecho.js)
     const opciones = tarjetas.get(secciones[e.target.closest(".grupo-carpeta")?.dataset.i]?.programado)?.opciones().filter(Boolean);
     if (opciones?.length) menuEn(e, opciones);
   };

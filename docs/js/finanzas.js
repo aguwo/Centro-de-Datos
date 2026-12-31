@@ -93,6 +93,19 @@ const deHoy = () => periodo(tipoGuardado());
 export const periodoElegido = (ctx = mirado) => { const { tipo, desde, hasta, actual } = elegido(ctx); return { tipo, desde, hasta, actual }; };
 let mirado = {}; // lo último elegido con «Semana | Mes | Año» y ‹ ›: lo siguen también los bloques puestos en una página
 const ir = (ctx, tipo, desde) => { mirado = { periodo: tipo, desde: desde === inicioDe(tipo, hoyTexto()) ? null : desde }; ctx.cambiar(mirado); };
+/** Elegir el período. Sin desde, cambia entre semana, mes y año (y se recuerda en este navegador). Sin ctx, desde una página. */
+export function elegirPeriodo(tipo, desde, ctx) {
+  const hoy = hoyTexto();
+  if (!desde) {
+    const s = elegido(ctx ?? mirado);
+    try { localStorage.setItem(GUARDADO, tipo); } catch {}
+    desde = s.actual || s.hasta >= hoy ? hoy : s.hasta;
+  }
+  if (ctx) return ir(ctx, tipo, inicioDe(tipo, desde));
+  ir({ cambiar: (cual) => document.dispatchEvent(new CustomEvent("periodo", { detail: cual })) }, tipo, inicioDe(tipo, desde)); // lo sigue también Finanzas (widgets.js)
+  redibujar();
+}
+const redibujar = () => document.dispatchEvent(new CustomEvent("datos", { detail: {} }));
 const nombrePeriodo = (p) => {
   if (p.tipo === "ano") return p.actual ? "Este año" : p.desde.slice(0, 4);
   if (p.tipo === "mes") return p.actual ? "Este mes" : nombreMes(p.desde) + (p.desde.slice(0, 4) !== hoyTexto().slice(0, 4) ? " " + p.desde.slice(0, 4) : "");
@@ -134,12 +147,8 @@ export function semanaGasto(v, ctx) {
   v.classList.add("w-finanzas");
   return () => {
     const s = elegido(ctx), esta = s.actual;
-    const cambiarTipo = (tipo) => {
-      try { localStorage.setItem(GUARDADO, tipo); } catch {}
-      ir(ctx, tipo, esta ? inicioDe(tipo, hoyTexto()) : inicioDe(tipo, s.hasta < hoyTexto() ? s.hasta : hoyTexto()));
-    };
     const tipos = el("div", { className: "segmento periodo-finanzas", role: "group", ariaLabel: "Ver por" },
-      ...TIPOS.map(([k, nombre]) => el("button", { type: "button", textContent: nombre, ariaPressed: String(s.tipo === k), onclick: () => cambiarTipo(k) })));
+      ...TIPOS.map(([k, nombre]) => el("button", { type: "button", textContent: nombre, ariaPressed: String(s.tipo === k), onclick: () => elegirPeriodo(k, null, ctx) })));
     const nombre = TIPOS.find(([k]) => k === s.tipo)[1];
     const mover = (n) => el("button", { className: "mover-dia", textContent: n < 0 ? "‹" : "›", ariaLabel: nombre + (n < 0 ? " anterior" : " siguiente"),
       disabled: n > 0 && esta, onclick: () => ir(ctx, s.tipo, moverPeriodo(s.tipo, s.desde, n)) });
@@ -671,10 +680,25 @@ export const categoriaDeSuscripciones = () => categorias().find((x) => /suscrip/
 const OLVIDADAS = "suscripciones-olvidadas";
 const olvidadas = () => { try { return JSON.parse(localStorage.getItem(OLVIDADAS) || "[]"); } catch { return []; } };
 const nombreDe = (r) => (r.titulo ?? "").replace(/^(compra|pago|cargo)\s+/i, "").replace(/^(dl|ks|flow)\*\s*/i, "").trim();
+const claveDeCobro = (r) => sinTildes(nombreDe(r)).split(/\s+/).slice(0, 2).join(" ");
+/** Lo que un bloque tuyo sabe además de un registro: sus notas y, si es un gasto, si dijiste que no es una suscripción. */
+export const deMasDelRegistro = (r) => ({ notas: r.props?.notas ?? null, ...(r.clase === "gasto" && { descartado: olvidadas().includes(claveDeCobro(r)) }) });
+export const descartados = () => olvidadas().join("\n");
+/** «No es»: ese cobro no se vuelve a proponer (en este navegador). */
+export function descartarCobro(r, ctx) {
+  try { localStorage.setItem(OLVIDADAS, JSON.stringify([...olvidadas(), claveDeCobro(r)])); } catch {}
+  ctx ? ctx.cambiar({}) : redibujar();
+}
+/** La suscripción que se crea a partir de un cobro. */
+export const suscripcionDe = (r) => ({ titulo: nombreDe(r).replace(/\s+sub$/i, ""), precio: Math.round(valor(r)), periodo: "Mensual", activa: true, fecha_cobro: dia(r.fecha) });
+/** La categoría de un gasto que todavía no tiene. Uno que ya la tiene se cambia en «Editar». */
+export function ponerCategoria(r, id) {
+  if (r.clase === "gasto" && !categoriaDe(r) && datos.nodo.get(id)?.tipos.clave === "categoria") escribir(db.from("registros").update({ otro_id: id }).eq("id", r.id));
+}
 function detectadas() {
   const tuyas = deTipo("suscripcion"), fuera = new Set([...olvidadas(), ...categorias().map((c) => sinTildes(c.titulo)), "transferencia"]), grupos = new Map();
   for (const r of datos.registros) if (r.clase === "gasto" && !tuyas.some((s) => esDe(s, r))) {
-    const k = sinTildes(nombreDe(r)).split(/\s+/).slice(0, 2).join(" ");
+    const k = claveDeCobro(r);
     if (k && !fuera.has(k)) grupos.set(k, [...(grupos.get(k) ?? []), r]);
   }
   // Parece suscripción si el banco dice SUB, o si cobra lo mismo (±15%) una sola vez al mes, en dos meses o más.
@@ -683,19 +707,19 @@ function detectadas() {
     const meses = new Set(rs.map((r) => dia(r.fecha).slice(0, 7))), montos = rs.map(valor);
     return meses.size >= 2 && meses.size === rs.length && Math.max(...montos) <= Math.min(...montos) * 1.15;
   };
-  return [...grupos].filter(([, rs]) => parece(rs)).map(([k, rs]) => ({ k, r: rs.reduce((m, r) => (r.fecha > m.fecha ? r : m)) }));
+  return [...grupos.values()].filter(parece).map((rs) => ({ r: rs.reduce((m, r) => (r.fecha > m.fecha ? r : m)) }));
 }
 export function suscripcionesDetectadas(v, ctx) {
   v.classList.add("w-finanzas");
   return () => {
     const lista = detectadas();
-    v.replaceChildren(v.firstChild, lista.length ? el("ul", { className: "movimientos" }, ...lista.map(({ k, r }) => conRegistro(el("li", { className: "movimiento detectada" },
+    v.replaceChildren(v.firstChild, lista.length ? el("ul", { className: "movimientos" }, ...lista.map(({ r }) => conRegistro(el("li", { className: "movimiento detectada" },
       el("span", { className: "insignia letra", textContent: nombreDe(r)[0]?.toUpperCase() ?? "?" }),
       el("span", {}, el("b", { textContent: `${nombreDe(r)} · ${plata(valor(r))}` }), el("small", { textContent: `cobrado el ${diaCorto(dia(r.fecha))}. ¿Es una suscripción?` })),
       el("span", { className: "botones" },
         el("button", { className: "principal", textContent: "Agregar", onclick: () => formulario(null, { tipo: "suscripcion",
-          valores: { titulo: nombreDe(r).replace(/\s+sub$/i, ""), precio: Math.round(valor(r)), periodo: "Mensual", activa: true, fecha_cobro: dia(r.fecha) }, dentro: categoriaDeSuscripciones() }) }),
-        el("button", { textContent: "No es", onclick: () => { try { localStorage.setItem(OLVIDADAS, JSON.stringify([...olvidadas(), k])); } catch {} ctx.cambiar({}); } }))), r)))
+          valores: suscripcionDe(r), dentro: categoriaDeSuscripciones() }) }),
+        el("button", { textContent: "No es", onclick: () => descartarCobro(r, ctx) }))), r)))
       : el("p", { className: "vacio", textContent: "Nada nuevo: todos los cobros que se repiten ya están en tu lista." }));
   };
 }
