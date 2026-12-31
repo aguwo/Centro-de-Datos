@@ -118,6 +118,23 @@ await c.locator("dialog[open]").getByRole("button", { name: "Guardar" }).click()
 await ver(c, "Contenido de la carpeta", "Beta de ejemplo");
 vale(true, "cambiar un dato desde la tabla lo guarda");
 vale(!c.errores.length, "sin errores " + c.errores.join(" / "));
+const enSub = (o) => nodo([{ padre_id: t.id, ...o }]);
+const SUSCRIPCION = await tipo("suscripcion");
+await enSub({ tipo_id: SUSCRIPCION, titulo: "Plan uno de ejemplo", fecha: "2027-03-10", props: { precio: 2000 } });
+await enSub({ tipo_id: SUSCRIPCION, titulo: "Plan dos de ejemplo", fecha: "2027-11-08", props: { precio: 300 } });
+await c.reload(); await ver(c, "Contenido de la carpeta", "Plan dos de ejemplo");
+const tablaDe = dentro.locator("table", { hasText: "Plan uno" });
+const primero = () => tablaDe.locator("tbody tr td.nombre").first().innerText();
+for (const col of [/^Precio/, /^Fecha/]) {
+  const boton = tablaDe.locator("th button").filter({ hasText: col }).first();
+  await boton.click();
+  const quien = String(col).includes("Precio") ? "dos" : "uno";
+  vale(await espera(async () => (await primero()).includes(quien), "orden", 5000).then(Boolean), "ordena por el dato, no por cómo se lee: " + col);
+}
+await tablaDe.getByRole("button", { name: "Activa de Plan uno de ejemplo" }).click();
+await c.locator("dialog[open] input[type=checkbox]").check();
+await c.locator("dialog[open]").getByRole("button", { name: "Guardar" }).click();
+vale(await espera(async () => (await rest(ANA, "nodos?select=props&titulo=eq.Plan uno de ejemplo"))[0].props.activa === true, "si o no", 8000).then(Boolean), "un sí o no se guarda desde la tabla");
 await c.reload(); await ver(c, "Contenido de la carpeta", "Helecho de ejemplo"); await foto(c, "igual-despues");
 await rest(ANA, "disposiciones?apartado=eq.pagina:" + t.id, { method: "PATCH", body: JSON.stringify({ columnas: [] }) });
 await c.reload(); await espera(async () => await c.getByText("Sopa de ejemplo").count(), "original", 8000); await c.waitForTimeout(800); await foto(c, "igual-antes");

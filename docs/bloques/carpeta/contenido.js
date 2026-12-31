@@ -64,7 +64,7 @@ th{font-weight:400;color:var(--suave);white-space:nowrap}
 const toca = (x) => `data-formulario="abrir:${x.ref}" data-cosa="${x.ref}"`;
 const dia = (f) => new Date(f + "T12:00:00Z").toLocaleDateString("es-CL", { day: "numeric", month: "short", timeZone: "UTC" });
 const punto = (x) => (x.check ? `<button class="hecha" data-formulario="hecha:${x.ref}" aria-pressed="${x.estado === "Hecho"}" aria-label="${limpio((x.estado === "Hecho" ? "Desmarcar " : "Marcar hecha ") + x.titulo)}">${x.estado === "Hecho" ? "✓" : ""}</button>` : `<i style="background:${limpio(x.color)}"></i>`);
-const fila = (x, detalle = [x.estado, x.fecha && dia(x.fecha)]) => `<div class="linea" data-clave="${x.ref}">${punto(x) || (x.icono ? `<span class="insignia" style="--c:${limpio(x.color)}">${ico(x.icono)}</span>` : "")}<button class="cosa" ${toca(x)}><span>${limpio(x.titulo)}</span><small>${limpio(detalle.filter(Boolean).join(" · "))}</small></button></div>`;
+const fila = (x, detalle = [x.estado, x.fecha && dia(x.fecha)]) => `<div class="linea" data-clave="${x.ref}">${x.check || !x.icono ? punto(x) : `<span class="insignia" style="--c:${limpio(x.color)}">${ico(x.icono)}</span>`}<button class="cosa" ${toca(x)}><span>${limpio(x.titulo)}</span><small>${limpio(detalle.filter(Boolean).join(" · "))}</small></button></div>`;
 let iconos = {};
 const ico = (nombre) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${iconos[nombre] ?? ""}</svg>`;
 const registro = (x, clase, dentro, decir, estilo = "") => `<button class="${clase}" style="${estilo}" data-formulario="registro:${x.ref}" aria-pressed="${!!x.hoy}" aria-label="${limpio(decir)}">${dentro}</button>`;
@@ -91,13 +91,18 @@ function tablero(xs) {
 }
 // Orden y edición de celdas: tocar el título ordena (y da vuelta); tocar un dato lo cambia.
 const orden = {}; // categoría -> { col, al }
+const vacio = (v) => v === undefined || v === null || v === "";
+const comparar = (a, b) => (typeof a === "number" && typeof b === "number" ? a - b : String(a ?? "").localeCompare(String(b ?? ""), "es", { numeric: true }));
 function tabla(xs, g) {
   const columnas = [["_titulo", "Nombre", (x) => x.titulo], ...(xs.some((x) => x.conEstado) ? [["estado", "Estado", (x) => x.estado]] : []),
     ...(xs.some((x) => x.fecha) ? [["fecha", "Fecha", (x) => x.fecha && dia(x.fecha), (x) => x.fecha]] : []),
     ...(xs[0]?.datos ?? []).map((d, i) => [d.clave, d.nombre, (x) => x.datos[i]?.valor])];
-  const o = orden[g.clave], col = o && columnas.find((c) => c[0] === o.col), valor = col && (col[3] ?? col[2]);
+  const o = orden[g.clave], col = o && columnas.find((c) => c[0] === o.col);
+  // Se ordena por el dato crudo (una fecha como año-mes-día, un número como número), no por cómo se lee.
+  const i = col ? (xs[0]?.datos ?? []).findIndex((d) => d.clave === col[0]) : -1;
+  const valor = col && (i >= 0 ? (x) => x.datos[i]?.orden : col[3] ?? col[2]);
   // Lo vacío va siempre al final.
-  const filas = col ? [...xs].sort((a, b) => !valor(a) - !valor(b) || o.al * String(valor(a) ?? "").localeCompare(String(valor(b) ?? ""), "es", { numeric: true })) : xs;
+  const filas = col ? [...xs].sort((a, b) => vacio(valor(a)) - vacio(valor(b)) || o.al * comparar(valor(a), valor(b))) : xs;
   return `<div class="tabla"><table><thead><tr>${columnas.map(([c, n]) => `<th aria-sort="${o?.col === c ? (o.al > 0 ? "ascending" : "descending") : "none"}"><button data-accion="orden" data-valor="${limpio(g.clave)}|${limpio(c)}">${limpio(n)}${o?.col === c ? (o.al > 0 ? " ▴" : " ▾") : ""}</button></th>`).join("")}</tr></thead><tbody>${
     filas.slice(0, vistas[g.clave] ?? POR_VEZ).map((x) => `<tr data-clave="${x.ref}"><td class="nombre"><button ${toca(x)}>${limpio(x.titulo)}</button><button class="lapiz" data-formulario="celda:${x.ref}:_titulo" aria-label="Cambiar el nombre de ${limpio(x.titulo)}">✎</button></td>${
       columnas.slice(1).map(([c, n, de]) => `<td><button data-formulario="celda:${x.ref}:${limpio(c)}" aria-label="${limpio(n + " de " + x.titulo)}">${limpio(de(x) || "—")}</button></td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -116,7 +121,7 @@ function calendario(xs) {
 }
 // En lista, lo que tiene botón (un hábito, una planta) va con su tarjeta: ahí se marca.
 const conBoton = (x) => x.forma === "anillo" || x.forma === "medidor";
-const FORMAS = { tarjetas, tabla, tablero, calendario, lista: (xs) => (xs.some(conBoton) ? tarjetas(xs) : xs.map((x) => fila(x, [x.estado])).join("")) };
+const FORMAS = { tarjetas, tabla, tablero, calendario, lista: (xs) => (xs.some(conBoton) ? tarjetas(xs) : xs.map((x) => fila(x)).join("")) };
 
 const vistas = {}; // cuántas se ven de cada grupo
 const seccion = (clave, nombre, cuantas, cuerpo, faltan = 0) => `<section data-clave="${limpio(clave)}"><h5>${limpio(nombre)}<small>${cuantas}</small></h5>${cuerpo}${

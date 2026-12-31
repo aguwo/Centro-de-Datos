@@ -88,12 +88,13 @@ function campoDe(p, v) {
 // carpeta»). clave: la de la columna, «_titulo» para el nombre. Lo que no se cambia aquí abre la ficha (devuelve false).
 export function cambiarCelda(n, clave) {
   const p = clave === "_titulo" ? { tipo: "titulo" } : propDe(n, clave, tipoDeClave), v = valorEn(n, clave);
-  if (!p || !seCambiaAqui(p, v)) return false;
-  const [c, escrito] = campoDe(p, v), inicial = c.value, nombre = clave === "_titulo" ? "Nombre" : p.nombre ?? clave;
+  if (!p || rolEn(n) === "lector" || !seCambiaAqui(p, v)) return false;
+  const siNo = p.tipo === "booleano";
+  const [c, escrito] = siNo ? [el("input", { type: "checkbox", className: "check", checked: !!v }), () => c.checked] : campoDe(p, v), inicial = siNo ? !!v : c.value, nombre = clave === "_titulo" ? "Nombre" : p.nombre ?? clave;
   c.ariaLabel = `${nombre} de ${n.titulo}`;
   const d = flotante(`${nombre} de «${n.titulo}»`, el("form", { onsubmit: (e) => {
     e.preventDefault();
-    const nuevo = c.value !== inicial && !c.validity?.badInput ? escrito() : undefined;
+    const nuevo = (siNo ? c.checked : c.value) !== inicial && !c.validity?.badInput ? escrito() : undefined;
     d.close();
     if (nuevo !== undefined) guardar(datos.nodo.get(n.id) ?? n, clave, nombre, nuevo, () => {});
   } }, c, el("button", { className: "principal", textContent: "Guardar" })));
