@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.172",
+    "fecha": "2026-12-31",
+    "titulo": "El selector de subpáginas es un bloque más",
+    "texto": "El selector de tus subpáginas ahora es un bloque como cualquier otro: haz clic derecho, «Editar bloques», y muévelo o cámbiale el tamaño. También sale en la galería de páginas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.171",
     "fecha": "2026-12-31",
     "titulo": "Salud: la dieta en bloques y la página Salud en la galería",

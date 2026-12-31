@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 412, desde el 8 de diciembre de 2026.
+Pasos 242 a 413, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.172 · 31 de diciembre de 2026 · El selector de subpáginas es un bloque más
+
+- El selector de subpáginas es un bloque de la página: se elige, se mueve, se estira, se viste, se quita y se vuelve a poner como los demás.
+- Al moverlo o estirarlo en una subpágina, las demás le hacen espacio.
+- La galería de páginas muestra el selector en la vista previa y deja elegir si traerlo.
+- El clic derecho en un bloque ofrece solo «Editar bloques» y entra a editar con ese bloque elegido; volver a la versión anterior o al original está ahora entre sus íconos.
 
 ### v0.13.171 · 31 de diciembre de 2026 · Salud: la dieta en bloques y la página Salud en la galería
 
