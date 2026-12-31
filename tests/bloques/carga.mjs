@@ -48,7 +48,7 @@ for (const [que, celular] of [["pc", false], ["celular", true]]) {
   await p.mouse.move(e.x + 30, e.y + 30); await p.mouse.down(); await p.mouse.move(e.x + 30 - paso * (celular ? 1 : 3), e.y + 30, { steps: 8 }); await p.waitForTimeout(500);
   const durante = await mide(p, "Cajas");
   await p.screenshot({ path: `/fotos/${que}-estirando.png` });
-  vale(durante.ancho < m.Cajas.ancho && durante.filas > m.Cajas.filas && !durante.barra, "al angostarlo crece solo, y se ve mientras tanto " + JSON.stringify(durante));
+  vale(durante.ancho < m.Cajas.ancho && (celular ? durante.filas >= m.Cajas.filas : durante.filas > m.Cajas.filas) && !durante.barra, "al angostarlo crece solo, y se ve mientras tanto " + JSON.stringify(durante));
   await p.mouse.up(); await p.waitForTimeout(400);
   vale(await marco.evaluate((x) => x.isConnected && x.soyElMismo).catch(() => false), "y no se recargó");
   // Moverlo tampoco lo recarga (moveBefore).

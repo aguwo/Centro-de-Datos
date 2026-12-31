@@ -2,7 +2,7 @@
   "titulo": "Propiedades de los bloques con clic derecho",
   "cambios": [
     "Los bloques ya no dicen al pie qué leen ni si usan internet. Solo avisan cuando falta un permiso tuyo.",
-    "Clic derecho (o el dedo apretado) o «⋯» en un bloque: «Propiedades», con para qué sirve, qué lee, qué escribe, internet, estado y quién lo hizo. Ahí siguen sus permisos y su código."
+    "Clic derecho (o el dedo apretado) en un bloque (en los de una página, también «⋯»): «Propiedades», con para qué sirve, qué lee, qué escribe, internet, estado y quién lo hizo. Ahí siguen sus permisos y su código."
   ],
   "novedad": "Los bloques se ven más limpios: lo que antes decían al pie está en «Propiedades», con clic derecho.",
   "importancia": "normal"

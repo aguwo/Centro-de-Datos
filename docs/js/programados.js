@@ -23,9 +23,9 @@ import { cambiarCelda } from "./vista-tabla.js";
 const loEscrito = () => pedirRecarga("escritura", ["nodos", "registros", "conexiones"]);
 // Los que vienen con la web. Su código está en docs/bloques/.
 export const PROGRAMADOS = {
-  habitos: { nombre: "Constancia de hábitos", para: "Cuánto has cumplido cada hábito", lee: "Lee tus hábitos cumplidos", archivo: "../bloques/habitos.js", permisos: ["leer:registros:habito"], usa: "Solo lee tus hábitos. No escribe ni usa internet." },
+  habitos: { nombre: "Constancia de hábitos", paraQue: "Cuánto has cumplido cada hábito", lee: "Lee tus hábitos cumplidos", archivo: "../bloques/habitos.js", permisos: ["leer:registros:habito"], usa: "Solo lee tus hábitos. No escribe ni usa internet." },
   // Paso 318: usa todo lo que la caja deja dibujar, con datos inventados. La ve solo la cuenta dueña: sirve para probar en un teléfono.
-  muestra: { nombre: "Muestra visual", para: "Probar en un teléfono todo lo que un bloque puede dibujar", lee: "Nada tuyo: usa datos inventados", alto: 3, archivo: "../bloques/muestra.js", permisos: [], usa: "Datos inventados. No lee nada tuyo.", soloDuena: true,
+  muestra: { nombre: "Muestra visual", paraQue: "Probar en un teléfono todo lo que un bloque puede dibujar", lee: "Nada tuyo: usa datos inventados", alto: 3, archivo: "../bloques/muestra.js", permisos: [], usa: "Datos inventados. No lee nada tuyo.", soloDuena: true,
     archivos: [{ nombre: "cerros", tipo: "image/webp", ruta: "../bloques/muestra/cerros.webp" }, { nombre: "gloock", tipo: "font/woff2", ruta: "../bloques/muestra/gloock.woff2" }] },
 };
 

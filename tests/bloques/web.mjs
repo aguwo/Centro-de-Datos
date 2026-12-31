@@ -119,6 +119,7 @@ await dice(beto, "Pendientes", "Secreto de Beto");
 vale(await tarjeta(beto, "Pendientes").locator("iframe").count() === 1, "el mismo bloque, de otra persona, corre en la caja");
 vale(!(await enCaja(beto, "Pendientes").innerText()).includes("Comprar pan"), "con la sesión de Beto: no ve lo privado de Ana");
 vale((await enCaja(beto, "Pendientes").innerText()).includes("sin dolar"), "en uno ajeno, sin su permiso no hay internet");
+await espera(async () => (await tarjeta(beto, "Pendientes").locator(".usa-bloque").textContent()).startsWith("Falta tu permiso para escribir y usar internet"), "en uno ajeno, al pie solo lo que falta permitir");
 const suya = async () => (await rest(BETO, "nodos?select=estado&titulo=eq.Secreto%20de%20Beto"))[0].estado, antes = await suya();
 await enCaja(beto, "Pendientes").getByRole("button", { name: /Secreto de Beto/ }).click();
 await tarjeta(beto, "Pendientes").getByRole("button", { name: "Dejar que escriba" }).waitFor();

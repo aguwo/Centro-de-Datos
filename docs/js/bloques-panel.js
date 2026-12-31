@@ -78,7 +78,7 @@ const resumen = (filas) => el("dl", { className: "datos-bloque" }, ...filas.filt
 /** Las propiedades de uno que viene con la web (PROGRAMADOS): no tiene permisos ni código que ver. */
 export function propiedadesDeLaWeb(b) {
   flotante("Propiedades del bloque", el("div", { className: "ficha-bloque" }, el("h4", { textContent: b.nombre }),
-    resumen([["Para qué", b.para], ["Lee", b.lee?.replace(/^Lee /, "")], ["Escribe", b.escribe || "Nada"], ["Internet", "No usa"], ["Hecho por", "Viene con la web"]])));
+    resumen([["Para qué", b.paraQue ?? b.para], ["Lee", b.lee?.replace(/^Lee /, "")], ["Escribe", b.escribe || "Nada"], ["Internet", "No usa"], ["Hecho por", "Viene con la web"]])));
 }
 // «Lee gastos, ingresos» bajo el rótulo «Lee» queda «gastos, ingresos»; los demás verbos se dejan.
 const sinVerbo = (t) => t.replace(/(^|\. )Lee /g, "$1");
@@ -103,7 +103,7 @@ export async function abrirBloque(id) {
     cuerpo.replaceChildren(
       el("h4", { textContent: b.nombre }),
       resumen([["Para qué", b.para_que], ["Lee", sinVerbo(uso.lee) || "Nada tuyo"], ["Escribe", uso.escribe || "Nada"], ["Internet", hay ? (hay === 1 ? "1 sitio" : `${hay} sitios`) : "No usa"],
-        ["Estado", p?.encendido ? "Encendido" : "Apagado"], ["Hecho por", `${mio ? "Ti" : nombreDe(b.owner_id)} · versión ${b.version}${!mio && p && nueva ? ` (tú usas la ${p.version})` : ""}`]]),
+        ["Estado", b.archivado ? "Archivado" : apagadoGeneral(id) ? "Apagado para todos" : p?.encendido ? "Encendido" : "Apagado"], ["Hecho por", `${mio ? "Ti" : nombreDe(b.owner_id)} · versión ${b.version}${!mio && p && nueva ? ` (lo de arriba es de esta; tú usas la ${p.version})` : ""}`]]),
       apagadoGeneral(id) ? el("p", { className: "ojo-bloque", textContent: "Está apagado para todos: no corre aunque lo enciendas." }) : "",
       el("div", { className: "permisos-bloque" },
         casilla("encendido", mio ? "Encendido" : nueva && p ? "Encendido, con la versión nueva" : "Encendido", uso.lee ? "Lee con tu sesión: solo lo que tú ves." : ""),
