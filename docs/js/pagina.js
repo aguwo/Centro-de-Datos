@@ -14,6 +14,8 @@ import { cabe } from "./acciones.js";
 import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta } from "./secciones.js";
 import { FORMAS } from "./galeria-formas.js";
 import { opcionesDeBloque, paginasVivas, conCambiado } from "./menu-bloque.js";
+import { selectorDeBloques } from "./bloques.js";
+import { BLOQUES as PARTES } from "./finanzas.js"; // las partes que puede tener una página, con su tarjeta
 import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
@@ -131,9 +133,29 @@ export function paginaCarpeta(v, ctx) {
   const crear = crearBloque(); // paso 311: después de los bloques, fuera de la grilla
   const archivos = bloqueArchivos(v); // paso 345: debajo de los bloques
   const inicio = el("section", { className: "inicio-pagina", ariaLabel: "Para empezar", hidden: true }); // si a una página de la galería le falta algo
-  v.append(cabeza, inicio, cuerpo, archivos.nodo, crear.caja, anuncio);
+  const partes = el("div", { className: "partes-pagina", hidden: true }); // el selector de una página con partes
+  v.append(cabeza, inicio, partes, cuerpo, archivos.nodo, crear.caja, anuncio);
   v.dataset.menuPagina = ""; v.opcionesDePagina = () => crear.opciones(); v.pedirBloque = () => crear.abrir(); // paso 329: el clic derecho en lo vacío (menu.js)
   let armada; // la carpeta que se dibujó la vez anterior
+  let selector = null, llaveDePartes = "";
+  // La parte elegida se ve; las demás se esconden (un bloque escondido no corre). Editando se ven todas, para moverlas.
+  const verParte = (lista, lado) => {
+    const parte = selector && !partes.hidden ? lista[selector.actual()] : null;
+    for (const x of cuerpo.children) x.hidden = !!parte && !!x.dataset.parte && x.dataset.parte !== parte;
+    if (lado && !matchMedia("(prefers-reduced-motion: reduce)").matches) cuerpo.animate([{ opacity: 0, transform: `translateX(${lado * 32}px)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22, 1, .36, 1)" });
+  };
+  function ponerPartes(n, enEdicion) {
+    const lista = Object.keys(PARTES).filter((p) => secciones.some((s) => s.parte === p));
+    const llave = lista.length > 1 ? `${n.id}:${lista}` : "";
+    if (llave !== llaveDePartes) {
+      llaveDePartes = llave;
+      selector = llave ? selectorDeBloques("pagina:" + n.id, lista.map((p) => ({ b: PARTES[p], grilla: el("div") })), { alElegir: (_, lado) => verParte(lista, lado), sobre: cuerpo }) : null;
+      partes.replaceChildren(...(selector ? [selector.selector] : []));
+    }
+    partes.hidden = !selector || enEdicion;
+    selector?.redibujar(); // el dato y el anillo de cada tarjeta, al día
+    verParte(lista);
+  }
   let antes = null; // cómo estaba la vista al empezar a editar
   let enfocar = null; // el bloque (su lugar) que se queda con el teclado después de redibujar
   let secciones = []; // las del último dibujo
@@ -400,6 +422,7 @@ export function paginaCarpeta(v, ctx) {
     const { celda, id: cosa } = cuerpo.contains(document.activeElement) ? document.activeElement.dataset : {};
     const bloques = secciones.map((s, i) => bloqueDe(s, i)).filter(Boolean);
     soltar(new Set(secciones.map((s) => s.programado)));
+    for (const b of bloques) { const s = secciones[b.dataset.i]; if (s?.parte) b.dataset.parte = s.parte; else delete b.dataset.parte; }
     ponerSinMover(cuerpo, bloques.length ? bloques : [el("p", { className: "vacio entero",
       textContent: enEdicion ? "Sin bloques. «Volver a como estaba» los trae de vuelta." : "Esta página está vacía. Pide un bloque con clic derecho, o crea lo primero con «+ Nuevo aquí»." })]);
     // Aquí no hay cursor de carpeta: cada cosa se alcanza con Tab (editando, los bloques mismos).
@@ -410,6 +433,7 @@ export function paginaCarpeta(v, ctx) {
     else if (celda) (marcada(celda) ?? marcada(celda.replace(/\|barra\|[^|]+$/, "|barra|forma")))?.focus();
     else if (cosa) cuerpo.querySelector(`[data-id="${CSS.escape(cosa)}"]`)?.focus();
     enfocar = null;
+    ponerPartes(n, enEdicion);
     archivos.mostrar(enEdicion ? null : n.id);
     crear.dibujar({ nombre: n.titulo, carpeta: n.id }, { ver: !enEdicion, cuantosHay: secciones.length });
   }

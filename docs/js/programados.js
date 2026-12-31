@@ -6,7 +6,7 @@ import { abrirCaja } from "./caja.js";
 import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
 import { formulario } from "./panel.js";
 import { avisarParecido, completar, reabrir, alternarRegistro } from "./acciones.js";
-import { categoriaDeSuscripciones, periodoElegido, anotar, elegirPeriodo, ponerCategoria, descartarCobro, descartados, deMasDelRegistro, suscripcionDe } from "./finanzas.js";
+import { delAhorro, categoriaDeSuscripciones, periodoElegido, anotar, elegirPeriodo, ponerCategoria, descartarCobro, descartados, deMasDelRegistro, suscripcionDe } from "./finanzas.js";
 import { habitosParaElBloque, TOPES } from "./caja-reglas.js";
 import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivosDe, leerArchivo } from "./bloques-datos.js";
 import { serviciosDe, crearInternet, CADA } from "./bloques-servicios.js";
@@ -225,6 +225,7 @@ const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe 
   if (cual.startsWith("periodo:")) { const [, tipo, desde] = cual.split(":"); if (!desde || !Number.isNaN(Date.parse(desde))) elegirPeriodo(tipo, desde, ctx); return; }
   // La categoría de un gasto que no tiene: con el mismo permiso que anotar uno.
   if (cual.startsWith("categoria:")) { const [, ref, cat] = cual.split(":"), r = elRegistro(ref); if (r && permisos.includes("anotar:registros:gasto")) ponerCategoria(r, cosaDe(cat)); return; }
+  if (/^(objetivo-ahorro|crear-cuenta:|apartar:|usar-ahorro:)/.test(cual)) { delAhorro(cual, { cosaDe, permisos, carpeta }); return; }
   if (cual.startsWith("no-es:")) { const r = elRegistro(cual.slice(6)); if (r) descartarCobro(r, ctx); return; }
   if (cual.startsWith("anotar:")) { const clase = cual.slice(7); if (permisos.includes(`leer:registros:${clase}`)) anotar(clase); return; }
   // Abrir una cosa: su ficha, o su página si es una carpeta.

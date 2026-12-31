@@ -70,7 +70,7 @@ async function volverAPoner(p, hay) {
   let sinAceptar = false, guardada = false, eraPropia = false;
   try {
     const medidas = PAGINAS.find((x) => x.id === p.id).bloques; // las suyas: conSolo las ajusta a lo elegido, no a lo que ya hay
-    for (const [id, ancho, alto] of medidas.filter(([id]) => faltan.some((f) => f[0] === id))) {
+    for (const [id, ancho, alto, parte] of medidas.filter(([id]) => faltan.some((f) => f[0] === id))) {
       let suyo = suyos.quitados.get(id);
       if (!suyo) {
         const c = await copiar(GALERIA.find((b) => b.id === id), null, { usados: copias.map((x) => x.nombre) });
@@ -79,7 +79,7 @@ async function volverAPoner(p, hay) {
         if (!(await archivarBloque(suyo, false))) throw new Error("No se pudo recuperar un bloque de esa página.");
         recuperados.push(suyo);
       }
-      secciones.push({ programado: suyo, ancho, alto });
+      secciones.push({ programado: suyo, ancho, alto, ...(parte && { parte }) });
     }
     if (secciones.length) {
       const ahora = await filasDe(hay.id); // de nuevo: pudo cambiar mientras se copiaban

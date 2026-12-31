@@ -6,7 +6,7 @@ import { GALERIA, nombreLibre } from "./galeria-datos.js";
 export const PROPIO = { muestra: "todo", como: "lista", titulo: "Guardado en esta página", nuevo: true };
 
 // categoria: la columna de la izquierda. icono: el de la carpeta que se crea, así se reconoce en la barra.
-// bloques: [id del bloque de la galería, ancho (de 4), alto]
+// bloques: [id del bloque de la galería, ancho (de 4), alto, parte]. Con parte (PARTES en pagina.js), la página se ve de a una.
 // Su conexión con el centro (conexion-pagina.js). muestra: qué cosas mira, donde estén. anota: qué cambia o anota. guarda: qué
 // cosas nuevas se crean desde ella; van donde ya viven las de su tipo y, si no hay, en su carpeta. necesita: sin esto no
 // funciona, y en su lugar invita a crearlo (alguno: basta una de esas; el botón crea la primera).
@@ -17,6 +17,14 @@ export const PAGINAS = [
     necesita: [{ alguno: ["cuenta"], texto: "Para empezar falta una cuenta: de ahí sale lo que gastas y ahí llega lo que ganas.", boton: "Crear una cuenta" },
       { alguno: ["categoria"], texto: "Falta una categoría de gasto, como Comida o Transporte, para saber en qué se va tu plata.", boton: "Crear una categoría" }],
     bloques: [["lo-que-entro-y-salio", 2, 2], ["gastos-del-mes", 2, 2], ["entra-y-sale", 2, 2], ["suscripciones-activas", 2, 2]] },
+  // La Finanzas de siempre, con sus tres partes. sinAntiguas: nació con marca, así una carpeta tuya llamada igual nunca es esta.
+  { id: "finanzas", nombre: "Finanzas", categoria: "Plata", para_que: "Tus gastos, tu ahorro y tus suscripciones, cada parte en su lugar", icono: "billetera", sinAntiguas: true,
+    muestra: ["ingreso", "gasto", "transferencia", "cuenta", "categoria", "suscripcion", "objetivo"], anota: ["gasto", "transferencia", "cuenta", "suscripcion", "objetivo"], guarda: ["cuenta", "categoria", "suscripcion", "objetivo"],
+    necesita: [{ alguno: ["cuenta"], texto: "Para empezar falta una cuenta: de ahí sale lo que gastas y ahí llega lo que ganas.", boton: "Crear una cuenta" },
+      { alguno: ["categoria"], texto: "Falta una categoría de gasto, como Comida o Transporte, para saber en qué se va tu plata.", boton: "Crear una categoría" }],
+    bloques: [["semana-de-gasto", 2, 3, "gastos"], ["en-que-gastas", 2, 2, "gastos"], ["movimientos", 2, 3, "gastos"], ["por-categoria", 2, 2, "gastos"], ["semanas-de-gasto", 2, 2, "gastos"], ["lo-que-entro-y-salio", 2, 2, "gastos"],
+      ["tus-cuentas", 2, 2, "ahorro"], ["objetivo-de-ahorro", 2, 2, "ahorro"], ["apartar-plata", 2, 2, "ahorro"], ["historial-de-ahorro", 2, 2, "ahorro"],
+      ["suscripciones-del-mes", 2, 2, "suscripciones"], ["suscripciones-detectadas", 2, 2, "suscripciones"], ["suscripciones-activas", 2, 2, "suscripciones"], ["suscripciones-en-un-ano", 2, 2, "suscripciones"], ["suscripciones-pausadas", 2, 2, "suscripciones"]] },
   { id: "mi-semana", nombre: "Mi semana", categoria: "Organización", para_que: "Las tareas, lo que viene y tus hábitos", icono: "calendario",
     muestra: ["tarea", "evento", "habito"], anota: ["tarea", "habito"], guarda: ["tarea"],
     necesita: [{ alguno: ["tarea", "evento", "habito"], texto: "Todavía no tienes tareas, eventos ni hábitos. Crea una tarea y aparece aquí.", boton: "Crear una tarea" }],
@@ -26,13 +34,16 @@ export const PAGINAS = [
     bloques: [["suscripciones-del-mes", 2, 2], ["suscripciones-en-un-ano", 2, 2], ["suscripciones-activas", 2, 2], ["suscripciones-pausadas", 2, 2]] },
 ];
 
-/** La página solo con los bloques elegidos. Si los de media fila quedan impares, el último ocupa la fila entera. */
+/** La página solo con los bloques elegidos. Si en una parte los de media fila quedan impares, el último ocupa la fila entera. */
 export function conSolo(p, ids) {
-  const van = p.bloques.filter(([id]) => ids.includes(id)).map((b) => [...b]), medios = van.filter(([, ancho]) => ancho === 2);
-  if (medios.length % 2) medios.at(-1)[1] = 4;
+  const van = p.bloques.filter(([id]) => ids.includes(id)).map((b) => [...b]);
+  for (const parte of new Set(van.map((b) => b[3]))) {
+    const medios = van.filter((b) => b[3] === parte && b[1] === 2);
+    if (medios.length % 2) medios.at(-1)[1] = 4;
+  }
   return { ...p, bloques: van };
 }
 export const bloquesDe = (p) => p.bloques.map(([id]) => GALERIA.find((b) => b.id === id));
 /** La vista de la página: las copias (ids, en el mismo orden que p.bloques) y la sección de lo que guardes ahí. */
-export const vistaDePagina = (p, ids) => [...p.bloques.map(([, ancho, alto], i) => ({ programado: ids[i], ancho, alto })), { ...PROPIO }];
+export const vistaDePagina = (p, ids) => [...p.bloques.map(([, ancho, alto, parte], i) => ({ programado: ids[i], ancho, alto, ...(parte && { parte }) })), { ...PROPIO }];
 export { nombreLibre };

@@ -4911,3 +4911,6 @@ img.fotos-rota { visibility: hidden; }
 .fotos-flecha.despues { right: 8px; }
 .fotos-de-nodo:not([hidden]) { margin: 12px 0; }
 .fotos-de-nodo button { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Una página con partes (Finanzas): su selector de tarjetas, sobre la grilla. */
+.partes-pagina { margin-bottom: var(--espacio-3); }
