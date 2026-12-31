@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.166",
+    "fecha": "2026-12-31",
+    "titulo": "Subpáginas y tres tipos de página",
+    "texto": "Ahora cualquier página puede tener subpáginas, y tú eliges cómo es cada una: fija, para verla justa en la pantalla sin deslizar; normal, como siempre; o un lienzo infinito donde pones cada cosa donde quieras.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.165",
     "fecha": "2026-12-31",
     "titulo": "Finanzas: el ahorro en bloques y la página Finanzas en la galería",

@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 406, desde el 8 de diciembre de 2026.
+Pasos 242 a 407, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.166 · 31 de diciembre de 2026 · Subpáginas y tres tipos de página
+
+- Cualquier página, tuya o fija, puede tener subpáginas: se crean con «+ Subpágina» o con clic derecho en la barra, y se pasa de una a otra con las tarjetas de arriba
+- Las pestañas de Salud y Finanzas ahora son subpáginas: cada una tiene su dirección (atrás del navegador vuelve a la anterior) y su propio tipo
+- Cada página y subpágina puede ser Fija (justa en la pantalla), Normal (como siempre) o Lienzo infinito (cada cosa donde quieras, con su lugar guardado)
 
 ### v0.13.165 · 31 de diciembre de 2026 · Finanzas: el ahorro en bloques y la página Finanzas en la galería
 
