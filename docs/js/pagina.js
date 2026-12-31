@@ -22,7 +22,7 @@ import { escenario } from "./tipo-pagina.js";
 import { hacerMovibles, rejilla, ponerAntes } from "./mover-bloques.js";
 import { anchoEn, medidaEn, tamanoConTecla } from "./grilla.js";
 import { recetaDe, conCambio, vistaDeFabrica, sumarNuevas, sinMarca, llaveDePagina, idsDePaginas,
-  esProgramado, conPendientes, MARCA, conMarca, fabricaConBloques, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden } from "./vista-carpeta.js";
+  esProgramado, conPendientes, MARCA, conMarca, fabricaConBloques, llaveDeQuitados, limpiarQuitados, conQuitados, LLAVE_DE_ORDEN, enSuOrden, enSusLugares } from "./vista-carpeta.js";
 import { tarjetaProgramada, ponerTarjeta, programadosQueHay, formularioNuevo } from "./programados.js";
 import { pendientesDe, yaPuesto, esperanEn, yaPuestoEn, bloques as programadosDeTodos } from "./bloques-datos.js";
 import { armarBloque } from "./bloque.js";
@@ -152,16 +152,19 @@ export function paginaCarpeta(v, ctx) {
     escena.poner(editando() ? "normal" : tipoDePagina(claveDePagina()), claveDePagina());
   }
   alDeslizar(cuerpo, (paso) => { if (!partes.hidden) selector?.vecino(paso); }); // una sola vez: la vista pasa de carpeta en carpeta
-  // La parte elegida se ve; las demás se esconden (un bloque escondido no corre). Editando se ven todas, para moverlas.
+  // La parte elegida es la que se ve y la que se edita; las demás se esconden (un bloque escondido no corre).
+  let parteEditada = null; // la parte en que empezaste a editar: manda hasta salir, aunque la dejes sin bloques
+  const parteVista = () => (selector && !partes.hidden ? partesDeAhora[selector.actual()] ?? null : null);
   const verParte = (lista, lado) => {
-    const parte = lista.length && selector && !partes.hidden ? lista[selector.actual()] : null;
-    for (const x of cuerpo.children) x.hidden = !!parte && !!x.dataset.parte && x.dataset.parte !== parte;
+    const parte = editando() ? parteEditada : parteVista();
+    // Lo que no es de ninguna parte (va en todas) se ve al mirar, pero no al editar una: moverlo o quitarlo cambiaría las demás.
+    for (const x of cuerpo.children) x.hidden = !!parte && (editando() || !!x.dataset.parte) && x.dataset.parte !== parte;
     if (lado && !matchMedia("(prefers-reduced-motion: reduce)").matches) cuerpo.animate([{ opacity: 0, transform: `translateX(${lado * 32}px)` }, { opacity: 1, transform: "none" }], { duration: 320, easing: "cubic-bezier(.22, 1, .36, 1)" });
   };
   function ponerPartes(n, enEdicion) {
     const lista = partesDeAhora = partesDe(secciones), familia = familiaDe(n.id, lista.map((p) => ({ b: PARTES[p], grilla: el("div") })));
     const llave = familia?.firma ?? "";
-    if (llave !== llaveDePartes) {
+    if (!enEdicion && llave !== llaveDePartes) {
       llaveDePartes = llave;
       selector = familia ? familia.armar({ pedida: ctx.pedida, alElegir: (_, lado, solo) => {
         ctx.pedida = null;
@@ -179,7 +182,7 @@ export function paginaCarpeta(v, ctx) {
   let antes = null; // cómo estaba la vista al empezar a editar
   let enfocar = null; // el bloque (su lugar) que se queda con el teclado después de redibujar
   let secciones = []; // las del último dibujo
-  let mover = () => {}, tamano = () => {}; // los pone cada dibujo (dependen de la carpeta)
+  let mover = () => {}, tamano = () => {}, moverConTecla = () => {}; // los pone cada dibujo (dependen de la carpeta)
   let empezarAEditar = () => {}, quitarYa = () => {}; // los pone cada dibujo (con las secciones y la carpeta de ese momento)
   // Lo que ofrece un bloque entero: su «⋯», el clic derecho fuera de las cosas y el dedo apretado. El mismo menú en todos.
   const delBloque = (i) => (esProgramado(secciones[i]) ? tarjetas.get(secciones[i].programado)?.opciones() ?? []
@@ -209,11 +212,7 @@ export function paginaCarpeta(v, ctx) {
       e.preventDefault();
       const i = Number(bloque.dataset.i);
       if (e.shiftKey) return tamano(i, tamanoConTecla(secciones[i], e.key, rejilla(cuerpo).cols), true);
-      const j = i + (e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1);
-      if (j < 0 || j >= secciones.length) return;
-      const orden = secciones.map((_, k) => k);
-      orden.splice(j, 0, ...orden.splice(i, 1));
-      return mover(orden, i, true);
+      return moverConTecla(i, e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 1);
     }
     if (editando() || e.key !== "Enter" || e.target.matches("button, input, select, textarea") || !e.target.dataset.id) return;
     e.preventDefault();
@@ -286,7 +285,13 @@ export function paginaCarpeta(v, ctx) {
       escribir(db.from("disposiciones").upsert({ apartado: llave, columnas: lista }, { onConflict: "owner_id,apartado" }), () => datos.disposiciones.set(llave, lista));
       quitados = [];
     };
-    const empezar = () => { quitados = []; antes = actual?.filter((s) => !s.vacia) ?? DE_SIEMPRE; ctx.cambiar({ editandoVista: antes }); };
+    const empezar = () => {
+      parteEditada = parteVista(); quitados = [];
+      // Uno recién pedido, que aún no tiene lugar guardado, es de la parte que estás mirando.
+      const nuevos = new Set(parteEditada ? esperanAqui(n.id) : []);
+      antes = (actual?.filter((s) => !s.vacia) ?? DE_SIEMPRE).map((s) => (nuevos.has(s.programado) && !s.parte ? { ...s, parte: parteEditada } : s));
+      ctx.cambiar({ editandoVista: antes });
+    };
     const salir = () => { antes = null; ctx.cambiar({ editandoVista: null }); };
     // «Listo» guarda solo para esta carpeta, aunque la vista venga de su categoría: para todas está «⋯». Sin bloques no
     // se guarda (una vista vacía es borrarla); para eso está «Volver a la de fábrica».
@@ -329,31 +334,46 @@ export function paginaCarpeta(v, ctx) {
     empezarAEditar = empezar;
     quitarYa = quitarAlTiro;
     paginasVivas.set(n.id, async (sale, entra, soloSiEsta) => {
-      const ahora = loDeAhora(), nuevas = conCambiado(ahora, sale, entra, soloSiEsta);
+      // Uno nuevo (no reemplaza a otro) va en la parte que estás mirando, no en todas.
+      const ahora = loDeAhora(), parte = ctx.carpeta === n.id && !ahora.some((s) => s.programado === sale) ? parteVista() : null;
+      const nuevas = conCambiado(ahora, sale, parte ? { ...entra, parte } : entra, soloSiEsta);
       if (!nuevas) return true;
       const ok = guardarlaEn("carpeta", nuevas, ahora);
       return ok !== false && await ok !== false;
     });
     const agregar = (s) => {
       enfocar = secciones.length;
-      ctx.cambiar({ editandoVista: [...secciones, s] });
+      ctx.cambiar({ editandoVista: [...secciones, parteEditada && !s.parte ? { ...s, parte: parteEditada } : s] });
     };
-    const quitar = (i) => { quitados.push(secciones[i]); enfocar = Math.min(i, secciones.length - 2); ctx.cambiar({ editandoVista: secciones.filter((_, k) => k !== i) }); };
+    const aqui = (s) => !parteEditada || s.parte === parteEditada;
+    const quitar = (i) => {
+      const quedan = secciones.filter((_, k) => k !== i), vecinos = quedan.flatMap((s, k) => (aqui(s) ? [k] : []));
+      quitados.push(secciones[i]);
+      enfocar = vecinos.find((k) => k >= i) ?? vecinos.at(-1) ?? null;
+      ctx.cambiar({ editandoVista: quedan });
+    };
+    // Con las flechas se cambia de puesto solo entre los que se ven.
+    moverConTecla = (i, paso) => {
+      const orden = secciones.flatMap((s, k) => (aqui(s) ? [k] : [])), p = orden.indexOf(i), j = p + paso;
+      if (p < 0 || j < 0 || j >= orden.length) return;
+      orden.splice(j, 0, ...orden.splice(p, 1));
+      mover(orden, i, true);
+    };
     // Los programados que se pueden poner aquí: los de la web, los tuyos y los que te comparten. Uno por página.
     const puesto = (id) => secciones.some((s) => s.programado === id || s.de === id);
     const programados = () => programadosQueHay(() => false, { enCarpeta: true });
     const nombreDelBloque = (s) => (esProgramado(s) ? programados().find((b) => b.id === s.programado)?.nombre ?? "Bloque programado" : s.titulo ?? tituloDe(s.muestra) ?? "Bloque");
     const verQuitados = () => {
-      const lista = [...quitados.map((s) => ({ s })).reverse(), ...limpiarQuitados(datos.disposiciones.get(llaveDeQuitados(n.id)))].filter(({ s }) => !esProgramado(s) || !puesto(s.programado));
+      const lista = [...quitados.map((s) => ({ s })).reverse(), ...limpiarQuitados(datos.disposiciones.get(llaveDeQuitados(n.id)))].filter(({ s }) => !s.parte || aqui(s) || !secciones.some((x) => x.parte === s.parte)).filter(({ s }) => !esProgramado(s) || !puesto(s.programado));
       const d = flotante("Bloques quitados", lista.length ? el("ul", { className: "lista-quitados" }, ...lista.map(({ s, cuando }) => el("li", {},
         el("span", {}, el("b", { textContent: nombreDelBloque(s) }), el("small", { textContent: [FORMAS[s.como]?.nombre ?? "Programado", cuando ? cuando.slice(0, 10) : "recién"].join(" · ") })),
-        el("button", { type: "button", textContent: "Volver a ponerlo", disabled: secciones.length >= TOPES.bloques, onclick: () => { d.close(); quitados = quitados.filter((x) => x !== s); agregar(s); } }))))
+        el("button", { type: "button", textContent: "Volver a ponerlo", disabled: secciones.length >= TOPES.bloques, onclick: () => { d.close(); quitados = quitados.filter((x) => x !== s); agregar(s); if (s.parte && !aqui(s)) avisar(`Vuelve a «${PARTES[s.parte]?.bloque ?? s.parte}» al tocar «Listo»`); } }))))
         : el("p", { className: "vacio", textContent: "No has quitado ningún bloque de esta página." }));
     };
     const masOpciones = (e) => menuEn(e, [
       { texto: "Bloques quitados…", hacer: verQuitados },
       secciones.length && { texto: `Usarla en todas las carpetas «${n.tipos.nombre}»`, hacer: () => { if (guardarlaEn("tipo", sinMarca(ctx.editandoVista), antes) === false) return; guardarQuitados(); salir(); avisar(`Guardada para todas las «${n.tipos.nombre}»`); } },
-      suya && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", 
+      suya && !parteEditada && { texto: suya.de === "tipo" ? `Quitarla de todas las «${n.tipos.nombre}»` : "Volver a la de fábrica", 
         // Lo que no trae la de fábrica no se pierde: queda en «Bloques quitados».
         hacer: () => { quitados = suya.secciones.filter((s) => !(fabrica ?? []).some((f) => f.programado === s.programado && f.muestra === s.muestra && f.como === s.como)); guardarVista(n, suya.de, null); guardarQuitados(); salir(); } },
     ].filter(Boolean));
@@ -368,7 +388,7 @@ export function paginaCarpeta(v, ctx) {
     cabeza.replaceChildren(migas,
       insignia(iconoDe(n), colorDeCarpeta(n), "grande"),
       el("div", { className: "nombre-carpeta" }, el("h3", { textContent: n.titulo }),
-        el("small", { textContent: enEdicion ? "Editando: arrastra un bloque para moverlo o estíralo desde la esquina" : [n.tipos.nombre, resumen(n.id)].join(" · ") })),
+        el("small", { textContent: enEdicion ? (parteEditada ? `Editando solo «${PARTES[parteEditada].bloque}»: ` : "Editando: ") + "arrastra un bloque para moverlo o estíralo desde la esquina" : [n.tipos.nombre, resumen(n.id)].join(" · ") })),
       enEdicion
         ? el("div", { className: "acciones-carpeta" },
           el("button", { textContent: "⋯", ariaLabel: "Más opciones de la vista", ariaHasPopup: "menu", onclick: masOpciones }),
@@ -392,10 +412,10 @@ export function paginaCarpeta(v, ctx) {
       if (!suya) avisar("Quedó como la vista de esta carpeta", { texto: "Deshacer", hacer: deshacerVistaDeCarpeta(n) });
     };
     // Moverlo y estirarlo (con el puntero o el teclado) solo pasa editando: va al borrador.
+    // orden: solo los que se ven (los de la parte que editas); los demás se quedan en su puesto.
     mover = (orden, i, conTeclado) => {
-      const nuevas = orden.map((k) => secciones[k]);
-      const j = nuevas.indexOf(secciones[i]);
-      if (conTeclado) { enfocar = j; anuncio.textContent = `Bloque en el lugar ${j + 1} de ${nuevas.length}`; }
+      const nuevas = enSusLugares(secciones, orden);
+      if (conTeclado) { enfocar = nuevas.indexOf(secciones[i]); anuncio.textContent = `Bloque en el lugar ${orden.indexOf(i) + 1} de ${orden.length}`; }
       ctx.cambiar({ editandoVista: nuevas });
     };
     tamano = (i, cambio, conTeclado) => {

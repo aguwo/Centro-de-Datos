@@ -120,17 +120,56 @@ console.log("La página Finanzas");
   await espera(async () => (await t("Tus cuentas").locator(".cuenta").count()) === 3 && (await t("Lo que entró y salió del ahorro").locator("li").count()) > 0, "con sus datos"); await p.waitForTimeout(1500); await p.screenshot({ path: "/fotos/pagina-ahorro.png", fullPage: true });
   await p.locator(".partes-pagina .tarjeta-bloque", { hasText: "Suscripciones" }).click(); await espera(async () => (await visibles()) === 5, "Suscripciones: cinco");
   await p.reload(); await espera(async () => (await visibles()) === 5, "al volver sigue en la parte elegida", 20_000);
-  await p.getByRole("button", { name: "Editar página" }).click(); await espera(async () => (await visibles()) === 15 && !(await p.locator(".partes-pagina").isVisible()), "editando se ven todas, sin el selector");
-  await p.getByRole("button", { name: "Listo" }).click(); await espera(async () => (await visibles()) === 5, "y al guardar vuelve a las partes");
+  // Editando se ve y se cambia solo la parte abierta: las otras no se mezclan ni pierden bloques ni orden.
   const carpeta = () => p.evaluate(() => location.hash.split(":")[1]), primera = await carpeta();
   const vista = async () => (await rest(ANA, "disposiciones?select=columnas&apartado=eq.carpeta:" + primera))[0].columnas;
-  vale((await vista()).filter((x) => x.parte === "ahorro").length === 4, "cada bloque guarda su parte");
+  const de = (v, parte) => v.filter((x) => x.parte === parte), editar = () => p.getByRole("button", { name: "Editar página" }).click(), listo = () => p.getByRole("button", { name: "Listo" }).click();
+  const otras = (v) => JSON.stringify([de(v, "gastos"), de(v, "suscripciones")]), antes = await vista();
+  vale(de(antes, "ahorro").length === 4, "cada bloque guarda su parte");
+  await p.locator(".partes-pagina .tarjeta-bloque", { hasText: "Ahorro" }).click(); await espera(async () => (await visibles()) === 4, "de vuelta en Ahorro");
+  await editar(); await p.waitForTimeout(800);
+  vale((await visibles()) === 4 && !(await p.locator(".partes-pagina").isVisible()) && /Editando solo «Ahorro»/.test(await p.locator(".nombre-carpeta small").innerText()), "editando Ahorro se ven solo sus cuatro");
+  await p.screenshot({ path: "/fotos/editando-ahorro.png", fullPage: true });
+  const bloques = p.locator(".cuerpo-pagina > .programado:visible");
+  await bloques.first().focus(); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(600); await p.keyboard.press("Shift+ArrowDown"); await p.waitForTimeout(600);
+  { const a = await bloques.nth(3).locator("h4").boundingBox(), b = await bloques.first().boundingBox();
+    await p.mouse.move(a.x + 4, a.y + a.height / 2); await p.mouse.down(); await p.mouse.move(b.x + 40, b.y + 20, { steps: 15 }); await p.waitForTimeout(400); await p.mouse.up(); await p.waitForTimeout(900); }
+  await listo(); await espera(async () => JSON.stringify(de(await vista(), "ahorro")) !== JSON.stringify(de(antes, "ahorro")), "el orden nuevo de Ahorro queda guardado");
+  let v = await vista();
+  vale(otras(v) === otras(antes) && de(v, "ahorro").length === 4 && v.map((x) => x.parte).join() === antes.map((x) => x.parte).join(), "Gastos y Suscripciones quedan idénticas, y nada cambia de parte");
+  await espera(async () => (await visibles()) === 4, "al guardar sigue en Ahorro");
+  await editar(); await p.waitForTimeout(600);
+  for (let n = 4; n > 0; n--) { await bloques.first().locator(".quitar-bloque").click(); await p.waitForTimeout(600); if (!(await bloques.count())) break; }
+  const quedan = await bloques.count();
+  await p.getByRole("button", { name: "Volver a como estaba" }).click(); await p.waitForTimeout(900);
+  vale(JSON.stringify(await vista()) === JSON.stringify(v) && (await visibles()) === 4, "quitar y «Volver a como estaba» no toca nada (quedaban " + quedan + " a la vista)");
+  // «Guardado en esta página» va en todas las partes: editando una no sale, así no se quita ni se corre para las demás.
+  const guardado = () => p.locator(".cuerpo-pagina > .grupo-carpeta:not(.programado):visible").count(), enOrdenVisible = () => p.locator(".cuerpo-pagina > .grupo-carpeta:visible h4").allInnerTexts().then((x) => x.join());
+  await p.locator(".partes-pagina .tarjeta-bloque", { hasText: "Suscripciones" }).click(); await p.waitForTimeout(800); const susAntes = await enOrdenVisible();
+  await p.locator(".partes-pagina .tarjeta-bloque", { hasText: "Ahorro" }).click(); await p.waitForTimeout(800);
+  vale((await guardado()) === 1, "al mirar, lo de todas las partes sale"); await editar(); await p.waitForTimeout(600); vale((await guardado()) === 0 && (await p.locator(".cuerpo-pagina > .grupo-carpeta:visible").count()) === 4, "editando una parte, solo lo suyo");
+  // Vaciarla y «Listo»: se recupera desde otra parte.
+  for (let n = 0; n < 4; n++) { await bloques.first().locator(".quitar-bloque").click(); await p.waitForTimeout(500); }
+  await listo(); await espera(async () => (await p.locator(".partes-pagina .tarjeta-bloque").count()) === 2 && de(await vista(), "ahorro").length === 0, "Ahorro vacío y guardado");
+  const sinAhorro = await vista(); vale(otras(sinAhorro) === otras(v) && sinAhorro.filter((x) => !x.parte).length === v.filter((x) => !x.parte).length, "lo demás sigue igual");
+  await editar(); await p.getByRole("button", { name: "Más opciones de la vista" }).click(); await p.getByRole("menuitem", { name: "Bloques quitados…" }).click();
+  await p.getByRole("button", { name: "Volver a ponerlo" }).first().click(); await p.waitForTimeout(700); await listo();
+  await espera(async () => (await p.locator(".partes-pagina .tarjeta-bloque").count()) === 3 && de(await vista(), "ahorro").length === 1, "el recuperado vuelve a Ahorro, y su tarjeta también");
+  await p.locator(".partes-pagina .tarjeta-bloque", { hasText: "Suscripciones" }).click(); await p.waitForTimeout(800); vale((await enOrdenVisible()) === susAntes, "Suscripciones se ve igual, en el mismo orden");
+  // Fija: editar no le cambia el tipo.
+  await p.locator("#pagina .controles-pagina .tipo-pagina").click(); await p.getByRole("menuitemradio", { name: "Fija", exact: true }).click(); await p.waitForTimeout(1200);
+  await editar(); await p.waitForTimeout(600); await bloques.first().focus(); await p.keyboard.press("Shift+ArrowDown"); await p.waitForTimeout(500); await listo();
+  await espera(async () => (await p.locator('#pagina[data-tipo="fija"]').count()) === 1, "al guardar, la parte sigue fija");
+  await p.locator("#pagina .controles-pagina .tipo-pagina").click(); await p.getByRole("menuitemradio", { name: "Normal", exact: true }).click(); await p.waitForTimeout(800);
   await boton().click(); await gp.locator("[data-id=finanzas]").click(); await espera(async () => !(await gp.getByRole("button", { name: "Abrir la mía" }).isDisabled()), "la segunda vez es la misma");
   await gp.getByRole("button", { name: "Abrir la mía" }).click(); await espera(async () => (await carpeta()) === primera, "y no crea otra");
   await abrir(cel); await cel.goto(`http://127.0.0.1:8080/#pagina:${primera}`); await cel.reload();
   await espera(async () => (await cel.locator(".partes-pagina .tarjeta-bloque").count()) === 3, "en el celular también", 30_000);
   await cel.locator(".partes-pagina .tarjeta-bloque", { hasText: "Ahorro" }).tap(); await cel.waitForTimeout(3000); await cel.screenshot({ path: "/fotos/pagina-celular.png", fullPage: true });
   vale(await cel.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "sin salirse de ancho");
+  await cel.getByRole("button", { name: "Editar página" }).tap(); await cel.waitForTimeout(900);
+  vale((await cel.locator(".cuerpo-pagina > .grupo-carpeta:visible").count()) === 1 && /Editando solo «Ahorro»/.test(await cel.locator(".nombre-carpeta small").innerText()), "en el celular, editar muestra solo Ahorro");
+  await cel.getByRole("button", { name: "Volver a como estaba" }).tap();
 }
 for (const p of [pc, cel]) vale(!p.errores.length, "sin errores en la página" + (p.errores.length ? ": " + p.errores.join(" / ") : ""));
 await nav.close(); const [bien, mal] = resultado(); console.log(`${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

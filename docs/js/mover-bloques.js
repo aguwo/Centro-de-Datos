@@ -62,7 +62,7 @@ export function hacerMovibles(cuerpo, { activo, seccionDe, mover, tamano, redibu
   function levantarDesde(e, bloque) {
     const dedo = e.pointerType === "touch", inicio = { x: e.clientX, y: e.clientY };
     let puntero = inicio, fantasma = null, cuadro = 0, espera = 0;
-    const orden = [...cuerpo.querySelectorAll(":scope > .grupo-carpeta")];
+    const orden = [...cuerpo.querySelectorAll(":scope > .grupo-carpeta:not([hidden])")]; // los de otra parte no se ven ni se corren
     const desde = orden.indexOf(bloque);
     let aqui = desde;
 

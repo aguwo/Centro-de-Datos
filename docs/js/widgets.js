@@ -42,7 +42,7 @@ import { icono } from "./dibujos.js";
 import { guardarVista, vistaGuardada } from "./vistas.js";
 import { menuDeBloques } from "./bloques.js";
 import { familiaDe, tipoDePagina, controlesDePagina } from "./subpaginas.js";
-import { deFija, conPestana } from "./subpaginas-datos.js";
+import { deFija, conPestana, conPestanaDeSiempre } from "./subpaginas-datos.js";
 import { escenario } from "./tipo-pagina.js";
 import { modo, fondo, barra, vistas, ventanas, cuenta, tuIA } from "./ajustes.js";
 import { novedades } from "./novedades.js";
@@ -346,11 +346,12 @@ export function montar(a, extra) {
   const agregar = (id) => { const ci = primera(); if (ci >= 0) editar("poner", ci, Infinity, id); };
   const panel = editable && panelDePiezas(a, caja(), { agregar,
     alArrastrar: (e, tarjeta, id) => arrastrar(e, { seccion, pieza: tarjeta, soltar: (d) => d && editar("poner", d.ci, d.pi, id), tocar: () => agregar(id) }) });
-  const edicion = editable && barraDeEdicion(a, { deshacer, rehacer, volver: () => guardar(null), cancelar: salir, guardar: () => guardar(),
+  const edicion = editable && barraDeEdicion(a, { deshacer, rehacer, volver: () => guardar(selector && pestanasDe(a).length ? normal(conPestanaDeSiempre(ctx.editando, columnasDe(a), selector.pestana())) : null), cancelar: salir, guardar: () => guardar(),
     ver: (celular) => conViaje(seccion, () => seccion.classList.toggle("vista-celular", celular)) });
 
   function armar(columnas) {
     escena?.quitar();
+    const estaba = familia ? null : selector?.pestana(); // al armar de nuevo (editar, cancelar) se sigue en la misma pestaña
     selector = null;
     for (const cerrar of ctx.alDesarmar?.splice(0) ?? []) cerrar();
     ctx.puestos = 0;
@@ -408,7 +409,7 @@ export function montar(a, extra) {
       grilla = menu;
       redibujar.push(opciones);
     } else if (grupos.length > 1 && grupos.every((g) => g.b)) {
-      selector = familiaDe(clavePagina, grupos.map(({ b, cols }) => ({ b, grilla: grillaDe(cols) }))).armar({ pedida: ctx.pedida, alElegir: (_, lado, solo) => {
+      selector = familiaDe(clavePagina, grupos.map(({ b, cols }) => ({ b, grilla: grillaDe(cols) }))).armar({ pedida: ctx.pedida ?? estaba, alElegir: (_, lado, solo) => {
         ctx.pedida = null;
         if (!solo && !seccion.classList.contains("oculto")) history.pushState(null, "", `#${a.id}:${selector.pestana()}`);
         ponerTipo();

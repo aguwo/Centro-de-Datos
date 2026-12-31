@@ -133,6 +133,12 @@ export function sumarNuevas(guardadas, fabrica) {
   const nuevas = fabrica.filter((f) => !guardadas.some((s) => mismo(s, f)));
   return [...guardadas, ...nuevas.map((s) => ({ ...s, fabrica: true }))];
 }
+/** La lista con los de «orden» (puestos en ella) en ese orden, ocupando los mismos puestos; el resto no se toca. */
+export function enSusLugares(lista, orden) {
+  const nueva = [...lista];
+  [...orden].sort((a, b) => a - b).forEach((puesto, k) => { nueva[puesto] = lista[orden[k]]; });
+  return nueva;
+}
 export const sinMarca = (secciones) => secciones.map(({ fabrica, ...s }) => s);
 
 // La sección i con ese cambio. Un valor vacío quita la clave.

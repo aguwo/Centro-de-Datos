@@ -19,6 +19,12 @@ export const deFija = (id) => "apartado:" + id;
 export const fijaDe = (clave) => (clave?.startsWith("apartado:") ? clave.slice(9).split("/")[0] : null);
 export const conPestana = (clave, pestana) => (pestana ? `${clave}/${pestana}` : clave);
 /** «Hábitos» -> «habitos»: el nombre de una pestaña en la dirección. */
+/** Las columnas de un apartado con pestañas, con la de esa pestaña como viene de siempre y las demás tal como están. */
+export function conPestanaDeSiempre(columnas, deSiempre, pestana) {
+  const grupos = (cols) => cols.filter((c) => !c.costado).reduce((g, c) => (c.bloque || !g.length ? [...g, [c]] : [...g.slice(0, -1), [...g.at(-1), c]]), []);
+  const es = (g) => !!g[0].bloque && enDireccion(g[0].bloque) === pestana, fabrica = grupos(deSiempre).find(es);
+  return [...grupos(columnas).flatMap((g) => (fabrica && es(g) ? fabrica : g)), ...columnas.filter((c) => c.costado)];
+}
 export const enDireccion = (texto) => texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "pestana";
 
 export function tipoDe(disposiciones, clave) {
