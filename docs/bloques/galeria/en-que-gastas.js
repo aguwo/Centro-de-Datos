@@ -71,6 +71,7 @@ function repartir(partes) {
 }
 
 const CSS = `
+b{font-weight:600}
 .vacio{margin:0;color:var(--suave);font-size:var(--letra-s);text-wrap:pretty}
 .dona{position:relative;width:min(100%,264px);aspect-ratio:1;margin:0 auto;container-type:inline-size}
 .dona>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -84,7 +85,7 @@ const CSS = `
 .parte:focus-visible .trazo{stroke:color-mix(in srgb,var(--color) 80%,var(--texto))}
 .con-elegida .parte:not(.elegida){opacity:.35}
 .parte.sale{opacity:0;pointer-events:none}
-.dona-centro{position:absolute;inset:22%;border-radius:50%;display:grid;place-content:center;padding:0;text-align:center;background:none;border:0;color:inherit;font:500 var(--letra-m) var(--sans,system-ui);cursor:default}
+.dona-centro{position:absolute;inset:22%;border-radius:50%;display:grid;place-content:center;padding:0;text-align:center;background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;cursor:default}
 .con-elegida .dona-centro{cursor:pointer}
 .dona-centro:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
 .textos{display:grid;gap:1px;transition:opacity .28s cubic-bezier(.22,.8,.24,1),transform .28s cubic-bezier(.22,.8,.24,1)}

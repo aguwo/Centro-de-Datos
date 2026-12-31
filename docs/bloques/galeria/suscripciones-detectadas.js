@@ -14,6 +14,7 @@ function parece(rs) {
 }
 
 const CSS = `
+b{font-weight:600}
 .todo{--c:light-dark(#7c3aed,color-mix(in oklch,#7c3aed 55%,#fff))}
 button{min-height:var(--alto-control);padding:6px 12px;border-radius:var(--radio-s);font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;cursor:pointer;border:1px solid var(--borde);background:transparent;color:inherit}
 :focus-visible{outline:2px solid var(--acento);outline-offset:2px}

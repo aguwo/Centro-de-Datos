@@ -33,6 +33,7 @@ const icono = (n, mas = "") => `<svg class="icono" viewBox="0 0 24 24" aria-hidd
 const MAXIMO = 40; // en un mes o un año la lista se corta aquí
 
 const CSS = `
+b{font-weight:600}
 .todo{--c:light-dark(#0d9488,color-mix(in oklch,#0d9488 55%,#fff));--bien:var(--c)}
 button{min-height:var(--alto-control);padding:6px 12px;border-radius:var(--radio-s);font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;cursor:pointer;border:1px solid var(--borde);background:transparent;color:inherit}
 :focus-visible{outline:2px solid var(--acento);outline-offset:2px}

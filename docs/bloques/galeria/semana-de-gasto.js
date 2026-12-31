@@ -69,6 +69,7 @@ function avisoDeSaldo() {
 }
 
 const CSS = `
+b{font-weight:600}
 .todo{--c:light-dark(#0d9488,color-mix(in oklch,#0d9488 55%,#fff));--bien:var(--c);display:flex;flex-direction:column;gap:12px}
 button{min-height:var(--alto-control);padding:6px 12px;border-radius:var(--radio-s);font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;cursor:pointer;border:1px solid var(--borde);background:transparent;color:inherit}
 :focus-visible{outline:2px solid var(--acento);outline-offset:2px}

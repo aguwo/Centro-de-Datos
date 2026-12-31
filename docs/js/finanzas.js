@@ -105,7 +105,7 @@ export function elegirPeriodo(tipo, desde, ctx) {
   ir({ cambiar: (cual) => document.dispatchEvent(new CustomEvent("periodo", { detail: cual })) }, tipo, inicioDe(tipo, desde)); // lo sigue también Finanzas (widgets.js)
   redibujar();
 }
-const redibujar = () => document.dispatchEvent(new CustomEvent("datos", { detail: {} }));
+const redibujar = () => document.dispatchEvent(new CustomEvent("bloques")); // los bloques vuelven a mirar qué cambió
 const nombrePeriodo = (p) => {
   if (p.tipo === "ano") return p.actual ? "Este año" : p.desde.slice(0, 4);
   if (p.tipo === "mes") return p.actual ? "Este mes" : nombreMes(p.desde) + (p.desde.slice(0, 4) !== hoyTexto().slice(0, 4) ? " " + p.desde.slice(0, 4) : "");

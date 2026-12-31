@@ -37,6 +37,7 @@ const TRAZOS = {
 const icono = (n, mas = "") => `<svg class="icono" viewBox="0 0 24 24" aria-hidden="true"${mas}>${TRAZOS[n]}</svg>`;
 
 const CSS = `
+b{font-weight:600}
 .todo{--c:light-dark(#0d9488,color-mix(in oklch,#0d9488 55%,#fff));--bien:var(--c)}
 .vacio{margin:0;color:var(--suave);font-size:var(--letra-s);text-wrap:pretty}
 .insignia{display:inline-flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;border-radius:var(--radio-s);background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
