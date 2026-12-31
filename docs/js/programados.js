@@ -5,7 +5,7 @@ import { el, db, datos, dia, nombreDe, pedirRecarga, sesion } from "./base.js";
 import { abrirCaja } from "./caja.js";
 import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
 import { formulario } from "./panel.js";
-import { avisarParecido, completar, reabrir } from "./acciones.js";
+import { avisarParecido, completar, reabrir, alternarRegistro } from "./acciones.js";
 import { categoriaDeSuscripciones, periodoElegido, anotar } from "./finanzas.js";
 import { habitosParaElBloque, TOPES } from "./caja-reglas.js";
 import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivosDe, leerArchivo } from "./bloques-datos.js";
@@ -15,7 +15,9 @@ import { menuEn } from "./menu.js";
 import { anchoEn, filasPara } from "./grilla.js";
 import { anchoDe, altoDe } from "./resumenes.js";
 import { paginaDeGaleria, dondeViven } from "./conexion-pagina.js";
-import { verCarpeta, permisosDeCarpeta, firmaDeCarpeta } from "./carpeta-bloque.js";
+import { verCarpeta, permisosDeCarpeta, firmaDeCarpeta, fotoDe } from "./carpeta-bloque.js";
+import { aparienciaDe, rachaDe, medidaDe } from "./formas.js";
+import { cambiarCelda } from "./vista-tabla.js";
 
 // Lo que escribe un bloque puede ser una cosa, un registro o una conexión.
 const loEscrito = () => pedirRecarga("escritura", ["nodos", "registros", "conexiones"]);
@@ -226,6 +228,18 @@ const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui } = {}) => (
     if (n && (deAqui || (permisos.includes("cambiar:nodos:" + n.tipos.clave) && n.owner_id === datos.yo && !n.compartido_en))) (n.estado === "Hecho" ? reabrir : completar)(n);
     return;
   }
+  // El botón de su tarjeta (el anillo de un hábito, «Regué» de una planta): anota lo de hoy, o lo borra.
+  if (cual.startsWith("registro:")) {
+    const n = datos.nodo.get(cosaDe(cual.slice(9))), r = n && (aparienciaDe(n).forma === "medidor" ? medidaDe(n) : rachaDe(n));
+    if (r && (deAqui || (!r.deHoy && (permisos.includes("anotar:registros:" + r.clase) && n.owner_id === datos.yo && !n.compartido_en)))) alternarRegistro(r.clase, n, deAqui ? r.deHoy : null); // uno propio solo anota: no borra
+    return;
+  }
+  // Cambiar un dato desde una tabla: solo en los de la web. Lo que no se cambia en una línea, en su ficha.
+  if (cual.startsWith("celda:")) {
+    const [, ref, ...clave] = cual.split(":"), n = deAqui && datos.nodo.get(cosaDe(ref));
+    if (n && !cambiarCelda(n, clave.join(":"))) formulario(n);
+    return;
+  }
   if (!cual.startsWith("nuevo:")) { const n = datos.nodo.get(cosaDe(cual)); if (n) formulario(n); return; }
   const tipo = cual.slice(6);
   if (permisos.includes(`leer:nodos:${tipo}`) && datos.tipo.has(tipo)) formularioNuevo(tipo, carpeta);
@@ -244,8 +258,8 @@ const deCarpeta = (cual, carpeta) => async () => {
   const b = PROGRAMADOS[cual], r = await fetch(new URL(b.archivo, import.meta.url));
   if (!r.ok) throw new Error("No se encontró su código.");
   const permisos = permisosDeCarpeta(carpeta), refs = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos, dia, carpeta, puedeEscribir: async () => false,
-    internet: () => null, verCarpeta: (ps, refDe) => verCarpeta(carpeta, ps, refDe) });
-  return { directo: true, nombre: b.nombre, codigo: await r.text(), ...refs, alFormulario: conFormulario(refs.cosaDe, permisos, carpeta, { deLaWeb: true }) };
+    internet: () => null, verCarpeta: (ps, refDe) => verCarpeta(carpeta, ps, refDe, { deLaWeb: true }) });
+  return { directo: true, nombre: b.nombre, codigo: await r.text(), ...refs, alFormulario: conFormulario(refs.cosaDe, permisos, carpeta, { deLaWeb: true }), foto: (ref) => fotoDe(refs.cosaDe(ref)) };
 };
 // Los de la web también obedecen al apagado de todos. Si la base todavía no lo tiene corren igual; si no se pudo leer, esperan.
 const deLaWebPuede = () => bloques.falta || (!!bloques.apagados && !bloques.apagados.has("todos"));

@@ -318,8 +318,10 @@ export function marco(T, afuera) {
       }
       const suyo = x.getAttribute(svg ? "href" : "src") ?? x.getAttribute("xlink:href") ?? "";
       if (tag === "img" || tag === "image") {
-        const u = suyo.startsWith("archivo:") && direccion(suyo.slice(8));
+        // «foto:REF»: la portada que la web ya muestra de esa cosa. La dirección la pone la web, no el bloque, y solo fuera de la caja.
+        const u = suyo.startsWith("foto:") ? afuera?.foto?.(suyo.slice(5)) : suyo.startsWith("archivo:") && direccion(suyo.slice(8));
         if (u) y.setAttribute(svg ? "href" : "src", u);
+        if (u && suyo.startsWith("foto:")) y.onerror = () => y.remove(); // si la foto ya no está, queda el dibujo
         if (!svg) { y.alt = x.getAttribute("alt") ?? ""; y.draggable = false; }
       } else if (tag === "textPath" && /^#[\w-]+$/.test(suyo)) y.setAttribute("href", suyo);
       if (y.hasAttribute("style")) { podar(y.style, true); y.setAttribute("style", y.style.cssText); cuenta.css.push(y.style.cssText); } // sin lo que no se entendió

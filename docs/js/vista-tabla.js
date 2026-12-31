@@ -2,7 +2,7 @@
 // van los totales y cada celda se cambia ahí mismo (con «Deshacer»). Las cuentas están en tabla.js.
 // El nombre lleva data-id, así dentro de una página se elige, se abre y tiene su menú como cualquier cosa; el resto de la
 // tabla no deja pasar el toque ni el teclado a la carpeta.
-import { el, datos, dia, avisar, rolEn, sinHora } from "./base.js";
+import { el, datos, dia, avisar, rolEn, sinHora, flotante } from "./base.js";
 import { cambiar, cambiarProps } from "./acciones.js";
 import { control, leer, legible } from "./panel.js";
 import { menuEn } from "./menu.js";
@@ -83,6 +83,23 @@ function campoDe(p, v) {
   const c = control(p, v);
   if (p.tipo === "fecha_hora") return [c, () => (c.value && soloElDia(v, c.value)) || leer(p, c)];
   return [c, () => leer(p, c)];
+}
+// Cambiar un dato de una cosa en una ventana chica, con los campos y el guardado de la tabla (lo pide el bloque «Contenido de la
+// carpeta»). clave: la de la columna, «_titulo» para el nombre. Lo que no se cambia aquí abre la ficha (devuelve false).
+export function cambiarCelda(n, clave) {
+  const p = clave === "_titulo" ? { tipo: "titulo" } : propDe(n, clave, tipoDeClave), v = valorEn(n, clave);
+  if (!p || rolEn(n) === "lector" || !seCambiaAqui(p, v)) return false;
+  const siNo = p.tipo === "booleano";
+  const [c, escrito] = siNo ? [el("input", { type: "checkbox", className: "check", checked: !!v }), () => c.checked] : campoDe(p, v), inicial = siNo ? !!v : c.value, nombre = clave === "_titulo" ? "Nombre" : p.nombre ?? clave;
+  c.ariaLabel = `${nombre} de ${n.titulo}`;
+  const d = flotante(`${nombre} de «${n.titulo}»`, el("form", { onsubmit: (e) => {
+    e.preventDefault();
+    const nuevo = (siNo ? c.checked : c.value) !== inicial && !c.validity?.badInput ? escrito() : undefined;
+    d.close();
+    if (nuevo !== undefined) guardar(datos.nodo.get(n.id) ?? n, clave, nombre, nuevo, () => {});
+  } }, c, el("button", { className: "principal", textContent: "Guardar" })));
+  c.focus();
+  return true;
 }
 // Los días de la semana y lo que no es un dato simple (una lista, un objeto) se cambian en la ficha.
 const seCambiaAqui = (p, v) => p.tipo !== "dias_semana" && (v === null || v === undefined || typeof v !== "object");
