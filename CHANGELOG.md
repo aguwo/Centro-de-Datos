@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 402, desde el 8 de diciembre de 2026.
+Pasos 242 a 403, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.162 · 30 de diciembre de 2026 · Propiedades de los bloques con clic derecho
+
+- Los bloques ya no dicen al pie qué leen ni si usan internet. Solo avisan cuando falta un permiso tuyo.
+- Clic derecho (o el dedo apretado) en un bloque (en los de una página, también «⋯»): «Propiedades», con para qué sirve, qué lee, qué escribe, internet, estado y quién lo hizo. Ahí siguen sus permisos y su código.
 
 ### v0.13.161 · 30 de diciembre de 2026 · Los bloques de carpeta se ven como la carpeta
 

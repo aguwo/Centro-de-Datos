@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.162",
+    "fecha": "2026-12-30",
+    "titulo": "Propiedades de los bloques con clic derecho",
+    "texto": "Los bloques se ven más limpios: lo que antes decían al pie está en «Propiedades», con clic derecho.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.161",
     "fecha": "2026-12-30",
     "titulo": "Los bloques de carpeta se ven como la carpeta",
