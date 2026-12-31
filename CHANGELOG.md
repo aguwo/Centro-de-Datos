@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 413, desde el 8 de diciembre de 2026.
+Pasos 242 a 414, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.173 · 31 de diciembre de 2026 · Las páginas, sin título ni botones arriba
+
+- Las páginas ya no llevan arriba su ícono, su nombre ni los botones «Subpágina», tipo de página, «Editar página», «⋯» y «+ Nuevo aquí»
+- Todo eso está en el menú de la página: clic derecho en lo vacío o, en el celular, el dedo apretado
+- En una subpágina se queda «← Volver» con su camino
 
 ### v0.13.172 · 31 de diciembre de 2026 · El selector de subpáginas es un bloque más
 
