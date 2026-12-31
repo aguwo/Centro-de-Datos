@@ -8,11 +8,10 @@ import { GALERIA, manifiestoDe } from "./galeria-datos.js";
 import { originalDe } from "./galeria-versiones.js";
 
 /** Cada opción va si trae qué hacer. «Propiedades» no está en el boceto: se pidió después (30-dic) y se queda. */
-// libre: lo de los bloques libres (Apariencia, Duplicar…), solo en una página Normal.
-export function opcionesDeBloque({ nombre, pedir, mover, anterior, original, propiedades, quitar, libre = [] }) {
-  const una = (texto, icono, hacer, mas) => hacer && { texto, icono, hacer, ...mas };
-  return [{ rotulo: nombre }, una("Pedir un cambio", "pedir", pedir), una("Mover y estirar", "mover", mover), ...libre, una("Volver a la versión anterior", "historial", anterior),
-    una("Volver al original", "original", original), una("Propiedades", "info", propiedades), "-", una("Quitar", "quitar", quitar, { peligro: true })];
+export function opcionesDeBloque({ nombre, pedir, mover, anterior, original, propiedades, quitar }) {
+  const una = (texto, hacer, mas) => hacer && { texto, hacer, ...mas };
+  return [{ rotulo: nombre }, una("Pedir un cambio", pedir), una("Mover y estirar", mover), una("Volver a la versión anterior", anterior),
+    una("Volver al original", original), una("Propiedades", propiedades), "-", una("Quitar", quitar, { peligro: true })];
 }
 
 // Cada página dibujada deja cómo cambiar un bloque suyo por otro en el mismo lugar: clave -> (id que sale, sección nueva).

@@ -364,8 +364,6 @@ export function tarjetaProgramada(id, lugar, con = null) {
   const seccion = el("section", { className: "grupo-carpeta programado" }, titulo, aviso, dibujo);
   let carpeta = null, editando = false, clave = "", vieja = "", pregunta = null, dijoNo = false, reloj = null, version = null, mirando = "", bajado = 0;
 
-  let apodo = null; // el nombre que le pusiste en esta página (Apariencia); el del bloque no cambia
-  const suNombre = () => apodo ?? (propio ? PROGRAMADOS[id].nombre : b()?.nombre ?? "Bloque programado");
   const b = () => bloques.todos.get(id), mio = () => bloques.permisos.get(id);
   // Paso 358: un bloque tuyo no pide permisos: lo que declaró vale mientras esté encendido. El de otra persona, como antes.
   const propioMio = () => !!b() && esMio(b());
@@ -434,7 +432,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
     mostrar(el("p", { textContent: "Está apagado." }), boton("Encender", () => abrirBloque(id), "principal"));
   }
   function pintar() {
-    const x = b(), nombre = suNombre();
+    const x = b(), nombre = propio ? PROGRAMADOS[id].nombre : x?.nombre ?? "Bloque programado";
     seccion.ariaLabel = nombre;
     titulo.replaceChildren(nombre, lado, editando ? "" : el("button", { type: "button", className: "mas-bloque", textContent: "⋯", ariaLabel: `Opciones de «${nombre}»`, ariaHasPopup: "menu", onclick: (e) => { e.stopPropagation(); menuEn(e, opciones()); } }));
     const p = mio();
@@ -450,7 +448,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
   }
   // Lo que pone la página donde está: clave (su nombre fijo o el id de la carpeta), mover, quitar, cambiar («Pedir un
   // cambio») y de (el bloque de la web del que es copia). Va también en uno que ya no existe, para poder quitarlo.
-  let mover = null, quitarlo = null, cambiar = null, de = null, clavePagina = null, historial = null, libre = null;
+  let mover = null, quitarlo = null, cambiar = null, de = null, clavePagina = null, historial = null;
   const mioYVivo = () => !!b() && esMio(b()) && !b().archivado;
   // Cambiar: lo tuyo y lo que viene con la web (ese primero hace tu copia, y solo Martita sabe hacerlo así).
   const pedirlo = () => (cambiar && (mioYVivo() || (DE_LA_WEB.includes(id) && sesion.dueno === true)) ? cambiar : null);
@@ -458,7 +456,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
   // «Propiedades» y «Pedir un cambio» salen también en el menú de una cosa del bloque (clic-derecho.js).
   seccion.delBloque = () => opcionesDeBloque({ pedir: pedirlo(), propiedades: propiedades() }).filter((o) => o && o !== "-" && !("rotulo" in o));
   const original = () => (!mioYVivo() ? null : de ? () => volverAlDeLaWeb(clavePagina, id, de) : historial?.original ? () => volverAlOriginal(id, historial.original) : null);
-  const opciones = () => opcionesDeBloque({ nombre: suNombre(), pedir: pedirlo(), mover, libre: libre?.(), propiedades: propiedades(), quitar: quitarlo, original: original(),
+  const opciones = () => opcionesDeBloque({ nombre: propio ? PROGRAMADOS[id].nombre : b()?.nombre ?? "Bloque", pedir: pedirlo(), mover, propiedades: propiedades(), quitar: quitarlo, original: original(),
     anterior: mioYVivo() && historial?.anterior ? () => volverAnterior(id, historial.anterior) : null });
   // Se mira al cambiar de versión, para que el menú ya lo sepa al abrirse.
   let historiada = "";
@@ -473,12 +471,12 @@ export function tarjetaProgramada(id, lugar, con = null) {
   function actualizar(nuevo = {}) {
     if (nuevo.carpeta !== undefined) carpeta = nuevo.carpeta;
     if (nuevo.editando !== undefined) editando = nuevo.editando;
-    if (nuevo.clave) ({ clave: clavePagina, mover = null, quitar: quitarlo = null, cambiar = null, de = null, apodo = null, libre = null } = nuevo);
+    if (nuevo.clave) ({ clave: clavePagina, mover = null, quitar: quitarlo = null, cambiar = null, de = null } = nuevo);
     mirarHistorial();
     const p = mio(), nueva = JSON.stringify([corre(), p?.version, p?.internet, carpeta, ...(propio ? [] : archivosDe(id).map((a) => a.nombre + a.peso)), PROGRAMADOS[id]?.soloCarpeta && carpeta ? permisosDeCarpeta(carpeta) : null]);
     if (!corre() || editando) responder(null);
     if (nueva !== clave) { clave = nueva; clearInterval(reloj); reloj = null; version = null; dijoNo = false; responder(false); lado.replaceChildren(); m.reabrir(); }
-    const visto = JSON.stringify([editando, apodo, b(), p, bloques.hay, [...bloques.apagados ?? ["?"]]]);
+    const visto = JSON.stringify([editando, b(), p, bloques.hay, [...bloques.apagados ?? ["?"]]]);
     if (visto !== mirando) { mirando = visto; pintar(); }
     // Al bloque se le avisa solo si cambió algo de lo que puede leer.
     const firma = firmaDeAhora();
@@ -487,17 +485,11 @@ export function tarjetaProgramada(id, lugar, con = null) {
   // El alto sale del contenido (el pie es lo último): con el tamaño guardado como mínimo y un tope para las listas largas.
   let minimo = 1;
   const px = (x) => parseFloat(x) || 0;
-  // Libre, el alto lo pones tú; en el celular, mientras no lo cambies, sale del contenido (libre.js).
-  const altoDelContenido = () => {
-    const s = getComputedStyle(seccion), barra = seccion.querySelector(":scope > .barra-bloque");
-    return pie.offsetTop + pie.offsetHeight + (barra ? barra.offsetHeight + px(s.rowGap) : 0) + px(s.paddingBottom) + px(s.borderTopWidth) + px(s.borderBottomWidth) + 1;
-  };
-  seccion.altoDelContenido = altoDelContenido;
   seccion.acomodar = (alMenos = minimo) => {
     const grilla = seccion.parentElement;
-    if (grilla?.matches(".libre")) return void grilla.dispatchEvent(new CustomEvent("alto-de-bloque"));
     if (!grilla?.matches(".cuerpo-pagina") || !seccion.offsetHeight) return; // escondida no mide nada: se queda como estaba
-    const g = getComputedStyle(grilla), alto = altoDelContenido();
+    const g = getComputedStyle(grilla), s = getComputedStyle(seccion), barra = seccion.querySelector(":scope > .barra-bloque");
+    const alto = pie.offsetTop + pie.offsetHeight + (barra ? barra.offsetHeight + px(s.rowGap) : 0) + px(s.paddingBottom) + px(s.borderTopWidth) + px(s.borderBottomWidth) + 1;
     seccion.filas = filasPara(alto, { fila: px(g.gridAutoRows) || 120, gap: px(g.rowGap), minimo: alMenos });
     seccion.style.gridRow = `span ${seccion.filas}`;
   };
@@ -525,14 +517,13 @@ export const programadosQueHay = (puesto, { enCarpeta } = {}) => [...Object.entr
   ...misBloques().filter((b) => !b.archivado).map((b) => ({ id: b.id, nombre: b.nombre, detalle: b.para_que || "Lo programó tu IA" })),
   ...deOtros().map((b) => ({ id: b.id, nombre: b.nombre, detalle: "Compartido contigo: te pide permiso antes de correr" }))].filter((b) => !puesto(b.id));
 // Deja la tarjeta con el tamaño y el lugar de su sección y, editando, con sus controles. La usan pagina.js y franja.js.
-// libre: sin esos controles (los pone libre.js en el bloque elegido).
-export function ponerTarjeta(t, s, i, { clave, editando, quitar, libre }) {
+export function ponerTarjeta(t, s, i, { clave, editando, quitar }) {
   const x = t.seccion;
   Object.assign(x.dataset, { pieza: s.programado, ancho: anchoDe(s), anchoCelular: anchoEn(2, s), alto: altoDe({ alto: PROGRAMADOS[s.programado]?.alto, ...s }), i, clave });
   for (const b of x.querySelectorAll(":scope > .esquina-bloque, :scope > .barra-bloque")) b.remove();
   x.toggleAttribute("tabindex", editando);
-  if (editando) x.tabIndex = 0;
-  if (editando && !libre) {
+  if (editando) {
+    x.tabIndex = 0;
     x.append(el("div", { className: "barra-bloque" }, el("div", { className: "chips-bloque" }), el("button", { type: "button", className: "boton-icono quitar-bloque", textContent: "×", title: "Quitar el bloque", ariaLabel: "Quitar el bloque", onclick: quitar })),
       el("button", { type: "button", className: "esquina-bloque", tabIndex: -1, ariaHidden: "true", title: "Estirar" }));
   }

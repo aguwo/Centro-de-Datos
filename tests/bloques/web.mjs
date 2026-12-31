@@ -88,12 +88,12 @@ const suyo = ana.locator(".cuerpo-pagina > .programado", { hasText: "Pendientes"
 await suyo.focus(); await ana.keyboard.press("ArrowUp"); await ana.waitForTimeout(200); await suyo.focus(); await ana.keyboard.press("Shift+ArrowLeft"); await ana.waitForTimeout(200);
 await ana.getByRole("button", { name: "Listo" }).click();
 const vista = async () => (await rest(ANA, `disposiciones?apartado=eq.carpeta:${CASA}&select=columnas`))[0]?.columnas ?? [];
-await espera(async () => { const v = await vista(), s = v.find((x) => x.programado === id); return s?.lugar && s.lugar.w < 1 && v.every((x) => x.lugar); }, "se mueve y se estira, y queda guardado");
+await espera(async () => { const v = await vista(); return v.some((s) => s.programado === id && s.ancho === 3) && v.at(-1).programado !== id; }, "se mueve y se estira, y queda guardado");
 await espera(async () => (await rest(ANA, "bloques?select=pagina_id&id=eq." + id))[0].pagina_id === null, "deja de estar pendiente");
 await dice(ana, "Pendientes", "Regar");
 await ana.getByRole("button", { name: "Editar página" }).click();
 const normal = ana.locator(".cuerpo-pagina > .grupo-carpeta:not(.programado)").first(), nombre = (await normal.locator("h4").innerText()).split("\n")[0], habia = await ana.locator(".cuerpo-pagina > .grupo-carpeta").count();
-for (const x of [normal, suyo]) { await x.click({ position: { x: 60, y: 14 } }); await ana.locator(".iconos-bloque").getByRole("button", { name: "Quitar" }).click(); await ana.waitForTimeout(500); } await ana.getByRole("button", { name: "Listo" }).click();
+await normal.locator(".quitar-bloque").click(); await suyo.locator(".quitar-bloque").click(); await ana.getByRole("button", { name: "Listo" }).click();
 await espera(async () => { const v = await vista(); return v.length && !v.some((s) => s.programado === id); }, "quitados los dos (uno programado y uno normal), y el programado no vuelve solo");
 await ana.waitForTimeout(1500); await ana.getByRole("button", { name: "Editar página" }).click();
 for (const x of [nombre, "Pendientes"]) { await ana.getByRole("button", { name: "Más opciones de la vista" }).click(); await ana.getByText("Bloques quitados…").click(); await ana.locator(".lista-quitados li", { hasText: new RegExp(x, "i") }).first().getByRole("button").click(); }
@@ -325,7 +325,7 @@ await crearEn(ana, "pagina"); const ej = caja(ana, "pagina").locator(".ejemplos-
 vale(await ej.first().isHidden(), "un ejemplo no pisa lo que escribiste");
 await caja(ana, "pagina").locator("textarea").fill(""); await ej.first().click(); await ej.nth(1).click();
 vale(await caja(ana, "pagina").locator("textarea").inputValue() === await ej.nth(1).innerText(), "vacío, se puede probar uno y otro"); await caja(ana, "pagina").getByRole("button", { name: "Cerrar" }).click();
-await ana.getByRole("button", { name: "Editar página" }).click(); vale(await caja(ana, "pagina").isHidden(), "editando la página no se ofrece"); await ana.getByRole("button", { name: "Listo" }).click();
+await ana.getByRole("button", { name: "Editar página" }).click(); vale(await caja(ana, "pagina").isHidden(), "editando la página no se ofrece"); await ana.getByRole("button", { name: "Volver a como estaba" }).click();
 const nueva = await entrar(ANA, CASA); await nueva.setViewportSize({ width: 1440, height: 820 }); await ir(nueva, "hoy"); await nueva.waitForTimeout(1500);
 await crearEn(nueva, "hoy"); await nueva.waitForTimeout(1200); await nueva.screenshot({ path: "/fotos/crear-primera-vez.png" });
 vale(await seToca(caja(nueva, "hoy").getByRole("button", { name: "Copiar pedido" })), "recién abierta la web, la primera vez también baja hasta el cuadro"); await nueva.close();
@@ -562,7 +562,7 @@ console.log("El menú de un bloque");
   const actual = async () => (await rest(ANA, `bloque_versiones?select=codigo,version&bloque_id=eq.${copia.id}&order=version.desc&limit=1`))[0];
   await espera(async () => (await tarjeta(p, nombre).count()) === 1, "la copia de la galería está en la página");
   const sinCambios = await opciones(nombre);
-  vale(sinCambios === "Pedir un cambio · Mover y estirar · Apariencia · Duplicar · Propiedades · Quitar", "sin cambios: " + sinCambios);
+  vale(sinCambios === "Pedir un cambio · Mover y estirar · Propiedades · Quitar", "sin cambios: " + sinCambios);
   const original = (await actual()).codigo;
   await ia(ANA, "cambiar_bloque", { bloque: copia.id, codigo: original + "\n// mío" });
   await espera(async () => /Volver a la versión anterior · Volver al original/.test(await opciones(nombre)), "cambiado: aparecen las dos vueltas");

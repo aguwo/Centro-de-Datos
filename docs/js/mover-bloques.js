@@ -29,7 +29,7 @@ export function ponerAntes(caja, x, aqui) {
   if (caja.moveBefore && caja.isConnected && x.isConnected) caja.moveBefore(x, aqui); else caja.insertBefore(x, aqui);
 }
 // Lo que se desliza (para avanzar solo cerca de un borde mientras arrastras).
-export function deslizable(x) {
+function deslizable(x) {
   for (let p = x.parentElement; p; p = p.parentElement) {
     const o = getComputedStyle(p).overflowY;
     if ((o === "auto" || o === "scroll") && p.scrollHeight > p.clientHeight) return p;

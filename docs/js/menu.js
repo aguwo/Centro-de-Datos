@@ -1,11 +1,10 @@
 // Paso 103: el menú del clic derecho (o de dejar el dedo apretado en el celular), para cualquier parte de la web.
-// opciones = [{ texto, icono?, atajo?, marcado?, peligro?, hacer }, { texto, sub: [opciones] }, "-", ...]: "-" es una rayita;
+// opciones = [{ texto, atajo?, marcado?, peligro?, hacer }, { texto, sub: [opciones] }, "-", ...]: "-" es una rayita;
 // marcado (true/false) la vuelve una opción con ✓ (la elegida); peligro la pinta de rojo; sub abre otra lista en el
 // mismo menú, con «‹» para volver (paso 264); lo que sea falso (ej. una opción que no aplica) se salta.
 // Sale donde se hizo clic, sin salirse de la pantalla. Se maneja con las flechas y Enter, y se cierra al elegir,
 // con Esc o tocando fuera; al cerrarse, el foco vuelve a donde estaba.
 import { el, enLaWeb } from "./base.js";
-import { icono } from "./dibujos.js";
 import { preferencia, cambiar, ZOOMS } from "./apariencia.js";
 
 // Lo que va al pie de todo menú de clic derecho (o de dedo apretado): «Reportar esto». Lo pone reportes.js.
@@ -42,7 +41,7 @@ export function menuEn(e, opciones) {
     if (o.rotulo) return el("b", { className: "rotulo-menu", textContent: o.rotulo });
     const b = el("button", { type: "button", role: o.marcado === undefined ? "menuitem" : "menuitemradio", ariaChecked: o.marcado === undefined ? null : String(!!o.marcado),
       className: o.peligro ? "peligro" : o.sub ? "con-sub" : "", onclick: () => { if (o.sub) return abrirSub(o, lista); cerrar(); o.hacer(); } },
-    o.icono ? icono(o.icono) : "", el("span", { textContent: o.texto }), o.atajo ? el("kbd", { textContent: o.atajo }) : "");
+    el("span", { textContent: o.texto }), o.atajo ? el("kbd", { textContent: o.atajo }) : "");
     if (o.sub) b.ariaHasPopup = "menu";
     return b;
   };
@@ -55,7 +54,7 @@ export function menuEn(e, opciones) {
     volver = () => {
       volver = antesDeSub;
       pintar(lista);
-      botones().find((b) => b.querySelector("span")?.textContent === o.texto)?.focus();
+      botones().find((b) => b.firstChild.textContent === o.texto)?.focus();
     };
     pintar(o.sub, el("button", { type: "button", role: "menuitem", className: "volver-menu", ariaLabel: `Volver (${o.texto})`, onclick: () => volver() },
       el("span", { textContent: o.texto })), el("hr"));
