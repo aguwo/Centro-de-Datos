@@ -15,9 +15,7 @@ import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta }
 import { FORMAS } from "./galeria-formas.js";
 import { opcionesDeBloque, paginasVivas, conCambiado } from "./menu-bloque.js";
 import { alDeslizar } from "./bloques.js";
-import { BLOQUES as DE_FINANZAS } from "./finanzas.js";
-import { BLOQUES as DE_SALUD } from "./salud.js";
-import { familiaDe, partesDe, paginaDe, tipoDePagina, controlesDePagina } from "./subpaginas.js";
+import { PARTES, familiaDe, partesDe, paginaDe, tipoDePagina, controlesDePagina } from "./subpaginas.js";
 import { caminoCon, madreDe, fijaDe, conPestana } from "./subpaginas-datos.js";
 import { cambiarDeLado, entrar } from "./selector-paginas.js";
 import { escenario } from "./tipo-pagina.js";
@@ -35,8 +33,6 @@ import { bloqueArchivos } from "./archivos-carpeta.js";
 import { paginaDeGaleria, loQueFalta } from "./conexion-pagina.js";
 import { PAGINAS } from "./galeria-paginas-datos.js";
 import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta } from "./piezas.js";
-
-const PARTES = { ...DE_FINANZAS, ...DE_SALUD }; // las partes que puede tener una página, con su tarjeta
 
 // ---------- Cuáles son páginas ----------
 export const esPagina = (id) => datos.disposiciones.has(llaveDePagina(id));

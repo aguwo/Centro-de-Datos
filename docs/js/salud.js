@@ -497,7 +497,7 @@ export function deSalud(cual, { cosaDe, registroDe, permisos, ctx, carpeta, alCa
   // El buscador de siempre, para el día que se mira. Lo que se anota redibuja la web y con ella los bloques.
   if (accion === "comer") {
     const m = MOMENTOS.find(([n]) => n === resto[0]);
-    if (m && puede("anotar:registros:comida")) agregarA(m[0], m[2], { dia: dietaDe(ctx).dia, carpeta, cambiar() {} }).addEventListener("close", () => alCambiar?.());
+    if (m && puede("anotar:registros:comida") && puede("anotar:registros:habito")) agregarA(m[0], m[2], { dia: dietaDe(ctx).dia, carpeta, cambiar() {} }).addEventListener("close", () => alCambiar?.());
     return;
   }
   if (accion === "borrar-comida") {
@@ -552,7 +552,8 @@ let diaMirado = null;
 export const dietaDe = (ctx) => ({ dia: (ctx ? ctx.dia : diaMirado) ?? hoyTexto(), metas: metas() });
 /** Lo que lee un bloque de la Dieta, con las metas ya cargadas. */
 export async function dietaElegida(ctx) {
-  cargarMetas(() => {});
+  // Si llegan ahora, la web se redibuja: así la tarjeta «Dieta» no se queda con las sugeridas.
+  cargarMetas(() => (ctx ? ctx.cambiar({}) : redibujarBloques()));
   await cargando;
   return dietaDe(ctx);
 }

@@ -17,6 +17,7 @@ import { PAGINAS, PROPIO, bloquesDe, conSolo, vistaDePagina, nombreLibre } from 
 import { llaveDeGaleria, carpetaMarcada, sinMarcar, sumarBloques, loQueReconoce } from "./conexion-pagina.js";
 import { esProgramado, limpiarQuitados, llaveDeQuitados } from "./vista-carpeta.js";
 import { TOPES } from "./receta.js";
+import { PARTES } from "./subpaginas.js";
 
 const guardarFila = async (apartado, columnas) => { const { error } = await db.from("disposiciones").upsert({ apartado, columnas }, { onConflict: "owner_id,apartado" }); if (error) throw new Error(error.message); };
 const APAGADOS = "Tus bloques programados están apagados: enciéndelos antes de agregar una página.";
@@ -217,18 +218,33 @@ export function abrirGaleriaDePaginas({ categoria = "Todas", buscado = "", alto 
       motores.push({ motor: m, permisos: b.permisos, firma: firmaDe(b.permisos) });
       return seccion;
     });
-    const caja = el("div", { className: "previa-pagina", inert: true }, ...secciones);
+    // Vista grande de una página con subpáginas: cada una con su nombre y sus bloques, como van a quedar.
+    const partes = lugar === "mini" ? [] : partesDeGaleria(p);
+    const caja = !partes.length ? el("div", { className: "previa-pagina", inert: true }, ...secciones)
+      : el("div", { className: "previa-partes", inert: true }, ...partes.map((parte) => {
+        const x = el("section", { className: "previa-parte", ariaLabel: PARTES[parte].bloque }, el("h3", {}, icono(PARTES[parte].icono), PARTES[parte].bloque, el("small")),
+          el("div", { className: "previa-pagina" }, ...secciones.filter((s) => p.bloques.find(([id]) => id === s.dataset.bloque)?.[3] === parte)));
+        x.dataset.parte = parte;
+        return x;
+      }));
     acomodar(caja, p);
     return caja;
   }
   // Cada bloque en el lugar que tendrá; los que no van, se esconden.
   function acomodar(caja, p) {
-    for (const x of caja.children) {
+    for (const x of caja.querySelectorAll("section.programado")) {
       const [, ancho, alto] = p.bloques.find(([id]) => id === x.dataset.bloque) ?? [];
       x.hidden = !ancho;
       if (ancho) Object.assign(x.dataset, { ancho, anchoCelular: anchoEn(2, { ancho, programado: true }), alto });
     }
+    for (const x of caja.querySelectorAll(".previa-parte")) {
+      const van = p.bloques.filter((b) => b[3] === x.dataset.parte).length;
+      x.hidden = !van;
+      x.querySelector("h3 small").textContent = van === 1 ? "1 bloque" : `${van} bloques`;
+    }
   }
+
+  const partesDeGaleria = (p) => { const ps = [...new Set(p.bloques.map((b) => b[3]).filter(Boolean))]; return ps.length > 1 ? ps : []; };
 
   // ---------- 1. Elegir ----------
   const busca = el("input", { type: "search", placeholder: "Buscar", ariaLabel: "Buscar páginas", value: buscado, oninput: () => filtrar() });
@@ -253,7 +269,8 @@ export function abrirGaleriaDePaginas({ categoria = "Todas", buscado = "", alto 
     aviso.hidden = true;
     fichas.replaceChildren(enBlanco, ...PAGINAS.map((p) => {
       const x = el("button", { type: "button", onclick: () => ver(p) }, el("span", { className: "mini-pagina", ariaHidden: "true" }, porDentro(p, "mini")),
-        el("b", { textContent: p.nombre }), el("small", { textContent: p.para_que }));
+        el("b", { textContent: p.nombre }), el("small", { textContent: p.para_que }),
+        partesDeGaleria(p).length ? el("small", { className: "subpaginas-ficha", textContent: "Subpáginas: " + partesDeGaleria(p).map((k) => PARTES[k].bloque).join(" · ") }) : "");
       x.dataset.id = p.id;
       hacerLlevable(x, () => ({ nombre: p.nombre, icono: p.icono, ya: barra.yaEsta(p), galeria: d, soltar: (lugar) => {
         if (bloques.apagados?.has("todos")) { avisar(APAGADOS); irse(); return null; }
@@ -317,9 +334,17 @@ export function abrirGaleriaDePaginas({ categoria = "Todas", buscado = "", alto 
     cuerpo.replaceChildren(cabeza, aviso, el("div", { className: "ver-pagina" },
       el("div", { className: "pagina-grande", role: "region", ariaLabel: `Así se ve «${p.nombre}» con tus datos`, tabIndex: 0 }, caja),
       el("div", { className: "lado-pagina" }, el("p", { textContent: p.para_que + "." }), el("b", { textContent: "Qué bloques traer" }),
-        el("div", { role: "group", ariaLabel: "Qué bloques traer" }, ...casillas.map((x, i) => el("label", {}, x, bloquesDe(p)[i].nombre))), agrega,
+        el("div", { role: "group", ariaLabel: "Qué bloques traer" }, ...casillasPorParte(p, casillas)), agrega,
         nota)));
     volver.focus(); // no «Agregar»: con Enter apretado se agregaría sin mirar
+  }
+
+  // Las casillas en el orden de la página; con subpáginas, bajo el nombre de la suya.
+  function casillasPorParte(p, casillas) {
+    const filas = casillas.map((x, i) => el("label", {}, x, bloquesDe(p)[i].nombre));
+    const partes = partesDeGaleria(p);
+    return !partes.length ? filas : partes.map((parte) => el("div", { role: "group", ariaLabel: PARTES[parte].bloque },
+      el("span", { className: "parte-casillas", textContent: "Subpágina " + PARTES[parte].bloque }), ...filas.filter((_, i) => p.bloques[i][3] === parte)));
   }
 
   const volverAtras = (id) => el("button", { type: "button", className: "volver-galeria", textContent: "‹", ariaLabel: "Volver a todas", title: "Volver a todas", onclick: () => elegir(id) });

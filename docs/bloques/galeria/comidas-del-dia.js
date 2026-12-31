@@ -63,7 +63,7 @@ const CSS = CSS_BASE + `
 .cabeza-momento b{font-size:var(--letra-m)}
 .cabeza-momento small{color:var(--suave);font-size:var(--letra-s)}
 .cabeza-momento .kcal{font-size:var(--letra-l);font-variant-numeric:tabular-nums;white-space:nowrap;letter-spacing:var(--interletra-titulo)}
-.momento .mas{width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--bien);color:var(--blanco,#fff);font-size:var(--letra-2xl);line-height:1;letter-spacing:var(--interletra-grande)}
+.momento .mas{width:34px;height:34px;min-height:0;padding:0;border:0;border-radius:50%;background:var(--bloque,var(--bien));color:var(--blanco,#fff);font-size:var(--letra-2xl);line-height:1;letter-spacing:var(--interletra-grande)}
 .cosas-momento{grid-column:1/-1;list-style:none;margin:4px 0 0 52px;padding:0;display:grid;gap:4px;font-size:var(--letra-s)}
 .cosas-momento li{display:flex;align-items:center;gap:10px}
 .cosas-momento li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

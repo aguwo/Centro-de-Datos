@@ -47,10 +47,10 @@ const nombreDelDia = (d) => {
 };
 const CSS = CSS_BASE + `
 .barras-semana{position:relative;display:flex;align-items:stretch;gap:8px;height:150px}
-.barras-semana .linea-meta{position:absolute;left:0;right:0;border-top:2px dashed color-mix(in srgb,var(--bien) 55%,transparent);pointer-events:none;z-index:1}
+.barras-semana .linea-meta{position:absolute;left:0;right:0;border-top:2px dashed color-mix(in srgb,var(--bloque,var(--bien)) 55%,transparent);pointer-events:none;z-index:1}
 .dia-barra{flex:1;border:0;border-radius:0;padding:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;background:none;min-width:0}
-.dia-barra i{width:100%;border-radius:var(--radio-xs) var(--radio-xs) 0 0;background:color-mix(in srgb,var(--bien) 55%,transparent)}
-.dia-barra.elegido i{background:var(--bien)}
+.dia-barra i{width:100%;border-radius:var(--radio-xs) var(--radio-xs) 0 0;background:color-mix(in srgb,var(--bloque,var(--bien)) 55%,transparent)}
+.dia-barra.elegido i{background:var(--bloque,var(--bien))}
 .dia-barra small,.dia-barra span{font-size:var(--letra-2xs);color:var(--suave);white-space:nowrap}
 .dia-barra.elegido span{color:var(--texto);font-weight:600}
 .dia-barra span::first-letter{text-transform:uppercase}`;

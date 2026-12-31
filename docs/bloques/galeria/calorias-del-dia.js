@@ -52,7 +52,7 @@ const FILAS = [["kcal", "Calorías", "kcal"], ["proteina", "Proteína", "g"], ["
 let editando = false, campos = {}; // campos: lo que vas escribiendo en las metas
 const puestos = {}; // lo dibujado en cada campo queda fijo: redibujar con lo que se escribe borraría lo que vas tecleando
 const CSS = CSS_BASE + `
-.todo{gap:12px}
+.todo{gap:12px;container-type:inline-size}
 .cambiar-dia{display:flex;align-items:center;gap:10px}
 .cambiar-dia b{flex:1;font-size:var(--letra-l);text-align:center;letter-spacing:var(--interletra-titulo)}
 .cambiar-dia b::first-letter{text-transform:uppercase}
@@ -66,11 +66,11 @@ const CSS = CSS_BASE + `
 .barra-dieta{height:14px}
 .pie-kcal{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:var(--letra-s);color:var(--suave)}
 .pie-kcal b{color:var(--texto);font-variant-numeric:tabular-nums}
-.pie-kcal span:last-child b{color:var(--bien)}
+.pie-kcal span:last-child b{color:var(--bloque,var(--bien))}
 .metas-dieta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;font-size:var(--letra-s)}
 .metas-dieta label{display:grid;grid-template-columns:1fr 72px auto;align-items:center;gap:6px;color:var(--suave)}
 .metas-dieta button{grid-column:1/-1;justify-self:end}
-@media (max-width:700px){.metas-dieta{grid-template-columns:1fr}.kcal-grande b{font-size:var(--letra-4xl)}}`;
+@container (max-width:370px){.metas-dieta{grid-template-columns:1fr}.kcal-grande b{font-size:var(--letra-4xl)}}`;
 // La meta que la web acepta: un número entero de 0 en adelante.
 const entero = (x, tope) => Math.min(tope, Math.max(0, Math.round(Number(x) || 0)));
 const paraGuardar = () => FILAS.map(([k]) => entero(campos[k] ?? puestos[k], k === "kcal" ? 99999 : 9999)).join(",");

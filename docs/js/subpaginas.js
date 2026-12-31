@@ -10,7 +10,8 @@ import { colorDeCarpeta, todoDentro, esCarpeta } from "./piezas.js";
 import { selectorDePaginas } from "./selector-paginas.js";
 import { vistaDe } from "./secciones.js";
 import { esProgramado } from "./vista-carpeta.js";
-import { BLOQUES as PARTES } from "./finanzas.js";
+import { BLOQUES as DE_FINANZAS } from "./finanzas.js";
+import { BLOQUES as DE_SALUD } from "./salud.js";
 import { abrirSubpagina } from "./pagina.js";
 import { PROPIO } from "./galeria-paginas-datos.js";
 import { TIPOS, tipoDe, llaveDeModo, llaveDeSub, subpaginasDe, madreDe, fijaDe, enDireccion, conPestana, deFija, datoDe } from "./subpaginas-datos.js";
@@ -22,6 +23,8 @@ const guardarFila = (apartado, columnas) => db.from("disposiciones").upsert({ ap
 export const subpaginas = (clave) => subpaginasDe(datos.disposiciones, clave).map((id) => datos.nodo.get(id)).filter(Boolean);
 export const tipoDePagina = (clave) => tipoDe(datos.disposiciones, clave);
 const tarjetaDe = (n) => ({ bloque: n.titulo, icono: iconoDe(n), color: colorDeCarpeta(n), resumen: () => datoDe(todoDentro(n.id).filter((x) => !esCarpeta(x)), vistaDe(n)?.secciones?.filter(esProgramado).length ?? 0) });
+// Las partes que puede tener una página, con su tarjeta: las de Finanzas y las de Salud.
+export const PARTES = { ...DE_FINANZAS, ...DE_SALUD };
 export const partesDe = (secciones) => { const ps = Object.keys(PARTES).filter((p) => secciones?.some((s) => s.parte === p)); return ps.length > 1 ? ps : []; };
 /** Las tarjetas de las subpáginas tuyas de esa página; cada una lleva a la suya. */
 export const tarjetasDeSub = (clave) => subpaginas(clave).map((n) => ({ clave: n.id, b: tarjetaDe(n), ir: () => abrirSubpagina(n.id) }));

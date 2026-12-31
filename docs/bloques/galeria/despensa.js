@@ -27,7 +27,7 @@ const icono = (n) => `<svg class="icono" viewBox="0 0 24 24" aria-hidden="true">
 const NIVELES = ["Agotado", "Bajo", "Suficiente"];
 const MACRO = { "Proteína": "carne", "Carbohidrato": "grano", "Grasa": "gota" };
 const CSS = CSS_BASE + `
-.despensa-salud{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}
+.despensa-salud{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(220px,calc(50% - 12px)),1fr));gap:0 24px}
 .alimento-salud{display:flex;align-items:center;gap:9px;padding:8px 0;border:0;border-top:1px solid var(--linea);border-radius:0;text-align:left;background:none;font-size:var(--letra-s);min-width:0}
 .alimento-salud .insignia{width:30px;height:30px}
 .alimento-salud .insignia .icono{width:16px;height:16px}
@@ -35,8 +35,7 @@ const CSS = CSS_BASE + `
 .alimento-salud small{color:var(--suave);font-size:var(--letra-2xs);white-space:nowrap}
 .alimento-salud .nivel{height:5px;border-radius:var(--radio-2xs);background:var(--linea-salud)}
 .alimento-salud .nivel i{display:block;height:100%;border-radius:var(--radio-2xs);width:6%;background:var(--alerta)}
-.alimento-salud.bajo .nivel i{width:30%;background:var(--aviso)}
-@media (max-width:700px){.despensa-salud{grid-template-columns:1fr}}`;
+.alimento-salud.bajo .nivel i{width:30%;background:var(--aviso)}`;
 function dibujar(alimentos) {
   const faltan = alimentos.filter((n) => ["Agotado", "Bajo"].includes(n.props?.despensa))
     .sort((a, b) => NIVELES.indexOf(a.props.despensa) - NIVELES.indexOf(b.props.despensa) || a.titulo.localeCompare(b.titulo, "es"));

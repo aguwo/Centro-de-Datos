@@ -2946,6 +2946,14 @@ dialog.galeria-paginas .cerrar { border: 0; background: none; box-shadow: none; 
 .ver-pagina { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 300px; }
 .pagina-grande { min-width: 0; padding: var(--espacio-4); overflow: auto; }
 .pagina-grande > .previa-pagina { zoom: .72; }
+/* Una página con subpáginas se ve por partes: el nombre de cada una sobre sus bloques. */
+.previa-partes { display: grid; gap: var(--espacio-5); }
+.previa-parte > h3 { display: flex; align-items: center; gap: var(--espacio-2); width: fit-content; margin: 0 0 var(--espacio-3); padding: 6px 14px; border-radius: var(--pildora); background: var(--fondo); font-size: var(--letra-m); font-weight: 600; box-shadow: var(--sombra-s); }
+.previa-parte > h3 .icono { width: 16px; height: 16px; }
+.previa-parte > h3 small { color: var(--suave); font-weight: 500; }
+.previa-parte > .previa-pagina { zoom: .72; }
+.lado-pagina .parte-casillas { display: block; margin-top: var(--espacio-3); font-weight: 600; }
+.fichas-paginas small.subpaginas-ficha { font-size: var(--letra-xs); }
 .lado-pagina { display: grid; align-content: start; gap: var(--espacio-3); padding: var(--espacio-5); overflow: auto; }
 .lado-pagina p { margin: 0; line-height: 1.45; }
 .lado-pagina b { font-weight: 600; }

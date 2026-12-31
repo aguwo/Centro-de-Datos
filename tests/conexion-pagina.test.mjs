@@ -30,7 +30,7 @@ test("la mejora llega solo a una copia sin modificar y nunca hacia atrás", asyn
 test("cada página declara justo lo que sus bloques muestran, anotan y crean", () => {
   for (const p of PAGINAS) {
     const permisos = bloquesDe(p).flatMap((b) => b.permisos), de = (f) => [...new Set(permisos.filter(f).map((x) => x.split(":")[2]))].sort();
-    const formularios = bloquesDe(p).flatMap((b) => [...codigo(b.id).matchAll(/(?:data-formulario="|formulario: ")(?:(?:nuevo|anotar):(\w+)|objetivo-(ahorro)|crear-(cuenta):)/g)].map((m) => m[1] ?? (m[2] ? "objetivo" : m[3])));
+    const formularios = bloquesDe(p).flatMap((b) => [...codigo(b.id).matchAll(/(?:data-formulario="|formulario: ")(?:(?:nuevo|anotar):(\w+)|objetivo-(ahorro)|crear-(cuenta):|nuevo-(ejercicio):|objetivo-(peso)|(comer):)/g)].map((m) => m[1] ?? (m[2] || m[5] ? "objetivo" : m[6] ? "alimento" : m[3] ?? m[4])));
     assert.deepEqual([...p.muestra].sort(), de((x) => x.startsWith("leer:")), p.id);
     assert.deepEqual([...p.anota].sort(), de((x) => !x.startsWith("leer:")), p.id);
     assert.deepEqual([...p.guarda].sort(), [...new Set([...formularios, ...p.necesita.map((x) => x.alguno[0])])].sort(), p.id);
