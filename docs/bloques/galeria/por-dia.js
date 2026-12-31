@@ -1,0 +1,86 @@
+// «Por día de la semana», como bloque programado. Por día de la semana: qué días cumples más tus hábitos (90 días). Antes porDiaDeSemana, en salud.js.
+const limpio = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const hoyTexto = () => new Date().toLocaleDateString("sv-SE");
+const sumarDias = (t, n) => { const d = new Date(t + "T12:00:00"); d.setDate(d.getDate() + n); return d.toLocaleDateString("sv-SE"); };
+const diasEntre = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
+const plural = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+// Las ventanas de Salud miran las últimas 14 semanas: aquí se lee lo mismo, así las cifras y las rachas calzan.
+const DESDE = () => ({ desde: sumarDias(hoyTexto(), -97) });
+const CSS_BASE = `
+b{font-weight:600}
+h3,h4{margin:0}
+.todo{--c:var(--bloque,var(--acento));--entreno:var(--c);--habitos:var(--c);--linea-salud:color-mix(in srgb,var(--texto) 8%,transparent);display:flex;flex-direction:column}
+button{min-height:var(--alto-control);padding:6px 12px;border-radius:var(--radio-s);font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;cursor:pointer;border:1px solid var(--borde);background:transparent;color:inherit}
+button:disabled{opacity:.45;pointer-events:none}
+input,select{font:inherit;color:inherit;letter-spacing:inherit}
+input[type=checkbox]{accent-color:var(--c)}
+:focus-visible{outline:2px solid var(--acento);outline-offset:2px}
+.principal{background:var(--c);border-color:var(--c);color:var(--sobre-acento);font-weight:600}
+@supports (color:oklch(from red l c h)){.principal{color:oklch(from var(--c) clamp(0,(0.68 - l) * 1000,1) 0 0)}}
+.enlace{min-height:0;border:0;padding:0;background:none;color:var(--acento);font-size:var(--letra-s);text-decoration:underline}
+.vacio{margin:0;color:var(--suave);font-size:var(--letra-s);text-wrap:pretty}
+.icono{width:18px;height:18px;fill:currentColor}
+.insignia{display:inline-flex;align-items:center;justify-content:center;flex:none;width:34px;height:34px;border-radius:var(--radio-s);background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.aviso-salud{display:flex;gap:10px;align-items:flex-start;margin:0;padding:10px 14px;border-radius:var(--radio-m);background:var(--alerta-suave);color:var(--alerta);font-size:var(--letra-s);line-height:1.45}
+.aviso-salud .icono{width:18px;height:18px;flex:none;margin-top:1px}`;
+// Las mismas reglas que js/salud.js: qué días toca un hábito, cuántos checks pide y en qué parte de Salud va.
+const plano = (t) => String(t ?? "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+const SEMANA = ["lunes", "martes", "miercoles", "jueves", "viernes", "sabado", "domingo"];
+const diaDeSemana = (d) => (new Date(d + "T12:00:00").getDay() + 6) % 7;
+const tocaEl = (h, d) => { const si = SEMANA.flatMap((x, i) => (plano(h.props?.dias).includes(x) ? [i] : [])); return !si.length || si.includes(diaDeSemana(d)); };
+const SECCIONES = [[/entren|gimnasio|ejercicio|correr|deporte/i, "ejercicio"], [/calor[ií]as|kcal|comida|dieta/i, "dieta"]];
+const seccionDe = (h) => SECCIONES.find(([p]) => p.test(h.titulo))?.[1] ?? "habitos";
+const vecesDe = (h) => Math.max(1, Math.round(h.props?.veces) || 1);
+let marcas = []; // los checks de hábitos de las últimas 14 semanas
+const marcasDe = (h, d) => marcas.filter((r) => r.ref === h.ref && r.dia === d);
+// Los días en que quedó listo alguno de estos hábitos (llegó a sus checks).
+function diasMarcados(lista) {
+  const meta = new Map(lista.map((h) => [h.ref, vecesDe(h)])), cuenta = new Map(), listos = new Set();
+  for (const r of marcas) if (meta.has(r.ref)) {
+    const k = r.ref + r.dia, n = (cuenta.get(k) ?? 0) + 1;
+    cuenta.set(k, n);
+    if (n === meta.get(r.ref)) listos.add(r.dia);
+  }
+  return listos;
+}
+const CSS = CSS_BASE + `
+.barras-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px;height:140px}
+.barra-dia{display:grid;grid-template-rows:auto 1fr auto;justify-items:center;gap:4px;min-height:0}
+.barra-dia i{align-self:end;width:100%;max-width:70px;border-radius:var(--radio-s) var(--radio-s) var(--radio-2xs) var(--radio-2xs);background:var(--habitos)}
+.barra-dia.floja i{background:color-mix(in srgb,var(--habitos) 30%,transparent)}
+.barra-dia small{font-size:var(--letra-xs);font-weight:600}
+.barra-dia span{font-size:var(--letra-xs);color:var(--suave)}`;
+async function pintar() {
+  const todos = await centro.leer("nodos:habito");
+  marcas = await centro.leer("registros:habito", DESDE());
+  const hoy = hoyTexto(), lista = todos.filter((h) => seccionDe(h) === "habitos"), por = Array.from({ length: 7 }, () => ({ toca: 0, si: 0 }));
+  for (const h of lista) {
+    const hechos = diasMarcados([h]);
+    for (let d = sumarDias(hoy, -89); d <= hoy; d = sumarDias(d, 1)) if (tocaEl(h, d)) {
+      const k = diaDeSemana(d);
+      por[k].toca++; if (hechos.has(d)) por[k].si++;
+    }
+  }
+  const pct = por.map((x) => (x.toca ? Math.round(x.si / x.toca * 100) : 0)), peor = pct.indexOf(Math.min(...pct));
+  const NOM = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+  centro.titulo?.({ lado: [{ texto: pct.some(Boolean) ? `el que más te cuesta: ${NOM[peor].toLowerCase()}` : "últimos 90 días" }] });
+  centro.dibujar(`<div class="todo"><div class="barras-dias">${pct.map((p, i) => `<div class="barra-dia${i === peor && p < 50 ? " floja" : ""}"><small>${p}%</small><i style="height:${Math.max(3, p)}%"></i><span>${NOM[i]}</span></div>`).join("")}</div></div>`, CSS);
+}
+// Un repintado a la vez; lo que cambie mientras tanto se pinta después. Si algo no se pudo leer, se reintenta.
+let pintando = false, falta = false;
+async function repintar() {
+  falta = true;
+  if (pintando) return;
+  pintando = true;
+  while (falta) {
+    falta = false;
+    try { await pintar(); } catch {
+      centro.dibujar(`<p class="vacio">Cargando…</p>`, CSS_BASE);
+      await new Promise((ok) => setTimeout(ok, 8000));
+      falta = true;
+    }
+  }
+  pintando = false;
+}
+centro.alCambiar(repintar);
+await repintar();

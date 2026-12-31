@@ -138,7 +138,7 @@ const TEMAS = [[/creatina|vitamina|pastilla|remedio/i, ["pildora", "#7c3aed"]], 
   [/sistema|revisar|planific/i, ["lista", "#2563eb"]], [/medit|respir/i, ["loto", "#be185d"]],
   [/mañana|piel|sol/i, ["sol", "#c2410c"]], [/noche|dormir/i, ["luna", "#4338ca"]], [/entren|gim|ejercicio|correr/i, ["pesa", "#2f7a4c"]],
   [/le(er|ctura)|libro/i, ["libro", "#a16207"]], [/estudi/i, ["examen", "#0f766e"]], [/calor|comida|kcal/i, ["fuego", "#c2410c"]]];
-const temaDe = (h) => elegir(h.titulo, TEMAS, ["si", "#2f7a4c"]).map((x, i) => (i === 0 ? h.props?.icono ?? x : x));
+export const temaDe = (h) => elegir(h.titulo, TEMAS, ["si", "#2f7a4c"]).map((x, i) => (i === 0 ? h.props?.icono ?? x : x));
 // Paso 96: los hábitos que tocan el día d, de cualquier bloque (los usa Hoy). De cada uno: cómo va ese día (avanceDe:
 // lleva, meta y listo), su ícono y color, y su hora ("08:00"; si no tiene, "").
 export const habitosDelDia = (d) => datos.nodos.filter((n) => n.tipos.clave === "habito" && tocaEl(n, d))
@@ -243,11 +243,13 @@ function tusPesadas(o, ctx) {
     el("summary", { textContent: `Tus pesadas (${lista.length})` }),
     ...lista.map((r) => conRegistro(el("div", { className: "pesada" }, el("span", { textContent: largo(dia(r.fecha)) }),
       el("input", { type: "number", step: "0.1", min: "20", max: "300", value: Number(r.valor), ariaLabel: "Peso del " + largo(dia(r.fecha)),
-        onchange: (e) => { const valor = Number(e.target.value); if (valor > 0) escribir(db.from("registros").update({ valor }).eq("id", r.id)); } }),
+        onchange: (e) => corregirPesada(r, e.target.value) }),
       el("span", { textContent: "kg" }),
-      el("button", { className: "quitar", textContent: "×", ariaLabel: "Borrar la pesada del " + largo(dia(r.fecha)), onclick: () => escribir(db.from("registros").delete().eq("id", r.id)) })), r)));
+      el("button", { className: "quitar", textContent: "×", ariaLabel: "Borrar la pesada del " + largo(dia(r.fecha)), onclick: () => borrarPesada(r) })), r)));
   return d;
 }
+const corregirPesada = (r, texto) => { const valor = Number(texto); if (valor > 0) return escribir(db.from("registros").update({ valor }).eq("id", r.id)); };
+const borrarPesada = (r) => escribir(db.from("registros").delete().eq("id", r.id));
 // Anotar el peso de hoy: un campo y un botón. Una pesada por semana basta.
 function anotarPeso(o, ahora) {
   const campo = el("input", { type: "number", step: "0.1", min: "20", max: "300", placeholder: numero(ahora.v, 1), ariaLabel: "Tu peso de hoy en kg" });
@@ -414,7 +416,7 @@ const rutinasDeEntreno = () => datos.nodos.filter((n) => n.tipos.clave === "ruti
 const ejerciciosDe = (r) => hijosDe(r.id).filter((n) => n.tipos.clave === "ejercicio").sort((a, b) => (a.creado_en ?? "").localeCompare(b.creado_en ?? ""));
 const levantadas = (e) => datos.registros.filter((r) => r.clase === "medida" && r.nodo_id === e.id).map((r) => ({ d: dia(r.fecha), kg: Number(r.valor) }));
 const kgDe = (e) => levantadas(e).at(-1)?.kg ?? Number(e.props?.kg ?? 0);
-const areaDeSalud = () => areaDe((entrenos()[0] ?? habitos()[0] ?? habitos("dieta")[0])?.id ?? "");
+export const areaDeSalud = () => areaDe((entrenos()[0] ?? habitos()[0] ?? habitos("dieta")[0])?.id ?? "");
 
 export function rutina(v, ctx) {
   v.classList.add("w-salud");
@@ -441,13 +443,7 @@ export function rutina(v, ctx) {
         el("input", { type: "number", min: "0", step: "0.5", value: kg || "", placeholder: "kg", ariaLabel: "Kilos de " + e.titulo,
           onchange: (ev) => { hechos.set(e.id, Number(ev.target.value) || 0); ctx.cambiar({}); } }), el("small", { textContent: "kg" }));
     };
-    const terminar = () => {
-      const filas = [...hechos].map(([id, kg]) => ({ e: datos.nodo.get(id), kg })).filter((x) => x.e);
-      const h = entrenos()[0], marcar = h && !entrenoDel(hoyTexto()) ? [{ clase: "habito", nodo_id: h.id }] : [];
-      escribir(db.from("registros").insert([...filas.map(({ e, kg }) => ({ clase: "medida", nodo_id: e.id, valor: kg, unidad: "kg", titulo: e.titulo,
-        props: { series: e.props?.series ?? null, reps: e.props?.reps ?? null } })), ...marcar], SIN_NULOS));
-      hechos.clear();
-    };
+    const terminar = () => { terminarEntreno(hechos); hechos.clear(); };
     v.replaceChildren(v.firstChild,
       el("p", { className: "vacio", textContent: `${r.props?.dias || "Sin días: ponle Días para que salga sola el día que toca"}${ultima ? ` · la última vez: ${diaCorto(ultima)}` : ""}` }),
       ejercicios.length ? el("div", { className: "ejercicios" }, ...ejercicios.map(fila)) : el("p", { className: "vacio", textContent: "Esta rutina aún no tiene ejercicios." }),
@@ -458,6 +454,14 @@ export function rutina(v, ctx) {
         el("button", { className: "principal", disabled: !hechos.size, textContent: hechos.size ? `Terminar entreno (${hechos.size})` : "Marca lo que hiciste", onclick: terminar })),
       progresoDe(ejercicios, ctx));
   };
+}
+// Terminar el entreno: cada ejercicio hecho queda con sus kilos, y se marca el hábito de entrenar si hoy no lo estaba.
+// Todo en un solo pedido: o queda entero o no queda nada.
+function terminarEntreno(hechos) {
+  const filas = [...hechos].map(([id, kg]) => ({ e: datos.nodo.get(id), kg })).filter((x) => x.e);
+  const h = entrenos()[0], marcar = h && !entrenoDel(hoyTexto()) ? [{ clase: "habito", nodo_id: h.id }] : [];
+  return escribir(db.from("registros").insert([...filas.map(({ e, kg }) => ({ clase: "medida", nodo_id: e.id, valor: kg, unidad: "kg", titulo: e.titulo,
+    props: { series: e.props?.series ?? null, reps: e.props?.reps ?? null } })), ...marcar], SIN_NULOS));
 }
 // Cómo vas subiendo de peso en un ejercicio de la rutina (el elegido o el primero con al menos dos entrenos anotados).
 function progresoDe(ejercicios, ctx) {
@@ -472,6 +476,26 @@ function progresoDe(ejercicios, ctx) {
       el("small", { textContent: ` ${numero(puntos[0].kg, 1)} → ${numero(puntos.at(-1).kg, 1)} kg` })),
     svgDe(`0 0 ${W} ${H}`, `<polyline points="${puntos.map((p, i) => `${x(i)},${y(p.kg)}`).join(" ")}" class="linea"/>` +
       puntos.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.kg)}" r="${i === puntos.length - 1 ? 5 : 3.5}"><title>${p.d.split("-").reverse().join("/")}: ${numero(p.kg, 1)} kg</title></circle>`).join(""), "grafico-ejercicio"));
+}
+
+// Lo que tocan los bloques de Ejercicio y Hábitos (bloques/galeria). Escriben con las mismas funciones que las ventanas, y
+// cada cosa pide el permiso que el bloque declaró. Borrar un check o una pesada solo pasa con el toque de la persona.
+// cosaDe y registroDe traducen lo que el bloque leyó; devuelve false si el pedido no es de Salud.
+export const ES_DE_SALUD = /^(marcar|entreno|terminar|pesada|borrar-pesada|nuevo-ejercicio):|^objetivo-peso$/;
+export function deSalud(cual, { cosaDe, registroDe, permisos }) {
+  const puede = (p) => permisos.includes(p), nodo = (ref, tipo) => { const n = datos.nodo.get(cosaDe(ref)); return n?.tipos.clave === tipo ? n : null; };
+  const [accion, ...resto] = cual.split(":");
+  if (accion === "marcar") { const h = nodo(resto[0], "habito"); if (h && puede("anotar:registros:habito") && resto[1] <= hoyTexto()) return tocarHabito(h, resto[1]); }
+  else if (accion === "entreno") { const h = nodo(resto[0], "habito"); if (h && puede("anotar:registros:habito")) return alternarRegistro("habito", h, entrenoDel(hoyTexto())); }
+  else if (accion === "terminar") {
+    const hechos = new Map(resto.join(":").split(",").map((x) => x.split("=")).map(([ref, kg]) => [nodo(ref, "ejercicio")?.id, Number(kg)]).filter(([id]) => id));
+    if (hechos.size && puede("anotar:registros:medida") && puede("anotar:registros:habito")) return terminarEntreno(hechos);
+  } else if (accion === "pesada" || accion === "borrar-pesada") {
+    // Solo pesadas del objetivo de peso: otra medida no se toca.
+    const id = registroDe(resto[0]), r = datos.registros.find((x) => x.id === id && x.clase === "medida" && x.nodo_id === objetivoDePeso()?.id);
+    if (r && puede("anotar:registros:medida")) return accion === "pesada" ? corregirPesada(r, resto[1]) : borrarPesada(r);
+  } else if (accion === "nuevo-ejercicio") { const r = nodo(resto[0], "rutina"); if (r && puede("leer:nodos:ejercicio")) formulario(null, { tipo: "ejercicio", dentro: r.id }); }
+  else if (puede("leer:nodos:objetivo")) formulario(null, { tipo: "objetivo", valores: { unidad: "kg" }, dentro: areaDeSalud() });
 }
 
 const NIVELES = ["Agotado", "Bajo", "Suficiente"];

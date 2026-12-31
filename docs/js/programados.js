@@ -12,6 +12,8 @@ import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permiti
 import { serviciosDe, crearInternet, CADA } from "./bloques-servicios.js";
 import { abrirBloque, propiedadesDeLaWeb, usoDe } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
+import { deSalud, ES_DE_SALUD, temaDe, areaDeSalud } from "./salud.js";
+import { icono } from "./dibujos.js";
 import { opcionesDeBloque, historialDe, volverAnterior, volverAlOriginal, volverAlDeLaWeb } from "./menu-bloque.js";
 import { anchoEn, filasPara } from "./grilla.js";
 import { anchoDe, altoDe } from "./resumenes.js";
@@ -183,7 +185,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
       if (!caja && !abriendo && !fallo) { cola.set(yo, { tarjeta, abrir: abrirAntes }); atenderCola(); }
     }
     // Con algo escrito sin enviar (se fue a copiar un dato a otra app) se espera 10 minutos antes de cerrarlo.
-    else apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, caja?.escrito() || (desdeElInicio && document.hidden) ? 600_000 : 3000);
+    else if (!caja?.pendiente()) apagar = setTimeout(() => { if (caja) { lugar.style.minHeight = lugar.offsetHeight ? lugar.offsetHeight + "px" : ""; cerrar(); } }, caja?.escrito() || (desdeElInicio && document.hidden) ? 600_000 : 3000);
   };
   addEventListener("pagehide", desmarcar);
   const alCuenta = () => { if (hayCuenta) return revisar(); cola.delete(yo); cerrar(); estado.textContent = ""; };
@@ -198,6 +200,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
   return Object.assign(yo, {
     revisar,
     cambio: () => caja?.cambio(),
+    tocar: (accion, valor) => caja?.tocar(accion, valor),
     senalar(si) { senalando = si; caja?.senalar(si); },
     // Lo que ahora entrega fuente(), en la misma caja: cambia solo lo distinto (caja-marco.js). Cerrada o caída, se abre de nuevo:
     // solo para un código nuevo, porque olvida que el de antes falló.
@@ -215,21 +218,27 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
   });
 }
 // Lo que la ventana de antes dejaba puesto al crear una cosa nueva.
-const NUEVAS = { suscripcion: () => ({ valores: { activa: true, periodo: "Mensual" }, dentro: categoriaDeSuscripciones() }) };
+const NUEVAS = { suscripcion: () => ({ valores: { activa: true, periodo: "Mensual" }, dentro: categoriaDeSuscripciones() }),
+  // En una página, lo nuevo va en su carpeta; sin carpeta (la ventana de Salud), en el área de Salud.
+  habito: (carpeta) => (carpeta ? {} : { dentro: areaDeSalud() }), rutina: (carpeta) => (carpeta ? {} : { dentro: areaDeSalud() }) };
+// El dibujo de un hábito (el elegido o el que se adivina por su nombre): el bloque no trae los íconos de la web.
+const dibujoDe = (n) => (n.tipos.clave === "habito" ? { dibujo: { trazo: icono(temaDe(n)[0]).innerHTML } } : null);
 // Solo cosas que el bloque leyó, y nuevas solo de un tipo que declaró leer. La persona ve el formulario y lo guarda ella.
 // En una página de la galería, lo nuevo va donde ya viven las cosas de ese tipo. En las demás carpetas, en la suya.
 export const dondeVaEn = (carpeta) => (tipo) => (paginaDeGaleria(datos.disposiciones, carpeta) ? dondeViven(tipo, { nodos: datos.nodos, nodo: datos.nodo, tipos: datos.tipo, conexiones: datos.conexiones, yo: datos.yo }) : null);
 /** El formulario de una cosa nueva desde una página (o desde una ventana fija, sin carpeta). */
 export function formularioNuevo(tipo, carpeta, mas) {
-  const { dentro, ...nueva } = NUEVAS[tipo]?.() ?? {}, deGaleria = paginaDeGaleria(datos.disposiciones, carpeta);
+  const { dentro, ...nueva } = NUEVAS[tipo]?.(carpeta) ?? {}, deGaleria = paginaDeGaleria(datos.disposiciones, carpeta);
   formulario(null, { tipo, ...nueva, ...(mas && { valores: mas }), dentro: (deGaleria ? dondeVaEn(carpeta)(tipo) : dentro) ?? carpeta ?? undefined });
 }
-const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe = () => null, ctx } = {}) => (cual) => {
+const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe = () => null, ctx, alGuardar } = {}) => (cual) => {
   const elRegistro = (ref) => { const id = registroDe(ref); return datos.registros.find((r) => r.id === id); };
   if (cual.startsWith("periodo:")) { const [, tipo, desde] = cual.split(":"); if (!desde || !Number.isNaN(Date.parse(desde))) elegirPeriodo(tipo, desde, ctx); return; }
   // La categoría de un gasto que no tiene: con el mismo permiso que anotar uno.
   if (cual.startsWith("categoria:")) { const [, ref, cat] = cual.split(":"), r = elRegistro(ref); if (r && permisos.includes("anotar:registros:gasto")) ponerCategoria(r, cosaDe(cat)); return; }
   if (/^(objetivo-ahorro|crear-cuenta:|apartar:|usar-ahorro:)/.test(cual)) { delAhorro(cual, { cosaDe, permisos, carpeta }); return; }
+  // Al terminar de guardar se le avisa: una copia en una página lee de la base, y antes pudo leer lo viejo.
+  if (ES_DE_SALUD.test(cual)) { Promise.resolve(deSalud(cual, { cosaDe, registroDe, permisos })).then(() => alGuardar?.()); return; }
   if (cual.startsWith("no-es:")) { const r = elRegistro(cual.slice(6)); if (r) descartarCobro(r, ctx); return; }
   if (cual.startsWith("anotar:")) { const clase = cual.slice(7); if (permisos.includes(`leer:registros:${clase}`)) anotar(clase); return; }
   // Abrir una cosa: su ficha, o su página si es una carpeta.
@@ -278,8 +287,11 @@ const deLaWebPuede = () => bloques.falta || (!!bloques.apagados && !bloques.apag
 const firmaDeHabitos = () => datos.registros.filter((r) => r.clase === "habito").map((r) => r.id + r.fecha + (datos.nodo.get(r.nodo_id)?.titulo ?? "")).join();
 
 // Lo que un bloque tuyo pone junto a su título: textos y botones que abren un formulario de la web. Los dibuja la web.
-const alLado = ({ lado }, alFormulario) => lado.map((x) => (x.formulario ? el("button", { type: "button", className: "enlace", textContent: x.texto, ...(x.formulario.startsWith("anotar:") && { ariaHasPopup: "dialog" }), onclick: () => alFormulario(x.formulario) })
-  : x.aviso ? el("span", { className: "etiqueta-dieta", textContent: x.texto }) : x.texto));
+const alLado = ({ lado }, alFormulario, alTocar) => [...conSegmento(lado.filter((x) => x.accion), alTocar), ...lado.filter((x) => !x.accion).map((x) => (x.formulario ? el("button", { type: "button", className: "enlace", textContent: x.texto, ...(x.formulario.startsWith("anotar:") && { ariaHasPopup: "dialog" }), onclick: () => alFormulario(x.formulario) })
+  : x.aviso ? el("span", { className: "etiqueta-dieta", textContent: x.texto }) : x.texto))];
+// Los botones con «accion» van juntos, como «30 días | 90 días»: al tocar uno, le llega al bloque.
+const conSegmento = (xs, alTocar) => (xs.length ? [el("span", { className: "segmento", role: "group" }, ...xs.map((x) =>
+  el("button", { type: "button", textContent: x.texto, ariaPressed: String(!!x.marcado), onclick: () => alTocar?.(x.accion, x.valor) })))] : []);
 
 // ---------- Como widget de un apartado (widgets.js) ----------
 export function habitosProgramado(v, ctx) {
@@ -302,19 +314,19 @@ export function habitosProgramado(v, ctx) {
 export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, periodo = periodoElegido, ctx }) {
   // Las mismas cosas que veía la ventana fija, siempre las de ahora (datos las reemplaza en cada carga).
   const vista = { get yo() { return datos.yo; }, get todos() { return datos.nodos; }, get nodo() { return datos.nodo; }, get tipo() { return datos.tipo; },
-    get registros() { return datos.registros; }, get registrosDeSiempre() { return datos.registrosDeSiempre; } };
+    get registros() { return datos.registros; }, get registrosDeSiempre() { return datos.registrosDeSiempre && [...datos.registrosDeSiempre, "habito", "medida"]; } };
   const dibujo = el("div", { className: "dibujo-bloque" });
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, desdeElInicio: true, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
-    const suyo = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, deMas: deMasDelRegistro });
+    const suyo = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, deMas: deMasDelRegistro, adorno: dibujoDe });
     const alFormulario = conFormulario(suyo.cosaDe, permisos, undefined, { registroDe: suyo.registroDe, ctx });
     dicho = "";
     return { directo: true, nombre, codigo: await r.text(), ...suyo, alFormulario, alTitular: (t) => {
       if (dibujo.parentElement !== v || !cabeza || dicho === JSON.stringify(t)) return;
       dicho = JSON.stringify(t);
       if (t.texto) cabeza.firstChild.textContent = t.texto;
-      v.sub?.replaceChildren(...alLado(t, alFormulario));
+      v.sub?.replaceChildren(...alLado(t, alFormulario, m.tocar));
     } };
   } });
   let dicho = "";
@@ -389,12 +401,12 @@ export function tarjetaProgramada(id, lugar, con = null) {
       if (manifiesto.sitios.length) { bajado = Date.now(); internet.bajarTodos(manifiesto.sitios); } // también si se abre antes de verse
       m.revisar(); // ya se sabe de qué sitios baja
       vieja = firmaDeAhora(); // parte con lo de ahora: si no, el primer cambio después de abrirse no se le avisaría
-      const { cosaDe, registroDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido, deMas: propioMio() ? deMasDelRegistro : undefined,
+      const { cosaDe, registroDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido, deMas: propioMio() ? deMasDelRegistro : undefined, adorno: propioMio() ? dibujoDe : undefined,
         verCarpeta: propioMio() && carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.
-      const alFormulario = propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta, { registroDe }) : undefined;
-      return { directo: propioMio(), registroDe: propioMio() ? registroDe : undefined, alTitular: propioMio() ? (t) => lado.replaceChildren(...alLado(t, alFormulario)) : undefined, nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario, foto: propioMio() && carpeta ? (ref) => fotoDe(cosaDe(ref)) : undefined };
+      const alFormulario = propioMio() ? conFormulario(cosaDe, manifiesto.permisos, carpeta, { registroDe, alGuardar: () => m.cambio() }) : undefined;
+      return { directo: propioMio(), registroDe: propioMio() ? registroDe : undefined, alTitular: propioMio() ? (t) => lado.replaceChildren(...alLado(t, alFormulario, m.tocar)) : undefined, nombre: b()?.nombre ?? "Bloque", codigo: v.codigo, archivos: { lista: archivosDe(id), leer: (nombre) => leerArchivo(id, nombre) }, ...suyo, cosaDe: propioMio() ? cosaDe : undefined, alFormulario, foto: propioMio() && carpeta ? (ref) => fotoDe(cosaDe(ref)) : undefined };
     }),
   });
   dibujo.append(pie);

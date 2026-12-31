@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 408, desde el 8 de diciembre de 2026.
+Pasos 242 a 409, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.168 · 31 de diciembre de 2026 · Salud: ejercicio y hábitos en bloques
+
+- Rutina, Esta semana, Peso, Constancia, Hábitos de hoy, Cada hábito y Por día son bloques programados, con las mismas cifras y lo mismo que se puede hacer en ellos.
+- Los siete quedan en la galería para ponerlos en cualquier página.
 
 ### v0.13.167 · 31 de diciembre de 2026 · Editar una subpágina cambia solo esa
 
