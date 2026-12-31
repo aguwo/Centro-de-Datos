@@ -5,8 +5,6 @@
 // (carpeta:<id> y tipo:<clave>, secciones.js), así que lo que ya habías armado aparece aquí. Quitar la página no la borra.
 import { el, datos, db, escribir, avisar, irA, flotante } from "./base.js";
 import { hoyTexto } from "./fechas.js";
-import { insignia } from "./dibujos.js";
-import { iconoDe } from "./formas.js";
 import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { mostrarPanel, formulario } from "./panel.js";
@@ -15,7 +13,7 @@ import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta }
 import { FORMAS } from "./galeria-formas.js";
 import { opcionesDeBloque, editarBloques, paginasVivas, conCambiado } from "./menu-bloque.js";
 import { alDeslizar } from "./bloques.js";
-import { PARTES, familiaDe, partesDe, paginaDe, tipoDePagina, controlesDePagina } from "./subpaginas.js";
+import { PARTES, familiaDe, partesDe, paginaDe, tipoDePagina, opcionesDeSubpaginas } from "./subpaginas.js";
 import { caminoCon, madreDe, fijaDe, conPestana } from "./subpaginas-datos.js";
 import { cambiarDeLado, entrar, bloqueSelector } from "./selector-paginas.js";
 import { escenario } from "./tipo-pagina.js";
@@ -36,7 +34,7 @@ import { anchoDe, altoDe } from "./resumenes.js";
 import { bloqueArchivos } from "./archivos-carpeta.js";
 import { paginaDeGaleria, loQueFalta } from "./conexion-pagina.js";
 import { PAGINAS } from "./galeria-paginas-datos.js";
-import { esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta } from "./piezas.js";
+import { esCarpeta, enOrden, carpetasDe, todoDentro } from "./piezas.js";
 
 // ---------- Cuáles son páginas ----------
 export const esPagina = (id) => datos.disposiciones.has(llaveDePagina(id));
@@ -143,10 +141,11 @@ export function paginaCarpeta(v, ctx) {
   const inicio = el("section", { className: "inicio-pagina", ariaLabel: "Para empezar", hidden: true }); // si a una página de la galería le falta algo
   const partes = el("div", { className: "partes-pagina", hidden: true }); // en una página Fija o Lienzo, el selector va aquí: fijo arriba, fuera del marco
   v.append(cabeza, inicio, partes, cuerpo, archivos.nodo, crear.caja, anuncio);
-  v.dataset.menuPagina = ""; v.opcionesDePagina = () => crear.opciones(); v.pedirBloque = () => crear.abrir(); // paso 329: el clic derecho en lo vacío (menu.js)
+  v.dataset.menuPagina = ""; v.opcionesDePagina = () => (editando() ? [] : [...deLaPagina().antes, ...crear.opciones(), ...deLaPagina().despues]); v.pedirBloque = () => crear.abrir(); // paso 329: el clic derecho en lo vacío (menu.js)
   let armada; // la carpeta que se dibujó la vez anterior
+  const SIN_OPCIONES = () => ({ antes: [], despues: [] });
+  let deLaPagina = SIN_OPCIONES; // lo de la página en el menú de lo vacío (no hay botones arriba): lo pone cada dibujo
   let selector = null, llaveDePartes = "", partesDeAhora = [];
-  const controles = controlesDePagina();
   const escena = escenario({ redibujar: () => dibujar(), hijos: () => [cuerpo, archivos.nodo], pagina: () => v.closest(".con-widgets") });
   // La dirección dice en qué pestaña estás (carcasa.js): la lee de aquí y, al volver atrás, la pide.
   ctx.pestana = () => (partesDeAhora.length && selector ? selector.pestana() : null);
@@ -154,7 +153,6 @@ export function paginaCarpeta(v, ctx) {
   const claveDePagina = () => conPestana(ctx.carpeta, ctx.pestana());
   function ponerTipo() {
     ubicarSelector();
-    controles.poner(claveDePagina());
     escena.poner(editando() ? "normal" : tipoDePagina(claveDePagina()), claveDePagina());
   }
   alDeslizar(cuerpo, (paso) => { if (!editando()) selector?.vecino(paso); }); // una sola vez: la vista pasa de carpeta en carpeta
@@ -284,7 +282,8 @@ export function paginaCarpeta(v, ctx) {
     if (!camino) {
       escena.quitar();
       selector = null; llaveDePartes = ""; partesDeAhora = [];
-      cabeza.replaceChildren();
+      cabeza.replaceChildren(); cabeza.hidden = true;
+      deLaPagina = SIN_OPCIONES;
       soltar();
       crear.dibujar(null);
       archivos.mostrar(null);
@@ -302,7 +301,7 @@ export function paginaCarpeta(v, ctx) {
     const suyas = conPendientes(suya?.secciones ?? fabrica, esperanAqui(n.id));
     armarSelector(n, (ctx.editandoVista ?? suyas ?? []).filter((s) => !s.vacia), editando());
     const conCual = !!selector, actual = conSelector(suyas, conCual), conMarca = conCual || !!suyas?.some((s) => s.quitado);
-    const sinSelector = conCual && !(actual ?? []).some(esSelector); // lo quitaste: a las demás se va desde el «⋯»
+    const sinSelector = conCual && !(actual ?? []).some(esSelector); // lo quitaste: a las demás se va desde el menú de la página
     for (const b of pendientesDe(n.id)) if (!(actual ?? []).some((s) => s.programado === b.id) && !sinLugar.has(b.id)) {
       sinLugar.add(b.id);
       avisar(`«${b.nombre}» no cabe: una página lleva hasta ${TOPES.bloques} bloques. Quita uno y aparece.`);
@@ -446,21 +445,27 @@ export function paginaCarpeta(v, ctx) {
       el("button", { type: "button", className: "volver-pagina", textContent: "← Volver", disabled: enEdicion, onclick: arriba.at(-1).volver }),
       ...arriba.flatMap((x) => [el("button", { type: "button", textContent: x.titulo, disabled: enEdicion, onclick: x.abrir }), el("span", { ariaHidden: "true", textContent: "›" })]),
       el("b", { ariaCurrent: "page", textContent: n.titulo })) : "";
-    cabeza.replaceChildren(migas,
-      insignia(iconoDe(n), colorDeCarpeta(n), "grande"),
-      el("div", { className: "nombre-carpeta" }, el("h3", { textContent: n.titulo }),
-        el("small", { textContent: enEdicion ? (parteEditada ? `Editando solo «${PARTES[parteEditada].bloque}»: ` : "Editando: ") + (enLibre ? (libre.celular() ? "mueve un bloque desde sus puntos; tócalo para estirarlo desde abajo" : "arrastra un bloque a cualquier parte y estíralo desde sus bordes") : "arrastra un bloque para moverlo o estíralo desde la esquina") : "", hidden: !enEdicion })),
-      enEdicion
-        ? el("div", { className: "acciones-carpeta" },
-          el("button", { textContent: "⋯", ariaLabel: "Más opciones de la vista", ariaHasPopup: "menu", onclick: masOpciones }),
-          ...(enLibre ? [] : [el("button", { textContent: "Volver a como estaba", onclick: salir }), // libre, van en la barra de abajo
-          el("button", { className: "principal", textContent: "Listo", onclick: listo, disabled: !secciones.length,
-            title: secciones.length ? "" : "Vuelve a como estaba" })]))
-        : el("div", { className: "acciones-carpeta" }, controles.nodo,
-          el("button", { textContent: "Editar página", onclick: empezar }),
-          el("button", { textContent: "⋯", ariaLabel: "Más de esta página", ariaHasPopup: "menu",
-            onclick: (e) => menuEn(e, [...(sinSelector ? [{ texto: "Ir a otra subpágina", sub: selector.menu() }, "-"] : []), ...opcionesDe(n)]) }),
-          el("button", { className: "principal", textContent: "+ Nuevo aquí", onclick: () => nuevoEn(n) })));
+    // Mirando no hay título ni botones (lo pidió Agustín, 31-dic): solo el camino, en una subpágina. Lo que se hace con la
+    // página está en el clic derecho (o el dedo apretado) en lo vacío.
+    cabeza.hidden = !enEdicion && !migas;
+    cabeza.replaceChildren(migas, ...(enEdicion ? [
+      el("div", { className: "nombre-carpeta" },
+        el("small", { textContent: (parteEditada ? `Editando solo «${PARTES[parteEditada].bloque}»: ` : "Editando: ") + (enLibre ? (libre.celular() ? "mueve un bloque desde sus puntos; tócalo para estirarlo desde abajo" : "arrastra un bloque a cualquier parte y estíralo desde sus bordes") : "arrastra un bloque para moverlo o estíralo desde la esquina") })),
+      el("div", { className: "acciones-carpeta" },
+        el("button", { textContent: "⋯", ariaLabel: "Más opciones de la vista", ariaHasPopup: "menu", onclick: masOpciones }),
+        ...(enLibre ? [] : [el("button", { textContent: "Volver a como estaba", onclick: salir }), // libre, van en la barra de abajo
+        el("button", { className: "principal", textContent: "Listo", onclick: listo, disabled: !secciones.length,
+          title: secciones.length ? "" : "Vuelve a como estaba" })])),
+    ] : []));
+    deLaPagina = () => {
+      // Con la pestaña que se ve: el tipo es de cada una. Lo que ya va aquí no se repite en «Más de esta página».
+      const suyas = opcionesDeSubpaginas(claveDePagina()).filter(Boolean), van = new Set(suyas.map((o) => o.texto));
+      return {
+        antes: [{ texto: "Editar página", hacer: empezar }, { texto: "Nuevo aquí", hacer: () => nuevoEn(n) }],
+        despues: ["-", sinSelector && { texto: "Ir a otra subpágina", sub: selector.menu() }, ...suyas,
+          { texto: "Más de esta página", sub: opcionesDe(n).filter((o) => !van.has(o?.texto)) }],
+      };
+    };
 
     // Paso 248: lo que tocas en un bloque se guarda donde vive la vista (esta carpeta o su categoría). Editando, va al
     // borrador. En la de fábrica, pasa a ser la vista de esta carpeta, y se puede deshacer.
@@ -537,7 +542,7 @@ export function paginaCarpeta(v, ctx) {
     for (const b of bloques) { const s = secciones[b.dataset.i]; if (s?.parte) b.dataset.parte = s.parte; else delete b.dataset.parte; vestirBloque(b, s); }
     const deSelector = bloques.filter((b) => b.matches(".bloque-selector")), enCuerpo = bloques.filter((b) => !enMarco() || !deSelector.includes(b));
     ponerSinMover(cuerpo, bloques.length > deSelector.length || (deSelector.length && enLibre) ? [...enCuerpo, ...libre.extras()] : [...enCuerpo, el("p", { className: "vacio entero",
-      textContent: enLibre ? "Sin bloques. Agrega uno con «Bloque», abajo." : enEdicion ? "Sin bloques. «Volver a como estaba» los trae de vuelta." : "Esta página está vacía. Pide un bloque con clic derecho, o crea lo primero con «+ Nuevo aquí»." })]);
+      textContent: enLibre ? "Sin bloques. Agrega uno con «Bloque», abajo." : enEdicion ? "Sin bloques. «Volver a como estaba» los trae de vuelta." : "Esta página está vacía. Haz clic derecho aquí (o deja el dedo apretado) para crear lo primero." })]);
     // Aquí no hay cursor de carpeta: cada cosa se alcanza con Tab (editando, los bloques mismos).
     if (!enEdicion) for (const x of cuerpo.querySelectorAll("[data-id]")) if (!x.querySelector(".abrir-forma")) x.tabIndex = 0;
     for (const x of cuerpo.querySelectorAll(".tabla-bloque")) x.scrollLeft = corridas.get(x.dataset.llave) ?? 0;

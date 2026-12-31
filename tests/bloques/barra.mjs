@@ -1,5 +1,5 @@
 // La barra y sus páginas, con mouse y dedo de verdad: ordenar, arrastrar desde la galería, cancelar, fallas y quién ve qué. Ver correr.sh.
-import { vale, espera, ANA, BETO, CASA, rest, nav, entrar, resultado } from "./comun.mjs";
+import { vale, espera, ANA, BETO, CASA, rest, nav, entrar, resultado, editarPagina } from "./comun.mjs";
 
 const p = await entrar(ANA, CASA); await p.setViewportSize({ width: 1440, height: 900 });
 const [area] = await rest(ANA, "tipos?select=id&clave=eq.area&owner_id=is.null");
@@ -155,7 +155,7 @@ await espera(async () => (await rest(ANA, "nodos?select=id&titulo=eq.Mi plata&ar
 vale((await vista()).length === JSON.parse(van).length, "como la dejaste, sin el bloque que le quitaste");
 await c.evaluate(() => { document.documentElement.dataset.tema = "oscuro"; }); await c.waitForTimeout(600); await c.screenshot({ path: "/fotos/barra-celular-oscuro.png" }); d = await abrir(c); await c.waitForTimeout(1000); await c.screenshot({ path: "/fotos/galeria-celular-oscuro.png" });
 
-await d.getByRole("button", { name: "Cerrar" }).click(); await c.evaluate(() => { document.documentElement.dataset.tema = "claro"; }); await c.locator("#pagina").getByRole("button", { name: "Editar página" }).click(); await c.waitForTimeout(700); await c.screenshot({ path: "/fotos/editar-celular.png" });
+await d.getByRole("button", { name: "Cerrar" }).click(); await c.evaluate(() => { document.documentElement.dataset.tema = "claro"; }); await editarPagina(c); await c.waitForTimeout(700); await c.screenshot({ path: "/fotos/editar-celular.png" });
 const mas = c.getByRole("button", { name: /Bloque$/ }).locator("visible=true").first(); if (await mas.count()) { await mas.click(); await c.waitForTimeout(700); await c.screenshot({ path: "/fotos/editar-celular-panel.png" }); }
 const VIAJE = (await rest(BETO, "nodos?select=id&archivado=is.false&tipo_id=eq." + area.id))[0]?.id;
 if (VIAJE) { const b = await entrar(BETO, VIAJE); await b.waitForTimeout(1500); vale(!(await b.locator(".ir-planes").count()), "otra cuenta no ve los planes"); await b.setViewportSize({ width: 360, height: 740 }); await b.waitForTimeout(600); vale(await redondos(b), "y en su celular los redondos tampoco se tapan"); errores(b); await b.screenshot({ path: "/fotos/beto-pc.png" }); } else console.log("   Beto sin carpeta suya");

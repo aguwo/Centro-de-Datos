@@ -1,5 +1,5 @@
 // Los bloques programados cargan desde el inicio, se ven mientras cambian de tamaño y miden lo que su contenido. Ver correr.sh.
-import { vale, espera, ANA, CASA, ia, nav, entrar, tarjeta, adentro, releer, resultado } from "./comun.mjs";
+import { vale, espera, ANA, CASA, ia, nav, entrar, tarjeta, adentro, releer, resultado, editarPagina } from "./comun.mjs";
 
 const filas = (n) => `let v = 0; const pinta = () => { v++; centro.dibujar('<div class="todo">' + Array.from({ length: ${n} }, (_, i) => '<p style="margin:0;height:30px">fila ' + (i + 1) + '</p>').join("") + '<b id="fin">fin</b></div>'); }; pinta(); centro.alCambiar(pinta);`;
 const ANCHO = `centro.dibujar('<div style="display:flex;flex-wrap:wrap;gap:8px">' + Array.from({ length: 12 }, (_, i) => '<p style="margin:0;width:180px;height:60px;background:#8884">caja ' + (i + 1) + '</p>').join("") + '</div>');`;
@@ -39,7 +39,7 @@ for (const [que, celular] of [["pc", false], ["celular", true]]) {
   await tarjeta(p, "Cuadro").scrollIntoViewIfNeeded(); await espera(async () => (await adentro(p, "Cuadro").innerText()).includes("en su cuadro"), "el que dibuja en su cuadro aparece al verlo");
 
   // Estirarlo: la misma caja, a la vista, y el alto sigue al contenido.
-  await p.getByRole("button", { name: "Editar página" }).click(); await p.waitForTimeout(400);
+  await editarPagina(p); await p.waitForTimeout(400);
   vale(await p.locator(".cuerpo-pagina > .programado .caja-bloque").count() === 6, "editando se siguen viendo");
   const t = tarjeta(p, "Cajas"), marco = await t.locator(".caja-bloque p").first().elementHandle();
   await marco.evaluate((x) => { x.soyElMismo = true; });

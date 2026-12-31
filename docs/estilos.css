@@ -3976,11 +3976,10 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
    El marco grande se va (los bloques flotan sobre el fondo, como las ventanas de la fija) y cada bloque es una ventana. */
 #pagina .w-pagina-carpeta { padding: 0; background: none; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; gap: var(--espacio-5); }
 /* La cabeza queda sobre la foto: el título como el de la fija (letra grande, blanca con sombra; en Libreta, tinta y serif). */
+#pagina .cuerpo-pagina > .vacio.entero { user-select: none; -webkit-user-select: none; } /* apretarlo abre el menú, no elige la palabra */
 #pagina .cabeza-carpeta { gap: var(--espacio-2) var(--espacio-3); }
-#pagina .nombre-carpeta h3 { font-size: var(--letra-3xl); font-weight: 600; letter-spacing: var(--interletra-grande); }
-#pagina :is(.nombre-carpeta h3, .nombre-carpeta small, .migas-pagina, .migas-pagina b, .migas-pagina .volver-pagina) { color: var(--blanco); text-shadow: 0 1px 12px var(--negro-45); }
-:root[data-estilo="libreta"] #pagina .nombre-carpeta h3 { font-family: var(--serif); font-weight: 400; letter-spacing: 0; }
-:root[data-estilo="libreta"] #pagina :is(.nombre-carpeta h3, .migas-pagina b, .migas-pagina .volver-pagina) { color: var(--texto); text-shadow: none; }
+#pagina :is(.nombre-carpeta small, .migas-pagina, .migas-pagina b, .migas-pagina .volver-pagina) { color: var(--blanco); text-shadow: 0 1px 12px var(--negro-45); }
+:root[data-estilo="libreta"] #pagina :is(.migas-pagina b, .migas-pagina .volver-pagina) { color: var(--texto); text-shadow: none; }
 :root[data-estilo="libreta"] #pagina :is(.nombre-carpeta small, .migas-pagina) { color: var(--suave); text-shadow: none; }
 #pagina .acciones-carpeta > button:not(.principal) { background: var(--vidrio-fuerte); border: 1px solid var(--borde); box-shadow: var(--borde-luz), var(--sombra); }
 /* Cada bloque ya es una ventana (la regla de los bloques, más arriba); en Libreta, con el aire de sus ventanas. */

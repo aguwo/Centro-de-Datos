@@ -1,7 +1,7 @@
 // Paso 306: ver correr.sh. Ana (dueña del servidor) y Beto comparten el proyecto «Viaje». La IA de Ana crea los bloques.
 import { webkit } from "playwright";
 import { readFileSync } from "node:fs";
-import { WEB, vale, espera, ANA, BETO, CASA, PIEZA, rest, ia, nav, salidas, entrar, tarjeta, adentro, enCaja, releer, dice, ajeno, resultado, menuDePagina, crearEn } from "./comun.mjs";
+import { WEB, vale, espera, ANA, BETO, CASA, PIEZA, rest, ia, nav, salidas, entrar, tarjeta, adentro, enCaja, releer, dice, ajeno, resultado, menuDePagina, crearEn, editarPagina } from "./comun.mjs";
 
 const PENDIENTES = `const limpio = (t) => String(t).replace(/[&<>"]/g, (c) => "&#" + c.charCodeAt(0) + ";"); let aviso = "", dolar = "sin dolar", vueltas = 0;
 async function pintar() { vueltas++;
@@ -82,7 +82,7 @@ await espera(async () => (await tarjeta(ana, "Malo").count()) === 0 || !(await t
 
 // ---------- 6. Moverlo, quitarlo y recuperarlo ----------
 console.log("Editar la página");
-await ana.getByRole("button", { name: "Editar página" }).click();
+await editarPagina(ana);
 vale(await ana.locator(".cuerpo-pagina .caja-bloque").count() === 1 && await ana.locator(".cuerpo-pagina .programado .dibujo-bloque").evaluate((x) => x.inert), "mientras se edita se sigue viendo, sin poder tocarse");
 const suyo = ana.locator(".cuerpo-pagina > .programado", { hasText: "Pendientes" });
 await suyo.focus(); await ana.keyboard.press("ArrowUp"); await ana.waitForTimeout(200); await suyo.focus(); await ana.keyboard.press("Shift+ArrowLeft"); await ana.waitForTimeout(200);
@@ -91,11 +91,11 @@ const vista = async () => (await rest(ANA, `disposiciones?apartado=eq.carpeta:${
 await espera(async () => { const v = await vista(), s = v.find((x) => x.programado === id); return s?.lugar && s.lugar.w < 1 && v.every((x) => x.lugar); }, "se mueve y se estira, y queda guardado");
 await espera(async () => (await rest(ANA, "bloques?select=pagina_id&id=eq." + id))[0].pagina_id === null, "deja de estar pendiente");
 await dice(ana, "Pendientes", "Regar");
-await ana.getByRole("button", { name: "Editar página" }).click();
+await editarPagina(ana);
 const normal = ana.locator(".cuerpo-pagina > .grupo-carpeta:not(.programado)").first(), nombre = (await normal.locator("h4").innerText()).split("\n")[0], habia = await ana.locator(".cuerpo-pagina > .grupo-carpeta").count();
 for (const x of [normal, suyo]) { await x.click({ position: { x: 60, y: 14 } }); await ana.locator(".iconos-bloque").getByRole("button", { name: "Quitar" }).click(); await ana.waitForTimeout(500); } await ana.getByRole("button", { name: "Listo" }).click();
 await espera(async () => { const v = await vista(); return v.length && !v.some((s) => s.programado === id); }, "quitados los dos (uno programado y uno normal), y el programado no vuelve solo");
-await ana.waitForTimeout(1500); await ana.getByRole("button", { name: "Editar página" }).click();
+await ana.waitForTimeout(1500); await editarPagina(ana);
 for (const x of [nombre, "Pendientes"]) { await ana.getByRole("button", { name: "Más opciones de la vista" }).click(); await ana.getByText("Bloques quitados…").click(); await ana.locator(".lista-quitados li", { hasText: new RegExp(x, "i") }).first().getByRole("button").click(); }
 await ana.getByRole("button", { name: "Listo" }).click();
 await espera(async () => await ana.locator(".cuerpo-pagina > .grupo-carpeta").count() === habia, "los dos se recuperan");
@@ -325,7 +325,7 @@ await crearEn(ana, "pagina"); const ej = caja(ana, "pagina").locator(".ejemplos-
 vale(await ej.first().isHidden(), "un ejemplo no pisa lo que escribiste");
 await caja(ana, "pagina").locator("textarea").fill(""); await ej.first().click(); await ej.nth(1).click();
 vale(await caja(ana, "pagina").locator("textarea").inputValue() === await ej.nth(1).innerText(), "vacío, se puede probar uno y otro"); await caja(ana, "pagina").getByRole("button", { name: "Cerrar" }).click();
-await ana.getByRole("button", { name: "Editar página" }).click(); vale(await caja(ana, "pagina").isHidden(), "editando la página no se ofrece"); await ana.getByRole("button", { name: "Listo" }).click();
+await editarPagina(ana); vale(await caja(ana, "pagina").isHidden(), "editando la página no se ofrece"); await ana.getByRole("button", { name: "Listo" }).click();
 const nueva = await entrar(ANA, CASA); await nueva.setViewportSize({ width: 1440, height: 820 }); await ir(nueva, "hoy"); await nueva.waitForTimeout(1500);
 await crearEn(nueva, "hoy"); await nueva.waitForTimeout(1200); await nueva.screenshot({ path: "/fotos/crear-primera-vez.png" });
 vale(await seToca(caja(nueva, "hoy").getByRole("button", { name: "Copiar pedido" })), "recién abierta la web, la primera vez también baja hasta el cuadro"); await nueva.close();

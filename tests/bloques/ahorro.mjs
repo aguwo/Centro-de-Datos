@@ -1,6 +1,6 @@
 // Las ventanas de ahorro de Finanzas como bloques, cada una contra la de antes con los mismos datos, lo que se hace en ellas y
 // la página Finanzas de la galería con sus tres partes. Los datos son inventados.
-import { ANA, CASA, entrar, espera, resultado, rest, vale, nav } from "./comun.mjs";
+import { ANA, CASA, entrar, espera, resultado, rest, vale, nav, enPagina, editarPagina } from "./comun.mjs";
 
 const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Santiago" });
 const mas = (n) => new Date(Date.parse(hoy + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -123,7 +123,7 @@ console.log("La página Finanzas");
   // Editando se ve y se cambia solo la parte abierta: las otras no se mezclan ni pierden bloques ni orden.
   const carpeta = () => p.evaluate(() => location.hash.split(":")[1]), primera = await carpeta();
   const vista = async () => (await rest(ANA, "disposiciones?select=columnas&apartado=eq.carpeta:" + primera))[0].columnas;
-  const de = (v, parte) => v.filter((x) => x.parte === parte), editar = () => p.getByRole("button", { name: "Editar página" }).click(), listo = () => p.getByRole("button", { name: "Listo" }).click();
+  const de = (v, parte) => v.filter((x) => x.parte === parte), editar = () => editarPagina(p), listo = () => p.getByRole("button", { name: "Listo" }).click();
   const otras = (v) => JSON.stringify([de(v, "gastos"), de(v, "suscripciones")]), antes = await vista();
   vale(de(antes, "ahorro").length === 4, "cada bloque guarda su parte");
   await p.locator("#pagina .con-bloque .tarjeta", { hasText: "Ahorro" }).click(); await espera(async () => (await visibles()) === 4, "de vuelta en Ahorro");
@@ -157,17 +157,17 @@ console.log("La página Finanzas");
   await espera(async () => (await p.locator("#pagina .con-bloque .tarjeta").count()) === 3 && de(await vista(), "ahorro").length === 1, "el recuperado vuelve a Ahorro, y su tarjeta también");
   await p.locator("#pagina .con-bloque .tarjeta", { hasText: "Suscripciones" }).click(); await p.waitForTimeout(800); vale((await enOrdenVisible()) === susAntes, "Suscripciones se ve igual, en el mismo orden");
   // Fija: editar no le cambia el tipo.
-  await p.locator("#pagina .controles-pagina .tipo-pagina").click(); await p.getByRole("menuitemradio", { name: "Fija", exact: true }).click(); await p.waitForTimeout(1200);
+  await enPagina(p, "Tipo de página"); await p.getByRole("menuitemradio", { name: "Fija", exact: true }).click(); await p.waitForTimeout(1200);
   await editar(); await p.waitForTimeout(600); await bloques.first().focus(); await p.keyboard.press("Shift+ArrowDown"); await p.waitForTimeout(500); await listo();
   await espera(async () => (await p.locator('#pagina[data-tipo="fija"]').count()) === 1, "al guardar, la parte sigue fija");
-  await p.locator("#pagina .controles-pagina .tipo-pagina").click(); await p.getByRole("menuitemradio", { name: "Normal", exact: true }).click(); await p.waitForTimeout(800);
+  await enPagina(p, "Tipo de página"); await p.getByRole("menuitemradio", { name: "Normal", exact: true }).click(); await p.waitForTimeout(800);
   await boton().click(); await gp.locator("[data-id=finanzas]").click(); await espera(async () => !(await gp.getByRole("button", { name: "Abrir la mía" }).isDisabled()), "la segunda vez es la misma");
   await gp.getByRole("button", { name: "Abrir la mía" }).click(); await espera(async () => (await carpeta()) === primera, "y no crea otra");
   await abrir(cel); await cel.goto(`http://127.0.0.1:8080/#pagina:${primera}`); await cel.reload();
   await espera(async () => (await cel.locator("#pagina .con-bloque .tarjeta").count()) === 3, "en el celular también", 30_000);
   await cel.locator("#pagina .con-bloque .tarjeta", { hasText: "Ahorro" }).tap(); await cel.waitForTimeout(3000); await cel.screenshot({ path: "/fotos/pagina-celular.png", fullPage: true });
   vale(await cel.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "sin salirse de ancho");
-  await cel.getByRole("button", { name: "Editar página" }).tap(); await cel.waitForTimeout(900);
+  await editarPagina(cel); await cel.waitForTimeout(900);
   vale((await cel.locator(".cuerpo-pagina > .grupo-carpeta:not(.bloque-selector):visible").count()) === 1 && /Editando solo «Ahorro»/.test(await cel.locator(".nombre-carpeta small").innerText()), "en el celular, editar muestra solo Ahorro");
   await cel.getByRole("button", { name: "Listo" }).tap();
 }
