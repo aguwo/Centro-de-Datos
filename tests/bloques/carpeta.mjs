@@ -76,5 +76,54 @@ await nodo([{ tipo_id: EVENTO, titulo: "Clase de ejemplo", padre_id: nueva.id, f
 await a.reload(); await a.waitForSelector("#pagina .cuerpo-pagina .programado", { timeout: 30_000 });
 await ver(a, "Contenido de la carpeta", "Clase de ejemplo");
 vale(await espera(async () => await adentro(a, "Contenido de la carpeta").getByRole("button", { name: "Clase de ejemplo" }).count() === 4, "4 veces", 8000).then(Boolean), "lo que se repite sale cada semana");
+// Las tarjetas propias y sus botones, las fotos, y la tabla que se ordena y se edita.
+const nodo0 = async (fila) => { const r = await rest(ANA, "tipos", { method: "POST", headers: { prefer: "return=representation" }, body: JSON.stringify(fila) }); if (!Array.isArray(r)) throw new Error(JSON.stringify(r)); return r; };
+const [PLANTA, HABITO, RECETA, CUENTA] = await Promise.all(["planta", "habito", "receta", "cuenta"].map(tipo));
+const FOTO = "https://a.example.com/foto-de-ejemplo.svg";
+const [t] = await nodo([{ tipo_id: await tipo("area"), titulo: "Casa de ejemplo", props: { portada: FOTO } }]);
+const en = (o) => nodo([{ padre_id: t.id, ...o }]);
+await en({ tipo_id: PROYECTO, titulo: "Rincón de ejemplo", props: { portada: FOTO } });
+// Ninguna categoría de fábrica trae medidor: se crea una, como la haría alguien.
+const [MATA] = await nodo0({ owner_id: ANA, clave: "mata", nombre: "Mata", color: "#22c55e", apariencia: { icono: "libro", forma: "medidor", registro: "riego", cada: "cada", accion: "Regué" }, propiedades: [{ clave: "cada", nombre: "Cada cuántos días", tipo: "numero" }] });
+await en({ tipo_id: MATA.id, titulo: "Helecho de ejemplo", props: { cada: 3 } });
+await en({ tipo_id: HABITO, titulo: "Caminar de ejemplo" });
+await en({ tipo_id: RECETA, titulo: "Sopa de ejemplo" });
+await en({ tipo_id: CUENTA, titulo: "Ahorro de ejemplo" });
+await en({ tipo_id: RECURSO, titulo: "Zeta de ejemplo" });
+await en({ tipo_id: RECURSO, titulo: "Alfa de ejemplo" });
+await rest(ANA, "disposiciones", { method: "POST", body: JSON.stringify({ apartado: "pagina:" + t.id, columnas: [{ bloques: 1 }] }) });
+const DIBUJO = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="200"><rect width="300" height="200" fill="#8ab8d8"/><circle cx="220" cy="60" r="30" fill="#f4d37a"/><path d="M0 200l90-100 60 60 50-40 100 80z" fill="#3f6b52"/></svg>';
+const conFoto = (p) => p.route(FOTO, (r) => r.fulfill({ contentType: "image/svg+xml", body: DIBUJO }));
+const c = await entrar(ANA, t.id); await conFoto(c); await c.reload(); await c.setViewportSize({ width: 1440, height: 1800 });
+const dentro = adentro(c, "Contenido de la carpeta");
+await ver(c, "Contenido de la carpeta", "Helecho de ejemplo");
+const fotos = async (n) => adentro(c, n).locator(`img[src="${FOTO}"]`).count();
+vale(await espera(async () => await fotos("Cabecera") === 1 && await fotos("Contenido de la carpeta") === 1, "fotos", 8000).then(Boolean), "la portada sale en la Cabecera y en la tarjeta de la carpeta");
+const marcas = async (titulo) => (await rest(ANA, "registros?select=clase,nodo:nodos!registros_nodo_id_fkey(titulo)")).filter((r) => r.nodo?.titulo === titulo).length;
+const botones = await dentro.locator('[data-formulario^="registro:"]').count();
+vale(botones === 2, "la planta y el hábito traen su botón (" + botones + ")");
+await foto(c, "tarjetas-1440-claro");
+for (const titulo of ["Caminar de ejemplo", "Helecho de ejemplo"]) {
+  await dentro.getByRole("button", { name: new RegExp("(Marcar hoy|Regué|Anotar).*" + titulo) }).click();
+  vale(await espera(async () => await marcas(titulo) === 1, titulo, 8000).then(Boolean), "su botón anota: " + titulo);
+}
+const primera = () => dentro.locator("tbody tr td.nombre").first().innerText();
+await dentro.getByRole("button", { name: /^Nombre/ }).click();
+vale(await espera(async () => (await primera()).includes("Alfa"), "orden", 5000).then(Boolean), "ordena por el título");
+await dentro.getByRole("button", { name: /^Nombre/ }).click();
+vale(await espera(async () => (await primera()).includes("Zeta"), "orden", 5000).then(Boolean), "y al revés");
+await dentro.getByRole("button", { name: "Cambiar el nombre de Alfa de ejemplo" }).click();
+await c.locator("dialog[open] input").fill("Beta de ejemplo");
+await c.locator("dialog[open]").getByRole("button", { name: "Guardar" }).click();
+await ver(c, "Contenido de la carpeta", "Beta de ejemplo");
+vale(true, "cambiar un dato desde la tabla lo guarda");
+vale(!c.errores.length, "sin errores " + c.errores.join(" / "));
+await c.reload(); await ver(c, "Contenido de la carpeta", "Helecho de ejemplo"); await foto(c, "igual-despues");
+await rest(ANA, "disposiciones?apartado=eq.pagina:" + t.id, { method: "PATCH", body: JSON.stringify({ columnas: [] }) });
+await c.reload(); await espera(async () => await c.getByText("Sopa de ejemplo").count(), "original", 8000); await c.waitForTimeout(800); await foto(c, "igual-antes");
+await rest(ANA, "disposiciones?apartado=eq.pagina:" + t.id, { method: "PATCH", body: JSON.stringify({ columnas: [{ bloques: 1 }] }) });
+const cc = await entrar(ANA, t.id, { celular: true }); await cc.setViewportSize({ width: 360, height: 800 });
+await conFoto(cc); await cc.reload(); await ver(cc, "Contenido de la carpeta", "Helecho de ejemplo"); await foto(cc, "tarjetas-360-claro");
+vale(await cc.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "las tarjetas caben en 360");
 await nav.close();
 const [bien, mal] = resultado(); console.log(`${bien} bien, ${mal} mal`); process.exit(mal ? 1 : 0);

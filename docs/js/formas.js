@@ -32,6 +32,31 @@ function cuando(d) {
   return k < 0 ? "atrasada" : k === 0 ? "hoy" : k === 1 ? "mañana" : k < 7 ? `en ${k} días` : corto(d);
 }
 
+// Lo que dicen el anillo y el medidor de una cosa, sin dibujarlo (también lo usa el bloque «Contenido de la carpeta»).
+export function rachaDe(n) {
+  const clase = aparienciaDe(n).registro;
+  if (!clase) return null;
+  const marcas = marcasDe(n, clase), dias = new Set(marcas.map((r) => dia(r.fecha))), deHoy = deHoyEn(marcas);
+  let racha = 0;
+  for (let d = deHoy ? hoyTexto() : sumarDias(hoyTexto(), -1); dias.has(d); d = sumarDias(d, -1)) racha++;
+  return { clase, deHoy, racha, texto: racha ? `${racha} ${racha === 1 ? "día seguido" : "días seguidos"}` : "Sin racha" };
+}
+export function medidaDe(n) {
+  const { registro: clase, cada, accion = "Anotar" } = aparienciaDe(n), plazo = Number(n.props?.[cada]);
+  if (!clase || !plazo) return null;
+  const marcas = marcasDe(n, clase), ultimo = marcas.at(-1) && dia(marcas.at(-1).fecha), deHoy = deHoyEn(marcas);
+  const quedan = ultimo ? plazo - diasEntre(ultimo, hoyTexto()) : 0;
+  const texto = !ultimo ? "Nunca anotado" : quedan > 1 ? `Toca en ${quedan} días` : quedan === 1 ? "Toca mañana" : quedan === 0 ? "Toca hoy" : `Atrasado ${-quedan} ${quedan === -1 ? "día" : "días"}`;
+  return { clase, deHoy, accion, texto, nivel: Math.max(0, Math.min(1, quedan / plazo)), atrasada: quedan < 0 || !ultimo };
+}
+export function calendarioDe(n) {
+  const d = proximaVez(n) ?? dia(n.fecha);
+  if (!d) return null;
+  const [, mes, num] = d.split("-");
+  return { mes: new Date(2000, mes - 1).toLocaleDateString("es-CL", { month: "short" }).replace(".", ""), num: +num, texto: [cuando(d), hora(n.fecha)].filter(Boolean).join(" · ") };
+}
+export const tapaDe = (n) => (datos.tipo.get(n.tipos.clave)?.propiedades ?? []).filter((p) => p.tipo === "imagen").map((p) => n.props?.[p.clave]).find((u) => /^https?:\/\//.test(u ?? "")) ?? null;
+
 const FORMAS = {
   // La de siempre: su ícono, su nombre y su estado (o su categoría).
   tarjeta: (n) => marco(n, "tarjeta", insignia(iconoDe(n), colorDe(n.tipos.clave)), nombre(n, n.estado ?? n.tipos.nombre)),
@@ -49,24 +74,20 @@ const FORMAS = {
 
   // Lo que se repite: un anillo con la racha (días seguidos con su registro). Tocarlo marca o desmarca hoy.
   anillo(n) {
-    const clase = aparienciaDe(n).registro;
-    if (!clase) return FORMAS.tarjeta(n);
-    const marcas = marcasDe(n, clase), dias = new Set(marcas.map((r) => dia(r.fecha))), deHoy = deHoyEn(marcas);
-    let racha = 0;
-    for (let d = deHoy ? hoyTexto() : sumarDias(hoyTexto(), -1); dias.has(d); d = sumarDias(d, -1)) racha++;
-    const boton = el("button", { className: "anillo-forma", ariaPressed: String(!!deHoy), title: deHoy ? "Desmarcar hoy" : "Marcar hoy",
-      onclick: () => alternarRegistro(clase, n, deHoy) }, el("span", { textContent: racha }));
-    boton.style.setProperty("--p", Math.min(racha, 7) / 7); // el anillo se llena en una semana
-    return marco(n, "anillo", boton, nombre(n, racha ? `${racha} ${racha === 1 ? "día seguido" : "días seguidos"}` : "Sin racha"));
+    const r = rachaDe(n);
+    if (!r) return FORMAS.tarjeta(n);
+    const boton = el("button", { className: "anillo-forma", ariaPressed: String(!!r.deHoy), title: r.deHoy ? "Desmarcar hoy" : "Marcar hoy",
+      onclick: () => alternarRegistro(r.clase, n, r.deHoy) }, el("span", { textContent: r.racha }));
+    boton.style.setProperty("--p", Math.min(r.racha, 7) / 7); // el anillo se llena en una semana
+    return marco(n, "anillo", boton, nombre(n, r.texto));
   },
 
   // Lo que tiene fecha: una hojita de calendario con su próxima vez (contando los que se repiten).
   calendario(n) {
-    const d = proximaVez(n) ?? dia(n.fecha);
-    if (!d) return FORMAS.tarjeta(n);
-    const [, mes, num] = d.split("-");
-    const hoja = el("span", { className: "hojita" }, el("i", { textContent: new Date(2000, mes - 1).toLocaleDateString("es-CL", { month: "short" }).replace(".", "") }), el("b", { textContent: +num }));
-    return marco(n, "calendario", hoja, nombre(n, [cuando(d), hora(n.fecha)].filter(Boolean).join(" · ")));
+    const c = calendarioDe(n);
+    if (!c) return FORMAS.tarjeta(n);
+    const hoja = el("span", { className: "hojita" }, el("i", { textContent: c.mes }), el("b", { textContent: c.num }));
+    return marco(n, "calendario", hoja, nombre(n, c.texto));
   },
 
   // Lo que es texto: sus primeras líneas.
@@ -75,23 +96,20 @@ const FORMAS = {
   // Algo que se gasta con el tiempo: los días desde su último registro contra cada cuánto toca (props[cada]).
   // Su botón anota el registro de hoy (o lo borra).
   medidor(n) {
-    const { registro: clase, cada, accion = "Anotar" } = aparienciaDe(n), plazo = Number(n.props?.[cada]);
-    if (!clase || !plazo) return FORMAS.tarjeta(n);
-    const marcas = marcasDe(n, clase), ultimo = marcas.at(-1) && dia(marcas.at(-1).fecha), deHoy = deHoyEn(marcas);
-    const quedan = ultimo ? plazo - diasEntre(ultimo, hoyTexto()) : 0;
+    const r = medidaDe(n);
+    if (!r) return FORMAS.tarjeta(n);
     const gota = el("span", { className: "gota-forma" }, el("i"));
-    gota.style.setProperty("--p", Math.max(0, Math.min(1, quedan / plazo)));
-    const texto = !ultimo ? "Nunca anotado" : quedan > 1 ? `Toca en ${quedan} días` : quedan === 1 ? "Toca mañana" : quedan === 0 ? "Toca hoy" : `Atrasado ${-quedan} ${quedan === -1 ? "día" : "días"}`;
-    const m = marco(n, "medidor", gota, nombre(n, texto));
-    m.classList.toggle("atrasada", quedan < 0 || !ultimo);
-    m.append(el("button", { className: "accion-forma", ariaPressed: String(!!deHoy), textContent: deHoy ? "✓ " + accion : accion,
-      onclick: () => alternarRegistro(clase, n, deHoy) }));
+    gota.style.setProperty("--p", r.nivel);
+    const m = marco(n, "medidor", gota, nombre(n, r.texto));
+    m.classList.toggle("atrasada", r.atrasada);
+    m.append(el("button", { className: "accion-forma", ariaPressed: String(!!r.deHoy), textContent: r.deHoy ? "✓ " + r.accion : r.accion,
+      onclick: () => alternarRegistro(r.clase, n, r.deHoy) }));
     return m;
   },
 
   // Lo que tiene imagen (una propiedad de tipo imagen) o es un libro o película: su portada o un lomo de color, y su estado.
   portada(n) {
-    const foto = (datos.tipo.get(n.tipos.clave)?.propiedades ?? []).filter((p) => p.tipo === "imagen").map((p) => n.props?.[p.clave]).find((u) => /^https?:\/\//.test(u ?? ""));
+    const foto = tapaDe(n);
     const tapa = foto ? el("img", { className: "tapa-forma", src: foto, alt: "", loading: "lazy" }) : el("span", { className: "tapa-forma" });
     return marco(n, "portada", tapa, nombre(n, n.estado ?? n.tipos.nombre));
   },

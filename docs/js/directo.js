@@ -134,7 +134,7 @@ export function mediaDelBloque(texto) {
   return partes;
 }
 
-function crearDirecto() {
+function crearDirecto(foto) {
   let f, dibujante, oscuro = false;
   const mio = ++cuantos, familia = (n) => `bloque${mio}-${n}`;
   return {
@@ -151,7 +151,7 @@ function crearDirecto() {
       cuerpo.append(raiz); html.append(cuerpo); sombra.append(estilo, html);
       const conSusLetras = (t) => datos.letras.reduce((x, n) => x.replace(new RegExp(`(^|[\\s,"'])${n}(?=$|[\\s,"'])`, "gi"), (_, antes) => antes + familia(n)), t);
       dibujante = marco(TOPES, {
-        sombra, html, familia, media: mediaDelBloque,
+        sombra, html, familia, media: mediaDelBloque, foto,
         hilo: (codigo, variables, menos) => Object.assign(hiloAqui({ codigo, variables, menos, familia }), { conSusLetras }),
         cuidar: (dibujar) => conMarca(llave(datos.codigo), dibujar),
         // vw medía el ancho de la caja. El modo claro u oscuro es el de la web, que puede no ser el del equipo.
@@ -174,4 +174,4 @@ function crearDirecto() {
 }
 
 /** Lo mismo que abrirCaja, pero en esta página. */
-export const abrirDirecto = (donde, o) => abrirCaja(donde, o, crearDirecto());
+export const abrirDirecto = (donde, o) => abrirCaja(donde, o, crearDirecto(o.foto));
