@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 410, desde el 8 de diciembre de 2026.
+Pasos 242 a 411, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.170 · 31 de diciembre de 2026 · Bloques libres: donde quieras y del tamaño que quieras
+
+- En una página Normal los bloques van libres: se mueven a cualquier lugar, se estiran desde sus ocho bordes y se pueden encimar, con guías para alinear. Reemplaza la grilla; una página que no tocas sigue igual, y Fija y Lienzo no cambian.
+- Lo que se hace con el bloque elegido sale en íconos sobre él: pedir un cambio, apariencia, duplicar, traer al frente, enviar atrás, propiedades y quitar. El menú «⋯» lleva los mismos íconos.
+- Apariencia de cada bloque: nombre, color, fondo, borde y si muestra el título. Al editar, abajo: agregar un bloque, la lista de bloques, guías, deshacer y rehacer.
+- El celular tiene su propio orden y alto, en una columna: lo que cambias ahí no toca el computador.
 
 ### v0.13.169 · 31 de diciembre de 2026 · El selector de subpáginas es un bloque, y las tuyas se portan como las demás
 

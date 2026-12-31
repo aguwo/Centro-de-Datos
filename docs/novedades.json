@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.170",
+    "fecha": "2026-12-31",
+    "titulo": "Bloques libres: donde quieras y del tamaño que quieras",
+    "texto": "Ahora puedes poner cada bloque donde quieras y del tamaño que quieras. Toca «Editar página», arrástralo o estíralo desde sus bordes, y usa los íconos que salen sobre él para cambiar su apariencia, duplicarlo o quitarlo. En el celular ordenas aparte, sin mover lo del computador.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.169",
     "fecha": "2026-12-31",
     "titulo": "El selector de subpáginas es un bloque, y las tuyas se portan como las demás",
