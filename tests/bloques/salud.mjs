@@ -221,8 +221,7 @@ vale(gall.props.azucares_100g === 24.5 && gall.props.sodio_mg_100g === 310 && ga
 const azucar = await ia(ANA, "crear_bloque", { nombre: "Azúcar", permisos: ["leer:nodos:alimento"], sitios: [], dentro: "Casa",
   codigo: 'const a = (await centro.leer("nodos:alimento")).filter((x) => x.titulo.startsWith("Galletas") || x.titulo === "Huevo"); centro.dibujar(a.map((x) => `<p>${x.titulo}: ${x.props.azucares_100g ?? "sin dato"}</p>`).join(""));' });
 vale(azucar.encendido, "un bloque que lee alimentos, sin otro permiso");
-await rest(ANA, "disposiciones", { method: "POST", body: JSON.stringify({ apartado: "pagina:" + CASA, columnas: [] }), headers: { prefer: "resolution=ignore-duplicates" } });
-const z = await entrar(ANA, "pagina:" + CASA);
+const z = await entrar(ANA, CASA);
 await dice(z, "Azúcar", ": 24.5"); await dice(z, "Azúcar", "Huevo: sin dato");
 const ficha = async (p, id) => { await p.evaluate((x) => document.dispatchEvent(new CustomEvent("abrir-cosa", { detail: x })), id); return p.locator("dialog[open] .datos-ficha, dialog[open]").first(); };
 let fi = await ficha(z, gall.id);
@@ -231,7 +230,7 @@ await z.screenshot({ path: "/fotos/ficha-alimento.png" });
 await z.getByRole("button", { name: "+ Agregar otro dato" }).click(); await z.getByRole("button", { name: /^Potasio/ }).click();
 await z.keyboard.type("150"); await z.keyboard.press("Enter");
 await espera(async () => (await rest(ANA, `nodos?id=eq.${gall.id}&select=props`))[0].props.potasio_mg_100g === 150, "y se agrega a mano");
-const ce = await entrar(ANA, "pagina:" + CASA, { celular: true }); await ficha(ce, gall.id); await ce.waitForTimeout(1500); await ce.screenshot({ path: "/fotos/ficha-alimento-cel.png" });
+const ce = await entrar(ANA, CASA, { celular: true }); await ficha(ce, gall.id); await ce.waitForTimeout(1500); await ce.screenshot({ path: "/fotos/ficha-alimento-cel.png" });
 vale(!z.errores.length && !ce.errores.length, "sin errores: " + [...z.errores, ...ce.errores].slice(0, 3).join(" | "));
 
 await nav.close();
