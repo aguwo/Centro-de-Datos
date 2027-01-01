@@ -12,7 +12,8 @@
 // Paso 224: la pantalla para conectar tu IA (oauth/) no pasa por aquí: Claude la abre sin la barra del final, GitHub
 // Pages la redirige y Chrome rechaza una respuesta ya redirigida (ERR_FAILED). Además lleva un permiso de un solo uso.
 const PUNTERO = "web-puntero", PREFIJO = "web-v:";
-const DESPUES = 8000; // ms: lo de por detrás parte cuando la web ya cargó, para no quitarle red
+// Lo de por detrás parte cuando la web ya cargó, para no quitarle red. La primera copia espera más: esa visita baja todo.
+const DESPUES = 8000, PRIMERA_VEZ = 30_000; // ms
 
 self.addEventListener("install", () => self.skipWaiting()); // la primera vez se pone a trabajar al tiro
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
@@ -52,7 +53,7 @@ async function pagina(e, url) {
   const version = await leer("actual");
   const guardada = version && (await (await caches.open(PREFIJO + version)).match(sinConsulta(url)));
   if (guardada) {
-    e.waitUntil(asignar(e.resultingClientId, version).then(luego));
+    e.waitUntil(asignar(e.resultingClientId, version).then(() => luego(DESPUES)));
     return guardada;
   }
   try {
@@ -61,7 +62,7 @@ async function pagina(e, url) {
     if (res.ok) {
       await asignar(e.resultingClientId, fecha(res));
       // Todavía no hay una copia entera (primera vez): se arma por detrás, y recién ahí se abre desde ella.
-      if (!version) e.waitUntil(luego());
+      if (!version) e.waitUntil(luego(PRIMERA_VEZ));
       if (!version || fecha(res) === version) await (await caches.open(PREFIJO + fecha(res))).put(sinConsulta(url), res.clone());
     }
     return res;
@@ -82,7 +83,7 @@ async function archivo(e) {
 // ¿Hay una publicación nueva? Si la hay, se baja entera y recién ahí pasa a ser la actual. Una vez a la vez.
 let revisando = null;
 const revisar = () => (revisando ??= bajarNueva().catch(() => {}).finally(() => (revisando = null)));
-const luego = () => new Promise((ok) => setTimeout(ok, DESPUES)).then(revisar);
+const luego = (ms) => new Promise((ok) => setTimeout(ok, ms)).then(revisar);
 
 // Lo que un archivo pide a otros: así la copia nueva trae también los módulos que antes no existían.
 function queMasPide(texto, url) {

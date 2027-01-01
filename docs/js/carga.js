@@ -74,7 +74,7 @@ export function listos(raiz, tope, { deLado = true } = {}) {
   const desde = performance.now();
   return new Promise((ok) => {
     const mirar = () => ((porSusBloques() || falta()) && performance.now() - desde < tope ? setTimeout(mirar, 50) : ok());
-    mirar();
+    setTimeout(mirar, 60); // un momento: las tarjetas de una página se arman justo después de llegar los datos
   });
 }
 const NOMBRE = "saludo-nombre"; // tu nombre de la última vez (perfiles.nombre), para saludarte antes de que lleguen los datos
