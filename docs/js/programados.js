@@ -1,7 +1,7 @@
 // Paso 305 (D1): los bloques programados dentro de la web: se les buscan los datos y se dibuja su marco (título, cargando,
 // error). Paso 306 (D2): los que hace la IA de cada persona (bloques-datos.js), con lo que ella les deja hacer, además del
 // que viene con la web (el gráfico de hábitos, de solo lectura).
-import { el, db, datos, dia, avisar, dentroDe, colorDeSuCaja, nombreDe, pedirRecarga, sesion, proyectoDe, colorDeProyecto } from "./base.js";
+import { el, db, datos, dia, avisar, dentroDe, colorDeSuCaja, nombreDe, pedirRecarga, sesion, proyectoDe, colorDeProyecto, vaEnTusListas } from "./base.js";
 import { abrirCaja } from "./caja.js";
 import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
 import { avisarParecido, completar, reabrir, alternarRegistro, cambiar, archivarConDeshacer } from "./acciones.js";
@@ -231,7 +231,7 @@ const dibujoDe = (n) => {
   if (n.tipos.clave === "habito") return { dibujo: { trazo: icono(temaDe(n)[0]).innerHTML } };
   if (n.tipos.clave !== "tarea") return null;
   const proyecto = proyectoDe(n.id);
-  return { dentro: dentroDe(n.id) ?? null, punto: proyecto ? colorDeProyecto(proyecto) : null };
+  return { dentro: dentroDe(n.id) ?? null, punto: proyecto ? colorDeProyecto(proyecto) : null, mia: vaEnTusListas(n) };
 };
 // Solo cosas que el bloque leyó, y nuevas solo de un tipo que declaró leer. La persona ve el formulario y lo guarda ella.
 // En una página de la galería, lo nuevo va donde ya viven las cosas de ese tipo. En las demás carpetas, en la suya.
@@ -268,7 +268,9 @@ const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe 
   const boton = /^(prioridad|mover-hoy|mover-manana|archivar):(c\d+)$/.exec(cual);
   if (boton) {
     const n = datos.nodo.get(cosaDe(boton[2]));
-    if (!deAqui || n?.tipos.clave !== "tarea") return;
+    // En una copia tuya vale lo mismo que al marcarla hecha: con su permiso de cambiar tareas y fuera de lo compartido.
+    if (n?.tipos.clave !== "tarea") return;
+    if (!(deAqui || (permisos.includes("cambiar:nodos:tarea") && n.owner_id === datos.yo && !n.compartido_en))) return avisar("Este bloque no puede cambiar esa tarea.");
     if (boton[1] === "prioridad") ponerEstrella(n);
     else if (boton[1] === "archivar") archivarConDeshacer([n]);
     else cambiar(n, { fecha: sinHoraISO(sumarDias(hoyTexto(), boton[1] === "mover-manana" ? 1 : 0)) });
@@ -350,7 +352,7 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, period
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, desdeElInicio: true, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
-    const suyo = serviciosDe({ adorno: dibujoDe, clima: tiempoParaBloque, manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, dieta: () => dietaElegida(ctx), deMas: deMasDelRegistro, adorno: dibujoDe, semana: (refDe) => semanaParaBloque(refDe, { conBarra: false }) });
+    const suyo = serviciosDe({ clima: tiempoParaBloque, manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, dieta: () => dietaElegida(ctx), deMas: deMasDelRegistro, adorno: dibujoDe, semana: (refDe) => semanaParaBloque(refDe, { conBarra: false }) });
     const alFormulario = conFormulario(suyo.cosaDe, permisos, undefined, { registroDe: suyo.registroDe, ctx, deLaWeb: deAqui });
     dicho = "";
     return { directo: true, nombre, codigo: await r.text(), ...suyo, alFormulario, alTitular: (t) => {

@@ -65,7 +65,7 @@ function dibujar() {
     : `<p class="vacio${nada ? " entero" : ""}">Toca ☆ en una tarea para que sea una de tus 3 prioridades de hoy.</p>`}</div>${deHoy.length ? `<h4>También hoy</h4>${lista(deHoy)}` : ""}${atrasadas.length ? `<h4 class="alerta">Atrasadas</h4>${lista(atrasadas, { atrasada: true })}` : ""}<p class="pista">Arrastra una tarea a «Tu día» para reservarle una hora.</p></div>`, CSS);
 }
 async function pintar() {
-  todas = await centro.leer("nodos:tarea");
+  todas = (await centro.leer("nodos:tarea")).filter((n) => n.mia !== false); // lo compartido que le toca a otra persona no es de tu día
   dibujar();
 }
 // Un repintado a la vez; lo que cambie mientras tanto se pinta después. Si algo no se pudo leer, se reintenta.
