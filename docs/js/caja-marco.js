@@ -105,6 +105,8 @@ export function hilo(colores, menos, propio) {
     dieta: () => pedir("leer", "dieta"),
     /** La semana que se mira, con sus eventos y tareas por día (pide leer:nodos:evento y leer:nodos:tarea). */
     semana: () => pedir("leer", "semana"),
+    /** Lo de hoy por horas: { hoy, cosas: [{ ref, titulo, ini, fin, tarea, unico, color }] } (mismos permisos que semana). */
+    agenda: () => pedir("leer", "agenda"),
     /** La carpeta de la página y lo que tiene adentro, solo de los tipos que el bloque lee. */
     carpeta: () => pedir("leer", "carpeta"),
     /** En el selector de una página: sus pestañas y subpáginas, con su dato. Cuál está elegida cambia con alCambiar. */

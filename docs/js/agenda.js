@@ -62,6 +62,43 @@ export const conDia = (lugar, d) => ((lugar.dataset.d = d), lugar);
 const ESCALON = 22; // % que se corre cada bloque encima de otro
 const LINEA = 15.6; // alto de una línea de texto en un bloque (12px × 1.3, como en estilos.css)
 
+// Arrastrar un bloque: mientras, una sombra muestra dónde y a qué hora quedaría; al soltar, alMover(d, hora) dice adónde.
+// Los lugares donde se puede soltar son las columnas de horas y las celdas de «todo el día» (llevan data-d).
+// buscarEn: dónde mirar qué hay bajo el puntero (en un bloque programado, su sombra).
+export function moverEnAgenda(b, { ini, fin, d, titulo, color }, { cont, buscarEn = document, desde, hasta, alto, alMover }) {
+  const sombra = el("div", { className: "bloque sombra" }, el("b"), el("small"));
+  const destinoEn = (p) => {
+    const lugar = p && buscarEn.elementFromPoint(p.x, p.y)?.closest("[data-d]");
+    if (!lugar || !cont.contains(lugar)) return null;
+    if (!lugar.classList.contains("dia")) return { lugar, d: lugar.dataset.d, hora: null };
+    const r = lugar.getBoundingClientRect(), horas = hasta - desde;
+    const hora = Math.round((desde + ((p.arriba - r.top) / r.height) * horas) * 4) / 4; // de a 15 minutos
+    return { lugar, d: lugar.dataset.d, hora: Math.min(Math.max(hora, desde), hasta - 0.25) };
+  };
+  const dura = ini === null ? 1 : fin - ini;
+  let antes = null;
+  arrastrable(b, {
+    desplaza: cont,
+    mover: (p) => {
+      const a = destinoEn(p);
+      antes?.lugar.classList.remove("soltar");
+      antes = a;
+      if (a?.hora == null) return sombra.remove(), a?.lugar.classList.add("soltar"); // en «todo el día» se marca la celda
+      sombra.style.setProperty("--c", color);
+      Object.assign(sombra.style, { top: (a.hora - desde) * alto + "px", height: Math.max(22, dura * alto - 2) + "px" });
+      sombra.firstChild.textContent = sinLoQueYaSeVe(titulo, esDia);
+      sombra.lastChild.textContent = hhmm(a.hora) + "–" + hhmm(Math.min(a.hora + dura, 24));
+      if (sombra.parentElement !== a.lugar) a.lugar.append(sombra);
+    },
+    soltar: (p) => {
+      antes?.lugar.classList.remove("soltar");
+      sombra.remove();
+      const a = p && destinoEn(p);
+      if (a && (a.d !== d || a.hora !== ini)) alMover(a.d, a.hora);
+    },
+  });
+}
+
 // cont: dónde dibujar. dias: ["2026-11-02", ...]. Opciones:
 //   desde, hasta  qué horas se ven (por defecto de 7 a 24)
 //   alto          píxeles por hora
@@ -86,44 +123,8 @@ export function dibujarAgenda(cont, dias, { desde = 7, hasta = 24, alto = 48, to
       el("b", { textContent: sinLoQueYaSeVe(x.n.titulo, esDia) }), todoElDia ? "" : el("small", { textContent: hhmm(x.ini) + (x.fin - x.ini !== DURACION ? "–" + hhmm(x.fin) : "") }));
     b.style.setProperty("--c", color(x.n));
     conNodo(b, x.n, x.d);
-    if (alMover && !x.habito) moverBloque(b, x); // un hábito no tiene fecha que mover: su hora se cambia al editarlo
+    if (alMover && !x.habito) moverEnAgenda(b, { ...x, titulo: x.n.titulo, color: color(x.n) }, { cont, desde, hasta, alto, alMover: (d, h) => alMover(x, d, h) }); // un hábito no tiene fecha que mover: su hora se cambia al editarlo
     return b;
-  };
-
-  // Arrastrar un bloque: mientras, una sombra muestra dónde y a qué hora quedaría; al soltar, alMover dice adónde.
-  // Los lugares donde se puede soltar son las columnas de horas y las celdas de «todo el día» (llevan data-d).
-  const sombra = el("div", { className: "bloque sombra" }, el("b"), el("small"));
-  const destinoEn = (p) => {
-    const lugar = p && document.elementFromPoint(p.x, p.y)?.closest("[data-d]");
-    if (!lugar || !cont.contains(lugar)) return null;
-    if (!lugar.classList.contains("dia")) return { lugar, d: lugar.dataset.d, hora: null };
-    const r = lugar.getBoundingClientRect(), horas = hasta - desde;
-    const hora = Math.round((desde + ((p.arriba - r.top) / r.height) * horas) * 4) / 4; // de a 15 minutos
-    return { lugar, d: lugar.dataset.d, hora: Math.min(Math.max(hora, desde), hasta - 0.25) };
-  };
-  const moverBloque = (b, x) => {
-    const dura = x.ini === null ? 1 : x.fin - x.ini;
-    let antes = null;
-    arrastrable(b, {
-      desplaza: cont,
-      mover: (p) => {
-        const a = destinoEn(p);
-        antes?.lugar.classList.remove("soltar");
-        antes = a;
-        if (a?.hora == null) return sombra.remove(), a?.lugar.classList.add("soltar"); // en «todo el día» se marca la celda
-        sombra.style.setProperty("--c", color(x.n));
-        Object.assign(sombra.style, { top: (a.hora - desde) * alto + "px", height: Math.max(22, dura * alto - 2) + "px" });
-        sombra.firstChild.textContent = sinLoQueYaSeVe(x.n.titulo, esDia);
-        sombra.lastChild.textContent = hhmm(a.hora) + "–" + hhmm(Math.min(a.hora + dura, 24));
-        if (sombra.parentElement !== a.lugar) a.lugar.append(sombra);
-      },
-      soltar: (p) => {
-        antes?.lugar.classList.remove("soltar");
-        sombra.remove();
-        const a = p && destinoEn(p);
-        if (a && (a.d !== x.d || a.hora !== x.ini)) alMover(x, a.d, a.hora);
-      },
-    });
   };
 
   const cabecera = dias.length > 1 && fila("agenda-cab", el("span"), ...dias.map((d) => {

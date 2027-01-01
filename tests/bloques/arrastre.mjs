@@ -34,12 +34,12 @@ const dentro = p.frameLocator("#prueba-arrastre iframe").locator("[data-arrastra
 await dentro.waitFor({ timeout: 10_000 });
 vale(!(await dentro.evaluate((x) => x.draggable)), "en la caja aislada no se arrastra");
 // En «Tu día» de verdad solo entran tareas: otra cosa soltada ahí no cambia de fecha.
-await p.goto("http://127.0.0.1:8080/#hoy"); await p.reload(); await p.waitForSelector("#hoy .w-tu-dia .agenda", { timeout: 30_000 });
+await p.goto("http://127.0.0.1:8080/#hoy"); await p.reload(); await p.waitForSelector("#hoy .w-tu-dia .caja-bloque .dia", { timeout: 30_000 });
 await new Promise((ok) => setTimeout(ok, 1500));
 const soltar = (id) => p.evaluate((id) => {
   const d = new DataTransfer(); d.setData("text/plain", id);
-  const col = [...document.querySelectorAll("#hoy .w-tu-dia .agenda *")].find((x) => x.ondrop);
-  col.dispatchEvent(new DragEvent("drop", { dataTransfer: d, bubbles: true, cancelable: true, clientY: col.getBoundingClientRect().top + 20 }));
+  const col = document.querySelector("#hoy .w-tu-dia .caja-bloque").shadowRoot.querySelector(".dia");
+  col.dispatchEvent(new DragEvent("drop", { dataTransfer: d, bubbles: true, cancelable: true, composed: true, clientY: col.getBoundingClientRect().top + 20 }));
 }, id);
 await soltar(proyecto); await soltar(tarea);
 await espera(async () => !!(await fechaDe(tarea)), "una tarea soltada en «Tu día» queda con hora");

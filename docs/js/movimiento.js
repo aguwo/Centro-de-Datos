@@ -95,8 +95,8 @@ export function arrastrable(cosa, { mover, soltar, desplaza }) {
     const terminar = (m) => {
       clearTimeout(espera);
       removeEventListener("pointermove", alMover);
-      removeEventListener("pointerup", terminar);
-      removeEventListener("pointercancel", terminar);
+      removeEventListener("pointerup", terminar, true);
+      removeEventListener("pointercancel", terminar, true);
       if (!arrastrando) return;
       arrastrando = false;
       cosa.classList.remove("moviendo");
@@ -110,7 +110,7 @@ export function arrastrable(cosa, { mover, soltar, desplaza }) {
       soltar?.(m?.type === "pointerup" && !pideMenu ? punto(m) : null); // null: se canceló
     };
     addEventListener("pointermove", alMover);
-    addEventListener("pointerup", terminar);
-    addEventListener("pointercancel", terminar);
+    addEventListener("pointerup", terminar, true); // en la bajada: un bloque no deja subir su pointerup (directo.js)
+    addEventListener("pointercancel", terminar, true); // en la bajada: un bloque no deja subir su pointerup (directo.js)
   });
 }
