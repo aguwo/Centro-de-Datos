@@ -4,7 +4,8 @@
 import { el, db, datos, dia, avisar, dentroDe, colorDeSuCaja, nombreDe, pedirRecarga, sesion, proyectoDe, colorDeProyecto, vaEnTusListas } from "./base.js";
 import { abrirCaja } from "./caja.js";
 import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
-import { avisarParecido, completar, reabrir, alternarRegistro, cambiar, archivarConDeshacer } from "./acciones.js";
+import { avisarParecido, completar, reabrir, alternarRegistro, cambiar, archivarConDeshacer, agendar, moverA } from "./acciones.js";
+import { agendaParaBloque } from "./agenda-bloque.js";
 import { hoyTexto, sumarDias, sinHoraISO } from "./fechas.js";
 import { ponerEstrella } from "./tareas.js";
 import { delAhorro, categoriaDeSuscripciones, periodoElegido, anotar, elegirPeriodo, ponerCategoria, descartarCobro, descartados, deMasDelRegistro, suscripcionDe } from "./finanzas.js";
@@ -243,7 +244,18 @@ export function formularioNuevo(tipo, carpeta, mas) {
   const { dentro, ...nueva } = NUEVAS[tipo]?.(carpeta) ?? {}, deGaleria = paginaDeGaleria(datos.disposiciones, carpeta);
   formulario(null, { tipo, ...nueva, ...(mas && { valores: mas }), dentro: (deGaleria ? dondeVaEn(carpeta)(tipo) : dentro) ?? carpeta ?? undefined });
 }
-const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe = () => null, ctx, alGuardar } = {}) => (cual) => {
+const conFormulario = (cosaDe, permisos, carpeta, o = {}) => Object.assign(formularioDe(cosaDe, permisos, carpeta, o), { agenda: agendaDe(cosaDe, permisos, o.deLaWeb) });
+// Lo que el arrastre de una agenda puede cambiar: lo de la web, o en una copia tuya lo que su permiso deja y no es compartido.
+const agendaDe = (cosaDe, permisos, deAqui) => {
+  const puede = (n) => n && (deAqui || (permisos.includes("cambiar:nodos:" + n.tipos.clave) && n.owner_id === datos.yo && !n.compartido_en));
+  if (!deAqui && !permisos.some((p) => p === "cambiar:nodos:tarea" || p === "cambiar:nodos:evento")) return undefined;
+  return {
+    // Solo una tarea por hacer: soltar otra cosa (un proyecto, un evento que se repite) le cambiaría la fecha.
+    soltar(id, d, h) { const n = datos.nodo.get(id); if (n?.tipos.clave === "tarea" && n.estado !== "Hecho" && puede(n)) agendar(n, d, h); },
+    mover(ref, de, a, h) { const n = datos.nodo.get(cosaDe(ref)); if (puede(n)) moverA(n, de, a, h); else if (n) avisar("Este bloque no puede mover eso."); },
+  };
+};
+const formularioDe = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe = () => null, ctx, alGuardar } = {}) => (cual) => {
   const elRegistro = (ref) => { const id = registroDe(ref); return datos.registros.find((r) => r.id === id); };
   if (cual.startsWith("periodo:")) { const [, tipo, desde] = cual.split(":"); if (!desde || !Number.isNaN(Date.parse(desde))) elegirPeriodo(tipo, desde, ctx); return; }
   // La categoría de un gasto que no tiene: con el mismo permiso que anotar uno.
@@ -354,7 +366,7 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, period
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, desdeElInicio: true, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
-    const suyo = serviciosDe({ clima: tiempoParaBloque, manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, dieta: () => dietaElegida(ctx), deMas: deMasDelRegistro, adorno: dibujoDe, semana: (refDe) => semanaParaBloque(refDe, { conBarra: false }) });
+    const suyo = serviciosDe({ agenda: agendaParaBloque, clima: tiempoParaBloque, manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, dieta: () => dietaElegida(ctx), deMas: deMasDelRegistro, adorno: dibujoDe, semana: (refDe) => semanaParaBloque(refDe, { conBarra: false }) });
     const alFormulario = conFormulario(suyo.cosaDe, permisos, undefined, { registroDe: suyo.registroDe, ctx, deLaWeb: deAqui });
     dicho = "";
     return { directo: true, nombre, codigo: await r.text(), ...suyo, alFormulario, alTitular: (t) => {
@@ -419,7 +431,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
     return !!p && await permitir(id, p.version, { ...p, escribir: true }) && corre();
   }
   const conPaginas = (f) => async () => { const b = await f(); return !con || !b.directo ? b : { ...b, permisos: [...b.permisos, "leer:paginas"], servicios: { ...b.servicios, "leer:paginas": async () => con.verPaginas() },
-    alFormulario: (cual) => (cual.startsWith("ir:") ? con.irA(cual.slice(3)) : b.alFormulario?.(cual)) }; };
+    alFormulario: Object.assign((cual) => (cual.startsWith("ir:") ? con.irA(cual.slice(3)) : b.alFormulario?.(cual)), { agenda: b.alFormulario?.agenda }) }; };
   const m = motor(dibujo, {
     alMostrar: con?.alMostrar, alFallar: con?.alFallar,
     cual: `${id}@${lugar}`, puede: corre, tarjeta: seccion, desdeElInicio: true, confia: () => !propio && propioMio(),
@@ -438,7 +450,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
       if (manifiesto.sitios.length) { bajado = Date.now(); internet.bajarTodos(manifiesto.sitios); } // también si se abre antes de verse
       m.revisar(); // ya se sabe de qué sitios baja
       vieja = firmaDeAhora(); // parte con lo de ahora: si no, el primer cambio después de abrirse no se le avisaría
-      const { cosaDe, registroDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido, clima: propioMio() ? tiempoParaBloque : undefined, semana: (refDe) => semanaParaBloque(refDe), dieta: propioMio() ? () => dietaElegida() : undefined, deMas: propioMio() ? deMasDelRegistro : undefined, adorno: propioMio() ? dibujoDe : undefined,
+      const { cosaDe, registroDe, ...suyo } = serviciosDe({ agenda: agendaParaBloque, manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido, clima: propioMio() ? tiempoParaBloque : undefined, semana: (refDe) => semanaParaBloque(refDe), dieta: propioMio() ? () => dietaElegida() : undefined, deMas: propioMio() ? deMasDelRegistro : undefined, adorno: propioMio() ? dibujoDe : undefined,
         verCarpeta: propioMio() && carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.

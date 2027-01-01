@@ -140,10 +140,19 @@ export function tareasEnBloque(v, ctx) {
   return dibujar;
 }
 
+// «Tu día» como bloque: la agenda desde ahora. Si no hay nada con hora se ven igual sus horas, donde soltar.
+function tuDiaEnBloque(v, ctx) {
+  const b = GALERIA.find((x) => x.id === "mi-dia-por-horas");
+  ctx.puestos = (ctx.puestos ?? 0) + 1;
+  const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: tuDia, ctx, deLaWeb: true });
+  (ctx.alDesarmar ??= []).push(f.cerrar);
+  return f.dibujar;
+}
+
 export const WIDGETS = {
   "tareas-de-hoy": { titulo: "Tareas de hoy", crece: true, crear: tareasEnBloque },
   "el-tiempo":     { titulo: "El tiempo", crear: programado("el-tiempo", elTiempo) },
-  "tu-dia":        { titulo: "Tu día", crece: true, crear: tuDia },
+  "tu-dia":        { titulo: "Tu día", crece: true, crear: tuDiaEnBloque },
   "plan-de-hoy":   { nombre: "Plan de hoy", crece: true, crear: planDeHoy },
   "tareas":        { titulo: "Tareas", crece: true, crear: tareasDelFiltro },
   "proyectos":     { nombre: "Áreas y proyectos", crece: true, filtra: true, crear: areasYProyectos },
