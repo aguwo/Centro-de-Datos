@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 414, desde el 8 de diciembre de 2026.
+Pasos 242 a 415, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.174 · 31 de diciembre de 2026 · Esta semana en bloques y su página en la galería
+
+- Las ventanas de Esta semana (lo importante, los días y las plantas con sed) corren como bloques programados, con la de antes de respaldo.
+- La galería de páginas suma «Esta semana», con la barra para cambiar de semana dentro del bloque de los días.
+- Los bloques tienen centro.semana(), y pueden cambiar la semana que se mira, abrir una cosa al lado y anotar un riego.
+- Las tarjetas de una página se miden en el cuadro siguiente: ya no sale «Algo falló en la web» por eso.
 
 ### v0.13.173 · 31 de diciembre de 2026 · Las páginas, sin título ni botones arriba
 
