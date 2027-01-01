@@ -413,11 +413,11 @@ export function archivosDeCarpeta(zona, { alElegir = () => {}, alCambiar: alCont
       claseDe(a) !== "otro" && { texto: "Abrir", atajo: "Enter", hacer: () => ver(a) },
       { texto: "Descargar", hacer: () => descargar(a) },
       "-",
-      { texto: "Renombrar", atajo: "F2", hacer: () => renombrar(a, elegir) },
+      { texto: "Cambiar el nombre", atajo: "F2", hacer: () => renombrar(a, elegir) },
       { texto: "Mover a…", hacer: () => moverlo(a) },
       { texto: "Propiedades", hacer: () => elegir(a) },
       "-",
-      { texto: "Borrar", atajo: "Supr", peligro: true, hacer: () => borrar(a, () => elegir(null)) },
+      { texto: "Eliminar", atajo: "Supr", peligro: true, hacer: () => borrar(a, () => elegir(null)) },
     ]);
   };
   const tactil = matchMedia("(hover: none)");
