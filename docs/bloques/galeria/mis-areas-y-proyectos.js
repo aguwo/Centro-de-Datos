@@ -11,7 +11,7 @@ button{font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;line
 .pildoras .con-atrasadas::after{content:"";display:inline-block;width:6px;height:6px;margin-left:7px;border-radius:50%;background:var(--alerta);vertical-align:2px}
 .pildoras .soltar{outline:2px dashed var(--acento);outline-offset:1px}
 .barra-orden{display:flex;justify-content:flex-end;margin-bottom:4px}
-.barra-orden button{min-height:var(--alto-chico);padding:4px 12px;border:0;border-radius:var(--pildora);color:var(--suave);font-size:var(--letra-s);line-height:normal}
+.barra-orden button{min-height:var(--alto-chico);padding:4px 12px;border:0;border-radius:var(--pildora);background:var(--linea);color:var(--suave);font-size:var(--letra-s);line-height:normal}
 .proyectos{flex:1;min-height:0;overflow-y:auto;list-style:none;margin:0 -12px;padding:0;display:grid;gap:2px;align-content:start}
 .proyectos li{position:relative}
 .proyectos li[draggable="true"]{cursor:grab}

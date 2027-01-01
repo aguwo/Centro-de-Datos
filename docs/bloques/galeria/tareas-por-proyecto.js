@@ -44,6 +44,7 @@ li:is(:hover,:focus-visible) .mas-cosa{opacity:1}
 .agregar{display:flex;gap:8px;margin:2px 0 4px}
 .agregar input{flex:1;min-width:0;min-height:var(--alto-control);padding:8px 12px;border:1px solid var(--linea);border-radius:var(--radio-s);background:var(--vidrio);color:inherit;font:inherit}
 .agregar .principal{background:var(--acento-fondo);border-color:var(--acento-fondo);color:var(--sobre-acento);font-weight:600;line-height:normal}
+input::placeholder{color:var(--suave);opacity:1}
 .cuando{display:block;min-height:18px;color:var(--acento);font-size:var(--letra-s)}
 .ver-hechas{display:block;border:0;padding:0;min-height:0;margin:20px 0 2px;font-size:var(--letra-xs);font-weight:600;text-transform:uppercase;letter-spacing:var(--interletra-rotulo);color:var(--suave)}
 .ver-hechas::before{content:"▸ "}
