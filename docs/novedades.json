@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.186",
+    "fecha": "2027-01-01",
+    "titulo": "Más nutrientes en tus alimentos",
+    "texto": "Los alimentos que agregues desde Open Food Facts guardan también azúcar, fibra, sal y otros nutrientes. Puedes corregirlos a mano y pedirle a tu IA un bloque que los muestre.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.185",
     "fecha": "2027-01-01",
     "titulo": "Plan de hoy, en bloque",

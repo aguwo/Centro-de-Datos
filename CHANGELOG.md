@@ -10,9 +10,16 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 426, desde el 8 de diciembre de 2026.
+Pasos 242 a 427, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.186 · 1 de enero de 2027 · Más nutrientes en tus alimentos
+
+- Al guardar un alimento de Open Food Facts quedan también sus azúcares, fibra, grasa saturada, sal, sodio y otros nutrientes por 100 g, los que el producto traiga. Un dato que falta no se guarda como cero.
+- La ficha del alimento parte con calorías, macros y porción; la compra y los demás nutrientes están en «Otros datos» hasta que se usan.
+- Los bloques pueden leer esos nutrientes, y la guía para tu IA dice sus nombres y unidades.
+- SQL 0063: las propiedades nuevas del alimento.
 
 ### v0.13.185 · 1 de enero de 2027 · Plan de hoy, en bloque
 
