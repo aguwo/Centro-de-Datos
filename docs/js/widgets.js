@@ -120,7 +120,7 @@ function deLaSemana(bloque, deAntes, { barra = false } = {}) {
 
 export const WIDGETS = {
   "tareas-de-hoy": { titulo: "Tareas de hoy", crece: true, crear: tareasDeHoy },
-  "el-tiempo":     { titulo: "El tiempo", crear: elTiempo },
+  "el-tiempo":     { titulo: "El tiempo", crear: programado("el-tiempo", elTiempo) },
   "tu-dia":        { titulo: "Tu día", crece: true, crear: tuDia },
   "plan-de-hoy":   { nombre: "Plan de hoy", crece: true, crear: planDeHoy },
   "tareas":        { titulo: "Tareas", crece: true, crear: tareasDelFiltro },
