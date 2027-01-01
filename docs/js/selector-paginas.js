@@ -8,6 +8,7 @@
 import { el, db, datos, escribir } from "./base.js";
 import { icono } from "./dibujos.js";
 import { menuEn } from "./menu.js";
+import { piezasDe } from "./vidrio.js";
 import { ponerAntes } from "./mover-bloques.js";
 import { selectorDeBloques, SUAVE, quieto } from "./bloques.js";
 import { tarjetaProgramada, PROGRAMADOS, deLaWeb } from "./programados.js";
@@ -33,7 +34,11 @@ cambiadores.push((clave, sale, entra) => {
 });
 
 // ---------- El movimiento del contenido ----------
-const salir = (xs, lado) => xs.map((x) => x.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-lado * 32}px)` }], { duration: 140, easing: "ease-in", fill: "forwards" }));
+const salir = (xs, lado) => xs.flatMap((x) => {
+  const piezas = x.matches(".grupo-carpeta") ? [] : piezasDe(x), como = { duration: 140, easing: "ease-in", fill: "forwards" }, lejos = `translateX(${-lado * 32}px)`;
+  if (!piezas.length) return [x.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: lejos }], como)];
+  return [x.animate([{ transform: "none" }, { transform: lejos }], como), ...piezas.map((v) => v.animate({ opacity: [1, 0] }, como))]; // vidrio.js
+});
 export function entrar(xs, lado) {
   if (quieto()) return;
   // Los bloques de una página, uno tras otro (el selector no entra: se queda en su lugar).
@@ -41,8 +46,9 @@ export function entrar(xs, lado) {
   sueltos.forEach((x, n) => x.animate([{ opacity: 0, transform: `translate(${lado * 48}px, 14px) scale(.985)` }, { opacity: 1, transform: "none" }], { duration: 460, delay: 40 + n * 45, easing: SUAVE, fill: "backwards" }));
   for (const x of xs) {
     if (sueltos.includes(x)) continue;
-    x.animate([{ opacity: 0, transform: `translateX(${lado * 48}px)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: SUAVE });
-    [...x.querySelectorAll(".ventana, .grupo-carpeta")].filter((v) => v.offsetWidth).forEach((v, n) =>
+    const piezas = piezasDe(x), nada = piezas.length ? {} : { opacity: 0 }; // si trae piezas, el fundido es de ellas (vidrio.js)
+    x.animate([{ ...nada, transform: `translateX(${lado * 48}px)` }, { transform: "none" }], { duration: 420, easing: SUAVE });
+    piezas.forEach((v, n) =>
       v.animate([{ opacity: 0, transform: "translateY(14px) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 460, delay: 40 + n * 45, easing: SUAVE, fill: "backwards" }));
   }
 }
