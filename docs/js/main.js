@@ -61,6 +61,8 @@ const hayVersionNueva = async () => {
   });
 };
 navigator.serviceWorker?.addEventListener("message", (e) => { if (e.data?.tipo === "version-lista" && masNueva(e.data.fecha)) ofrecer(); });
+// La primera vez no hay copia guardada: se arma cuando ya cargó todo.
+setTimeout(() => navigator.serviceWorker?.ready.then((r) => r.active?.postMessage({ tipo: "revisar" })), 30e3);
 const ofrecer = () => avisar("Hay una versión nueva de la web.", { texto: "Actualizar", hacer: () => location.reload() });
 const ocupado = () => !$("panel").classList.contains("oculto") || !!document.querySelector("dialog[open]") || escribiendoEn(document.body) || pedidoAMedias() || subiendoFotos();
 document.addEventListener("visibilitychange", async () => {

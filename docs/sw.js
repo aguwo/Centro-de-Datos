@@ -121,8 +121,8 @@ async function bajarNueva() {
 
 // La web pregunta «¿hay versión nueva lista?» (main.js): contesta la fecha de la última copia completa.
 self.addEventListener("message", (e) => {
-  if (e.data?.tipo !== "revisar" || !e.ports[0]) return;
-  e.waitUntil(revisar().then(async () => e.ports[0].postMessage({ fecha: (await leer("actual")) ?? "" })));
+  if (e.data?.tipo !== "revisar") return;
+  e.waitUntil(revisar().then(async () => e.ports[0]?.postMessage({ fecha: (await leer("actual")) ?? "" })));
 });
 
 // Paso 7 del gestor: los avisos al celular (los manda estado-servidor/avisos.mjs, cifrados para este aparato).
