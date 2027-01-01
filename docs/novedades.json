@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.188",
+    "fecha": "2027-01-01",
+    "titulo": "Los archivos se ven como los nodos",
+    "texto": "En Archivos, tus archivos se ven como todo lo demás, en su grupo «Archivos». Las páginas ya no los muestran al final.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.187",
     "fecha": "2027-01-01",
     "titulo": "Páginas Hoy en la galería",

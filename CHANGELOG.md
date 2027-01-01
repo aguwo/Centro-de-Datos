@@ -10,9 +10,14 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 428, desde el 8 de diciembre de 2026.
+Pasos 242 a 429, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.188 · 1 de enero de 2027 · Los archivos se ven como los nodos
+
+- En Archivos, los archivos del servidor van en un grupo «Archivos» dentro de la carpeta, con la misma tarjeta, fila (Lista) y tabla (Detalles) que los nodos, menú de clic derecho y el orden y la búsqueda de la carpeta
+- Las páginas ya no terminan con el bloque «Archivos»; su clic derecho suma «Ver en Archivos»
 
 ### v0.13.187 · 1 de enero de 2027 · Páginas Hoy en la galería
 
