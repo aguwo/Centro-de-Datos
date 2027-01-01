@@ -3736,62 +3736,51 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
   .reportar *, .reportar *::before, .reportar *::after, .rep-hero * { animation: none !important; transition: none !important; }
 }
 
-/* Pasos 345 y 351: los archivos de una carpeta (archivos-carpeta.js), iguales al boceto «Archivos dentro del árbol»:
-   sus colores y letras son las variables --arch-* (en oscuro, sus pares), no las del resto de la web. */
-.bloque-archivos, .ficha-archivo { font-family: var(--arch-sans); letter-spacing: normal; color: var(--arch-texto); }
-.bloque-archivos { display: flex; flex-direction: column; gap: 18px; padding: var(--espacio-4) var(--espacio-5); border-radius: var(--arch-radio-12); background: var(--arch-fondo); border: 1px solid var(--arch-borde-fuerte); outline: none; }
-.bloque-archivos[hidden], .ficha-archivo[hidden] { display: none; }
-.w-carpeta .bloque-archivos { flex: none; max-height: 58%; overflow-y: auto; }
-/* Va justo debajo de las notas y tareas, no al fondo. */
-.w-carpeta .cuerpo-carpeta:has(~ .bloque-archivos:not([hidden])) { flex: 0 1 auto; }
-.w-carpeta .bloque-archivos ~ .estado-carpeta { margin-top: auto; }
-.soltando .bloque-archivos { border-color: var(--arch-verde); box-shadow: 0 0 0 2px var(--arch-anillo); }
-.bloque-archivos > * { flex: none; }
-.bloque-archivos > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.bloque-archivos > header h4 { margin: 0; }
+/* Pasos 345 y 351: los archivos de una carpeta (archivos-carpeta.js). El grupo se ve como los nodos; las variables --arch-*
+   (en oscuro, sus pares) dan el color de cada tipo y visten sus propiedades. */
+.ficha-archivo { font-family: var(--arch-sans); letter-spacing: normal; color: var(--arch-texto); }
+.ficha-archivo[hidden] { display: none; }
 .arch-sec { font-family: var(--arch-titulos); font-size: var(--letra-s); font-weight: 500; color: var(--arch-rotulo); text-transform: uppercase; letter-spacing: var(--interletra-rotulo); }
-.arch-raya { flex: 1; min-width: 12px; height: 1px; background: var(--arch-linea); }
-.arch-pista { font-size: var(--letra-s); color: var(--arch-suave); }
-.arch-cambiar { display: flex; background: var(--arch-riel); border-radius: var(--arch-radio-10); padding: 3px; }
-.arch-cambiar[hidden] { display: none; }
-.arch-cambiar button { height: var(--alto-control); border: 0; border-radius: var(--arch-radio-8); background: transparent; padding: 0 14px; font: var(--letra-m) var(--arch-sans); color: var(--arch-texto-2); box-shadow: none; }
-.arch-cambiar button[aria-pressed="true"] { background: var(--arch-tarjeta); font-weight: 600; color: var(--arch-verde-hondo); box-shadow: var(--sombra-s); }
-.arch-verde { height: var(--alto-control); border: 0; border-radius: var(--arch-radio-10); background: var(--arch-verde); color: var(--blanco); font: 600 var(--letra-m) var(--arch-sans); padding: 0 14px; }
-.archivos-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); color: var(--arch-suave); font-size: var(--letra-s); }
-.archivos-aviso:empty, .archivos-subidas:empty, .bloque-archivos > .archivos-lista:empty { display: none; }
+/* El grupo «Archivos» del explorador: la tarjeta, la fila y la tabla son las de los nodos; aquí solo lo propio. */
+.grupo-carpeta.de-archivos[hidden], .cabeza-archivos button[hidden], .arch-espacio[hidden] { display: none; }
+.cuerpo-carpeta [data-archivo] { cursor: default; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cuerpo-carpeta:has(> .de-archivos:not([hidden])) > .vacio { display: none; }
+.cabeza-archivos { display: flex; align-items: center; flex-wrap: wrap; gap: var(--espacio-2); }
+.arch-tipos { display: flex; flex-wrap: wrap; gap: var(--espacio-1); }
+.arch-tipos:empty { display: none; }
+.cabeza-archivos button { min-height: var(--alto-chico); padding: 0 10px; border: 1px solid transparent; border-radius: var(--pildora); background: none; box-shadow: none; font-size: var(--letra-xs); color: var(--suave); }
+.cabeza-archivos button[aria-pressed="true"] { border-color: var(--linea); background: var(--vidrio-fuerte); color: var(--texto); font-weight: 600; }
+.cabeza-archivos .arch-papelera { margin-left: auto; }
+@media (hover: hover) { .cabeza-archivos button:hover { background: var(--resalte); color: var(--texto); } }
+.soltando .cuerpo-carpeta { box-shadow: 0 0 0 2px var(--acento); }
+.archivos-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); color: var(--suave); font-size: var(--letra-s); }
+.archivos-aviso:empty, .archivos-subidas:empty, .archivos-cosas:empty { display: none; }
 .archivos-aviso p { margin: 0; }
-.arch-sin-respaldo { margin: 0; color: var(--arch-suave); font-size: var(--letra-s); }
 .archivos-subidas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); }
 .archivos-subidas li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); font-size: var(--letra-s); }
 .archivos-subidas li > span { overflow-wrap: anywhere; }
-.archivos-subidas progress { flex: 1; min-width: 80px; accent-color: var(--arch-verde); }
+.archivos-subidas progress { flex: 1; min-width: 80px; accent-color: var(--acento); }
 .archivos-subidas .con-error small { font-weight: 600; }
-/* A: las tarjetas. */
-.archivos-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-.archivo-tarjeta { display: flex; align-items: center; justify-content: flex-start; gap: var(--espacio-3); min-width: 0; height: auto; padding: var(--espacio-3); text-align: left; background: var(--arch-tarjeta); border: 1px solid var(--arch-linea); border-radius: var(--arch-radio-12); color: var(--arch-texto); font-family: var(--arch-sans); }
-.archivo-tarjeta > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.archivo-tarjeta b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: var(--letra-m); font-weight: 600; line-height: 1.3; }
-.archivo-tarjeta small { color: var(--arch-suave); font-size: var(--letra-xs); line-height: 1.3; }
-.archivo-tarjeta[aria-pressed="true"] { border-color: var(--arch-verde); box-shadow: 0 0 0 2px var(--arch-anillo); }
+.arch-espacio { margin: 0; color: var(--suave); font-size: var(--letra-xs); }
+/* Los títulos de columna, como los de la tabla de nodos (allá son botones). */
+.de-archivos .nombre-detalle button { min-width: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; color: inherit; }
+.de-archivos .detalles-archivos thead th { padding: 6px 10px; font-size: var(--letra-xs); font-weight: 400; color: var(--suave); }
+/* En el celular: los tipos en su línea, que se desliza, y la tabla deja nombre y tamaño (lo demás está en las propiedades). */
+@media (width <= 520px) {
+  .grupo-carpeta.de-archivos, .archivos-cosas { min-width: 0; }
+  .grupo-carpeta.de-archivos { grid-template-columns: minmax(0, 1fr); } /* la fila de tipos se desliza, no ensancha las tarjetas */
+  .cabeza-archivos .arch-tipos { order: 1; flex-basis: 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; }
+  .cabeza-archivos .arch-tipos:empty { display: none; }
+  .de-archivos .detalles-archivos :is(th, td):is(:nth-child(2), :nth-child(4)) { display: none; }
+  .de-archivos .nombre-detalle { max-width: 48vw; }
+}
+/* El cuadro con la extensión: buscador, gestor, menciones y papelera. */
 .arch-tipo { display: flex; flex: none; align-items: center; justify-content: center; width: 42px; height: 48px; border-radius: var(--arch-radio-8); font: 600 var(--letra-2xs) var(--arch-titulos); background: var(--arch-otro); color: var(--arch-otro-texto); }
 .arch-tipo.pdf { background: var(--arch-pdf); color: var(--arch-pdf-texto); }
 .arch-tipo.word { background: var(--arch-word); color: var(--arch-word-texto); }
 .arch-tipo.ppt { background: var(--arch-ppt); color: var(--arch-ppt-texto); }
 .arch-tipo.imagen { background: var(--arch-imagen); color: var(--arch-imagen-texto); }
-/* B: la lista tipo Windows. */
-.archivos-lista.en-tabla { display: block; background: var(--arch-tarjeta); border: 1px solid var(--arch-linea); border-radius: var(--arch-radio-12); overflow-x: auto; }
-.archivos-lista table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.archivos-lista :is(th, td) { text-align: left; padding: 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.archivos-lista :is(th, td):first-child { padding-left: var(--espacio-3); }
-.archivos-lista th { height: 36px; width: 102px; font-size: var(--letra-xs); font-weight: 600; color: var(--arch-suave); border-bottom: 1px solid var(--arch-linea-suave); }
-.archivos-lista th:first-child { width: auto; }
-.archivos-lista th:last-child { width: 132px; }
-.archivos-lista td { height: 48px; font-size: var(--letra-m); color: var(--arch-texto-2); border-bottom: 1px solid var(--arch-linea-fila); }
-.archivos-lista tbody tr.elegida { background: var(--arch-elegida); }
-.archivo-fila { display: flex; align-items: center; gap: 10px; width: 100%; height: auto; padding: 0; justify-content: flex-start; text-align: left; border: 0; background: none; box-shadow: none; font: 600 var(--letra-m) var(--arch-sans); color: var(--arch-texto); }
-.archivo-fila > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.archivo-fila .arch-tipo, .buscador .arch-tipo, .gestor-resultados .arch-tipo, .mencion .arch-tipo { width: 34px; height: 24px; border-radius: var(--arch-radio-6); font-size: var(--letra-3xs); }
-.arch-soltar { display: flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 var(--espacio-3); text-align: center; font-size: var(--letra-s); color: var(--arch-suave); border-top: 1px dashed var(--arch-raya); background: var(--arch-pie); }
+.buscador .arch-tipo, .gestor-resultados .arch-tipo, .mencion .arch-tipo { width: 34px; height: 24px; border-radius: var(--arch-radio-6); font-size: var(--letra-3xs); }
 /* Las propiedades: en la columna de la derecha si la hay; si no (página, celular), flotando. */
 .ficha-archivo { display: flex; flex-direction: column; gap: var(--espacio-1); padding: var(--espacio-5); background: var(--arch-tarjeta); }
 .ficha-archivo.flota { position: fixed; z-index: var(--capa-panel); top: var(--espacio-4); right: var(--espacio-4); width: min(280px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; border: 1px solid var(--arch-borde-fuerte); border-radius: var(--arch-radio-16); box-shadow: var(--sombra-l); }
@@ -3823,28 +3812,12 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .hoja-pdf canvas { display: block; width: 100%; height: 100%; }
 .nombre-archivo { display: flex; align-items: center; gap: var(--espacio-2); }
 .nombre-archivo input { flex: 1; min-width: 0; }
-/* Paso 365: buscar, filtrar por tipo, lo usado y la papelera. */
-.arch-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espacio-2); }
-.arch-filtros[hidden], .arch-espacio[hidden] { display: none; }
-.arch-filtros input { flex: 1 1 180px; min-width: 0; height: var(--alto-control); padding: 0 12px; border: 1px solid var(--arch-borde-fuerte); border-radius: var(--arch-radio-10); background: var(--arch-tarjeta); color: var(--arch-texto); font: var(--letra-m) var(--arch-sans); }
-.arch-tipos { display: flex; flex-wrap: wrap; gap: 6px; }
-.arch-tipos:empty { display: none; }
-.arch-tipos button, .arch-papelera { height: var(--alto-control); padding: 0 12px; border: 1px solid var(--arch-borde-fuerte); border-radius: var(--arch-radio-10); background: var(--arch-tarjeta); color: var(--arch-texto-2); font: var(--letra-m) var(--arch-sans); box-shadow: none; }
-.arch-tipos button[aria-pressed="true"] { border-color: var(--arch-verde); background: var(--arch-elegida); color: var(--arch-verde-hondo); font-weight: 600; }
-.arch-espacio { margin: 0; color: var(--arch-suave); font-size: var(--letra-xs); }
+/* Paso 365: la papelera. */
 .papelera-archivos { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--espacio-2); max-height: 55dvh; overflow-y: auto; }
 .papelera-archivos li { display: flex; align-items: center; gap: var(--espacio-3); }
 .papelera-archivos li > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-size: var(--letra-s); }
 .papelera-archivos small { color: var(--suave); }
 .papelera-archivos button { flex: none; }
-/* En el celular la lista deja nombre y tamaño; lo demás está en las propiedades. */
-@media (width <= 520px) {
-  .bloque-archivos { padding: var(--espacio-3); }
-  .arch-raya, .arch-pista { display: none; }
-  .bloque-archivos > header h4 { flex-basis: 100%; }
-  .archivos-lista :is(th, td):is(:nth-child(2), :nth-child(4)) { display: none; }
-  .archivos-lista th:nth-child(3) { width: 76px; }
-}
 
 /* ==========================================================================================================
    Paso 240 · Estilo «Libreta» (Ajustes → Estilo; apariencia.js pone data-estilo en el <html>). DESIGN.md, «Libreta».
@@ -4989,12 +4962,11 @@ img.fotos-rota { visibility: hidden; }
 .marco-pagina.fija .columna > .crece { min-height: 160px; }
 .marco-pagina.fija .franja-bloques { max-height: 50%; overflow: hidden auto; }
 .marco-pagina.fija .franja-bloques .cuerpo-pagina { flex: none; }
-.marco-pagina.fija > .mundo-pagina > .bloque-archivos { flex: none; max-height: 220px; overflow-y: auto; }
 /* Fija en el celular: cada ventana, una pantalla; se pasa deslizando de lado. */
 .marco-pagina.de-lado > .mundo-pagina { display: flex; gap: var(--espacio-3); height: 100%; overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; }
 :is(.marco-pagina.de-lado, .marco-pagina.lienzo) :is(.escena-bloques, .grupos-widgets, .grupo-widgets, .columnas, .columna, .fila-ventanas, .franja-bloques, .cuerpo-pagina) { display: contents; }
 :is(.marco-pagina.de-lado, .marco-pagina.lienzo) :is(.columna > h2, .titulo-bloque, .franja-bloques > :not(.cuerpo-pagina)) { display: none; }
-.marco-pagina.de-lado :is(.columna .ventana, .grupo-carpeta, .bloque-archivos) { flex: 0 0 calc(100% - var(--espacio-6)); min-width: 0; height: 100% !important; overflow: hidden auto; scroll-snap-align: center; box-sizing: border-box; }
+.marco-pagina.de-lado :is(.columna .ventana, .grupo-carpeta) { flex: 0 0 calc(100% - var(--espacio-6)); min-width: 0; height: 100% !important; overflow: hidden auto; scroll-snap-align: center; box-sizing: border-box; }
 .marco-pagina.de-lado .grupo-carpeta { overflow: hidden; }
 .marco-pagina.de-lado :is(.ventana .ventana, .grupo-carpeta .grupo-carpeta) { flex: initial; height: auto !important; }
 .marco-pagina.de-lado .vacio.entero { flex: 0 0 100%; }
@@ -5005,7 +4977,7 @@ img.fotos-rota { visibility: hidden; }
 .marco-pagina.lienzo:focus-visible { box-shadow: inset 0 0 0 2px var(--acento); }
 .marco-pagina.lienzo.arrastrando { cursor: grabbing; user-select: none; }
 .marco-pagina.lienzo > .mundo-pagina { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
-.marco-pagina.lienzo :is(.ventana, .grupo-carpeta, .bloque-archivos) { position: absolute; box-sizing: border-box; cursor: auto; overflow: hidden auto; }
+.marco-pagina.lienzo :is(.ventana, .grupo-carpeta) { position: absolute; box-sizing: border-box; cursor: auto; overflow: hidden auto; }
 .marco-pagina.lienzo .grupo-carpeta { overflow: hidden; }
 .marco-pagina.lienzo :is(.ventana .ventana, .grupo-carpeta .grupo-carpeta) { position: static; }
 .marco-pagina.lienzo :is(.ventana > h3, .grupo-carpeta > h4) { cursor: grab; }

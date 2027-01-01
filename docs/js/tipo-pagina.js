@@ -20,10 +20,10 @@ export function escenario({ hijos, pagina, redibujar }) {
   // Las ventanas y bloques que se ven, cada uno con una clave que dura entre visitas.
   function cosas() {
     const veces = new Map();
-    return [...mundo.querySelectorAll(".ventana, .grupo-carpeta, .bloque-archivos")]
-      .filter((x) => { const p = x.parentElement.closest(".ventana, .grupo-carpeta, .bloque-archivos"); return !(p && mundo.contains(p)) && !x.closest("[hidden]"); })
+    return [...mundo.querySelectorAll(".ventana, .grupo-carpeta")]
+      .filter((x) => { const p = x.parentElement.closest(".ventana, .grupo-carpeta"); return !(p && mundo.contains(p)) && !x.closest("[hidden]"); })
       .map((x) => {
-        const k = x.dataset.pieza ?? (x.matches(".bloque-archivos") ? "archivos" : "x"), n = (veces.get(k) ?? 0) + 1;
+        const k = x.dataset.pieza ?? "x", n = (veces.get(k) ?? 0) + 1;
         veces.set(k, n);
         return { x, k: n > 1 ? `${k}#${n}` : k };
       });

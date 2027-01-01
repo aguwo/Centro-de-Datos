@@ -20,6 +20,8 @@
 import { el } from "./base.js";
 
 const ICONOS = {
+  // un archivo del servidor (archivos-carpeta.js)
+  documento: '<path d="M12 2v6a2 2 0 0 0 2 2h6v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4c0-1.1.9-2 2-2zm1.5.5V8c0 .28.22.5.5.5h5.5z"/>',
   // los apartados de la barra
   escritorio: '<path d="M6.75 22a.75.75 0 0 1-.1-1.5H8.5V18H4.25c-1.2 0-2.17-.92-2.24-2.1L2 15.76V5.25c0-1.2.93-2.17 2.1-2.24L4.25 3h15.5c1.19 0 2.16.93 2.24 2.1v10.65c0 1.2-.92 2.17-2.09 2.25h-4.4v2.5h1.75a.75.75 0 0 1 .1 1.5H6.75M14 18h-4v2.5h4z"/>',
   // paso 123: Martita, su ojo: la pupila y el anillo de luces del iris (las luces se encienden por turno, estilos.css)
