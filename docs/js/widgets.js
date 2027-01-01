@@ -63,8 +63,11 @@ import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeC
 
 // Paso 360: una ventana que ahora corre como bloque programado. La función fija queda de respaldo (fijoProgramado).
 // ctx.alDesarmar: al rearmar el apartado hay que cerrar la caja anterior antes de abrir la nueva.
+// De Finanzas hoy solo corren como bloque estas: otra ventana que agregues ahí sigue como siempre, con el color de la web.
+const DE_FINANZAS_HOY = ["por-categoria", "gastos-de-esta-semana", "proximo-cobro", "meta-de-ahorro"];
 function programado(bloque, deAntes) {
   return (v, ctx) => {
+    if (ctx.apartado === "finanzas-hoy" && !DE_FINANZAS_HOY.includes(bloque)) return deAntes(v, ctx);
     const b = GALERIA.find((x) => x.id === bloque);
     ctx.puestos = (ctx.puestos ?? 0) + 1;
     const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx), periodo: () => periodoElegido(ctx), ctx });

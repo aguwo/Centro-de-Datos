@@ -28,7 +28,8 @@ b{font-weight:600}
 let objetivos = [];
 function dibujar() {
   const o = objetivos.find((x) => enPesos(x) && x.estado !== "Hecho" && Number(x.props.meta) > 0);
-  centro.titulo?.({ texto: o ? o.titulo : "Ahorro" });
+  // En una página el título es el del bloque: el objetivo se nombra al lado. En Finanzas hoy ese lado no se ve (estilos.css).
+  centro.titulo?.({ texto: o ? o.titulo : "Ahorro", lado: o ? [{ texto: o.titulo }] : [] });
   if (!o) return centro.dibujar(`<div class="todo"><i class="tope"></i><p class="vacio">Sin objetivo de ahorro. <button class="enlace" data-formulario="objetivo-ahorro">Crear uno</button></p></div>`, CSS);
   const meta = Number(o.props.meta) || 0, va = vaEn(o), falta = meta - va, tope = diaDe(o.fecha), hoy = hoyTexto();
   const dias = tope ? Math.round((new Date(tope + "T12:00") - new Date(hoy + "T12:00")) / 864e5) : null;

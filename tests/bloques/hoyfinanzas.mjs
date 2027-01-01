@@ -24,7 +24,7 @@ const comparar = (p, w, fn, titulo) => p.evaluate(`(async () => {
   t.append(${JSON.stringify(titulo)}, c.sub = document.createElement("small")); c.append(t); v.after(c); f.${fn}(c, { cambiar() {} })();
   await new Promise((ok) => setTimeout(ok, 2000));
   const texto = (x) => { const s = []; const anda = (y) => { for (const z of y.childNodes) { if (z.nodeType === 3 && z.data.trim()) s.push(z.data); else if (z.nodeType === 1 && !["STYLE", "H3"].includes(z.tagName)) anda(z); } }; anda(x); return s.join("").replace(/\\s+/g, ""); };
-  return [texto(raiz), texto(c), v.querySelector(":scope > h3").textContent, t.textContent];
+  return [texto(raiz), texto(c), v.querySelector(":scope > h3").innerText, t.innerText];
 })()`);
 const abrir = async (p) => { await p.goto("http://127.0.0.1:8080/#finanzas-hoy"); await p.reload(); await p.waitForSelector("#finanzas-hoy .w-meta-ahorro .caja-bloque", { timeout: 30_000 }); await p.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); }); await p.waitForTimeout(2500); };
 const todas = async (p, que) => { for (const [w, fn, titulo] of VENTANAS) {
