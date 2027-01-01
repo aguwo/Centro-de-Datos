@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.178",
+    "fecha": "2026-12-31",
+    "titulo": "Hábitos, Ejercicio y anillos de Salud hoy, en bloques",
+    "texto": "Puedes poner en tus páginas los hábitos, el entreno y los anillos de Salud hoy.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.177",
     "fecha": "2026-12-31",
     "titulo": "Dieta, Macros y Peso de Salud hoy, en bloques",
