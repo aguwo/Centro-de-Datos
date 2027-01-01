@@ -36,8 +36,11 @@ export function aparienciaLimpia(a) {
   if (!esObjeto(a)) return undefined;
   const nombre = typeof a.nombre === "string" ? a.nombre.trim().slice(0, 60) : "";
   return sinHuecos({ nombre: nombre || undefined, color: Object.hasOwn(COLORES, a.color) ? a.color : undefined,
-    fondo: a.fondo !== "liso" && Object.hasOwn(FONDOS, a.fondo) ? a.fondo : undefined, borde: a.borde === true || undefined, titulo: a.titulo === false ? false : undefined });
+    fondo: Object.hasOwn(FONDOS, a.fondo) ? a.fondo : undefined, borde: a.borde === true || undefined, titulo: a.titulo === false ? false : undefined });
 }
+/** El fondo de un bloque que no eligió otro: los programados van en vidrio; el selector de subpáginas y el resto, como siempre. */
+export const fondoDeFabrica = (s) => (s.programado && !esSelector(s) ? "vidrio" : "liso");
+
 /** Lo de libre de una sección guardada, revisado: lo que no se entiende se salta. */
 export const libreLimpio = (s) => sinHuecos({ lugar: lugarLimpio(s.lugar), cel: celLimpio(s.cel), apariencia: aparienciaLimpia(s.apariencia) }) ?? {};
 

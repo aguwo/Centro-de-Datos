@@ -8,6 +8,7 @@ import { ponerSinMover } from "./pagina.js";
 import { hacerMovibles, rejilla } from "./mover-bloques.js";
 import { medidaEn, tamanoConTecla } from "./grilla.js";
 import { limpiarSecciones, esProgramado, conPendientes, conCambio, topeDeVista } from "./vista-carpeta.js";
+import { vestirBloque } from "./libre.js";
 import { tarjetaProgramada, ponerTarjeta, PROGRAMADOS } from "./programados.js";
 import { paginasVivas, conCambiado } from "./menu-bloque.js";
 import { bloques, esperanEn, yaPuestoEn, guardandoFijos } from "./bloques-datos.js";
@@ -183,7 +184,9 @@ export function franja(a) {
       const id = s.programado, t = tarjetas.get(id) ?? tarjetas.set(id, tarjetaProgramada(id, a.id)).get(id);
       if (!claves.has(id)) claves.set(id, `${a.id}-b${claves.size + 1}`);
       t.actualizar({ carpeta: null, editando, clave: a.id, mover: empezar, quitar: () => quitarYa(id), cambiar: () => crear.cambiar(id), de: s.de });
-      return ponerTarjeta(t, s, i, { clave: claves.get(id), editando, quitar: () => quitar(i) });
+      const x = ponerTarjeta(t, s, i, { clave: claves.get(id), editando, quitar: () => quitar(i) });
+      vestirBloque(x, s);
+      return x;
     });
     ponerSinMover(cuerpo, tarjetasPuestas.length || !editando ? tarjetasPuestas : [el("p", { className: "vacio entero", textContent: "Sin bloques. «Listo» para dejarla así, o «Cancelar» para dejarla como estaba." })]);
     if (enfocar !== null) cuerpo.querySelector(`:scope > [data-i="${enfocar}"]`)?.focus();

@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { limpiarSecciones, conCambio } from "../docs/js/vista-carpeta.js";
-import { correrPartes, lugaresDe, movido, estirado, conCapa, encimaDe, hueco, ordenCelular, ordenAlSoltar, vaLibre, aLugar, enPx, idDe, copiaPara } from "../docs/js/libre-datos.js";
+import { correrPartes, lugaresDe, movido, estirado, conCapa, encimaDe, hueco, ordenCelular, ordenAlSoltar, vaLibre, aLugar, enPx, idDe, copiaPara, fondoDeFabrica } from "../docs/js/libre-datos.js";
 
 const L = (x, y, w, h, z = 1) => ({ x, y, w, h, z });
 
@@ -16,7 +16,7 @@ test("lo de antes no cambia, y lo libre se guarda en un programado y en una rece
 });
 
 test("lo libre que no se entiende se salta, sin perder el bloque", () => {
-  const [a, b, c] = limpiarSecciones([{ programado: "a", copia: 1, lugar: { x: "0", y: 0, w: 1, h: 100 }, cel: { orden: "x" }, apariencia: { color: "red", fondo: "liso", borde: 1, nombre: "  " } },
+  const [a, b, c] = limpiarSecciones([{ programado: "a", copia: 1, lugar: { x: "0", y: 0, w: 1, h: 100 }, cel: { orden: "x" }, apariencia: { color: "red", fondo: "humo", borde: 1, nombre: "  " } },
     { programado: "b", lugar: { x: 0.9, y: -5, w: 0.4, h: 1e9, z: -3 } }, { programado: "c", lugar: { x: NaN, y: 0, w: 1, h: 100 }, cel: 3, apariencia: [] }]);
   assert.deepEqual([a, c], [{ programado: "a" }, { programado: "c" }]);
   assert.deepEqual(b.lugar, L(0.6, 0, 0.4, 5000, 1)); // nunca se sale de la página
@@ -99,4 +99,12 @@ test("con el selector movido, lo que va en todas las partes sigue arriba", () =>
   const sel = { programado: "selector-paginas", lugar: { x: 0, y: 0, w: 1, h: 120, z: 1 } };
   const l = lugaresDe([sel, { programado: "comun", ancho: 4, alto: 1 }, { programado: "a", parte: "gastos", lugar: { x: 0, y: 132, w: 1, h: 200, z: 2 } }]);
   assert.deepEqual(l.map((x) => x.y), [0, 132, 264]);
+});
+
+test("de fábrica los programados van en vidrio, y «Liso» elegido se guarda", () => {
+  assert.equal(fondoDeFabrica({ programado: "a" }), "vidrio");
+  assert.equal(fondoDeFabrica({ programado: "selector-paginas" }), "liso");
+  assert.equal(fondoDeFabrica({ muestra: "todo", como: "lista" }), "liso");
+  const [a] = limpiarSecciones([{ programado: "a", apariencia: { fondo: "liso" } }]);
+  assert.deepEqual(a.apariencia, { fondo: "liso" });
 });

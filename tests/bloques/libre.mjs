@@ -17,6 +17,8 @@ await espera(async () => (await p.locator(".cuerpo-pagina > .programado .caja-bl
 await p.waitForTimeout(800);
 const antes = await vista(), grilla = [await caja(p, "Uno"), await caja(p, "Dos"), await caja(p, "Tres")];
 await p.screenshot({ path: "/fotos/1-grilla.png" });
+const vidrio = (x, n) => tarjeta(x, n).first().evaluate((e) => getComputedStyle(e).backdropFilter !== "none");
+vale(await vidrio(p, "Uno") && await vidrio(p, "Tres"), "sin elegir nada, van en vidrio");
 await editar(p); await quieto(p);
 const enEdicion = [await caja(p, "Uno"), await caja(p, "Dos"), await caja(p, "Tres")];
 vale(enEdicion.every((c, i) => cerca(c, grilla[i])), "al entrar a editar nada se mueve " + JSON.stringify([grilla, enEdicion].map((l) => l.map((c) => [c.x, c.y, c.w, c.h].map(Math.round).join()))));
@@ -59,6 +61,13 @@ await p.screenshot({ path: "/fotos/5-apariencia.png" });
 const suyo = p.locator('.cuerpo-pagina > .programado[data-color="violeta"]');
 vale(await suyo.count() === 1 && (await suyo.locator("h4").innerText()).toLowerCase().includes("mi bloque") && await suyo.getAttribute("data-fondo") === "color" && await suyo.getAttribute("data-borde") === "si", "nombre, color, fondo y borde se ven al tiro");
 await p.keyboard.press("Escape"); vale(await v.count() === 0 && await p.locator(".dock-bloques").count() === 1, "Esc cierra la ventanita y sigue editando");
+// De fábrica en vidrio; «Liso» se elige y queda.
+const liso = v.getByRole("button", { name: "Liso" });
+await tarjeta(p, "Dos").focus(); await icono(p, "Apariencia").click(); await quieto(p);
+vale(await v.getByRole("button", { name: "Vidrio" }).getAttribute("aria-pressed") === "true", "la ventanita marca Vidrio de fábrica");
+await liso.click(); await quieto(p);
+vale(!(await vidrio(p, "Dos")) && await liso.getAttribute("aria-pressed") === "true", "«Liso» se puede elegir");
+await p.keyboard.press("Escape");
 // Duplicar y quitar, con deshacer.
 await suyo.focus(); await p.keyboard.press("Control+d"); await quieto(p);
 vale(await suyo.count() === 2, "duplicar deja dos"); await espera(async () => (await suyo.nth(1).locator(".caja-bloque body").innerText()).includes("Uno 1"), "y la copia corre");
@@ -98,8 +107,9 @@ await tarjeta(p, "Tres").scrollIntoViewIfNeeded(); await tarjeta(p, "Tres").hove
 await editar(p); await quieto(p); await tarjeta(p, "Tres").focus(); await p.keyboard.press("ArrowDown"); await quieto(p); await icono(p, "Pedir un cambio").click(); await p.waitForTimeout(900); vale(await p.locator(".dock-bloques").count() === 0 && await p.locator(".pedir-bloque:visible, .crear-bloque:visible").count() > 0, "«Pedir un cambio» guarda y se abre como siempre"); await p.keyboard.press("Escape"); await p.reload(); await p.waitForSelector(".cuerpo-pagina .grupo-carpeta"); await p.waitForTimeout(900);
 // Al irse a otro apartado, la barra no se queda.
 await editar(p); await quieto(p); await p.evaluate(() => import("/js/base.js").then((x) => x.irA("hoy"))); await p.waitForTimeout(1200); vale(!(await p.locator(".dock-bloques:visible").count()), "la barra no se queda en otro apartado");
-for (const tema of ["claro", "oscuro"]) { const t = await entrar(ANA, CASA); await t.evaluate((x) => import("/js/apariencia.js").then((m) => m.cambiar({ tema: x, estilo: "libreta" })), tema); await t.waitForTimeout(500); await editar(t); await quieto(t); await suyoDe(t).last().click({ position: { x: 60, y: 12 } }); await quieto(t); await t.screenshot({ path: `/fotos/libreta-${tema}.png` }); await t.context().close(); }
+for (const tema of ["claro", "oscuro"]) { const t = await entrar(ANA, CASA); await t.evaluate((x) => import("/js/apariencia.js").then((m) => m.cambiar({ tema: x, estilo: "libreta" })), tema); await t.waitForTimeout(500); await editar(t); await quieto(t); await suyoDe(t).last().click({ position: { x: 60, y: 12 } }); await quieto(t); vale(!(await vidrio(t, "Tres")), "en Libreta no hay vidrio, " + tema); await t.screenshot({ path: `/fotos/libreta-${tema}.png` }); await t.context().close(); }
 function suyoDe(x) { return x.locator('.cuerpo-pagina > .programado[data-color="violeta"]'); }
+vale((await vista()).find((s) => s.apariencia?.fondo === "liso"), "y «Liso» quedó guardado");
 vale(!p.errores.length, "sin errores en la página " + p.errores.join(" | "));
 
 console.log("celular");

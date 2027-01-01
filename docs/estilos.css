@@ -5041,7 +5041,7 @@ img.fotos-rota { visibility: hidden; }
 .cuerpo-pagina.libre > .mini > h4 { font-size: var(--letra-xs); color: var(--suave); }
 .cuerpo-pagina.libre > .micro > h4 { display: none; }
 /* Apariencia. «Sin fondo» va sobre la foto: letra clara, salvo en Libreta, que es papel. */
-.cuerpo-pagina > .grupo-carpeta[data-fondo="vidrio"] { background: var(--vidrio-fino); box-shadow: var(--borde-luz), var(--sombra); backdrop-filter: blur(var(--desenfoque-s)) saturate(170%); -webkit-backdrop-filter: blur(var(--desenfoque-s)) saturate(170%); }
+.cuerpo-pagina > .grupo-carpeta[data-fondo="vidrio"], :root:not([data-estilo="libreta"]) .cuerpo-pagina > .grupo-carpeta[data-de-vidrio] { background: var(--vidrio-fino); box-shadow: var(--borde-luz), var(--sombra); backdrop-filter: blur(var(--desenfoque-s)) saturate(170%); -webkit-backdrop-filter: blur(var(--desenfoque-s)) saturate(170%); }
 .cuerpo-pagina > .grupo-carpeta[data-fondo="color"] { background: color-mix(in srgb, var(--c-bloque, var(--bloque-verde)) 16%, var(--vidrio-fuerte)); }
 .cuerpo-pagina > .grupo-carpeta[data-fondo="nada"] { background: none; border-color: transparent; box-shadow: none; }
 :root:not([data-estilo="libreta"]) .cuerpo-pagina > .grupo-carpeta[data-fondo="nada"]:not(.bloque-selector) { --texto: var(--blanco); --suave: var(--blanco-90); --tenue: var(--blanco-80); --linea: var(--blanco-25); --acento: var(--blanco); color: var(--texto); text-shadow: 0 1px 8px var(--negro); }
