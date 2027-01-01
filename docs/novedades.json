@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.187",
+    "fecha": "2027-01-01",
+    "titulo": "Páginas Hoy en la galería",
+    "texto": "Puedes agregar tu página Hoy desde «Agregar página».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.186",
     "fecha": "2027-01-01",
     "titulo": "Más nutrientes en tus alimentos",
