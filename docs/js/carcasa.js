@@ -6,6 +6,7 @@
 // Paso 99: el escritorio y los apartados no se confunden. En la barra (y en el dock del teléfono) el escritorio es un
 // solo botón, separado de los apartados por una rayita; en el teléfono sus secciones se recorren deslizando de lado o
 // con las pastillas de arriba. Cada sección que tiene "abre" lleva «Abrir Finanzas ›» junto a su título.
+import { listos } from "./carga.js";
 import { $, el, sesion, datos, avisar, NOMBRES } from "./base.js";
 import { mostrarPanel } from "./panel.js";
 import { icono } from "./dibujos.js";
@@ -67,6 +68,7 @@ export function ir(destino) {
   pastillas();
   document.title = ((actual.id === "pagina" && datos.nodo.get(pagina.carpeta)?.titulo) || actual.nombre) + " · Martita";
   ponerAtrasados();
+  entero($(actual.id));
   if (pestana && suyo?.abrirPestana) { suyo.abrirPestana(pestana); if (datos.cargado) suyo.pedida = null; } // ya se abrió: no vuelve a mandar
   ponerDireccion(id, pestana);
   if (juntos) mirar(actual.id);
@@ -188,6 +190,21 @@ export function alDestapar(hacer) {
   new MutationObserver(() => { const ahora = tapada(); if (antes && !ahora) hacer(); antes = ahora; }).observe($("martita"), { attributes: true, attributeFilter: ["class"] });
 }
 const ponerAtrasados = () => { for (const a of APARTADOS) if (atrasados.has(a.id) && !$(a.id).classList.contains("oculto")) dibujarApartado(a); };
+// Ya cargada la web, en los ratos libres se dibuja lo que no se ve de Hoy, Salud y Finanzas: sus bloques quedan
+// listos y al entrar no aparecen ventanas vacías.
+const DE_ANTEMANO = ["hoy", "semana", "productividad", "salud-hoy", "finanzas-hoy", "salud", "finanzas"];
+const enUnRato = (f) => (self.requestIdleCallback ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
+function adelantar(faltan = [...DE_ANTEMANO]) {
+  const a = APARTADOS.find((x) => x.id === faltan.shift());
+  if (a && datos.cargado && !tapada() && atrasados.has(a.id)) dibujarApartado(a);
+  if (faltan.length) enUnRato(() => adelantar(faltan));
+}
+// Al entrar a un apartado con bloques sin dibujar, se muestra entero cuando están (tope 1,2 s).
+function entero(seccion) {
+  if (!datos.cargado || !seccion.querySelector("[data-cargando]")) return;
+  seccion.classList.add("armando");
+  listos(seccion, 1200, { deLado: false }).then(() => seccion.classList.remove("armando"));
+}
 // cambios: qué cambió (evento «datos»); sin decirlo, se dibuja todo.
 export function dibujarTodo(cambios) {
   abrirLoDelEnlace();
@@ -477,6 +494,7 @@ export function iniciarCarcasa() {
   for (const a of APARTADOS) a.iniciar?.();
   cajones();
   alDestapar(ponerAtrasados);
+  document.addEventListener("intentado", () => setTimeout(enUnRato, 1500, () => adelantar()), { once: true });
   iniciarEscritorio(ir, apartadoActual);
   addEventListener("hashchange", () => ir(location.hash.slice(1)));
   ir(location.hash.slice(1));

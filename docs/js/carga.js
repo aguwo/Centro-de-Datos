@@ -12,6 +12,7 @@
 import { el, datos } from "./base.js";
 import { asistente, logoDe } from "./asistente.js";
 import { PIEZA, sinEnvolver } from "./vidrio.js";
+import { bloques } from "./bloques-datos.js";
 
 import { ESPERA, faltaPara, tocaSaludar, saludoDeLaHora, fechaDeHoy, primerNombre as primero } from "./carga-tiempos.js";
 export { ESPERA, MINIMO, faltaPara, saludoDeLaHora, fechaDeHoy } from "./carga-tiempos.js";
@@ -63,6 +64,19 @@ export function quitarSaludo() {
   saludo = null;
   document.documentElement.classList.remove("iniciando");
 }
+// Cuando en raiz ya no queda nada a la vista por dibujar (bloques programados o ventanas «cargando»), o pasado el tope:
+// un bloque lento o con error no deja la pantalla en blanco.
+export function listos(raiz, tope, { deLado = true } = {}) {
+  // Solo lo que cae en la pantalla: el resto del escritorio se dibuja solo, sin hacerte esperar.
+  const aLaVista = (x) => { const r = (x.closest(".ventana, .programado") ?? x).getBoundingClientRect(); return r.width > 0 && r.bottom > 0 && r.top < innerHeight && (!deLado || (r.right > 0 && r.left < innerWidth)); };
+  const falta = () => [...raiz.querySelectorAll("[data-cargando], .cargando")].some((x) => !x.closest(".oculto, [hidden]") && aLaVista(x));
+  const porSusBloques = () => raiz.querySelector(".apartado:not(.oculto) .w-pagina-carpeta") && !(bloques.hay || bloques.falta || bloques.fallo);
+  const desde = performance.now();
+  return new Promise((ok) => {
+    const mirar = () => ((porSusBloques() || falta()) && performance.now() - desde < tope ? setTimeout(mirar, 50) : ok());
+    mirar();
+  });
+}
 const NOMBRE = "saludo-nombre"; // tu nombre de la última vez (perfiles.nombre), para saludarte antes de que lleguen los datos
 let saludo = null, tope = 0;
 export function empezarSaludo(usuario) {
@@ -89,7 +103,9 @@ function terminarSaludo() {
   document.removeEventListener("intentado", terminarSaludo);
   const tuyo = primero(datos.perfiles.get(datos.yo)?.nombre);
   try { if (tuyo) localStorage.setItem(NOMBRE, tuyo); } catch {}
-  trasLaCarga(s, () => {
+  // El saludo se queda hasta que lo de la pantalla esté dibujado (tope 2,5 s).
+  listos(document.getElementById("app"), 2500).then(() => trasLaCarga(s, () => {
+    if (!s.isConnected) return; // se cerró la sesión mientras tanto
     const seVio = performance.now() - s.desde >= ESPERA;
     document.documentElement.classList.remove("iniciando");
     if (seVio) {
@@ -98,5 +114,5 @@ function terminarSaludo() {
       setTimeout(() => s.remove(), 1000); // con las animaciones apagadas no llega animationend
     } else s.remove();
     revelar(ventanasALaVista());
-  });
+  }));
 }

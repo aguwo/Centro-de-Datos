@@ -25,7 +25,8 @@ export const deOtros = () => [...bloques.todos.values()].filter((b) => !esMio(b)
 // Los que su IA dejó para esta página y la página todavía no guarda.
 export const pendientesDe = (pagina) => misBloques().filter((b) => b.pagina_id === pagina && !b.archivado);
 
-const avisar = () => document.dispatchEvent(new Event("bloques"));
+let debe = false; // llegaron antes que los datos: se avisa al llegar ellos
+const avisar = () => { if (datos.cargado || !de) document.dispatchEvent(new Event("bloques")); else debe = true; };
 // Cuántas veces se ha guardado algo de las páginas fijas aquí: una lectura que partió antes trae lo viejo y no se usa.
 let guardados = 0;
 export async function guardandoFijos(trabajo) {
@@ -33,12 +34,12 @@ export async function guardandoFijos(trabajo) {
   try { return await trabajo(); } finally { guardados++; recargarBloques(); }
 }
 async function leer() {
-  const yo = datos.yo, sello = guardados;
+  const yo = de, sello = guardados;
   const [b, p, a, e, f] = await Promise.all([db.from("bloques").select("id, owner_id, nombre, para_que, version, pagina_id, compartido_en, archivado, creado").order("creado"),
     db.from("bloque_permisos").select("bloque_id, version, encendido, internet, escribir, visto"), db.from("bloques_apagados").select("cual"),
     db.from("disposiciones").select("apartado, columnas").or(`apartado.like.${ESPERA}%,apartado.like.${FIJOS}%`).order("apartado"),
     db.from("bloque_archivos").select("bloque_id, nombre, tipo, peso").order("nombre")]); // si falta el SQL 0052, nadie tiene archivos y lo demás sigue
-  if (yo !== datos.yo) return;
+  if (yo !== de) return;
   revisado = Date.now();
   if (b.error || p.error || a.error) {
     // PGRST205 y 42P01: no existe la tabla (falta el SQL). Otra falla: se queda lo que había, pero sin apagado conocido no se abre nada.
@@ -80,14 +81,17 @@ function escuchar() {
   for (const table of ["bloques", "bloque_permisos", "bloques_apagados"]) canal.on("postgres_changes", { event: "*", schema: "public", table }, () => recargarBloques());
   canal.subscribe();
 }
-document.addEventListener("datos", () => {
-  if (datos.yo === de) return;
-  de = datos.yo;
+function deCuenta(id) {
+  if (id === de) return;
+  de = id;
   bloques.todos = new Map(); bloques.permisos = new Map(); bloques.esperan = new Set(); bloques.archivos = new Map(); bloques.apagados = null; bloques.hay = bloques.falta = false; fallas = 0; leer.firma = null;
   codigos.clear(); bajados.clear();
   if (canal) { db.removeChannel(canal); canal = null; }
   if (de) recargarBloques(); else avisar();
-});
+}
+document.addEventListener("datos", () => { deCuenta(datos.yo); if (debe) { debe = false; setTimeout(avisar); } });
+// Se piden a la par de los datos, no después: al llegar ellos los bloques ya se pueden abrir.
+document.addEventListener("cuenta", (e) => { if (e.detail) setTimeout(async () => { const { data } = await db.auth.getSession(); if (data.session) deCuenta(data.session.user.id); }); });
 // El respaldo del tiempo real: con la pestaña a la vista se revisa cada 30 s, y al volver a ella. Así un apagado llega igual.
 setInterval(() => { if (!bloques.falta && de && !document.hidden) recargarBloques(); }, 30_000);
 document.addEventListener("visibilitychange", () => { if (!bloques.falta && de && !document.hidden && Date.now() - revisado > 3000) recargarBloques(); });

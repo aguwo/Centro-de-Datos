@@ -1,32 +1,21 @@
-// Paso 152: que todos tengan la versión nueva apenas se publica.
-// GitHub Pages deja que el navegador guarde cada archivo 10 minutos, y cada archivo por su cuenta: por eso, recién
-// publicada, unos veían la web nueva y otros la vieja (o una mezcla). Este service worker se pone entre la web y la red,
-// solo para los archivos de la web (Supabase y el CDN pasan directo):
-//   - La página se pide siempre a la red. Cada publicación le cambia la fecha (Last-Modified): si cambió, se bota
-//     todo lo guardado y lo demás se vuelve a pedir. Así nunca se mezclan archivos de dos versiones.
-//   - Los js, css e imágenes salen de lo guardado (rápido); lo que falta se pide a la red.
-//   - Sin internet, sale todo de lo guardado.
+// Paso 152: que todos tengan la versión nueva apenas se publica, sin mezclar archivos de dos versiones.
+// GitHub Pages cambia la fecha (Last-Modified) de TODOS los archivos en cada publicación y deja guardarlos 10 minutos,
+// cada uno por su cuenta. Este service worker se pone entre la web y la red, solo para los archivos de la web
+// (Supabase y el CDN pasan directo).
 //
-// Paso 155: sin mezclas que se quedan pegadas. GitHub Pages reparte la web desde servidores de caché (Fastly) que
-// también guardan cada archivo hasta 10 minutos, cada uno por su cuenta. Justo después de publicar, uno podía recibir
-// la página nueva con algunos js viejos; antes eso se arreglaba solo a los 10 minutos, pero aquí quedaba guardado
-// hasta la próxima publicación, y cada persona con su propia mezcla. Ahora:
-//   - Un archivo solo se guarda si es de la misma publicación que la página (misma fecha, Last-Modified). Si llega
-//     uno de otra (un servidor de caché todavía tenía el viejo), se usa esa vez pero no se guarda: la próxima vez se
-//     pide de nuevo. Una mezcla puede durar unos minutos recién publicado, pero ya no se queda pegada.
-//   - Al instalarse esta versión se bota todo lo guardado antes: así se arregla quien ya tenía una mezcla.
-//   (Pedir con ?v= en la dirección no sirve: el caché de GitHub Pages no mira lo que va después del ?.)
+// La versión nueva se baja por detrás: antes, al abrir tras publicar, se botaba todo y había que esperar a que bajaran
+// ~200 archivos con la pantalla a medias. Ahora la página y sus archivos salen de la última copia COMPLETA y, mientras
+// tanto, se baja la nueva en otra caja. Solo se cambia si todos sus archivos traen la misma fecha que la página (paso 155:
+// un servidor de caché puede tener todavía el viejo). Al terminar se avisa a la web («version-lista»).
+// Cada pestaña sigue con su versión hasta recargar: la anterior se guarda hasta la publicación siguiente.
 //
-// Paso 224: la pantalla para conectar tu IA (oauth/consent) no pasa por aquí. Claude la abre sin la barra del final
-// (…/oauth/consent?authorization_id=…) y GitHub Pages la redirige a …/oauth/consent/?…: el service worker seguía esa
-// redirección y le pasaba al navegador la respuesta ya redirigida, que Chrome rechaza al abrir una página
-// (ERR_FAILED). Ahora oauth/ va directo a la red (lleva un permiso de un solo uso: no tiene sentido guardarla), y
-// cualquier otra página que llegue redirigida se devuelve como redirección, para que el navegador cambie la dirección.
-const CAJA = "web-155", VERSION = "version";
+// Paso 224: la pantalla para conectar tu IA (oauth/) no pasa por aquí: Claude la abre sin la barra del final, GitHub
+// Pages la redirige y Chrome rechaza una respuesta ya redirigida (ERR_FAILED). Además lleva un permiso de un solo uso.
+const PUNTERO = "web-puntero", PREFIJO = "web-v:";
 
 self.addEventListener("install", () => self.skipWaiting()); // la primera vez se pone a trabajar al tiro
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
-  await Promise.all((await caches.keys()).filter((k) => k !== CAJA).map((k) => caches.delete(k))); // lo de antes, fuera
+  await Promise.all((await caches.keys()).filter((k) => k !== PUNTERO && !k.startsWith(PREFIJO)).map((k) => caches.delete(k)));
   await self.clients.claim();
 })()));
 self.addEventListener("fetch", (e) => {
@@ -34,34 +23,97 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(r.url);
   if (r.method !== "GET" || url.origin !== location.origin) return;
   if (url.pathname.startsWith(new URL("oauth/", self.registration.scope).pathname)) return; // paso 224
-  e.respondWith(r.mode === "navigate" ? pagina(r) : archivo(r));
+  if (r.mode === "navigate") e.respondWith(pagina(e, url));
+  else e.respondWith(archivo(e));
 });
 
-async function pagina(r) {
-  const caja = await caches.open(CAJA);
+const leer = async (que) => (await (await caches.open(PUNTERO)).match(que))?.json();
+const anotar = async (que, x) => (await caches.open(PUNTERO)).put(que, new Response(JSON.stringify(x)));
+const fecha = (res) => res.headers.get("last-modified") ?? "";
+const pedir = (url) => fetch(url, { cache: "no-cache" });
+const sinConsulta = (url) => url.origin + url.pathname.replace(/index\.html$/, ""); // la vuelta de Google trae parámetros: no se guardan
+
+// Qué versión le tocó a cada pestaña. Solo hace falta mientras conviven dos.
+const deCada = new Map();
+async function versionDe(id) {
+  if (!deCada.has(id)) for (const [k, v] of (await leer("pestanas")) ?? []) if (!deCada.has(k)) deCada.set(k, v);
+  return deCada.get(id) ?? (await leer("actual"));
+}
+
+async function pagina(e, url) {
+  const version = await leer("actual");
+  const guardada = version && (await (await caches.open(PREFIJO + version)).match(sinConsulta(url)));
+  if (guardada) {
+    deCada.set(e.resultingClientId, version);
+    e.waitUntil(anotar("pestanas", [...deCada].slice(-20)).then(revisar));
+    return guardada;
+  }
   try {
-    const res = await fetch(r.url, { cache: "no-cache" });
+    const res = await pedir(url.href);
     if (res.redirected) return Response.redirect(res.url, 302); // paso 224: una respuesta redirigida no sirve para abrir una página
-    const ahora = res.headers.get("last-modified") ?? "", antes = await (await caja.match(VERSION))?.text();
-    if (res.ok && antes !== ahora) {
-      await Promise.all((await caja.keys()).map((k) => caja.delete(k)));
-      await caja.put(VERSION, new Response(ahora));
+    if (res.ok && (!version || fecha(res) === version)) {
+      await (await caches.open(PREFIJO + fecha(res))).put(sinConsulta(url), res.clone());
+      if (!version) await anotar("actual", fecha(res));
     }
-    if (res.ok) await caja.put(r.url, res.clone());
     return res;
   } catch {
-    return (await caja.match(r.url)) ?? Response.error();
+    return Response.error();
   }
 }
 
-async function archivo(r) {
-  const caja = await caches.open(CAJA), guardado = await caja.match(r);
+async function archivo(e) {
+  const version = await versionDe(e.clientId), caja = await caches.open(PREFIJO + version);
+  const guardado = await caja.match(e.request);
   if (guardado) return guardado;
-  const version = await (await caja.match(VERSION))?.text();
-  const res = await fetch(r, { cache: "no-cache" });
-  if (res.ok && (!version || res.headers.get("last-modified") === version)) await caja.put(r, res.clone());
+  const res = await fetch(e.request, { cache: "no-cache" });
+  if (res.ok && fecha(res) === version) await caja.put(e.request, res.clone());
   return res;
 }
+
+// ¿Hay una publicación nueva? Si la hay, se baja entera y recién ahí pasa a ser la actual. Una vez a la vez.
+let revisando = null;
+const revisar = () => (revisando ??= bajarNueva().catch(() => {}).finally(() => (revisando = null)));
+
+// Lo que un archivo pide a otros: así la copia nueva trae también los módulos que antes no existían.
+function queMasPide(texto, url) {
+  const dichos = url.endsWith(".js") ? texto.matchAll(/^\s*(?:import|export)\b[^;'"]*?(?:from\s*)?["'](\.{1,2}\/[^"']+)["']/gm)
+    : texto.matchAll(/(?:src|href)="(?![a-z]+:|#|\/\/)([^"]+\.(?:js|css))"/g);
+  return [...dichos].map((m) => new URL(m[1], url).href);
+}
+async function bajarNueva() {
+  const antes = await leer("actual");
+  if (!antes) return;
+  const raiz = self.registration.scope, pag = await pedir(raiz);
+  const nueva = fecha(pag);
+  // Un servidor de caché atrasado puede contestar con la publicación de antes: no se retrocede.
+  if (!pag.ok || pag.redirected || !(Date.parse(nueva) > Date.parse(antes))) return;
+  const vieja = await caches.open(PREFIJO + antes), caja = await caches.open(PREFIJO + nueva);
+  const van = new Set((await vieja.keys()).map((r) => r.url).filter((u) => u !== raiz));
+  for (const u of queMasPide(await pag.clone().text(), raiz)) van.add(u);
+  const cola = [...van];
+  let mal = false;
+  const uno = async () => {
+    while (cola.length && !mal) {
+      const url = cola.shift(), res = await pedir(url);
+      if (res.status === 404) continue; // ese archivo ya no existe
+      if (!res.ok || fecha(res) !== nueva) { mal = true; break; }
+      if (/\.(js|html)$/.test(new URL(url).pathname)) for (const u of queMasPide(await res.clone().text(), url)) if (!van.has(u)) { van.add(u); cola.push(u); }
+      await caja.put(url, res);
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, () => uno().catch(() => { mal = true; })));
+  if (mal) return void (await caches.delete(PREFIJO + nueva)); // se intenta de nuevo en la próxima revisión
+  await caja.put(raiz, pag);
+  await anotar("actual", nueva);
+  for (const k of await caches.keys()) if (k.startsWith(PREFIJO) && k !== PREFIJO + antes && k !== PREFIJO + nueva) await caches.delete(k);
+  for (const c of await self.clients.matchAll({ type: "window" })) c.postMessage({ tipo: "version-lista", fecha: nueva });
+}
+
+// La web pregunta «¿hay versión nueva lista?» (main.js): contesta la fecha de la última copia completa.
+self.addEventListener("message", (e) => {
+  if (e.data?.tipo !== "revisar" || !e.ports[0]) return;
+  e.waitUntil(revisar().then(async () => e.ports[0].postMessage({ fecha: (await leer("actual")) ?? "" })));
+});
 
 // Paso 7 del gestor: los avisos al celular (los manda estado-servidor/avisos.mjs, cifrados para este aparato).
 self.addEventListener("push", (e) => {
