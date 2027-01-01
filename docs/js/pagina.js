@@ -461,7 +461,7 @@ export function paginaCarpeta(v, ctx) {
       // Con la pestaña que se ve: el tipo es de cada una. Lo que ya va aquí no se repite en «Más de esta página».
       const suyas = opcionesDeSubpaginas(claveDePagina()).filter(Boolean), van = new Set(suyas.map((o) => o.texto));
       return {
-        antes: [{ texto: "Editar página", hacer: empezar }, { texto: "Nuevo aquí", hacer: () => nuevoEn(n) }, { texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }],
+        antes: [{ texto: "Editar página", hacer: empezar }, { texto: "Nuevo aquí", hacer: () => nuevoEn(n) }],
         despues: ["-", sinSelector && { texto: "Ir a otra subpágina", sub: selector.menu() }, ...suyas,
           { texto: "Más de esta página", sub: opcionesDe(n).filter((o) => !van.has(o?.texto)) }],
       };

@@ -417,7 +417,7 @@ export function archivosDeCarpeta(zona, { alElegir = () => {}, alCambiar: alCont
       { texto: "Mover a…", hacer: () => moverlo(a) },
       { texto: "Propiedades", hacer: () => elegir(a) },
       "-",
-      { texto: "Eliminar", atajo: "Supr", peligro: true, hacer: () => borrar(a, () => elegir(null)) },
+      { texto: "Borrar el archivo…", atajo: "Supr", peligro: true, hacer: () => borrar(a, () => elegir(null)) },
     ]);
   };
   const tactil = matchMedia("(hover: none)");
@@ -427,7 +427,7 @@ export function archivosDeCarpeta(zona, { alElegir = () => {}, alCambiar: alCont
     x.dataset.archivo = a.id;
     x.role = "option";
     x.title = a.nombre;
-    x.onclick = (e) => { e.stopPropagation(); (x.querySelector("button") ?? x).focus({ preventScroll: true }); if (!tactil.matches) return elegir(a); if (claseDe(a) === "otro") elegir(a); else abrirlo(a); };
+    x.onclick = (e) => { e.stopPropagation(); (x.querySelector("button") ?? x).focus({ preventScroll: true }); if (!tactil.matches) return elegir(a); if (claseDe(a) === "otro") elegir(a); else { elegir(null); ver(a); } }; // al cerrar el visor no queda la ficha encima
     x.ondblclick = (e) => { e.stopPropagation(); abrirlo(a); };
     x.oncontextmenu = (e) => menu(e, a);
     // Las teclas de un archivo no son de la carpeta: Supr archivaría el nodo elegido. Subir y el historial sí.
