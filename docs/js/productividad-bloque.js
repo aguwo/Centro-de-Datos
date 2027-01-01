@@ -12,7 +12,8 @@ import { menuEn } from "./menu.js";
 import { preferencia, cambiar as preferir } from "./apariencia.js";
 import { TODAS, SIN, enCaja, nombreDe, deTipo, de, resumen, cuenta, DE_TAREA, DE_PROYECTO, acomodar, reordenar, armarAreas, aporta } from "./productividad.js";
 
-const elegido = { area: null, filtro: null }; // como ctx en la ventana: vive mientras la web esté abierta
+const elegido = { area: null, filtro: null };
+let creadas = 0, ultimoTexto = ""; // lo último que se agregó desde un bloque: recién ahí vacía su campo // como ctx en la ventana: vive mientras la web esté abierta
 let cambios = 0, ultimo = { x: 0, y: 0 };
 /** Para la firma de los bloques: elegir y ordenar no cambian los datos. */
 export const firmaDeProductividad = () => cambios + "." + preferencia().ordenTareas + preferencia().ordenProyectos;
@@ -62,6 +63,7 @@ export function productividadParaBloque(refDe) {
   };
   return {
     tareas: {
+      creada: { vez: creadas, texto: ultimoTexto },
       sub: `${nombreDe(f)} · ${cuenta(resumen(f))}`, abrir: datos.nodo.get(f)?.tipos.clave === "proyecto",
       ayuda: enCaja(f) ? `Agregar tarea a ${nombreDe(f)}…` : "Agregar tarea…", orden: ORDENES[p.ordenTareas] ?? ORDENES.fecha,
       lleno: datos.nodos.filter(esPrioridad).length >= MAX_PRIORIDADES,
@@ -110,8 +112,9 @@ export function toqueDeProductividad(cual, { cosaDe, permisos, deAqui }) {
   if (que === "agregar") {
     const l = leerFecha(valor.trim()), titulo = l.titulo || valor.trim(), dentro = enCaja(filtro()) ? filtro() : undefined, caja = datos.nodo.get(dentro);
     if (!titulo) return;
-    if (!(deAqui || (permisos.includes("cambiar:nodos:tarea") && !caja?.compartido_en))) return avisar("Este bloque no puede crear tareas aquí.");
-    return crear("tarea", { titulo, estado: "Por hacer", fecha: fechaLeida(l) }, { dentro, enfocar: false, revisar: true });
+    if (!(deAqui || (permisos.includes("crear:nodos:tarea") && !caja?.compartido_en))) return avisar("Este bloque no puede crear tareas aquí.");
+    return Promise.resolve(crear("tarea", { titulo, estado: "Por hacer", fecha: fechaLeida(l) }, { dentro, enfocar: false, revisar: true }))
+      .then((hecha) => { if (hecha) { creadas++; ultimoTexto = valor; redibujar(); } });
   }
 }
 
@@ -151,7 +154,8 @@ export function arrastreDeProductividad(sombra, quien) {
       return;
     }
     const destino = b.recibe === SIN || b.recibe === TODAS ? b.recibe : cosaDe(b.recibe), d = datos.nodo.get(destino);
-    if (n?.tipos.clave === "tarea" && puede(n, permisos, deAqui) && datos.padre.get(n.id) !== destino && (deAqui || !d?.compartido_en)) mover(n, destino);
+    if (!d) return; // un data-recibe que no es de nada no la saca de donde está
+    if (n?.tipos.clave === "tarea" && ["area", "proyecto", "topico", "ramo", "objetivo"].includes(d.tipos.clave) && puede(n, permisos, deAqui) && datos.padre.get(n.id) !== destino && (deAqui || !d?.compartido_en)) mover(n, destino);
     if (n?.tipos.clave === "area" && d?.tipos.clave === "area" && n !== d && puede(n, permisos, deAqui)) reordenar(n, d);
   }, true);
   // Los proyectos que se ordenan a mano se pueden arrastrar (el bloque no puede ponerlo él).

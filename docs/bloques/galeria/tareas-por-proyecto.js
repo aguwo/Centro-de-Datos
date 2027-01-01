@@ -38,8 +38,8 @@ button.casilla[aria-checked="true"]::after{content:"";width:4px;height:8px;borde
 .tareas li:hover .acciones-fila,.tareas li:focus-within .acciones-fila{visibility:visible}
 .mas-cosa{opacity:0}
 li:is(:hover,:focus-visible) .mas-cosa{opacity:1}
-.mas-cosa:hover{background:var(--resalte);color:var(--texto)}}}
-.todo{height:100%;display:flex;flex-direction:column;min-height:0}
+.mas-cosa:hover{background:var(--resalte);color:var(--texto)}}
+.todo{padding:0;height:100%;display:flex;flex-direction:column;min-height:0}
 .grupos{flex:1;height:auto;min-height:0}
 .agregar{display:flex;gap:8px;margin:2px 0 4px}
 .agregar input{flex:1;min-width:0;min-height:var(--alto-control);padding:8px 12px;border:1px solid var(--linea);border-radius:var(--radio-s);background:var(--vidrio);color:inherit;font:inherit}
@@ -51,7 +51,9 @@ input::placeholder{color:var(--suave);opacity:1}
 .ver-hechas[aria-expanded="true"]::before{content:"▾ "}
 .meta{font-size:var(--letra-s);white-space:nowrap;font-variant-numeric:tabular-nums}
 .vacio.entero{margin-top:10px}`;
-let datos, texto = "", cuando = "", vez = 0, hechas = false;
+let datos, texto = "", cuando = "", vez = 0, hechas = false, creada = null;
+// Una fecha o un título no llevan tabuladores ni saltos.
+const aMandar = () => texto.replace(/[\u0000-\u001f]/g, " ").trim();
 function fila(n) {
   const boton = (accion, dice, titulo = "") => `<button data-formulario="${accion}:${n.ref}" title="${titulo}">${dice}</button>`;
   const punto = n.punto ? `<i class="punto" style="--c:${limpio(n.punto)}"></i>` : "";
@@ -59,12 +61,15 @@ function fila(n) {
 }
 const lista = (filas) => `<ul class="tareas">${filas.map(fila).join("")}</ul>`;
 function dibujar() {
+  // Lo escrito se vacía solo cuando la web dice que lo creó; si falló, ahí queda.
+  if (creada !== null && datos.creada.vez !== creada && datos.creada.texto === aMandar()) { texto = cuando = ""; vez++; }
+  creada = datos.creada.vez;
   centro.titulo?.({ lado: [{ texto: datos.sub }, { texto: `${datos.orden} ▾`, formulario: "prod-orden:tareas", como: "orden" }, ...(datos.abrir ? [{ texto: "Abrir ↗", formulario: "prod-abrir", como: "abrir" }] : [])] });
   const grupos = datos.grupos.filter((g) => g.filas.length).map((g) => `<h4 class="${g.clase}">${g.titulo}</h4>${lista(g.filas)}`).join("");
   const plegadas = datos.hechas.length ? `<button class="ver-hechas" data-accion="hechas" aria-expanded="${hechas}">Hechas (${datos.hechas.length})</button>${hechas ? lista(datos.hechas) : ""}` : "";
   const nada = !grupos && !plegadas ? `<p class="vacio entero">No hay tareas aquí. Agrega la primera arriba.</p>` : "";
-  const manda = texto.trim() ? ` data-formulario="prod-agregar:${limpio(texto.trim())}"` : "";
-  centro.dibujar(`<div class="todo"><div class="agregar"><input data-clave="campo${vez}" data-campo="titulo${vez}" data-enter="agregar" aria-label="Nueva tarea" placeholder="${limpio(datos.ayuda)}" maxlength="180" autocomplete="off"><button class="principal" data-clave="agregar" data-accion="agregar"${manda}>Agregar</button></div><small class="cuando" aria-live="polite">${limpio(cuando)}</small><div class="grupos">${grupos}${plegadas}${nada}</div></div>`, CSS);
+  const manda = aMandar() ? ` data-formulario="prod-agregar:${limpio(aMandar())}"` : "";
+  centro.dibujar(`<div class="todo"><div class="agregar"><input data-clave="campo${vez}" data-campo="titulo" data-enter="agregar" aria-label="Nueva tarea" placeholder="${limpio(datos.ayuda)}" maxlength="180" autocomplete="off"><button class="principal" data-clave="agregar"${manda}>Agregar</button></div><small class="cuando" aria-live="polite">${limpio(cuando)}</small><div class="grupos">${grupos}${plegadas}${nada}</div></div>`, CSS);
 }
 centro.alEscribir(async (campo, valor) => {
   texto = String(valor);
@@ -74,7 +79,6 @@ centro.alEscribir(async (campo, valor) => {
 });
 centro.alTocar((accion) => {
   if (accion === "hechas") hechas = !hechas;
-  else if (accion === "agregar" && texto.trim()) { texto = cuando = ""; vez++; }
   dibujar();
 });
 // Un repintado a la vez; lo que cambie mientras tanto se pinta después. Si algo no se pudo leer, se reintenta.

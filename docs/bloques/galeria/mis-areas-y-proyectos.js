@@ -3,7 +3,7 @@
 const limpio = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const CSS = `
 html,body,#bloque{height:100%}
-.todo{height:100%;display:flex;flex-direction:column;min-height:0}
+.todo{padding:0 12px;height:100%;display:flex;flex-direction:column;min-height:0}
 button{font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;line-height:1.5;color:inherit;background:transparent;cursor:pointer;min-height:var(--alto-control);padding:6px 12px;border:1px solid var(--borde);border-radius:var(--radio-s)}
 .pildoras{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:12px;margin-bottom:8px;border-bottom:1px solid var(--linea)}
 .pildoras button{min-height:var(--alto-chico);padding:5px 12px;border:1px solid var(--linea);border-radius:var(--pildora);font-size:var(--letra-s);font-weight:500;line-height:normal;white-space:nowrap}

@@ -122,14 +122,19 @@ function deLaSemana(bloque, deAntes, { barra = false } = {}) {
   };
 }
 
+const alElegir = (ctx, f) => { document.addEventListener("bloques", f); (ctx.alDesarmar ??= []).push(() => document.removeEventListener("bloques", f)); };
 // Las dos de Productividad (paso 17 del plan centro): como bloques, con la marca de vacío que estilos.css no ve en su sombra.
 export function tareasDeProductividad(v, ctx) {
   const vacio = el("span", { hidden: true }), dibujar = deLaSemana("tareas-por-proyecto", tareasDelFiltro)(v, ctx);
-  return () => { dibujar(); if (vacio.parentElement !== v) v.append(vacio); vacio.className = vaciasDeProductividad().tareas ? "vacio entero" : ""; };
+  const marcar = () => { if (vacio.parentElement !== v) v.append(vacio); vacio.className = vaciasDeProductividad().tareas ? "vacio entero" : ""; };
+  alElegir(ctx, marcar); // elegir otro filtro no recarga los datos
+  return () => { dibujar(); marcar(); };
 }
 export function proyectosDeProductividad(v, ctx) {
   const vacio = el("span", { hidden: true }), dibujar = deLaSemana("mis-areas-y-proyectos", areasYProyectos)(v, ctx);
-  return () => { dibujar(); if (vacio.parentElement !== v) v.append(vacio); vacio.className = vaciasDeProductividad().proyectos ? "vacio entero" : ""; };
+  const marcar = () => { if (vacio.parentElement !== v) v.append(vacio); vacio.className = vaciasDeProductividad().proyectos ? "vacio entero" : ""; };
+  alElegir(ctx, marcar); // elegir otro filtro no recarga los datos
+  return () => { dibujar(); marcar(); };
 }
 
 // «Tareas de hoy» como bloque: el aviso de que algo dejó de llegar lo sigue poniendo la web arriba, como antes.

@@ -197,7 +197,7 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
   // La lista del plan de hoy: tareas, hábitos y eventos, así que pide leerlos todos.
   if (plan && ["nodos:evento", "nodos:tarea", "nodos:habito", "registros:habito"].every((t) => manifiesto.permisos.includes("leer:" + t))) servicios["leer:plan"] = async () => plan(refDe);
   // La carpeta de la página. Sin permiso propio: solo trae los tipos que el bloque ya puede leer.
-  if (productividad && ["tarea", "proyecto", "area"].every((t) => manifiesto.permisos.includes("leer:nodos:" + t))) servicios["leer:productividad"] = async () => productividad(refDe);
+  if (productividad && ["tarea", "proyecto", "topico", "ramo", "area", "objetivo"].every((t) => manifiesto.permisos.includes("leer:nodos:" + t))) servicios["leer:productividad"] = async () => productividad(refDe);
   if (fecha) servicios["leer:fecha"] = async (d) => fecha(d);
   if (verCarpeta) servicios["leer:carpeta"] = async () => verCarpeta(manifiesto.permisos, refDe);
   // Las pestañas y subpáginas, solo para el selector de una página: es de la persona o de la web.

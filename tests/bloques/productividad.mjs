@@ -66,7 +66,8 @@ await espera(async () => (await t.locator(".cuando").innerText()).startsWith("Fe
 await campo.press("Enter");
 await espera(async () => (await rest(ANA, `nodos?titulo=eq.Medir la puerta&select=padre_id,fecha`))[0]?.padre_id === pieza, "Enter la crea dentro del proyecto");
 await espera(async () => (await campo.inputValue()) === "" && (await filaT("Medir la puerta").count()) === 1, "el campo queda vacío y aparece en la lista");
-await campo.click(); await campo.pressSequentially("Con el botón", { delay: 30 });
+// sin volver a tocar el campo: el foco sigue ahí
+await pc.keyboard.type("Con el botón", { delay: 30 });
 await t.getByRole("button", { name: "Agregar", exact: true }).click();
 await espera(async () => (await rest(ANA, `nodos?titulo=eq.Con el botón&select=id`)).length === 1, "y con el botón también");
 // filas
@@ -88,6 +89,13 @@ await a.locator(".caja-bloque .objetivo, .caja-bloque .proyecto").first().waitFo
 await filaT("Con el botón").dragTo(a.locator(".caja-bloque li.proyecto", { hasText: "Estantes" }).last().locator(".filtro"));
 await espera(async () => (await rest(ANA, `nodos?titulo=eq.Con el botón&select=padre_id`))[0].padre_id === sub, "soltarla sobre un proyecto la mueve ahí");
 
+// lista larga: se desliza la lista y el campo no se mueve
+for (let i = 0; i < 25; i++) await tarea("Relleno " + i, null, sub);
+await abrir(pc); await a.getByRole("button", { name: "Taller", exact: true }).click();
+await espera(async () => (await filaT("Relleno 24").count()) === 1, "aparecen las muchas");
+const medida = await pc.evaluate(() => { const v = document.querySelector("#productividad .w-tareas"), l = v.querySelector(".caja-bloque").shadowRoot.querySelector(".grupos"); return [l.scrollHeight > l.clientHeight + 50, v.scrollHeight <= v.clientHeight + 2]; });
+vale(medida[0] && medida[1], `con lista larga se desliza la lista y no la ventana ${medida}`);
+await pc.locator("#productividad .w-proyectos").screenshot({ path: "/fotos/proyectos-elegido.png" });
 console.log("La página de la galería");
 const p2 = await entrar(ANA, CASA);
 await p2.locator("#dock").getByRole("button", { name: "Agregar página" }).click();
