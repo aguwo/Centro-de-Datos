@@ -30,7 +30,7 @@ import { tareasDelFiltro, areasYProyectos } from "./productividad.js";
 import { galeria, cabecera, tablero, dentro } from "./proyectos.js";
 import { tarjetasDeRamos, paginaDeRamo, loQueViene } from "./universidad.js";
 import { loImportante, diasDeLaSemana, barraDeLaSemana } from "./semana.js";
-import { BLOQUES, semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito, porDiaDeSemana, despensa,
+import { BLOQUES, objetivoDePeso, semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito, porDiaDeSemana, despensa,
   caloriasDia, equilibrio, comidasDia, semanaComida, dietaHoy, entrenoHoy, habitosRapidos, medidorPeso, anillosSalud, macrosHoy } from "./salud.js";
 import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas, periodoElegido } from "./finanzas.js";
 import { plantasConSed } from "./plantas.js";
@@ -92,6 +92,8 @@ function conSuColor(crear) {
 function deSaludHoy(bloque, deAntes) {
   const crear = programado(bloque, deAntes);
   return (v, ctx) => {
+    // Con el objetivo en algo compartido, un bloque no anota ahí: queda la ventana de siempre, que sí puede.
+    if (bloque === "medidor-de-peso" && objetivoDePeso()?.compartido_en) return deAntes(v, ctx);
     v.classList.add("w-salud", "con-color-bloque");
     v.style.setProperty("--color-bloque", BLOQUES[bloque === "medidor-de-peso" ? "ejercicio" : "dieta"].color);
     return crear(v, ctx);

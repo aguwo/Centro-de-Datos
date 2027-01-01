@@ -46,6 +46,8 @@ centro.alTocar(async (accion, _valor, campos) => {
   if (accion !== "anotar" || !o) return;
   const valor = Number(String(campos.peso ?? "").replace(",", "."));
   if (!(valor > 0)) return;
+  // Los mismos límites que el campo de la ventana de siempre: 634 en vez de 63,4 no se guarda.
+  if (valor < 20 || valor > 300 || Math.abs(valor * 10 - Math.round(valor * 10)) > 1e-6) { aviso = "Escribe un peso entre 20 y 300 kg, con un solo decimal."; return dibujar(); }
   try { await centro.anotar("medida", { ref: o.ref, valor, unidad: "kg", titulo: "Peso" }); aviso = ""; puesta++; } catch (e) { aviso = e.message; dibujar(); }
 });
 async function pintar() {
