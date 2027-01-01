@@ -1,7 +1,7 @@
 // Paso 305 (D1): los bloques programados dentro de la web: se les buscan los datos y se dibuja su marco (título, cargando,
 // error). Paso 306 (D2): los que hace la IA de cada persona (bloques-datos.js), con lo que ella les deja hacer, además del
 // que viene con la web (el gráfico de hábitos, de solo lectura).
-import { el, db, datos, dia, nombreDe, pedirRecarga, sesion } from "./base.js";
+import { el, db, datos, dia, avisar, dentroDe, colorDeSuCaja, nombreDe, pedirRecarga, sesion } from "./base.js";
 import { abrirCaja } from "./caja.js";
 import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
 import { avisarParecido, completar, reabrir, alternarRegistro } from "./acciones.js";
@@ -247,7 +247,8 @@ const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe 
   if (cual.startsWith("riego:")) {
     const n = datos.nodo.get(cosaDe(cual.slice(6)));
     if (n && (deAqui || (permisos.includes("anotar:registros:riego") && n.owner_id === datos.yo && !n.compartido_en)))
-      alternarRegistro("riego", n, datos.registros.find((r) => r.clase === "riego" && r.nodo_id === n.id && dia(r.fecha) === new Date().toLocaleDateString("sv-SE")));
+      Promise.resolve(alternarRegistro("riego", n, datos.registros.find((r) => r.clase === "riego" && r.nodo_id === n.id && dia(r.fecha) === new Date().toLocaleDateString("sv-SE")))).then(() => alGuardar?.());
+    else if (n) avisar("Este bloque no anota en lo compartido. Hazlo desde la planta.");
     return;
   }
   if (cual.startsWith("no-es:")) { const r = elRegistro(cual.slice(6)); if (r) descartarCobro(r, ctx); return; }
@@ -325,7 +326,7 @@ export function habitosProgramado(v, ctx) {
 export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, periodo = periodoElegido, ctx, deLaWeb: deAqui = false }) {
   // Las mismas cosas que veía la ventana fija, siempre las de ahora (datos las reemplaza en cada carga).
   const vista = { get yo() { return datos.yo; }, get todos() { return datos.nodos; }, get nodo() { return datos.nodo; }, get tipo() { return datos.tipo; },
-    get registros() { return datos.registros; }, get registrosDeSiempre() { return datos.registrosDeSiempre && [...datos.registrosDeSiempre, "habito", "medida", "comida"]; } };
+    get registros() { return datos.registros; }, get registrosDeSiempre() { return datos.registrosDeSiempre && [...datos.registrosDeSiempre, "habito", "medida", "comida", "riego"]; } };
   const dibujo = el("div", { className: "dibujo-bloque" });
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, desdeElInicio: true, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
@@ -561,6 +562,7 @@ const firmaDeDieta = (permisos, ctx) => (permisos.includes("leer:registros:comid
 export function firmaDe(permisos) {
   const lee = (que) => new Set(permisos.filter((p) => p.startsWith(`leer:${que}:`)).map((p) => p.split(":")[2]));
   const tipos = lee("nodos"), clases = lee("registros");
-  return JSON.stringify([datos.todos.filter((n) => tipos.has(n.tipos.clave)).map((n) => [n.id, n.actualizado_en, n.titulo, n.estado, n.fecha]),
+  return JSON.stringify([datos.todos.filter((n) => tipos.has(n.tipos.clave))// Quien lee la semana muestra además dónde está cada cosa y su color, que salen de lo que la contiene.
+    .map((n) => [n.id, n.actualizado_en, n.titulo, n.estado, n.fecha, ...(tipos.has("evento") && tipos.has("tarea") ? [dentroDe(n.id), colorDeSuCaja(n.id)] : [])]),
     datos.registros.filter((r) => clases.has(r.clase)).map((r) => [r.id, r.fecha, r.valor, r.titulo, r.nodo_id, r.otro_id, r.props?.notas, r.unidad, r.props?.comida]), clases.has("gasto") && descartados()]);
 }

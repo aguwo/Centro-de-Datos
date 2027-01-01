@@ -41,8 +41,8 @@ h4{margin:4px 0 0;font-size:var(--letra-2xs);font-weight:600;letter-spacing:var(
 .fijo>i{flex:none;width:8px;height:8px;margin-top:4px;border-radius:50%;background:var(--c)}
 .fijo small,.tarea-dia small{display:block;font-size:var(--letra-xs);color:var(--suave)}
 .tarea-dia{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:var(--radio-s);background:var(--linea);font-size:var(--letra-s);line-height:1.3}
-.caja{appearance:none;flex:none;width:18px;height:18px;margin:1px 0 0;padding:0;border-radius:50%;border:1.5px solid var(--suave);background:none;cursor:pointer}
-.caja:disabled{opacity:.45;cursor:default}
+.casilla{min-height:0;appearance:none;flex:none;width:18px;height:18px;margin:1px 0 0;padding:0;border-radius:50%;border:1.5px solid var(--suave);background:none;cursor:pointer}
+.casilla:disabled{opacity:.45;cursor:default}
 .tarea-dia a{cursor:pointer}
 @media (width < 640px){.dias-semana{grid-template-columns:minmax(0,1fr)}.dia-semana{overflow:visible}}`;
 
@@ -59,7 +59,7 @@ function columna(d, items, hoy, propia) {
   const tarea = (x) => {
     const hasta = x.hasta && x.hasta !== d ? "hasta " + nombreDia(x.hasta).toLowerCase() + " " + num(x.hasta) : "";
     // En una copia tuya no se puede marcar lo de un proyecto compartido: ahí la casilla queda apagada.
-    return `<div class="tarea-dia" data-clave="${x.ref}" ${de(x)}><button type="button" class="caja" data-formulario="hecha:${x.ref}" title="Marcar como hecha" aria-label="Marcar como hecha"${x.compartido && !propia ? " disabled" : ""}></button><span><a data-formulario="panel:${x.ref}">${limpio(x.titulo)}</a><small>${limpio([x.dentro, x.ini === null ? "" : hhmm(x.ini), hasta].filter(Boolean).join(" · "))}</small></span></div>`;
+    return `<div class="tarea-dia" data-clave="${x.ref}" ${de(x)}><button type="button" class="casilla" data-formulario="hecha:${x.ref}" title="Marcar como hecha" aria-label="Marcar como hecha"${x.compartido && !propia ? " disabled" : ""}></button><span><a data-formulario="panel:${x.ref}">${limpio(x.titulo)}</a><small>${limpio([x.dentro, x.ini === null ? "" : hhmm(x.ini), hasta].filter(Boolean).join(" · "))}</small></span></div>`;
   };
   return `<div class="dia-semana${d === hoy ? " es-hoy" : ""}${d < hoy ? " pasado" : ""}"><div class="cabeza"><span>${nombreDia(d)}${d === hoy ? " · hoy" : ""}</span><b>${num(d)}</b></div>
 <span class="carga${pesado ? " pesada" : ""}" title="Ocupado: ${Math.round(c * LLENO)} de ${LLENO} horas"><i style="width:${c * 100}%"></i></span>${unicos.map(unico).join("")}${

@@ -32,7 +32,7 @@ async function pintar() {
   const enCuanto = (d) => { const f = Math.round((medio(d) - medio(s.hoy)) / 864e5); return f === 0 ? "hoy" : f === 1 ? "mañana" : f > 1 ? `en ${f} días` : f === -1 ? "ayer" : `hace ${-f} días`; };
   const lista = dias(s.dias).filter((x) => x.d >= s.hoy).sort((a, b) => b.peso - a.peso || a.d.localeCompare(b.d)), primero = lista[0];
   const despues = lista.slice(1).sort((a, b) => a.d.localeCompare(b.d) || (a.ini ?? 0) - (b.ini ?? 0))[0];
-  const siguiente = dias(s.siguiente).filter((x) => x.d >= s.hoy), mayor = [...siguiente].sort((a, b) => b.peso - a.peso)[0];
+  const siguiente = dias(s.siguiente), mayor = [...siguiente].sort((a, b) => b.peso - a.peso)[0];
   const tarjeta = (clase, x, adelante, etiqueta, titulo, detalle) => {
     const color = x && clase.includes("principal") ? ` style="--c:${limpio(x.color)}"` : "";
     const adentro = `${adelante}<span class="texto"><small>${etiqueta}</small><b>${limpio(titulo)}</b><span>${limpio(detalle)}</span></span>`;

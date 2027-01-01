@@ -89,6 +89,14 @@ await espera(async () => (await riegos()).length === 1, "tocar la planta anota e
 await espera(async () => (await en(pc, "plantas").locator('[aria-pressed="true"]').count()) === 1, "y queda marcada");
 await regar();
 await espera(async () => (await riegos()).length === 0, "tocarla de nuevo borra el de hoy");
+await espera(async () => (await en(pc, "plantas").locator('[aria-pressed="false"]').count()) === 1, "y queda desmarcada");
+await rest(ANA, `nodos?id=eq.${ramo}`, { method: "PATCH", body: JSON.stringify({ titulo: "Huerto chico" }) });
+await pc.evaluate(() => import("/js/base.js").then((m) => m.recargar()));
+await espera(async () => (await en(pc, "dias").innerText()).includes("Huerto chico"), "renombrar el proyecto se ve en los días", 20_000);
+await barra.getByRole("button", { name: "Semana anterior" }).click();
+await espera(async () => (await en(pc, "dias").innerText()).includes("Libre") && (await barra.innerText()).includes("La semana pasada"), "semana pasada");
+await todas(pc, "semana pasada");
+await barra.getByRole("button", { name: "La semana pasada" }).click();
 await en(pc, "dias").locator(".unico", { hasText: "Certamen" }).click({ button: "right" });
 vale(await espera(async () => (await pc.locator(".menu-contextual").count()) > 0, "clic derecho en un evento abre su menú"), "menú");
 await pc.keyboard.press("Escape");
@@ -103,6 +111,8 @@ const tarjetas = pc.locator("#pagina .cuerpo-pagina > .programado"), dentro = (i
 await espera(async () => (await tarjetas.count()) === 3 && (await dentro(1)).includes("Esta semana") && (await dentro(0)).includes("Certamen de prueba"), "la página trae sus tres bloques, con la barra dentro de los días");
 await pc.locator("#pagina").getByRole("button", { name: "Semana siguiente" }).click();
 await espera(async () => (await dentro(1)).includes("Entrega 0") && (await dentro(0)).includes("Entrega"), "y › cambia los dos bloques");
+await pc.evaluate(() => { location.hash = "semana"; });
+await espera(async () => (await barra.innerText()).includes("La semana siguiente") && (await en(pc, "dias").innerText()).includes("Entrega 0"), "al volver a Esta semana, la barra y los días dicen la misma semana");
 await pc.waitForTimeout(4000);
 await pc.screenshot({ path: "/fotos/pagina-PC.png" });
 vale(!(await pc.getByText("Algo falló en la web").count()) && !(await cel.getByText("Algo falló en la web").count()), "sin el aviso de que algo falló");

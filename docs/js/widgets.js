@@ -82,7 +82,12 @@ function deLaSemana(bloque, deAntes, { barra = false } = {}) {
     ctx.puestos = (ctx.puestos ?? 0) + 1;
     const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx), ctx, deLaWeb: true });
     (ctx.alDesarmar ??= []).push(f.cerrar);
-    return barra ? () => { barraDeLaSemana(ctx); f.dibujar(); } : f.dibujar;
+    if (!barra) return f.dibujar;
+    // La semana pudo cambiar en otra parte (la página de la galería): la barra escucha lo mismo que los bloques.
+    const pintar = () => barraDeLaSemana(ctx);
+    document.addEventListener("bloques", pintar);
+    ctx.alDesarmar.push(() => document.removeEventListener("bloques", pintar));
+    return () => { pintar(); f.dibujar(); };
   };
 }
 
