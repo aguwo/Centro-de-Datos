@@ -32,6 +32,6 @@ set propiedades = coalesce((
   || coalesce((
     select jsonb_agg(n.p order by n.orden) from nuevas n
     where not exists (select 1 from jsonb_array_elements(t.propiedades) x where x->>'clave' = n.p->>'clave')), '[]'::jsonb)
-where t.clave = 'alimento';
+where t.clave = 'alimento' and t.owner_id is null;
 
 commit;

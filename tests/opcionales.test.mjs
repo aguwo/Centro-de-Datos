@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { seUsa, nutrientesDe, llaveDeUso } from "../docs/js/opcionales.js";
-import { columnasDeVista } from "../docs/js/tabla.js";
+import { columnasDeVista, usarEnUso } from "../docs/js/tabla.js";
 import { conAjuste, mostrar } from "../docs/js/ajuste-columnas.js";
 import { serviciosDe } from "../docs/js/bloques-servicios.js";
 
@@ -22,6 +22,12 @@ test("a la tabla de alimentos no le aparecen columnas, pero se pueden pedir", ()
   const ve = (a) => conAjuste(cols, a).filter((c) => !c.oculta).map((c) => c.clave);
   assert.deepEqual(ve(), ["_titulo", "kcal_100g", "despensa", "compra"]);
   assert.ok(ve(mostrar(undefined, "azucares_100g", false)).includes("azucares_100g"));
+});
+test("una tabla con solo algunos alimentos sigue mostrando la despensa si la usas en otros", () => {
+  usarEnUso(() => [[alimento({ despensa: "Bajo" }), alimento({})], new Map()]);
+  const cols = columnasDeVista([alimento({})], () => ({ propiedades: props })).filter((c) => c.porDefecto).map((c) => c.clave);
+  usarEnUso((_, cosas) => [cosas]);
+  assert.deepEqual(cols, ["_titulo", "kcal_100g", "despensa", "compra"]);
 });
 test("se guarda solo lo que vino, y la función de antes no estorba", () => {
   assert.deepEqual(nutrientesDe({ nutrientes: { azucares_100g: 0, fibra_100g: null, sal_100g: "1", otra: 3 } }), { azucares_100g: 0 });
