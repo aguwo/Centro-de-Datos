@@ -113,7 +113,7 @@ async function bajarNueva() {
   await caja.put(raiz, pag);
   await anotar("actual", nueva);
   for (const k of await caches.keys()) if (k.startsWith(PREFIJO) && k !== PREFIJO + antes && k !== PREFIJO + nueva) await caches.delete(k);
-  for (const c of await self.clients.matchAll({ type: "window" })) c.postMessage({ tipo: "version-lista", fecha: nueva });
+  if (antes) for (const c of await self.clients.matchAll({ type: "window" })) c.postMessage({ tipo: "version-lista", fecha: nueva });
 }
 
 // La web pregunta «¿hay versión nueva lista?» (main.js): contesta la fecha de la última copia completa.
