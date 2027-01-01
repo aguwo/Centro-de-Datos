@@ -183,7 +183,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     if (document.hidden || (!seVe && yaDibujo)) desmarcar(); else if (caja) marcar();
     alVerse(seVe && !document.hidden);
     caja?.ve(seVe && !document.hidden); // paso 318: fuera de la vista, las animaciones se detienen al momento
-    if (!puede()) { yaEsta(); cerrar(); estado.textContent = ""; lugar.style.minHeight = ""; } // apagado: al momento
+    if (!puede()) { if (bloques.apagados || bloques.falta || bloques.fallo) yaEsta(); cerrar(); estado.textContent = ""; lugar.style.minHeight = ""; } // apagado: al momento
     else if (seVe && !document.hidden) abrir();
     else if (desdeElInicio && !document.hidden && cabenAntes(caja ? 0 : 1)) {
       if (!caja && !abriendo && !fallo) { cola.set(yo, { tarjeta, abrir: abrirAntes }); atenderCola(); }

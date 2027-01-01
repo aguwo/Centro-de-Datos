@@ -195,7 +195,7 @@ const ponerAtrasados = () => { for (const a of APARTADOS) if (atrasados.has(a.id
 const DE_ANTEMANO = ["hoy", "semana", "productividad", "salud-hoy", "finanzas-hoy", "salud", "finanzas"];
 const enUnRato = (f) => (self.requestIdleCallback ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 300));
 function adelantar(faltan = [...DE_ANTEMANO]) {
-  const a = APARTADOS.find((x) => x.id === faltan.shift());
+  const id = faltan.shift(), a = APARTADOS.find((x) => x.id === id);
   if (a && datos.cargado && !tapada() && atrasados.has(a.id)) dibujarApartado(a);
   if (faltan.length) enUnRato(() => adelantar(faltan));
 }

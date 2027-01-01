@@ -97,15 +97,16 @@ export function empezarSaludo(usuario) {
 
 function terminarSaludo() {
   const s = saludo;
-  if (!s) return;
-  saludo = null;
+  if (!s || s.terminando) return;
+  s.terminando = true;
   clearTimeout(tope);
   document.removeEventListener("intentado", terminarSaludo);
   const tuyo = primero(datos.perfiles.get(datos.yo)?.nombre);
   try { if (tuyo) localStorage.setItem(NOMBRE, tuyo); } catch {}
   // El saludo se queda hasta que lo de la pantalla esté dibujado (tope 2,5 s).
   listos(document.getElementById("app"), 2500).then(() => trasLaCarga(s, () => {
-    if (!s.isConnected) return; // se cerró la sesión mientras tanto
+    if (saludo !== s) return; // se cerró la sesión mientras tanto (quitarSaludo)
+    saludo = null;
     const seVio = performance.now() - s.desde >= ESPERA;
     document.documentElement.classList.remove("iniciando");
     if (seVio) {

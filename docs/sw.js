@@ -35,8 +35,15 @@ const sinConsulta = (url) => url.origin + url.pathname.replace(/index\.html$/, "
 
 // Qué versión le tocó a cada pestaña. Solo hace falta mientras conviven dos.
 const deCada = new Map();
+// El navegador apaga el service worker cuando quiere: lo anotado se junta con lo de antes, sin pisarlo.
+const recordar = async () => { for (const [k, v] of (await leer("pestanas")) ?? []) if (!deCada.has(k)) deCada.set(k, v); };
+async function asignar(id, version) {
+  deCada.set(id, version);
+  await recordar();
+  await anotar("pestanas", [...deCada].slice(-20));
+}
 async function versionDe(id) {
-  if (!deCada.has(id)) for (const [k, v] of (await leer("pestanas")) ?? []) if (!deCada.has(k)) deCada.set(k, v);
+  if (!deCada.has(id)) await recordar();
   return deCada.get(id) ?? (await leer("actual"));
 }
 
@@ -44,16 +51,17 @@ async function pagina(e, url) {
   const version = await leer("actual");
   const guardada = version && (await (await caches.open(PREFIJO + version)).match(sinConsulta(url)));
   if (guardada) {
-    deCada.set(e.resultingClientId, version);
-    e.waitUntil(anotar("pestanas", [...deCada].slice(-20)).then(revisar));
+    e.waitUntil(asignar(e.resultingClientId, version).then(revisar));
     return guardada;
   }
   try {
     const res = await pedir(url.href);
     if (res.redirected) return Response.redirect(res.url, 302); // paso 224: una respuesta redirigida no sirve para abrir una página
-    if (res.ok && (!version || fecha(res) === version)) {
-      await (await caches.open(PREFIJO + fecha(res))).put(sinConsulta(url), res.clone());
-      if (!version) await anotar("actual", fecha(res));
+    if (res.ok) {
+      await asignar(e.resultingClientId, fecha(res));
+      // Todavía no hay una copia entera (primera vez): se arma por detrás, y recién ahí se abre desde ella.
+      if (!version) e.waitUntil(revisar());
+      if (!version || fecha(res) === version) await (await caches.open(PREFIJO + fecha(res))).put(sinConsulta(url), res.clone());
     }
     return res;
   } catch {
@@ -81,13 +89,12 @@ function queMasPide(texto, url) {
   return [...dichos].map((m) => new URL(m[1], url).href);
 }
 async function bajarNueva() {
-  const antes = await leer("actual");
-  if (!antes) return;
+  const antes = await leer("actual"); // sin «antes»: la primera copia entera
   const raiz = self.registration.scope, pag = await pedir(raiz);
   const nueva = fecha(pag);
   // Un servidor de caché atrasado puede contestar con la publicación de antes: no se retrocede.
-  if (!pag.ok || pag.redirected || !(Date.parse(nueva) > Date.parse(antes))) return;
-  const vieja = await caches.open(PREFIJO + antes), caja = await caches.open(PREFIJO + nueva);
+  if (!pag.ok || pag.redirected || !(Date.parse(nueva) > Date.parse(antes ?? 0))) return;
+  const vieja = await caches.open(PREFIJO + (antes ?? nueva)), caja = await caches.open(PREFIJO + nueva);
   const van = new Set((await vieja.keys()).map((r) => r.url).filter((u) => u !== raiz));
   for (const u of queMasPide(await pag.clone().text(), raiz)) van.add(u);
   const cola = [...van];
@@ -102,7 +109,7 @@ async function bajarNueva() {
     }
   };
   await Promise.all(Array.from({ length: 6 }, () => uno().catch(() => { mal = true; })));
-  if (mal) return void (await caches.delete(PREFIJO + nueva)); // se intenta de nuevo en la próxima revisión
+  if (mal) return void (antes && (await caches.delete(PREFIJO + nueva))); // se intenta de nuevo en la próxima revisión
   await caja.put(raiz, pag);
   await anotar("actual", nueva);
   for (const k of await caches.keys()) if (k.startsWith(PREFIJO) && k !== PREFIJO + antes && k !== PREFIJO + nueva) await caches.delete(k);

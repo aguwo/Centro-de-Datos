@@ -13,7 +13,8 @@ function armar() {
   const publicar = (fecha, archivos, atrasados = {}) => { sitio.clear(); for (const [ruta, texto] of Object.entries(archivos)) sitio.set(RAIZ + ruta, { texto, fecha: atrasados[ruta] ?? fecha }); };
   const fetch = async (r) => { const x = sitio.get(llave(r)); return x ? new Response(x.texto, { headers: { "last-modified": x.fecha } }) : new Response("", { status: 404 }); };
   const self = { registration: { scope: RAIZ }, addEventListener: (t, f) => (oyentes[t] = f), skipWaiting() {}, clients: { claim() {}, matchAll: async () => [{ postMessage: (m) => avisos.push(m) }] } };
-  vm.runInNewContext(readFileSync(new URL("../docs/sw.js", import.meta.url), "utf8"), { self, caches, fetch, location: new URL(RAIZ), Response, URL });
+  const reiniciar = () => vm.runInNewContext(readFileSync(new URL("../docs/sw.js", import.meta.url), "utf8"), { self, caches, fetch, location: new URL(RAIZ), Response, URL });
+  reiniciar();
   const pedir = async (ruta, pestana = "a", mode = "cors") => {
     let res; const esperas = [];
     const url = RAIZ + ruta, doc = mode === "navigate";
@@ -22,7 +23,7 @@ function armar() {
     await Promise.all(esperas);
     return t;
   };
-  return { publicar, pedir, guardado, avisos };
+  return { publicar, pedir, guardado, avisos, reiniciar };
 }
 const web = (v) => ({ "": `<script src="js/main.js"></script> ${v}`, "js/main.js": `import "./otro.js"; // ${v}`, "js/otro.js": `// ${v}` });
 
@@ -37,6 +38,25 @@ test("abre al tiro la que hay, baja la nueva por detrás y la usa entera al volv
   assert.match(await s.pedir("", "c", "navigate"), /dos/);
   assert.match(await s.pedir("js/nuevo.js", "c"), /dos/);
   assert.match(await s.pedir("js/otro.js", "b"), /uno/);   // la pestaña abierta sigue con la suya
+});
+
+test("la primera vez arma la copia entera: lo que no se había pedido también es de esa versión", async () => {
+  const s = armar();
+  s.publicar(V1, web("uno"));
+  await s.pedir("", "a", "navigate");
+  s.publicar(V2, web("dos"));
+  assert.match(await s.pedir("js/otro.js", "a"), /uno/);
+});
+
+test("al reiniciarse el service worker, cada pestaña sigue con su versión", async () => {
+  const s = armar();
+  s.publicar(V1, web("uno"));
+  await s.pedir("", "a", "navigate");
+  s.publicar(V2, web("dos"));
+  await s.pedir("", "b", "navigate");
+  s.reiniciar();
+  await s.pedir("", "c", "navigate");
+  assert.match(await s.pedir("js/otro.js", "b"), /uno/);
 });
 
 test("si un archivo todavía es el viejo, no cambia de versión", async () => {
