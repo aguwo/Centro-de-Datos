@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.185",
+    "fecha": "2027-01-01",
+    "titulo": "Plan de hoy, en bloque",
+    "texto": "Puedes poner tu «Plan de hoy» en tus páginas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.184",
     "fecha": "2027-01-01",
     "titulo": "Tu día, en bloque",
