@@ -2,10 +2,10 @@
 import { vale, ANA, CASA, ia, rest, nav, entrar, resultado } from "./comun.mjs";
 
 const id = {};
-for (const n of ["Liso", "Vidrio", "Nada", "Color"]) id[n] = (await ia(ANA, "crear_bloque", { nombre: n, codigo: `centro.dibujar('<p style="height:120px">hola ${n}</p>')`, permisos: [], sitios: [], dentro: "Casa" })).bloque;
+for (const n of ["Liso", "Vidrio", "Nada", "Color", "Fabrica"]) id[n] = (await ia(ANA, "crear_bloque", { nombre: n, codigo: `centro.dibujar('<p style="height:120px">hola ${n}</p>')`, permisos: [], sitios: [], dentro: "Casa" })).bloque;
 const LLAVE = "carpeta:" + CASA;
 const poner = async (libre) => {
-  const columnas = Object.keys(id).map((n, i) => ({ programado: id[n], ancho: 2, alto: 2, ...(libre && { lugar: { x: (i % 2) * 0.5, y: i > 1 ? 300 : 0, w: 0.48, h: 260 } }), ...(n !== "Liso" && { apariencia: { fondo: n.toLowerCase() } }) }));
+  const columnas = Object.keys(id).map((n, i) => ({ programado: id[n], ancho: 2, alto: 2, ...(libre && { lugar: { x: (i % 2) * 0.5, y: i > 1 ? 300 : 0, w: 0.48, h: 260 } }), ...(n !== "Fabrica" && { apariencia: { fondo: n.toLowerCase() } }) }));
   await rest(ANA, `disposiciones?apartado=eq.${LLAVE}`, { method: "DELETE" });
   const r = await rest(ANA, "disposiciones", { method: "POST", body: JSON.stringify({ apartado: LLAVE, columnas }) });
   vale(Array.isArray(r), "página puesta " + (r.message ?? ""));
@@ -39,6 +39,7 @@ for (const libre of [false, true]) {
   const p = await entrar(ANA, CASA); await p.waitForTimeout(1500);
   await p.addInitScript(vigia); await p.reload(); await p.waitForSelector('.cuerpo-pagina > [data-fondo="vidrio"]'); await p.waitForTimeout(1500);
   await revisar(p, libre ? "al cargar, libre" : "al cargar");
+  vale(await p.locator(".cuerpo-pagina > [data-de-vidrio]").evaluate((x) => getComputedStyle(x).backdropFilter !== "none"), "sin elegir nada, va en vidrio");
   if (!libre) for (const a of ["finanzas", "salud"]) {
     await p.evaluate((x) => import("/js/base.js").then((m) => m.irA(x)), a); await p.waitForTimeout(2500);
     await p.evaluate(() => { window.malos.clear(); window.fundidos = 0; });

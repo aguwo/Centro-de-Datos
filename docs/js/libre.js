@@ -12,7 +12,7 @@ import { deslizable } from "./mover-bloques.js";
 import { medidaEn, filasPara } from "./grilla.js";
 import { SELECTOR } from "./vista-carpeta.js";
 import { COLORES, FONDOS, MINIMO_H, ENTRE_CELULAR, IMAN, entre, enPx, aLugar, lugaresDe, encimaDe, conCapa, hueco, movido, estirado,
-  ordenCelular, ordenAlSoltar, vaLibre, copiaPara } from "./libre-datos.js";
+  ordenCelular, ordenAlSoltar, vaLibre, copiaPara, fondoDeFabrica } from "./libre-datos.js";
 
 const LADOS = ["n", "e", "s", "w", "ne", "nw", "se", "sw"];
 const quieta = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21,7 +21,8 @@ const igual = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b);
 /** Cómo se ve un bloque: su color, su fondo, su borde y si muestra el título. También en Fija y en Lienzo. */
 export function vestirBloque(x, s) {
   const a = s.apariencia ?? {};
-  for (const [k, v] of Object.entries({ fondo: a.fondo, borde: a.borde && "si", titulo: a.titulo === false && "no", color: a.color })) v ? (x.dataset[k] = v) : delete x.dataset[k];
+  // El vidrio de fábrica va aparte de data-fondo: así en Libreta, que no tiene vidrio, el bloque queda como sin elegir.
+  for (const [k, v] of Object.entries({ fondo: a.fondo !== "liso" && a.fondo, deVidrio: !a.fondo && fondoDeFabrica(s) === "vidrio" && "si", borde: a.borde && "si", titulo: a.titulo === false && "no", color: a.color })) v ? (x.dataset[k] = v) : delete x.dataset[k];
 }
 
 /**
@@ -390,7 +391,7 @@ export function bloquesLibres(cuerpo, o) {
       el("div", {}, el("small", { textContent: "Color" }), el("div", { className: "colores-bloque" }, color(undefined), ...Object.keys(COLORES).map(color))),
       el("div", {}, el("small", { textContent: "Fondo" }), el("div", { className: "fondos-bloque" }, ...Object.entries(FONDOS).map(([f, texto]) => {
         const m = el("i"); m.dataset.fondo = f; if (a.color) m.dataset.color = a.color;
-        return boton("f-" + f, (a.fondo ?? "liso") === f, () => con({ fondo: f === "liso" ? undefined : f }), {}, m, texto);
+        return boton("f-" + f, (a.fondo ?? fondoDeFabrica(s)) === f, () => con({ fondo: f === fondoDeFabrica(s) ? undefined : f }), {}, m, texto);
       }))),
       el("div", {}, interruptor("titulo", "Mostrar el título", a.titulo !== false, (si) => con({ titulo: si ? undefined : false })), interruptor("borde", "Borde", !!a.borde, (si) => con({ borde: si || undefined }))),
     ], r.right + 312 < innerWidth ? r.right + 12 : r.left - 300, r.top);
