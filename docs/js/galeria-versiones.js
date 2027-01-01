@@ -3,6 +3,9 @@
 // modificar tiene un código que publicamos nosotros. Sin DOM: lo prueba tests/conexion-pagina.test.mjs.
 // Al cambiar docs/bloques/galeria/<id>.js se AGREGA su huella al final (la prueba la dice); nunca se quita una.
 export const HUELLAS = {
+  "medidor-de-peso": ["13afe67bb80184f4"],
+  "macros-de-hoy": ["82bfc7c6fa4983eb"],
+  "dieta-de-hoy": ["e52cc05cd275e92c"],
   "meta-de-ahorro": ["e7d39b00d4b6a334"],
   "proximo-cobro": ["cef4063d88332b83"],
   "gastos-de-esta-semana": ["ad67527f31a18d6d"],
