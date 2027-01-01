@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.175",
+    "fecha": "2026-12-31",
+    "titulo": "El vidrio de los bloques, bien desde el primer instante",
+    "texto": "Los bloques transparentes aparecen con su vidrio desenfocado desde el primer instante, sin el salto que se veía al cargar.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.174",
     "fecha": "2026-12-31",
     "titulo": "Esta semana en bloques y su página en la galería",
