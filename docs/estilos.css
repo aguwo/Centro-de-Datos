@@ -1100,10 +1100,10 @@ form.nodo .conexion select + select { margin-top: 6px; }
 .barra-orden { display: flex; justify-content: flex-end; margin-bottom: 4px; }
 h3 > .orden { margin-left: auto; font-weight: 500; }
 /* La misma cabeza cuando la ventana es un bloque: el orden y «Abrir» van dentro de lo que va al lado del título. */
-h3 > small:has(> .orden) { flex: 1; display: flex; align-items: center; gap: 8px; }
-h3 > small:has(> .orden)::before { content: ""; margin-left: auto; }
-h3 > small > .orden { margin-left: auto; font-weight: 500; }
-h3 > small > .abrir { padding: 1px 8px; font-size: var(--letra-xs); }
+:is(h3, h4) > small:has(> .orden) { flex: 1; display: flex; align-items: center; gap: 8px; }
+:is(h3, h4) > small:has(> .orden)::before { content: ""; margin-left: auto; }
+:is(h3, h4) > small > .orden { margin-left: auto; font-weight: 500; }
+:is(h3, h4) > small > .abrir { padding: 1px 8px; font-size: var(--letra-xs); }
 .proyectos li[draggable="true"] { cursor: grab; }
 .pildoras button { padding: 5px 12px; border: 1px solid var(--linea); border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 500; white-space: nowrap; }
 @media (hover: hover) { .pildoras button:hover { border-color: var(--suave); } }
@@ -5155,6 +5155,7 @@ body:has(> .dock-bloques:not([hidden])) #mensaje { bottom: calc(88px + var(--bar
 .w-plan-de-hoy > .dibujo-bloque, .w-tu-dia > .dibujo-bloque, .w-tareas-de-hoy > .dibujo-bloque, .w-tareas > .dibujo-bloque, .w-proyectos > .dibujo-bloque { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .w-plan-de-hoy > .dibujo-bloque :is(.lugar-caja, .caja-bloque), .w-tu-dia > .dibujo-bloque :is(.lugar-caja, .caja-bloque), .w-tareas-de-hoy > .dibujo-bloque :is(.lugar-caja, .caja-bloque), .w-tareas > .dibujo-bloque :is(.lugar-caja, .caja-bloque), .w-proyectos > .dibujo-bloque :is(.lugar-caja, .caja-bloque) { flex: 1; min-height: 0; display: grid !important; }
 /* El bloque no puede salirse de su caja: la caja llega hasta donde llegaba la lista, que sobresale del texto. */
+.w-proyectos { --sangria: 12px; }
 .w-proyectos > .dibujo-bloque { margin-inline: -12px; }
 
 /* Un apartado con bloques sin dibujar se muestra entero (carcasa.js). visibility y no opacity: no rompe el vidrio. */
