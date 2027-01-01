@@ -3768,6 +3768,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 /* En el celular: los tipos en su línea, que se desliza, y la tabla deja nombre y tamaño (lo demás está en las propiedades). */
 @media (width <= 520px) {
   .grupo-carpeta.de-archivos, .archivos-cosas { min-width: 0; }
+  .grupo-carpeta.de-archivos { grid-template-columns: minmax(0, 1fr); } /* la fila de tipos se desliza, no ensancha las tarjetas */
   .cabeza-archivos .arch-tipos { order: 1; flex-basis: 100%; min-width: 0; flex-wrap: nowrap; overflow-x: auto; }
   .cabeza-archivos .arch-tipos:empty { display: none; }
   .de-archivos .detalles-archivos :is(th, td):is(:nth-child(2), :nth-child(4)) { display: none; }
