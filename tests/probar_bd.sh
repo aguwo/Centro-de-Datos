@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 DB="${DB:-postgres:///cdtest}"
 # El 0019 (EV@, ya sacado en el 0032) se salta: usa pg_cron, pg_net y Vault de verdad, que un Postgres común no trae.
-# El 0033, el 0035, el 0039, el 0041, el 0043, el 0044, el 0045, el 0046, el 0047, el 0049, el 0050, el 0051, el 0052, el 0053, el 0054, el 0055, el 0056, el 0057, el 0058, el 0059, el 0060, el 0061 y el 0062 van dos veces: se tienen que poder pegar de nuevo sin error (el 0033 vuelve a quitar los permisos que da la prueba).
+# El 0033, el 0035, el 0039, el 0041, el 0043, el 0044, el 0045, el 0046, el 0047, el 0049, el 0050, el 0051, el 0052, el 0053, el 0054, el 0055, el 0056, el 0057, el 0058, el 0059, el 0060, el 0061, el 0062 y el 0063 van dos veces: se tienen que poder pegar de nuevo sin error (el 0033 vuelve a quitar los permisos que da la prueba).
 for f in tests/stub_supabase.sql $(ls supabase/migrations/*.sql | grep -v 0019_eva) tests/prueba_seguridad.sql \
   supabase/migrations/0035_aislamiento.sql tests/prueba_aislamiento.sql \
   supabase/migrations/0039_proyectos_compartidos.sql tests/prueba_compartidos.sql \
@@ -27,6 +27,7 @@ for f in tests/stub_supabase.sql $(ls supabase/migrations/*.sql | grep -v 0019_e
   tests/prueba_avisos_gestor.sql supabase/migrations/0059_avisos_del_gestor.sql \
   supabase/migrations/0060_galeria.sql tests/prueba_galeria.sql supabase/migrations/0060_galeria.sql \
   supabase/migrations/0061_buscar_por_relevancia.sql tests/prueba_buscar.sql supabase/migrations/0061_buscar_por_relevancia.sql \
-  supabase/migrations/0062_resumen_de_notas.sql tests/prueba_resumen.sql supabase/migrations/0062_resumen_de_notas.sql; do
+  supabase/migrations/0062_resumen_de_notas.sql tests/prueba_resumen.sql supabase/migrations/0062_resumen_de_notas.sql \
+  supabase/migrations/0063_nutrientes_de_alimentos.sql tests/prueba_nutrientes.sql; do
   psql -q -v ON_ERROR_STOP=1 "$DB" -f "$f"
 done

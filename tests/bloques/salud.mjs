@@ -1,6 +1,6 @@
 // Las ventanas de ejercicio y hábitos de Salud como bloques, cada una contra la de antes con los mismos datos, y lo que se
 // hace en ellas (marcar, pesar, terminar un entreno). Los datos son inventados.
-import { ANA, CASA, entrar, espera, resultado, rest, vale, nav } from "./comun.mjs";
+import { ANA, CASA, dice, entrar, espera, ia, resultado, rest, vale, nav } from "./comun.mjs";
 
 const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Santiago" });
 const mas = (n) => new Date(Date.parse(hoy + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -141,7 +141,7 @@ await pesa.locator(".pesada").first().getByRole("button").click(); await espera(
 await todas(pc, "después de usarlas");
 
 console.log("La Dieta");
-const afuera = [{ codigo: "780", nombre: "Galletas de prueba", marca: "Marca", kcal_100g: 450, prot_100g: 7, carb_100g: 70, grasa_100g: 16, porcion_g: 30 }];
+const afuera = [{ codigo: "780", nombre: "Galletas de prueba", marca: "Marca", kcal_100g: 450, prot_100g: 7, carb_100g: 70, grasa_100g: 16, porcion_g: 30, nutrientes: { azucares_100g: 24.5, sodio_mg_100g: 310, fibra_100g: 0 } }];
 await pc.context().route("**/functions/v1/alimentos", (x) => x.request().method() === "OPTIONS" ? x.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }) : x.fulfill({ json: afuera, headers: { "access-control-allow-origin": "*" } }));
 await abrir(pc); await parte(pc, "Dieta");
 const comidas = () => rest(ANA, "registros?clase=eq.comida&select=id,nodo_id,valor,props,fecha&order=creado_en");
@@ -214,6 +214,24 @@ await espera(async () => (await comidas()).length === n3 + 1, "anota desde la p�
 await espera(async () => (await pcom.locator(".momento", { hasText: "Desayuno" }).innerText()).includes("2 alimentos"), "y el bloque lo muestra");
 await q.screenshot({ path: "/fotos/pagina-salud-dieta.png", fullPage: true });
 vale(!q.errores.length, "sin errores en la página: " + q.errores.slice(0, 3).join(" | "));
+
+console.log("Los nutrientes");
+const gall = (await rest(ANA, "nodos?titulo=eq.Galletas%20de%20prueba%20(Marca)&select=id,props"))[0];
+vale(gall.props.azucares_100g === 24.5 && gall.props.sodio_mg_100g === 310 && gall.props.fibra_100g === 0 && !("sal_100g" in gall.props), "guarda el azúcar y el sodio que trae; lo que falta no queda en cero");
+const azucar = await ia(ANA, "crear_bloque", { nombre: "Azúcar", permisos: ["leer:nodos:alimento"], sitios: [], dentro: "Casa",
+  codigo: 'const a = (await centro.leer("nodos:alimento")).filter((x) => x.titulo.startsWith("Galletas") || x.titulo === "Huevo"); centro.dibujar(a.map((x) => `<p>${x.titulo}: ${x.props.azucares_100g ?? "sin dato"}</p>`).join(""));' });
+vale(azucar.encendido, "un bloque que lee alimentos, sin otro permiso");
+const z = await entrar(ANA, CASA);
+await dice(z, "Azúcar", ": 24.5"); await dice(z, "Azúcar", "Huevo: sin dato");
+const ficha = async (p, id) => { await p.evaluate((x) => document.dispatchEvent(new CustomEvent("abrir-cosa", { detail: x })), id); return p.locator("dialog[open] .datos-ficha, dialog[open]").first(); };
+let fi = await ficha(z, gall.id);
+await espera(async () => { const t = await fi.innerText(); return t.includes("Azúcares/100g (g)") && !t.includes("Potasio") && t.includes("Agregar otro dato"); }, "la ficha muestra los que tiene y guarda el resto en «Agregar otro dato»");
+await z.screenshot({ path: "/fotos/ficha-alimento.png" });
+await z.getByRole("button", { name: "+ Agregar otro dato" }).click(); await z.getByRole("button", { name: /^Potasio/ }).click();
+await z.keyboard.type("150"); await z.keyboard.press("Enter");
+await espera(async () => (await rest(ANA, `nodos?id=eq.${gall.id}&select=props`))[0].props.potasio_mg_100g === 150, "y se agrega a mano");
+const ce = await entrar(ANA, CASA, { celular: true }); await ficha(ce, gall.id); await ce.waitForTimeout(1500); await ce.screenshot({ path: "/fotos/ficha-alimento-cel.png" });
+vale(!z.errores.length && !ce.errores.length, "sin errores: " + [...z.errores, ...ce.errores].slice(0, 3).join(" | "));
 
 await nav.close();
 const [bien, mal] = resultado();

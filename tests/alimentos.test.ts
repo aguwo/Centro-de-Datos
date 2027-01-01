@@ -15,3 +15,10 @@ test("la marca sale sin el idioma del catálogo", () => {
   assert.equal(marcaDe([]), null);
   assert.equal(limpio({ code: "1", product_name: "Arroz", brands: ["xx:Nomen"] }).marca, "Nomen");
 });
+test("los nutrientes: lo que falta no es cero, un cero sí se guarda, y el sodio va en miligramos", () => {
+  const de = (n: any) => limpio({ code: "1", product_name: "X", nutriments: n }).nutrientes;
+  assert.deepEqual(de({ carbohydrates_100g: 12.2, sugars_100g: 12, fiber_100g: 0, sodium_100g: 0.0392, salt_100g: 0.098, "vitamin-b12_100g": 0.00000038 }),
+    { azucares_100g: 12, fibra_100g: 0, sal_100g: 0.098, sodio_mg_100g: 39.2, vitamina_b12_ug_100g: 0.38 });
+  assert.deepEqual(de({}), {});
+  assert.deepEqual(de({ carbohydrates_100g: 5, sugars_100g: 50, fiber_100g: -1, salt_100g: 400, sodium_100g: null }), {}, "lo imposible no entra");
+});
