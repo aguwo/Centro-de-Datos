@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.177",
+    "fecha": "2026-12-31",
+    "titulo": "Dieta, Macros y Peso de Salud hoy, en bloques",
+    "texto": "Puedes poner en tus páginas la Dieta, los Macros y el Peso de Salud hoy.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.176",
     "fecha": "2026-12-31",
     "titulo": "Las ventanas de Finanzas hoy, en bloques",
