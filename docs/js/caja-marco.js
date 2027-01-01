@@ -330,6 +330,7 @@ export function marco(T, afuera) {
         if (!LIBRES.test(n) && !["title", "alt", "class", "style"].includes(n) && (raro(value) || (/url\(/i.test(value) && !/^\s*url\(\s*["']?#[^"'()\s]+["']?\s*\)\s*$/i.test(value)))) continue;
         y.setAttribute(name, afuera && n === "font-family" ? conSusLetras(value) : afuera && n === "style" ? afuera.medidas(value) : n in MAXIMOS ? value.replace(/[\d.]+(e[+-]?\d+)?/gi, (v) => String(Math.min(MAXIMOS[n], Number(v) || 0))) : value);
       }
+      if (afuera && !svg && y.hasAttribute("data-arrastra")) y.draggable = true; // solo en los propios: se arrastra a la agenda (caja.js)
       const suyo = x.getAttribute(svg ? "href" : "src") ?? x.getAttribute("xlink:href") ?? "";
       if (tag === "img" || tag === "image") {
         // «foto:REF»: la portada que la web ya muestra de esa cosa. La dirección la pone la web, no el bloque, y solo fuera de la caja.
