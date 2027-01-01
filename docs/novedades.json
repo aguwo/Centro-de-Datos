@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.183",
+    "fecha": "2027-01-01",
+    "titulo": "Tareas de hoy, en bloque",
+    "texto": "Puedes poner tus Tareas de hoy en tus páginas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.182",
     "fecha": "2027-01-01",
     "titulo": "La web aparece completa y abre rápido tras una actualización",
