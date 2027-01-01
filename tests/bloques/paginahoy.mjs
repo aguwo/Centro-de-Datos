@@ -7,8 +7,8 @@ const nodo = async (tipo, titulo, o = {}) => (await rest(ANA, "nodos", { method:
 await nodo("tarea", "Pintar la pieza", { estado: "Por hacer", fecha: hoy + "T00:00:00+00:00" });
 await nodo("evento", "Clase de prueba", { fecha: hoy + "T23:30:00-03:00" });
 
-for (const celular of [false, true]) {
-  if (celular) break; // en el celular la galería se abre de otra forma; los bloques ya se probaron ahí uno por uno
+// Solo en computador: en el celular la galería se abre de otra forma y los bloques ya se prueban ahí uno por uno.
+{
   const p = await entrar(ANA, CASA);
   for (const nombre of ["Hoy", "Hoy clásica"]) {
     await p.locator("#dock").getByRole("button", { name: "Agregar página" }).click();
