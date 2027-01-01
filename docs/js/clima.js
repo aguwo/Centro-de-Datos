@@ -46,6 +46,14 @@ export function consejo(horas, ahora = new Date().getHours()) {
   return partes.join(" ") || "Buen día para lo que tengas planeado.";
 }
 
+// Lo mismo que muestra la ventana, ya calculado, para el bloque «El tiempo» (un bloque no sale a internet: lo trae la web).
+export async function tiempoParaBloque() {
+  const p = await pronostico(), [, texto, dibujo] = cielo(p.current.weather_code);
+  const horas = horasDe(p), ahora = new Date().getHours();
+  return { texto, dibujo, ahora: Math.round(p.current.temperature_2m), max: Math.round(p.daily.temperature_2m_max[0]), min: Math.round(p.daily.temperature_2m_min[0]),
+    lluvia: p.daily.precipitation_probability_max[0] ?? 0, horas: horas.filter((x) => x.h > ahora && x.h % 2 === 0).slice(0, 5), consejo: consejo(horas, ahora) };
+}
+
 // Dibuja la ventana del tiempo dentro de cont.
 export async function dibujarClima(cont) {
   try {

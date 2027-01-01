@@ -13,6 +13,7 @@ import { abrirBloque, propiedadesDeLaWeb, usoDe } from "./bloques-panel.js";
 import { menuEn } from "./menu.js";
 import { semanaParaBloque, semanaElegida, elegirSemana } from "./semana.js";
 import { formulario, mostrarPanel } from "./panel.js";
+import { tiempoParaBloque } from "./clima.js";
 import { deSalud, ES_DE_SALUD, temaDe, areaDeSalud, dietaDe, dietaElegida } from "./salud.js";
 import { icono } from "./dibujos.js";
 import { opcionesDeBloque, editarBloques, historialDe, volverAnterior, volverAlOriginal, volverAlDeLaWeb } from "./menu-bloque.js";
@@ -331,7 +332,7 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, period
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, desdeElInicio: true, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
-    const suyo = serviciosDe({ manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, dieta: () => dietaElegida(ctx), deMas: deMasDelRegistro, adorno: dibujoDe, semana: (refDe) => semanaParaBloque(refDe, { conBarra: false }) });
+    const suyo = serviciosDe({ clima: tiempoParaBloque, manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, dieta: () => dietaElegida(ctx), deMas: deMasDelRegistro, adorno: dibujoDe, semana: (refDe) => semanaParaBloque(refDe, { conBarra: false }) });
     const alFormulario = conFormulario(suyo.cosaDe, permisos, undefined, { registroDe: suyo.registroDe, ctx, deLaWeb: deAqui });
     dicho = "";
     return { directo: true, nombre, codigo: await r.text(), ...suyo, alFormulario, alTitular: (t) => {
@@ -415,7 +416,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
       if (manifiesto.sitios.length) { bajado = Date.now(); internet.bajarTodos(manifiesto.sitios); } // también si se abre antes de verse
       m.revisar(); // ya se sabe de qué sitios baja
       vieja = firmaDeAhora(); // parte con lo de ahora: si no, el primer cambio después de abrirse no se le avisaría
-      const { cosaDe, registroDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido, semana: (refDe) => semanaParaBloque(refDe), dieta: propioMio() ? () => dietaElegida() : undefined, deMas: propioMio() ? deMasDelRegistro : undefined, adorno: propioMio() ? dibujoDe : undefined,
+      const { cosaDe, registroDe, ...suyo } = serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido, clima: propioMio() ? tiempoParaBloque : undefined, semana: (refDe) => semanaParaBloque(refDe), dieta: propioMio() ? () => dietaElegida() : undefined, deMas: propioMio() ? deMasDelRegistro : undefined, adorno: propioMio() ? dibujoDe : undefined,
         verCarpeta: propioMio() && carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.

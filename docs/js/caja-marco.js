@@ -99,6 +99,8 @@ export function hilo(colores, menos, propio) {
     leer: (que, datos) => pedir("leer", que, datos),
     /** El período elegido en Finanzas: { tipo: "semana"|"mes"|"ano", desde, hasta, actual }. Si cambia, se avisa con alCambiar. */
     periodo: () => pedir("leer", "periodo"),
+    /** El tiempo de hoy en la ciudad de la web: { ahora, texto, dibujo, max, min, lluvia, horas: [{ h, t, lluvia }], consejo }. */
+    clima: () => pedir("leer", "clima"),
     /** El día que se mira en la Dieta y las metas diarias: { dia, metas: { kcal, proteina, carbos, grasa, sugeridas } }. */
     dieta: () => pedir("leer", "dieta"),
     /** La semana que se mira, con sus eventos y tareas por día (pide leer:nodos:evento y leer:nodos:tarea). */
