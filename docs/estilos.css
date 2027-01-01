@@ -1332,7 +1332,7 @@ h3 > .orden { margin-left: auto; font-weight: 500; }
   .columna > .filtra { order: -1; }
   .postits { margin: 0 -16px; padding: 2px 16px 8px; } /* la fila llega al borde de la pantalla */
   .con-widgets > h2 { font-size: var(--letra-2xl); }
-  .w-tu-dia .agenda { max-height: 480px; }
+  .w-tu-dia .agenda, .w-tu-dia > .dibujo-bloque { max-height: 480px; }
   .avance, .columna > .w-dentro { grid-template-columns: minmax(0, 1fr); }
   .tablero { grid-template-columns: repeat(4, minmax(220px, 80%)); }
   /* El calendario ocupa el ancho; el costado se esconde */

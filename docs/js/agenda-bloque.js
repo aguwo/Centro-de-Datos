@@ -8,7 +8,7 @@ const color = (n) => colorDeSuCaja(n.id) ?? colorDe(n.tipos.clave);
 
 /** centro.agenda(): lo de hoy con su hora, como en la agenda de la web. */
 export const agendaParaBloque = (refDe) => ({ hoy: hoyTexto(), cosas: delDia(hoyTexto()).map(({ n, ini, fin, tarea }) => ({
-  ref: refDe(n.id), titulo: sinLoQueYaSeVe(n.titulo, esDia), ini, fin, tarea, unico: n.tipos.clave === "evento" && !n.props?.repite, color: color(n) })) });
+  ref: refDe(n.id), repite: !!n.props?.repite, titulo: sinLoQueYaSeVe(n.titulo, esDia), ini, fin, tarea, unico: n.tipos.clave === "evento" && !n.props?.repite, color: color(n) })) });
 
 /** El arrastre sobre la sombra de un bloque tuyo. agenda(): { soltar(id, dia, hora), mover(ref, dia, aDia, hora) } o nada. */
 export function arrastreDeAgenda(sombra, agenda) {
@@ -20,19 +20,23 @@ export function arrastreDeAgenda(sombra, agenda) {
     const col = columna(e), a = agenda();
     if (!col || !a) return;
     e.preventDefault(); marcar(col, false);
-    const r = col.getBoundingClientRect(), { desde, alto } = col.dataset;
-    const hora = Math.min(Math.floor((Number(desde) + (e.clientY - r.top) / Number(alto)) * 2) / 2, 23); // a la media hora
+    const r = col.getBoundingClientRect(), desde = Number(col.dataset.desde); // con el alto que se ve: así vale con cualquier zoom
+    const hora = Math.min(Math.floor((desde + ((e.clientY - r.top) / r.height) * (24 - desde)) * 2) / 2, 23); // a la media hora
     a.soltar(e.dataTransfer.getData("text/plain"), col.dataset.d, hora);
   }, true);
-  // Cada bloque se vuelve arrastrable al primer toque (el dibujo se rehace, así que no se puede preparar antes).
+  // Cada bloque se prepara apenas aparece (así el primer arrastre con el dedo ya frena el desplazamiento de la página).
   const listos = new WeakSet();
-  sombra.addEventListener("pointerdown", (e) => {
-    const b = e.composedPath().find((x) => x.dataset?.agenda), col = columna(e);
-    if (!b || !col || !agenda() || listos.has(b)) return;
-    listos.add(b);
-    const desde = Number(col.dataset.desde), alto = Number(col.dataset.alto), d = col.dataset.d;
-    // Los datos se leen al apretar: el mismo botón puede pasar a otra hora con el siguiente dibujo.
-    const x = { get ini() { return Number(b.dataset.ini); }, get fin() { return Number(b.dataset.fin); }, d, get titulo() { return b.querySelector("b")?.textContent ?? ""; }, get color() { return b.style.getPropertyValue("--c"); } };
-    moverEnAgenda(b, x, { cont: b.closest(".agenda") ?? col, buscarEn: sombra, desde, hasta: 24, alto, alMover: (aDia, h) => agenda()?.mover(b.dataset.agenda, d, aDia, h) });
-  }, true);
+  const preparar = () => {
+    for (const b of sombra.querySelectorAll("[data-agenda]")) {
+      if (listos.has(b) || !agenda()) continue;
+      listos.add(b);
+      const col = () => b.closest(".dia"), n = (v) => Number(v);
+      const x = { get ini() { return n(b.dataset.ini); }, get fin() { return n(b.dataset.fin); }, get d() { return col().dataset.d; },
+        get titulo() { return b.querySelector("b")?.textContent ?? ""; }, get color() { return b.style.getPropertyValue("--c"); } };
+      moverEnAgenda(b, x, { get cont() { return b.closest(".agenda") ?? col(); }, buscarEn: sombra, get desde() { return n(col().dataset.desde); }, hasta: 24,
+        get alto() { return n(col().dataset.alto); }, alMover: (aDia, h) => agenda()?.mover(b.dataset.agenda, x.d, aDia, h) });
+    }
+  };
+  new MutationObserver(preparar).observe(sombra, { childList: true, subtree: true });
+  preparar();
 }

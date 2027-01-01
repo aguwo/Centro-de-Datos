@@ -37,8 +37,7 @@ button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;min-heig
 .bloque.sombra b { -webkit-line-clamp: 1; }
 .bloque.sombra small { color: var(--texto); font-weight: 600; }
 .ahora { position: absolute; left: 0; right: 0; z-index: 1; height: 2px; background: var(--alerta); pointer-events: none; }
-.ahora::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--alerta); }
-@media (width < 900px){.agenda{max-height:480px}}`;
+.ahora::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--alerta); }`;
 
 // Si dos se pisan, se escalonan: abajo lo que se repite y encima lo de una vez.
 function columnas(cosas) {
@@ -47,7 +46,7 @@ function columnas(cosas) {
     const g = grupos.find((g) => g.some((y) => x.ini < y.fin && y.ini < x.fin));
     g ? g.push(x) : grupos.push([x]);
   }
-  const fijo = (x) => !x.tarea && !x.unico;
+  const fijo = (x) => x.repite;
   for (const g of grupos) g.sort((a, b) => fijo(b) - fijo(a) || a.ini - b.ini).forEach((x, i) => (x.col = i));
   return cosas;
 }

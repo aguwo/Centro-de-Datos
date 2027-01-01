@@ -50,6 +50,8 @@ await espera(async () => (await horaDe(prueba)) === h + 3, "arrastrar un evento 
 await bajar(pc, b.locator("button.bloque", { hasText: "Clase" }), 44);
 await espera(async () => (await horaDe(clase)) === h + 2, "arrastrar la clase que se repite también (como antes)");
 vale((await pc.locator("dialog.flotante[open], #panel:visible").count()) === 0, "soltar no abre nada");
+await bajar(pc, b.locator("button.bloque", { hasText: "Una reunión" }), -44);
+await espera(async () => (await horaDe(prueba)) === h + 2, "y de vuelta a su hora de antes (el mismo botón, otra vez)");
 // De «Tareas de hoy» (bloque) a «Tu día» (bloque), con arrastre de verdad.
 const fila = pc.locator("#hoy .w-tareas-de-hoy .caja-bloque li", { hasText: "Pintar" });
 await fila.scrollIntoViewIfNeeded();
@@ -69,5 +71,26 @@ await suyo.waitFor({ timeout: 30_000 });
 vale((await c.locator("button.bloque", { hasText: "otra persona" }).count()) === 0, "la copia no muestra lo que le toca a otra persona");
 await bajar(q, suyo, 44);
 await espera(async () => (await horaDe(suya)) === h + 5, "copia: arrastrar mueve");
+await abrir(cel);
+const bc = cel.locator("#hoy .w-tu-dia .caja-bloque button.bloque", { hasText: "Una reunión" });
+await bc.scrollIntoViewIfNeeded();
+const cdp = await cel.context().newCDPSession(cel), cj = await bc.boundingBox(), px = cj.x + 30, py = cj.y + 8, antesH = await horaDe(prueba);
+const toque = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: y === undefined ? [] : [{ x: px, y }] });
+const alto = await bc.evaluate((x) => x.closest(".dia").getBoundingClientRect().height / (24 - x.closest(".dia").dataset.desde));
+await toque("touchStart", py); await new Promise((ok) => setTimeout(ok, 800));
+vale((await cel.locator('[role="menu"]:visible').count()) === 0, "con el dedo apretado no sale el menú antes de arrastrar");
+for (let i = 1; i <= 8; i++) await toque("touchMove", py + (alto * i) / 8);
+await toque("touchEnd");
+await espera(async () => (await horaDe(prueba)) === antesH + 1, "con el dedo también se mueve");
+// El calendario usa el mismo arrastre: sigue moviendo.
+await pc.goto("http://127.0.0.1:8080/#hoy"); await pc.reload(); await pc.locator('[data-cajon="calendario"]:visible').first().click();
+const cal = pc.locator("#cal-cuerpo button.bloque", { hasText: "Una reunión" }).first();
+await cal.waitFor({ timeout: 30_000 });
+await pc.evaluate(() => { for (const d of document.querySelectorAll("dialog[open]")) d.close(); });
+await new Promise((ok) => setTimeout(ok, 1500)); // el cajón entra deslizándose
+const antesCal = await horaDe(prueba);
+const altoCal = await cal.evaluate((x) => parseFloat(getComputedStyle(x.closest(".agenda-cuerpo")).getPropertyValue("--alto")) * x.closest(".dia").getBoundingClientRect().height / x.closest(".dia").offsetHeight);
+await bajar(pc, cal, altoCal);
+await espera(async () => (await horaDe(prueba)) === antesCal + 1, "en el calendario se sigue moviendo");
 for (const [n, p] of [["PC", pc], ["celular", cel], ["la copia", q]]) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" | ")}`);
 const [bien, mal] = resultado(); console.log(`${bien} bien, ${mal} mal`); await nav.close(); process.exit(mal ? 1 : 0);

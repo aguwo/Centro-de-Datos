@@ -694,7 +694,8 @@ export function marco(T, afuera) {
   D.addEventListener("pointerdown", (e) => {
     soltar(); tragar = 0;
     const blanco = e.target; // después, visto desde afuera de una sombra, el blanco ya es otro
-    if (e.pointerType === "touch" && e.isPrimary && !e.target.closest?.(ES_CAMPO)) dedo = { x: e.clientX, y: e.clientY, reloj: setTimeout(() => { dedo = null; tragar = Date.now() + 10000; menu(e, blanco); }, 550) };
+    // Lo de una agenda se arrastra con el dedo apretado (agenda-bloque.js): su menú lo abre la web al soltar sin mover.
+    if (e.pointerType === "touch" && e.isPrimary && !e.target.closest?.(ES_CAMPO) && !(afuera && e.target.closest?.("[data-agenda]"))) dedo = { x: e.clientX, y: e.clientY, reloj: setTimeout(() => { dedo = null; tragar = Date.now() + 10000; menu(e, blanco); }, 550) };
   }, true);
   D.addEventListener("pointermove", (e) => { if (dedo && Math.hypot(e.clientX - dedo.x, e.clientY - dedo.y) > 10) soltar(); }, true);
   for (const t of ["pointerup", "pointercancel", "scroll"]) D.addEventListener(t, soltar, true);
@@ -706,6 +707,7 @@ export function marco(T, afuera) {
     soltar();
     if (afuera) e.stopPropagation(); // a la web le llega el que manda menu(), igual que desde un iframe
     if (Date.now() < tragar) return e.preventDefault();
+    if (afuera && e.pointerType !== "mouse" && e.target.closest?.("[data-agenda]") && e.isTrusted) return e.preventDefault();
     if (!puerto || !e.isTrusted || e.target.closest?.(ES_CAMPO) || (!conDedo && String((D.getSelection ?? getSelection).call(D.getSelection ? D : window)))) return;
     e.preventDefault();
     menu(e);

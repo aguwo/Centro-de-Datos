@@ -65,22 +65,23 @@ const LINEA = 15.6; // alto de una línea de texto en un bloque (12px × 1.3, co
 // Arrastrar un bloque: mientras, una sombra muestra dónde y a qué hora quedaría; al soltar, alMover(d, hora) dice adónde.
 // Los lugares donde se puede soltar son las columnas de horas y las celdas de «todo el día» (llevan data-d).
 // buscarEn: dónde mirar qué hay bajo el puntero (en un bloque programado, su sombra).
-export function moverEnAgenda(b, { ini, fin, d, titulo, color }, { cont, buscarEn = document, desde, hasta, alto, alMover }) {
+// x y medidas se leen al arrastrar, no al preparar: en un bloque el mismo botón pasa a otra hora con el siguiente dibujo.
+export function moverEnAgenda(b, x, medidas) {
+  const { buscarEn = document, alMover } = medidas;
   const sombra = el("div", { className: "bloque sombra" }, el("b"), el("small"));
   const destinoEn = (p) => {
     const lugar = p && buscarEn.elementFromPoint(p.x, p.y)?.closest("[data-d]");
-    if (!lugar || !cont.contains(lugar)) return null;
+    if (!lugar || !medidas.cont.contains(lugar)) return null;
     if (!lugar.classList.contains("dia")) return { lugar, d: lugar.dataset.d, hora: null };
-    const r = lugar.getBoundingClientRect(), horas = hasta - desde;
+    const { desde, hasta } = medidas, r = lugar.getBoundingClientRect(), horas = hasta - desde;
     const hora = Math.round((desde + ((p.arriba - r.top) / r.height) * horas) * 4) / 4; // de a 15 minutos
     return { lugar, d: lugar.dataset.d, hora: Math.min(Math.max(hora, desde), hasta - 0.25) };
   };
-  const dura = ini === null ? 1 : fin - ini;
   let antes = null;
   arrastrable(b, {
-    desplaza: cont,
+    desplaza: medidas.cont,
     mover: (p) => {
-      const a = destinoEn(p);
+      const a = destinoEn(p), { ini, fin, titulo, color } = x, { desde, alto } = medidas, dura = ini === null ? 1 : fin - ini;
       antes?.lugar.classList.remove("soltar");
       antes = a;
       if (a?.hora == null) return sombra.remove(), a?.lugar.classList.add("soltar"); // en «todo el día» se marca la celda
@@ -94,7 +95,7 @@ export function moverEnAgenda(b, { ini, fin, d, titulo, color }, { cont, buscarE
       antes?.lugar.classList.remove("soltar");
       sombra.remove();
       const a = p && destinoEn(p);
-      if (a && (a.d !== d || a.hora !== ini)) alMover(a.d, a.hora);
+      if (a && (a.d !== x.d || a.hora !== x.ini)) alMover(a.d, a.hora);
     },
   });
 }
