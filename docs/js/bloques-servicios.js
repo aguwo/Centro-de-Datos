@@ -27,7 +27,7 @@ const soloEstas = (o, claves) => { const otra = Object.keys(o).find((k) => !clav
  *   alEscribir?: () => void }} o
  * @returns {{ permisos: string[], servicios: Record<string, (d?: unknown) => Promise<unknown>> }}
  */
-export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () => null, puedeEscribir, internet, alEscribir = () => {}, periodo, clima, dieta, semana, agenda, plan, verCarpeta, verPaginas, alParecido = () => {}, deMas = null, adorno = null }) {
+export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () => null, puedeEscribir, internet, alEscribir = () => {}, periodo, clima, dieta, semana, agenda, plan, productividad, fecha, verCarpeta, verPaginas, alParecido = () => {}, deMas = null, adorno = null }) {
   // El bloque no recibe ids: recibe un nombre corto por cosa, y solo puede nombrar lo que ya recibió.
   const refs = new Map(), ids = new Map();
   let escritos = 0;
@@ -197,6 +197,8 @@ export function serviciosDe({ manifiesto, db, datos, dia, carpeta, dondeVa = () 
   // La lista del plan de hoy: tareas, hábitos y eventos, así que pide leerlos todos.
   if (plan && ["nodos:evento", "nodos:tarea", "nodos:habito", "registros:habito"].every((t) => manifiesto.permisos.includes("leer:" + t))) servicios["leer:plan"] = async () => plan(refDe);
   // La carpeta de la página. Sin permiso propio: solo trae los tipos que el bloque ya puede leer.
+  if (productividad && ["tarea", "proyecto", "area"].every((t) => manifiesto.permisos.includes("leer:nodos:" + t))) servicios["leer:productividad"] = async () => productividad(refDe);
+  if (fecha) servicios["leer:fecha"] = async (d) => fecha(d);
   if (verCarpeta) servicios["leer:carpeta"] = async () => verCarpeta(manifiesto.permisos, refDe);
   // Las pestañas y subpáginas, solo para el selector de una página: es de la persona o de la web.
   if (verPaginas) servicios["leer:paginas"] = async () => verPaginas();

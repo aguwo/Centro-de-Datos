@@ -9,6 +9,7 @@
 //   3. Dentro del iframe el bloque corre en un hilo (caja-marco.js), sin página. Solo pide dibujar.
 // Todo lo que pide pasa por el portero (caja-reglas.js). No importa base.js: la caja no sabe de Supabase.
 import { arrastreDeAgenda } from "./agenda-bloque.js";
+import { arrastreDeProductividad } from "./productividad-bloque.js";
 import { hilo, marco } from "./caja-marco.js";
 import { TOPES, leerMensaje, crearPortero } from "./caja-reglas.js";
 import { revisarArchivo } from "./archivos-bloque.js";
@@ -143,6 +144,8 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
   if (directo) { cargo = true; directo.partir(suyo, paraEmpezar); }
   // Y la agenda por horas (data-agenda): soltar una tarea a una hora y mover lo que ya está.
   if (directo && f.shadowRoot) arrastreDeAgenda(f.shadowRoot, () => alFormulario?.agenda);
+  // Y Productividad: soltar sobre un área, un proyecto u otra tarea.
+  if (directo && f.shadowRoot) arrastreDeProductividad(f.shadowRoot, () => alFormulario?.productividad?.());
   // Paso 324: el mismo bloque con otro código, sin cerrar la caja (caja-marco.js). El vigía parte de cero con el hilo nuevo.
   const otroCodigo = (o) => {
     if (o.codigo.length > TOPES.codigo) return fallar("El código del bloque es demasiado largo.");

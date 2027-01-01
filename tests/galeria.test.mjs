@@ -23,6 +23,8 @@ test("cada bloque de la galería se puede guardar y pide justo lo que usa", () =
     if (codigo.includes("centro.semana(")) usa.push("leer:nodos:evento", "leer:nodos:tarea");
     // La agenda por horas: lee lo de hoy, y el arrastre (data-agenda) lo mueve la web con esos permisos.
     if (codigo.includes("centro.plan(")) usa.push("leer:nodos:evento", "leer:nodos:tarea", "leer:nodos:habito", "leer:registros:habito", "cambiar:nodos:tarea", "anotar:registros:habito");
+    if (codigo.includes("centro.productividad(")) usa.push(...["tarea", "proyecto", "topico", "ramo", "area", "objetivo"].map((t) => "leer:nodos:" + t), "cambiar:nodos:tarea",
+      ...(codigo.includes("prod-cerrar:") ? ["cambiar:nodos:proyecto", "cambiar:nodos:area"] : []));
     if (codigo.includes("centro.agenda(")) usa.push("leer:nodos:evento", "leer:nodos:tarea", ...(codigo.includes("data-agenda=") ? ["cambiar:nodos:evento", "cambiar:nodos:tarea"] : []));
     if (codigo.includes('data-formulario="hecha:') && b.permisos.includes("leer:nodos:tarea")) usa.push("cambiar:nodos:tarea");
     if (codigo.includes('data-formulario="riego:')) usa.push("anotar:registros:riego");

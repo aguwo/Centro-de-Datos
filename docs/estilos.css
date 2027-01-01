@@ -1099,6 +1099,11 @@ form.nodo .conexion select + select { margin-top: 6px; }
 /* Paso 254: el botón «Por fecha ▾» de Productividad (en las tareas va en el título de la ventana) */
 .barra-orden { display: flex; justify-content: flex-end; margin-bottom: 4px; }
 h3 > .orden { margin-left: auto; font-weight: 500; }
+/* La misma cabeza cuando la ventana es un bloque: el orden y «Abrir» van dentro de lo que va al lado del título. */
+h3 > small:has(> .orden) { flex: 1; display: flex; align-items: center; gap: 8px; }
+h3 > small:has(> .orden)::before { content: ""; margin-left: auto; }
+h3 > small > .orden { margin-left: auto; font-weight: 500; }
+h3 > small > .abrir { padding: 1px 8px; font-size: var(--letra-xs); }
 .proyectos li[draggable="true"] { cursor: grab; }
 .pildoras button { padding: 5px 12px; border: 1px solid var(--linea); border-radius: var(--pildora); font-size: var(--letra-s); font-weight: 500; white-space: nowrap; }
 @media (hover: hover) { .pildoras button:hover { border-color: var(--suave); } }

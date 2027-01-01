@@ -51,6 +51,11 @@ export const PAGINAS = [
     muestra: ["tarea", "evento"], anota: ["tarea", "evento"], guarda: ["tarea"],
     necesita: [{ alguno: ["tarea", "evento"], texto: "Todavía no tienes tareas ni eventos. Crea una tarea y aparece aquí.", boton: "Crear una tarea" }],
     bloques: [["mis-tareas-de-hoy", 2, 3], ["el-tiempo", 2, 1], ["mi-dia-por-horas", 2, 2]] },
+  // La «Productividad» de siempre (paso 17 del plan centro): las tareas a la izquierda y lo que las filtra a la derecha.
+  { id: "productividad", nombre: "Productividad", categoria: "Organización", para_que: "Tus tareas, y tus áreas y proyectos para filtrarlas", icono: "lista", sinAntiguas: true,
+    muestra: ["tarea", "proyecto", "topico", "ramo", "area", "objetivo"], anota: ["tarea", "proyecto", "area"], guarda: ["tarea"],
+    necesita: [{ alguno: ["tarea", "proyecto"], texto: "Todavía no tienes tareas ni proyectos. Crea una tarea y aparece aquí.", boton: "Crear una tarea" }],
+    bloques: [["tareas-por-proyecto", 2, 3], ["mis-areas-y-proyectos", 2, 3]] },
   { id: "suscripciones", nombre: "Suscripciones", categoria: "Plata", para_que: "Cuánto pagas y cuándo cobran", icono: "repetir",
     muestra: ["suscripcion", "gasto"], anota: ["suscripcion"], guarda: ["suscripcion"], necesita: [FALTA_SUSCRIPCION],
     bloques: [["suscripciones-del-mes", 2, 2], ["suscripciones-en-un-ano", 2, 2], ["suscripciones-activas", 2, 2], ["suscripciones-pausadas", 2, 2]] },
