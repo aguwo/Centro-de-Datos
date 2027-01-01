@@ -2,6 +2,7 @@
 // dice el total de cada columna (con los cálculos de formulas.js). Sin DOM: el dibujo está en vista-tabla.js.
 //
 // Una columna es { clave, nombre, tipo, opciones? }. «_titulo», «_categoria» y «_formula» no son propiedades.
+import { seUsa } from "./opcionales.js";
 import { analizar, calcular, cosaDe, diaDe, evaluar, CALCULOS_HECHOS } from "./formulas.js";
 import { PROPIAS, GRUPO, esPropia, valorPropio } from "./propias.js";
 
@@ -17,6 +18,9 @@ export const esDeResumen = (clave) => typeof clave === "string" && clave.startsW
 // Paso 283: las propiedades propias de cada cosa («_pp:…», propias.js) necesitan los nombres y las conexiones cargadas:
 // base.js se los pasa con usarPropias(() => contexto). Son de solo lectura y no se calculan en el total.
 let contextoPropias = () => ({});
+// Si un grupo de opcionales se usa lo dicen todas las cosas de ese tipo, no solo las filas de esta tabla: base.js lo conecta.
+let enUso = (clave, cosas) => [cosas];
+export const usarEnUso = (f) => { enUso = f; };
 export const usarPropias = (f) => { contextoPropias = f; };
 export const valorEn = (n, clave) => (clave === "_titulo" ? n.titulo : clave === "_categoria" ? n.tipos?.nombre
   : esPropia(clave) ? valorPropio(n, clave, contextoPropias())
@@ -33,11 +37,13 @@ const plano = (t) => String(t).normalize("NFD").replace(/\p{Diacritic}/gu, "").t
 // Con una sola categoría, todas sus propiedades. Con varias, solo lo que comparten casi todas (categoría, estado y
 // fecha): si no, saldría una tabla de decenas de columnas casi vacías.
 export function columnasDe(cosas, tipoDe, calculo) {
+  // Las opcionales que no usas están para elegirlas, pero no se ven solas.
   const claves = [...new Set(cosas.map((n) => n.tipos?.clave))];
   const deTipo = (c) => (tipoDe(c)?.propiedades ?? []).filter((p) => !p.oculta);
   const cols = [{ clave: "_titulo", nombre: "Nombre", tipo: "titulo" }];
   if (claves.length === 1) {
-    cols.push(...deTipo(claves[0]).map(({ clave, nombre, tipo, opciones }) => ({ clave, nombre, tipo, opciones })));
+    const props = deTipo(claves[0]);
+    cols.push(...props.map((p) => ({ clave: p.clave, nombre: p.nombre, tipo: p.tipo, opciones: p.opciones, ...(!seUsa(p, props, ...enUso(claves[0], cosas)) && { porDefecto: false }) })));
     // Paso 261: lo que esa categoría resume (nota, asistencia…): números, salvo la más próxima, que dice cuál es.
     cols.push(...resumenes.defs(claves[0]).map((d) => ({ clave: DE_RESUMEN + d.clave, nombre: d.nombre, tipo: "numero", resumen: d })));
   }
@@ -59,7 +65,7 @@ export function columnasDe(cosas, tipoDe, calculo) {
 // seVeSola(col): si se ve sin haberla elegido (en una tabla, las de siempre; en tarjetas, solo los resúmenes).
 export function columnasDeVista(cosas, tipoDe, { calculo, seVeSola } = {}) {
   const claves = [...new Set(cosas.map((n) => n.tipos?.clave))];
-  const base = columnasDe(cosas, tipoDe, calculo).map((c) => ({ ...c, porDefecto: seVeSola ? seVeSola(c) : true }));
+  const base = columnasDe(cosas, tipoDe, calculo).map((c) => ({ ...c, porDefecto: c.porDefecto !== false && (seVeSola ? seVeSola(c) : true) }));
   // Paso 283: las propias de cada cosa, en su grupo, ocultas hasta que se elijan.
   const propias = PROPIAS.map(({ clave, nombre, tipo }) => ({ clave, nombre, tipo, grupo: GRUPO, porDefecto: false }));
   if (claves.length < 2) return [...base, ...propias];

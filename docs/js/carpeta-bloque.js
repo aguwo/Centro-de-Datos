@@ -1,5 +1,6 @@
 // Lo que centro.carpeta() entrega a un bloque: la carpeta de su página y lo que tiene adentro, ya ordenado como en la web.
 // Solo van los tipos que el bloque puede leer, con los mismos nombres cortos (ref) que centro.leer. Nunca claves.
+import { seUsa } from "./opcionales.js";
 import { datos, dia } from "./base.js";
 import { aparienciaDe, iconoDe, rachaDe, medidaDe, calendarioDe, tapaDe } from "./formas.js";
 import { icono } from "./dibujos.js";
@@ -46,7 +47,8 @@ function formaEn(x, conTexto, permisos) {
   if (forma === "hoja") return { forma, texto: conTexto ? String(x.contenido ?? "").slice(0, 160) : "" };
   return { forma: forma === "portada" || forma === "check" ? forma : "tarjeta" };
 }
-const propsDe = (clave) => (datos.tipo.get(clave)?.propiedades ?? []).filter((p) => p.clave !== "estado" && p.clave !== "fecha" && !p.oculta && p.tipo !== "imagen");
+// Las opcionales que no usas no salen aquí: el bloque las lee con centro.leer.
+const propsDe = (clave, cosas) => { const todas = datos.tipo.get(clave)?.propiedades ?? []; return todas.filter((p) => p.clave !== "estado" && p.clave !== "fecha" && !p.oculta && p.tipo !== "imagen" && seUsa(p, todas, cosas, datos.disposiciones)); };
 
 // Con qué se ordena su columna: un número o una fecha como son, una selección en el orden de sus opciones.
 function paraOrdenar(p, v) {
@@ -61,10 +63,11 @@ export function verCarpeta(id, permisos, refDe, { deLaWeb = false } = {}) {
   if (!n) return null;
   // Cada ícono va una vez, por su nombre.
   const iconos = {}, dibujo = (x) => { const i = iconoDe(x); iconos[i] ??= icono(i).innerHTML; return i; };
+  const props = new Map(), propsDeUna = (clave) => { if (!props.has(clave)) props.set(clave, propsDe(clave, datos.nodos.filter((x) => x.tipos.clave === clave))); return props.get(clave); };
   const una = (x) => ({ ref: refDe(x.id), titulo: x.titulo, estado: x.estado ?? null, fecha: x.fecha ? dia(x.fecha) : null, dias: diasQueCae(x), color: colorDeCosa(x), icono: dibujo(x), tipo: x.tipos.nombre, check: aparienciaDe(x).forma === "check", ...formaEn(x, permisos.includes("leer:contenido:" + x.tipos.clave), permisos),
     foto: !!fotoDe(x.id),
     conEstado: !!x.estado || !!datos.tipo.get(x.tipos.clave)?.propiedades?.some((p) => p.clave === "estado" && !p.oculta),
-    datos: propsDe(x.tipos.clave).map((p) => ({ clave: p.clave, nombre: p.nombre, valor: x.props?.[p.clave] === undefined ? "" : String(legible(p, x.props[p.clave]) ?? ""), orden: paraOrdenar(p, x.props?.[p.clave]) })) });
+    datos: propsDeUna(x.tipos.clave).map((p) => ({ clave: p.clave, nombre: p.nombre, valor: x.props?.[p.clave] === undefined ? "" : String(legible(p, x.props[p.clave]) ?? ""), orden: paraOrdenar(p, x.props?.[p.clave]) })) });
   const cosas = todoDentro(id).filter((x) => !esCarpeta(x) && lee(x.tipos.clave)).sort(enOrden);
   const grupos = [...Map.groupBy(cosas, (x) => x.tipos.clave)].map(([clave, xs]) => ({ clave, nombre: datos.tipo.get(clave)?.nombre ?? xs[0].tipos.nombre,
     forma: Object.hasOwn(DE_FABRICA, clave) ? DE_FABRICA[clave] : "lista", cosas: xs.map(una) }));

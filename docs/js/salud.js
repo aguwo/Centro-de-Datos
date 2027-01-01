@@ -29,6 +29,7 @@ import { hoyTexto, sumarDias, diasEntre, lunes, sinHoraISO, diasQueNombra, diaDe
 import { alternarRegistro, anotar, borrarRegistro, cambiarProps, crear } from "./acciones.js";
 import { icono, elegir } from "./dibujos.js";
 import { formulario, mostrarPanel } from "./panel.js";
+import { nutrientesDe } from "./opcionales.js";
 
 const SANO = [0.25, 0.5];   // kg por semana que se considera sano subir (o bajar)
 const SEMANAS = 13;          // cuántas semanas muestra la constancia
@@ -727,7 +728,7 @@ function buscarAfuera(q) {
 // Guardar un alimento de Open Food Facts como tuyo, en la misma área que tus otros alimentos. Devuelve el nodo.
 async function guardarDeAfuera(x, carpeta) {
   const otro = datos.nodos.find((n) => n.tipos.clave === "alimento"), area = otro ? areaDe(otro.id) : carpeta ?? areaDeSalud();
-  const props = { kcal_100g: x.kcal_100g, prot_100g: x.prot_100g, carb_100g: x.carb_100g, grasa_100g: x.grasa_100g, off: x.codigo, ...(x.porcion_g ? { porcion_g: x.porcion_g } : {}) };
+  const props = { ...nutrientesDe(x), kcal_100g: x.kcal_100g, prot_100g: x.prot_100g, carb_100g: x.carb_100g, grasa_100g: x.grasa_100g, off: x.codigo, ...(x.porcion_g ? { porcion_g: x.porcion_g } : {}) };
   const id = await crear("alimento", { titulo: x.marca ? `${x.nombre} (${x.marca})` : x.nombre, props }, { enfocar: false, dentro: area });
   return id && datos.nodo.get(id);
 }

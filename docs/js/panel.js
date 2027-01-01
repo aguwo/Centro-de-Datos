@@ -6,6 +6,7 @@ import { crear, conectar, cabe, cambiar, cambiarProps } from "./acciones.js";
 import { abrirFicha, refrescarFicha } from "./ficha.js";
 import { parecidosEnLaWeb, avisosDeNotaEnPantalla } from "./revisar-web.js";
 import { icono } from "./dibujos.js";
+import { seUsa } from "./opcionales.js";
 import { conHoraISO, aHora, hhmm, horaDecimal, SEMANA, diasQueNombra, textoDeDias } from "./fechas.js";
 
 const ESTADOS = ["Inbox", "Por hacer", "En curso", "Esperando", "Hecho"]; // los mismos del paso 3
@@ -16,6 +17,8 @@ const EN_COLUMNA = ["estado", "fecha"];
 // Las del tipo, menos las marcadas "oculta" (las maneja otra parte, como "excepto" el calendario).
 const todasDe = (clave) => datos.tipo.get(clave)?.propiedades ?? [];
 const propiedadesDe = (clave) => todasDe(clave).filter((p) => !p.oculta);
+// Las opcionales que no usas (opcionales.js) van aparte, en «Otros datos».
+const aMano = (clave) => { const todas = propiedadesDe(clave), cosas = datos.nodos.filter((n) => n.tipos.clave === clave); return (p) => seUsa(p, todas, cosas, datos.disposiciones); };
 const valorDe = (n, p) => (EN_COLUMNA.includes(p.clave) ? n[p.clave] : n.props?.[p.clave]);
 
 // Cómo se lee un valor: fechas como 22-10-2026 (con hora si tiene), Sí/No, números y textos tal cual.
@@ -140,7 +143,10 @@ export function editorDePropiedades(nodos) {
   const [primero, ...resto] = nodos;
   const comunes = propiedadesDe(primero.tipos.clave)
     .filter((p) => resto.every((n) => propiedadesDe(n.tipos.clave).some((q) => q.clave === p.clave && q.tipo === p.tipo)));
-  return el("dl", { className: "propiedades" }, ...comunes.flatMap((p) => {
+  const usa = aMano(primero.tipos.clave), aLaVista = (p) => usa(p) || nodos.some((n) => legible(p, valorDe(n, p)) !== null);
+  const otras = comunes.filter((p) => !aLaVista(p)), lista = el("dl", { className: "propiedades" }, ...comunes.filter(aLaVista).flatMap(fila));
+  return otras.length ? el("div", {}, lista, el("details", { className: "otros-datos" }, el("summary", { textContent: "Otros datos" }), el("dl", { className: "propiedades" }, ...otras.flatMap(fila)))) : lista;
+  function fila(p) {
     const varias = new Set(nodos.map((n) => JSON.stringify(valorDe(n, p) ?? null))).size > 1;
     const c = control(p, varias ? null : valorDe(primero, p));
     c.onchange = () => {
@@ -148,7 +154,7 @@ export function editorDePropiedades(nodos) {
       for (const n of nodos) EN_COLUMNA.includes(p.clave) ? cambiar(n, { [p.clave]: v }) : cambiarProps(n, { [p.clave]: v });
     };
     return [el("dt", {}, p.nombre, varias ? el("small", { textContent: "varias" }) : ""), el("dd", {}, c)];
-  }));
+  }
 }
 
 // Paso 295: las propiedades de la ficha se leen como texto y se vuelven campo al tocarlas. Las vacías van aparte, en una
@@ -157,12 +163,14 @@ export function propiedadesDeLectura(n, vista, alCerrar) {
   const todas = propiedadesDe(n.tipos.clave), lector = rolEn(n) === "lector";
   const vacia = (p) => p.tipo !== "booleano" && legible(p, valorDe(n, p)) === null;
   const fila = (p) => [el("dt", { textContent: p.nombre }), filaEditable(n, p, lector, alCerrar)];
-  const llenas = todas.filter((p) => !vacia(p)), vacias = todas.filter(vacia);
-  const lista = el("dl", { className: "propiedades de-lectura" }, ...llenas.flatMap(fila), ...(vista.vacias ? vacias.flatMap(fila) : []));
+  const llenas = todas.filter((p) => !vacia(p)), usa = aMano(n.tipos.clave), vacias = todas.filter((p) => vacia(p) && usa(p)), otras = lector ? [] : todas.filter((p) => vacia(p) && !usa(p));
+  const lista = el("dl", { className: "propiedades de-lectura" }, ...llenas.flatMap(fila), ...(vista.vacias ? vacias.flatMap(fila) : []), ...(vista.otras ? otras.flatMap(fila) : []));
   const abrirVacias = vacias.length ? el("button", { type: "button", className: "ver-vacias", ariaExpanded: String(!!vista.vacias),
     textContent: vista.vacias ? "Ocultar las vacías" : vacias.length === 1 ? "+ 1 propiedad vacía" : `+ ${vacias.length} propiedades vacías`,
     onclick: () => { vista.vacias = !vista.vacias; alCerrar(); } }) : "";
-  return [lista, abrirVacias];
+  const abrirOtras = otras.length ? el("button", { type: "button", className: "ver-vacias", ariaExpanded: String(!!vista.otras),
+    textContent: vista.otras ? "Ocultar otros datos" : "+ Agregar otro dato", onclick: () => { vista.otras = !vista.otras; alCerrar(); } }) : "";
+  return [lista, abrirVacias, abrirOtras];
 }
 function filaEditable(n, p, lector, alCerrar) {
   const dd = el("dd");
@@ -269,8 +277,8 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
 
   // Un campo por cada propiedad del tipo elegido: las primeras a la vista, el resto en "Más detalles".
   // Al editar, también queda a la vista lo que ya tiene un valor. Al cambiar el tipo se vuelven a armar.
-  const principales = el("div"), mas = el("div");
-  const detalles = el("details", {}, el("summary", { textContent: "Más detalles" }), mas, ...campo("Notas", contenido));
+  const principales = el("div"), mas = el("div"), otros = el("div"), otrosDatos = el("details", {}, el("summary", { textContent: "Otros datos" }), otros);
+  const detalles = el("details", {}, el("summary", { textContent: "Más detalles" }), mas, otrosDatos, ...campo("Notas", contenido));
   let campos = []; // [{ p, c }]: la propiedad y su control
   // Dónde está (paso 131): las carpetas que aceptan el tipo elegido, con su camino. Vacío = suelto.
   const carpeta = el("select");
@@ -292,9 +300,12 @@ export function formulario(n, { tipos, tipo: elegido, valores = {}, conexion, de
     for (const b of selector.querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.clave === tipo);
     const valorInicial = (p) => (p.clave in valores ? valores[p.clave] : n ? valorDe(n, p) : p.tipo === "estado" ? "Por hacer" : null);
     campos = propiedadesDe(tipo).map((p) => ({ p, c: control(p, valorInicial(p)) }));
-    const aLaVista = (x, i) => i < PRINCIPALES || (n && legible(x.p, valorDe(n, x.p)) !== null);
+    const usa = aMano(tipo), deSiempre = campos.filter(({ p }) => usa(p)), otras = campos.filter(({ p }) => !usa(p));
+    const conValor = (x) => !!n && legible(x.p, valorDe(n, x.p)) !== null, aLaVista = (x) => deSiempre.indexOf(x) >= 0 && deSiempre.indexOf(x) < PRINCIPALES || conValor(x);
     principales.replaceChildren(...campos.filter(aLaVista).flatMap(({ p, c }) => campo(p.nombre, c)));
-    mas.replaceChildren(...campos.filter((x, i) => !aLaVista(x, i)).flatMap(({ p, c }) => campo(p.nombre, c)));
+    otros.replaceChildren(...otras.filter((x) => !conValor(x)).flatMap(({ p, c }) => campo(p.nombre, c)));
+    otrosDatos.hidden = !otros.childElementCount;
+    mas.replaceChildren(...deSiempre.filter((x) => !aLaVista(x)).flatMap(({ p, c }) => campo(p.nombre, c)));
     detalles.open = !!n?.contenido;
     relacion.replaceChildren(el("option", { value: "", textContent: "(sin conexión)" }),
       ...(tipoElegido()?.conexiones ?? [])

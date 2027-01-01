@@ -1,0 +1,12 @@
+{
+  "titulo": "Más nutrientes en tus alimentos",
+  "cambios": [
+    "Al guardar un alimento de Open Food Facts quedan también sus azúcares, fibra, grasa saturada, sal, sodio y otros nutrientes por 100 g, los que el producto traiga. Un dato que falta no se guarda como cero.",
+    "La ficha del alimento parte con calorías, macros y porción; la compra y los demás nutrientes están en «Otros datos» hasta que se usan.",
+    "Los bloques pueden leer esos nutrientes, y la guía para tu IA dice sus nombres y unidades.",
+    "SQL 0063: las propiedades nuevas del alimento."
+  ],
+  "novedad": "Los alimentos que agregues desde Open Food Facts guardan también azúcar, fibra, sal y otros nutrientes. Puedes corregirlos a mano y pedirle a tu IA un bloque que los muestre.",
+  "importancia": "normal",
+  "sql": "0063"
+}
