@@ -82,10 +82,10 @@ function dibujar() {
   centro.dibujar(`<div class="todo"><i class="tope"></i><div class="hoy-entreno${hecho ? " hecho" : ""}"><b>${limpio(titulo)}</b><small>${limpio(detalle)}</small></div><div class="puntos-semana">${puntos}</div></div>`, CSS);
 }
 async function pintar() {
-  // Una rutina de entreno es la que no agrupa hábitos.
-  const habitos = await centro.leer("nodos:habito");
-  rutinas = (await centro.leer("nodos:rutina")).filter((r) => !habitos.some((x) => x.en === r.ref));
-  todos = habitos;
+  // Una rutina de entreno es la que no agrupa hábitos. Las rutinas se leen primero: así cada hábito dice en cuál está.
+  const todas = await centro.leer("nodos:rutina");
+  todos = await centro.leer("nodos:habito");
+  rutinas = todas.filter((r) => !todos.some((x) => x.en === r.ref));
   marcas = await centro.leer("registros:habito", DESDE());
   dibujar();
 }

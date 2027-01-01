@@ -11,7 +11,7 @@ const peso = await nodo("objetivo", "Subir <10> kilos", { meta: 70, inicio: 60, 
 const r = (clase, nodo_id, valor, unidad, d, momento = null) => ({ owner_id: ANA, clase, nodo_id, valor, unidad, fecha: `${d}T12:00:00-03:00`, props: momento ? { comida: momento } : {} });
 const puestos = await rest(ANA, "registros", { method: "POST", body: JSON.stringify([r("comida", pollo, 2, "porción", hoy, "Almuerzo"), r("comida", arroz, 200, "g", hoy, "Cena"), r("comida", arroz, 100, "g", mas(-1), "Cena"), r("medida", peso, 62.5, "kg", mas(-3))]) });
 const habito = (titulo, props = {}, o = {}) => nodo("habito", titulo, props, o);
-const manana = await nodo("rutina", "Mañana"), piernas = await nodo("rutina", "Piernas <a>", { dias: "lunes, martes, miercoles, jueves, viernes, sabado, domingo" });
+const manana = await nodo("rutina", "Mañana", { dias: "lunes, martes, miercoles, jueves, viernes, sabado, domingo" }), piernas = await nodo("rutina", "Piernas <a>", { dias: "lunes, martes, miercoles, jueves, viernes, sabado, domingo" });
 const agua = await habito("Agua <2> litros", { veces: 3 }, { padre_id: manana }), leer = await habito("Leer", { hora: "22:00" }), entrenar = await habito("Entrenar", { hora: "08:00" });
 const marca = (id, d) => ({ owner_id: ANA, clase: "habito", nodo_id: id, valor: 1, fecha: `${d}T12:00:00-03:00` });
 await rest(ANA, "registros", { method: "POST", body: JSON.stringify([marca(agua, hoy), marca(entrenar, mas(-1)), marca(entrenar, mas(-2))]) });
