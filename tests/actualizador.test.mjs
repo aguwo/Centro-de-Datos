@@ -13,7 +13,7 @@ function armar() {
   const publicar = (fecha, archivos, atrasados = {}) => { sitio.clear(); for (const [ruta, texto] of Object.entries(archivos)) sitio.set(RAIZ + ruta, { texto, fecha: atrasados[ruta] ?? fecha }); };
   const fetch = async (r) => { const x = sitio.get(llave(r)); return x ? new Response(x.texto, { headers: { "last-modified": x.fecha } }) : new Response("", { status: 404 }); };
   const self = { registration: { scope: RAIZ }, addEventListener: (t, f) => (oyentes[t] = f), skipWaiting() {}, clients: { claim() {}, matchAll: async () => [{ postMessage: (m) => avisos.push(m) }] } };
-  const reiniciar = () => vm.runInNewContext(readFileSync(new URL("../docs/sw.js", import.meta.url), "utf8"), { self, caches, fetch, location: new URL(RAIZ), Response, URL });
+  const reiniciar = () => vm.runInNewContext(readFileSync(new URL("../docs/sw.js", import.meta.url), "utf8"), { self, caches, fetch, location: new URL(RAIZ), Response, URL, setTimeout: (f) => f() });
   reiniciar();
   const pedir = async (ruta, pestana = "a", mode = "cors") => {
     let res; const esperas = [];
