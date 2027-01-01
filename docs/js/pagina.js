@@ -31,7 +31,6 @@ import { armarBloque } from "./bloque.js";
 import { crearBloque } from "./crear-bloque.js";
 import { TOPES } from "./receta.js";
 import { anchoDe, altoDe } from "./resumenes.js";
-import { bloqueArchivos } from "./archivos-carpeta.js";
 import { paginaDeGaleria, loQueFalta } from "./conexion-pagina.js";
 import { PAGINAS } from "./galeria-paginas-datos.js";
 import { esCarpeta, enOrden, carpetasDe, todoDentro } from "./piezas.js";
@@ -137,16 +136,15 @@ export function paginaCarpeta(v, ctx) {
   const cuerpo = el("div", { className: "cuerpo-pagina" });
   const anuncio = el("p", { className: "para-lector", ariaLive: "polite" });
   const crear = crearBloque(); // paso 311: después de los bloques, fuera de la grilla
-  const archivos = bloqueArchivos(v); // paso 345: debajo de los bloques
   const inicio = el("section", { className: "inicio-pagina", ariaLabel: "Para empezar", hidden: true }); // si a una página de la galería le falta algo
   const partes = el("div", { className: "partes-pagina", hidden: true }); // en una página Fija o Lienzo, el selector va aquí: fijo arriba, fuera del marco
-  v.append(cabeza, inicio, partes, cuerpo, archivos.nodo, crear.caja, anuncio);
+  v.append(cabeza, inicio, partes, cuerpo, crear.caja, anuncio);
   v.dataset.menuPagina = ""; v.opcionesDePagina = () => (editando() ? [] : [...deLaPagina().antes, ...crear.opciones(), ...deLaPagina().despues]); v.pedirBloque = () => crear.abrir(); // paso 329: el clic derecho en lo vacío (menu.js)
   let armada; // la carpeta que se dibujó la vez anterior
   const SIN_OPCIONES = () => ({ antes: [], despues: [] });
   let deLaPagina = SIN_OPCIONES; // lo de la página en el menú de lo vacío (no hay botones arriba): lo pone cada dibujo
   let selector = null, llaveDePartes = "", partesDeAhora = [];
-  const escena = escenario({ redibujar: () => dibujar(), hijos: () => [cuerpo, archivos.nodo], pagina: () => v.closest(".con-widgets") });
+  const escena = escenario({ redibujar: () => dibujar(), hijos: () => [cuerpo], pagina: () => v.closest(".con-widgets") });
   // La dirección dice en qué pestaña estás (carcasa.js): la lee de aquí y, al volver atrás, la pide.
   ctx.pestana = () => (partesDeAhora.length && selector ? selector.pestana() : null);
   ctx.abrirPestana = (p) => selector?.abrir(p);
@@ -183,7 +181,7 @@ export function paginaCarpeta(v, ctx) {
     const llave = familia?.firma ?? "";
     if (!enEdicion && llave !== llaveDePartes) {
       llaveDePartes = llave;
-      selector = familia ? familia.armar({ contenido: () => [...losDeAqui(), archivos.nodo], cambiar: (id) => crear.cambiar(id), bloque: { entero: () => enMarco(), mover: () => editarBloque(SELECTOR), quitar: () => quitarYa(secciones.findIndex(esSelector)) }, pedida: ctx.pedida, alElegir: (_, lado, solo) => {
+      selector = familia ? familia.armar({ contenido: () => losDeAqui(), cambiar: (id) => crear.cambiar(id), bloque: { entero: () => enMarco(), mover: () => editarBloque(SELECTOR), quitar: () => quitarYa(secciones.findIndex(esSelector)) }, pedida: ctx.pedida, alElegir: (_, lado, solo) => {
         ctx.pedida = null;
         cambiarDeLado(losDeAqui(), lado, () => { verParte(lista, lado); ponerTipo(); });
         if (!solo) history.pushState(null, "", `#pagina:${n.id}:${selector.pestana()}`);
@@ -286,7 +284,6 @@ export function paginaCarpeta(v, ctx) {
       deLaPagina = SIN_OPCIONES;
       soltar();
       crear.dibujar(null);
-      archivos.mostrar(null);
       ctx.editandoVista = null; secciones = [];
       libre.alDia(); // si estabas editando, la barra de abajo se va
       partes.hidden = true;
@@ -461,7 +458,7 @@ export function paginaCarpeta(v, ctx) {
       // Con la pestaña que se ve: el tipo es de cada una. Lo que ya va aquí no se repite en «Más de esta página».
       const suyas = opcionesDeSubpaginas(claveDePagina()).filter(Boolean), van = new Set(suyas.map((o) => o.texto));
       return {
-        antes: [{ texto: "Editar página", hacer: empezar }, { texto: "Nuevo aquí", hacer: () => nuevoEn(n) }],
+        antes: [{ texto: "Editar página", hacer: empezar }, { texto: "Nuevo aquí", hacer: () => nuevoEn(n) }, { texto: "Ver en Archivos", hacer: () => verEnArchivos(n.id) }],
         despues: ["-", sinSelector && { texto: "Ir a otra subpágina", sub: selector.menu() }, ...suyas,
           { texto: "Más de esta página", sub: opcionesDe(n).filter((o) => !van.has(o?.texto)) }],
       };
@@ -556,7 +553,6 @@ export function paginaCarpeta(v, ctx) {
     verParte(partesDeAhora);
     ponerTipo();
     libre.alDia();
-    archivos.mostrar(enEdicion ? null : n.id);
     crear.dibujar({ nombre: n.titulo, carpeta: n.id }, { ver: !enEdicion, cuantosHay: secciones.length });
   }
 }

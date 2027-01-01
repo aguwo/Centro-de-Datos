@@ -91,7 +91,7 @@ export const botonMas = () => el("span", { className: "mas-cosa", ariaHidden: "t
 // no, elegiría su primera opción. Un toque nuevo ya cuenta.
 const ESPERA = 550, TEMBLOR = 10;
 // Un data-id a secas no basta (los mensajes del chat y las listas de Ajustes también lo llevan).
-const CON_MENU = "[data-nodo], [data-registro], .cuerpo-pagina [data-id], .cuerpo-carpeta [data-id], th[data-col], td[data-col], .nombre-arbol:not(.raiz), button.nodo-grafo";
+const CON_MENU = "[data-nodo], [data-registro], .cuerpo-pagina [data-id], .cuerpo-carpeta [data-id], .cuerpo-carpeta [data-archivo], th[data-col], td[data-col], .nombre-arbol:not(.raiz), button.nodo-grafo";
 // Paso 329: y en lo vacío de una página, para «Crear bloque» (tiene que ser el fondo mismo, no algo que va encima).
 const FONDO = "[data-menu-pagina], .apartado:has([data-menu-pagina]), .marco-pagina, .mundo-pagina, .cuerpo-pagina > .vacio.entero, [data-menu-pagina] :is(.columnas, .columna, .cuerpo-pagina, .franja-bloques), .cuerpo-pagina > .grupo-carpeta, .cuerpo-pagina > .grupo-carpeta > :is(h4, .dibujo-bloque), .programado, .programado > :is(h4, .aviso-bloque, .dibujo-bloque), .aviso-bloque p, .programado .usa-bloque";
 // La barra (mover-paginas.js), los bloques en edición y lo que se arrastra (calendario, agenda: movimiento.js)

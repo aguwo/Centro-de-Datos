@@ -31,7 +31,7 @@ import { menuEn, botonMas } from "./menu.js";
 import { esPagina, abrirPagina, convertirEnPagina, dejarDeSer } from "./pagina.js";
 import { opcionesDe, opcionesDeVarias } from "./clic-derecho.js";
 import { moverCosas } from "./mover-a.js";
-import { bloqueArchivos } from "./archivos-carpeta.js";
+import { archivosDeCarpeta } from "./archivos-carpeta.js";
 import { hijosDe, esCarpeta, enOrden, carpetasDe, todoDentro, colorDeCarpeta, colorDeCosa, cuantas, resumen,
   donde, tarjetaCarpeta, tarjetaArchivo, filaLista } from "./piezas.js";
 import { CARPETA_ARRASTRADA } from "./mover-paginas.js";
@@ -206,8 +206,9 @@ export function carpetaAbierta(v, ctx) {
   const cuerpo = el("div", { className: "cuerpo-carpeta", tabIndex: 0, ariaLabel: "Lo que hay en la carpeta", role: "listbox", ariaMultiSelectable: "true" });
   cuerpo.dataset.teclas = "";
   const estado = el("footer", { className: "estado-carpeta" });
-  const archivos = bloqueArchivos(v); // paso 345: los del disco del servidor, debajo de las notas y tareas
-  v.append(el("div", { className: "barra-carpeta" }, atras, adelante, arriba, ruta, buscar), cabeza, herramientas, cuerpo, archivos.nodo, estado);
+  // Paso 345: los del disco del servidor, en su grupo al final del cuerpo. Elegir uno suelta los nodos elegidos.
+  const archivos = archivosDeCarpeta(v, { alElegir: () => ctx.elegidos?.size && ctx.cambiar({ elegidos: new Set(), ancla: null, desde: null }), alCambiar: () => marcar() });
+  v.append(el("div", { className: "barra-carpeta" }, atras, adelante, arriba, ruta, buscar), cabeza, herramientas, cuerpo, estado);
   buscar.oninput = () => ctx.cambiar({ buscar: buscar.value, elegidos: new Set() });
 
   // ---- El mouse: un clic elige, doble clic abre, clic derecho trae el menú ----
@@ -251,9 +252,6 @@ export function carpetaAbierta(v, ctx) {
   });
   cuerpo.addEventListener("dragend", () => marcarLinea(null));
   soltable(v);
-  // Paso 351: con archivos, el cuerpo mide lo justo; lo vacío de la ventana sigue respondiendo como si fuera suyo.
-  v.addEventListener("click", (e) => { if (e.target === v) cuerpo.onclick(e); });
-  v.addEventListener("contextmenu", (e) => { if (e.target === v) cuerpo.oncontextmenu(e); });
   cuerpo.ondblclick = (e) => { const item = itemDe(e); if (item && !botonPropio(e, item)) abrir(ctx, datos.nodo.get(item.dataset.id)); };
   cuerpo.oncontextmenu = (e) => {
     const item = itemDe(e);
@@ -266,6 +264,7 @@ export function carpetaAbierta(v, ctx) {
       { texto: "Nuevo aquí", hacer: () => nuevoEn(abierta(ctx)) },
       ...carpetasPosibles(abierta(ctx)).map((t) => ({ texto: `Nueva carpeta: ${t.nombre}`, hacer: () => nuevaCarpeta(t.clave) })),
       ctx.cortados?.size && { texto: "Pegar aquí", atajo: "Ctrl+V", hacer: pegar },
+      ...archivos.opciones(),
       "-",
       { texto: "Elegir todo", atajo: "Ctrl+A", hacer: () => elegir(visibles()) },
     ]);
@@ -370,7 +369,7 @@ export function carpetaAbierta(v, ctx) {
     const clave = [datos.nodos, datos.registros, ctx.carpeta, ctx.buscar, ctx.vista, ctx.orden?.por, ctx.orden?.al, ctx.agrupar];
     if (clave.some((x, i) => x !== armado[i])) { armar(); armado = clave; }
     marcar();
-    archivos.mostrar(abierta(ctx)?.id ?? null);
+    archivos.mostrar(abierta(ctx)?.id ?? null, { vista: ctx.vista, orden: ctx.orden, buscar: ctx.buscar ?? "" });
   }
 
   function armar() {
@@ -395,6 +394,7 @@ export function carpetaAbierta(v, ctx) {
         // A la vista: en iPhone dejar el dedo apretado no abre el menú.
         n ? el("button", { textContent: esPagina(n.id) ? "Abrir su página ›" : "Convertir en página", onclick: () => (esPagina(n.id) ? abrirPagina(n.id) : convertirEnPagina(n)) }) : "",
         botonCarpeta(n),
+        archivos.boton,
         el("button", { className: "principal", textContent: "+ Nuevo aquí", onclick: () => nuevoEn(n) })));
     cabeza.style.setProperty("--c", colorDeCarpeta(n));
 
@@ -422,6 +422,7 @@ export function carpetaAbierta(v, ctx) {
     const grupos = [...Map.groupBy(cosas.filter((x) => !terminado(x)), grupo), ...Map.groupBy(cosas.filter(terminado), grupo)];
     cuerpo.dataset.vista = ctx.vista;
     cuerpo.replaceChildren(...(ctx.vista === "detalles" ? [detalles(grupos, texto)] : grupos.map(([g, xs]) => seccion(g, xs, texto))),
+      archivos.nodo,
       cosas.length ? "" : el("p", { className: texto ? "vacio" : "vacio entero", textContent: texto ? "Nada con ese nombre aquí adentro." : "Esta carpeta está vacía. Crea lo primero con «+ Nuevo aquí»." }));
     total = cosas.length;
   }
@@ -447,7 +448,7 @@ export function carpetaAbierta(v, ctx) {
     }
     if (cuerpo.contains(document.activeElement)) cuerpo.querySelector(".cursor")?.scrollIntoView({ block: "nearest" });
     const k = elegidosDe(ctx).length;
-    estado.replaceChildren(el("span", { textContent: [cuantas(total, "elemento", "elementos") || "Vacía", cuantas(k, "elegido", "elegidos")].filter(Boolean).join(" · ") }),
+    estado.replaceChildren(el("span", { textContent: [cuantas(total + archivos.cuantos(), "elemento", "elementos") || "Vacía", cuantas(k, "elegido", "elegidos")].filter(Boolean).join(" · ") }),
       el("small", { textContent: ctx.cortados?.size ? `${ctx.cortados.size} para mover: Ctrl+V pega en la carpeta abierta` : "Arrastra para mover · Ctrl+X y Ctrl+V · F2 renombra · Supr archiva" }));
   }
 
