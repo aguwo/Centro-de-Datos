@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.179",
+    "fecha": "2027-01-01",
+    "titulo": "El tiempo, en bloque",
+    "texto": "Puedes poner El tiempo en tus páginas.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.178",
     "fecha": "2026-12-31",
     "titulo": "Hábitos, Ejercicio y anillos de Salud hoy, en bloques",
