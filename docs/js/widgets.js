@@ -65,13 +65,24 @@ import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeC
 // ctx.alDesarmar: al rearmar el apartado hay que cerrar la caja anterior antes de abrir la nueva.
 function programado(bloque, deAntes) {
   return (v, ctx) => {
-    if (ctx.apartado === "finanzas-hoy") return deAntes(v, ctx); // la del escritorio sigue siendo la de siempre
     const b = GALERIA.find((x) => x.id === bloque);
     ctx.puestos = (ctx.puestos ?? 0) + 1;
     const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx), periodo: () => periodoElegido(ctx), ctx });
     (ctx.alDesarmar ??= []).push(f.cerrar);
     return f.dibujar;
   };
+}
+
+// Las de Finanzas hoy (paso 17 del plan centro): además el color de su bloque, como las de antes.
+function deFinanzasHoy(bloque, deAntes) {
+  const color = { "gastos-de-esta-semana": "#0d9488", "proximo-cobro": "#7c3aed", "meta-de-ahorro": "#d97706" }[bloque];
+  const crear = programado(bloque, deAntes);
+  return (v, ctx) => { v.classList.add("w-finanzas", "con-color-bloque"); v.style.setProperty("--color-bloque", color); return crear(v, ctx); };
+}
+
+// En Finanzas hoy «por categoría» usa el color de la web, no el de Gastos: así era la de antes.
+function conSuColor(crear) {
+  return (v, ctx) => { if (ctx.apartado === "finanzas-hoy") v.style.setProperty("--color-en-finanzas-hoy", "var(--acento)"); return crear(v, ctx); };
 }
 
 // Las ventanas de Esta semana (paso 17 del plan centro). Marcan y riegan como las de antes, también en lo compartido
@@ -127,7 +138,7 @@ export const WIDGETS = {
   "macros-hoy":    { titulo: "Macros", crear: macrosHoy },
   "semana-gasto":  { nombre: "Gasto por semana, mes o año", crear: programado("semana-de-gasto", semanaGasto) },
   "movimientos":   { titulo: "Movimientos", crece: true, crear: programado("movimientos", movimientos) },
-  "por-categoria": { titulo: "Presupuesto por categoría", crear: programado("por-categoria", porCategoria) },
+  "por-categoria": { titulo: "Presupuesto por categoría", crear: conSuColor(programado("por-categoria", porCategoria)) },
   "semanas-gasto": { titulo: "Últimas 8 semanas", crear: programado("semanas-de-gasto", semanasGasto) },
   "entra-sale":    { titulo: "Lo que entró y salió", crear: programado("lo-que-entro-y-salio", entraSale) },
   "cuentas":       { titulo: "Tus cuentas", crear: programado("tus-cuentas", cuentas) },
@@ -139,14 +150,14 @@ export const WIDGETS = {
   "detectadas":    { titulo: "¿Son suscripciones?", crear: programado("suscripciones-detectadas", suscripcionesDetectadas) },
   "en-un-ano":     { titulo: "En un año", crear: programado("suscripciones-en-un-ano", enUnAno) },
   "pausadas":      { titulo: "Pausadas", crear: programado("suscripciones-pausadas", suscripcionesPausadas) },
-  "finanzas-semana": { titulo: "Gastos", crear: finanzasSemana },
+  "finanzas-semana": { titulo: "Gastos", crear: deFinanzasHoy("gastos-de-esta-semana", finanzasSemana) },
   "en-que-gastas": { titulo: "¿En qué gastas?", crear: programado("en-que-gastas", enQueGastas) },
   "plantas":       { titulo: "Plantas con sed", crear: deLaSemana("plantas-con-sed", plantasConSed) },
   "arbol-carpetas": { nombre: "Árbol de carpetas", crear: arbolDeCarpetas },
   "carpeta":       { nombre: "Carpeta abierta", crece: true, crear: carpetaAbierta },
   "propiedades-carpeta": { nombre: "Propiedades", crear: propiedadesCarpeta },
-  "proximo-cobro": { titulo: "Próximo cobro", crear: proximoCobro },
-  "meta-ahorro":   { titulo: "Ahorro", crear: metaAhorro },
+  "proximo-cobro": { titulo: "Próximo cobro", crear: deFinanzasHoy("proximo-cobro", proximoCobro) },
+  "meta-ahorro":   { titulo: "Ahorro", crear: deFinanzasHoy("meta-de-ahorro", metaAhorro) },
   // Paso 137: el servidor de la casa, en vivo (servidor.js)
   "servidor-cabecera": { nombre: "Estado del servidor", crear: cabeceraServidor },
   "servidor-medidores": { nombre: "Medidores del servidor", crear: medidoresServidor },
