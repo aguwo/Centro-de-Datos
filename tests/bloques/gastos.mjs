@@ -136,7 +136,7 @@ console.log("¿Son suscripciones?");
 console.log("Fuera de Finanzas");
 {
   const p = pc; await p.goto("http://127.0.0.1:8080/#finanzas-hoy"); await p.reload(); await p.waitForTimeout(3000);
-  vale(await p.evaluate(() => !document.querySelector("#finanzas-hoy .w-por-categoria .caja-bloque") && !!document.querySelector("#finanzas-hoy .w-por-categoria .categoria")), "la del escritorio sigue siendo la de siempre");
+  vale(await p.evaluate(() => !!document.querySelector("#finanzas-hoy .w-por-categoria .caja-bloque")?.shadowRoot.querySelector(".categoria")), "la del escritorio también corre como bloque"); // su aspecto lo compara hoyfinanzas.mjs
   // Una copia en una página: elige el período y lo siguen las demás y Finanzas.
   const ids = await p.evaluate(async (casa) => { const { copiar } = await import("/js/galeria-bloques.js"), { GALERIA } = await import("/js/galeria-datos.js"), { db, recargar } = await import("/js/base.js"); const s = [];
     for (const id of ["semana-de-gasto", "movimientos", "semanas-de-gasto"]) s.push((await copiar(GALERIA.find((b) => b.id === id), null, { usados: [] })).id);

@@ -3,6 +3,9 @@
 // modificar tiene un código que publicamos nosotros. Sin DOM: lo prueba tests/conexion-pagina.test.mjs.
 // Al cambiar docs/bloques/galeria/<id>.js se AGREGA su huella al final (la prueba la dice); nunca se quita una.
 export const HUELLAS = {
+  "meta-de-ahorro": ["e7d39b00d4b6a334"],
+  "proximo-cobro": ["cef4063d88332b83"],
+  "gastos-de-esta-semana": ["ad67527f31a18d6d"],
   "lo-importante-de-la-semana": ["c1fc9dcff257059d"],
   "dias-de-la-semana": ["af2de0125acf1db4"],
   "plantas-con-sed": ["f4683ca00833b829"],
@@ -25,7 +28,7 @@ export const HUELLAS = {
   "tareas-de-la-semana": ["fff129335d541a5b"],
   "semana-de-gasto": ["2a8d1eb6d912f2e9"],
   "movimientos": ["9c8c14debb7420b4"],
-  "por-categoria": ["33a79e759a8377d3"],
+  "por-categoria": ["33a79e759a8377d3", "71ecb1a38867c709"],
   "semanas-de-gasto": ["2f8075fbc3d92a37"],
   "en-que-gastas": ["5bc78bfc2bfd42e1"],
   "suscripciones-detectadas": ["28488dc15f274b86"],
