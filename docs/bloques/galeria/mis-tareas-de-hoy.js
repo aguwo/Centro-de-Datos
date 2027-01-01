@@ -27,9 +27,9 @@ h4.alerta{color:var(--alerta)}
 button{font:500 var(--letra-m) var(--sans,system-ui);letter-spacing:inherit;line-height:1.5;color:inherit;background:transparent;cursor:pointer;min-height:var(--alto-control);padding:6px 12px;border:1px solid var(--borde);border-radius:var(--radio-s)}
 button.estrella{border:0;padding:0 2px;font-size:var(--letra-l);font-weight:500;line-height:1;color:var(--suave);letter-spacing:var(--interletra-titulo)}
 button.estrella.puesta{color:var(--aviso)}
-button.caja{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0;border-radius:50%;border:1.5px solid var(--suave);display:grid;place-items:center}
-button.caja[aria-checked="true"]{background:var(--acento-fondo);border-color:var(--acento-fondo)}
-button.caja[aria-checked="true"]::after{content:"";width:4px;height:8px;border:solid var(--sobre-acento);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+button.casilla{flex:none;width:18px;height:18px;min-height:0;margin:0;padding:0;border-radius:50%;border:1.5px solid var(--suave);display:grid;place-items:center}
+button.casilla[aria-checked="true"]{background:var(--acento-fondo);border-color:var(--acento-fondo)}
+button.casilla[aria-checked="true"]::after{content:"";width:4px;height:8px;border:solid var(--sobre-acento);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
 .meta{color:var(--suave);font-size:var(--letra-xs)}
 .meta.atrasada{color:var(--alerta)}
 .punto{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c);margin-right:5px}
@@ -56,7 +56,7 @@ function dibujar() {
     const meta = [n.dentro, atrasada && d && corto(d), hora(n.fecha)].filter(Boolean).join(" · ");
     const punto = n.punto ? `<i class="punto" style="--c:${limpio(n.punto)}"></i>` : "";
     const boton = (accion, texto, titulo = "") => `<button data-formulario="${accion}:${n.ref}" title="${titulo}">${texto}</button>`;
-    return `<li class="${hecha ? "hecha" : ""}" data-clave="${n.ref}" data-cosa="${n.ref}" data-dia="${hoy}"${hecha ? "" : ` data-arrastra="${n.ref}"`}><button class="caja" role="checkbox" aria-checked="${hecha}" data-formulario="hecha:${n.ref}" title="${hecha ? "Desmarcar" : "Marcar como hecha"}"></button><button class="estrella${destacada ? " puesta" : ""}" data-formulario="prioridad:${n.ref}" title="${destacada ? "Quitar de mis prioridades" : "Hacer una de mis 3 prioridades de hoy"}">${destacada ? "★" : "☆"}</button><a class="nombre" data-formulario="panel:${n.ref}" title="${limpio(n.titulo)}">${limpio(n.titulo)}</a>${meta ? `<span class="meta${atrasada ? " atrasada" : ""}">${punto}${limpio(meta)}</span>` : ""}${atrasada ? `<span class="acciones-fila">${boton("mover-hoy", "Hoy")}${boton("mover-manana", "Mañana")}${boton("archivar", "Archivar", "Deja de aparecer, pero se puede recuperar")}</span>` : ""}<span class="mas-cosa" data-mas aria-hidden="true" title="Más opciones"></span></li>`;
+    return `<li class="${hecha ? "hecha" : ""}" data-clave="${n.ref}" data-cosa="${n.ref}" data-dia="${hoy}"${hecha ? "" : ` data-arrastra="${n.ref}"`}><button class="casilla" role="checkbox" aria-checked="${hecha}" data-formulario="hecha:${n.ref}" title="${hecha ? "Desmarcar" : "Marcar como hecha"}"></button><button class="estrella${destacada ? " puesta" : ""}" data-formulario="prioridad:${n.ref}" title="${destacada ? "Quitar de mis prioridades" : "Hacer una de mis 3 prioridades de hoy"}">${destacada ? "★" : "☆"}</button><a class="nombre" data-formulario="panel:${n.ref}" title="${limpio(n.titulo)}">${limpio(n.titulo)}</a>${meta ? `<span class="meta${atrasada ? " atrasada" : ""}">${punto}${limpio(meta)}</span>` : ""}${atrasada ? `<span class="acciones-fila">${boton("mover-hoy", "Hoy")}${boton("mover-manana", "Mañana")}${boton("archivar", "Archivar", "Deja de aparecer, pero se puede recuperar")}</span>` : ""}<span class="mas-cosa" data-mas aria-hidden="true" title="Más opciones"></span></li>`;
   };
   const lista = (ns, o) => `<ul class="tareas">${ns.map((n) => fila(n, o)).join("")}</ul>`;
   const deHoy = pendientes.filter((n) => dia(n.fecha) === hoy).sort(porFecha), atrasadas = pendientes.filter((n) => dia(n.fecha) && dia(n.fecha) < hoy).sort(porFecha);
