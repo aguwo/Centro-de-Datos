@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.181",
+    "fecha": "2027-01-01",
+    "titulo": "Los bloques programados se ven en vidrio de fábrica",
+    "texto": "Tus bloques ahora se ven en vidrio. En tus páginas, si prefieres el de antes, elige «Liso» en Apariencia.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.180",
     "fecha": "2027-01-01",
     "titulo": "Tus bloques ya pueden arrastrar tareas",
