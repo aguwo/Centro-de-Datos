@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 427, desde el 8 de diciembre de 2026.
+Pasos 242 a 428, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.187 · 1 de enero de 2027 · Páginas Hoy en la galería
+
+- La galería de páginas suma «Hoy» y «Hoy clásica», con las dos vistas de siempre.
 
 ### v0.13.186 · 1 de enero de 2027 · Más nutrientes en tus alimentos
 
