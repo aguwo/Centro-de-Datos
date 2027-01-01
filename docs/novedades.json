@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.182",
+    "fecha": "2027-01-01",
+    "titulo": "La web aparece completa y abre rápido tras una actualización",
+    "texto": "La web ya no aparece a medias, y después de una actualización abre sin esperar: la versión nueva se descarga por detrás y te ofrece «Actualizar».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.181",
     "fecha": "2027-01-01",
     "titulo": "Los bloques programados se ven en vidrio de fábrica",

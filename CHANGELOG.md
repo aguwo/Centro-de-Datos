@@ -10,9 +10,15 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 422, desde el 8 de diciembre de 2026.
+Pasos 242 a 423, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.182 · 1 de enero de 2027 · La web aparece completa y abre rápido tras una actualización
+
+- La versión nueva se baja por detrás: la web abre al tiro con la que tienes y avisa cuando la nueva está lista.
+- El saludo se queda hasta que los bloques de la pantalla están dibujados (tope 2,5 s).
+- Salud y Finanzas se preparan en los ratos libres: al entrar ya están completos.
 
 ### v0.13.181 · 1 de enero de 2027 · Los bloques programados se ven en vidrio de fábrica
 

@@ -126,11 +126,13 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     salida.scrollIntoView({ block: "nearest" });
   };
   donde.append(lugar, estado);
+  donde.dataset.cargando = ""; // mientras no dibuje por primera vez, la web sabe que falta (carga.js, listos)
+  const yaEsta = () => delete donde.dataset.cargando;
   let caja = null, turno = 0, abriendo = false, fallo = false, seVe = false, apagar, letra = "", vivo = true, senalando = false, puesto = null, cambios = 0, alListo = () => {}, yaDibujo = false;
 
   const marcar = () => conSesion((s) => s.setItem(marca(cual), "1"));
   const desmarcar = () => conSesion((s) => s.removeItem(marca(cual)));
-  const alAbrirse = (dibujado) => { if (dibujado) { yaDibujo = true; if (!seVe) desmarcar(); alListo(); } };
+  const alAbrirse = (dibujado) => { if (dibujado) { yaEsta(); yaDibujo = true; if (!seVe) desmarcar(); alListo(); } };
   const medidas = desdeElInicio && new ResizeObserver(() => { if (caja && !lugar.style.minHeight && lugar.offsetHeight) enEsteEquipo((s) => s.setItem("alto-bloque:" + cual, lugar.offsetHeight)); });
   if (medidas) { lugar.style.minHeight = (Number(enEsteEquipo((s) => s.getItem("alto-bloque:" + cual))) || 0) + "px"; medidas.observe(lugar); }
   const cerrar = () => { turno++; abriendo = false; sinSalida(); abiertos.delete(yo); alListo(); if (caja) { caja.cerrar(); caja = null; desmarcar(); } };
@@ -142,7 +144,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
   };
   const fallar = (texto, alInsistir = () => {}) => {
     alFallar(); // también si no alcanzó a abrirse
-    caja = null; fallo = true; desmarcar(); abiertos.delete(yo); alListo();
+    yaEsta(); caja = null; fallo = true; desmarcar(); abiertos.delete(yo); alListo();
     lugar.style.minHeight = "";
     estado.replaceChildren("Este bloque se detuvo. " + texto + " ", el("button", { type: "button", textContent: "Volver a abrirlo", onclick: () => { alInsistir(); fallo = false; abrir(); } }));
   };
@@ -183,7 +185,7 @@ export function motor(donde, { cual, fuente, tarjeta = donde, puede = () => true
     if (document.hidden || (!seVe && yaDibujo)) desmarcar(); else if (caja) marcar();
     alVerse(seVe && !document.hidden);
     caja?.ve(seVe && !document.hidden); // paso 318: fuera de la vista, las animaciones se detienen al momento
-    if (!puede()) { cerrar(); estado.textContent = ""; lugar.style.minHeight = ""; } // apagado: al momento
+    if (!puede()) { if (bloques.apagados || bloques.falta || bloques.fallo) yaEsta(); cerrar(); estado.textContent = ""; lugar.style.minHeight = ""; } // apagado: al momento
     else if (seVe && !document.hidden) abrir();
     else if (desdeElInicio && !document.hidden && cabenAntes(caja ? 0 : 1)) {
       if (!caja && !abriendo && !fallo) { cola.set(yo, { tarjeta, abrir: abrirAntes }); atenderCola(); }
