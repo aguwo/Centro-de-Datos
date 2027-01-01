@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.180",
+    "fecha": "2027-01-01",
+    "titulo": "Tus bloques ya pueden arrastrar tareas",
+    "texto": "Los bloques propios pueden dejar arrastrar tareas a Tu día.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.179",
     "fecha": "2027-01-01",
     "titulo": "El tiempo, en bloque",

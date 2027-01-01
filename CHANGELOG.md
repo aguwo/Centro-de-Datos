@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 420, desde el 8 de diciembre de 2026.
+Pasos 242 a 421, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.180 · 1 de enero de 2027 · Tus bloques ya pueden arrastrar tareas
+
+- Un bloque propio puede dejar arrastrar una cosa con data-arrastra (ej. una tarea a «Tu día»); la guía para la IA lo explica.
 
 ### v0.13.179 · 1 de enero de 2027 · El tiempo, en bloque
 
