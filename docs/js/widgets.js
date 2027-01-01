@@ -95,7 +95,8 @@ function deSaludHoy(bloque, deAntes) {
     // Con el objetivo en algo compartido, un bloque no anota ahí: queda la ventana de siempre, que sí puede.
     if (bloque === "medidor-de-peso" && objetivoDePeso()?.compartido_en) return deAntes(v, ctx);
     v.classList.add("w-salud", "con-color-bloque");
-    v.style.setProperty("--color-bloque", BLOQUES[bloque === "medidor-de-peso" ? "ejercicio" : "dieta"].color);
+    const color = BLOQUES[{ "dieta-de-hoy": "dieta", "macros-de-hoy": "dieta", "medidor-de-peso": "ejercicio", "entreno-de-hoy": "ejercicio", "habitos-por-marcar": "habitos" }[bloque]]?.color;
+    if (color) v.style.setProperty("--color-bloque", color); else v.classList.remove("con-color-bloque");
     return crear(v, ctx);
   };
 }
@@ -146,10 +147,10 @@ export const WIDGETS = {
   "comidas-dia":   { titulo: "Comidas del día", crear: programado("comidas-del-dia", comidasDia) },
   "semana-comida": { titulo: "Tendencia de la semana", crear: programado("semana-de-comida", semanaComida) },
   "dieta-hoy":     { titulo: "Dieta", crear: deSaludHoy("dieta-de-hoy", dietaHoy) },
-  "entreno-hoy":   { titulo: "Ejercicio", crear: entrenoHoy },
-  "habitos-rapidos": { titulo: "Hábitos de hoy", crear: habitosRapidos },
+  "entreno-hoy":   { titulo: "Ejercicio", crear: deSaludHoy("entreno-de-hoy", entrenoHoy) },
+  "habitos-rapidos": { titulo: "Hábitos de hoy", crear: deSaludHoy("habitos-por-marcar", habitosRapidos) },
   "medidor-peso":  { titulo: "Peso", crear: deSaludHoy("medidor-de-peso", medidorPeso) },
-  "anillos-salud": { nombre: "Anillos de salud", crear: anillosSalud },
+  "anillos-salud": { nombre: "Anillos de salud", crear: deSaludHoy("anillos-de-salud", anillosSalud) },
   "macros-hoy":    { titulo: "Macros", crear: deSaludHoy("macros-de-hoy", macrosHoy) },
   "semana-gasto":  { nombre: "Gasto por semana, mes o año", crear: programado("semana-de-gasto", semanaGasto) },
   "movimientos":   { titulo: "Movimientos", crece: true, crear: programado("movimientos", movimientos) },
