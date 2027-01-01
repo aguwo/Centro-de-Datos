@@ -47,6 +47,7 @@ export const GALERIA = [
   { id: "dias-de-la-semana", nombre: "Días de la semana", para_que: "Tus 7 días con su horario y sus tareas, para marcarlas ahí mismo", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea", "cambiar:nodos:tarea"] },
   { id: "mis-tareas-de-hoy", nombre: "Tareas de hoy", para_que: "Tus 3 prioridades, lo de hoy y lo atrasado, para marcarlo ahí mismo", dibujo: "lista", permisos: ["leer:nodos:tarea", "cambiar:nodos:tarea"] },
   { id: "mi-dia-por-horas", nombre: "Tu día", para_que: "Lo de hoy por horas, desde ahora; arrastra una tarea para reservarle una hora", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea", "cambiar:nodos:tarea", "cambiar:nodos:evento"] },
+  { id: "mi-plan-de-hoy", nombre: "Plan de hoy", para_que: "Tu semana en anillos y todo lo de hoy en tarjetas, para ir marcando", dibujo: "lista", permisos: ["leer:nodos:evento", "leer:nodos:tarea", "leer:nodos:habito", "leer:registros:habito", "cambiar:nodos:tarea", "anotar:registros:habito"] },
   { id: "el-tiempo", nombre: "El tiempo", para_que: "El tiempo de hoy, las próximas horas y un consejo", dibujo: "grafico", permisos: [] },
   { id: "plantas-con-sed", nombre: "Plantas con sed", para_que: "Las que ya toca regar; al tocarlas queda anotado", dibujo: "marcas", permisos: ["leer:nodos:planta", "leer:registros:riego", "anotar:registros:riego"] },
 ];

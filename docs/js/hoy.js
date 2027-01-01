@@ -104,7 +104,7 @@ const ORDEN = { tarea: 0, habito: 1, evento: 2 }; // sin hora: primero las tarea
 //   alternar (las que se marcan) lo marca o lo desmarca; los eventos no tienen
 //   icono, color, meta  cómo se ve: su dibujo, su color y lo que dice debajo del nombre
 // marcadas: las tareas que marcaste hoy (una que se repite no queda "Hecho": su fecha salta, pero aquí cuenta hecha).
-function loDelDia(d, hoy, marcadas = []) {
+export function loDelDia(d, hoy, marcadas = []) {
   const ahora = d < hoy ? 24 : d > hoy ? -1 : horaDecimal(new Date());
   const lugar = (id) => [dentroDe(id)];
   const tareas = datos.nodos.filter((n) => n.tipos.clave === "tarea").map((n) => {
@@ -126,7 +126,7 @@ function loDelDia(d, hoy, marcadas = []) {
   return [...tareas, ...habitos, ...eventos];
 }
 // El orden de lo pendiente: tus prioridades, lo atrasado, lo que tiene hora (en orden) y al final lo que no.
-const porHacer = (a, b) => (b.prioridad ?? false) - (a.prioridad ?? false) || (b.atrasada ?? false) - (a.atrasada ?? false)
+export const porHacer = (a, b) => (b.prioridad ?? false) - (a.prioridad ?? false) || (b.atrasada ?? false) - (a.atrasada ?? false)
   || (a.ini ?? 99) - (b.ini ?? 99) || ORDEN[a.clase] - ORDEN[b.clase] || porFecha(a.n, b.n);
 
 export function planDeHoy(v) {

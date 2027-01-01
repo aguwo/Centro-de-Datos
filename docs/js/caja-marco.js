@@ -107,6 +107,8 @@ export function hilo(colores, menos, propio) {
     semana: () => pedir("leer", "semana"),
     /** Lo de hoy por horas: { hoy, cosas: [{ ref, titulo, ini, fin, tarea, unico, color }] } (mismos permisos que semana). */
     agenda: () => pedir("leer", "agenda"),
+    /** La lista del plan de hoy y cómo va la semana (leer nodos evento, tarea y habito, y registros:habito). */
+    plan: () => pedir("leer", "plan"),
     /** La carpeta de la página y lo que tiene adentro, solo de los tipos que el bloque lee. */
     carpeta: () => pedir("leer", "carpeta"),
     /** En el selector de una página: sus pestañas y subpáginas, con su dato. Cuál está elegida cambia con alCambiar. */
@@ -533,8 +535,17 @@ export function marco(T, afuera) {
       // Con @container, mirar un estilo ya obliga a acomodar: ahí no se alcanza a revisar antes y el tope general es el de las grillas.
       if (cuenta.hondo > T.grillas && /container/i.test(afuera ? css + cuenta.css : todoElCss)) throw new Error(`Con @container, el bloque anida hasta ${T.grillas} elementos.`);
       const devolver = guardarCampos();
+      // En un bloque propio, lo marcado con data-desliza: cada fila (data-clave) viaja de donde estaba a donde quedó.
+      const lugares = () => new Map([...(afuera && raiz.querySelectorAll("[data-desliza] > [data-clave]") || [])].map((x) => [x.dataset.clave, x.getBoundingClientRect()]));
+      const antesDe = lugares();
       igualar(raiz, nuevo);
       devolver();
+      if (antesDe.size && !matchMedia("(prefers-reduced-motion: reduce)").matches) for (const x of raiz.querySelectorAll("[data-desliza] > [data-clave]")) {
+        const de = antesDe.get(x.dataset.clave), a = x.getBoundingClientRect(), dy = de ? (de.top - a.top) / (a.height / x.offsetHeight || 1) : 0;
+        const como = { duration: 400, easing: "cubic-bezier(.2,.7,.2,1)" };
+        if (!de) x.animate({ opacity: [0, getComputedStyle(x).opacity] }, como);
+        else if (Math.abs(dy) > 1) x.animate({ transform: [`translateY(${dy}px)`, "none"] }, como);
+      }
       if (cuenta.hondo > T.grillas || /column/i.test(todoElCss)) for (const x of raiz.children) contarGrillas(x, 0);
       for (const n of letras) if (!archivos.has(n) && (css.includes(n) || texto.includes(n))) pedirArchivo(n);
       limitarEfectos(todoElCss);
