@@ -20,6 +20,9 @@ test("cada bloque de la galería se puede guardar y pide justo lo que usa", () =
     // Lo que la web hace por el bloque con un botón: cada uno pide lo mismo que escribirlo.
     for (const [boton, ...pide] of [["crear-cuenta:", "crear:nodos:cuenta"], ["apartar:", "anotar:registros:transferencia", "cambiar:nodos:objetivo"], ["usar-ahorro:", "anotar:registros:transferencia", "cambiar:nodos:objetivo"], ["objetivo-ahorro", "crear:nodos:objetivo"], ["marcar:", "anotar:registros:habito"], ["entreno:", "anotar:registros:habito"], ["terminar:", "anotar:registros:medida", "anotar:registros:habito"], ["pesada:", "anotar:registros:medida"], ["borrar-pesada:", "anotar:registros:medida"], ["nuevo-ejercicio:", "leer:nodos:ejercicio"], ["objetivo-peso", "leer:nodos:objetivo"], ["dia:", "leer:registros:comida"], ["metas:", "anotar:registros:comida"], ["comer:", "anotar:registros:comida", "anotar:registros:habito"], ["borrar-comida:", "anotar:registros:comida"], ["comprar:", "cambiar:nodos:alimento"]])
       if (codigo.includes(`data-formulario="${boton}`) || codigo.includes(`formulario: "${boton}`)) usa.push(...pide);
+    if (codigo.includes("centro.semana(")) usa.push("leer:nodos:evento", "leer:nodos:tarea");
+    if (codigo.includes('data-formulario="hecha:') && b.permisos.includes("leer:nodos:tarea")) usa.push("cambiar:nodos:tarea");
+    if (codigo.includes('data-formulario="riego:')) usa.push("anotar:registros:riego");
     assert.deepEqual([...new Set(usa)].sort(), [...b.permisos].sort(), b.id);
   }
 });
