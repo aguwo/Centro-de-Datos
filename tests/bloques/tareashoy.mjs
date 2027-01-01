@@ -1,5 +1,6 @@
 // «Tareas de hoy» como bloque, contra la de antes con los mismos datos inventados, y sus botones.
-import { ANA, CASA, entrar, espera, resultado, rest, vale, nav } from "./comun.mjs";
+import { readFileSync } from "node:fs";
+import { ANA, BETO, CASA, entrar, espera, resultado, rest, vale, nav, ia, adentro } from "./comun.mjs";
 
 const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Santiago" });
 const mas = (n) => new Date(Date.parse(hoy + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -47,4 +48,20 @@ await pc.keyboard.press("Escape");
 await fila("Lo principal").locator(".nombre").click();
 await espera(async () => (await pc.locator("dialog[open], .panel:visible").count()) > 0, "tocar el nombre abre su panel");
 for (const [n, p] of [["PC", pc], ["celular", cel]]) vale(!p.errores.length, `sin errores en ${n} ${p.errores.join(" | ")}`);
+// La copia en una página tuya: sus botones también valen, y no trae lo compartido que le toca a otra persona.
+const ajena = await tarea("Le toca a otra persona", hoy, { padre_id: "a0000000-0000-0000-0000-000000000004", asignado_a: BETO });
+vale(!!ajena, "hay una tarea compartida asignada a otra persona");
+const uno = await tarea("De la copia", mas(-1));
+const creado = await ia(ANA, "crear_bloque", { nombre: "Copia de tareas", codigo: readFileSync("/repo/docs/bloques/galeria/mis-tareas-de-hoy.js", "utf8"), permisos: ["leer:nodos:tarea", "cambiar:nodos:tarea"], dentro: "Casa" });
+vale(!!creado.bloque, `la copia se crea ${creado.error ?? ""}`);
+const q = await entrar(ANA, CASA), c = adentro(q, "Copia de tareas"), de = (t) => c.locator("li", { hasText: t });
+await de("De la copia").waitFor({ timeout: 30_000 });
+vale((await de("Le toca a otra persona").count()) === 0, "la copia no muestra lo que le toca a otra persona");
+await de("De la copia").locator(".estrella").click();
+await espera(async () => (await leer(uno)).props?.prioridad_dia === hoy, "copia: la ☆ funciona");
+await de("De la copia").locator(".estrella").click();
+await espera(async () => !(await leer(uno)).props?.prioridad_dia, "copia: y se quita");
+await de("De la copia").hover(); await de("De la copia").getByRole("button", { name: "Hoy", exact: true }).click();
+await espera(async () => (await leer(uno)).fecha?.startsWith(hoy), "copia: «Hoy» la mueve");
+vale(!q.errores.length, `sin errores en la copia ${q.errores.join(" | ")}`);
 const [bien, mal] = resultado(); console.log(`${bien} bien, ${mal} mal`); await nav.close(); process.exit(mal ? 1 : 0);
