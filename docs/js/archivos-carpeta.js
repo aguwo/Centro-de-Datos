@@ -363,10 +363,10 @@ export function archivosDeCarpeta(zona, { alElegir = () => {}, alCambiar: alCont
   const estado = () => carpeta && carpetas.get(carpeta);
   // Hay dónde subir: esta cuenta tiene archivos, la carpeta es suya y el servidor contesta.
   const puede = () => { const c = estado(); return !!c && !c.oculta && !c.sinServidor; };
-  const agregar = (archivos) => { if (puede() && archivos.length) subir(carpeta, archivos); };
+  const agregar = (archivos) => { if (!archivos.length) return; if (puede()) subir(carpeta, archivos); else avisarError("Ahora no se pueden subir archivos en esta carpeta."); };
   function pedirArchivos() { const donde = carpeta; elegirArchivos((a) => { if (a.length) subir(donde, a); }); }
   const papelera = () => verPapelera(carpeta, { pedir, cuadro, recuperado: (n) => alCambiar(n) });
-  recibeArchivos(zona, agregar, puede);
+  recibeArchivos(zona, agregar, () => !!carpeta);
   // Pegar, con la carpeta activa (no en un campo, que es para escribir).
   zona.addEventListener("paste", (e) => { const a = [...(e.clipboardData?.files ?? [])]; if (a.length && puede() && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); agregar(a); } });
   // Al irse a otro apartado o página, la ficha no se queda encima.
@@ -427,7 +427,7 @@ export function archivosDeCarpeta(zona, { alElegir = () => {}, alCambiar: alCont
     x.dataset.archivo = a.id;
     x.role = "option";
     x.title = a.nombre;
-    x.onclick = (e) => { e.stopPropagation(); if (!tactil.matches) return elegir(a); if (claseDe(a) === "otro") elegir(a); else abrirlo(a); };
+    x.onclick = (e) => { e.stopPropagation(); (x.querySelector("button") ?? x).focus({ preventScroll: true }); if (!tactil.matches) return elegir(a); if (claseDe(a) === "otro") elegir(a); else abrirlo(a); };
     x.ondblclick = (e) => { e.stopPropagation(); abrirlo(a); };
     x.oncontextmenu = (e) => menu(e, a);
     // Las teclas de un archivo no son de la carpeta: Supr archivaría el nodo elegido. Subir y el historial sí.
@@ -459,7 +459,7 @@ export function archivosDeCarpeta(zona, { alElegir = () => {}, alCambiar: alCont
   function tabla(archivos) {
     return el("table", { className: "detalles-archivos" }, el("thead", {}, el("tr", {}, ...["Nombre", "Tipo", "Tamaño", "Subido"].map((t) => el("th", { textContent: t })))),
       el("tbody", {}, ...archivos.map((a) => {
-        const f = el("tr", { tabIndex: -1 }, el("td", {}, el("span", { className: "nombre-detalle" }, icono(dibujoDe(a)), el("span", { textContent: a.nombre }), botonMas())),
+        const f = el("tr", {}, el("td", {}, el("span", { className: "nombre-detalle" }, icono(dibujoDe(a)), el("button", { type: "button", textContent: a.nombre }), botonMas())),
           el("td", { textContent: tipoDe(a).nombre }), el("td", { textContent: tamanoDicho(a.tamano) }), el("td", { textContent: fechaCorta(a.subido) }));
         f.style.setProperty("--c", colorDeArchivo(a));
         return conducta(f, a);
@@ -511,7 +511,7 @@ export function archivosDeCarpeta(zona, { alElegir = () => {}, alCambiar: alCont
     aviso.replaceChildren(...avisos);
     colas.replaceChildren(...van.map(fila1));
     // Sin nada que mostrar, el grupo no está: una carpeta sin archivos se ve como siempre.
-    nodo.hidden = !archivos.length && !avisos.length && !van.length;
+    nodo.hidden = !archivos.length && !avisos.length && !van.length && !(tipo && todos.length);
     cuenta.textContent = c.sinServidor ? "" : archivos.length < todos.length ? `${archivos.length} de ${todos.length}` : String(todos.length);
     tipos.replaceChildren(...(c.sinServidor || hay.length < 2 ? [] : ["", ...hay].map((t) => el("button", { type: "button", textContent: t || "Todos", ariaPressed: String(t === tipo), onclick: () => {
       tipo = t; pintar();
@@ -542,7 +542,7 @@ export function archivosDeCarpeta(zona, { alElegir = () => {}, alCambiar: alCont
       for (const b of bloques) if (b !== yo && !b.nodo.isConnected) { b.soltar(); bloques.delete(b); }
       bloques.add(yo);
       como = comoSeVe;
-      if (id !== carpeta) { carpeta = id; elegido = null; firma = ""; tipo = ""; nodo.hidden = true; boton.hidden = true; aLaVista = []; cuantos = -1; pintarFicha(null); }
+      if (id !== carpeta) { carpeta = id; elegido = null; firma = ""; tipo = ""; nodo.hidden = true; boton.hidden = true; aLaVista = []; cuantos = -1; contar(0); pintarFicha(null); }
       if (!id || !(await hayServidor())) { nodo.hidden = true; boton.hidden = true; pintarFicha(null); return; }
       if (id !== carpeta) return;
       const c = carpetas.get(id);

@@ -223,7 +223,7 @@ export function carpetaAbierta(v, ctx) {
     if (botonPropio(e, item)) return;
     if (!item) return elegir([]); // clic en lo vacío: no queda nada elegido
     const id = item.dataset.id, elegidos = ctx.elegidos ?? new Set();
-    if (tactil.matches && !elegidos.size) return abrir(ctx, datos.nodo.get(id));
+    if (tactil.matches && !elegidos.size) return archivos.soltarElegido(), abrir(ctx, datos.nodo.get(id));
     if (e.shiftKey && ctx.desde) return elegir(rango(ctx.desde, id), id, ctx.desde);
     if (e.ctrlKey || e.metaKey || tactil.matches) {
       const otros = new Set(elegidos);
@@ -421,9 +421,11 @@ export function carpetaAbierta(v, ctx) {
     const grupo = (x) => (terminado(x) ? TERMINADO : ctx.agrupar === "nada" ? "" : esCarpeta(x) ? "Carpetas" : AGRUPAR[ctx.agrupar].de(x));
     const grupos = [...Map.groupBy(cosas.filter((x) => !terminado(x)), grupo), ...Map.groupBy(cosas.filter(terminado), grupo)];
     cuerpo.dataset.vista = ctx.vista;
+    const conFoco = archivos.nodo.contains(document.activeElement) && document.activeElement; // redibujar no le quita el teclado a un archivo
     cuerpo.replaceChildren(...(ctx.vista === "detalles" ? [detalles(grupos, texto)] : grupos.map(([g, xs]) => seccion(g, xs, texto))),
       archivos.nodo,
       cosas.length ? "" : el("p", { className: texto ? "vacio" : "vacio entero", textContent: texto ? "Nada con ese nombre aquí adentro." : "Esta carpeta está vacía. Crea lo primero con «+ Nuevo aquí»." }));
+    if (conFoco) conFoco.focus({ preventScroll: true });
     total = cosas.length;
   }
 

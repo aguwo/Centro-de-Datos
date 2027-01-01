@@ -3762,6 +3762,7 @@ dialog.reportar::backdrop { background: var(--negro-45); backdrop-filter: blur(v
 .archivos-subidas .con-error small { font-weight: 600; }
 .arch-espacio { margin: 0; color: var(--suave); font-size: var(--letra-xs); }
 /* Los títulos de columna, como los de la tabla de nodos (allá son botones). */
+.de-archivos .nombre-detalle button { min-width: 0; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: inherit; color: inherit; }
 .de-archivos .detalles-archivos thead th { padding: 6px 10px; font-size: var(--letra-xs); font-weight: 400; color: var(--suave); }
 /* En el celular: los tipos en su línea, que se desliza, y la tabla deja nombre y tamaño (lo demás está en las propiedades). */
 @media (width <= 520px) {

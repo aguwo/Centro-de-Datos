@@ -9,6 +9,7 @@ import { menuEn } from "./menu.js";
 import { opcionesDe } from "./clic-derecho.js";
 import { mostrarPanel, formulario } from "./panel.js";
 import { cabe } from "./acciones.js";
+import { recibeArchivos } from "./adjuntos.js";
 import { seccion, barraDeBloque, vistaDe, guardarVista, deshacerVistaDeCarpeta } from "./secciones.js";
 import { FORMAS } from "./galeria-formas.js";
 import { opcionesDeBloque, editarBloques, paginasVivas, conCambiado } from "./menu-bloque.js";
@@ -139,6 +140,8 @@ export function paginaCarpeta(v, ctx) {
   const inicio = el("section", { className: "inicio-pagina", ariaLabel: "Para empezar", hidden: true }); // si a una página de la galería le falta algo
   const partes = el("div", { className: "partes-pagina", hidden: true }); // en una página Fija o Lienzo, el selector va aquí: fijo arriba, fuera del marco
   v.append(cabeza, inicio, partes, cuerpo, crear.caja, anuncio);
+  // Soltar un archivo aquí no lo sube, pero tampoco deja que el navegador lo abra y se vaya de la web.
+  recibeArchivos(v, () => avisar("Los archivos se suben desde Archivos", { texto: "Ver en Archivos", hacer: () => verEnArchivos(ctx.carpeta) }));
   v.dataset.menuPagina = ""; v.opcionesDePagina = () => (editando() ? [] : [...deLaPagina().antes, ...crear.opciones(), ...deLaPagina().despues]); v.pedirBloque = () => crear.abrir(); // paso 329: el clic derecho en lo vacío (menu.js)
   let armada; // la carpeta que se dibujó la vez anterior
   const SIN_OPCIONES = () => ({ antes: [], despues: [] });
