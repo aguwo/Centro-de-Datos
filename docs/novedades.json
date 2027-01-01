@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.176",
+    "fecha": "2026-12-31",
+    "titulo": "Las ventanas de Finanzas hoy, en bloques",
+    "texto": "Puedes poner en tus páginas las ventanas de Finanzas hoy: gastos de la semana, próximo cobro y meta de ahorro.",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.175",
     "fecha": "2026-12-31",
     "titulo": "El vidrio de los bloques, bien desde el primer instante",
