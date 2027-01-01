@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 415, desde el 8 de diciembre de 2026.
+Pasos 242 a 416, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.175 · 31 de diciembre de 2026 · El vidrio de los bloques, bien desde el primer instante
+
+- Al cargar una página o cambiar de subpágina o de pestaña, los bloques de vidrio ya no muestran la foto nítida detrás para después saltar a desenfocada: el fundido va en cada bloque y no en lo que los envuelve.
 
 ### v0.13.174 · 31 de diciembre de 2026 · Esta semana en bloques y su página en la galería
 

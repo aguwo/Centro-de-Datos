@@ -5,6 +5,7 @@
 //
 // Se usa desde widgets.js con los grupos de un apartado: [{ b: la marca del bloque, grilla: su elemento }].
 // La marca (apartados.js) es { bloque, icono, color, resumen }; resumen() devuelve { dato, detalle, avance (0 a 1) }.
+import { piezasDe } from "./vidrio.js";
 import { el } from "./base.js";
 import { icono, anillo } from "./dibujos.js";
 import { enDireccion } from "./subpaginas-datos.js";
@@ -76,13 +77,17 @@ export function selectorDeBloques(id, grupos, { alElegir, alIr = (g) => g.ir(), 
     if (quieto()) { viejo.hidden = true; nuevo.hidden = false; return; }
     // El viejo sale rápido hacia el lado contrario; el nuevo entra deslizándose y sus ventanas suben una tras otra.
     viejo.getAnimations().forEach((x) => x.finish());
-    viejo.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-lado * 32}px)` }], { duration: 140, easing: "ease-in" })
+    // El fundido va en cada ventana, no en la grilla que las envuelve (vidrio.js).
+    const salen = piezasDe(viejo);
+    for (const v of salen) v.animate({ opacity: [1, 0] }, { duration: 140, easing: "ease-in" });
+    viejo.animate([{ transform: "none" }, { ...(!salen.length && { opacity: 0 }), transform: `translateX(${-lado * 32}px)` }], { duration: 140, easing: "ease-in" })
       .finished.then(() => { if (grupos[actual].grilla !== viejo) viejo.hidden = true; });
     setTimeout(() => {
       if (grupos[actual].grilla !== nuevo) return;
       grupos.forEach((g) => { if (g.grilla) g.grilla.hidden = g.grilla !== nuevo; });
-      nuevo.animate([{ opacity: 0, transform: `translateX(${lado * 48}px)` }, { opacity: 1, transform: "none" }], { duration: 420, easing: SUAVE });
-      nuevo.querySelectorAll(".ventana").forEach((v, n) =>
+      const entran = piezasDe(nuevo);
+      nuevo.animate([{ ...(!entran.length && { opacity: 0 }), transform: `translateX(${lado * 48}px)` }, { transform: "none" }], { duration: 420, easing: SUAVE });
+      entran.forEach((v, n) =>
         v.animate([{ opacity: 0, transform: "translateY(14px) scale(.985)" }, { opacity: 1, transform: "none" }], { duration: 460, delay: 40 + n * 45, easing: SUAVE, fill: "backwards" }));
     }, 130);
   }

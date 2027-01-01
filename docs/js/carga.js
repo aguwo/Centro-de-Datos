@@ -11,6 +11,7 @@
 // esperas fijas. Con «reducir movimiento», solo fundidos y el logo quieto (estilos.css, «Paso 238»).
 import { el, datos } from "./base.js";
 import { asistente, logoDe } from "./asistente.js";
+import { PIEZA, sinEnvolver } from "./vidrio.js";
 
 import { ESPERA, faltaPara, tocaSaludar, saludoDeLaHora, fechaDeHoy, primerNombre as primero } from "./carga-tiempos.js";
 export { ESPERA, MINIMO, faltaPara, saludoDeLaHora, fechaDeHoy } from "./carga-tiempos.js";
@@ -39,10 +40,12 @@ export function revelar(cosas) {
     x.addEventListener("animationend", fin);
   });
 }
-// Las ventanas que se ven en la pantalla, de arriba abajo y de izquierda a derecha.
+// Las ventanas que se ven en la pantalla, de arriba abajo y de izquierda a derecha. En una página, sus bloques. En Libreta no hay
+// vidrio, y su revelado usa translate, que en los bloques libres es su lugar: ahí se anima la página entera.
 function ventanasALaVista() {
   const alto = innerHeight, ancho = innerWidth;
-  return [...document.querySelectorAll("#app .ventana")]
+  const libreta = document.documentElement.dataset.estilo === "libreta", todas = [...document.querySelectorAll("#app " + (libreta ? ".ventana" : `:is(${PIEZA})`))];
+  return (libreta ? todas : sinEnvolver(todas.filter((v) => v.offsetWidth)))
     .map((v) => ({ v, r: v.getBoundingClientRect() }))
     .filter(({ r }) => r.width && r.bottom > 0 && r.top < alto && r.right > 0 && r.left < ancho)
     .sort((a, b) => Math.round(a.r.top / 40) - Math.round(b.r.top / 40) || a.r.left - b.r.left)
