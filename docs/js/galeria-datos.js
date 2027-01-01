@@ -34,6 +34,9 @@ export const GALERIA = [
   { id: "semana-de-comida", nombre: "Tendencia de la semana", para_que: "Las calorías de los últimos 7 días contra tu meta", dibujo: "grafico", permisos: ["leer:registros:comida", "leer:nodos:alimento", "leer:nodos:receta"] },
   { id: "despensa", nombre: "Despensa", para_que: "Lo que se acabó o queda poco, para marcarlo cuando compres", dibujo: "lista", permisos: ["leer:nodos:alimento", "cambiar:nodos:alimento"] },
   { id: "lo-que-viene", nombre: "Lo que viene", para_que: "Cuántos días faltan para tus eventos y tareas", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea"] },
+  { id: "lo-importante-de-la-semana", nombre: "Lo importante de la semana", para_que: "Lo que más pesa, lo que viene después y cómo se ve la semana que sigue", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea"] },
+  { id: "dias-de-la-semana", nombre: "Días de la semana", para_que: "Tus 7 días con su horario y sus tareas, para marcarlas ahí mismo", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea", "cambiar:nodos:tarea"] },
+  { id: "plantas-con-sed", nombre: "Plantas con sed", para_que: "Las que ya toca regar; al tocarlas queda anotado", dibujo: "marcas", permisos: ["leer:nodos:planta", "leer:registros:riego", "anotar:registros:riego"] },
 ];
 export const manifiestoDe = (b) => ({ permisos: b.permisos, sitios: [] });
 /** El nombre de la copia: si ya tienes uno igual, lleva número. */

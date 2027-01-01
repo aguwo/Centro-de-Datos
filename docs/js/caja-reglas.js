@@ -47,7 +47,7 @@ export function leerMensaje(m) {
   // El formulario de la web: de una cosa que leyó (c1) o para una nueva de un tipo (nuevo:suscripcion, o con los datos de un
   // registro: nuevo:suscripcion:r1). Y lo que hace la web al tocarlo: elegir el período, la categoría de un gasto o descartar un cobro.
   // Y lo del ahorro: un objetivo nuevo, crear la cuenta que falta, apartar y usar la plata de un objetivo cumplido.
-  if (m.t === "formulario") return typeof m.cual === "string" && /^(ir:p[1-9]\d{0,3}|(abrir:|hecha:|registro:)?c[1-9]\d{0,5}|celda:c[1-9]\d{0,5}:[A-Za-z0-9_ áéíóúñÁÉÍÓÚÑ-]{1,60}|nuevo:[a-z][a-z0-9_]{0,39}(:r[1-9]\d{0,5})?|anotar:(gasto|ingreso)|periodo:(semana|mes|ano)(:\d{4}-\d{2}-\d{2})?|categoria:r[1-9]\d{0,5}:c[1-9]\d{0,5}|no-es:r[1-9]\d{0,5}|objetivo-ahorro|crear-cuenta:(ahorro|principal)|apartar:c[1-9]\d{0,5}:[1-9]\d{0,11}|usar-ahorro:c[1-9]\d{0,5}|marcar:c[1-9]\d{0,5}:\d{4}-\d{2}-\d{2}|(entreno|nuevo-ejercicio):c[1-9]\d{0,5}|terminar:c[1-9]\d{0,5}=\d{1,4}(\.\d{1,3})?(,c[1-9]\d{0,5}=\d{1,4}(\.\d{1,3})?){0,59}|dia:\d{4}-\d{2}-\d{2}|metas:\d{1,5},\d{1,4},\d{1,4},\d{1,4}|comer:(Desayuno|Almuerzo|Merienda|Cena)|borrar-comida:r[1-9]\d{0,5}|comprar:c[1-9]\d{0,5}|pesada:r[1-9]\d{0,5}:\d{1,3}(\.\d{1,2})?|borrar-pesada:r[1-9]\d{0,5}|objetivo-peso)$/.test(m.cual) ? { t: "formulario", cual: m.cual } : null;
+  if (m.t === "formulario") return typeof m.cual === "string" && /^(ir:p[1-9]\d{0,3}|(abrir:|hecha:|registro:)?c[1-9]\d{0,5}|celda:c[1-9]\d{0,5}:[A-Za-z0-9_ áéíóúñÁÉÍÓÚÑ-]{1,60}|nuevo:[a-z][a-z0-9_]{0,39}(:r[1-9]\d{0,5})?|anotar:(gasto|ingreso)|periodo:(semana|mes|ano)(:\d{4}-\d{2}-\d{2})?|categoria:r[1-9]\d{0,5}:c[1-9]\d{0,5}|no-es:r[1-9]\d{0,5}|objetivo-ahorro|crear-cuenta:(ahorro|principal)|apartar:c[1-9]\d{0,5}:[1-9]\d{0,11}|usar-ahorro:c[1-9]\d{0,5}|marcar:c[1-9]\d{0,5}:\d{4}-\d{2}-\d{2}|(entreno|nuevo-ejercicio):c[1-9]\d{0,5}|terminar:c[1-9]\d{0,5}=\d{1,4}(\.\d{1,3})?(,c[1-9]\d{0,5}=\d{1,4}(\.\d{1,3})?){0,59}|dia:\d{4}-\d{2}-\d{2}|metas:\d{1,5},\d{1,4},\d{1,4},\d{1,4}|comer:(Desayuno|Almuerzo|Merienda|Cena)|borrar-comida:r[1-9]\d{0,5}|comprar:c[1-9]\d{0,5}|pesada:r[1-9]\d{0,5}:\d{1,3}(\.\d{1,2})?|borrar-pesada:r[1-9]\d{0,5}|objetivo-peso|semana:(-7|0|7)|(panel|riego):c[1-9]\d{0,5})$/.test(m.cual) ? { t: "formulario", cual: m.cual } : null;
   // Lo que va en la cabeza de la ventana, fuera del dibujo: solo textos y botones de formulario. Los dibuja la web.
   if (m.t === "titulo") {
     // Hasta 4 textos o botones; los que van juntos con «accion» (ej. tus rutinas), hasta 20.
@@ -97,7 +97,7 @@ export function crearPortero({ permisos, servicios, ahora = Date.now, sinTopes =
     const no = (error) => ({ t: "respuesta", id, ok: false, error });
     const cual = `${op}:${que}`, t = ahora();
     while (hechos.length && t - hechos[0] > 60_000) hechos.shift();
-    const gratis = sinTopes || cual === "leer:periodo"; // no toca la base: no gasta el cupo del minuto
+    const gratis = sinTopes || cual === "leer:periodo" || cual === "leer:semana"; // no toca la base: no gasta el cupo del minuto
     if ((!gratis && hechos.length >= TOPES.pedidos) || (!sinTopes && abiertos >= TOPES.aLaVez)) return no("El bloque pide datos demasiado seguido.");
     if (!gratis) hechos.push(t);
     if (!puede.has(cual) || !Object.hasOwn(servicios, cual)) return no("Este bloque no tiene permiso para eso.");

@@ -19,10 +19,10 @@ const filas = async (id) => rest(ANA, `disposiciones?select=apartado,columnas&ap
 await gal.reload(); await gal.waitForSelector("#pagina .cuerpo-pagina", { timeout: 30_000 });
 let gp = await abrirPags(gal);
 const fichas = gp.locator(".fichas-paginas > button:visible");
-vale(await fichas.count() === 6 && await gp.getByRole("button", { name: "Agregar a mi web" }).count() === 0, "primero se elige: una ficha por página y la de partir en blanco");
+vale(await fichas.count() === 7 && await gp.getByRole("button", { name: "Agregar a mi web" }).count() === 0, "primero se elige: una ficha por página y la de partir en blanco");
 await espera(corre(gp, ".fichas-paginas"), "cada una se ve por dentro, con tus datos", 20_000);
 vale(await cabe(gal), "cabe en el PC"); await gal.screenshot({ path: "/fotos/elegir-pc.png" });
-await gp.getByRole("button", { name: "Organización" }).click(); vale((await fichas.allInnerTexts()).join().includes("Mi semana") && await fichas.count() === 2, "las categorías filtran");
+await gp.getByRole("button", { name: "Organización" }).click(); vale((await fichas.allInnerTexts()).join().includes("Mi semana") && await fichas.count() === 3, "las categorías filtran");
 await gp.getByRole("button", { name: "Todas" }).click(); await gp.getByRole("searchbox").fill("habitos"); vale(await fichas.count() === 3, "el buscador mira también los bloques, sin tildes");
 await gp.getByRole("searchbox").fill("zzz"); vale(await gp.getByText("No hay páginas con eso. Puedes partir en blanco.").isVisible(), "y dice si no hay ninguna");
 await gp.getByRole("searchbox").fill("");

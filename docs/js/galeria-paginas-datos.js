@@ -37,6 +37,11 @@ export const PAGINAS = [
     muestra: ["tarea", "evento", "habito"], anota: ["tarea", "habito"], guarda: ["tarea"],
     necesita: [{ alguno: ["tarea", "evento", "habito"], texto: "Todavía no tienes tareas, eventos ni hábitos. Crea una tarea y aparece aquí.", boton: "Crear una tarea" }],
     bloques: [["tareas-de-la-semana", 2, 2], ["lo-que-viene", 2, 2], ["rachas-de-habitos", 4, 2]] },
+  // La «Esta semana» de siempre (paso 17 del plan centro). sinAntiguas: una carpeta tuya llamada igual nunca es esta.
+  { id: "esta-semana", nombre: "Esta semana", categoria: "Organización", para_que: "Lo que más pesa, tus 7 días y las plantas con sed", icono: "semana", sinAntiguas: true,
+    muestra: ["tarea", "evento", "planta", "riego"], anota: ["tarea", "riego"], guarda: ["tarea"],
+    necesita: [{ alguno: ["tarea", "evento"], texto: "Todavía no tienes tareas ni eventos. Crea una tarea y aparece aquí.", boton: "Crear una tarea" }],
+    bloques: [["lo-importante-de-la-semana", 4, 1], ["dias-de-la-semana", 4, 3], ["plantas-con-sed", 4, 1]] },
   { id: "suscripciones", nombre: "Suscripciones", categoria: "Plata", para_que: "Cuánto pagas y cuándo cobran", icono: "repetir",
     muestra: ["suscripcion", "gasto"], anota: ["suscripcion"], guarda: ["suscripcion"], necesita: [FALTA_SUSCRIPCION],
     bloques: [["suscripciones-del-mes", 2, 2], ["suscripciones-en-un-ano", 2, 2], ["suscripciones-activas", 2, 2], ["suscripciones-pausadas", 2, 2]] },

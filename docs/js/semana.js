@@ -1,5 +1,6 @@
 // Esta semana (paso 61): tus 7 días de un vistazo, en el escritorio infinito arriba de Hoy.
-// Sus widgets comparten ctx.semana (widgets.js): el lunes de la semana que se mira (sin nada, la de hoy).
+// La semana que se mira la comparten la barra, sus ventanas y los bloques (semanaElegida): el lunes, o null = la de hoy.
+// Desde el paso 17 del plan centro las dos ventanas corren como bloques (docs/bloques/galeria/); estas quedan de respaldo.
 //   lo-importante  una franja: lo que más pesa esta semana con los días que faltan, lo que viene después
 //                  y cómo se ve la semana siguiente
 //   dias           una columna por día: cuánto tiene, lo de una vez (evaluaciones) pintado, el horario y las tareas
@@ -11,14 +12,21 @@ import { hoyTexto, sumarDias, diasEntre, lunes, hhmm, esDia } from "./fechas.js"
 import { completar } from "./acciones.js";
 import { delDia } from "./agenda.js";
 import { mostrarPanel } from "./panel.js";
-import { pastilla } from "./dibujos.js";
+import { pastilla, icono } from "./dibujos.js";
 
 const LLENO = 8;      // horas ocupadas con que un día se ve lleno
 const PESADA = 4;     // desde cuántas cosas de una vez la semana siguiente se avisa como pesada
 const PESA = 10;      // desde qué ponderación (%) algo de una vez marca su día como pesado
 
 // ---------- las cuentas ----------
-const desdeDe = (ctx) => ctx.semana ?? lunes(hoyTexto());
+let elegida = null;
+export const semanaElegida = () => elegida ?? lunes(hoyTexto());
+/** n: días que se corre la semana que se mira (7, -7); 0 vuelve a la de hoy. */
+export function elegirSemana(n) {
+  const d = n === 0 ? null : sumarDias(semanaElegida(), n);
+  elegida = d === lunes(hoyTexto()) ? null : d;
+  document.dispatchEvent(new CustomEvent("bloques"));
+}
 const diasDe = (desde) => Array.from({ length: 7 }, (_, i) => sumarDias(desde, i));
 const deUnaVez = (x) => x.n.tipos.clave === "evento" && !x.n.props?.repite;
 const peso = (n) => Number(n.props?.peso) || 0;
@@ -43,7 +51,7 @@ const cuando = (x) => [nombreDia(x.d) + " " + Number(x.d.slice(8)), x.ini === nu
 export function loImportante(v, ctx) {
   v.classList.add("franja-semana");
   return function dibujar() {
-    const desde = desdeDe(ctx), hasta = sumarDias(desde, 6);
+    const desde = semanaElegida(), hasta = sumarDias(desde, 6);
     const lista = importantesEntre(desde, hasta), primero = lista[0];
     const despues = lista.filter((x) => x !== primero).sort((a, b) => a.d.localeCompare(b.d) || (a.ini ?? 0) - (b.ini ?? 0))[0];
     const siguiente = diasDe(sumarDias(desde, 7)).flatMap((d) => delDia(d).filter(deUnaVez));
@@ -74,8 +82,8 @@ export function diasDeLaSemana(v, ctx) {
   const grilla = el("div", { className: "dias-semana" });
   v.append(grilla);
   return function dibujar() {
-    const hoy = hoyTexto(), desde = desdeDe(ctx), dias = diasDe(desde), items = dias.map(delDia);
-    barraDeLaSemana(ctx, items.flat());
+    const hoy = hoyTexto(), dias = diasDe(semanaElegida()), items = dias.map(delDia);
+    barraDeLaSemana(ctx);
     // De lunes a viernes, una columna cada uno; el fin de semana comparte la última, uno encima del otro.
     const columna = (d, i) => columnaDelDia(d, items[i], hoy);
     grilla.replaceChildren(...dias.slice(0, 5).map(columna), el("div", { className: "finde" }, ...dias.slice(5).map((d, i) => columna(d, i + 5))));
@@ -83,13 +91,13 @@ export function diasDeLaSemana(v, ctx) {
 }
 
 // Arriba del apartado: ‹ Esta semana › para moverse y unas pastillas con la cuenta.
-function barraDeLaSemana(ctx, enLaSemana) {
-  const hoy = hoyTexto(), desde = desdeDe(ctx), hasta = sumarDias(desde, 6);
+export function barraDeLaSemana(ctx) {
+  const hoy = hoyTexto(), desde = semanaElegida(), hasta = sumarDias(desde, 6), enLaSemana = diasDe(desde).flatMap(delDia);
   const atrasadas = datos.nodos.filter((n) => n.tipos.clave === "tarea" && n.estado !== "Hecho" && dia(n.fecha) && dia(n.fecha) < hoy).length;
   const evaluaciones = enLaSemana.filter((x) => deUnaVez(x) && peso(x.n)).length, tareas = enLaSemana.filter((x) => x.tarea).length;
   const nombreSemana = desde === lunes(hoy) ? "Esta semana" : desde === sumarDias(lunes(hoy), 7) ? "La semana siguiente"
     : desde === sumarDias(lunes(hoy), -7) ? "La semana pasada" : "Semana del " + Number(desde.slice(8));
-  const ir = (n) => ctx.cambiar({ semana: n === 0 ? null : sumarDias(desde, n) });
+  const ir = (n) => { elegirSemana(n); ctx.cambiar({}); };
   ctx.barra.replaceChildren(
     el("span", { className: "mover-semana" },
       el("button", { textContent: "‹", title: "Semana anterior", ariaLabel: "Semana anterior", onclick: () => ir(-7) }),
@@ -139,4 +147,17 @@ function tarea(x) {
   return conNodo(el("div", { className: "tarea-dia" }, caja,
     el("span", {}, el("a", { textContent: n.titulo, onclick: () => mostrarPanel(n.id) }),
       el("small", { textContent: [dentroDe(n.id), x.ini === null ? "" : hhmm(x.ini), hasta].filter(Boolean).join(" · ") }))), n, x.d);
+}
+
+// Lo que un bloque lee con centro.semana() (bloques-servicios.js): la semana que se mira y la que le sigue, con las mismas
+// reglas que la web (delDia: lo que se repite, las tareas abiertas). conBarra: false si la web ya dibuja la barra arriba.
+export function semanaParaBloque(refDe, { conBarra = true } = {}) {
+  const hoy = hoyTexto(), desde = semanaElegida();
+  const cosa = ({ n, ini, fin, tarea }) => ({ ref: refDe(n.id), titulo: n.titulo, tarea, repite: !!n.props?.repite, unaVez: deUnaVez({ n }), ini, fin,
+    peso: peso(n), dentro: dentroDe(n.id) ?? null, color: colorDeX({ id: n.id, tipos: n.tipos }), compartido: !!n.compartido_en || n.owner_id !== datos.yo,
+    hasta: n.props?.fecha_fin ? dia(n.props.fecha_fin) : null });
+  const dias = (d) => diasDe(d).map((x) => ({ dia: x, cosas: delDia(x).map(cosa) }));
+  return { desde, hoy, conBarra, dias: dias(desde), siguiente: dias(sumarDias(desde, 7)),
+    atrasadas: datos.nodos.filter((n) => n.tipos.clave === "tarea" && n.estado !== "Hecho" && dia(n.fecha) && dia(n.fecha) < hoy).length,
+    iconos: Object.fromEntries(["calendario", "certamen", "si", "alerta"].map((n) => [n, icono(n).innerHTML])) };
 }

@@ -29,7 +29,7 @@ import { tareasDeHoy, elTiempo, tuDia, planDeHoy } from "./hoy.js";
 import { tareasDelFiltro, areasYProyectos } from "./productividad.js";
 import { galeria, cabecera, tablero, dentro } from "./proyectos.js";
 import { tarjetasDeRamos, paginaDeRamo, loQueViene } from "./universidad.js";
-import { loImportante, diasDeLaSemana } from "./semana.js";
+import { loImportante, diasDeLaSemana, barraDeLaSemana } from "./semana.js";
 import { semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito, porDiaDeSemana, despensa,
   caloriasDia, equilibrio, comidasDia, semanaComida, dietaHoy, entrenoHoy, habitosRapidos, medidorPeso, anillosSalud, macrosHoy } from "./salud.js";
 import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas, periodoElegido } from "./finanzas.js";
@@ -74,6 +74,23 @@ function programado(bloque, deAntes) {
   };
 }
 
+// Las ventanas de Esta semana (paso 17 del plan centro). Marcan y riegan como las de antes, también en lo compartido
+// (deLaWeb). Las que no llevan título no tienen tarjeta propia: la pone el bloque. barra: la web la sigue dibujando arriba.
+function deLaSemana(bloque, deAntes, { barra = false } = {}) {
+  return (v, ctx) => {
+    const b = GALERIA.find((x) => x.id === bloque);
+    ctx.puestos = (ctx.puestos ?? 0) + 1;
+    const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: (x) => deAntes(x, ctx), ctx, deLaWeb: true });
+    (ctx.alDesarmar ??= []).push(f.cerrar);
+    if (!barra) return f.dibujar;
+    // La semana pudo cambiar en otra parte (la página de la galería): la barra escucha lo mismo que los bloques.
+    const pintar = () => barraDeLaSemana(ctx);
+    document.addEventListener("bloques", pintar);
+    ctx.alDesarmar.push(() => document.removeEventListener("bloques", pintar));
+    return () => { pintar(); f.dibujar(); };
+  };
+}
+
 export const WIDGETS = {
   "tareas-de-hoy": { titulo: "Tareas de hoy", crece: true, crear: tareasDeHoy },
   "el-tiempo":     { titulo: "El tiempo", crear: elTiempo },
@@ -88,8 +105,8 @@ export const WIDGETS = {
   "ramos":         { nombre: "Tarjetas de ramos", crear: tarjetasDeRamos },
   "ramo":          { nombre: "Página del ramo", crear: paginaDeRamo },
   "lo-que-viene":  { titulo: "Lo que viene", crear: loQueViene },
-  "lo-importante": { nombre: "Lo importante de la semana", crear: loImportante },
-  "dias":          { nombre: "Días de la semana", crece: true, crear: diasDeLaSemana },
+  "lo-importante": { nombre: "Lo importante de la semana", crear: deLaSemana("lo-importante-de-la-semana", loImportante) },
+  "dias":          { nombre: "Días de la semana", crece: true, crear: deLaSemana("dias-de-la-semana", diasDeLaSemana, { barra: true }) },
   "semana-entreno": { titulo: "Esta semana", crear: programado("semana-de-entreno", semanaEntreno) },
   "constancia-entreno": { titulo: "Constancia", crear: programado("constancia-de-entreno", constanciaEntreno) },
   "rutina":        { titulo: "Rutina", crear: programado("rutina", rutina) },
@@ -124,7 +141,7 @@ export const WIDGETS = {
   "pausadas":      { titulo: "Pausadas", crear: programado("suscripciones-pausadas", suscripcionesPausadas) },
   "finanzas-semana": { titulo: "Gastos", crear: finanzasSemana },
   "en-que-gastas": { titulo: "¿En qué gastas?", crear: programado("en-que-gastas", enQueGastas) },
-  "plantas":       { titulo: "Plantas con sed", crear: plantasConSed },
+  "plantas":       { titulo: "Plantas con sed", crear: deLaSemana("plantas-con-sed", plantasConSed) },
   "arbol-carpetas": { nombre: "Árbol de carpetas", crear: arbolDeCarpetas },
   "carpeta":       { nombre: "Carpeta abierta", crece: true, crear: carpetaAbierta },
   "propiedades-carpeta": { nombre: "Propiedades", crear: propiedadesCarpeta },
