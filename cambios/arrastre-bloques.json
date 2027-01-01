@@ -1,0 +1,6 @@
+{
+  "titulo": "Tus bloques ya pueden arrastrar tareas",
+  "cambios": ["Un bloque propio puede dejar arrastrar una cosa con data-arrastra (ej. una tarea a «Tu día»); la guía para la IA lo explica."],
+  "novedad": "Los bloques propios pueden dejar arrastrar tareas a Tu día.",
+  "importancia": "normal"
+}

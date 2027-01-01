@@ -133,6 +133,12 @@ export function abrirCaja(donde, { nombre, codigo, permisos, servicios, estilo, 
     f.contentWindow.postMessage({ ...paraEmpezar, hilo: String(hilo) }, "*", [suyo]); // "*": su origen es nulo, no hay otro que poner
   };
   donde.append(f);
+  // Arrastrar una cosa desde un bloque propio (data-arrastra="REF"), como una fila de siempre: viaja su id, que pone la web.
+  // El código del bloque no ve el arrastre ni el id. cosaDe solo viene en lo tuyo; en la caja de otra persona no hay nada.
+  if (directo) f.addEventListener("dragstart", (e) => {
+    const x = e.composedPath().find((n) => n.dataset?.arrastra), id = x && cosaDe?.(x.dataset.arrastra);
+    if (id) e.dataTransfer.setData("text/plain", id);
+  }, true); // en la bajada: el bloque directo no deja subir sus eventos (directo.js)
   if (directo) { cargo = true; directo.partir(suyo, paraEmpezar); }
   // Paso 324: el mismo bloque con otro código, sin cerrar la caja (caja-marco.js). El vigía parte de cero con el hilo nuevo.
   const otroCodigo = (o) => {

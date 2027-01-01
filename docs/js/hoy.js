@@ -66,7 +66,8 @@ export function tuDia(v) {
     desde: Math.min(new Date().getHours(), 22), alto: 44, todoElDia: false,
     alTocar: (n) => mostrarPanel(n.id),
     // Soltar una tarea a una hora: queda agendada hoy a esa hora, por una hora.
-    alSoltar: (id, d, h) => datos.nodo.has(id) && agendar(datos.nodo.get(id), d, h),
+    // Solo una tarea por hacer: soltar aquí otra cosa (un proyecto, un evento que se repite) le cambiaría la fecha.
+    alSoltar: (id, d, h) => { const n = datos.nodo.get(id); if (n?.tipos.clave === "tarea" && n.estado !== "Hecho") agendar(n, d, h); },
     alMover: (x, d, h) => moverA(x.n, x.d, d, h), // y lo que ya está se arrastra a otra hora
   });
   cadaMinuto(v, dibujar); // la línea de "ahora" avanza sola
