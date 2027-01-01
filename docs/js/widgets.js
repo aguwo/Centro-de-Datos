@@ -30,7 +30,7 @@ import { tareasDelFiltro, areasYProyectos } from "./productividad.js";
 import { galeria, cabecera, tablero, dentro } from "./proyectos.js";
 import { tarjetasDeRamos, paginaDeRamo, loQueViene } from "./universidad.js";
 import { loImportante, diasDeLaSemana, barraDeLaSemana } from "./semana.js";
-import { semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito, porDiaDeSemana, despensa,
+import { BLOQUES, objetivoDePeso, semanaEntreno, constanciaEntreno, rutina, peso, habitosHoy, cadaHabito, porDiaDeSemana, despensa,
   caloriasDia, equilibrio, comidasDia, semanaComida, dietaHoy, entrenoHoy, habitosRapidos, medidorPeso, anillosSalud, macrosHoy } from "./salud.js";
 import { semanaGasto, movimientos, porCategoria, semanasGasto, entraSale, cuentas, apartar, objetivoAhorro, historialAhorro, esteMes, suscripciones, suscripcionesDetectadas, enUnAno, suscripcionesPausadas, finanzasSemana, proximoCobro, metaAhorro, enQueGastas, periodoElegido } from "./finanzas.js";
 import { plantasConSed } from "./plantas.js";
@@ -88,6 +88,18 @@ function conSuColor(crear) {
   return (v, ctx) => { if (ctx.apartado === "finanzas-hoy") v.style.setProperty("--color-en-finanzas-hoy", "var(--acento)"); return crear(v, ctx); };
 }
 
+// Dieta, Macros y Peso de Salud hoy (paso 17 del plan centro): con el color de su bloque, como las de antes.
+function deSaludHoy(bloque, deAntes) {
+  const crear = programado(bloque, deAntes);
+  return (v, ctx) => {
+    // Con el objetivo en algo compartido, un bloque no anota ahí: queda la ventana de siempre, que sí puede.
+    if (bloque === "medidor-de-peso" && objetivoDePeso()?.compartido_en) return deAntes(v, ctx);
+    v.classList.add("w-salud", "con-color-bloque");
+    v.style.setProperty("--color-bloque", BLOQUES[bloque === "medidor-de-peso" ? "ejercicio" : "dieta"].color);
+    return crear(v, ctx);
+  };
+}
+
 // Las ventanas de Esta semana (paso 17 del plan centro). Marcan y riegan como las de antes, también en lo compartido
 // (deLaWeb). Las que no llevan título no tienen tarjeta propia: la pone el bloque. barra: la web la sigue dibujando arriba.
 function deLaSemana(bloque, deAntes, { barra = false } = {}) {
@@ -133,12 +145,12 @@ export const WIDGETS = {
   "equilibrio":    { titulo: "Equilibrio de nutrientes", crear: programado("equilibrio", equilibrio) },
   "comidas-dia":   { titulo: "Comidas del día", crear: programado("comidas-del-dia", comidasDia) },
   "semana-comida": { titulo: "Tendencia de la semana", crear: programado("semana-de-comida", semanaComida) },
-  "dieta-hoy":     { titulo: "Dieta", crear: dietaHoy },
+  "dieta-hoy":     { titulo: "Dieta", crear: deSaludHoy("dieta-de-hoy", dietaHoy) },
   "entreno-hoy":   { titulo: "Ejercicio", crear: entrenoHoy },
   "habitos-rapidos": { titulo: "Hábitos de hoy", crear: habitosRapidos },
-  "medidor-peso":  { titulo: "Peso", crear: medidorPeso },
+  "medidor-peso":  { titulo: "Peso", crear: deSaludHoy("medidor-de-peso", medidorPeso) },
   "anillos-salud": { nombre: "Anillos de salud", crear: anillosSalud },
-  "macros-hoy":    { titulo: "Macros", crear: macrosHoy },
+  "macros-hoy":    { titulo: "Macros", crear: deSaludHoy("macros-de-hoy", macrosHoy) },
   "semana-gasto":  { nombre: "Gasto por semana, mes o año", crear: programado("semana-de-gasto", semanaGasto) },
   "movimientos":   { titulo: "Movimientos", crece: true, crear: programado("movimientos", movimientos) },
   "por-categoria": { titulo: "Presupuesto por categoría", crear: conSuColor(programado("por-categoria", porCategoria)) },
