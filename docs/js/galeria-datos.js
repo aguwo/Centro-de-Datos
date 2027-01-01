@@ -45,6 +45,7 @@ export const GALERIA = [
   { id: "lo-que-viene", nombre: "Lo que viene", para_que: "Cuántos días faltan para tus eventos y tareas", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea"] },
   { id: "lo-importante-de-la-semana", nombre: "Lo importante de la semana", para_que: "Lo que más pesa, lo que viene después y cómo se ve la semana que sigue", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea"] },
   { id: "dias-de-la-semana", nombre: "Días de la semana", para_que: "Tus 7 días con su horario y sus tareas, para marcarlas ahí mismo", dibujo: "calendario", permisos: ["leer:nodos:evento", "leer:nodos:tarea", "cambiar:nodos:tarea"] },
+  { id: "mis-tareas-de-hoy", nombre: "Tareas de hoy", para_que: "Tus 3 prioridades, lo de hoy y lo atrasado, para marcarlo ahí mismo", dibujo: "lista", permisos: ["leer:nodos:tarea", "cambiar:nodos:tarea"] },
   { id: "el-tiempo", nombre: "El tiempo", para_que: "El tiempo de hoy, las próximas horas y un consejo", dibujo: "grafico", permisos: [] },
   { id: "plantas-con-sed", nombre: "Plantas con sed", para_que: "Las que ya toca regar; al tocarlas queda anotado", dibujo: "marcas", permisos: ["leer:nodos:planta", "leer:registros:riego", "anotar:registros:riego"] },
 ];

@@ -25,6 +25,7 @@
 //           ctx es lo que comparten las ventanas de un mismo apartado (ej. ctx.filtro: el área o proyecto elegido).
 //           ctx.cambiar({ ... }) lo cambia y redibuja todas las ventanas del apartado.
 import { el, db, datos, escribir } from "./base.js";
+import { avisosDeDatos } from "./frescura.js";
 import { tareasDeHoy, elTiempo, tuDia, planDeHoy } from "./hoy.js";
 import { tareasDelFiltro, areasYProyectos } from "./productividad.js";
 import { galeria, cabecera, tablero, dentro } from "./proyectos.js";
@@ -118,8 +119,20 @@ function deLaSemana(bloque, deAntes, { barra = false } = {}) {
   };
 }
 
+// «Tareas de hoy» como bloque: el aviso de que algo dejó de llegar lo sigue poniendo la web arriba, como antes.
+function tareasEnBloque(v, ctx) {
+  const b = GALERIA.find((x) => x.id === "mis-tareas-de-hoy");
+  ctx.puestos = (ctx.puestos ?? 0) + 1;
+  const avisos = el("div");
+  v.append(avisos);
+  const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: tareasDeHoy, ctx, deLaWeb: true });
+  (ctx.alDesarmar ??= []).push(f.cerrar);
+  const dibujar = () => { avisos.replaceChildren(avisosDeDatos(dibujar)); f.dibujar(); };
+  return dibujar;
+}
+
 export const WIDGETS = {
-  "tareas-de-hoy": { titulo: "Tareas de hoy", crece: true, crear: tareasDeHoy },
+  "tareas-de-hoy": { titulo: "Tareas de hoy", crece: true, crear: tareasEnBloque },
   "el-tiempo":     { titulo: "El tiempo", crear: programado("el-tiempo", elTiempo) },
   "tu-dia":        { titulo: "Tu día", crece: true, crear: tuDia },
   "plan-de-hoy":   { nombre: "Plan de hoy", crece: true, crear: planDeHoy },

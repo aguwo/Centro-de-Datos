@@ -768,6 +768,9 @@ export function marco(T, afuera) {
     const enlace = e.target.closest("[data-enlace]");
     // isTrusted: un toque de verdad. El código del bloque corre en el hilo y no puede fabricar uno.
     if (enlace) { e.preventDefault(); if (e.isTrusted && !cerrado) puerto.postMessage({ t: "enlace", url: enlace.dataset.enlace }); return; }
+    // El botón ⋯ de una fila (data-mas): el menú de su cosa, como con el clic derecho.
+    const mas = e.target.closest("[data-mas]");
+    if (mas) { e.preventDefault(); if (e.isTrusted && !cerrado) menu(e, mas); return; }
     // Pide el formulario de la web (nueva cosa o editar una). Solo con un toque de verdad; lo abre y lo guarda la web.
     const form = e.target.closest("[data-formulario]");
     if (form && !form.matches(ES_CAMPO)) { e.preventDefault(); if (e.isTrusted && !cerrado && !form.disabled) puerto.postMessage({ t: "formulario", cual: form.dataset.formulario });
