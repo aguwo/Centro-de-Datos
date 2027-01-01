@@ -43,11 +43,11 @@ export const PAGINAS = [
     necesita: [{ alguno: ["tarea", "evento"], texto: "Todavía no tienes tareas ni eventos. Crea una tarea y aparece aquí.", boton: "Crear una tarea" }],
     bloques: [["lo-importante-de-la-semana", 4, 1], ["dias-de-la-semana", 4, 3], ["plantas-con-sed", 4, 1]] },
   // El «Hoy» de siempre (paso 17 del plan centro): sus dos vistas, cada una como página.
-  { id: "hoy-en-plan", nombre: "Hoy", categoria: "Organización", para_que: "Tu semana en anillos, todo lo de hoy para ir marcando, el tiempo y tu día", icono: "calendario", sinAntiguas: true,
+  { id: "hoy-en-plan", nombre: "Hoy", categoria: "Organización", para_que: "Tu semana en anillos, todo lo de hoy para ir marcando, el tiempo y tu día", icono: "calendario", sinAntiguas: true, talCual: true,
     muestra: ["tarea", "evento", "habito"], anota: ["tarea", "evento", "habito"], guarda: ["tarea"],
     necesita: [{ alguno: ["tarea", "evento", "habito"], texto: "Todavía no tienes tareas, eventos ni hábitos. Crea una tarea y aparece aquí.", boton: "Crear una tarea" }],
     bloques: [["mi-plan-de-hoy", 2, 3], ["el-tiempo", 2, 1], ["mi-dia-por-horas", 2, 2]] },
-  { id: "hoy-clasica", nombre: "Hoy clásica", categoria: "Organización", para_que: "Tus 3 prioridades, lo de hoy y lo atrasado, el tiempo y tu día", icono: "calendario", sinAntiguas: true,
+  { id: "hoy-clasica", nombre: "Hoy clásica", categoria: "Organización", para_que: "Tus 3 prioridades, lo de hoy y lo atrasado, el tiempo y tu día", icono: "calendario", sinAntiguas: true, talCual: true,
     muestra: ["tarea", "evento"], anota: ["tarea", "evento"], guarda: ["tarea"],
     necesita: [{ alguno: ["tarea", "evento"], texto: "Todavía no tienes tareas ni eventos. Crea una tarea y aparece aquí.", boton: "Crear una tarea" }],
     bloques: [["mis-tareas-de-hoy", 2, 3], ["el-tiempo", 2, 1], ["mi-dia-por-horas", 2, 2]] },
@@ -59,6 +59,8 @@ export const PAGINAS = [
 /** La página solo con los bloques elegidos. Si en una parte los de media fila quedan impares, el último ocupa la fila entera. */
 export function conSolo(p, ids) {
   const van = p.bloques.filter(([id]) => ids.includes(id)).map((b) => [...b]);
+  // talCual: las columnas ya están armadas (dos bloques apilados a la derecha de uno alto); completa, no se toca.
+  if (p.talCual && van.length === p.bloques.length) return { ...p, bloques: van };
   for (const parte of new Set(van.map((b) => b[3]))) {
     const medios = van.filter((b) => b[3] === parte && b[1] === 2);
     if (medios.length % 2) medios.at(-1)[1] = 4;

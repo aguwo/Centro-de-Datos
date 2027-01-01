@@ -17,7 +17,7 @@ for (const celular of [false, true]) {
     await espera(async () => !(await boton.isDisabled()), `${nombre}: se puede agregar`);
     await boton.click(); await gp.waitFor({ state: "hidden" });
     const t = p.locator("#pagina .cuerpo-pagina > .programado"), dentro = (i) => t.nth(i).locator(".caja-bloque body").innerText({ timeout: 1000 });
-    await espera(async () => (await t.count()) === 3 && (await dentro(0)).includes("Pintar la pieza") && (await dentro(1)).includes("Clase de prueba"), `${nombre}: trae sus tres bloques con lo de hoy`, 30_000);
+    await espera(async () => (await t.count()) === 3 && (await dentro(0)).includes("Pintar la pieza") && (await dentro(2)).includes("Clase de prueba"), `${nombre}: trae sus tres bloques con lo de hoy`, 30_000);
     await new Promise((ok) => setTimeout(ok, 1500));
     await p.screenshot({ path: `/fotos/pagina-${nombre === "Hoy" ? "hoy" : "hoy-clasica"}.png` });
   }
