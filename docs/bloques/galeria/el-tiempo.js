@@ -23,7 +23,7 @@ dd{margin:0}
 .vacio{margin:0;color:var(--suave);font-size:var(--letra-s)}`;
 async function pintar() {
   let p;
-  try { p = await centro.clima(); } catch { return centro.dibujar(`<p class="vacio">No pude traer el clima. Lo intento de nuevo en un rato.</p>`, CSS); }
+  try { p = await centro.clima(); } catch (e) { return centro.dibujar(`<p class="vacio">${/permiso/.test(e.message) ? "El tiempo solo funciona en tus propios bloques." : "No pude traer el clima. Lo intento de nuevo en un rato."}</p>`, CSS); }
   centro.dibujar(`<div class="clima-ahora"><svg class="icono" viewBox="0 0 24 24" aria-hidden="true">${TRAZOS[p.dibujo] ?? ""}</svg><div><b>${p.ahora}°</b><span>${limpio(p.texto)}</span></div><dl><dt>Máx</dt><dd>${p.max}°</dd><dt>Mín</dt><dd>${p.min}°</dd><dt>Lluvia</dt><dd>${p.lluvia} %</dd></dl></div>${
     p.horas.length ? `<ol class="clima-horas">${p.horas.map((x) => `<li><span>${x.h}:00</span><b>${x.t}°</b></li>`).join("")}</ol>` : ""}<p class="consejo">${limpio(p.consejo)}</p>`, CSS);
 }

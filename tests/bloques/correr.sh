@@ -1,7 +1,7 @@
 #!/bin/bash
 # Paso 306 (D2): los bloques programados de punta a punta y sin tocar la base de verdad. Postgres y PostgREST temporales con
 # las migraciones del repo, el servidor MCP de verdad (una IA crea el bloque) y la web en Chromium, en PC y celular.
-#   tests/bloques/correr.sh [carpeta para las fotos] [web|gastos|ahorro|salud|semana|hoyfinanzas|hoysalud tiempo|carga|paginas|carpeta|barra|subpaginas|selector|libre|destello|bocetos-pc|bocetos-iphone|bocetos-resto|medir]     sin lo segundo, todas a la vez (cada una con su base)
+#   tests/bloques/correr.sh [carpeta para las fotos] [web|gastos|ahorro|salud|semana|hoyfinanzas|hoysalud|tiempo|carga|paginas|carpeta|barra|subpaginas|selector|libre|destello|bocetos-pc|bocetos-iphone|bocetos-resto|medir]     sin lo segundo, todas a la vez (cada una con su base)
 # PLAYWRIGHT_MODULOS: una carpeta node_modules con playwright de la misma versión que la imagen. Necesita internet (npm y la CDN).
 set -euo pipefail
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"; cd "$RAIZ"
