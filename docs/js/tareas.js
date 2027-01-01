@@ -22,6 +22,12 @@ export function listaDeTareas(nodos, opciones = {}) {
   return el("ul", { className: "tareas" }, ...nodos.map((n) => fila(n, { ...opciones, lleno })));
 }
 
+/** La ☆ de una fila: la pone o la quita de tus 3 prioridades de hoy (también desde un bloque tuyo, programados.js). */
+export function ponerEstrella(n, destacada = esPrioridad(n), lleno = datos.nodos.filter(esPrioridad).length >= MAX_PRIORIDADES) {
+  if (!destacada && lleno) return avisar(`Ya tienes ${MAX_PRIORIDADES} prioridades hoy. Quita una antes.`);
+  cambiarProps(n, { prioridad_dia: destacada ? null : hoyTexto() });
+}
+
 function fila(n, { prioridad, atrasada, conFecha, sinCaja, lleno }) {
   const hoy = hoyTexto(), hecha = n.estado === "Hecho", d = dia(n.fecha);
   const caja = el("input", { type: "checkbox", className: "caja", checked: hecha, title: hecha ? "Desmarcar" : "Marcar como hecha" });
@@ -29,10 +35,7 @@ function fila(n, { prioridad, atrasada, conFecha, sinCaja, lleno }) {
   const destacada = prioridad ?? esPrioridad(n);
   const estrella = el("button", { className: "estrella" + (destacada ? " puesta" : ""), textContent: destacada ? "★" : "☆",
     title: destacada ? "Quitar de mis prioridades" : "Hacer una de mis 3 prioridades de hoy" });
-  estrella.onclick = () => {
-    if (!destacada && lleno) return avisar(`Ya tienes ${MAX_PRIORIDADES} prioridades hoy. Quita una antes.`);
-    cambiarProps(n, { prioridad_dia: destacada ? null : hoy });
-  };
+  estrella.onclick = () => ponerEstrella(n, destacada, lleno);
   const meta = [!sinCaja && dentroDe(n.id), (atrasada || conFecha) && d && corto(d), hora(n.fecha)].filter(Boolean).join(" · ");
   // Si está en un proyecto, un punto con el color del proyecto (el mismo de Productividad y el calendario).
   const proyecto = !sinCaja && proyectoDe(n.id), punto = proyecto ? el("i", { className: "punto" }) : "";

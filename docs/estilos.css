@@ -5174,6 +5174,8 @@ body:has(> .dock-bloques:not([hidden])) #mensaje { bottom: calc(88px + var(--bar
 /* Paso 17 del plan centro: las ventanas de Salud hoy en bloques; el dibujo llena la ventana. */
 :is(.w-dieta-hoy, .w-macros-hoy, .w-medidor-peso, .w-entreno-hoy, .w-anillos-salud) > .dibujo-bloque { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 :is(.w-dieta-hoy, .w-macros-hoy, .w-medidor-peso, .w-entreno-hoy, .w-anillos-salud) :is(.lugar-caja, .caja-bloque) { flex: 1; min-height: 0; display: grid !important; }
+.w-tareas-de-hoy > .dibujo-bloque { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.w-tareas-de-hoy > .dibujo-bloque :is(.lugar-caja, .caja-bloque) { flex: 1; min-height: 0; display: grid !important; }
 
 /* Un apartado con bloques sin dibujar se muestra entero (carcasa.js). visibility y no opacity: no rompe el vidrio. */
 .apartado.armando, .apartado.armando * { visibility: hidden !important; }

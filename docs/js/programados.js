@@ -1,10 +1,12 @@
 // Paso 305 (D1): los bloques programados dentro de la web: se les buscan los datos y se dibuja su marco (título, cargando,
 // error). Paso 306 (D2): los que hace la IA de cada persona (bloques-datos.js), con lo que ella les deja hacer, además del
 // que viene con la web (el gráfico de hábitos, de solo lectura).
-import { el, db, datos, dia, avisar, dentroDe, colorDeSuCaja, nombreDe, pedirRecarga, sesion } from "./base.js";
+import { el, db, datos, dia, avisar, dentroDe, colorDeSuCaja, nombreDe, pedirRecarga, sesion, proyectoDe, colorDeProyecto, vaEnTusListas } from "./base.js";
 import { abrirCaja } from "./caja.js";
 import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
-import { avisarParecido, completar, reabrir, alternarRegistro } from "./acciones.js";
+import { avisarParecido, completar, reabrir, alternarRegistro, cambiar, archivarConDeshacer } from "./acciones.js";
+import { hoyTexto, sumarDias, sinHoraISO } from "./fechas.js";
+import { ponerEstrella } from "./tareas.js";
 import { delAhorro, categoriaDeSuscripciones, periodoElegido, anotar, elegirPeriodo, ponerCategoria, descartarCobro, descartados, deMasDelRegistro, suscripcionDe } from "./finanzas.js";
 import { habitosParaElBloque, TOPES } from "./caja-reglas.js";
 import { bloques, esMio, misBloques, deOtros, apagadoGeneral, versionDe, permitir, archivosDe, leerArchivo } from "./bloques-datos.js";
@@ -226,7 +228,13 @@ const NUEVAS = { suscripcion: () => ({ valores: { activa: true, periodo: "Mensua
   // En una página, lo nuevo va en su carpeta; sin carpeta (la ventana de Salud), en el área de Salud.
   habito: (carpeta) => (carpeta ? {} : { dentro: areaDeSalud() }), rutina: (carpeta) => (carpeta ? {} : { dentro: areaDeSalud() }) };
 // El dibujo de un hábito (el elegido o el que se adivina por su nombre): el bloque no trae los íconos de la web.
-const dibujoDe = (n) => (n.tipos.clave === "habito" ? { dibujo: { trazo: icono(temaDe(n)[0]).innerHTML } } : null);
+// De una tarea, además: dentro de qué está y el color de su proyecto (el punto de sus filas).
+const dibujoDe = (n) => {
+  if (n.tipos.clave === "habito") return { dibujo: { trazo: icono(temaDe(n)[0]).innerHTML } };
+  if (n.tipos.clave !== "tarea") return null;
+  const proyecto = proyectoDe(n.id);
+  return { dentro: dentroDe(n.id) ?? null, punto: proyecto ? colorDeProyecto(proyecto) : null, mia: vaEnTusListas(n) };
+};
 // Solo cosas que el bloque leyó, y nuevas solo de un tipo que declaró leer. La persona ve el formulario y lo guarda ella.
 // En una página de la galería, lo nuevo va donde ya viven las cosas de ese tipo. En las demás carpetas, en la suya.
 export const dondeVaEn = (carpeta) => (tipo) => (paginaDeGaleria(datos.disposiciones, carpeta) ? dondeViven(tipo, { nodos: datos.nodos, nodo: datos.nodo, tipos: datos.tipo, conexiones: datos.conexiones, yo: datos.yo }) : null);
@@ -258,6 +266,18 @@ const conFormulario = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe 
   if (cual.startsWith("anotar:")) { const clase = cual.slice(7); if (permisos.includes(`leer:registros:${clase}`)) anotar(clase); return; }
   // Abrir una cosa: su ficha, o su página si es una carpeta.
   if (cual.startsWith("abrir:")) { const id = cosaDe(cual.slice(6)); if (id) document.dispatchEvent(new CustomEvent("abrir-cosa", { detail: id })); return; }
+  // Los otros botones de una fila de tareas (☆, Hoy, Mañana, Archivar): solo en lo tuyo o de la web, como su ventana de siempre.
+  const boton = /^(prioridad|mover-hoy|mover-manana|archivar):(c\d+)$/.exec(cual);
+  if (boton) {
+    const n = datos.nodo.get(cosaDe(boton[2]));
+    // En una copia tuya vale lo mismo que al marcarla hecha: con su permiso de cambiar tareas y fuera de lo compartido.
+    if (n?.tipos.clave !== "tarea") return;
+    if (!(deAqui || (permisos.includes("cambiar:nodos:tarea") && n.owner_id === datos.yo && !n.compartido_en))) return avisar("Este bloque no puede cambiar esa tarea.");
+    if (boton[1] === "prioridad") ponerEstrella(n);
+    else if (boton[1] === "archivar") archivarConDeshacer([n]);
+    else cambiar(n, { fecha: sinHoraISO(sumarDias(hoyTexto(), boton[1] === "mover-manana" ? 1 : 0)) });
+    return;
+  }
   // Marcarla hecha (o no), como su botón de siempre: con «Deshacer» y también en proyectos compartidos.
   if (cual.startsWith("hecha:")) {
     const n = datos.nodo.get(cosaDe(cual.slice(6))); // Un bloque de una persona necesita su permiso de cambiar ese tipo, y no toca lo compartido: como al escribir con centro.
