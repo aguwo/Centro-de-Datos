@@ -2845,7 +2845,7 @@ body:not(.con-escritorio) .estado-carpeta small { display: none; }
 .editando-pagina > .grupo-carpeta { cursor: grab; user-select: none; -webkit-touch-callout: none; border-style: dashed; border-color: color-mix(in srgb, var(--acento) 55%, transparent); }
 .editando-pagina > .grupo-carpeta:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
 .editando-pagina > .grupo-carpeta .dibujo-bloque { opacity: .8; }
-.editando-pagina > .grupo-carpeta.bloque-hueco { border: 2px dashed var(--acento); background: color-mix(in srgb, var(--acento) 8%, transparent); }
+.editando-pagina > .grupo-carpeta.grupo-carpeta.bloque-hueco { border: 2px dashed var(--acento); background: color-mix(in srgb, var(--acento) 8%, transparent); }
 .bloque-hueco > * { visibility: hidden; }
 .programado.bloque-hueco > .dibujo-bloque { visibility: visible; }
 .editando-pagina .caja-bloque { pointer-events: none; }
