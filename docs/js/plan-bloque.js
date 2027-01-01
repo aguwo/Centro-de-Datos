@@ -5,11 +5,14 @@ import { formulario } from "./panel.js";
 import { hoyTexto, sumarDias, lunes, sinHoraISO } from "./fechas.js";
 import { icono } from "./dibujos.js";
 import { completar, reabrir } from "./acciones.js";
-import { tocarHabito } from "./salud.js";
+import { tocarHabito, avanceDe } from "./salud.js";
 import { loDelDia, porHacer } from "./hoy.js";
 
 let diaDe = "", marcadas = [];
-const pendiente = new Map(); // id -> cómo quedó su casilla, mientras se guarda
+const pendiente = new Map(); // id -> { marcada, hecha }: cómo quedó su casilla, mientras se guarda
+let cambios = 0;
+/** Para la firma de los bloques: lo marcado se dibuja antes de que cambien los datos. */
+export const firmaDelPlan = () => cambios;
 const alDia = (hoy) => { if (diaDe !== hoy) { diaDe = hoy; marcadas = []; } };
 const dibujoDe = (nombre) => icono(nombre).innerHTML;
 
@@ -25,7 +28,7 @@ export function planParaBloque(refDe) {
   });
   return { hoy, semana, cosas: plan.map((x) => {
     const p = pendiente.get(x.n.id), [simbolo, ...textos] = x.meta;
-    return { ref: refDe(x.n.id), clase: x.clase, titulo: x.n.titulo, hecha: p === undefined ? x.hecha : p && !(x.faltan > 1), marcada: p ?? x.hecha, recien: p === true,
+    return { ref: refDe(x.n.id), clase: x.clase, titulo: x.n.titulo, hecha: p ? p.hecha : x.hecha, marcada: p ? p.marcada : x.hecha, recien: !!p?.marcada,
       marcable: !!x.alternar, ahora: !!x.ahora, atrasada: !!x.atrasada, color: x.color, dibujo: dibujoDe(x.icono), simbolo: dibujoDe(simbolo), texto: textos.filter(Boolean).join(" · ") };
   }) };
 }
@@ -36,13 +39,22 @@ export function marcarEnPlan(n, marcar, puede) {
   const hoy = hoyTexto();
   alDia(hoy);
   marcadas = marcadas.filter((id) => id !== n.id).concat(marcar ? [n.id] : []);
-  pendiente.set(n.id, marcar);
-  const avisar = () => document.dispatchEvent(new CustomEvent("bloques"));
+  // A un hábito de varios checks le falta más de uno: aún no queda hecho. Se mira antes de guardar.
+  const avance = n.tipos.clave === "habito" ? avanceDe(n, hoy) : null;
+  pendiente.set(n.id, { marcada: marcar, hecha: marcar && !(avance && avance.meta - avance.lleva > 1) });
+  const avisar = () => { cambios++; document.dispatchEvent(new CustomEvent("bloques")); };
   avisar();
   setTimeout(async () => {
-    try { await (n.tipos.clave === "habito" ? tocarHabito(n, hoy) : (marcar ? completar : reabrir)(n)); } finally { pendiente.delete(n.id); avisar(); }
+    // Un hábito se toca solo si está como se pidió cambiarlo: tocar uno listo borra sus marcas, y «marcar» nunca borra.
+    try {
+      if (n.tipos.clave !== "habito") await (marcar ? completar : reabrir)(n);
+      else if (avanceDe(n, hoy).listo !== marcar) await tocarHabito(n, hoy);
+    } finally { pendiente.delete(n.id); avisar(); }
   }, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 280);
   return true;
 }
+
+/** ¿Hay algo que mostrar? Lo recién marcado también cuenta. */
+export const hayPlan = () => { const hoy = hoyTexto(); alDia(hoy); return loDelDia(hoy, hoy, marcadas).length > 0; };
 
 export const agregarAlPlan = () => formulario(null, { tipos: ["tarea", "evento", "habito"], valores: { fecha: sinHoraISO(hoyTexto()) } });

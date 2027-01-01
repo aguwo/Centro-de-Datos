@@ -27,7 +27,8 @@
 import { hoyTexto } from "./fechas.js";
 import { el, db, datos, dia, escribir } from "./base.js";
 import { avisosDeDatos } from "./frescura.js";
-import { tareasDeHoy, elTiempo, tuDia, planDeHoy, loDelDia } from "./hoy.js";
+import { tareasDeHoy, elTiempo, tuDia, planDeHoy } from "./hoy.js";
+import { hayPlan } from "./plan-bloque.js";
 import { tareasDelFiltro, areasYProyectos } from "./productividad.js";
 import { galeria, cabecera, tablero, dentro } from "./proyectos.js";
 import { tarjetasDeRamos, paginaDeRamo, loQueViene } from "./universidad.js";
@@ -141,7 +142,7 @@ export function tareasEnBloque(v, ctx) {
 }
 
 // «Plan de hoy» como bloque. Como en Tareas de hoy: el aviso de datos viejos y la marca de «vacío» los pone la web.
-function planEnBloque(v, ctx) {
+export function planEnBloque(v, ctx) {
   const b = GALERIA.find((x) => x.id === "mi-plan-de-hoy");
   ctx.puestos = (ctx.puestos ?? 0) + 1;
   const avisos = el("div"), vacio = el("span", { hidden: true });
@@ -149,7 +150,7 @@ function planEnBloque(v, ctx) {
   const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: planDeHoy, ctx, deLaWeb: true });
   (ctx.alDesarmar ??= []).push(f.cerrar);
   const dibujar = () => {
-    vacio.className = loDelDia(hoyTexto(), hoyTexto()).length ? "" : "vacio entero";
+    vacio.className = hayPlan() ? "" : "vacio entero";
     avisos.replaceChildren(avisosDeDatos(dibujar));
     f.dibujar();
   };

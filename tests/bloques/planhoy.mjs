@@ -38,6 +38,7 @@ for (const [nombre, p] of [["PC", pc], ["celular", cel]]) {
 }
 const b = pc.locator("#hoy .w-plan-de-hoy .caja-bloque body"), fila = (t) => b.locator("li", { hasText: t });
 await fila("Pintar").getByRole("checkbox").click();
+vale(await fila("Pintar").locator('[aria-checked="true"]').waitFor({ timeout: 270 }).then(() => true, () => false), "el ✓ se ve antes de guardar");
 await espera(async () => (await leer(pintar)).estado === "Hecho", "la casilla la marca hecha");
 await espera(async () => (await fila("Pintar").getAttribute("class")).includes("hecha"), "y se apaga");
 vale((await b.locator("li").last().innerText()).length > 0 && (await b.locator("li.hecha").count()) >= 1, "queda entre las hechas, al final");
@@ -49,6 +50,8 @@ await espera(async () => (await fila("basura").getByRole("checkbox").getAttribut
 await fila("Tomar agua").getByRole("checkbox").click();
 await espera(async () => (await marcas()) === 1, "un hábito de dos veces anota una");
 await espera(async () => (await fila("Tomar agua").getByRole("checkbox").getAttribute("aria-checked")) === "false", "y todavía no queda hecho");
+await new Promise((ok) => setTimeout(ok, 1500));
+vale(!(await fila("Tomar agua").getAttribute("class")).includes("hecha"), "y su tarjeta no se ve hecha a medias");
 await b.getByRole("button", { name: "Agregar +" }).click();
 await espera(async () => (await pc.locator("form:visible select:visible, form:visible input[type=\"date\"]:visible").count()) > 0, "«Agregar +» abre el formulario");
 await pc.keyboard.press("Escape");

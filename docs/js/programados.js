@@ -6,7 +6,7 @@ import { abrirCaja } from "./caja.js";
 import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
 import { avisarParecido, completar, reabrir, alternarRegistro, cambiar, archivarConDeshacer, agendar, moverA } from "./acciones.js";
 import { agendaParaBloque } from "./agenda-bloque.js";
-import { planParaBloque, marcarEnPlan, agregarAlPlan } from "./plan-bloque.js";
+import { planParaBloque, marcarEnPlan, agregarAlPlan, firmaDelPlan } from "./plan-bloque.js";
 import { hoyTexto, sumarDias, sinHoraISO } from "./fechas.js";
 import { ponerEstrella } from "./tareas.js";
 import { delAhorro, categoriaDeSuscripciones, periodoElegido, anotar, elegirPeriodo, ponerCategoria, descartarCobro, descartados, deMasDelRegistro, suscripcionDe } from "./finanzas.js";
@@ -401,7 +401,7 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, period
       return m.revisar();
     }
     if (dibujo.parentElement !== v) { antes = null; poner(dibujo); }
-    const firma = new Date().toDateString() + JSON.stringify(periodo()) + semanaElegida() + firmaDe(permisos) + firmaDeDieta(permisos, ctx); // con el día: pasada la medianoche «hoy» es otro
+    const firma = new Date().toDateString() + JSON.stringify(periodo()) + semanaElegida() + firmaDelPlan() + firmaDe(permisos) + firmaDeDieta(permisos, ctx); // con el día: pasada la medianoche «hoy» es otro
     if (firma !== vieja) { if (vieja) m.cambio(); vieja = firma; }
     m.revisar();
   };
@@ -531,7 +531,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
     if (k) historialDe(id, b().version).then((h) => { if (historiada === k) historial = h; }, () => { historiada = ""; });
   }
 
-  const firmaDeAhora = () => (con ? JSON.stringify(con.verPaginas()) : "") + (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + semanaElegida() + new Date().toDateString() + firmaDe(version.manifiesto.permisos) + firmaDeDieta(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
+  const firmaDeAhora = () => (con ? JSON.stringify(con.verPaginas()) : "") + (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + semanaElegida() + firmaDelPlan() + new Date().toDateString() + firmaDe(version.manifiesto.permisos) + firmaDeDieta(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
   function actualizar(nuevo = {}) {
     if (nuevo.carpeta !== undefined) carpeta = nuevo.carpeta;
     if (nuevo.editando !== undefined) editando = nuevo.editando;
