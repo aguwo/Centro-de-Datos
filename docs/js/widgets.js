@@ -28,6 +28,7 @@ import { hoyTexto } from "./fechas.js";
 import { el, db, datos, dia, escribir } from "./base.js";
 import { avisosDeDatos } from "./frescura.js";
 import { tareasDeHoy, elTiempo, tuDia, planDeHoy } from "./hoy.js";
+import { hayPlan } from "./plan-bloque.js";
 import { tareasDelFiltro, areasYProyectos } from "./productividad.js";
 import { galeria, cabecera, tablero, dentro } from "./proyectos.js";
 import { tarjetasDeRamos, paginaDeRamo, loQueViene } from "./universidad.js";
@@ -140,6 +141,22 @@ export function tareasEnBloque(v, ctx) {
   return dibujar;
 }
 
+// «Plan de hoy» como bloque. Como en Tareas de hoy: el aviso de datos viejos y la marca de «vacío» los pone la web.
+export function planEnBloque(v, ctx) {
+  const b = GALERIA.find((x) => x.id === "mi-plan-de-hoy");
+  ctx.puestos = (ctx.puestos ?? 0) + 1;
+  const avisos = el("div"), vacio = el("span", { hidden: true });
+  v.append(avisos, vacio);
+  const f = fijoProgramado(v, { id: b.id, nombre: b.nombre, permisos: b.permisos, lugar: `${ctx.apartado}:${ctx.puestos}`, deAntes: planDeHoy, ctx, deLaWeb: true });
+  (ctx.alDesarmar ??= []).push(f.cerrar);
+  const dibujar = () => {
+    vacio.className = hayPlan() ? "" : "vacio entero";
+    avisos.replaceChildren(avisosDeDatos(dibujar));
+    f.dibujar();
+  };
+  return dibujar;
+}
+
 // «Tu día» como bloque: la agenda desde ahora. Si no hay nada con hora se ven igual sus horas, donde soltar.
 function tuDiaEnBloque(v, ctx) {
   const b = GALERIA.find((x) => x.id === "mi-dia-por-horas");
@@ -153,7 +170,7 @@ export const WIDGETS = {
   "tareas-de-hoy": { titulo: "Tareas de hoy", crece: true, crear: tareasEnBloque },
   "el-tiempo":     { titulo: "El tiempo", crear: programado("el-tiempo", elTiempo) },
   "tu-dia":        { titulo: "Tu día", crece: true, crear: tuDiaEnBloque },
-  "plan-de-hoy":   { nombre: "Plan de hoy", crece: true, crear: planDeHoy },
+  "plan-de-hoy":   { nombre: "Plan de hoy", crece: true, crear: planEnBloque },
   "tareas":        { titulo: "Tareas", crece: true, crear: tareasDelFiltro },
   "proyectos":     { nombre: "Áreas y proyectos", crece: true, filtra: true, crear: areasYProyectos },
   "galeria":       { nombre: "Galería de proyectos", crear: galeria },
