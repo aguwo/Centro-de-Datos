@@ -10,9 +10,13 @@ El número vive en `docs/js/version.js` (y en `VERSION` de `supabase/functions/m
 
 ## v0.13 · La app se arma con bloques
 
-Pasos 242 a 429, desde el 8 de diciembre de 2026.
+Pasos 242 a 430, desde el 8 de diciembre de 2026.
 
 - La Fase 1: tus páginas se arman con bloques (listas, tablas, tableros, calendarios, números) que puedes hacer tú, Martita u otra IA, y los paquetes traen las suyas.
+
+### v0.13.189 · 2 de enero de 2027 · Productividad, en bloques
+
+- Las ventanas de Tareas y de Áreas y proyectos corren como bloques, y la galería suma la página «Productividad».
 
 ### v0.13.188 · 1 de enero de 2027 · Los archivos se ven como los nodos
 

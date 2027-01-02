@@ -1,5 +1,12 @@
 [
   {
+    "version": "0.13.189",
+    "fecha": "2027-01-02",
+    "titulo": "Productividad, en bloques",
+    "texto": "Puedes agregar tu página Productividad desde «Agregar página».",
+    "importancia": "normal"
+  },
+  {
     "version": "0.13.188",
     "fecha": "2027-01-01",
     "titulo": "Los archivos se ven como los nodos",
