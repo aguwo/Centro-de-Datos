@@ -109,6 +109,10 @@ export function hilo(colores, menos, propio) {
     agenda: () => pedir("leer", "agenda"),
     /** La lista del plan de hoy y cómo va la semana (leer nodos evento, tarea y habito, y registros:habito). */
     plan: () => pedir("leer", "plan"),
+    /** Lo de Productividad: { tareas, proyectos } según lo elegido (leer nodos tarea, proyecto, topico, ramo, area y objetivo). */
+    productividad: () => pedir("leer", "productividad"),
+    /** «Fecha: viernes 2 de enero», si el texto trae una fecha escrita. */
+    fecha: (texto) => pedir("leer", "fecha", { texto }),
     /** La carpeta de la página y lo que tiene adentro, solo de los tipos que el bloque lee. */
     carpeta: () => pedir("leer", "carpeta"),
     /** En el selector de una página: sus pestañas y subpáginas, con su dato. Cuál está elegida cambia con alCambiar. */

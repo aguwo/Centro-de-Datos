@@ -6,6 +6,7 @@ import { abrirCaja } from "./caja.js";
 import { abrirDirecto, seQuedoPegado, marcarPegado, olvidarPegado } from "./directo.js";
 import { avisarParecido, completar, reabrir, alternarRegistro, cambiar, archivarConDeshacer, agendar, moverA } from "./acciones.js";
 import { agendaParaBloque } from "./agenda-bloque.js";
+import { productividadParaBloque, fechaParaBloque, toqueDeProductividad, firmaDeProductividad } from "./productividad-bloque.js";
 import { planParaBloque, marcarEnPlan, agregarAlPlan, firmaDelPlan } from "./plan-bloque.js";
 import { hoyTexto, sumarDias, sinHoraISO } from "./fechas.js";
 import { ponerEstrella } from "./tareas.js";
@@ -245,7 +246,7 @@ export function formularioNuevo(tipo, carpeta, mas) {
   const { dentro, ...nueva } = NUEVAS[tipo]?.(carpeta) ?? {}, deGaleria = paginaDeGaleria(datos.disposiciones, carpeta);
   formulario(null, { tipo, ...nueva, ...(mas && { valores: mas }), dentro: (deGaleria ? dondeVaEn(carpeta)(tipo) : dentro) ?? carpeta ?? undefined });
 }
-const conFormulario = (cosaDe, permisos, carpeta, o = {}) => Object.assign(formularioDe(cosaDe, permisos, carpeta, o), { agenda: agendaDe(cosaDe, permisos, o.deLaWeb) });
+const conFormulario = (cosaDe, permisos, carpeta, o = {}) => Object.assign(formularioDe(cosaDe, permisos, carpeta, o), { agenda: agendaDe(cosaDe, permisos, o.deLaWeb), productividad: () => ({ cosaDe, permisos, deAqui: o.deLaWeb }) });
 // Lo que el arrastre de una agenda puede cambiar: lo de la web, o en una copia tuya lo que su permiso deja y no es compartido.
 const agendaDe = (cosaDe, permisos, deAqui) => {
   const puede = (n) => n && (deAqui || (permisos.includes("cambiar:nodos:" + n.tipos.clave) && n.owner_id === datos.yo && !n.compartido_en));
@@ -291,6 +292,8 @@ const formularioDe = (cosaDe, permisos, carpeta, { deLaWeb: deAqui, registroDe =
     else cambiar(n, { fecha: sinHoraISO(sumarDias(hoyTexto(), boton[1] === "mover-manana" ? 1 : 0)) });
     return;
   }
+  // Productividad: elegir, ordenar, agregar y cerrar (productividad-bloque.js).
+  if (cual.startsWith("prod-")) { Promise.resolve(toqueDeProductividad(cual.slice(5), { cosaDe, permisos, deAqui })).then(() => alGuardar?.()); return; }
   // «Plan de hoy»: agregar algo para hoy, y marcar o desmarcar una tarea o un hábito suyo.
   if (cual === "agregar-hoy") { agregarAlPlan(); return; }
   const plan = /^plan-(marcar|desmarcar):(c\d+)$/.exec(cual);
@@ -346,7 +349,7 @@ const deLaWebPuede = () => bloques.falta || (!!bloques.apagados && !bloques.apag
 const firmaDeHabitos = () => datos.registros.filter((r) => r.clase === "habito").map((r) => r.id + r.fecha + (datos.nodo.get(r.nodo_id)?.titulo ?? "")).join();
 
 // Lo que un bloque tuyo pone junto a su título: textos y botones que abren un formulario de la web. Los dibuja la web.
-const alLado = ({ lado }, alFormulario, alTocar) => [...conSegmento(lado.filter((x) => x.accion), alTocar), ...lado.filter((x) => !x.accion).map((x) => (x.formulario ? el("button", { type: "button", className: "enlace", textContent: x.texto, ...(x.formulario.startsWith("anotar:") && { ariaHasPopup: "dialog" }), onclick: () => alFormulario(x.formulario) })
+const alLado = ({ lado }, alFormulario, alTocar) => [...conSegmento(lado.filter((x) => x.accion), alTocar), ...lado.filter((x) => !x.accion).map((x) => (x.formulario ? el("button", { type: "button", className: x.como === "orden" ? "pildora orden" : x.como ?? "enlace", textContent: x.texto, ...(x.como === "orden" && { ariaHasPopup: "menu" }), ...(x.formulario.startsWith("anotar:") && { ariaHasPopup: "dialog" }), onclick: () => alFormulario(x.formulario) })
   : x.aviso ? el("span", { className: "etiqueta-dieta" + (x.bien ? " bien" : ""), textContent: x.texto }) : x.texto))];
 // Los botones con «accion» van juntos, como «30 días | 90 días»: al tocar uno, le llega al bloque.
 const conSegmento = (xs, alTocar) => (xs.length ? [el("span", { className: "segmento", role: "group" }, ...xs.map((x) =>
@@ -367,10 +370,18 @@ export function habitosProgramado(v, ctx) {
   };
 }
 
+// Lo elegido en Productividad cambia lo que lee un bloque sin cambiar los datos: solo importa a los que leen sus tipos.
+// usado: se anota cuando el bloque la pide por primera vez.
+function loDeProductividad() {
+  const x = (refDe) => { x.usado = true; return productividadParaBloque(refDe); };
+  x.firma = () => (x.usado ? firmaDeProductividad() : "");
+  return x;
+}
 // Paso 360: una ventana fija de un apartado que ahora es un bloque programado. Corre el mismo código que se ofrece en la
 // galería, con lo que declara (leer y, también escribir) sobre lo mismo que la ventana de antes (tus listas). Si apagaste todos los bloques,
 // vuelve la de antes (deAntes). Devuelve { dibujar, cerrar }.
 export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, periodo = periodoElegido, ctx, deLaWeb: deAqui = false }) {
+  const suyoDeProductividad = loDeProductividad();
   // Las mismas cosas que veía la ventana fija, siempre las de ahora (datos las reemplaza en cada carga).
   const vista = { get yo() { return datos.yo; }, get todos() { return datos.nodos; }, get nodo() { return datos.nodo; }, get tipo() { return datos.tipo; },
     get registros() { return datos.registros; }, get registrosDeSiempre() { return datos.registrosDeSiempre && [...datos.registrosDeSiempre, "habito", "medida", "comida", "riego"]; } };
@@ -378,7 +389,7 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, period
   const m = motor(dibujo, { cual: `fijo:${id}@${lugar}`, tarjeta: v, puede: deLaWebPuede, desdeElInicio: true, fuente: async () => {
     const r = await fetch(new URL(`../bloques/galeria/${id}.js`, import.meta.url));
     if (!r.ok) throw new Error("No se encontró su código.");
-    const suyo = serviciosDe({ agenda: agendaParaBloque, plan: planParaBloque, clima: tiempoParaBloque, manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, dieta: () => dietaElegida(ctx), deMas: deMasDelRegistro, adorno: dibujoDe, semana: (refDe) => semanaParaBloque(refDe, { conBarra: false }) });
+    const suyo = serviciosDe({ agenda: agendaParaBloque, plan: planParaBloque, productividad: suyoDeProductividad, fecha: fechaParaBloque, clima: tiempoParaBloque, manifiesto: { permisos, sitios: [] }, db, datos: vista, dia, carpeta: null, puedeEscribir: async () => deLaWebPuede(), internet: () => null, alEscribir: loEscrito, alParecido: avisarParecido, periodo, dieta: () => dietaElegida(ctx), deMas: deMasDelRegistro, adorno: dibujoDe, semana: (refDe) => semanaParaBloque(refDe, { conBarra: false }) });
     const alFormulario = conFormulario(suyo.cosaDe, permisos, undefined, { registroDe: suyo.registroDe, ctx, deLaWeb: deAqui });
     dicho = "";
     return { directo: true, nombre, codigo: await r.text(), ...suyo, alFormulario, alTitular: (t) => {
@@ -401,7 +412,7 @@ export function fijoProgramado(v, { id, nombre, permisos, lugar, deAntes, period
       return m.revisar();
     }
     if (dibujo.parentElement !== v) { antes = null; poner(dibujo); }
-    const firma = new Date().toDateString() + JSON.stringify(periodo()) + semanaElegida() + firmaDelPlan() + firmaDe(permisos) + firmaDeDieta(permisos, ctx); // con el día: pasada la medianoche «hoy» es otro
+    const firma = new Date().toDateString() + JSON.stringify(periodo()) + semanaElegida() + firmaDelPlan() + suyoDeProductividad.firma() + firmaDe(permisos) + firmaDeDieta(permisos, ctx); // con el día: pasada la medianoche «hoy» es otro
     if (firma !== vieja) { if (vieja) m.cambio(); vieja = firma; }
     m.revisar();
   };
@@ -417,7 +428,7 @@ const boton = (textContent, onclick, className = "") => el("button", { type: "bu
 // lugar: la página donde está. El mismo bloque puede estar abierto en dos, y cada uno lleva su marca de caída.
 // con: solo en el selector de una página: { verPaginas(), irA(ref), alMostrar(), alFallar() }.
 export function tarjetaProgramada(id, lugar, con = null) {
-  const propio = Object.hasOwn(PROGRAMADOS, id);
+  const propio = Object.hasOwn(PROGRAMADOS, id), suyoDeProductividad = loDeProductividad();
   const titulo = el("h4"), aviso = el("div", { className: "aviso-bloque", hidden: true }), dibujo = el("div", { className: "dibujo-bloque" });
   const pie = el("small", { className: "usa-bloque" }), lado = el("small"); // lado: lo que el bloque pone junto a su nombre
   const seccion = el("section", { className: "grupo-carpeta programado" }, titulo, aviso, dibujo);
@@ -462,7 +473,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
       if (manifiesto.sitios.length) { bajado = Date.now(); internet.bajarTodos(manifiesto.sitios); } // también si se abre antes de verse
       m.revisar(); // ya se sabe de qué sitios baja
       vieja = firmaDeAhora(); // parte con lo de ahora: si no, el primer cambio después de abrirse no se le avisaría
-      const { cosaDe, registroDe, ...suyo } = serviciosDe({ agenda: agendaParaBloque, plan: planParaBloque, manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido, clima: propioMio() ? tiempoParaBloque : undefined, semana: (refDe) => semanaParaBloque(refDe), dieta: propioMio() ? () => dietaElegida() : undefined, deMas: propioMio() ? deMasDelRegistro : undefined, adorno: propioMio() ? dibujoDe : undefined,
+      const { cosaDe, registroDe, ...suyo } = serviciosDe({ agenda: agendaParaBloque, plan: planParaBloque, productividad: propioMio() ? suyoDeProductividad : undefined, fecha: fechaParaBloque, manifiesto, db, datos, dia, carpeta, dondeVa: dondeVaEn(carpeta), puedeEscribir, internet: internet.ultimo, alEscribir: loEscrito, alParecido: avisarParecido, periodo: periodoElegido, clima: propioMio() ? tiempoParaBloque : undefined, semana: (refDe) => semanaParaBloque(refDe), dieta: propioMio() ? () => dietaElegida() : undefined, deMas: propioMio() ? deMasDelRegistro : undefined, adorno: propioMio() ? dibujoDe : undefined,
         verCarpeta: propioMio() && carpeta ? (permisos, refDe) => verCarpeta(carpeta, permisos, refDe) : undefined });
       // El menú de una cosa, solo en los tuyos: el de otra persona podría mostrar un nombre y abrir el de otra cosa.
       // Lo tuyo corre directo en la página; lo de otra persona, siempre en la caja aislada.
@@ -531,7 +542,7 @@ export function tarjetaProgramada(id, lugar, con = null) {
     if (k) historialDe(id, b().version).then((h) => { if (historiada === k) historial = h; }, () => { historiada = ""; });
   }
 
-  const firmaDeAhora = () => (con ? JSON.stringify(con.verPaginas()) : "") + (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + semanaElegida() + firmaDelPlan() + new Date().toDateString() + firmaDe(version.manifiesto.permisos) + firmaDeDieta(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
+  const firmaDeAhora = () => suyoDeProductividad.firma() + (con ? JSON.stringify(con.verPaginas()) : "") + (PROGRAMADOS[id]?.soloCarpeta ? (carpeta ? firmaDeCarpeta(carpeta) : "") : propio ? firmaDeHabitos() : version ? JSON.stringify(periodoElegido()) + semanaElegida() + firmaDelPlan() + new Date().toDateString() + firmaDe(version.manifiesto.permisos) + firmaDeDieta(version.manifiesto.permisos) + (carpeta && propioMio() ? firmaDeCarpeta(carpeta) : "") : "");
   function actualizar(nuevo = {}) {
     if (nuevo.carpeta !== undefined) carpeta = nuevo.carpeta;
     if (nuevo.editando !== undefined) editando = nuevo.editando;

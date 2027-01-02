@@ -23,30 +23,30 @@ import { ORDENES, comparador, moverEn } from "./orden.js";
 import { menuEn } from "./menu.js";
 import { preferencia, cambiar as preferir } from "./apariencia.js";
 
-const LISTADOS = ["proyecto", "topico", "ramo"]; // lo que aparece bajo cada área (paso 36b: los ramos también; paso 110: son su propia categoría)
-const TODAS = "todas", SIN = "sin"; // los filtros que no son un proyecto ni un área
-const NOMBRE = { [TODAS]: "Todas", [SIN]: "Sin proyecto" };
-const filtroDe = (ctx) => ctx.filtro ?? TODAS;
-const enCaja = (id) => id !== TODAS && id !== SIN;
-const nombreDe = (id) => NOMBRE[id] ?? datos.nodo.get(id)?.titulo ?? "";
+export const LISTADOS = ["proyecto", "topico", "ramo"]; // lo que aparece bajo cada área (paso 36b: los ramos también; paso 110: son su propia categoría)
+export const TODAS = "todas", SIN = "sin"; // los filtros que no son un proyecto ni un área
+export const NOMBRE = { [TODAS]: "Todas", [SIN]: "Sin proyecto" };
+export const filtroDe = (ctx) => ctx.filtro ?? TODAS;
+export const enCaja = (id) => id !== TODAS && id !== SIN;
+export const nombreDe = (id) => NOMBRE[id] ?? datos.nodo.get(id)?.titulo ?? "";
 
-const deTipo = (clave) => datos.nodos.filter((n) => n.tipos.clave === clave && n.estado !== "Inbox");
+export const deTipo = (clave) => datos.nodos.filter((n) => n.tipos.clave === clave && n.estado !== "Inbox");
 // Las tareas de un filtro: todas, las que no están en ningún proyecto, o las que están dentro de esa caja (a cualquier profundidad).
 // Un objetivo (paso 37b) cuenta como caja junto con lo que le aporta: sus tareas son las de esos proyectos y ramos.
 const cajas = (id) => [id, ...(esObjetivo(datos.nodo.get(id)) ? aportesDe(id).map((a) => a.id) : [])];
-const de = (id) => deTipo("tarea").filter((n) => (id === TODAS ? true : id === SIN ? !proyectoDe(n.id) : cajas(id).some((c) => cajasDe(n.id).includes(c))));
+export const de = (id) => deTipo("tarea").filter((n) => (id === TODAS ? true : id === SIN ? !proyectoDe(n.id) : cajas(id).some((c) => cajasDe(n.id).includes(c))));
 
 // Cómo va un filtro: cuántas tareas tiene, cuántas hechas y atrasadas, y cuál es la próxima.
-function resumen(id) {
+export function resumen(id) {
   const hoy = hoyTexto(), ts = de(id), abiertas = ts.filter((n) => n.estado !== "Hecho").sort(porFecha);
   return { total: ts.length, hechas: ts.length - abiertas.length, abiertas: abiertas.length,
     atrasadas: abiertas.filter((n) => dia(n.fecha) && dia(n.fecha) < hoy).length, proxima: abiertas.find((n) => n.fecha) ?? abiertas[0] };
 }
-const cuenta = (r) => [r.atrasadas && `${r.atrasadas} atrasada${r.atrasadas > 1 ? "s" : ""}`, `${r.hechas} de ${r.total}`].filter(Boolean).join(" · ");
+export const cuenta = (r) => [r.atrasadas && `${r.atrasadas} atrasada${r.atrasadas > 1 ? "s" : ""}`, `${r.hechas} de ${r.total}`].filter(Boolean).join(" · ");
 
 // ---------- el orden (paso 254) ----------
-const DE_TAREA = (n) => ({ id: n.id, nombre: n.titulo, fecha: n.fecha });
-const DE_PROYECTO = (p) => ({ id: p.id, nombre: p.nombre, fecha: p.proxima?.fecha });
+export const DE_TAREA = (n) => ({ id: n.id, nombre: n.titulo, fecha: n.fecha });
+export const DE_PROYECTO = (p) => ({ id: p.id, nombre: p.nombre, fecha: p.proxima?.fecha });
 const ordenDeTareas = () => comparador(preferencia().ordenTareas, preferencia().misTareas, DE_TAREA);
 
 // El botón que dice cómo están ordenadas y deja elegir otra forma. cual = "ordenTareas" o "ordenProyectos".
@@ -63,7 +63,7 @@ function botonDeOrden(cual, que, redibujar) {
   return [b, poner];
 }
 // Soltar «id» sobre «sobre» en «a mi manera»: se guarda el orden de todas, con esa en su puesto nuevo.
-function acomodar(lista, cosas, de, id, sobre, redibujar) {
+export function acomodar(lista, cosas, de, id, sobre, redibujar) {
   const ids = [...cosas].sort(comparador("mio", preferencia()[lista], de)).map((x) => x.id);
   preferir({ [lista]: moverEn(ids, id, sobre).slice(0, 600) });
   redibujar();
@@ -118,7 +118,7 @@ export function areasYProyectos(v, ctx) {
   let proyectosDeAhora = []; // para ordenarlos a mano
   v.append(chips, el("div", { className: "barra-orden" }, orden), lista);
   let primera = TODAS; // el primer chip: lo que se ve si no has elegido nada
-  const areaElegida = () => ctx.area ?? primera;
+  const areaElegida = (p = primera) => ctx.area ?? p;
   const elegir = (filtro, area = areaElegida()) => ctx.cambiar({ filtro, area });
 
   // Un chip: elige el área (y con eso, qué proyectos se ven y qué tareas).
@@ -192,29 +192,14 @@ export function areasYProyectos(v, ctx) {
   };
 
   return () => {
-    const fila = (n) => ({ id: n.id, nombre: n.titulo, nodo: n, ...resumen(n.id) });
     ponerOrden();
-    const proyectos = LISTADOS.flatMap(deTipo).filter((p) => p.estado !== "Hecho").map(fila)
-      .sort(comparador(preferencia().ordenProyectos, preferencia().misProyectos, DE_PROYECTO));
+    const { proyectos, filas, area, visibles, metas, sueltos, sigue } = armarAreas(areaElegida);
     proyectosDeAhora = proyectos;
-    // Los objetivos siguen el mismo criterio (a mano no se arrastran: quedan por fecha).
-    const objetivos = datos.nodos.filter(esObjetivo).sort(comparador(preferencia().ordenProyectos, [], DE_TAREA));
-    // Las áreas que tienen proyectos u objetivos activos, o tareas pendientes, en tu orden; Todas y Sin proyecto, al final.
-    const areas = areasEnOrden().map(fila).filter((a) => a.abiertas || [...proyectos, ...objetivos].some((p) => areaDe(p.id) === a.id));
-    const filas = [...areas, ...[TODAS, SIN].map((id) => ({ id, nombre: NOMBRE[id], ...resumen(id) }))];
     primera = filas[0].id;
-
-    const area = filas.some((c) => c.id === areaElegida()) ? areaElegida() : TODAS; // el área pudo quedarse sin nada activo
-    const enArea = (n) => area === TODAS || areaDe(n.id) === area;
-    const visibles = proyectos.filter(enArea), metas = area === SIN ? [] : objetivos.filter(enArea);
-    const sigue = (f) => f === area || visibles.some((p) => p.id === f) || metas.some((o) => o.id === f);
     if (area !== areaElegida() || !sigue(filtroDe(ctx)))
       return elegir(area, area); // lo elegido se cerró o se borró
 
     chips.replaceChildren(...filas.map(chip));
-    // Cada objetivo con lo que le aporta (lo que aporta a dos objetivos sale en los dos); lo demás, abajo.
-    const aporta = (p, o) => aportesDe(o.id).includes(p.nodo);
-    const sueltos = visibles.filter((p) => !metas.some((o) => aporta(p, o)));
     lista.replaceChildren(...metas.map((o) => objetivo(o, visibles.filter((p) => aporta(p, o)))),
       ...(metas.length && sueltos.length ? [el("li", { className: "sueltos", textContent: "Sin objetivo" })] : []),
       ...arbol(sueltos));
@@ -223,8 +208,30 @@ export function areasYProyectos(v, ctx) {
   };
 }
 
+export const aporta = (p, o) => aportesDe(o.id).includes(p.nodo);
+// Lo que se ve en «Áreas y proyectos»: los chips (filas), y del área elegida sus objetivos (metas) y proyectos (visibles;
+// sueltos: los que no aportan a ningún objetivo). elegida(primera) dice qué área está elegida.
+export function armarAreas(elegida) {
+  const fila = (n) => ({ id: n.id, nombre: n.titulo, nodo: n, ...resumen(n.id) });
+  const proyectos = LISTADOS.flatMap(deTipo).filter((p) => p.estado !== "Hecho").map(fila)
+    .sort(comparador(preferencia().ordenProyectos, preferencia().misProyectos, DE_PROYECTO));
+  // Los objetivos siguen el mismo criterio (a mano no se arrastran: quedan por fecha).
+  const objetivos = datos.nodos.filter(esObjetivo).sort(comparador(preferencia().ordenProyectos, [], DE_TAREA));
+  // Las áreas que tienen proyectos u objetivos activos, o tareas pendientes, en tu orden; Todas y Sin proyecto, al final.
+  const areas = areasEnOrden().map(fila).filter((a) => a.abiertas || [...proyectos, ...objetivos].some((p) => areaDe(p.id) === a.id));
+  const filas = [...areas, ...[TODAS, SIN].map((id) => ({ id, nombre: NOMBRE[id], ...resumen(id) }))];
+  const quiere = elegida(filas[0].id);
+  const area = filas.some((c) => c.id === quiere) ? quiere : TODAS; // el área pudo quedarse sin nada activo
+  const enArea = (n) => area === TODAS || areaDe(n.id) === area;
+  const visibles = proyectos.filter(enArea), metas = area === SIN ? [] : objetivos.filter(enArea);
+  const sigue = (f) => f === area || visibles.some((p) => p.id === f) || metas.some((o) => o.id === f);
+  // Cada objetivo con lo que le aporta (lo que aporta a dos objetivos sale en los dos); lo demás, abajo.
+  const sueltos = visibles.filter((p) => !metas.some((o) => aporta(p, o)));
+  return { proyectos, filas, area, visibles, metas, sueltos, sigue };
+}
+
 // Deja el área "a" justo antes de "antesDe" y guarda el nuevo orden (solo en las que cambiaron de lugar).
-function reordenar(a, antesDe) {
+export function reordenar(a, antesDe) {
   const lista = areasEnOrden().filter((n) => n !== a);
   lista.splice(lista.indexOf(antesDe), 0, a);
   ordenar(lista);

@@ -60,6 +60,7 @@ import { wiki } from "./wiki.js";
 import { historial } from "./historial.js";
 import { boveda } from "./boveda.js"; // paso 285
 import { habitosProgramado, fijoProgramado } from "./programados.js"; // paso 305
+import { vaciasDeProductividad } from "./productividad-bloque.js";
 import { GALERIA } from "./galeria-datos.js";
 import { bloquesEnAjustes } from "./bloques-panel.js"; // paso 306
 import { CAMBIOS, cuerpo, ponerAnchos, llaveEditada, piezaEditable, controlesDeColumna, barraDeEdicion, panelDePiezas, arrastrar, conViaje, guardarEditada } from "./editar.js";
@@ -121,6 +122,21 @@ function deLaSemana(bloque, deAntes, { barra = false } = {}) {
   };
 }
 
+const alElegir = (ctx, f) => { document.addEventListener("bloques", f); (ctx.alDesarmar ??= []).push(() => document.removeEventListener("bloques", f)); };
+// Las dos de Productividad (paso 17 del plan centro): como bloques, con la marca de vacío que estilos.css no ve en su sombra.
+export function tareasDeProductividad(v, ctx) {
+  const vacio = el("span", { hidden: true }), dibujar = deLaSemana("tareas-por-proyecto", tareasDelFiltro)(v, ctx);
+  const marcar = () => { if (vacio.parentElement !== v) v.append(vacio); vacio.className = vaciasDeProductividad().tareas ? "vacio entero" : ""; };
+  alElegir(ctx, marcar); // elegir otro filtro no recarga los datos
+  return () => { dibujar(); marcar(); };
+}
+export function proyectosDeProductividad(v, ctx) {
+  const vacio = el("span", { hidden: true }), dibujar = deLaSemana("mis-areas-y-proyectos", areasYProyectos)(v, ctx);
+  const marcar = () => { if (vacio.parentElement !== v) v.append(vacio); vacio.className = vaciasDeProductividad().proyectos ? "vacio entero" : ""; };
+  alElegir(ctx, marcar); // elegir otro filtro no recarga los datos
+  return () => { dibujar(); marcar(); };
+}
+
 // «Tareas de hoy» como bloque: el aviso de que algo dejó de llegar lo sigue poniendo la web arriba, como antes.
 export function tareasEnBloque(v, ctx) {
   const b = GALERIA.find((x) => x.id === "mis-tareas-de-hoy");
@@ -171,8 +187,8 @@ export const WIDGETS = {
   "el-tiempo":     { titulo: "El tiempo", crear: programado("el-tiempo", elTiempo) },
   "tu-dia":        { titulo: "Tu día", crece: true, crear: tuDiaEnBloque },
   "plan-de-hoy":   { nombre: "Plan de hoy", crece: true, crear: planEnBloque },
-  "tareas":        { titulo: "Tareas", crece: true, crear: tareasDelFiltro },
-  "proyectos":     { nombre: "Áreas y proyectos", crece: true, filtra: true, crear: areasYProyectos },
+  "tareas":        { titulo: "Tareas", crece: true, crear: tareasDeProductividad },
+  "proyectos":     { nombre: "Áreas y proyectos", crece: true, filtra: true, crear: proyectosDeProductividad },
   "galeria":       { nombre: "Galería de proyectos", crear: galeria },
   "caja":          { nombre: "Cabecera del proyecto", crear: cabecera },
   "tablero":       { titulo: "Tareas", crear: tablero },
